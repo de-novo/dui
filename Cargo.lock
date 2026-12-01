@@ -195,6 +195,7 @@ dependencies = [
  "base64 0.22.1",
  "dui-app",
  "dui-core",
+ "dui-expand",
  "dui-lang-html",
  "dui-lang-typescript",
  "dui-ports",
@@ -231,6 +232,15 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "dui-expand"
+version = "0.2.0"
+dependencies = [
+ "dui-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

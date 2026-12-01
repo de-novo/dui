@@ -1,0 +1,2556 @@
+//! Renderer-independent source-model expansion.
+//!
+//! The pass mirrors the model semantics of the base viewer: component instances are
+//! inlined with their props bound, branches choose one proven arm, lists are unrolled,
+//! outlets and render-props are expanded in their lexical scopes, and fragments are
+//! flattened. Values that cannot be proven remain explicit placeholder nodes or opaque
+//! expressions; the pass never invokes project code and never invents a value.
+
+use dui_core::source_model as sm;
+use serde::Serialize;
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Viewport {
+    pub width: f64,
+    pub height: Option<f64>,
+    pub initial_font_size: f64,
+}
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct InputValues {
+    pub slots: BTreeMap<String, Value>,
+    pub expressions: BTreeMap<String, Value>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ExpandOptions {
+    pub component: String,
+    pub values: InputValues,
+    pub viewport: Option<Viewport>,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpandReport {
+    pub component: String,
+    pub placeholders: u64,
+    pub expanded_instances: u64,
+    pub expanded_branches: u64,
+    pub expanded_lists: u64,
+    pub expanded_outlets: u64,
+    pub expanded_invocations: u64,
+    pub synthetic_root: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct ExpandedModel {
+    pub model: sm::SourceModel,
+    pub report: ExpandReport,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ExpandError {
+    pub message: String,
+}
+
+impl std::fmt::Display for ExpandError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ExpandError {}
+
+fn error(message: impl Into<String>) -> ExpandError {
+    ExpandError {
+        message: message.into(),
+    }
+}
+
+/// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
+/// Without a state name the declared default is used; without a default the first
+/// sorted state is used, keeping the operation deterministic.
+pub fn input_values(
+    source_inputs: &Value,
+    state: Option<&str>,
+) -> Result<InputValues, ExpandError> {
+    let root = source_inputs
+        .as_object()
+        .ok_or_else(|| error("sourceInputs must be an object"))?;
+    let states = root
+        .get("states")
+        .and_then(Value::as_object)
+        .ok_or_else(|| error("sourceInputs.states must be an object"))?;
+    if states.is_empty() {
+        return Err(error("sourceInputs.states must not be empty"));
+    }
+    let selected = state
+        .map(str::to_owned)
+        .or_else(|| {
+            root.get("defaultState")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .or_else(|| states.keys().next().cloned())
+        .ok_or_else(|| error("sourceInputs has no selectable state"))?;
+    let entry = states
+        .get(&selected)
+        .and_then(Value::as_object)
+        .ok_or_else(|| error(format!("sourceInputs state {selected:?} does not exist")))?;
+    let read = |name: &str| -> Result<BTreeMap<String, Value>, ExpandError> {
+        let mut out = BTreeMap::new();
+        if let Some(raw) = entry.get(name) {
+            let object = raw.as_object().ok_or_else(|| {
+                error(format!(
+                    "sourceInputs state {selected:?}.{name} must be an object"
+                ))
+            })?;
+            for (key, value) in object {
+                out.insert(key.clone(), value.clone());
+            }
+        }
+        Ok(out)
+    };
+    Ok(InputValues {
+        slots: read("slots")?,
+        expressions: read("expressions")?,
+    })
+}
+
+#[derive(Clone, Debug)]
+enum RuntimeValue {
+    Unknown,
+    Undefined,
+    Null,
+    Bool(bool),
+    Number(f64),
+    String(String),
+    Array(Vec<RuntimeValue>),
+    Object(Rc<RuntimeObject>),
+    NodeContent(Rc<NodeContent>),
+    FunctionContent(Rc<FunctionContent>),
+}
+
+#[derive(Clone, Debug)]
+struct RuntimeObject {
+    fields: BTreeMap<String, RuntimeValue>,
+    closed: bool,
+}
+
+#[derive(Clone, Debug)]
+struct NodeContent {
+    nodes: Vec<sm::Node>,
+    scope: Scope,
+    declaration_stack: Vec<String>,
+}
+
+#[derive(Clone, Debug)]
+struct FunctionContent {
+    parameters: Vec<sm::BindingPattern>,
+    nodes: Vec<sm::Node>,
+    scope: Scope,
+}
+
+#[derive(Clone, Debug)]
+struct Eval {
+    known: bool,
+    value: RuntimeValue,
+}
+
+impl Eval {
+    fn known(value: RuntimeValue) -> Self {
+        Self { known: true, value }
+    }
+    fn unknown() -> Self {
+        Self {
+            known: false,
+            value: RuntimeValue::Unknown,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct Scope {
+    viewport: Option<Viewport>,
+    contexts: Option<Rc<BTreeMap<String, Eval>>>,
+    slots: BTreeMap<String, RuntimeValue>,
+    items: BTreeMap<String, RuntimeValue>,
+    bindings: BTreeMap<String, RuntimeValue>,
+    expressions: Rc<BTreeMap<String, Value>>,
+    stack: Vec<String>,
+}
+
+fn json_runtime(value: &Value) -> RuntimeValue {
+    match value {
+        Value::Null => RuntimeValue::Null,
+        Value::Bool(value) => RuntimeValue::Bool(*value),
+        Value::Number(value) => RuntimeValue::Number(value.as_f64().unwrap_or(f64::NAN)),
+        Value::String(value) => RuntimeValue::String(value.clone()),
+        Value::Array(items) => RuntimeValue::Array(items.iter().map(json_runtime).collect()),
+        Value::Object(fields) => RuntimeValue::Object(Rc::new(RuntimeObject {
+            fields: fields
+                .iter()
+                .map(|(k, v)| (k.clone(), json_runtime(v)))
+                .collect(),
+            closed: false,
+        })),
+    }
+}
+
+fn runtime_json(value: &RuntimeValue) -> Option<Value> {
+    match value {
+        RuntimeValue::Null => Some(Value::Null),
+        RuntimeValue::Bool(value) => Some(Value::Bool(*value)),
+        RuntimeValue::Number(value) if value.is_finite() => {
+            serde_json::Number::from_f64(*value).map(Value::Number)
+        }
+        RuntimeValue::String(value) => Some(Value::String(value.clone())),
+        RuntimeValue::Array(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                out.push(runtime_json(item).unwrap_or(Value::Null));
+            }
+            Some(Value::Array(out))
+        }
+        RuntimeValue::Object(object) => {
+            let mut out = Map::new();
+            for (key, value) in &object.fields {
+                if matches!(value, RuntimeValue::Undefined | RuntimeValue::Unknown) {
+                    continue;
+                }
+                out.insert(key.clone(), runtime_json(value)?);
+            }
+            Some(Value::Object(out))
+        }
+        _ => None,
+    }
+}
+
+fn truthy(value: &RuntimeValue) -> bool {
+    match value {
+        RuntimeValue::Unknown | RuntimeValue::Undefined | RuntimeValue::Null => false,
+        RuntimeValue::Bool(value) => *value,
+        RuntimeValue::Number(value) => *value != 0.0 && !value.is_nan(),
+        RuntimeValue::String(value) => !value.is_empty(),
+        RuntimeValue::Array(_)
+        | RuntimeValue::Object(_)
+        | RuntimeValue::NodeContent(_)
+        | RuntimeValue::FunctionContent(_) => true,
+    }
+}
+
+fn same_json(left: &RuntimeValue, right: &RuntimeValue) -> bool {
+    match (left, right) {
+        (RuntimeValue::Undefined, RuntimeValue::Undefined) => true,
+        (RuntimeValue::Null, RuntimeValue::Null) => true,
+        (RuntimeValue::Bool(a), RuntimeValue::Bool(b)) => a == b,
+        (RuntimeValue::Number(a), RuntimeValue::Number(b)) => {
+            if a == &0.0 && b == &0.0 {
+                a.is_sign_negative() == b.is_sign_negative()
+            } else {
+                a == b
+            }
+        }
+        (RuntimeValue::String(a), RuntimeValue::String(b)) => a == b,
+        (RuntimeValue::Array(a), RuntimeValue::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_json(a, b))
+        }
+        (RuntimeValue::Object(a), RuntimeValue::Object(b)) => {
+            a.fields.len() == b.fields.len()
+                && a.fields
+                    .iter()
+                    .all(|(key, a)| b.fields.get(key).is_some_and(|b| same_json(a, b)))
+        }
+        (RuntimeValue::NodeContent(a), RuntimeValue::NodeContent(b)) => Rc::ptr_eq(a, b),
+        (RuntimeValue::FunctionContent(a), RuntimeValue::FunctionContent(b)) => Rc::ptr_eq(a, b),
+        _ => false,
+    }
+}
+
+fn lookup_path(value: &RuntimeValue, path: &[String]) -> Eval {
+    let mut current = value.clone();
+    for (index, key) in path.iter().enumerate() {
+        let next = match &current {
+            RuntimeValue::Object(object) => match object.fields.get(key) {
+                Some(value) => Some(value.clone()),
+                None if object.closed && index + 1 == path.len() => Some(RuntimeValue::Undefined),
+                None => None,
+            },
+            RuntimeValue::Array(items) => {
+                if key == "length" {
+                    Some(RuntimeValue::Number(items.len() as f64))
+                } else if let Ok(index) = key.parse::<usize>() {
+                    items.get(index).cloned()
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        };
+        let Some(next) = next else {
+            return Eval::unknown();
+        };
+        current = next;
+    }
+    if matches!(current, RuntimeValue::Unknown) {
+        Eval::unknown()
+    } else {
+        Eval::known(current)
+    }
+}
+
+fn object_get<'a>(value: &'a RuntimeValue, key: &str) -> Option<&'a RuntimeValue> {
+    match value {
+        RuntimeValue::Object(object) => object.fields.get(key),
+        _ => None,
+    }
+}
+
+fn runtime_number(value: &RuntimeValue) -> Option<f64> {
+    match value {
+        RuntimeValue::Number(value) => Some(*value),
+        _ => None,
+    }
+}
+
+fn runtime_string(value: &RuntimeValue) -> Option<String> {
+    match value {
+        RuntimeValue::String(value) => Some(value.clone()),
+        RuntimeValue::Number(value) if value.is_finite() => {
+            if value.fract() == 0.0 {
+                Some(format!("{}", *value as i64))
+            } else {
+                Some(value.to_string())
+            }
+        }
+        _ => None,
+    }
+}
+
+fn is_object(value: &RuntimeValue) -> bool {
+    matches!(value, RuntimeValue::Object(_))
+}
+
+fn as_function_content(value: &RuntimeValue, scope: &Scope) -> Option<FunctionContent> {
+    match value {
+        RuntimeValue::FunctionContent(function) => Some((**function).clone()),
+        RuntimeValue::Object(object) => {
+            let kind = object.fields.get("kind")?;
+            if !matches!(kind, RuntimeValue::String(kind) if kind == "renderFunction") {
+                return None;
+            }
+            let json = runtime_json(value)?;
+            let sm::Node::RenderFunction(node) = serde_json::from_value::<sm::Node>(json).ok()?
+            else {
+                return None;
+            };
+            Some(FunctionContent {
+                parameters: node.parameters,
+                nodes: node.children,
+                scope: scope.clone(),
+            })
+        }
+        _ => None,
+    }
+}
+
+fn function_content_from_node(node: &sm::Node, scope: &Scope) -> Option<FunctionContent> {
+    if let sm::Node::RenderFunction(function) = node {
+        Some(FunctionContent {
+            parameters: function.parameters.clone(),
+            nodes: function.children.clone(),
+            scope: scope.clone(),
+        })
+    } else {
+        None
+    }
+}
+
+fn expr_label(expr: &sm::Expr) -> String {
+    match expr {
+        sm::Expr::Literal { value } => Value::clone(value).to_string(),
+        sm::Expr::ViewportMatches { .. } => "viewport width".to_owned(),
+        sm::Expr::Template { .. } => "render function".to_owned(),
+        sm::Expr::NodeValue { .. } => "element".to_owned(),
+        sm::Expr::Undefined => "undefined".to_owned(),
+        sm::Expr::Entries { source } => expr_label(source),
+        sm::Expr::Project { source, .. } => format!("{}.map", expr_label(source)),
+        sm::Expr::Array { items } => format!(
+            "[{}]",
+            items.iter().map(expr_label).collect::<Vec<_>>().join(", ")
+        ),
+        sm::Expr::Context { context, path } => {
+            let mut parts = vec![context.clone()];
+            parts.extend(path.iter().cloned());
+            parts.join(".")
+        }
+        sm::Expr::Record { .. } => "record".to_owned(),
+        sm::Expr::Opaque { text, .. } => {
+            if text.chars().count() > 42 {
+                let mut out: String = text.chars().take(41).collect();
+                out.push('…');
+                out
+            } else {
+                text.clone()
+            }
+        }
+        sm::Expr::Unary { operator, value } => format!("{operator}{}", expr_label(value)),
+        sm::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => format!(
+            "{} ? {} : {}",
+            expr_label(condition),
+            expr_label(consequent),
+            expr_label(alternate)
+        ),
+        sm::Expr::Binary {
+            operator,
+            left,
+            right,
+        } => format!("{}{}{}", expr_label(left), operator, expr_label(right)),
+        sm::Expr::Index { object, key } | sm::Expr::OptionalIndex { object, key } => {
+            format!("{}[{}]", expr_label(object), expr_label(key))
+        }
+        sm::Expr::Object { properties } => format!(
+            "{{{}}}",
+            properties
+                .iter()
+                .map(|(key, value)| format!("{key}:{}", expr_label(value)))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+        sm::Expr::Slot { slot, path }
+        | sm::Expr::Item { list: slot, path }
+        | sm::Expr::Binding { name: slot, path } => {
+            let base = slot
+                .rsplit('#')
+                .next()
+                .and_then(|part| part.rsplit('.').next())
+                .unwrap_or(slot);
+            if path.is_empty() {
+                base.to_owned()
+            } else {
+                format!("{}.{}", base, path.join("."))
+            }
+        }
+    }
+}
+
+struct ElementInput<'a> {
+    id: &'a str,
+    tag: &'a str,
+    role: Option<sm::ElementRole>,
+    module: Option<String>,
+    props: &'a BTreeMap<String, sm::Expr>,
+    style: &'a [sm::StyleDeclaration],
+    unresolved_style: &'a [sm::UnresolvedStyle],
+    children: &'a [sm::Node],
+    location: &'a sm::Location,
+}
+
+struct Expander<'a> {
+    components: BTreeMap<String, &'a sm::Component>,
+    values: &'a InputValues,
+    report: ExpandReport,
+}
+
+struct TableRuntime {
+    count: usize,
+    rows: Vec<RuntimeValue>,
+    metadata: RuntimeValue,
+}
+
+impl<'a> Expander<'a> {
+    fn new(model: &'a sm::SourceModel, options: &'a ExpandOptions) -> Self {
+        Self {
+            components: model
+                .components
+                .iter()
+                .map(|component| (component.id.clone(), component))
+                .collect(),
+            values: &options.values,
+            report: ExpandReport {
+                component: options.component.clone(),
+                ..ExpandReport::default()
+            },
+        }
+    }
+
+    fn length_px(value: &sm::Length, initial_font_size: f64) -> Option<f64> {
+        match value.unit {
+            sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => Some(value.value),
+            sm::LengthUnit::Rem | sm::LengthUnit::Em => Some(value.value * initial_font_size),
+            _ => None,
+        }
+    }
+
+    fn eval_expr(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        list_limit: Option<usize>,
+        budget: &mut usize,
+    ) -> Eval {
+        if *budget == 0 {
+            return Eval::unknown();
+        }
+        *budget -= 1;
+        match expr {
+            sm::Expr::ViewportMatches {
+                min_width,
+                max_width,
+            } => {
+                let Some(viewport) = scope.viewport else {
+                    return Eval::unknown();
+                };
+                if let Some(min) = min_width {
+                    let Some(px) = Self::length_px(min, viewport.initial_font_size) else {
+                        return Eval::unknown();
+                    };
+                    if viewport.width < px {
+                        return Eval::known(RuntimeValue::Bool(false));
+                    }
+                }
+                if let Some(max) = max_width {
+                    let Some(px) = Self::length_px(max, viewport.initial_font_size) else {
+                        return Eval::unknown();
+                    };
+                    if viewport.width > px {
+                        return Eval::known(RuntimeValue::Bool(false));
+                    }
+                }
+                Eval::known(RuntimeValue::Bool(true))
+            }
+            sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
+            sm::Expr::Project {
+                source,
+                parameter,
+                body,
+            } => {
+                let source = self.eval_expr(source, scope, None, budget);
+                if !source.known {
+                    return source;
+                }
+                let RuntimeValue::Array(items) = &source.value else {
+                    return Eval::unknown();
+                };
+                if items.len() > 2048 {
+                    return Eval::unknown();
+                }
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    let mut inner = scope.clone();
+                    inner.bindings.insert(parameter.clone(), item.clone());
+                    let result = self.eval_expr(body, &inner, None, budget);
+                    if !result.known {
+                        return result;
+                    }
+                    out.push(result.value);
+                }
+                Eval::known(RuntimeValue::Array(out))
+            }
+            sm::Expr::Entries { source } => {
+                let source = self.eval_expr(source, scope, None, budget);
+                if !source.known {
+                    return source;
+                }
+                let RuntimeValue::Array(items) = &source.value else {
+                    return Eval::unknown();
+                };
+                if items.len() > 2048 {
+                    return Eval::unknown();
+                }
+                let mut fields = BTreeMap::new();
+                for entry in items {
+                    let RuntimeValue::Array(pair) = entry else {
+                        return Eval::unknown();
+                    };
+                    if pair.len() != 2 {
+                        return Eval::unknown();
+                    }
+                    let RuntimeValue::String(key) = &pair[0] else {
+                        return Eval::unknown();
+                    };
+                    fields.insert(key.clone(), pair[1].clone());
+                }
+                Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields,
+                    closed: false,
+                })))
+            }
+            sm::Expr::Template { node } => {
+                if let Some(function) = function_content_from_node(node, scope) {
+                    Eval::known(RuntimeValue::FunctionContent(Rc::new(function)))
+                } else {
+                    Eval::unknown()
+                }
+            }
+            sm::Expr::NodeValue { node } => {
+                Eval::known(RuntimeValue::NodeContent(Rc::new(NodeContent {
+                    nodes: vec![(**node).clone()],
+                    scope: scope.clone(),
+                    declaration_stack: scope.stack.clone(),
+                })))
+            }
+            sm::Expr::Array { items } => {
+                let mut out = Vec::with_capacity(items.len());
+                for item in items {
+                    let value = self.eval_expr(item, scope, None, budget);
+                    if !value.known {
+                        return value;
+                    }
+                    out.push(value.value);
+                }
+                Eval::known(RuntimeValue::Array(out))
+            }
+            sm::Expr::Context { context, path } => {
+                let Some(contexts) = &scope.contexts else {
+                    return Eval::unknown();
+                };
+                let Some(value) = contexts.get(context) else {
+                    return Eval::unknown();
+                };
+                if !value.known {
+                    return Eval::unknown();
+                }
+                lookup_path(&value.value, path)
+            }
+            sm::Expr::Record { base, fields } => {
+                let mut object = BTreeMap::new();
+                if let Some(base) = base {
+                    let base = self.eval_expr(base, scope, None, budget);
+                    if base.known
+                        && let RuntimeValue::Object(base_object) = &base.value
+                    {
+                        object.extend(base_object.fields.clone());
+                    }
+                }
+                for (key, field) in fields {
+                    let result = self.eval_expr(field, scope, None, budget);
+                    if result.known {
+                        object.insert(key.clone(), result.value);
+                    } else {
+                        object.remove(key);
+                    }
+                }
+                Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields: object,
+                    closed: false,
+                })))
+            }
+            sm::Expr::Slot { slot, path } => {
+                let Some(value) = scope.slots.get(slot) else {
+                    return Eval::unknown();
+                };
+                if let Some(table) = self.table_lookup(value, path, list_limit) {
+                    return table;
+                }
+                lookup_path(value, path)
+            }
+            sm::Expr::Item { list, path } => {
+                let Some(value) = scope.items.get(list) else {
+                    return Eval::unknown();
+                };
+                lookup_path(value, path)
+            }
+            sm::Expr::Binding { name, path } => {
+                let Some(value) = scope.bindings.get(name) else {
+                    return Eval::unknown();
+                };
+                lookup_path(value, path)
+            }
+            sm::Expr::Undefined => Eval::known(RuntimeValue::Undefined),
+            sm::Expr::Opaque { text, .. } => {
+                if let Some(value) = scope.expressions.get(text) {
+                    Eval::known(json_runtime(value))
+                } else {
+                    Eval::unknown()
+                }
+            }
+            sm::Expr::Index { object, key } | sm::Expr::OptionalIndex { object, key } => {
+                let object_value = self.eval_expr(object, scope, None, budget);
+                if !object_value.known {
+                    return Eval::unknown();
+                }
+                if matches!(expr, sm::Expr::OptionalIndex { .. })
+                    && matches!(
+                        object_value.value,
+                        RuntimeValue::Null | RuntimeValue::Undefined
+                    )
+                {
+                    return Eval::known(RuntimeValue::Undefined);
+                }
+                let key_value = self.eval_expr(key, scope, None, budget);
+                if !key_value.known {
+                    return Eval::unknown();
+                }
+                let Some(key) = runtime_string(&key_value.value) else {
+                    return Eval::unknown();
+                };
+                if !is_object(&object_value.value)
+                    && !matches!(object_value.value, RuntimeValue::Array(_))
+                {
+                    return Eval::unknown();
+                }
+                let exists = match &object_value.value {
+                    RuntimeValue::Object(object) => object.fields.contains_key(&key),
+                    RuntimeValue::Array(items) => {
+                        key.parse::<usize>().ok().is_some_and(|i| i < items.len())
+                            || key == "length"
+                    }
+                    _ => false,
+                };
+                if !exists {
+                    return Eval::unknown();
+                }
+                lookup_path(&object_value.value, &[key])
+            }
+            sm::Expr::Object { properties } => {
+                let mut fields = BTreeMap::new();
+                for (key, property) in properties {
+                    let value = self.eval_expr(property, scope, None, budget);
+                    fields.insert(
+                        key.clone(),
+                        if value.known {
+                            value.value
+                        } else {
+                            RuntimeValue::Unknown
+                        },
+                    );
+                }
+                Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields,
+                    closed: true,
+                })))
+            }
+            sm::Expr::Unary { operator, value } => {
+                if operator != "!" {
+                    return Eval::unknown();
+                }
+                let value = self.eval_expr(value, scope, None, budget);
+                if value.known {
+                    Eval::known(RuntimeValue::Bool(!truthy(&value.value)))
+                } else {
+                    value
+                }
+            }
+            sm::Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let condition = self.eval_expr(condition, scope, None, budget);
+                if !condition.known {
+                    return condition;
+                }
+                self.eval_expr(
+                    if truthy(&condition.value) {
+                        consequent
+                    } else {
+                        alternate
+                    },
+                    scope,
+                    None,
+                    budget,
+                )
+            }
+            sm::Expr::Binary {
+                operator,
+                left,
+                right,
+            } => {
+                let left_value = self.eval_expr(left, scope, None, budget);
+                if operator == "&&" {
+                    if left_value.known && !truthy(&left_value.value) {
+                        return left_value;
+                    }
+                    let right_value = self.eval_expr(right, scope, None, budget);
+                    if !left_value.known && right_value.known && !truthy(&right_value.value) {
+                        return Eval::known(RuntimeValue::Bool(false));
+                    }
+                    return if left_value.known {
+                        right_value
+                    } else {
+                        Eval::unknown()
+                    };
+                }
+                if operator == "||" {
+                    if left_value.known && truthy(&left_value.value) {
+                        return left_value;
+                    }
+                    let right_value = self.eval_expr(right, scope, None, budget);
+                    if !left_value.known && right_value.known && truthy(&right_value.value) {
+                        return Eval::known(RuntimeValue::Bool(true));
+                    }
+                    return if left_value.known {
+                        right_value
+                    } else {
+                        Eval::unknown()
+                    };
+                }
+                if !left_value.known {
+                    return Eval::unknown();
+                }
+                let right_value = self.eval_expr(right, scope, None, budget);
+                if !right_value.known {
+                    return Eval::unknown();
+                }
+                match operator.as_str() {
+                    "??" => {
+                        if matches!(
+                            left_value.value,
+                            RuntimeValue::Null | RuntimeValue::Undefined
+                        ) {
+                            right_value
+                        } else {
+                            left_value
+                        }
+                    }
+                    "in" => {
+                        let Some(key) = runtime_string(&left_value.value) else {
+                            return Eval::unknown();
+                        };
+                        match &right_value.value {
+                            RuntimeValue::Object(object) => {
+                                if object.fields.contains_key(&key) {
+                                    Eval::known(RuntimeValue::Bool(true))
+                                } else if object.closed {
+                                    Eval::known(RuntimeValue::Bool(false))
+                                } else {
+                                    Eval::unknown()
+                                }
+                            }
+                            _ => Eval::unknown(),
+                        }
+                    }
+                    "+" => {
+                        let primitive = |value: &RuntimeValue| {
+                            matches!(
+                                value,
+                                RuntimeValue::Null
+                                    | RuntimeValue::Undefined
+                                    | RuntimeValue::String(_)
+                                    | RuntimeValue::Number(_)
+                                    | RuntimeValue::Bool(_)
+                            )
+                        };
+                        let string_left = matches!(left_value.value, RuntimeValue::String(_));
+                        let string_right = matches!(right_value.value, RuntimeValue::String(_));
+                        if string_left || string_right {
+                            if primitive(&left_value.value) && primitive(&right_value.value) {
+                                let text = |value: &RuntimeValue| match value {
+                                    RuntimeValue::Null => "null".to_owned(),
+                                    RuntimeValue::Undefined => "undefined".to_owned(),
+                                    RuntimeValue::String(value) => value.clone(),
+                                    RuntimeValue::Number(value) => {
+                                        runtime_string(&RuntimeValue::Number(*value))
+                                            .unwrap_or_default()
+                                    }
+                                    RuntimeValue::Bool(value) => value.to_string(),
+                                    _ => String::new(),
+                                };
+                                Eval::known(RuntimeValue::String(format!(
+                                    "{}{}",
+                                    text(&left_value.value),
+                                    text(&right_value.value)
+                                )))
+                            } else {
+                                Eval::unknown()
+                            }
+                        } else if let (Some(a), Some(b)) = (
+                            runtime_number(&left_value.value),
+                            runtime_number(&right_value.value),
+                        ) {
+                            Eval::known(RuntimeValue::Number(a + b))
+                        } else {
+                            Eval::unknown()
+                        }
+                    }
+                    "===" => Eval::known(RuntimeValue::Bool(same_json(
+                        &left_value.value,
+                        &right_value.value,
+                    ))),
+                    "!==" => Eval::known(RuntimeValue::Bool(!same_json(
+                        &left_value.value,
+                        &right_value.value,
+                    ))),
+                    ">" | ">=" | "<" | "<=" => {
+                        let (Some(a), Some(b)) = (
+                            runtime_number(&left_value.value),
+                            runtime_number(&right_value.value),
+                        ) else {
+                            return Eval::unknown();
+                        };
+                        let value = match operator.as_str() {
+                            ">" => a > b,
+                            ">=" => a >= b,
+                            "<" => a < b,
+                            _ => a <= b,
+                        };
+                        Eval::known(RuntimeValue::Bool(value))
+                    }
+                    _ => Eval::unknown(),
+                }
+            }
+        }
+    }
+
+    fn table_runtime(&self, value: &RuntimeValue) -> Option<TableRuntime> {
+        let RuntimeValue::Object(source) = value else {
+            return None;
+        };
+        if !matches!(source.fields.get("$duiTable"), Some(RuntimeValue::Number(v)) if *v == 1.0) {
+            return None;
+        }
+        let Some(RuntimeValue::Array(data)) = source.fields.get("data") else {
+            return None;
+        };
+        let Some(RuntimeValue::Array(columns_value)) = source.fields.get("columns") else {
+            return None;
+        };
+        let mut columns = Vec::new();
+        for column in columns_value {
+            let RuntimeValue::Object(column_object) = column else {
+                continue;
+            };
+            if matches!(
+                column_object.fields.get("id"),
+                Some(RuntimeValue::String(_))
+            ) {
+                columns.push(column.clone());
+            }
+        }
+        let state = source
+            .fields
+            .get("state")
+            .cloned()
+            .unwrap_or(RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields: BTreeMap::new(),
+                closed: false,
+            })));
+        let visibility = object_get(&state, "columnVisibility").cloned();
+        let visible_columns: Vec<_> = columns
+            .iter()
+            .filter(|column| {
+                let Some(RuntimeValue::String(id)) = object_get(column, "id") else {
+                    return false;
+                };
+                !matches!(
+                    object_get(&visibility.clone().unwrap_or(RuntimeValue::Null), id),
+                    Some(RuntimeValue::Bool(false))
+                )
+            })
+            .cloned()
+            .collect();
+        let accessor = |row: &RuntimeValue, column: &RuntimeValue| -> RuntimeValue {
+            let key = object_get(column, "accessorKey")
+                .and_then(runtime_string)
+                .or_else(|| object_get(column, "id").and_then(runtime_string));
+            let Some(key) = key else {
+                return RuntimeValue::Undefined;
+            };
+            object_get(row, &key)
+                .cloned()
+                .unwrap_or(RuntimeValue::Undefined)
+        };
+        let mut rows = data.clone();
+        if let Some(RuntimeValue::Array(sorting)) = object_get(&state, "sorting") {
+            for sort in sorting.iter().rev() {
+                let Some(RuntimeValue::String(id)) = object_get(sort, "id") else {
+                    continue;
+                };
+                let direction =
+                    if matches!(object_get(sort, "desc"), Some(RuntimeValue::Bool(true))) {
+                        -1.0
+                    } else {
+                        1.0
+                    };
+                let Some(column) = columns.iter().find(|column| matches!(object_get(column, "id"), Some(RuntimeValue::String(found)) if found == id)) else {
+                    continue;
+                };
+                rows.sort_by(|a, b| {
+                    let av = accessor(a, column);
+                    let bv = accessor(b, column);
+                    let order = match (&av, &bv) {
+                        (RuntimeValue::Number(a), RuntimeValue::Number(b)) => {
+                            a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal)
+                        }
+                        (RuntimeValue::String(a), RuntimeValue::String(b)) => a.cmp(b),
+                        _ => std::cmp::Ordering::Equal,
+                    };
+                    if direction < 0.0 {
+                        order.reverse()
+                    } else {
+                        order
+                    }
+                });
+            }
+        }
+        let pagination = object_get(&state, "pagination")
+            .cloned()
+            .unwrap_or(RuntimeValue::Null);
+        let page_size = object_get(&pagination, "pageSize")
+            .and_then(runtime_number)
+            .filter(|v| *v > 0.0)
+            .map(|v| v.floor() as usize)
+            .unwrap_or(rows.len().max(1));
+        let page_count = rows.len().div_ceil(page_size).max(1);
+        let page_index = object_get(&pagination, "pageIndex")
+            .and_then(runtime_number)
+            .map(|v| v.floor() as isize)
+            .unwrap_or(0)
+            .clamp(0, page_count as isize - 1) as usize;
+        let start = page_index * page_size;
+        let count = page_size.min(rows.len().saturating_sub(start));
+        let row_id_path = source
+            .fields
+            .get("rowIdPath")
+            .and_then(|value| match value {
+                RuntimeValue::Array(items) => Some(
+                    items
+                        .iter()
+                        .filter_map(|item| match item {
+                            RuntimeValue::String(item) => Some(item.clone()),
+                            _ => None,
+                        })
+                        .collect::<Vec<_>>(),
+                ),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let column_context = |column: &RuntimeValue| {
+            let mut fields = BTreeMap::new();
+            if let Some(id) = object_get(column, "id") {
+                fields.insert("id".to_owned(), id.clone());
+            }
+            fields.insert("columnDef".to_owned(), column.clone());
+            let can_sort = !matches!(
+                object_get(column, "enableSorting"),
+                Some(RuntimeValue::Bool(false))
+            ) && object_get(column, "accessorKey").is_some();
+            fields.insert("canSort".to_owned(), RuntimeValue::Bool(can_sort));
+            RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields,
+                closed: false,
+            }))
+        };
+        let mut materialized = Vec::new();
+        for index in 0..count {
+            let original = rows
+                .get(start + index)
+                .cloned()
+                .unwrap_or(RuntimeValue::Undefined);
+            let mut keyed = original.clone();
+            for key in &row_id_path {
+                keyed = object_get(&keyed, key)
+                    .cloned()
+                    .unwrap_or(RuntimeValue::Undefined);
+            }
+            let id = runtime_string(&keyed).unwrap_or_else(|| index.to_string());
+            let mut values = BTreeMap::new();
+            for column in &columns {
+                if object_get(column, "accessorKey").is_some()
+                    && let Some(RuntimeValue::String(column_id)) = object_get(column, "id")
+                {
+                    values.insert(column_id.clone(), accessor(&original, column));
+                }
+            }
+            let row_object = RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields: [
+                    ("id".to_owned(), RuntimeValue::String(id.clone())),
+                    ("index".to_owned(), RuntimeValue::Number(index as f64)),
+                    ("original".to_owned(), original.clone()),
+                    (
+                        "values".to_owned(),
+                        RuntimeValue::Object(Rc::new(RuntimeObject {
+                            fields: values,
+                            closed: false,
+                        })),
+                    ),
+                ]
+                .into_iter()
+                .collect(),
+                closed: false,
+            }));
+            let mut visible_cells = Vec::new();
+            for column in &visible_columns {
+                let Some(RuntimeValue::String(column_id)) = object_get(column, "id") else {
+                    continue;
+                };
+                let mut cell = BTreeMap::new();
+                cell.insert(
+                    "id".to_owned(),
+                    RuntimeValue::String(format!("{id}_{column_id}")),
+                );
+                cell.insert("column".to_owned(), column_context(column));
+                cell.insert(
+                    "columnId".to_owned(),
+                    RuntimeValue::String(column_id.clone()),
+                );
+                cell.insert("row".to_owned(), row_object.clone());
+                cell.insert("rowId".to_owned(), RuntimeValue::String(id.clone()));
+                if let Some(node) = object_get(column, "cellNode") {
+                    cell.insert("cellNode".to_owned(), node.clone());
+                }
+                visible_cells.push(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields: cell,
+                    closed: false,
+                })));
+            }
+            let mut row = BTreeMap::new();
+            row.insert("id".to_owned(), RuntimeValue::String(id));
+            row.insert("index".to_owned(), RuntimeValue::Number(index as f64));
+            row.insert("original".to_owned(), original);
+            row.insert(
+                "visibleCells".to_owned(),
+                RuntimeValue::Array(visible_cells),
+            );
+            materialized.push(RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields: row,
+                closed: false,
+            })));
+        }
+        let headers: Vec<_> = visible_columns
+            .iter()
+            .filter_map(|column| {
+                let RuntimeValue::String(column_id) = object_get(column, "id")? else {
+                    return None;
+                };
+                let mut header = BTreeMap::new();
+                header.insert("id".to_owned(), RuntimeValue::String(column_id.clone()));
+                header.insert("column".to_owned(), column_context(column));
+                header.insert(
+                    "columnId".to_owned(),
+                    RuntimeValue::String(column_id.clone()),
+                );
+                header.insert("isPlaceholder".to_owned(), RuntimeValue::Bool(false));
+                if let Some(node) = object_get(column, "headerNode") {
+                    header.insert("headerNode".to_owned(), node.clone());
+                }
+                Some(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields: header,
+                    closed: false,
+                })))
+            })
+            .collect();
+        let header_group = RuntimeValue::Object(Rc::new(RuntimeObject {
+            fields: [
+                ("id".to_owned(), RuntimeValue::String("0".to_owned())),
+                ("headers".to_owned(), RuntimeValue::Array(headers)),
+            ]
+            .into_iter()
+            .collect(),
+            closed: false,
+        }));
+        let metadata = RuntimeValue::Object(Rc::new(RuntimeObject {
+            fields: [
+                (
+                    "headerGroups".to_owned(),
+                    RuntimeValue::Array(vec![header_group]),
+                ),
+                (
+                    "pageCount".to_owned(),
+                    RuntimeValue::Number(page_count as f64),
+                ),
+                (
+                    "canPreviousPage".to_owned(),
+                    RuntimeValue::Bool(page_index > 0),
+                ),
+                (
+                    "canNextPage".to_owned(),
+                    RuntimeValue::Bool(page_index + 1 < page_count),
+                ),
+                ("columns".to_owned(), RuntimeValue::Array(columns)),
+                (
+                    "visibleColumns".to_owned(),
+                    RuntimeValue::Array(visible_columns.iter().map(column_context).collect()),
+                ),
+                ("state".to_owned(), state),
+            ]
+            .into_iter()
+            .collect(),
+            closed: false,
+        }));
+        Some(TableRuntime {
+            count,
+            rows: materialized,
+            metadata,
+        })
+    }
+
+    fn table_lookup(
+        &self,
+        value: &RuntimeValue,
+        path: &[String],
+        limit: Option<usize>,
+    ) -> Option<Eval> {
+        if path.is_empty() {
+            return None;
+        }
+        let runtime = self.table_runtime(value)?;
+        if path[0] == "rowModel" && path.get(1).is_some_and(|part| part == "rows") {
+            if path.len() == 2 {
+                let count = limit.unwrap_or(runtime.count).min(runtime.count);
+                return Some(Eval::known(RuntimeValue::Array(
+                    runtime.rows.iter().take(count).cloned().collect(),
+                )));
+            }
+            if path[2] == "length" {
+                return Some(lookup_path(
+                    &RuntimeValue::Number(runtime.count as f64),
+                    &path[3..],
+                ));
+            }
+            let Ok(index) = path[2].parse::<usize>() else {
+                return Some(Eval::unknown());
+            };
+            if index >= runtime.count {
+                return Some(Eval::unknown());
+            }
+            return runtime
+                .rows
+                .get(index)
+                .map(|row| lookup_path(row, &path[3..]));
+        }
+        if path[0] == "rowModel" && path.len() == 1 {
+            return Some(Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields: [("rows".to_owned(), RuntimeValue::Array(runtime.rows.clone()))]
+                    .into_iter()
+                    .collect(),
+                closed: false,
+            }))));
+        }
+        object_get(&runtime.metadata, &path[0])?;
+        Some(lookup_path(&runtime.metadata, path))
+    }
+
+    fn unresolved_spread_fields(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> Option<BTreeMap<String, Eval>> {
+        match expr {
+            sm::Expr::Object { properties } => Some(
+                properties
+                    .iter()
+                    .map(|(key, property)| {
+                        (key.clone(), self.eval_expr(property, scope, None, budget))
+                    })
+                    .collect(),
+            ),
+            sm::Expr::Literal { value } => {
+                let Value::Object(fields) = value else {
+                    return None;
+                };
+                Some(
+                    fields
+                        .iter()
+                        .map(|(key, value)| (key.clone(), Eval::known(json_runtime(value))))
+                        .collect(),
+                )
+            }
+            sm::Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let condition = self.eval_expr(condition, scope, None, budget);
+                if condition.known {
+                    return self.unresolved_spread_fields(
+                        if truthy(&condition.value) {
+                            consequent
+                        } else {
+                            alternate
+                        },
+                        scope,
+                        budget,
+                    );
+                }
+                let consequent = self.unresolved_spread_fields(consequent, scope, budget)?;
+                let alternate = self.unresolved_spread_fields(alternate, scope, budget)?;
+                let mut merged = BTreeMap::new();
+                let keys: BTreeSet<String> =
+                    consequent.keys().chain(alternate.keys()).cloned().collect();
+                for key in keys {
+                    let left = consequent.get(&key);
+                    let right = alternate.get(&key);
+                    let matched = match (left, right) {
+                        (Some(left), Some(right)) if left.known && right.known => {
+                            same_json(&left.value, &right.value)
+                        }
+                        _ => false,
+                    };
+                    merged.insert(
+                        key,
+                        if matched {
+                            left.cloned().unwrap_or_else(Eval::unknown)
+                        } else {
+                            Eval::unknown()
+                        },
+                    );
+                }
+                Some(merged)
+            }
+            _ => None,
+        }
+    }
+
+    fn placeholder(&mut self, reason: impl Into<String>, location: &sm::Location) -> sm::Node {
+        self.report.placeholders += 1;
+        sm::Node::Placeholder(sm::Placeholder {
+            id: "dui-expand-placeholder".to_owned(),
+            reason: reason.into(),
+            location: location.clone(),
+        })
+    }
+
+    fn rewrite_expr(&mut self, expr: &sm::Expr, scope: &Scope) -> sm::Expr {
+        let mut budget = 16_384;
+        let value = self.eval_expr(expr, scope, None, &mut budget);
+        if value.known
+            && let Some(json) = runtime_json(&value.value)
+        {
+            return sm::Expr::Literal { value: json };
+        }
+        sm::Expr::Opaque {
+            text: expr_label(expr),
+            reads: Vec::new(),
+        }
+    }
+
+    fn rewrite_declarations(
+        &mut self,
+        declarations: &[sm::StyleDeclaration],
+        scope: &Scope,
+    ) -> Vec<sm::StyleDeclaration> {
+        declarations
+            .iter()
+            .map(|declaration| {
+                let mut declaration = declaration.clone();
+                if let Some(when) = &mut declaration.when
+                    && let Some(expr) = &when.expr
+                {
+                    let rewritten = self.rewrite_expr(expr, scope);
+                    when.expr = Some(rewritten);
+                }
+                declaration
+            })
+            .collect()
+    }
+
+    fn literal_expr(value: &RuntimeValue) -> Option<sm::Expr> {
+        runtime_json(value).map(|value| sm::Expr::Literal { value })
+    }
+
+    fn object_entries(value: &RuntimeValue) -> Option<Vec<(String, RuntimeValue)>> {
+        match value {
+            RuntimeValue::Object(object) => Some(
+                object
+                    .fields
+                    .iter()
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect(),
+            ),
+            _ => None,
+        }
+    }
+
+    fn evaluate_element_props(
+        &mut self,
+        props: &BTreeMap<String, sm::Expr>,
+        prop_sources: &[sm::Expr],
+        scope: &Scope,
+    ) -> BTreeMap<String, RuntimeValue> {
+        let mut out: BTreeMap<String, RuntimeValue> = BTreeMap::new();
+        for source in prop_sources {
+            let mut budget = 16_384;
+            let value = self.eval_expr(source, scope, None, &mut budget);
+            if value.known
+                && let Some(entries) = Self::object_entries(&value.value)
+            {
+                for (key, value) in entries {
+                    out.insert(key, value);
+                }
+            }
+        }
+        for (name, expr) in props {
+            let mut budget = 16_384;
+            let value = self.eval_expr(expr, scope, None, &mut budget);
+            if !value.known || matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+                continue;
+            }
+            if name.starts_with("...") {
+                if let Some(entries) = Self::object_entries(&value.value) {
+                    for (key, value) in entries {
+                        out.insert(key, value);
+                    }
+                }
+            } else {
+                out.insert(name.clone(), value.value);
+            }
+        }
+        out
+    }
+
+    fn props_model(values: BTreeMap<String, RuntimeValue>) -> BTreeMap<String, sm::Expr> {
+        values
+            .into_iter()
+            .filter(|(name, value)| {
+                name != "children"
+                    && !matches!(
+                        value,
+                        RuntimeValue::Unknown
+                            | RuntimeValue::Undefined
+                            | RuntimeValue::Null
+                            | RuntimeValue::NodeContent(_)
+                            | RuntimeValue::FunctionContent(_)
+                    )
+            })
+            .filter_map(|(name, value)| Self::literal_expr(&value).map(|expr| (name, expr)))
+            .collect()
+    }
+
+    fn expand_content(
+        &mut self,
+        content: &NodeContent,
+        contexts: &Option<Rc<BTreeMap<String, Eval>>>,
+    ) -> Vec<sm::Node> {
+        let mut scope = content.scope.clone();
+        scope.contexts = contexts.clone();
+        self.expand_nodes(&content.nodes, &scope, &content.declaration_stack)
+    }
+
+    fn single_child(&mut self, mut children: Vec<sm::Node>, location: &sm::Location) -> sm::Node {
+        if children.len() == 1 {
+            return children.remove(0);
+        }
+        if children.is_empty() {
+            return self.placeholder("empty expansion", location);
+        }
+        sm::Node::Element(sm::Element {
+            id: "dui-expand-group".to_owned(),
+            tag: "div".to_owned(),
+            role: Some(sm::ElementRole::Container),
+            module: None,
+            props: BTreeMap::new(),
+            style: Vec::new(),
+            unresolved_style: Vec::new(),
+            children,
+            location: location.clone(),
+        })
+    }
+
+    fn expand_component(
+        &mut self,
+        id: &str,
+        props: BTreeMap<String, RuntimeValue>,
+        stack: &[String],
+        contexts: Option<Rc<BTreeMap<String, Eval>>>,
+        open_props: bool,
+        viewport: Option<Viewport>,
+    ) -> Vec<sm::Node> {
+        let Some(component) = self.components.get(id).copied() else {
+            return vec![sm::Node::Placeholder(sm::Placeholder {
+                id: "dui-expand-missing-component".to_owned(),
+                reason: "Unresolved component".to_owned(),
+                location: sm::Location {
+                    file: String::new(),
+                    line: 0,
+                    column: 0,
+                    start: 0,
+                    end: 0,
+                },
+            })];
+        };
+        if stack.iter().any(|entry| entry == id) || stack.len() >= 64 {
+            return vec![self.placeholder("Unresolved component", &component.location)];
+        }
+        let ordinary: BTreeSet<_> = component
+            .slots
+            .iter()
+            .filter(|slot| !slot.name.starts_with("..."))
+            .map(|slot| slot.name.clone())
+            .collect();
+        let rest: BTreeMap<String, RuntimeValue> = props
+            .iter()
+            .filter(|(key, _)| !ordinary.contains(*key))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+        let closed = !open_props && !rest.keys().any(|key| key.starts_with("..."));
+        let rest_props = RuntimeValue::Object(Rc::new(RuntimeObject {
+            fields: rest,
+            closed,
+        }));
+        let mut scope = Scope {
+            viewport,
+            contexts,
+            slots: BTreeMap::new(),
+            items: BTreeMap::new(),
+            bindings: BTreeMap::new(),
+            expressions: Rc::new(self.values.expressions.clone()),
+            stack: stack.to_vec(),
+        };
+        for slot in &component.slots {
+            let initial = if slot.name.starts_with("...") {
+                Eval::known(rest_props.clone())
+            } else if let Some(value) = props.get(&slot.name) {
+                Eval::known(value.clone())
+            } else if let Some(value) = self.values.slots.get(&slot.id) {
+                Eval::known(json_runtime(value))
+            } else if let Some(initial) = &slot.initial {
+                let mut budget = 16_384;
+                self.eval_expr(initial, &scope, None, &mut budget)
+            } else {
+                Eval {
+                    known: !stack.is_empty()
+                        && closed
+                        && slot.kind == sm::SlotKind::Prop
+                        && slot.optional,
+                    value: RuntimeValue::Undefined,
+                }
+            };
+            if initial.known {
+                scope.slots.insert(slot.id.clone(), initial.value);
+            }
+        }
+        let mut nested_stack = stack.to_vec();
+        nested_stack.push(id.to_owned());
+        self.expand_nodes(std::slice::from_ref(&component.root), &scope, &nested_stack)
+    }
+
+    fn expand_nodes(
+        &mut self,
+        nodes: &[sm::Node],
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        let mut out = Vec::new();
+        for node in nodes {
+            out.extend(self.expand_node(node, scope, stack));
+        }
+        out
+    }
+
+    fn expand_instance(
+        &mut self,
+        instance: &sm::Instance,
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        self.report.expanded_instances += 1;
+        let target = self.components.get(instance.component.as_str()).copied();
+        let mut props: BTreeMap<String, RuntimeValue> = BTreeMap::new();
+        let mut open_props = false;
+        for source in &instance.prop_sources {
+            let mut budget = 16_384;
+            let record = self.eval_expr(source, scope, None, &mut budget);
+            if record.known
+                && let Some(entries) = Self::object_entries(&record.value)
+            {
+                for (key, field) in entries {
+                    props.insert(key, field);
+                }
+                continue;
+            }
+            if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
+                for (key, field) in fields {
+                    props.insert(
+                        key,
+                        if field.known {
+                            field.value
+                        } else {
+                            RuntimeValue::Unknown
+                        },
+                    );
+                }
+            } else {
+                open_props = true;
+                for key in props.keys().cloned().collect::<Vec<_>>() {
+                    props.insert(key, RuntimeValue::Unknown);
+                }
+                if let Some(target) = target {
+                    for slot in &target.slots {
+                        if slot.kind == sm::SlotKind::Prop && !slot.name.starts_with("...") {
+                            props.insert(slot.name.clone(), RuntimeValue::Unknown);
+                        }
+                    }
+                }
+            }
+        }
+        for (key, expr) in &instance.props {
+            let mut budget = 16_384;
+            let value = self.eval_expr(expr, scope, None, &mut budget);
+            props.insert(
+                key.clone(),
+                if value.known {
+                    value.value
+                } else {
+                    RuntimeValue::Unknown
+                },
+            );
+        }
+        if let Some(target) = target
+            && !instance.children.is_empty()
+        {
+            let function_child = if instance.children.len() == 1 {
+                match &instance.children[0] {
+                    sm::Node::RenderFunction(function) => Some(function),
+                    _ => None,
+                }
+            } else {
+                None
+            };
+            let content = if let Some(function) = function_child {
+                RuntimeValue::FunctionContent(Rc::new(FunctionContent {
+                    parameters: function.parameters.clone(),
+                    nodes: function.children.clone(),
+                    scope: scope.clone(),
+                }))
+            } else {
+                RuntimeValue::NodeContent(Rc::new(NodeContent {
+                    nodes: instance.children.clone(),
+                    scope: scope.clone(),
+                    declaration_stack: stack.to_vec(),
+                }))
+            };
+            let accepts_children = target
+                .slots
+                .iter()
+                .any(|slot| slot.name == "children" || slot.name.starts_with("..."));
+            if accepts_children {
+                props.insert("children".to_owned(), content);
+            }
+        }
+        if target.is_none() {
+            return vec![self.placeholder("Unresolved component", &instance.location)];
+        }
+        self.expand_component(
+            &instance.component,
+            props,
+            stack,
+            scope.contexts.clone(),
+            open_props,
+            scope.viewport,
+        )
+    }
+
+    fn expand_text(&mut self, text: &sm::Text, scope: &Scope) -> Vec<sm::Node> {
+        let mut out = Vec::new();
+        let mut parts: Vec<sm::Expr> = Vec::new();
+        let flush = |out: &mut Vec<sm::Node>, parts: &mut Vec<sm::Expr>| {
+            if !parts.is_empty() {
+                out.push(sm::Node::Text(sm::Text {
+                    id: text.id.clone(),
+                    parts: std::mem::take(parts),
+                    location: text.location.clone(),
+                }));
+            }
+        };
+        for expr in &text.parts {
+            let mut budget = 16_384;
+            let value = self.eval_expr(expr, scope, None, &mut budget);
+            if value.known {
+                match &value.value {
+                    RuntimeValue::String(text_value) => {
+                        parts.push(sm::Expr::Literal {
+                            value: Value::String(text_value.clone()),
+                        });
+                        continue;
+                    }
+                    RuntimeValue::Number(number) => {
+                        parts.push(sm::Expr::Literal {
+                            value: Value::String(
+                                runtime_string(&RuntimeValue::Number(*number)).unwrap_or_default(),
+                            ),
+                        });
+                        continue;
+                    }
+                    RuntimeValue::NodeContent(content) => {
+                        flush(&mut out, &mut parts);
+                        out.extend(self.expand_content(content, &scope.contexts));
+                        continue;
+                    }
+                    RuntimeValue::Bool(_) | RuntimeValue::Null | RuntimeValue::Undefined => {
+                        continue;
+                    }
+                    RuntimeValue::Array(_)
+                    | RuntimeValue::Object(_)
+                    | RuntimeValue::FunctionContent(_) => {}
+                    RuntimeValue::Unknown => {}
+                }
+            }
+            if !value.known
+                || matches!(
+                    value.value,
+                    RuntimeValue::Array(_) | RuntimeValue::Object(_)
+                )
+            {
+                flush(&mut out, &mut parts);
+                out.push(self.placeholder(expr_label(expr), &text.location));
+            }
+        }
+        flush(&mut out, &mut parts);
+        out
+    }
+
+    fn expand_element_like(
+        &mut self,
+        input: ElementInput<'_>,
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        let ElementInput {
+            id,
+            tag,
+            role,
+            module,
+            props,
+            style,
+            unresolved_style,
+            children,
+            location,
+        } = input;
+        let resolved = self.evaluate_element_props(props, &[], scope);
+        let children_prop = resolved.get("children").cloned();
+        let expanded_children = if let Some(content) = &children_prop {
+            match content {
+                RuntimeValue::NodeContent(content) => self.expand_content(content, &scope.contexts),
+                RuntimeValue::String(text) => vec![sm::Node::Text(sm::Text {
+                    id: format!("{id}/children"),
+                    parts: vec![sm::Expr::Literal {
+                        value: Value::String(text.clone()),
+                    }],
+                    location: location.clone(),
+                })],
+                RuntimeValue::Number(number) => vec![sm::Node::Text(sm::Text {
+                    id: format!("{id}/children"),
+                    parts: vec![sm::Expr::Literal {
+                        value: Value::String(
+                            runtime_string(&RuntimeValue::Number(*number)).unwrap_or_default(),
+                        ),
+                    }],
+                    location: location.clone(),
+                })],
+                _ => self.expand_nodes(children, scope, stack),
+            }
+        } else {
+            self.expand_nodes(children, scope, stack)
+        };
+        vec![sm::Node::Element(sm::Element {
+            id: id.to_owned(),
+            tag: tag.to_owned(),
+            role,
+            module,
+            props: Self::props_model(resolved),
+            style: self.rewrite_declarations(style, scope),
+            unresolved_style: unresolved_style.to_vec(),
+            children: expanded_children,
+            location: location.clone(),
+        })]
+    }
+
+    fn expand_node(&mut self, node: &sm::Node, scope: &Scope, stack: &[String]) -> Vec<sm::Node> {
+        match node {
+            sm::Node::Fragment(fragment) => {
+                let mut inner = scope.clone();
+                if let Some(provides) = &fragment.provides {
+                    let mut budget = 16_384;
+                    let value = self.eval_expr(&provides.value, scope, None, &mut budget);
+                    let mut contexts = scope
+                        .contexts
+                        .as_ref()
+                        .map(|values| (**values).clone())
+                        .unwrap_or_default();
+                    contexts.insert(provides.context.clone(), value);
+                    inner.contexts = Some(Rc::new(contexts));
+                }
+                self.expand_nodes(&fragment.children, &inner, stack)
+            }
+            sm::Node::Element(element) => self.expand_element_like(
+                ElementInput {
+                    id: &element.id,
+                    tag: &element.tag,
+                    role: element.role,
+                    module: element.module.clone(),
+                    props: &element.props,
+                    style: &element.style,
+                    unresolved_style: &element.unresolved_style,
+                    children: &element.children,
+                    location: &element.location,
+                },
+                scope,
+                stack,
+            ),
+            sm::Node::Layer(layer) => {
+                let children = self.expand_nodes(&layer.children, scope, stack);
+                let child = self.single_child(children, &layer.location);
+                vec![sm::Node::Layer(sm::Layer {
+                    id: layer.id.clone(),
+                    style: self.rewrite_declarations(&layer.style, scope),
+                    from: layer.from.clone(),
+                    children: vec![child],
+                    location: layer.location.clone(),
+                })]
+            }
+            sm::Node::Instance(instance) => self.expand_instance(instance, scope, stack),
+            sm::Node::Text(text) => self.expand_text(text, scope),
+            sm::Node::Branch(branch) => {
+                self.report.expanded_branches += 1;
+                let mut budget = 16_384;
+                let value = self.eval_expr(&branch.on, scope, None, &mut budget);
+                if !value.known {
+                    return vec![self.placeholder(expr_label(&branch.on), &branch.location)];
+                }
+                let arm = branch.arms.iter().find(|arm| match &arm.when {
+                    sm::Match::Otherwise => true,
+                    sm::Match::Equals(expected) => same_json(&value.value, &json_runtime(expected)),
+                    sm::Match::Truthy(expected) => truthy(&value.value) == *expected,
+                });
+                arm.map(|arm| self.expand_nodes(&arm.children, scope, stack))
+                    .unwrap_or_default()
+            }
+            sm::Node::List(list) => {
+                self.report.expanded_lists += 1;
+                let mut budget = 16_384;
+                let value = self.eval_expr(&list.source, scope, Some(200), &mut budget);
+                let RuntimeValue::Array(items) = &value.value else {
+                    return vec![self.placeholder(expr_label(&list.source), &list.location)];
+                };
+                if !value.known {
+                    return vec![self.placeholder(expr_label(&list.source), &list.location)];
+                }
+                let mut out = Vec::new();
+                for item in items.iter().take(200) {
+                    let mut nested = scope.clone();
+                    nested.items.insert(list.id.clone(), item.clone());
+                    out.extend(self.expand_nodes(&list.children, &nested, stack));
+                }
+                out
+            }
+            sm::Node::Outlet(outlet) => {
+                self.report.expanded_outlets += 1;
+                let Some(value) = scope.slots.get(&outlet.slot) else {
+                    return Vec::new();
+                };
+                if let RuntimeValue::NodeContent(content) = value {
+                    self.expand_content(content, &scope.contexts)
+                } else {
+                    Vec::new()
+                }
+            }
+            sm::Node::RenderFunction(_) => {
+                vec![self.placeholder("render function value", node.location())]
+            }
+            sm::Node::Invoke(invoke) => {
+                self.report.expanded_invocations += 1;
+                let mut budget = 16_384;
+                let callee = self.eval_expr(&invoke.callee, scope, None, &mut budget);
+                let callable = if callee.known {
+                    match &callee.value {
+                        RuntimeValue::FunctionContent(function) => Some((**function).clone()),
+                        _ => as_function_content(&callee.value, scope),
+                    }
+                } else {
+                    None
+                };
+                let Some(callable) = callable else {
+                    return vec![self.placeholder(expr_label(&invoke.callee), &invoke.location)];
+                };
+                let arguments: Vec<_> = invoke
+                    .arguments
+                    .iter()
+                    .map(|argument| self.eval_expr(argument, scope, None, &mut budget))
+                    .collect();
+                let mut nested = callable.scope.clone();
+                nested.contexts = scope.contexts.clone();
+                for (index, parameter) in callable.parameters.iter().enumerate() {
+                    let argument = arguments.get(index);
+                    match parameter {
+                        sm::BindingPattern::Identifier { name } => {
+                            nested.bindings.remove(name);
+                            if let Some(argument) = argument
+                                && argument.known
+                            {
+                                nested.bindings.insert(name.clone(), argument.value.clone());
+                            }
+                        }
+                        sm::BindingPattern::Object { properties } => {
+                            for (key, name) in properties {
+                                nested.bindings.remove(name);
+                                if let Some(argument) = argument
+                                    && argument.known
+                                {
+                                    let property =
+                                        lookup_path(&argument.value, std::slice::from_ref(key));
+                                    if property.known {
+                                        nested.bindings.insert(name.clone(), property.value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                self.expand_nodes(&callable.nodes, &nested, stack)
+            }
+            sm::Node::CreateElement(create) => {
+                let mut budget = 16_384;
+                let tag_value = self.eval_expr(&create.tag, scope, None, &mut budget);
+                let tag = if tag_value.known {
+                    runtime_string(&tag_value.value)
+                } else {
+                    None
+                };
+                let valid = tag.as_deref().is_some_and(|tag| {
+                    matches!(
+                        tag,
+                        "html"
+                            | "head"
+                            | "body"
+                            | "main"
+                            | "section"
+                            | "article"
+                            | "header"
+                            | "footer"
+                            | "nav"
+                            | "aside"
+                            | "div"
+                            | "span"
+                            | "blockquote"
+                            | "details"
+                            | "summary"
+                            | "strong"
+                            | "em"
+                            | "i"
+                            | "time"
+                            | "sup"
+                            | "sub"
+                            | "h1"
+                            | "h2"
+                            | "h3"
+                            | "h4"
+                            | "h5"
+                            | "h6"
+                            | "p"
+                            | "code"
+                            | "pre"
+                            | "a"
+                            | "button"
+                            | "label"
+                            | "input"
+                            | "textarea"
+                            | "select"
+                            | "option"
+                            | "progress"
+                            | "meter"
+                            | "ul"
+                            | "ol"
+                            | "li"
+                            | "dl"
+                            | "dt"
+                            | "dd"
+                            | "small"
+                            | "form"
+                            | "output"
+                            | "dialog"
+                            | "table"
+                            | "caption"
+                            | "thead"
+                            | "tbody"
+                            | "tfoot"
+                            | "tr"
+                            | "th"
+                            | "td"
+                            | "br"
+                            | "hr"
+                            | "figure"
+                            | "figcaption"
+                            | "img"
+                    )
+                });
+                let Some(tag) = tag.filter(|_| valid) else {
+                    return vec![self.placeholder(expr_label(&create.tag), &create.location)];
+                };
+                self.expand_element_like(
+                    ElementInput {
+                        id: &create.id,
+                        tag: &tag,
+                        role: None,
+                        module: None,
+                        props: &create.props,
+                        style: &[],
+                        unresolved_style: &[],
+                        children: &create.children,
+                        location: &create.location,
+                    },
+                    scope,
+                    stack,
+                )
+            }
+            sm::Node::Placeholder(placeholder) => vec![sm::Node::Placeholder(placeholder.clone())],
+        }
+    }
+}
+
+fn assign_expanded_ids(root: &mut sm::Node, component: &str) -> BTreeMap<String, String> {
+    let mut counter = 0usize;
+    let mut used = BTreeSet::new();
+    let mut mapping = BTreeMap::new();
+    fn visit(
+        node: &mut sm::Node,
+        component: &str,
+        counter: &mut usize,
+        used: &mut BTreeSet<String>,
+        mapping: &mut BTreeMap<String, String>,
+    ) {
+        let old = node.id().to_owned();
+        let mut candidate = format!("dui-expand/{component}/{}", *counter);
+        while used.contains(&candidate) {
+            *counter += 1;
+            candidate = format!("dui-expand/{component}/{}", *counter);
+        }
+        *counter += 1;
+        used.insert(candidate.clone());
+        mapping.entry(old).or_insert_with(|| candidate.clone());
+        let children: Vec<&mut sm::Node> = match node {
+            sm::Node::Element(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Layer(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Text(node) => {
+                node.id = candidate;
+                Vec::new()
+            }
+            sm::Node::Placeholder(node) => {
+                node.id = candidate;
+                Vec::new()
+            }
+            sm::Node::Fragment(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Instance(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Branch(node) => {
+                node.id = candidate;
+                node.arms
+                    .iter_mut()
+                    .flat_map(|arm| arm.children.iter_mut())
+                    .collect()
+            }
+            sm::Node::List(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Outlet(node) => {
+                node.id = candidate;
+                Vec::new()
+            }
+            sm::Node::RenderFunction(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+            sm::Node::Invoke(node) => {
+                node.id = candidate;
+                Vec::new()
+            }
+            sm::Node::CreateElement(node) => {
+                node.id = candidate;
+                node.children.iter_mut().collect()
+            }
+        };
+        for child in children {
+            visit(child, component, counter, used, mapping);
+        }
+    }
+    visit(root, component, &mut counter, &mut used, &mut mapping);
+    mapping
+}
+
+/// Expand `options.component` inside a schema-v1 model. The source model is not mutated;
+/// the returned model keeps every source fact, while the target root is a plain
+/// element/text/layer/placeholder tree suitable for renderers that implement only those
+/// node kinds.
+pub fn expand_model(
+    model: &sm::SourceModel,
+    options: &ExpandOptions,
+) -> Result<ExpandedModel, ExpandError> {
+    let Some(target) = model
+        .components
+        .iter()
+        .find(|component| component.id == options.component)
+    else {
+        return Err(error(format!(
+            "component {:?} does not exist in the model",
+            options.component
+        )));
+    };
+    let target_location = target.location.clone();
+    let mut expander = Expander::new(model, options);
+    let mut expanded = expander.expand_component(
+        &options.component,
+        BTreeMap::new(),
+        &[],
+        None,
+        false,
+        options.viewport,
+    );
+    if expanded.is_empty() {
+        expanded = vec![sm::Node::Placeholder(sm::Placeholder {
+            id: "dui-expand-empty-root".to_owned(),
+            reason: "empty expansion".to_owned(),
+            location: target_location.clone(),
+        })];
+    }
+    let synthetic_root = expanded.len() != 1;
+    let root = if synthetic_root {
+        expander.report.notes.push(
+            "the target expansion produced zero or multiple root nodes; a structural div groups them".to_owned(),
+        );
+        sm::Node::Element(sm::Element {
+            id: "dui-expand-root".to_owned(),
+            tag: "div".to_owned(),
+            role: Some(sm::ElementRole::Container),
+            module: None,
+            props: BTreeMap::new(),
+            style: Vec::new(),
+            unresolved_style: Vec::new(),
+            children: expanded,
+            location: target_location,
+        })
+    } else {
+        expanded.remove(0)
+    };
+    expander.report.synthetic_root = synthetic_root;
+    let mut output = model.clone();
+    let mut root = root;
+    let id_map = assign_expanded_ids(&mut root, &options.component);
+    for motion in &mut output.motion {
+        if let Some(mapped) = id_map.get(&motion.target) {
+            motion.target = mapped.clone();
+        }
+    }
+    for edge in &mut output.edges {
+        if let Some(mapped) = id_map.get(&edge.from) {
+            edge.from = mapped.clone();
+        }
+    }
+    let Some(component) = output
+        .components
+        .iter_mut()
+        .find(|component| component.id == options.component)
+    else {
+        return Err(error("target component disappeared while expanding"));
+    };
+    component.root = root;
+    // Renderer inputs are target-specific. Keeping the source component library would
+    // make first-component native hosts render the wrong tree and would force expanded
+    // node identifiers to compete with their uninlined sources. The expanded artifact
+    // therefore keeps the target component, target screens, and facts that still resolve.
+    output
+        .components
+        .retain(|component| component.id == options.component);
+    output
+        .screens
+        .retain(|screen| screen.component == options.component);
+    if let Some(document_style) = &mut output.document_style {
+        document_style
+            .display_classes
+            .retain(|component, _| component == "*" || component == &options.component);
+    }
+    for motion in &mut output.motion {
+        if let Some(mapped) = id_map.get(&motion.target) {
+            motion.target = mapped.clone();
+        }
+    }
+    output
+        .motion
+        .retain(|motion| id_map.values().any(|id| id == &motion.target));
+    let screens: BTreeSet<String> = output
+        .screens
+        .iter()
+        .map(|screen| screen.id.clone())
+        .collect();
+    for edge in &mut output.edges {
+        if let Some(mapped) = id_map.get(&edge.from) {
+            edge.from = mapped.clone();
+        }
+    }
+    output.edges.retain(|edge| {
+        id_map.values().any(|id| id == &edge.from)
+            && match &edge.to {
+                sm::EdgeTarget::Screen { screen } => screens.contains(screen),
+                sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
+            }
+    });
+    dui_core::source_model::validate(&output).map_err(|errors| {
+        error(
+            errors
+                .iter()
+                .take(6)
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("; "),
+        )
+    })?;
+    Ok(ExpandedModel {
+        model: output,
+        report: expander.report,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn location() -> Value {
+        json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
+    }
+
+    fn slot(component: &str, name: &str, kind: &str) -> Value {
+        json!({
+            "id": format!("{component}.{name}"),
+            "name": name,
+            "kind": kind,
+            "type": {"kind":"unknown"},
+            "source": name,
+            "origin": "syntax",
+            "location": location(),
+        })
+    }
+
+    fn component(id: &str, root: Value, slots: Vec<Value>) -> Value {
+        let mut component = json!({
+            "id": id,
+            "name": id.rsplit('#').next().unwrap_or(id),
+            "location": location(),
+            "root": root,
+        });
+        if !slots.is_empty() {
+            component["slots"] = Value::Array(slots);
+        }
+        component
+    }
+
+    fn element(id: &str, tag: &str, children: Vec<Value>) -> Value {
+        json!({
+            "kind":"element",
+            "id":id,
+            "tag":tag,
+            "children":children,
+            "location":location(),
+        })
+    }
+
+    fn text(id: &str, parts: Vec<Value>) -> Value {
+        json!({"kind":"text","id":id,"parts":parts,"location":location()})
+    }
+
+    fn slot_expr(component: &str, name: &str) -> Value {
+        json!({"kind":"slot","slot":format!("{component}.{name}")})
+    }
+
+    fn model(components: Vec<Value>) -> sm::SourceModel {
+        serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":components,
+        }))
+        .expect("test model must deserialize")
+    }
+
+    fn expand(
+        model: &sm::SourceModel,
+        slots: BTreeMap<String, Value>,
+    ) -> Result<ExpandedModel, ExpandError> {
+        expand_model(
+            model,
+            &ExpandOptions {
+                component: "root".to_owned(),
+                values: InputValues {
+                    slots,
+                    expressions: BTreeMap::new(),
+                },
+                viewport: None,
+            },
+        )
+    }
+
+    fn root_component(model: &sm::SourceModel) -> &sm::Component {
+        model
+            .components
+            .iter()
+            .find(|component| component.id == "root")
+            .expect("root component")
+    }
+
+    #[test]
+    fn instance_props_bind_into_the_inlined_element_tree() {
+        let child = component(
+            "child",
+            element(
+                "child@0",
+                "section",
+                vec![text("child@1", vec![slot_expr("child", "message")])],
+            ),
+            vec![slot("child", "message", "prop")],
+        );
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@instance",
+            "component":"child",
+            "props":{"message":slot_expr("root","message")},
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![instance]),
+            vec![slot("root", "message", "external")],
+        );
+        let source = model(vec![child, root]);
+        let expanded = expand(
+            &source,
+            BTreeMap::from([("root.message".to_owned(), json!("hello"))]),
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(child)] = root.children.as_slice() else {
+            panic!("instance must become one element")
+        };
+        assert_eq!(child.tag, "section");
+        let [sm::Node::Text(text)] = child.children.as_slice() else {
+            panic!("child text must survive")
+        };
+        assert_eq!(
+            text.parts,
+            vec![sm::Expr::Literal {
+                value: json!("hello")
+            }]
+        );
+    }
+
+    #[test]
+    fn unknown_branch_conditions_stay_explicit_placeholders() {
+        let branch = json!({
+            "kind":"branch",
+            "id":"root@branch",
+            "on":slot_expr("root","missing"),
+            "arms":[
+                {"when":{"truthy":true},"children":[element("root@yes","div",Vec::new())]},
+                {"when":"otherwise","children":[element("root@no","div",Vec::new())]}
+            ],
+            "location":location(),
+        });
+        let root = component("root", branch, vec![]);
+        let source = model(vec![root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(matches!(
+            root_component(&expanded.model).root,
+            sm::Node::Placeholder(_)
+        ));
+        assert_eq!(expanded.report.placeholders, 1);
+    }
+
+    #[test]
+    fn lists_unroll_with_their_item_scope() {
+        let list = json!({
+            "kind":"list",
+            "id":"root@list",
+            "source":slot_expr("root","items"),
+            "item":"item",
+            "itemType":{"kind":"unknown"},
+            "children":[text("root@item",vec![json!({"kind":"item","list":"root@list"})])],
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![list]),
+            vec![slot("root", "items", "external")],
+        );
+        let source = model(vec![root]);
+        let expanded = expand(
+            &source,
+            BTreeMap::from([("root.items".to_owned(), json!(["a", "b"]))]),
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let values: Vec<_> = root
+            .children
+            .iter()
+            .filter_map(|node| match node {
+                sm::Node::Text(text) => match text.parts.as_slice() {
+                    [sm::Expr::Literal { value }] => Some(value.clone()),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .collect();
+        assert_eq!(values, vec![json!("a"), json!("b")]);
+    }
+
+    #[test]
+    fn instance_children_fill_an_outlet_in_their_lexical_scope() {
+        let outlet = json!({
+            "kind":"outlet",
+            "id":"child@outlet",
+            "slot":"child.children",
+            "location":location(),
+        });
+        let child = component("child", element("child@0", "section", vec![outlet]), {
+            let mut children_slot = slot("child", "children", "prop");
+            children_slot["type"] = json!({"kind":"node"});
+            vec![children_slot]
+        });
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@instance",
+            "component":"child",
+            "children":[element("root@child","span",vec![
+                text("root@text",vec![slot_expr("root","message")])
+            ])],
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![instance]),
+            vec![slot("root", "message", "external")],
+        );
+        let source = model(vec![child, root]);
+        let expanded = expand(
+            &source,
+            BTreeMap::from([("root.message".to_owned(), json!("scoped"))]),
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(section)] = root.children.as_slice() else {
+            panic!("instance must become a section")
+        };
+        let [sm::Node::Element(span)] = section.children.as_slice() else {
+            panic!("outlet must contain the passed span")
+        };
+        assert_eq!(span.tag, "span");
+        let [sm::Node::Text(text)] = span.children.as_slice() else {
+            panic!("outlet text must survive")
+        };
+        assert_eq!(
+            text.parts,
+            vec![sm::Expr::Literal {
+                value: json!("scoped")
+            }]
+        );
+    }
+
+    #[test]
+    fn recursive_instances_are_bounded_and_repeated_instances_get_unique_ids() {
+        let recursive_instance = json!({
+            "kind":"instance",
+            "id":"child@again",
+            "component":"child",
+            "location":location(),
+        });
+        let child = component(
+            "child",
+            element("child@0", "div", vec![recursive_instance]),
+            vec![],
+        );
+        let first = json!({
+            "kind":"instance",
+            "id":"root@first",
+            "component":"child",
+            "location":location(),
+        });
+        let second = json!({
+            "kind":"instance",
+            "id":"root@second",
+            "component":"child",
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![first, second]),
+            vec![],
+        );
+        let source = model(vec![child, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion validates");
+        let mut ids = BTreeSet::new();
+        fn collect(node: &sm::Node, ids: &mut BTreeSet<String>) {
+            assert!(
+                ids.insert(node.id().to_owned()),
+                "duplicate id {}",
+                node.id()
+            );
+            for child in node.children() {
+                collect(child, ids);
+            }
+        }
+        collect(&root_component(&expanded.model).root, &mut ids);
+        assert!(expanded.report.placeholders >= 2);
+    }
+
+    #[test]
+    fn conditional_spreads_keep_only_values_proven_equal_in_every_arm() {
+        let spread = json!({
+            "kind":"conditional",
+            "condition":slot_expr("root","flag"),
+            "consequent":{"kind":"object","properties":{"message":{"kind":"literal","value":"same"}}},
+            "alternate":{"kind":"object","properties":{"message":{"kind":"literal","value":"same"}}}
+        });
+        let child = component(
+            "child",
+            element(
+                "child@0",
+                "section",
+                vec![text("child@1", vec![slot_expr("child", "message")])],
+            ),
+            vec![slot("child", "message", "prop")],
+        );
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@instance",
+            "component":"child",
+            "propSources":[spread],
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![instance]),
+            vec![slot("root", "flag", "external")],
+        );
+        let source = model(vec![child, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(child)] = root.children.as_slice() else {
+            panic!("instance must become one element")
+        };
+        assert!(
+            child
+                .children
+                .iter()
+                .any(|node| matches!(node, sm::Node::Text(_))),
+            "the value common to both arms must remain usable"
+        );
+    }
+}

@@ -269,6 +269,125 @@ fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
     serde_json::from_str(&stdout).map_err(|e| failure(3, &format!("invalid desktop output: {e}")))
 }
 
+fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+    let mut model_path: Option<&Path> = None;
+    let mut component: Option<String> = None;
+    let mut inputs_path: Option<&Path> = None;
+    let mut state: Option<String> = None;
+    let mut width: Option<f64> = None;
+    let mut height: Option<f64> = None;
+    let mut font_size = 16.0;
+    let mut out_path: Option<&Path> = None;
+    let mut iter = tail.iter();
+    while let Some(arg) = iter.next() {
+        if arg == "--component" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --component"));
+            };
+            component = Some(value.to_owned());
+        } else if arg == "--inputs" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --inputs"));
+            };
+            inputs_path = Some(Path::new(value));
+        } else if arg == "--state" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --state"));
+            };
+            state = Some(value.to_owned());
+        } else if arg == "--width" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --width"));
+            };
+            width = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --width"))?,
+            );
+        } else if arg == "--height" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --height"));
+            };
+            height = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --height"))?,
+            );
+        } else if arg == "--font-size" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --font-size"));
+            };
+            font_size = value
+                .parse::<f64>()
+                .map_err(|_| failure(2, "invalid --font-size"))?;
+        } else if arg == "--out" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --out"));
+            };
+            out_path = Some(Path::new(value));
+        } else if model_path.is_none() {
+            model_path = Some(Path::new(arg));
+        } else {
+            return Err(failure(
+                2,
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--out FILE]",
+            ));
+        }
+    }
+    let Some(model_path) = model_path else {
+        return Err(failure(2, "expand requires a schema-v1 model path"));
+    };
+    let Some(component) = component else {
+        return Err(failure(2, "expand requires --component ID"));
+    };
+    let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
+    let model: dui_core::source_model::SourceModel =
+        serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
+    let values = if let Some(inputs_path) = inputs_path {
+        let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
+        let inputs: Value =
+            serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+        dui_expand::input_values(&inputs, state.as_deref())
+            .map_err(|e| failure(2, &e.to_string()))?
+    } else {
+        dui_expand::InputValues::default()
+    };
+    let viewport = width.map(|width| dui_expand::Viewport {
+        width,
+        height,
+        initial_font_size: font_size,
+    });
+    let expanded = dui_expand::expand_model(
+        &model,
+        &dui_expand::ExpandOptions {
+            component: component.clone(),
+            values,
+            viewport,
+        },
+    )
+    .map_err(|e| failure(3, &e.to_string()))?;
+    let model_json =
+        serde_json::to_vec_pretty(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+    if let Some(out_path) = out_path {
+        if let Some(parent) = out_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+        }
+        fs::write(out_path, model_json).map_err(|e| failure(3, &e.to_string()))?;
+        Ok(json!({
+            "status": "ok",
+            "component": component,
+            "output": out_path,
+            "report": expanded.report,
+        }))
+    } else {
+        Ok(json!({
+            "__rawStdout": String::from_utf8_lossy(&model_json),
+        }))
+    }
+}
+
 fn scan(root: &Path) -> Reply {
     if !root.is_dir() {
         return Err(failure(2, "project directory does not exist"));
@@ -703,6 +822,11 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
     {
         mcp::serve()?;
         return Ok(Value::Null);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "expand"
+    {
+        return expand_command(tail);
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "audit"
