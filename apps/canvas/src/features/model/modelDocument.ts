@@ -151,6 +151,7 @@ export type Model = {
     displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
     root?: DocumentElementStyle;
     body?: DocumentElementStyle;
+    colorScheme?: "light" | "dark";
     externalStylesheets?: string[];
     fontFaces?: {
       id: string;
@@ -1209,9 +1210,102 @@ function fontFacesCss(model: Model, context: ModelRenderContext): string {
   return rules.join("");
 }
 
+export type ModelColorSchemeEnvironment = {
+  width?: number;
+  height?: number;
+  initialFontSize?: number;
+};
+
+type DocumentViewport = { width: number; height?: number };
+
+function documentProofLengthPx(
+  length: { value: number; unit: string },
+  viewport: DocumentViewport,
+  initialFontSize: number,
+): number | undefined {
+  if (length.unit === "px" || length.unit === "pt" || length.unit === "dp") return length.value;
+  if (length.unit === "rem") return length.value * initialFontSize;
+  if (length.unit === "em" || length.unit === "sp") return length.value * initialFontSize;
+  if (length.unit === "percent") return (length.value * initialFontSize) / 100;
+  if (horizontalViewportUnits.has(length.unit)) return (length.value * viewport.width) / 100;
+  if (verticalViewportUnits.has(length.unit))
+    return viewport.height === undefined ? undefined : (length.value * viewport.height) / 100;
+  if (length.unit === "vmin" || length.unit === "vmax") {
+    const height = viewport.height ?? viewport.width;
+    const base =
+      length.unit === "vmin" ? Math.min(viewport.width, height) : Math.max(viewport.width, height);
+    return (length.value * base) / 100;
+  }
+  return undefined;
+}
+
+function documentProofConditionMatches(
+  when: Condition | undefined,
+  viewport: DocumentViewport | undefined,
+  initialFontSize: number,
+): boolean {
+  if (!when) return true;
+  if (when.interaction || when.colorScheme || when.expr || when.equals !== undefined) return false;
+  if (!viewport) return when.minWidth === undefined && when.maxWidth === undefined;
+  const min = when.minWidth
+    ? documentProofLengthPx(when.minWidth, viewport, initialFontSize)
+    : undefined;
+  const max = when.maxWidth
+    ? documentProofLengthPx(when.maxWidth, viewport, initialFontSize)
+    : undefined;
+  if ((when.minWidth && min === undefined) || (when.maxWidth && max === undefined)) return false;
+  if (min !== undefined && viewport.width < min) return false;
+  if (max !== undefined && viewport.width > max) return false;
+  return true;
+}
+
+function documentColorSchemeValue(value: Value, depth = 0): "light" | "dark" | undefined {
+  if (depth > 8) return undefined;
+  if (value.kind === "keyword" && (value.value === "light" || value.value === "dark"))
+    return value.value;
+  if (value.kind === "token" && value.resolved)
+    return documentColorSchemeValue(value.resolved, depth + 1);
+  return undefined;
+}
+
+function provenDocumentColorScheme(
+  model: Model,
+  viewport: DocumentViewport | undefined,
+  initialFontSize: number,
+): "light" | "dark" | undefined {
+  let selected: "light" | "dark" | undefined;
+  for (const declaration of model.documentStyle?.root?.style ?? []) {
+    if (declaration.property !== "colorScheme") continue;
+    if (!documentProofConditionMatches(declaration.when, viewport, initialFontSize)) continue;
+    selected = documentColorSchemeValue(declaration.value);
+  }
+  return selected;
+}
+
+export function resolveModelColorScheme(
+  model: Model,
+  explicit?: "light" | "dark",
+  environment: ModelColorSchemeEnvironment = {},
+): { colorScheme: "light" | "dark"; unproven: boolean } {
+  if (explicit) return { colorScheme: explicit, unproven: false };
+  const expanded = model.documentStyle?.colorScheme;
+  if (expanded === "light" || expanded === "dark")
+    return { colorScheme: expanded, unproven: false };
+  const initialFontSize =
+    environment.initialFontSize && environment.initialFontSize > 0
+      ? environment.initialFontSize
+      : 16;
+  const viewport =
+    environment.width && environment.width > 0
+      ? { width: environment.width, height: environment.height }
+      : undefined;
+  const proven = provenDocumentColorScheme(model, viewport, initialFontSize);
+  if (proven) return { colorScheme: proven, unproven: false };
+  return { colorScheme: "light", unproven: true };
+}
+
 function renderDom(model: Model, componentId: string, context: ModelRenderContext = {}) {
   const width = context.width && context.width > 0 ? context.width : 390;
-  const colorScheme = context.colorScheme ?? "light";
   const height = context.height && context.height > 0 ? context.height : undefined;
   const viewerInitialFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const initialFontSize =
@@ -1220,6 +1314,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       : Number.isFinite(viewerInitialFont) && viewerInitialFont > 0
         ? viewerInitialFont
         : 16;
+  const scheme = resolveModelColorScheme(model, context.colorScheme, {
+    width,
+    height,
+    initialFontSize,
+  });
+  const colorScheme = scheme.colorScheme;
 
   const renderDocument = (isolated: boolean) => {
     const doc = document.implementation.createHTMLDocument("");
@@ -1260,6 +1360,9 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     };
 
     const documentNote = (text: string) => note(undefined, text);
+    if (scheme.unproven) {
+      documentNote("document color scheme is unproven; using the visible light fallback");
+    }
     const rootFontSize = modeledRootFontSize(model, width, height, initialFontSize, documentNote);
     const env: LengthEnvironment = {
       width,
@@ -1282,9 +1385,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       colorScheme,
     );
     const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px`;
+    const fallbackCss = scheme.unproven ? "outline:1px dashed #d97706;outline-offset:-1px" : "";
     const documentCss = isolated
-      ? `:host{${[rootBase, rootCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
-      : `html{${[rootBase, rootCss].filter(Boolean).join(";")}}body{${bodyCss}}`;
+      ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
+      : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${bodyCss}}`;
     style.textContent = baseCss + fontCss + documentCss;
 
     function conditionStatus(when: Condition | undefined, scope: Scope): "yes" | "no" | "unknown" {

@@ -348,9 +348,7 @@ function conditionActive(
   if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
   if (condition.colorScheme) {
     const forced = (scope.input as { colorScheme?: string }).colorScheme;
-    const dark = forced
-      ? forced === "dark"
-      : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = forced === "dark";
     if ((condition.colorScheme === "dark") !== dark) return false;
   }
   if (condition.expr) {
@@ -990,23 +988,49 @@ function expandedRootFontSize(model: Json): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
+function expandedColorScheme(model: Json): "light" | "dark" | undefined {
+  const scheme = model.documentStyle?.colorScheme;
+  return scheme === "light" || scheme === "dark" ? scheme : undefined;
+}
+
+function setDocumentFallbackMarker(property: string, message: string, active: boolean): void {
+  const root = document.documentElement;
+  const parts = (root.dataset.duiUnresolved ?? "")
+    .split(" | ")
+    .filter((part) => part && !part.startsWith(`${property}:`));
+  if (active) parts.push(message);
+  if (parts.length) root.dataset.duiUnresolved = parts.join(" | ");
+  else delete root.dataset.duiUnresolved;
+  root.classList.toggle("dui-unresolved", parts.length > 0);
+}
+
+function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): void {
+  const explicit = input.colorScheme === "light" || input.colorScheme === "dark";
+  const proven = expandedColorScheme(model);
+  input.colorScheme = explicit ? input.colorScheme : (proven ?? "light");
+  setDocumentFallbackMarker(
+    "colorScheme",
+    "colorScheme: document color scheme is unproven; using the visible light fallback",
+    !explicit && proven === undefined,
+  );
+}
+
 function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): void {
   const proven = expandedRootFontSize(model);
   input.rootFontSize = proven ?? 16;
   document.documentElement.style.fontSize = `${input.rootFontSize}px`;
-  document.documentElement.classList.toggle("dui-unresolved", proven === undefined);
-  if (proven === undefined) {
-    document.documentElement.dataset.duiUnresolved =
-      "rootFontSize: document root font size is unproven; using the visible 16px fallback";
-  } else {
-    delete document.documentElement.dataset.duiUnresolved;
-  }
+  setDocumentFallbackMarker(
+    "rootFontSize",
+    "rootFontSize: document root font size is unproven; using the visible 16px fallback",
+    proven === undefined,
+  );
 }
 
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
   const input = normalizeInput(rawInput);
   applyDocumentRootFontSize(model, input);
+  applyDocumentColorScheme(model, input);
   const component = input.component
     ? model.components?.find((entry: Json) => entry.id === input.component)
     : model.components?.[0];

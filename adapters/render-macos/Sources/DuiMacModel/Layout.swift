@@ -6,6 +6,8 @@ public struct RenderEnvironment {
     public var viewportHeight: Double
     public var fontScale: Double
     public var colorScheme: String
+    /// True only when the host had to use the unproven light fallback.
+    public var colorSchemeUnproven: Bool
     public var interaction: String?
     public var motionTimeMs: Double
 
@@ -14,6 +16,7 @@ public struct RenderEnvironment {
         viewportHeight: Double,
         fontScale: Double = 1,
         colorScheme: String = "light",
+        colorSchemeUnproven: Bool = false,
         interaction: String? = nil,
         motionTimeMs: Double = 0
     ) {
@@ -21,6 +24,7 @@ public struct RenderEnvironment {
         self.viewportHeight = viewportHeight
         self.fontScale = fontScale
         self.colorScheme = colorScheme
+        self.colorSchemeUnproven = colorSchemeUnproven
         self.interaction = interaction
         self.motionTimeMs = motionTimeMs
     }
@@ -1187,4 +1191,12 @@ public final class ModelSceneBuilder {
         }
         return fontSize * 1.2
     }
+}
+
+/// Renderer host scheme selection: explicit caller value, then the expanded model's
+/// proven document scheme, then light explicitly marked as unproven.
+public func resolvedDocumentColorScheme(model: SourceModel, explicit: String?) -> (scheme: String, unproven: Bool) {
+    if explicit == "light" || explicit == "dark" { return (explicit!, false) }
+    if let proven = model.documentStyle?.colorScheme, proven == "light" || proven == "dark" { return (proven, false) }
+    return ("light", true)
 }

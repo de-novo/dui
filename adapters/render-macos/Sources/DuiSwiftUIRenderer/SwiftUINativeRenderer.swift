@@ -113,14 +113,14 @@ public struct SwiftUINativeModelView: View {
             } else {
                 SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component")
             }
-            if !rootFontSizeProven {
+            if !rootFallbackDetails.isEmpty {
                 Rectangle()
                     .stroke(swiftUIColor(RGBAColor(hex: "#d97706")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                     .allowsHitTesting(false)
                 if unresolvedLabels {
                     SwiftUIUnresolvedBadge(
-                        count: 1,
-                        details: "unresolved: rootFontSize: document root font size - Document root font size is unproven; using the visible 16px fallback"
+                        count: rootFallbackDetails.count,
+                        details: rootFallbackDetails.joined(separator: "\n")
                     )
                     .fixedSize()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -133,6 +133,17 @@ public struct SwiftUINativeModelView: View {
         .clipped()
         .coordinateSpace(name: "dui-swiftui-root")
         .onPreferenceChange(DuiFramePreferenceKey.self) { frameStore?.update($0) }
+    }
+
+    private var rootFallbackDetails: [String] {
+        var details: [String] = []
+        if environment.colorSchemeUnproven {
+            details.append("unresolved: colorScheme: document color scheme - Document color scheme is unproven; using the visible light fallback")
+        }
+        if !rootFontSizeProven {
+            details.append("unresolved: rootFontSize: document root font size - Document root font size is unproven; using the visible 16px fallback")
+        }
+        return details
     }
 
     private var documentFontSize: Double {

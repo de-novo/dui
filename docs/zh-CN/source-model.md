@@ -4,7 +4,7 @@
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译。如有出入，以英文为准。
 
-> 注意：本文档尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据、文档根字体类、静态 HTML 适配器与本地图片资源的最新增补，也尚未同步 v1 追加的 15 个样式属性、`sp`、`tracks`、`transforms`、`layer`、元素 `role`、`motion` 与读取器能力协商，以及规则化默认运行时输入状态；也未同步文档根字体大小证明、展开后的 `rootFontSize` 与 `colorScheme` 样式属性。
+> 注意：本文档尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据、文档根字体类、静态 HTML 适配器与本地图片资源的最新增补，也尚未同步 v1 追加的 15 个样式属性、`sp`、`tracks`、`transforms`、`layer`、元素 `role`、`motion` 与读取器能力协商，以及规则化默认运行时输入状态；也未同步文档根字体大小证明、展开后的 `rootFontSize`、展开后的 `documentStyle.colorScheme` 与 `colorScheme` 样式属性。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
