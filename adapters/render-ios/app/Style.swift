@@ -1,25 +1,56 @@
 import Foundation
-import CoreGraphics
+import SwiftUI
 import UIKit
 
-struct RenderEnvironment: Decodable {
-    var fontScale: Double?
-    var colorScheme: String?
-    var interaction: String?
-    var scrollX: Double?
-    var scrollY: Double?
-    var motionTimeMs: Double?
-    var presence: String?
-    var gestureProgress: Double?
-    var scrollProgress: Double?
-    var viewportWidth: Double?
-    var viewportHeight: Double?
 
-    var resolvedFontScale: Double { fontScale ?? 1 }
-    var resolvedColorScheme: String { colorScheme ?? "light" }
-    var resolvedMotionTime: Double { motionTimeMs ?? 0 }
-    var size: CGSize {
-        CGSize(width: viewportWidth ?? 390, height: viewportHeight ?? 844)
+public struct RenderEnvironment {
+    var viewportWidth: Double
+    var viewportHeight: Double
+    var fontScale: Double
+    var colorScheme: String
+    var interaction: String?
+    var motionTimeMs: Double
+    var gestureProgress: Double
+    var scrollProgress: Double
+
+    init(
+        viewportWidth: Double = 390,
+        viewportHeight: Double = 844,
+        fontScale: Double = 1,
+        colorScheme: String = "light",
+        interaction: String? = nil,
+        motionTimeMs: Double = 0,
+        gestureProgress: Double = 0,
+        scrollProgress: Double = 0
+    ) {
+        self.viewportWidth = viewportWidth
+        self.viewportHeight = viewportHeight
+        self.fontScale = fontScale
+        self.colorScheme = colorScheme
+        self.interaction = interaction
+        self.motionTimeMs = motionTimeMs
+        self.gestureProgress = gestureProgress
+        self.scrollProgress = scrollProgress
+    }
+}
+
+extension RenderEnvironment: Decodable {
+    enum CodingKeys: String, CodingKey {
+        case viewportWidth, viewportHeight, fontScale, colorScheme, interaction, motionTimeMs, gestureProgress, scrollProgress
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            viewportWidth: try container.decodeIfPresent(Double.self, forKey: .viewportWidth) ?? 390,
+            viewportHeight: try container.decodeIfPresent(Double.self, forKey: .viewportHeight) ?? 844,
+            fontScale: try container.decodeIfPresent(Double.self, forKey: .fontScale) ?? 1,
+            colorScheme: try container.decodeIfPresent(String.self, forKey: .colorScheme) ?? "light",
+            interaction: try container.decodeIfPresent(String.self, forKey: .interaction),
+            motionTimeMs: try container.decodeIfPresent(Double.self, forKey: .motionTimeMs) ?? 0,
+            gestureProgress: try container.decodeIfPresent(Double.self, forKey: .gestureProgress) ?? 0,
+            scrollProgress: try container.decodeIfPresent(Double.self, forKey: .scrollProgress) ?? 0
+        )
     }
 }
 
@@ -28,197 +59,413 @@ struct RenderControl: Decodable {
     let fixture: String
     let nonce: Int
     let environment: RenderEnvironment?
+    let unresolvedLabels: Bool?
+    let frameExport: Bool?
 }
 
-struct RGBA: Equatable {
-    var red: Double
-    var green: Double
-    var blue: Double
-    var alpha: Double
+struct RenderIssue: Equatable {
+    var property: String
+    var text: String
+    var reason: String
+    var unrenderable: Bool
 
-    var cgColor: CGColor {
-        // Keep source-model sRGB literals in sRGB. Passing components directly to CGColor(red:)
-        // is interpreted through the device's extended-range space on modern Simulator screens.
-        if let space = CGColorSpace(name: CGColorSpace.sRGB), let color = CGColor(colorSpace: space, components: [red, green, blue, alpha]) {
-            return color
-        }
-        return CGColor(red: red, green: green, blue: blue, alpha: alpha)
-    }
-
-    func withAlpha(_ value: Double) -> RGBA {
-        RGBA(red: red, green: green, blue: blue, alpha: alpha * value)
-    }
-
-    static let black = RGBA(red: 0, green: 0, blue: 0, alpha: 1)
-    static let white = RGBA(red: 1, green: 1, blue: 1, alpha: 1)
-    static let transparent = RGBA(red: 0, green: 0, blue: 0, alpha: 0)
-}
-
-func parseColor(_ text: String) -> RGBA? {
-    guard text.hasPrefix("#") else { return nil }
-    let hex = String(text.dropFirst())
-    guard hex.count == 6 || hex.count == 8, let raw = UInt64(hex, radix: 16) else { return nil }
-    if hex.count == 6 {
-        return RGBA(red: Double((raw >> 16) & 0xff) / 255, green: Double((raw >> 8) & 0xff) / 255, blue: Double(raw & 0xff) / 255, alpha: 1)
-    }
-    return RGBA(red: Double((raw >> 24) & 0xff) / 255, green: Double((raw >> 16) & 0xff) / 255, blue: Double((raw >> 8) & 0xff) / 255, alpha: Double(raw & 0xff) / 255)
-}
-
-struct LengthContext {
-    var viewport: CGSize
-    var fontScale: Double
-    var fontSize: Double
-    var emBase: Double
-    var percentBase: Double
-}
-
-func resolveLength(_ length: Length, context: LengthContext) -> Double {
-    switch length.unit {
-    case "px", "pt", "dp": return length.value
-    case "rem": return length.value * 16
-    case "em": return length.value * context.emBase
-    case "percent": return length.value * context.percentBase / 100
-    case "vw", "svw", "lvw", "dvw": return length.value * context.viewport.width / 100
-    case "vh", "svh", "lvh", "dvh": return length.value * context.viewport.height / 100
-    case "vmin": return length.value * min(context.viewport.width, context.viewport.height) / 100
-    case "vmax": return length.value * max(context.viewport.width, context.viewport.height) / 100
-    case "sp": return length.value * context.fontScale
-    default: return length.value
+    var detail: String {
+        let prefix = unrenderable ? "unrenderable" : "unresolved"
+        return "\(prefix): \(property): \(text) - \(reason)"
     }
 }
 
-func resolveLengthValue(_ value: StyleValue, context: LengthContext) -> Double? {
-    switch value {
-    case .length(let length): return resolveLength(length, context: context)
-    case .clamp(let minLength, let preferred, let maxLength):
-        let lower = resolveLength(minLength, context: context)
-        let middle = resolveLength(preferred, context: context)
-        let upper = resolveLength(maxLength, context: context)
-        return max(lower, min(middle, upper))
-    default: return nil
-    }
-}
+struct SwiftUIResolvedStyle {
+    var values: [String: StyleValue] = [:]
+    var issues: [RenderIssue] = []
+    /// Properties won by a declaration on this element. Inherited values are present in
+    /// `values` but are not declarations, which lets user-agent rules apply underneath them.
+    var declared: Set<String> = []
 
-struct ComputedStyle {
-    var storage: [String: StyleValue]
-    var unresolved: Set<String>
-
-    init(storage: [String: StyleValue] = [:], unresolved: Set<String> = []) {
-        self.storage = storage
-        self.unresolved = unresolved
+    func keyword(_ property: String, default fallback: String) -> String {
+        if case .keyword(let value) = values[property] { return value }
+        return fallback
     }
 
-    func value(_ property: String) -> StyleValue? { storage[property] }
-
-    func keyword(_ property: String, default defaultValue: String) -> String {
-        if case .keyword(let value)? = storage[property] { return value }
-        return defaultValue
-    }
-
-    func number(_ property: String, default defaultValue: Double) -> Double {
-        if case .number(let value)? = storage[property] { return value }
-        return defaultValue
-    }
-
-    func color(_ property: String, default defaultValue: RGBA?) -> RGBA? {
-        if case .color(let text)? = storage[property] { return parseColor(text) }
-        return defaultValue
-    }
-
-    func length(_ property: String, percentBase: Double, environment: RenderEnvironment, fontSize: Double? = nil, emBase: Double? = nil) -> Double? {
-        guard let value = storage[property] else { return nil }
-        return resolveLengthValue(value, context: LengthContext(
-            viewport: environment.size,
-            fontScale: environment.resolvedFontScale,
-            fontSize: fontSize ?? self.fontSize,
-            emBase: emBase ?? self.fontSize,
-            percentBase: percentBase
-        ))
-    }
-
-    var fontSize: Double {
-        if case .number(let value)? = storage["fontSize"] { return value }
-        return 16
-    }
-
-    var display: String { keyword("display", default: "block") }
-    var writingDirection: String { keyword("writingDirection", default: "ltr") }
-    var opacity: Double { number("opacity", default: 1) }
-}
-
-let inheritedProperties: Set<String> = [
-    "color", "fontFamily", "fontWeight", "fontStyle", "letterSpacing", "textAlign",
-    "textTransform", "whiteSpace", "writingDirection", "borderCollapse", "lineSpacing"
-]
-
-func evaluateExpr(_ expr: Expr, environment: RenderEnvironment) -> JSONValue? {
-    switch expr.kind {
-    case "literal": return expr.value
-    case "viewportMatches":
-        let context = LengthContext(viewport: environment.size, fontScale: environment.resolvedFontScale, fontSize: 16, emBase: 16, percentBase: environment.size.width)
-        if let minWidth = expr.minWidth, environment.size.width < resolveLength(minWidth, context: context) { return .bool(false) }
-        if let maxWidth = expr.maxWidth, environment.size.width > resolveLength(maxWidth, context: context) { return .bool(false) }
-        return .bool(true)
-    default: return nil
-    }
-}
-
-func conditionHolds(_ condition: Condition, environment: RenderEnvironment) -> Bool {
-    let context = LengthContext(viewport: environment.size, fontScale: environment.resolvedFontScale, fontSize: 16, emBase: 16, percentBase: environment.size.width)
-    if let minWidth = condition.minWidth, environment.size.width < resolveLength(minWidth, context: context) { return false }
-    if let maxWidth = condition.maxWidth, environment.size.width > resolveLength(maxWidth, context: context) { return false }
-    if let interaction = condition.interaction, interaction != environment.interaction { return false }
-    if let colorScheme = condition.colorScheme, colorScheme != environment.resolvedColorScheme { return false }
-    if let expr = condition.expr {
-        guard let value = evaluateExpr(expr, environment: environment) else { return false }
-        if let equals = condition.equals {
-            if value != equals { return false }
-        } else if !value.truthy { return false }
-    } else if condition.equals != nil { return false }
-    return true
-}
-
-func resolvedStyleValue(_ value: StyleValue, tokens: [String: StyleValue], depth: Int = 0) -> StyleValue? {
-    guard depth < 16 else { return nil }
-    switch value {
-    case .token(let id, let resolved):
-        if let resolved { return resolvedStyleValue(resolved, tokens: tokens, depth: depth + 1) }
-        if let token = tokens[id] { return resolvedStyleValue(token, tokens: tokens, depth: depth + 1) }
+    func optionalKeyword(_ property: String) -> String? {
+        if case .keyword(let value) = values[property] { return value }
         return nil
-    case .unresolved: return nil
-    default: return value
+    }
+
+    func number(_ property: String, default fallback: Double) -> Double {
+        if case .number(let value) = values[property] { return value }
+        return fallback
+    }
+
+    func color(_ property: String) -> RGBAColor? {
+        if case .color(let value) = values[property] { return RGBAColor(hex: value) }
+        return nil
+    }
+
+    func has(_ property: String) -> Bool { values[property] != nil }
+
+    var withoutIssues: SwiftUIResolvedStyle {
+        SwiftUIResolvedStyle(values: values, issues: [], declared: declared)
     }
 }
 
-func computeStyle(declarations: [StyleDeclaration]?, parent: ComputedStyle?, tokens: [String: StyleValue], environment: RenderEnvironment) -> ComputedStyle {
-    var storage: [String: StyleValue] = [:]
-    var unresolved = Set<String>()
-    for declaration in declarations ?? [] {
-        if let condition = declaration.when, !conditionHolds(condition, environment: environment) { continue }
-        if case .keyword(let keyword)? = Optional(declaration.value), keyword == "inherit" {
-            if let inherited = parent?.value(declaration.property) {
-                storage[declaration.property] = inherited
-                unresolved.remove(declaration.property)
+
+/// Encoded user-agent defaults, limited to WHATWG HTML Rendering §15.3.4 for links:
+/// `:link { color: LinkText }` and `:any-link { text-decoration: underline }`. The
+/// light-scheme LinkText used by the web reference is `#0000ee`. These are cascade values:
+/// a resolved author declaration (including `inherit`) wins, while an unresolved one does not.
+func swiftUIApplyUserAgentDefaults(style input: SwiftUIResolvedStyle, tag: String, role: String?) -> SwiftUIResolvedStyle {
+    guard role == "link" || tag.lowercased() == "a" else { return input }
+    var style = input
+    if !style.declared.contains("color") {
+        style.values["color"] = .color("#0000ee")
+    }
+    if !style.declared.contains("textDecorationLine") {
+        style.values["textDecorationLine"] = .keyword("underline")
+    }
+    return style
+}
+
+enum SwiftUILengthAxis {
+    case horizontal
+    case vertical
+    case font
+}
+
+struct SwiftUIStyleResolver {
+    let environment: RenderEnvironment
+    let tokens: [String: DesignToken]
+    let rootFontSize: Double
+
+    init(model: SourceModel, environment: RenderEnvironment, rootFontSize: Double = 16) {
+        self.environment = environment
+        var values: [String: DesignToken] = [:]
+        for token in model.tokens { values[token.id] = token }
+        tokens = values
+        self.rootFontSize = rootFontSize
+    }
+
+    init(environment: RenderEnvironment, tokens: [String: DesignToken], rootFontSize: Double) {
+        self.environment = environment
+        self.tokens = tokens
+        self.rootFontSize = rootFontSize
+    }
+
+    func withRootFontSize(_ size: Double) -> SwiftUIStyleResolver {
+        SwiftUIStyleResolver(environment: environment, tokens: tokens, rootFontSize: size)
+    }
+
+    static let inheritedProperties: Set<String> = [
+        "borderCollapse", "color", "fontFamily", "fontSize", "fontStyle", "fontWeight",
+        "letterSpacing", "lineHeight", "lineSpacing", "textAlign", "textDecorationLine",
+        "textTransform", "whiteSpace", "writingDirection", "fontOpticalSize",
+    ]
+
+    func resolvedStyle(
+        declarations: [StyleDeclaration],
+        unresolvedStyle: [UnresolvedStyle] = [],
+        parent: SwiftUIResolvedStyle
+    ) -> SwiftUIResolvedStyle {
+        var result = SwiftUIResolvedStyle()
+        for property in Self.inheritedProperties {
+            if let value = parent.values[property] { result.values[property] = value }
+        }
+        for declaration in declarations {
+            if let condition = declaration.when, !conditionHolds(condition) { continue }
+            switch resolveValue(declaration.value, property: declaration.property, parent: parent) {
+            case .value(let value):
+                result.values[declaration.property] = value
+                result.declared.insert(declaration.property)
+            case .unresolved(let issue):
+                result.issues.append(issue)
             }
-            continue
         }
-        if let value = resolvedStyleValue(declaration.value, tokens: tokens) {
-            storage[declaration.property] = value
-            unresolved.remove(declaration.property)
-        } else {
-            storage.removeValue(forKey: declaration.property)
-            unresolved.insert(declaration.property)
+        for entry in unresolvedStyle {
+            result.issues.append(RenderIssue(
+                property: "unmappedStyle",
+                text: entry.text,
+                reason: entry.reason,
+                unrenderable: false
+            ))
+        }
+        return result
+    }
+
+    func documentStyle(_ element: DocumentElementStyle?) -> SwiftUIResolvedStyle {
+        resolvedStyle(declarations: element?.style ?? [], parent: SwiftUIResolvedStyle())
+    }
+
+    enum ValueResolution {
+        case value(StyleValue)
+        case unresolved(RenderIssue)
+    }
+
+    private func resolveValue(
+        _ value: StyleValue,
+        property: String,
+        parent: SwiftUIResolvedStyle,
+        depth: Int = 0
+    ) -> ValueResolution {
+        switch value {
+        case .unresolved(let text, let reason, _):
+            return .unresolved(RenderIssue(property: property, text: text, reason: reason, unrenderable: false))
+        case .token(let token, let inlineResolved):
+            guard depth < 8 else {
+                return .unresolved(RenderIssue(property: property, text: token, reason: "token recursion", unrenderable: false))
+            }
+            var nested = inlineResolved
+            if nested == nil, let record = tokens[token] {
+                nested = record.modes[environment.colorScheme] ?? record.value
+            }
+            guard let nested else {
+                return .unresolved(RenderIssue(property: property, text: token, reason: "missing token", unrenderable: false))
+            }
+            return resolveValue(nested, property: property, parent: parent, depth: depth + 1)
+        case .keyword(let keyword) where keyword == "inherit":
+            guard let inherited = parent.values[property] else {
+                return .unresolved(RenderIssue(property: property, text: "inherit", reason: "no inherited value", unrenderable: false))
+            }
+            return .value(inherited)
+        default:
+            return .value(value)
         }
     }
-    if let parent {
-        for property in inheritedProperties where storage[property] == nil && !unresolved.contains(property) {
-            if let value = parent.value(property) { storage[property] = value }
+
+    func conditionHolds(_ condition: Condition) -> Bool {
+        if let minWidth = condition.minWidth,
+           resolveLength(minWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
+            return false
+        }
+        if let maxWidth = condition.maxWidth,
+           resolveLength(maxWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
+            return false
+        }
+        if let interaction = condition.interaction, interaction != environment.interaction { return false }
+        if let colorScheme = condition.colorScheme, colorScheme != environment.colorScheme { return false }
+        if let expr = condition.expr {
+            guard let value = evaluate(expr) else { return false }
+            if let equals = condition.equals { return value == equals }
+            return value.truthy
+        }
+        return true
+    }
+
+    func evaluate(_ expr: Expr) -> JSONValue? {
+        switch expr {
+        case .literal(let value): return value
+        case .viewportMatches(let minWidth, let maxWidth):
+            if let minWidth,
+               resolveLength(minWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
+                return .bool(false)
+            }
+            if let maxWidth,
+               resolveLength(maxWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
+                return .bool(false)
+            }
+            return .bool(true)
+        case .unary(let operatorName, let nested):
+            guard let value = evaluate(nested) else { return nil }
+            switch operatorName {
+            case "!": return .bool(!value.truthy)
+            case "-":
+                if case .number(let number) = value { return .number(-number) }
+                return nil
+            case "+":
+                if case .number(let number) = value { return .number(number) }
+                return nil
+            default: return nil
+            }
+        case .binary(let operatorName, let left, let right):
+            if operatorName == "&&" {
+                guard let l = evaluate(left), l.truthy else { return .bool(false) }
+                return evaluate(right)
+            }
+            if operatorName == "||" {
+                if let l = evaluate(left), l.truthy { return l }
+                return evaluate(right)
+            }
+            if operatorName == "??" {
+                if let l = evaluate(left), l != .null { return l }
+                return evaluate(right)
+            }
+            guard let l = evaluate(left), let r = evaluate(right) else { return nil }
+            switch operatorName {
+            case "===", "==": return .bool(l == r)
+            case "!==", "!=": return .bool(l != r)
+            case "+":
+                if case .string(let ls) = l, case .string(let rs) = r { return .string(ls + rs) }
+                if case .number(let ln) = l, case .number(let rn) = r { return .number(ln + rn) }
+                return nil
+            case "-", "*", "/", "%":
+                guard case .number(let ln) = l, case .number(let rn) = r else { return nil }
+                switch operatorName {
+                case "-": return .number(ln - rn)
+                case "*": return .number(ln * rn)
+                case "/": return rn == 0 ? nil : .number(ln / rn)
+                default: return rn == 0 ? nil : .number(ln.truncatingRemainder(dividingBy: rn))
+                }
+            case ">", ">=", "<", "<=":
+                guard case .number(let ln) = l, case .number(let rn) = r else { return nil }
+                switch operatorName {
+                case ">": return .bool(ln > rn)
+                case ">=": return .bool(ln >= rn)
+                case "<": return .bool(ln < rn)
+                default: return .bool(ln <= rn)
+                }
+            case "in":
+                guard case .string(let key) = l, case .object(let object) = r else { return nil }
+                return .bool(object[key] != nil)
+            default: return nil
+            }
+        case .conditional(let condition, let consequent, let alternate):
+            guard let conditionValue = evaluate(condition) else { return nil }
+            return evaluate(conditionValue.truthy ? consequent : alternate)
+        case .undefined: return .null
+        case .opaque: return nil
         }
     }
-    return ComputedStyle(storage: storage, unresolved: unresolved)
+
+    func resolveLength(
+        _ length: Length,
+        axis: SwiftUILengthAxis,
+        fontSize: Double,
+        containerWidth: Double,
+        containerHeight: Double
+    ) -> Double {
+        switch length.unit {
+        case "px", "pt", "dp": return length.value
+        case "sp": return length.value * environment.fontScale
+        case "rem": return length.value * rootFontSize
+        case "em": return length.value * fontSize
+        case "percent":
+            switch axis {
+            case .horizontal: return length.value * containerWidth / 100
+            case .vertical: return length.value * containerHeight / 100
+            case .font: return length.value * fontSize / 100
+            }
+        case "vw", "svw", "lvw", "dvw": return length.value * environment.viewportWidth / 100
+        case "vh", "svh", "lvh", "dvh": return length.value * environment.viewportHeight / 100
+        case "vmin": return length.value * min(environment.viewportWidth, environment.viewportHeight) / 100
+        case "vmax": return length.value * max(environment.viewportWidth, environment.viewportHeight) / 100
+        default: return length.value
+        }
+    }
+
+    func scalar(
+        _ value: StyleValue?,
+        axis: SwiftUILengthAxis,
+        fontSize: Double,
+        containerWidth: Double,
+        containerHeight: Double
+    ) -> Double? {
+        guard let value else { return nil }
+        switch value {
+        case .length(let length):
+            return resolveLength(length, axis: axis, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+        case .clamp(let minimum, let preferred, let maximum):
+            let lo = resolveLength(minimum, axis: axis, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+            let mid = resolveLength(preferred, axis: axis, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+            let hi = resolveLength(maximum, axis: axis, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+            return min(max(mid, lo), hi)
+        default:
+            return nil
+        }
+    }
+
+    func lineHeight(_ value: StyleValue?, fontSize: Double, containerWidth: Double, containerHeight: Double) -> Double? {
+        guard let value else { return nil }
+        if case .number(let multiplier) = value { return multiplier * fontSize }
+        return scalar(value, axis: .font, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight)
+    }
 }
 
-func cubicBezier(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, at x: Double) -> Double {
+struct SwiftUIFontSpec {
+    var font: Font
+    var size: Double
+    var weight: Double
+    var italic: Bool
+    var naturalLineHeight: Double
+    var familyName: String?
+}
+
+func swiftUIWeight(_ value: Double) -> Font.Weight {
+    switch value {
+    case ..<150: return .ultraLight
+    case ..<250: return .thin
+    case ..<350: return .light
+    case ..<450: return .regular
+    case ..<550: return .medium
+    case ..<650: return .semibold
+    case ..<750: return .bold
+    case ..<850: return .heavy
+    default: return .black
+    }
+}
+
+func swiftUIFontSpec(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver, containerWidth: Double, containerHeight: Double, parentFontSize: Double = 16) -> SwiftUIFontSpec {
+    let size = resolver.scalar(style.values["fontSize"], axis: .font, fontSize: parentFontSize, containerWidth: containerWidth, containerHeight: containerHeight) ?? parentFontSize
+    let weightValue = style.number("fontWeight", default: 400)
+    let weight = swiftUIWeight(weightValue)
+    var selectedFamily: String?
+    var font: Font?
+    if case .keyword(let list) = style.values["fontFamily"] {
+        for raw in list.split(separator: ",") {
+            let family = String(raw).trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+            let lowered = family.lowercased()
+            if family.contains("/") || family.first?.isNumber == true || family.hasPrefix(".") { continue }
+            if ["system", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont"].contains(lowered) {
+                font = .system(size: size, weight: weight)
+                selectedFamily = family
+                break
+            }
+            if ["monospace", "ui-monospace", "monospaced"].contains(lowered) {
+                font = .system(size: size, weight: weight, design: .monospaced)
+                selectedFamily = family
+                break
+            }
+            if lowered == "serif" {
+                font = .system(size: size, weight: weight, design: .serif)
+                selectedFamily = family
+                break
+            }
+            if !family.isEmpty {
+                font = .custom(family, size: size).weight(weight)
+                selectedFamily = family
+                break
+            }
+        }
+    }
+    let finalFont = font ?? .system(size: size, weight: weight)
+    let nsFont: UIFont
+    if let selectedFamily,
+       !["system", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont", "monospace", "ui-monospace", "monospaced", "serif"].contains(selectedFamily.lowercased()),
+       let custom = UIFont(name: selectedFamily, size: size) {
+        nsFont = custom
+    } else {
+        nsFont = UIFont.systemFont(ofSize: size)
+    }
+    let natural = Double(nsFont.ascender - nsFont.descender + nsFont.leading)
+    return SwiftUIFontSpec(
+        font: finalFont,
+        size: size,
+        weight: weightValue,
+        italic: style.keyword("fontStyle", default: "normal") == "italic",
+        naturalLineHeight: max(size * 1.2, natural),
+        familyName: selectedFamily
+    )
+}
+
+func swiftUIColor(_ color: RGBAColor) -> Color {
+    Color(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
+}
+
+func transparent(_ color: RGBAColor?) -> Bool {
+    guard let color else { return true }
+    return color.alpha <= 0
+}
+
+
+func cubicBezierCurve(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, at x: Double) -> Double {
     if x <= 0 { return 0 }
     if x >= 1 { return 1 }
     func cubic(_ a: Double, _ b: Double, _ t: Double) -> Double {
@@ -237,16 +484,16 @@ func cubicBezier(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, at x: D
     return cubic(y1, y2, t)
 }
 
-func easingProgress(_ easing: Motion.Easing, at progress: Double) -> Double {
+func easingProgress(_ easing: MotionEasing, at progress: Double) -> Double {
     switch easing.kind {
     case "linear": return progress
-    case "ease": return cubicBezier(0.25, 0.1, 0.25, 1, at: progress)
-    case "ease-in": return cubicBezier(0.42, 0, 1, 1, at: progress)
-    case "ease-out": return cubicBezier(0, 0, 0.58, 1, at: progress)
-    case "ease-in-out": return cubicBezier(0.42, 0, 0.58, 1, at: progress)
+    case "ease": return cubicBezierCurve(0.25, 0.1, 0.25, 1, at: progress)
+    case "ease-in": return cubicBezierCurve(0.42, 0, 1, 1, at: progress)
+    case "ease-out": return cubicBezierCurve(0, 0, 0.58, 1, at: progress)
+    case "ease-in-out": return cubicBezierCurve(0.42, 0, 0.58, 1, at: progress)
     case "cubicBezier":
         let points = easing.points ?? [0.25, 0.1, 0.25, 1]
-        return cubicBezier(points[0], points[1], points[2], points[3], at: progress)
+        return cubicBezierCurve(points[0], points[1], points[2], points[3], at: progress)
     default: return progress
     }
 }
@@ -255,47 +502,54 @@ func interpolateNumber(_ from: Double, _ to: Double, progress: Double) -> Double
     from + (to - from) * progress
 }
 
-func interpolateColor(_ from: RGBA, _ to: RGBA, progress: Double) -> RGBA {
-    RGBA(red: interpolateNumber(from.red, to.red, progress: progress), green: interpolateNumber(from.green, to.green, progress: progress), blue: interpolateNumber(from.blue, to.blue, progress: progress), alpha: interpolateNumber(from.alpha, to.alpha, progress: progress))
+func interpolateColor(_ from: RGBAColor, _ to: RGBAColor, progress: Double) -> RGBAColor {
+    RGBAColor(
+        red: interpolateNumber(from.red, to.red, progress: progress),
+        green: interpolateNumber(from.green, to.green, progress: progress),
+        blue: interpolateNumber(from.blue, to.blue, progress: progress),
+        alpha: interpolateNumber(from.alpha, to.alpha, progress: progress)
+    )
 }
 
-func interpolateStyleValue(_ from: StyleValue, _ to: StyleValue, progress: Double, environment: RenderEnvironment, fontSize: Double = 16, percentBase: Double = 390) -> StyleValue? {
+func interpolateStyleValue(_ from: StyleValue, _ to: StyleValue, progress: Double, resolver: SwiftUIStyleResolver, fontSize: Double) -> StyleValue? {
     switch (from, to) {
     case (.number(let a), .number(let b)):
         return .number(interpolateNumber(a, b, progress: progress))
     case (.color(let a), .color(let b)):
-        guard let ca = parseColor(a), let cb = parseColor(b) else { return nil }
+        guard let ca = RGBAColor(hex: a), let cb = RGBAColor(hex: b) else { return nil }
         let mixed = interpolateColor(ca, cb, progress: progress)
         func hex(_ value: Double) -> String { String(format: "%02x", max(0, min(255, Int((value * 255).rounded())))) }
         return .color("#\(hex(mixed.red))\(hex(mixed.green))\(hex(mixed.blue))")
     default:
-        let context = LengthContext(viewport: environment.size, fontScale: environment.resolvedFontScale, fontSize: fontSize, emBase: fontSize, percentBase: percentBase)
-        if let a = resolveLengthValue(from, context: context), let b = resolveLengthValue(to, context: context) {
+        let width = resolver.environment.viewportWidth
+        let height = resolver.environment.viewportHeight
+        if let a = resolver.scalar(from, axis: .horizontal, fontSize: fontSize, containerWidth: width, containerHeight: height),
+           let b = resolver.scalar(to, axis: .horizontal, fontSize: fontSize, containerWidth: width, containerHeight: height) {
             return .length(Length(value: interpolateNumber(a, b, progress: progress), unit: "px"))
         }
         return progress < 0.5 ? from : to
     }
 }
 
-func activeMotionValue(_ motion: Motion, environment: RenderEnvironment) -> StyleValue? {
+func activeMotionValue(_ motion: Motion, resolver: SwiftUIStyleResolver, fontSize: Double) -> StyleValue? {
+    if resolver.environment.interaction == "reduced", let reduced = motion.reducedMotion {
+        if reduced.kind == "replacement" { return reduced.value }
+        return nil
+    }
     let duration = max(0.000001, motion.durationMs)
-    let time = max(0, environment.resolvedMotionTime - (motion.delayMs ?? 0))
+    let time = max(0, resolver.environment.motionTimeMs - (motion.delayMs ?? 0))
     var progress: Double
     switch motion.trigger.kind {
-    case "gesture": progress = environment.gestureProgress ?? 0
-    case "scroll": progress = environment.scrollProgress ?? 0
-    default: progress = duration == 0 ? 1 : min(max(time / duration, 0), 1)
+    case "gesture": progress = resolver.environment.gestureProgress
+    case "scroll": progress = resolver.environment.scrollProgress
+    default: progress = min(max(time / duration, 0), 1)
     }
     if motion.trigger.kind == "presence", motion.trigger.phase == "exit" {
         progress = 1 - progress
     }
-    if motion.trigger.kind == "state", let condition = motion.trigger.condition, !conditionHolds(condition, environment: environment) {
+    if motion.trigger.kind == "state", let condition = motion.trigger.condition, !resolver.conditionHolds(condition) {
         progress = 0
     }
-    if environment.interaction == "reduced", let reduced = motion.reducedMotion {
-        if reduced.kind == "replacement", let value = reduced.value { return value }
-        return nil
-    }
     let eased = easingProgress(motion.easing, at: min(max(progress, 0), 1))
-    return interpolateStyleValue(motion.from, motion.to, progress: eased, environment: environment)
+    return interpolateStyleValue(motion.from, motion.to, progress: eased, resolver: resolver, fontSize: fontSize)
 }

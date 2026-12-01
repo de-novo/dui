@@ -1,0 +1,26 @@
+{
+  "obora-login": {
+    "compared": 21,
+    "within2px": 7,
+    "differing": 14,
+    "missingInIOS": 1,
+    "iosOnly": 12,
+    "systematicCauses": [
+      "Web DOM exposes zero-sized option and empty custom-component boxes that native SwiftUI intentionally renders as selected control text or labelled unrenderable placeholders.",
+      "SwiftUI text metrics and line heights differ from browser text metrics by a few pixels.",
+      "Complex desktop-grid content in /demo is approximate in the native single-column/wrapping layout; unresolved declarations remain unpainted rather than reconstructed."
+    ]
+  },
+  "demo-viewer": {
+    "compared": 68,
+    "within2px": 0,
+    "differing": 68,
+    "missingInIOS": 30,
+    "iosOnly": 16,
+    "systematicCauses": [
+      "Web DOM exposes zero-sized option and empty custom-component boxes that native SwiftUI intentionally renders as selected control text or labelled unrenderable placeholders.",
+      "SwiftUI text metrics and line heights differ from browser text metrics by a few pixels.",
+      "Complex desktop-grid content in /demo is approximate in the native single-column/wrapping layout; unresolved declarations remain unpainted rather than reconstructed."
+    ]
+  }
+}

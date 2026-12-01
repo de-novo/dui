@@ -33,19 +33,23 @@ def compile_app():
     cmd = ["xcrun","--sdk","iphonesimulator","swiftc","-target","arm64-apple-ios17.0-simulator","-parse-as-library","-swift-version","5","-O","-o",str(BINARY)] + [str(p) for p in sources]
     subprocess.run(cmd, check=True, env={**os.environ,"SDKROOT":sdk})
 
+EXACT_DEVICE_TYPE = "com.apple.CoreSimulator.SimDeviceType.iPhone-14"
+EXACT_DEVICE_NAME = "dui-render-ios-390x844"
+
 def simulator():
-    # Reuse the migrated reference device locally. CI or a clean machine creates its own device
-    # and deletes only that newly created device at the end.
+    # iPhone 14 is 390x844 logical points at 3x (1170x2532 capture pixels). Reuse only
+    # the dedicated exact-size device; otherwise create a temporary exact-size device.
     env_udid = os.environ.get("DUI_RENDER_IOS_UDID")
     if env_udid: return env_udid, False, "environment device"
     devices = json.loads(out(["xcrun","simctl","list","devices","available","-j"]))["devices"]
     for runtime, rows in devices.items():
         if ".iOS-" not in runtime: continue
         for row in rows:
-            if row["name"] == "dui-screen-reference": return row["udid"], False, row["name"]
+            if row["name"] == EXACT_DEVICE_NAME and row.get("deviceTypeIdentifier") == EXACT_DEVICE_TYPE:
+                return row["udid"], False, row["name"]
     runtime = next(r for r in json.loads(out(["xcrun","simctl","list","runtimes","-j"]))["runtimes"] if r.get("isAvailable") and ".iOS-" in r["identifier"])
     name = "dui-render-ios-" + uuid.uuid4().hex[:8]
-    udid = out(["xcrun","simctl","create",name,"com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",runtime["identifier"]])
+    udid = out(["xcrun","simctl","create",name,EXACT_DEVICE_TYPE,runtime["identifier"]])
     return udid, True, name
 
 def boot(udid):
@@ -80,7 +84,7 @@ def color_close(actual, expected):
 def px(rows,channels,x,y):
     return png.pixel(rows,channels,int(round(x*3)),int(round(y*3)))
 
-def evaluate(rows,channels,assertions):
+def evaluate(rows,channels,assertions,frames=None):
     errors=[]
     def point(pt): return pt[0],pt[1]
     for i,a in enumerate(assertions):
@@ -128,7 +132,16 @@ def evaluate(rows,channels,assertions):
                 # Strong interior rectangle check; exact edges are asserted by scan/rgbAt cases.
                 inset=1/3
                 sub={"op":"rgbRect","rect":[x+inset,y+inset,max(0,w-2*inset),max(0,h-2*inset)],"rgb":a["rgb"]}
-                errors.extend(evaluate(rows,channels,[sub]))
+                errors.extend(evaluate(rows,channels,[sub],frames))
+            elif op=="frame":
+                box=(frames or {}).get(a["id"])
+                if box is None:
+                    errors.append(f"{i}: frame {a['id']} missing")
+                else:
+                    expected=a["rect"]; tolerance=a.get("tolerance",2)
+                    keys=("x","y","width","height")
+                    deltas=[abs(float(box[k])-float(expected[index])) for index,k in enumerate(keys)]
+                    if max(deltas)>tolerance: errors.append(f"{i}: frame {a['id']} got {(box['x'],box['y'],box['width'],box['height'])}, want {expected}±{tolerance}")
             elif op in ("regionsDifferent","regionsEqual"):
                 def crop(r):
                     x,y,w,h=r
@@ -158,8 +171,9 @@ def render_cells(cells, output_dir):
         results=[]
         for nonce,cell in enumerate(cells,1):
             row=bycell[cell]
-            payload={"cell":cell,"fixture":row["fixture"],"nonce":nonce,"environment":row.get("environment") or {}}
+            payload={"cell":cell,"fixture":row["fixture"],"nonce":nonce,"environment":row.get("environment") or {},"frameExport":True}
             if ready.exists(): ready.unlink()
+            if (docs/"frames.json").exists(): (docs/"frames.json").unlink()
             write_atomic(control,json.dumps(payload).encode())
             deadline=time.time()+4
             ok=False
@@ -177,16 +191,21 @@ def render_cells(cells, output_dir):
             # Give Core Animation one extra frame after the ready handshake; simctl captures
             # the screen, not the view's render tree, so a too-early capture can be blank.
             time.sleep(0.08)
+            frames={}
+            frames_path=docs/"frames.json"
+            if frames_path.exists():
+                try: frames={row["id"]:row for row in json.loads(frames_path.read_text())}
+                except Exception: frames={}
             capture=output_dir.resolve()/(cell+".png")
             run(["xcrun","simctl","io",udid,"screenshot",str(capture)],stdout=subprocess.DEVNULL)
             w,h,channels,rows=png.read_png(capture)
             errors=[]
             if not ok: errors.append("renderer did not become ready"+((": "+str(ready_error)) if ready_error else ""))
-            if (w,h) not in ((1206,2622),(1170,2532)):
+            if (w,h) != (1170,2532):
                 errors.append(f"unexpected capture size {w}x{h}")
             else:
-                errors.extend(evaluate(rows,channels,row["assertions"]))
-            results.append({"cell":cell,"ok":not errors,"errors":errors,"capture":str(capture.relative_to(ROOT))})
+                errors.extend(evaluate(rows,channels,row["assertions"],frames))
+            results.append({"cell":cell,"ok":not errors,"errors":errors,"capture":(str(capture.relative_to(ROOT)) if str(capture).startswith(str(ROOT)) else str(capture))})
             print(("PASS" if not errors else "FAIL")+" "+cell+("" if not errors else " :: "+errors[0]),flush=True)
             if not ok:
                 # A semantically hostile fixture may crash the host. Restart it so one bad cell
@@ -197,8 +216,8 @@ def render_cells(cells, output_dir):
         return results
     finally:
         subprocess.run(["xcrun","simctl","terminate",udid,BUNDLE],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        subprocess.run(["xcrun","simctl","shutdown",udid],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         if delete:
-            subprocess.run(["xcrun","simctl","shutdown",udid],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
             subprocess.run(["xcrun","simctl","delete",udid],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 
 def main():
