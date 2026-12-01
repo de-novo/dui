@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,7 +14,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -93,12 +91,8 @@ fun DuiScene(model: DuiModel, componentId: String?, environment: RenderEnvironme
         File(context.filesDir, "render-ready").writeText(componentId.orEmpty())
     }
     val component = model.components.firstOrNull { it.id == componentId } ?: model.components.first()
-    // CSS root-background propagation: the root element background paints the canvas.
-    val rootStyle = DuiLayoutEngine(model, environment, 0f, 0f).computedStyle(component.root, ComputedStyle(emptyMap(), emptyList()))
-    val canvas = colorOf(rootStyle, "background") ?: Color.White
-    val containerSize = LocalWindowInfo.current.containerSize
-    Box(modifier = Modifier.fillMaxSize().background(canvas)) {
-        NativeDuiNode(component.root, model, environment, null, containerSize.width.toFloat(), containerSize.height.toFloat())
+    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        NativeDuiNode(component.root, model, environment, null, 320f, 180f)
     }
 }
 
@@ -157,7 +151,7 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     val width = dimension("width") ?: when (keywordOf(style, "width")) {
         "fill", "auto" -> horizontalBase
         "fit" -> 0f
-        else -> if (node.kind == "element" || node.kind == "layer") horizontalBase else null
+        else -> null
     }
     val height = dimension("height") ?: when (keywordOf(style, "height")) {
         "fill" -> verticalBase
@@ -198,19 +192,6 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
 
     if (node.kind == "text") {
         Text(node.text.orEmpty(), modifier = modifier, color = colorOf(style, "color") ?: Color.Black, fontSize = 16.sp)
-        return
-    }
-    if (node.kind == "placeholder" || node.kind == "unsupported") {
-        val label = node.placeholderReason ?: node.kind
-        Box(
-            modifier = modifier
-                .defaultMinSize(minHeight = 44.dp)
-                .background(Color(0xFFFFF7ED))
-                .border(1.dp, Color(0xFFD97706))
-                .padding(6.dp),
-        ) {
-            Text(label, color = Color(0xFF9A3412), fontSize = 10.sp)
-        }
         return
     }
 
@@ -258,6 +239,9 @@ private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnv
     when {
         direction == "overlay" -> Box(modifier = modifier) { content() }
         direction == "row" && keywordOf(style, "wrap") == "wrap" -> FlowRow(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalArrangement = Arrangement.spacedBy(rowGap.dp)) { content() }
+        direction == "row" && columnGap > 0f -> Box(modifier = modifier) {
+            Row(modifier = Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
+        }
         direction == "row" -> Row(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
         else -> Column(modifier = modifier, verticalArrangement = verticalArrangement, horizontalAlignment = horizontalAlignment) { content() }
     }

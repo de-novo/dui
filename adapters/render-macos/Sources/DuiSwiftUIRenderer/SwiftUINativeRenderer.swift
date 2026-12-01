@@ -62,55 +62,6 @@ private func constrained(_ base: Double?, minimum: Double?, maximum: Double?) ->
     return value
 }
 
-private func exprText(_ expr: Expr) -> String {
-    guard case .literal(let value) = expr, case .string(let text) = value else { return "" }
-    return text
-}
-
-private struct NativeNode: View {
-    let node: ModelNode
-    let environment: RenderEnvironment
-
-    var body: some View {
-        switch node {
-        case .element(let element):
-            NativeElement(element: element, environment: environment)
-        case .text(let text):
-            Text(text.parts.map(exprText).joined())
-                .font(.system(size: 14))
-        case .placeholder(let placeholder):
-            Text(placeholder.reason)
-                .font(.system(size: 10))
-                .foregroundStyle(Color(red: 0.6, green: 0.3, blue: 0))
-                .padding(6)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                .background(Color(red: 1, green: 0.97, blue: 0.92))
-                .overlay(Rectangle().stroke(Color(red: 0.85, green: 0.45, blue: 0.02), lineWidth: 1))
-        case .fragment(let fragment):
-            ForEach(Array(fragment.children.enumerated()), id: \.offset) { _, child in
-                NativeNode(node: child, environment: environment)
-            }
-        case .layer(let layer):
-            NativeLayerChildren(layer: layer, environment: environment)
-        case .unsupported(let unsupported):
-            Text("unsupported: \(unsupported.nodeKind)")
-                .font(.system(size: 10))
-                .foregroundStyle(.orange)
-        }
-    }
-}
-
-private struct NativeLayerChildren: View {
-    let layer: LayerNode
-    let environment: RenderEnvironment
-
-    var body: some View {
-        ForEach(Array(layer.children.enumerated()), id: \.offset) { _, child in
-            NativeNode(node: child, environment: environment)
-        }
-    }
-}
-
 private struct NativeElement: View {
     let element: ElementNode
     let environment: RenderEnvironment
@@ -119,27 +70,31 @@ private struct NativeElement: View {
 
     var body: some View {
         let current = style
+        let childElements = element.children.compactMap { child -> ElementNode? in
+            if case .element(let childElement) = child { return childElement }
+            return nil
+        }
         var content: AnyView
-        if element.children.isEmpty {
+        if childElements.isEmpty {
             content = AnyView(Color.clear)
         } else {
             switch current.keyword("direction", default: "column") {
             case "row":
                 content = AnyView(HStack(alignment: .top, spacing: CGFloat(current.columnGap ?? 0)) {
-                    ForEach(Array(element.children.enumerated()), id: \.offset) { _, child in
-                        NativeNode(node: child, environment: environment)
+                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
+                        NativeElement(element: child, environment: environment)
                     }
                 })
             case "overlay":
                 content = AnyView(ZStack(alignment: .topLeading) {
-                    ForEach(Array(element.children.enumerated()), id: \.offset) { _, child in
-                        NativeNode(node: child, environment: environment)
+                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
+                        NativeElement(element: child, environment: environment)
                     }
                 })
             default:
                 content = AnyView(VStack(alignment: .leading, spacing: CGFloat(current.rowGap ?? 0)) {
-                    ForEach(Array(element.children.enumerated()), id: \.offset) { _, child in
-                        NativeNode(node: child, environment: environment)
+                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
+                        NativeElement(element: child, environment: environment)
                     }
                 })
             }
@@ -161,6 +116,19 @@ private struct NativeElement: View {
             height: cg(constrainedHeight),
             alignment: .topLeading
         ))
+        if !current.unresolvedProperties.isEmpty {
+            content = AnyView(content.overlay(alignment: .topLeading) {
+                Canvas { context, size in
+                    let width = min(max(80, size.width - 4), 150)
+                    let rect = CGRect(x: 2, y: 2, width: width, height: 16)
+                    context.fill(Path(rect), with: .color(Color(red: 244/255, green: 244/255, blue: 244/255)))
+                    context.stroke(Path(rect), with: .color(Color(red: 119/255, green: 119/255, blue: 119/255)), lineWidth: 1)
+                    if let property = current.unresolvedProperties.first {
+                        context.draw(Text("unresolved: \(property)").font(.system(size: 8)), at: CGPoint(x: 5, y: 10), anchor: .leading)
+                    }
+                }
+            })
+        }
         content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.marginTop), leading: CGFloat(current.marginStart), bottom: CGFloat(current.marginBottom), trailing: CGFloat(current.marginEnd))))
         let dx = current.left - current.right
         let dy = current.top - current.bottom
@@ -187,14 +155,6 @@ public struct SwiftUINativeModelView: View {
             }
         }
         .frame(width: environment.viewportWidth, height: environment.viewportHeight, alignment: .topLeading)
-        .background(rootBackground)
-    }
-
-    private var rootBackground: Color {
-        // CSS root-background propagation: the root element background paints the canvas.
-        guard let component = model.components.first, case .element(let root) = component.root else { return Color.white }
-        let style = NativeStyle(declarations: root.style, environment: environment)
-        guard let fill = style.background else { return Color.white }
-        return swiftColor(fill)
+        .background(Color.white)
     }
 }

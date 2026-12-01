@@ -185,9 +185,7 @@ func resolvedStyleValue(_ value: StyleValue, tokens: [String: StyleValue], depth
         if let resolved { return resolvedStyleValue(resolved, tokens: tokens, depth: depth + 1) }
         if let token = tokens[id] { return resolvedStyleValue(token, tokens: tokens, depth: depth + 1) }
         return nil
-    case .unresolved(_, _, let refinement):
-        if let refinement { return resolvedStyleValue(refinement, tokens: tokens, depth: depth + 1) }
-        return nil
+    case .unresolved: return nil
     default: return value
     }
 }
@@ -207,7 +205,8 @@ func computeStyle(declarations: [StyleDeclaration]?, parent: ComputedStyle?, tok
         if let value = resolvedStyleValue(declaration.value, tokens: tokens) {
             storage[declaration.property] = value
             unresolved.remove(declaration.property)
-        } else if storage[declaration.property] == nil {
+        } else {
+            storage.removeValue(forKey: declaration.property)
             unresolved.insert(declaration.property)
         }
     }

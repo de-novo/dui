@@ -12,40 +12,11 @@ public struct NativeStyle {
 
     public init(declarations: [StyleDeclaration], environment: RenderEnvironment) {
         var values: [String: StyleValue] = [:]
-        for declaration in declarations {
-            if let condition = declaration.when, !NativeStyle.conditionHolds(condition, environment: environment) { continue }
-            // An unprovable (unresolved) declaration must not shadow a value that was
-            // proven resolvable: skip it so the resolved declarations still paint.
-            if case .unresolved = declaration.value, values[declaration.property] != nil { continue }
-            // A refinement is the extractor's best-effort value carried inside the model:
-            // paint it in the real-screen path instead of dropping the property.
-            if case .unresolved(_, _, let refinement) = declaration.value, let refinement {
-                values[declaration.property] = refinement
-                continue
-            }
+        for declaration in declarations where declaration.when == nil {
             values[declaration.property] = declaration.value
         }
         self.values = values
         self.environment = environment
-    }
-
-    static func conditionHolds(_ condition: Condition, environment: RenderEnvironment) -> Bool {
-        if let colorScheme = condition.colorScheme, colorScheme != environment.colorScheme { return false }
-        if let interaction = condition.interaction, interaction != environment.interaction { return false }
-        if let minWidth = condition.minWidth {
-            let width = NativeStyle(declarations: [], environment: environment).resolve(minWidth, axis: .width)
-            if environment.viewportWidth < width { return false }
-        }
-        if let maxWidth = condition.maxWidth {
-            let width = NativeStyle(declarations: [], environment: environment).resolve(maxWidth, axis: .width)
-            if environment.viewportWidth > width { return false }
-        }
-        if let expr = condition.expr {
-            guard case .literal(let value) = expr else { return false }
-            if let equals = condition.equals { return value == equals }
-            return value.truthy
-        }
-        return condition.equals == nil
     }
 
     public func keyword(_ property: String, default fallback: String) -> String {
@@ -120,15 +91,7 @@ public struct NativeStyle {
     public var rowGap: Double? { horizontalLength("rowGap") ?? horizontalLength("gap") }
     public var columnGap: Double? { horizontalLength("columnGap") ?? horizontalLength("gap") }
 
-    public var fillWidth: Bool {
-        if keyword("width", default: "") == "fill" { return true }
-        // CSS block layout: block-level boxes stretch to the containing width.
-        guard values["width"] == nil else { return false }
-        switch keyword("display", default: "block") {
-        case "block", "grid", "flex", "inline-grid", "inline-flex": return true
-        default: return false
-        }
-    }
+    public var fillWidth: Bool { keyword("width", default: "") == "fill" }
     public var fillHeight: Bool { keyword("height", default: "") == "fill" }
 
     public var background: RGBAColor? { color("background") }
