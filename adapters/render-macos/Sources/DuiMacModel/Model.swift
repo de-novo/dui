@@ -55,9 +55,10 @@ public struct SourceModel: Decodable {
     public let components: [Component]
     public let tokens: [DesignToken]
     public let motion: [Motion]
+    public let documentStyle: DocumentStyle?
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion, files, components, tokens, motion
+        case schemaVersion, files, components, tokens, motion, documentStyle
     }
 
     public init(from decoder: Decoder) throws {
@@ -67,7 +68,32 @@ public struct SourceModel: Decodable {
         components = try container.decodeIfPresent([Component].self, forKey: .components) ?? []
         tokens = try container.decodeIfPresent([DesignToken].self, forKey: .tokens) ?? []
         motion = try container.decodeIfPresent([Motion].self, forKey: .motion) ?? []
+        documentStyle = try container.decodeIfPresent(DocumentStyle.self, forKey: .documentStyle)
     }
+}
+
+public struct DocumentStyle: Decodable {
+    public let displayClasses: [String: [ClassDisplay]]
+    public let root: DocumentElementStyle?
+    public let body: DocumentElementStyle?
+
+    enum CodingKeys: String, CodingKey { case displayClasses, root, body }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        displayClasses = try container.decodeIfPresent([String: [ClassDisplay]].self, forKey: .displayClasses) ?? [:]
+        root = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .root)
+        body = try container.decodeIfPresent(DocumentElementStyle.self, forKey: .body)
+    }
+}
+
+public struct ClassDisplay: Decodable {
+    public let className: String
+    public let declaration: StyleDeclaration
+}
+
+public struct DocumentElementStyle: Decodable {
+    public let style: [StyleDeclaration]
 }
 
 public struct SourceFile: Decodable {
@@ -127,19 +153,29 @@ public struct ElementNode: Decodable {
     public let id: String
     public let tag: String
     public let role: String?
+    public let props: [String: Expr]
     public let style: [StyleDeclaration]
+    public let unresolvedStyle: [UnresolvedStyle]
     public let children: [ModelNode]
 
-    enum CodingKeys: String, CodingKey { case id, tag, role, style, children }
+    enum CodingKeys: String, CodingKey { case id, tag, role, props, style, unresolvedStyle, children }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(String.self, forKey: .id)
         tag = try container.decode(String.self, forKey: .tag)
         role = try container.decodeIfPresent(String.self, forKey: .role)
+        props = try container.decodeIfPresent([String: Expr].self, forKey: .props) ?? [:]
         style = try container.decodeIfPresent([StyleDeclaration].self, forKey: .style) ?? []
+        unresolvedStyle = try container.decodeIfPresent([UnresolvedStyle].self, forKey: .unresolvedStyle) ?? []
         children = try container.decodeIfPresent([ModelNode].self, forKey: .children) ?? []
     }
+}
+
+public struct UnresolvedStyle: Decodable {
+    public let syntax: String
+    public let text: String
+    public let reason: String
 }
 
 public struct LayerNode: Decodable {
@@ -364,6 +400,16 @@ public indirect enum Expr: Decodable {
 public struct DesignToken: Decodable {
     public let id: String
     public let value: StyleValue
+    public let modes: [String: StyleValue]
+
+    enum CodingKeys: String, CodingKey { case id, value, modes }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        value = try container.decode(StyleValue.self, forKey: .value)
+        modes = try container.decodeIfPresent([String: StyleValue].self, forKey: .modes) ?? [:]
+    }
 }
 
 public struct Motion: Decodable {

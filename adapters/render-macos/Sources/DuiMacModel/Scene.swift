@@ -96,7 +96,7 @@ public struct Affine2D: Sendable {
     }
 }
 
-public struct CornerRadii {
+public struct CornerRadii: Sendable {
     public var topLeft: Double
     public var topRight: Double
     public var bottomRight: Double

@@ -1,160 +1,811 @@
 import DuiMacModel
+import Foundation
 import SwiftUI
 
-private func swiftColor(_ color: RGBAColor) -> Color {
-    Color(.sRGB, red: color.red, green: color.green, blue: color.blue, opacity: color.alpha)
+public struct DuiFrameBox: Codable, Equatable {
+    public let id: String
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
 }
 
-private func roundedPath(rect: CGRect, radii: CornerRadii) -> Path {
-    let tl = min(radii.topLeft, min(rect.width, rect.height) / 2)
-    let tr = min(radii.topRight, min(rect.width, rect.height) / 2)
-    let br = min(radii.bottomRight, min(rect.width, rect.height) / 2)
-    let bl = min(radii.bottomLeft, min(rect.width, rect.height) / 2)
-    var path = Path()
-    func arc(_ center: CGPoint, _ radius: Double, _ start: Double, _ end: Double) {
-        guard radius > 0 else { return }
-        let steps = 16
-        for index in 0...steps {
-            let theta = (start + (end - start) * Double(index) / Double(steps)) * .pi / 180
-            path.addLine(to: CGPoint(x: center.x + radius * cos(theta), y: center.y + radius * sin(theta)))
-        }
-    }
-    path.move(to: CGPoint(x: rect.minX + tl, y: rect.minY))
-    path.addLine(to: CGPoint(x: rect.maxX - tr, y: rect.minY))
-    arc(CGPoint(x: rect.maxX - tr, y: rect.minY + tr), tr, -90, 0)
-    path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - br))
-    arc(CGPoint(x: rect.maxX - br, y: rect.maxY - br), br, 0, 90)
-    path.addLine(to: CGPoint(x: rect.minX + bl, y: rect.maxY))
-    arc(CGPoint(x: rect.minX + bl, y: rect.maxY - bl), bl, 90, 180)
-    path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + tl))
-    arc(CGPoint(x: rect.minX + tl, y: rect.minY + tl), tl, 180, 270)
-    path.closeSubpath()
-    return path
-}
-private struct NativeBoxPaint: View {
-    let style: NativeStyle
+/// Opt-in frame collector used only by renderer-consistency evidence. It is absent from the
+/// default initializer and the preference reporter is a size-preserving background.
+public final class DuiFrameStore: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frames: [String: CGRect] = [:]
 
-    var body: some View {
-        Canvas { context, size in
-            let rect = CGRect(origin: .zero, size: size)
-            guard rect.width > 0, rect.height > 0 else { return }
-            let shape = roundedPath(rect: rect, radii: style.radii)
-            if let fill = style.background {
-                context.fill(shape, with: .color(swiftColor(fill)))
-            }
-            if let border = style.borders.top { context.fill(Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: border.width)), with: .color(swiftColor(border.color))) }
-            if let border = style.borders.right { context.fill(Path(CGRect(x: rect.maxX - border.width, y: rect.minY, width: border.width, height: rect.height)), with: .color(swiftColor(border.color))) }
-            if let border = style.borders.bottom { context.fill(Path(CGRect(x: rect.minX, y: rect.maxY - border.width, width: rect.width, height: border.width)), with: .color(swiftColor(border.color))) }
-            if let border = style.borders.left { context.fill(Path(CGRect(x: rect.minX, y: rect.minY, width: border.width, height: rect.height)), with: .color(swiftColor(border.color))) }
-        }
+    public init() {}
+
+    func update(_ frames: [String: CGRect]) {
+        lock.lock()
+        self.frames.merge(frames) { _, new in new }
+        lock.unlock()
     }
 
-
-}
-
-private func cg(_ value: Double?) -> CGFloat? { value.map { CGFloat($0) } }
-
-private func constrained(_ base: Double?, minimum: Double?, maximum: Double?) -> Double? {
-    guard let base else { return nil }
-    var value = base
-    if let minimum { value = max(value, minimum) }
-    if let maximum { value = min(value, maximum) }
-    return value
-}
-
-private struct NativeElement: View {
-    let element: ElementNode
-    let environment: RenderEnvironment
-
-    private var style: NativeStyle { NativeStyle(declarations: element.style, environment: environment) }
-
-    var body: some View {
-        let current = style
-        let childElements = element.children.compactMap { child -> ElementNode? in
-            if case .element(let childElement) = child { return childElement }
-            return nil
+    public func snapshot() -> [DuiFrameBox] {
+        lock.lock()
+        let copy = frames
+        lock.unlock()
+        return copy.keys.sorted().map { id in
+            let frame = copy[id] ?? .zero
+            return DuiFrameBox(id: id, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height)
         }
-        var content: AnyView
-        if childElements.isEmpty {
-            content = AnyView(Color.clear)
-        } else {
-            switch current.keyword("direction", default: "column") {
-            case "row":
-                content = AnyView(HStack(alignment: .top, spacing: CGFloat(current.columnGap ?? 0)) {
-                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
-                        NativeElement(element: child, environment: environment)
-                    }
-                })
-            case "overlay":
-                content = AnyView(ZStack(alignment: .topLeading) {
-                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
-                        NativeElement(element: child, environment: environment)
-                    }
-                })
-            default:
-                content = AnyView(VStack(alignment: .leading, spacing: CGFloat(current.rowGap ?? 0)) {
-                    ForEach(Array(childElements.enumerated()), id: \.offset) { _, child in
-                        NativeElement(element: child, environment: environment)
-                    }
-                })
-            }
-        }
-
-        content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.paddingTop), leading: CGFloat(current.paddingStart), bottom: CGFloat(current.paddingBottom), trailing: CGFloat(current.paddingEnd))))
-        content = AnyView(content.background(NativeBoxPaint(style: current)))
-        let constrainedWidth = constrained(current.width, minimum: current.minWidth, maximum: current.maxWidth)
-        let constrainedHeight = constrained(current.height, minimum: current.minHeight, maximum: current.maxHeight)
-        if current.fillWidth || current.fillHeight {
-            content = AnyView(content.frame(
-                maxWidth: current.fillWidth ? .infinity : nil,
-                maxHeight: current.fillHeight ? .infinity : nil,
-                alignment: .topLeading
-            ))
-        }
-        content = AnyView(content.frame(
-            width: cg(constrainedWidth),
-            height: cg(constrainedHeight),
-            alignment: .topLeading
-        ))
-        if !current.unresolvedProperties.isEmpty {
-            content = AnyView(content.overlay(alignment: .topLeading) {
-                Canvas { context, size in
-                    let width = min(max(80, size.width - 4), 150)
-                    let rect = CGRect(x: 2, y: 2, width: width, height: 16)
-                    context.fill(Path(rect), with: .color(Color(red: 244/255, green: 244/255, blue: 244/255)))
-                    context.stroke(Path(rect), with: .color(Color(red: 119/255, green: 119/255, blue: 119/255)), lineWidth: 1)
-                    if let property = current.unresolvedProperties.first {
-                        context.draw(Text("unresolved: \(property)").font(.system(size: 8)), at: CGPoint(x: 5, y: 10), anchor: .leading)
-                    }
-                }
-            })
-        }
-        content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.marginTop), leading: CGFloat(current.marginStart), bottom: CGFloat(current.marginBottom), trailing: CGFloat(current.marginEnd))))
-        let dx = current.left - current.right
-        let dy = current.top - current.bottom
-        if dx != 0 || dy != 0 {
-            content = AnyView(content.offset(x: CGFloat(dx), y: CGFloat(dy)))
-        }
-        return content
     }
+}
+
+private struct DuiFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
+private struct RenderedNode {
+    var id: String
+    var view: AnyView
+    var style: SwiftUIResolvedStyle
+    var intrinsic: Bool
+}
+
+private struct PlacementContext {
+    var suppressMargins = false
+    var suppressPositionOffsets = false
+    var stretchHorizontal = false
+    var stretchVertical = false
 }
 
 public struct SwiftUINativeModelView: View {
-    public let model: SourceModel
-    public let environment: RenderEnvironment
+    let model: SourceModel
+    let viewportWidth: Double
+    let viewportHeight: Double
+    let environment: RenderEnvironment
+    let resolver: SwiftUIStyleResolver
+    let documentParent: SwiftUIResolvedStyle
+    let unresolvedLabels: Bool
+    let frameStore: DuiFrameStore?
 
-    public init(model: SourceModel, environment: RenderEnvironment) {
+    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
         self.model = model
         self.environment = environment
+        self.viewportWidth = environment.viewportWidth
+        self.viewportHeight = environment.viewportHeight
+        self.unresolvedLabels = unresolvedLabels
+        self.frameStore = frameStore
+        let baseResolver = SwiftUIStyleResolver(model: model, environment: environment)
+        let initialRoot = baseResolver.documentStyle(model.documentStyle?.root)
+        let rootSize = baseResolver.scalar(
+            initialRoot.values["fontSize"],
+            axis: .font,
+            fontSize: 16,
+            containerWidth: environment.viewportWidth,
+            containerHeight: environment.viewportHeight
+        ) ?? 16
+        let resolver = baseResolver.withRootFontSize(rootSize)
+        self.resolver = resolver
+        let root = resolver.documentStyle(model.documentStyle?.root)
+        let body = resolver.documentStyle(model.documentStyle?.body)
+        var parent = root
+        for (key, value) in body.values { parent.values[key] = value }
+        parent.issues.append(contentsOf: body.issues)
+        documentParent = parent
+    }
+
+    public init(model: SourceModel, viewportWidth: Double, viewportHeight: Double, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
+        self.init(
+            model: model,
+            environment: RenderEnvironment(viewportWidth: viewportWidth, viewportHeight: viewportHeight),
+            unresolvedLabels: unresolvedLabels,
+            frameStore: frameStore
+        )
     }
 
     public var body: some View {
-        Group {
-            if let component = model.components.first, case .element(let root) = component.root {
-                NativeElement(element: root, environment: environment)
+        let rootComponent = model.components.first
+        return ZStack(alignment: .topLeading) {
+            canvasColor(rootComponent).map(swiftUIColor) ?? Color.white
+            if let rootComponent {
+                nodeView(rootComponent.root, parent: documentParent, placement: PlacementContext(), parentFontSize: documentFontSize)?
+                    .view
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            } else {
+                SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component")
             }
         }
-        .frame(width: environment.viewportWidth, height: environment.viewportHeight, alignment: .topLeading)
-        .background(Color.white)
+        .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
+        .clipped()
+        .coordinateSpace(name: "dui-swiftui-root")
+        .onPreferenceChange(DuiFramePreferenceKey.self) { frameStore?.update($0) }
     }
+
+    private var documentFontSize: Double {
+        resolver.scalar(
+            documentParent.values["fontSize"],
+            axis: .font,
+            fontSize: resolver.rootFontSize,
+            containerWidth: viewportWidth,
+            containerHeight: viewportHeight
+        ) ?? resolver.rootFontSize
+    }
+
+    private func canvasColor(_ component: Component?) -> RGBAColor? {
+        func color(_ style: SwiftUIResolvedStyle) -> RGBAColor? { style.color("background") }
+        let rootDocument = resolver.documentStyle(model.documentStyle?.root)
+        let bodyDocument = resolver.documentStyle(model.documentStyle?.body)
+        if let color = color(rootDocument), !transparent(color) { return color }
+        if let color = color(bodyDocument), !transparent(color) { return color }
+        if case .element(let element) = component?.root {
+            let style = styleForElement(element, parent: documentParent)
+            if let color = color(style), !transparent(color) { return color }
+        }
+        return nil
+    }
+
+    // MARK: Model expansion boundary
+
+    private func nodeView(_ node: ModelNode, parent: SwiftUIResolvedStyle, placement: PlacementContext, parentFontSize: Double) -> RenderedNode? {
+        switch node {
+        case .element(let element):
+            let style = styleForElement(element, parent: parent)
+            guard style.keyword("display", default: "") != "none" else { return nil }
+            let rendered = elementView(element, style: style, parent: parent, placement: placement, parentFontSize: parentFontSize)
+            return attachLayoutInfo(rendered, id: element.id, style: style, intrinsic: false)
+        case .layer(let layer):
+            let style = styleForLayer(layer, parent: parent)
+            guard style.keyword("display", default: "") != "none" else { return nil }
+            let rendered = elementView(
+                id: layer.id,
+                tag: "layer",
+                props: [:],
+                declarations: layer.style,
+                unresolvedStyle: [],
+                children: layer.children,
+                style: style,
+                parent: parent,
+                placement: placement,
+                parentFontSize: parentFontSize
+            )
+            return attachLayoutInfo(rendered, id: layer.id, style: style, intrinsic: false)
+        case .text(let text):
+            let rendered = AnyView(textView(text, parent: parent, parentFontSize: parentFontSize).duiFrameReporter(id: text.id))
+            return attachLayoutInfo(rendered, id: text.id, style: inheritedOnly(parent), intrinsic: true)
+        case .fragment(let fragment):
+            // Expansion flattens ordinary fragments. If one survives it has no box of its
+            // own; keep its children together rather than inventing style or layout facts.
+            let children = fragment.children.compactMap {
+                nodeView($0, parent: parent, placement: placement, parentFontSize: parentFontSize)
+            }
+            let content = VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(children.enumerated()), id: \.offset) { _, child in child.view }
+            }
+            return attachLayoutInfo(AnyView(content), id: fragment.id, style: SwiftUIResolvedStyle(), intrinsic: false)
+        case .placeholder(let placeholder):
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "placeholder: \(placeholder.reason)").duiFrameReporter(id: placeholder.id))
+            return attachLayoutInfo(rendered, id: placeholder.id, style: SwiftUIResolvedStyle(), intrinsic: true)
+        case .unsupported(let unsupported):
+            var style = SwiftUIResolvedStyle()
+            style.issues.append(RenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)"))
+            return attachLayoutInfo(rendered, id: unsupported.id, style: style, intrinsic: true)
+        }
+    }
+
+    private func attachLayoutInfo(_ view: AnyView, id: String, style: SwiftUIResolvedStyle, intrinsic: Bool) -> RenderedNode {
+        RenderedNode(
+            id: id,
+            view: AnyView(view.layoutValue(key: DuiChildLayoutKey.self, value: DuiChildLayoutInfo(style: style, intrinsic: intrinsic))),
+            style: style,
+            intrinsic: intrinsic
+        )
+    }
+
+    private func inheritedOnly(_ parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        SwiftUIResolvedStyle(values: parent.values.filter { SwiftUIStyleResolver.inheritedProperties.contains($0.key) }, issues: [])
+    }
+
+    // MARK: Style computation
+
+    private func styleForLayer(_ layer: LayerNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        annotateUnrenderable(style: resolver.resolvedStyle(declarations: layer.style, parent: parent), tag: "layer")
+    }
+
+    private func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        styleForElementLike(tag: element.tag, role: element.role, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
+    }
+
+    private func styleForElementLike(tag: String, role: String?, props: [String: Expr], declarations: [StyleDeclaration], unresolvedStyle: [UnresolvedStyle], parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        let resolved = resolver.resolvedStyle(
+            declarations: displayClassDeclarations(props: props) + declarations,
+            unresolvedStyle: unresolvedStyle,
+            parent: parent
+        )
+        return annotateUnrenderable(style: applyingUserAgentDefaults(style: resolved, tag: tag, role: role), tag: tag)
+    }
+
+    /// Encoded user-agent defaults, limited to the HTML link rules shared with the other
+    /// renderers: WHATWG HTML Rendering §15.3.4 gives `:link { color: LinkText }` and
+    /// `:any-link { text-decoration: underline }`. The light-scheme system LinkText used by
+    /// the web reference is `#0000ee`. These are cascade values, so a resolved author
+    /// declaration (including `inherit`) wins, while an unresolved declaration does not.
+    private func applyingUserAgentDefaults(style input: SwiftUIResolvedStyle, tag: String, role: String?) -> SwiftUIResolvedStyle {
+        swiftUIApplyUserAgentDefaults(style: input, tag: tag, role: role)
+    }
+
+    private func displayClassDeclarations(props: [String: Expr]) -> [StyleDeclaration] {
+        guard let document = model.documentStyle else { return [] }
+        let names = Set(classNames(props: props))
+        guard !names.isEmpty else { return [] }
+        var rows = document.displayClasses["*"] ?? []
+        if let component = model.components.first {
+            rows.append(contentsOf: document.displayClasses[component.id] ?? [])
+        }
+        return rows.compactMap { row in
+            names.contains(row.className) ? row.declaration : nil
+        }
+    }
+
+    private func classNames(props: [String: Expr]) -> [String] {
+        func strings(_ value: JSONValue) -> [String] {
+            switch value {
+            case .string(let value): return value.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }).map(String.init)
+            case .array(let values): return values.flatMap(strings)
+            default: return []
+            }
+        }
+        for key in ["className", "class"] {
+            if case .literal(let value)? = props[key] { return strings(value) }
+        }
+        return []
+    }
+
+    // MARK: Elements
+
+    private func elementView(_ element: ElementNode, style: SwiftUIResolvedStyle, parent: SwiftUIResolvedStyle, placement: PlacementContext, parentFontSize: Double) -> AnyView {
+        elementView(
+            id: element.id,
+            tag: element.tag,
+            props: element.props,
+            declarations: element.style,
+            unresolvedStyle: element.unresolvedStyle,
+            children: element.children,
+            style: style,
+            parent: parent,
+            placement: placement,
+            parentFontSize: parentFontSize
+        )
+    }
+
+    private func elementView(
+        id: String,
+        tag: String,
+        props: [String: Expr],
+        declarations: [StyleDeclaration],
+        unresolvedStyle: [UnresolvedStyle],
+        children: [ModelNode],
+        style inputStyle: SwiftUIResolvedStyle,
+        parent: SwiftUIResolvedStyle,
+        placement: PlacementContext,
+        parentFontSize: Double
+    ) -> AnyView {
+        let style = inputStyle
+        let childParent = style.withoutIssues
+        let fontSize = resolver.scalar(
+            style.values["fontSize"],
+            axis: .font,
+            fontSize: parentFontSize,
+            containerWidth: viewportWidth,
+            containerHeight: viewportHeight
+        ) ?? parentFontSize
+
+        let childPresentations: [(node: ModelNode, style: SwiftUIResolvedStyle)] = children.map { child in
+            (child, presentationStyle(child, parent: childParent))
+        }
+        let separated = childPresentations.partitioned { presentation in
+            let position = presentation.style.keyword("position", default: "static")
+            return position == "absolute" || position == "fixed"
+        }
+        let custom = usesCustomFlexLayout(style: style, childStyles: separated.remainder.map(\.style))
+        let direction = layoutDirection(style)
+        let stretchHorizontal = !horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
+        let stretchVertical = horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch"
+
+        let normalChildren: [RenderedNode] = separated.remainder.compactMap { child in
+            var childPlacement = PlacementContext()
+            childPlacement.suppressMargins = custom
+            childPlacement.stretchHorizontal = stretchHorizontal
+            childPlacement.stretchVertical = stretchVertical
+            return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
+        }
+        let absoluteChildren: [RenderedNode] = separated.matches.compactMap { child in
+            var childPlacement = PlacementContext()
+            childPlacement.suppressPositionOffsets = true
+            return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
+        }
+
+        var content = containerView(
+            direction: direction,
+            style: style,
+            children: normalChildren,
+            custom: custom,
+            fontSize: fontSize
+        )
+        if scrollAxes(style) != [] {
+            content = AnyView(ScrollView(scrollAxes(style)) { content })
+        }
+
+        let visual = boxVisual(style, fontSize: fontSize)
+        let padding = edgeInsets(style: style, prefix: "padding", fontSize: fontSize)
+        let border = borderInsets(visual)
+        var view = AnyView(content
+            .padding(padding)
+            .padding(border)
+            .background(SwiftUIBoxPaint(visual: visual)))
+
+        if clipsOverflow(style) {
+            view = AnyView(view.clipShape(DuiRoundedShape(radii: visual.radii)))
+        }
+
+        view = applySizing(view, style: style, visual: visual, padding: padding, border: border, fontSize: fontSize, placement: placement)
+
+        if !absoluteChildren.isEmpty {
+            view = AnyView(view.overlay(alignment: .topLeading) {
+                absoluteOverlay(absoluteChildren, fontSize: fontSize)
+            })
+        }
+
+        view = AnyView(view.duiFrameReporter(id: id))
+        if !placement.suppressMargins {
+            view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize)))
+        }
+        if !placement.suppressPositionOffsets, style.keyword("position", default: "static") == "relative" {
+            let x = (scalar(style, "left", axis: .horizontal, fontSize: fontSize) ?? 0) - (scalar(style, "right", axis: .horizontal, fontSize: fontSize) ?? 0)
+            let y = (scalar(style, "top", axis: .vertical, fontSize: fontSize) ?? 0) - (scalar(style, "bottom", axis: .vertical, fontSize: fontSize) ?? 0)
+            if x != 0 || y != 0 { view = AnyView(view.offset(x: x, y: y)) }
+        }
+        if style.has("opacity") {
+            view = AnyView(view.opacity(max(0, min(1, style.number("opacity", default: 1)))))
+        }
+        if style.has("zIndex") {
+            view = AnyView(view.zIndex(style.number("zIndex", default: 0)))
+        }
+        if let direction = style.optionalKeyword("writingDirection") {
+            view = AnyView(view.environment(\.layoutDirection, direction == "rtl" ? .rightToLeft : .leftToRight))
+        }
+        view = AnyView(view
+            .shadowForModel(style: style, resolver: resolver, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight)
+            .duiUnresolvedOverlay(style: style, enabled: unresolvedLabels)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(id)
+        )
+        return AnyView(view)
+    }
+
+    private func presentationStyle(_ node: ModelNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        switch node {
+        case .element(let element): return styleForElement(element, parent: parent)
+        case .layer(let layer): return styleForLayer(layer, parent: parent)
+        default: return SwiftUIResolvedStyle()
+        }
+    }
+
+    private func horizontalLayout(_ direction: String) -> Bool { direction == "row" }
+
+    private func layoutDirection(_ style: SwiftUIResolvedStyle) -> String {
+        if let direction = style.optionalKeyword("direction"), ["row", "column", "overlay"].contains(direction) { return direction }
+        let display = style.keyword("display", default: "block")
+        if display == "flex" || display == "inline-flex" { return "row" }
+        if display == "grid" || display == "inline-grid" { return "grid" }
+        return "block"
+    }
+
+    private func usesCustomFlexLayout(style: SwiftUIResolvedStyle, childStyles: [SwiftUIResolvedStyle]) -> Bool {
+        let direction = layoutDirection(style)
+        guard direction == "row" || direction == "column" else { return false }
+        if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
+        return childStyles.contains { child in
+            child.number("grow", default: 0) != 0
+                || child.number("shrink", default: 1) != 1
+                || child.has("flexBasis")
+                || child.optionalKeyword("marginTop") == "auto"
+                || child.optionalKeyword("marginBottom") == "auto"
+                || child.optionalKeyword("marginStart") == "auto"
+                || child.optionalKeyword("marginEnd") == "auto"
+        }
+    }
+
+    // MARK: Native containers
+
+    private func containerView(direction: String, style: SwiftUIResolvedStyle, children: [RenderedNode], custom: Bool, fontSize: Double) -> AnyView {
+        let ordered = children.enumerated().sorted { lhs, rhs in
+            let a = lhs.element.style.number("order", default: 0)
+            let b = rhs.element.style.number("order", default: 0)
+            return a == b ? lhs.offset < rhs.offset : a < b
+        }.map(\.element)
+        if custom, direction == "row" || direction == "column" {
+            return AnyView(DuiFlexLayout(horizontal: direction == "row", wrapping: style.keyword("wrap", default: "nowrap") == "wrap", style: style, resolver: resolver) {
+                ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
+            })
+        }
+        let rowGap = scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0
+        let columnGap = scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0
+        switch direction {
+        case "row":
+            let alignment: VerticalAlignment = switch style.keyword("alignItems", default: "stretch") {
+            case "center": .center
+            case "end": .bottom
+            case "baseline": .firstTextBaseline
+            default: .top
+            }
+            return AnyView(HStack(alignment: alignment, spacing: columnGap) {
+                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
+            })
+        case "column", "block":
+            let alignment: HorizontalAlignment = switch style.keyword("alignItems", default: "stretch") {
+            case "center": .center
+            case "end": .trailing
+            default: .leading
+            }
+            return AnyView(VStack(alignment: alignment, spacing: rowGap) {
+                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
+            })
+        case "overlay":
+            return AnyView(ZStack(alignment: .topLeading) {
+                ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
+            })
+        case "grid":
+            // Implicit/auto-flow CSS grids in expanded input have one column and stretch
+            // their items. SwiftUI Grid greedily distributes extra space and centers cells,
+            // while VStack is the native single-column container with the needed geometry.
+            return AnyView(VStack(alignment: .leading, spacing: rowGap) {
+                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
+            })
+        default:
+            return AnyView(VStack(alignment: .leading, spacing: rowGap) {
+                ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
+            })
+        }
+    }
+
+    private func nativeFlowViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
+        let justify = style.keyword("justifyContent", default: "start")
+        guard justify != "start", !children.isEmpty else { return children.map(\.view) }
+        func spacer() -> AnyView { AnyView(Spacer(minLength: 0)) }
+        var out: [AnyView] = []
+        switch justify {
+        case "center":
+            out.append(spacer())
+            for child in children { out.append(child.view) }
+            out.append(spacer())
+        case "end":
+            out.append(spacer())
+            for child in children { out.append(child.view) }
+        case "spaceBetween":
+            for (index, child) in children.enumerated() {
+                if index > 0 { out.append(spacer()) }
+                out.append(child.view)
+            }
+        case "spaceAround", "spaceEvenly":
+            for child in children {
+                out.append(spacer())
+                out.append(child.view)
+            }
+            out.append(spacer())
+        default:
+            return children.map(\.view)
+        }
+        return out
+    }
+
+    private func absoluteOverlay(_ children: [RenderedNode], fontSize: Double) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                positionedOverlayChild(child, fontSize: fontSize)
+            }
+        }
+    }
+
+    private func positionedOverlayChild(_ child: RenderedNode, fontSize: Double) -> AnyView {
+        let style = child.style
+        let left = scalar(style, "left", axis: .horizontal, fontSize: fontSize)
+        let right = scalar(style, "right", axis: .horizontal, fontSize: fontSize)
+        let top = scalar(style, "top", axis: .vertical, fontSize: fontSize)
+        let bottom = scalar(style, "bottom", axis: .vertical, fontSize: fontSize)
+        let horizontal: HorizontalAlignment = right != nil && left == nil ? .trailing : .leading
+        let vertical: VerticalAlignment = bottom != nil && top == nil ? .bottom : .top
+        return AnyView(
+            child.view
+                .padding(EdgeInsets(
+                    top: top ?? 0,
+                    leading: left ?? 0,
+                    bottom: bottom ?? 0,
+                    trailing: right ?? 0
+                ))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: vertical))
+                .zIndex(style.number("zIndex", default: 0))
+        )
+    }
+
+    // MARK: Dimensions, paint and effects
+
+    private func scalar(_ style: SwiftUIResolvedStyle, _ property: String, axis: SwiftUILengthAxis, fontSize: Double, fallback: String? = nil) -> Double? {
+        resolver.scalar(style.values[property], axis: axis, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight)
+            ?? fallback.flatMap { resolver.scalar(style.values[$0], axis: axis, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight) }
+    }
+
+    private func edgeInsets(style: SwiftUIResolvedStyle, prefix: String, fontSize: Double) -> EdgeInsets {
+        EdgeInsets(
+            top: scalar(style, "\(prefix)Top", axis: .horizontal, fontSize: fontSize) ?? 0,
+            leading: scalar(style, "\(prefix)Start", axis: .horizontal, fontSize: fontSize) ?? 0,
+            bottom: scalar(style, "\(prefix)Bottom", axis: .horizontal, fontSize: fontSize) ?? 0,
+            trailing: scalar(style, "\(prefix)End", axis: .horizontal, fontSize: fontSize) ?? 0
+        )
+    }
+
+    private func borderInsets(_ visual: SwiftUIBoxVisual) -> EdgeInsets {
+        EdgeInsets(
+            top: visual.borders.top?.width ?? 0,
+            leading: visual.borders.left?.width ?? 0,
+            bottom: visual.borders.bottom?.width ?? 0,
+            trailing: visual.borders.right?.width ?? 0
+        )
+    }
+
+    private func applySizing(_ input: AnyView, style: SwiftUIResolvedStyle, visual: SwiftUIBoxVisual, padding: EdgeInsets, border: EdgeInsets, fontSize: Double, placement: PlacementContext) -> AnyView {
+        var view = input
+        let borderBox = style.keyword("boxSizing", default: "content-box") == "border-box"
+        func outerWidth(_ value: Double) -> Double {
+            borderBox ? value : value + padding.leading + padding.trailing + border.leading + border.trailing
+        }
+        func outerHeight(_ value: Double) -> Double {
+            borderBox ? value : value + padding.top + padding.bottom + border.top + border.bottom
+        }
+        let widthValue = style.values["width"]
+        var width = scalar(style, "width", axis: .horizontal, fontSize: fontSize).map(outerWidth)
+        var widthPercentIsFill = false
+        if case .length(let length)? = widthValue, length.unit == "percent", length.value == 100 {
+            // A 100% width is parent-relative in CSS. SwiftUI has no parent-relative length
+            // modifier, so use the native fill proposal instead of resolving against the
+            // viewport and overflowing padded ancestors. Other percentages keep the documented
+            // viewport approximation.
+            width = nil
+            widthPercentIsFill = true
+        }
+        let height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        let minWidth = scalar(style, "minWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
+        let maxWidth = scalar(style, "maxWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
+        let minHeight = scalar(style, "minHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        let maxHeight = scalar(style, "maxHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        let display = style.keyword("display", default: "block")
+        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || (!style.has("width") && ["block", "flex", "grid"].contains(display))
+        let fillHeight = style.keyword("height", default: "") == "fill"
+        // Establish flexible block/fill sizing first. Exact and minimum/maximum frames then
+        // clamp it; putting the infinite fill frame last would erase a finite max-width.
+        if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
+            view = AnyView(view.frame(
+                maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
+                maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
+                alignment: .topLeading
+            ))
+        }
+        if width != nil || height != nil {
+            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: .topLeading))
+        }
+        if minWidth != nil || maxWidth != nil || minHeight != nil || maxHeight != nil {
+            view = AnyView(view.frame(
+                minWidth: minWidth.map { CGFloat($0) },
+                maxWidth: maxWidth.map { CGFloat($0) },
+                minHeight: minHeight.map { CGFloat($0) },
+                maxHeight: maxHeight.map { CGFloat($0) },
+                alignment: .topLeading
+            ))
+        }
+        if style.keyword("width", default: "") == "fit" || style.keyword("height", default: "") == "fit" {
+            view = AnyView(view.fixedSize(
+                horizontal: style.keyword("width", default: "") == "fit",
+                vertical: style.keyword("height", default: "") == "fit"
+            ))
+        }
+        return AnyView(view)
+    }
+
+    private func boxVisual(_ style: SwiftUIResolvedStyle, fontSize: Double) -> SwiftUIBoxVisual {
+        var visual = SwiftUIBoxVisual(fill: style.color("background"))
+        func corner(_ name: String) -> Double {
+            scalar(style, name, axis: .horizontal, fontSize: fontSize, fallback: "borderRadius") ?? 0
+        }
+        visual.radii.topLeft = corner("borderTopLeftRadius")
+        visual.radii.topRight = corner("borderTopRightRadius")
+        visual.radii.bottomRight = corner("borderBottomRightRadius")
+        visual.radii.bottomLeft = corner("borderBottomLeftRadius")
+        func edgeWidth(_ edge: String) -> Double { scalar(style, "border\(edge)Width", axis: .horizontal, fontSize: fontSize, fallback: "borderWidth") ?? 0 }
+        func edgeColor(_ edge: String) -> RGBAColor {
+            if case .color(let hex) = style.values["border\(edge)Color"] ?? style.values["borderColor"] {
+                return RGBAColor(hex: hex) ?? RGBAColor(red: 0, green: 0, blue: 0, alpha: 1)
+            }
+            return RGBAColor(red: 0, green: 0, blue: 0, alpha: 1)
+        }
+        func edgeStyle(_ edge: String) -> String {
+            if case .keyword(let value) = style.values["border\(edge)Style"] ?? style.values["borderStyle"] { return value }
+            return "solid"
+        }
+        func edge(_ name: String) -> BorderEdge? {
+            let width = edgeWidth(name)
+            guard width > 0, !["none", "hidden"].contains(edgeStyle(name)) else { return nil }
+            return BorderEdge(width: width, color: edgeColor(name), style: edgeStyle(name))
+        }
+        visual.borders = BorderEdges(top: edge("Top"), right: edge("Right"), bottom: edge("Bottom"), left: edge("Left"))
+        visual.dotColor = style.color("dotColor")
+        visual.dotRadius = scalar(style, "dotRadius", axis: .horizontal, fontSize: fontSize) ?? 1
+        visual.tileWidth = scalar(style, "tileWidth", axis: .horizontal, fontSize: fontSize) ?? 8
+        visual.tileHeight = scalar(style, "tileHeight", axis: .vertical, fontSize: fontSize) ?? 8
+        return visual
+    }
+
+    private func scrollAxes(_ style: SwiftUIResolvedStyle) -> Axis.Set {
+        var axes: Axis.Set = []
+        if ["scroll", "auto"].contains(style.keyword("overflowX", default: "visible")) { axes.insert(.horizontal) }
+        if ["scroll", "auto"].contains(style.keyword("overflowY", default: "visible")) || presentationRoleImpliesScroll(style) { axes.insert(.vertical) }
+        return axes
+    }
+
+    private func presentationRoleImpliesScroll(_ style: SwiftUIResolvedStyle) -> Bool { false }
+
+    private func clipsOverflow(_ style: SwiftUIResolvedStyle) -> Bool {
+        ["hidden", "clip"].contains(style.keyword("overflowX", default: "visible"))
+            || ["hidden", "clip"].contains(style.keyword("overflowY", default: "visible"))
+    }
+
+    private func annotateUnrenderable(style input: SwiftUIResolvedStyle, tag: String) -> SwiftUIResolvedStyle {
+        var style = input
+        func add(_ property: String, _ text: String, _ reason: String) {
+            guard !style.issues.contains(where: { $0.property == property && $0.text == text && $0.unrenderable }) else { return }
+            style.issues.append(RenderIssue(property: property, text: text, reason: reason, unrenderable: true))
+        }
+        let display = style.keyword("display", default: "block")
+        if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
+            add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")
+        }
+        if style.has("gridTemplateColumns") || style.has("gridTemplateRows") || style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") {
+            add("grid", "grid placement", "SwiftUI Grid has no API for explicit CSS tracks and line placement")
+        }
+        let position = style.keyword("position", default: "static")
+        if position == "sticky" {
+            add("position", position, "SwiftUI has no document-scroll sticky positioning in a static capture")
+        }
+        if position == "fixed" {
+            add("position", position, "fixed positioning is viewport-relative rather than parent-relative in this renderer")
+        }
+        for margin in ["marginTop", "marginBottom", "marginStart", "marginEnd"] where style.optionalKeyword(margin) == "auto" {
+            add(margin, "auto", "SwiftUI has no direct auto-margin API outside the custom flex path")
+        }
+        if style.has("transform") { add("transform", "transform", "ordered transform matrices with CSS origins have no single native SwiftUI equivalent") }
+        if style.has("backdropBlur") { add("backdropBlur", "backdropBlur", "SwiftUI materials do not expose an exact per-element blur radius") }
+        if style.has("isolation") { add("isolation", style.keyword("isolation", default: ""), "SwiftUI has no explicit CSS stacking-context isolation API") }
+        if style.has("borderCollapse") { add("borderCollapse", style.keyword("borderCollapse", default: ""), "SwiftUI has no CSS table border-collapse model") }
+        if style.has("verticalAlign") { add("verticalAlign", style.keyword("verticalAlign", default: ""), "SwiftUI has no inline-level vertical-align outside text baselines") }
+        if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
+        if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
+        return style
+    }
+
+    // MARK: Text and placeholders
+
+    private func textView(_ text: TextNode, parent: SwiftUIResolvedStyle, parentFontSize: Double) -> AnyView {
+        var parts: [String] = []
+        var issues: [RenderIssue] = []
+        for part in text.parts {
+            switch part {
+            case .literal(.string(let value)): parts.append(value)
+            case .literal(.number(let value)): parts.append(value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value))
+            case .literal(.bool(let value)): parts.append(value ? "true" : "false")
+            case .undefined, .literal(.null): break
+            case .opaque(let syntax):
+                parts.append("[\(syntax)]")
+                issues.append(RenderIssue(property: "text", text: syntax, reason: "text expression did not expand to a string", unrenderable: false))
+            default:
+                parts.append("[unresolved expression]")
+                issues.append(RenderIssue(property: "text", text: "expression", reason: "text expression did not expand to a string", unrenderable: false))
+            }
+        }
+        var style = inheritedOnly(parent)
+        style.issues = issues
+        let font = swiftUIFontSpec(style: style, resolver: resolver, containerWidth: viewportWidth, containerHeight: viewportHeight, parentFontSize: parentFontSize)
+        let foreground = style.color("color").map(swiftUIColor) ?? Color.primary
+        let spacing = scalar(style, "letterSpacing", axis: .font, fontSize: font.size) ?? 0
+        let lineHeight = resolver.lineHeight(style.values["lineHeight"], fontSize: font.size, containerWidth: viewportWidth, containerHeight: viewportHeight)
+        let explicitLineSpacing = scalar(style, "lineSpacing", axis: .font, fontSize: font.size)
+        let lineSpacing = explicitLineSpacing ?? max(0, (lineHeight ?? font.naturalLineHeight) - font.naturalLineHeight)
+        let alignment: TextAlignment = switch style.keyword("textAlign", default: "start") {
+        case "center": .center
+        case "right", "end": .trailing
+        default: .leading
+        }
+        var joined = parts.joined()
+        switch style.keyword("textTransform", default: "none") {
+        case "uppercase": joined = joined.uppercased()
+        case "lowercase": joined = joined.lowercased()
+        case "capitalize": joined = joined.capitalized
+        default: break
+        }
+        var view = AnyView(Text(joined)
+            .font(font.font)
+            .italic(font.italic)
+            .kerning(spacing)
+            .lineSpacing(lineSpacing)
+            .multilineTextAlignment(alignment)
+            .foregroundStyle(foreground))
+        let decoration = style.keyword("textDecorationLine", default: "none")
+        if decoration == "underline" { view = AnyView(view.underline(true, color: foreground)) }
+        if decoration == "line-through" { view = AnyView(view.strikethrough(true, color: foreground)) }
+        let nowrap = style.keyword("whiteSpace", default: "normal") == "nowrap"
+        return AnyView(
+            view
+                .lineLimit(nowrap ? 1 : nil)
+                .fixedSize(horizontal: nowrap, vertical: true)
+                .duiUnresolvedOverlay(style: style, enabled: unresolvedLabels)
+        )
+    }
+}
+
+private extension Array {
+    func partitioned(by predicate: (Element) -> Bool) -> (matches: [Element], remainder: [Element]) {
+        var matches: [Element] = []
+        var remainder: [Element] = []
+        for element in self {
+            if predicate(element) { matches.append(element) } else { remainder.append(element) }
+        }
+        return (matches, remainder)
+    }
+}
+
+extension View {
+    func duiFrameReporter(id: String) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: DuiFramePreferenceKey.self, value: [id: proxy.frame(in: .named("dui-swiftui-root"))])
+            }
+        )
+    }
+
+    @ViewBuilder
+    func duiUnresolvedOverlay(style: SwiftUIResolvedStyle, enabled: Bool) -> some View {
+        guard !style.issues.isEmpty else { return AnyView(self) }
+        return AnyView(self
+            .overlay {
+                Rectangle()
+                    .stroke(swiftUIColor(RGBAColor(hex: "#d97706")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .topTrailing) {
+                if enabled {
+                    SwiftUIUnresolvedBadge(count: style.issues.count, details: style.issues.map(\.detail).joined(separator: "\n"))
+                        .fixedSize()
+                        .offset(x: 4, y: -2)
+                }
+            }
+        )
+    }
+
+
+    func shadowForModel(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver, fontSize: Double, containerWidth: Double, containerHeight: Double) -> AnyView {
+        guard case .color(let hex) = style.values["shadowColor"], let color = RGBAColor(hex: hex) else {
+            return AnyView(self)
+        }
+        func length(_ property: String) -> Double {
+            resolver.scalar(style.values[property], axis: .horizontal, fontSize: fontSize, containerWidth: containerWidth, containerHeight: containerHeight) ?? 0
+        }
+        guard length("shadowSpread") == 0 else { return AnyView(self) }
+        return AnyView(shadow(
+            color: swiftUIColor(color),
+            radius: max(0, length("shadowBlur") / 2),
+            x: length("shadowX"),
+            y: length("shadowY")
+        ))
+    }
+}
+
+private struct DuiRoundedShape: Shape {
+    let radii: CornerRadii
+    func path(in rect: CGRect) -> Path { duiRoundedPath(rect: rect, radii: radii) }
 }

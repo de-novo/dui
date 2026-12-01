@@ -15,6 +15,8 @@ struct Job: Decodable {
     let colorScheme: String?
     let interaction: String?
     let motionTimeMs: Double?
+    let unresolvedLabels: Bool?
+    let boundsOutput: String?
 }
 
 struct Manifest: Decodable {
@@ -100,14 +102,24 @@ for (index, job) in manifest.jobs.enumerated() {
                 motionTimeMs: job.motionTimeMs ?? 0
             )
             window.setContentSize(NSSize(width: job.width, height: job.height))
+            let frameStore = renderer == "swiftui" && job.boundsOutput != nil ? DuiFrameStore() : nil
             if renderer == "swiftui" {
-                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment))
+                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: frameStore))
             } else {
                 window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment)
             }
             window.contentView?.needsDisplay = true
             window.displayIfNeeded()
             pumpRunLoop(0.04)
+            if let boundsOutput = job.boundsOutput, let frameStore {
+                pumpRunLoop(0.08)
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+                let data = try encoder.encode(frameStore.snapshot())
+                let boundsURL = URL(fileURLWithPath: boundsOutput)
+                try FileManager.default.createDirectory(at: boundsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: boundsURL, options: .atomic)
+            }
 
             let outputURL = URL(fileURLWithPath: job.output)
             try FileManager.default.createDirectory(at: outputURL.deletingLastPathComponent(), withIntermediateDirectories: true)
