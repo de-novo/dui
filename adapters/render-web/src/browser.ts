@@ -1,0 +1,948 @@
+type Json = Record<string, any>;
+
+type RenderInput = {
+  component?: string;
+  slots?: Record<string, unknown>;
+  fontScale?: number;
+  presence?: "enter" | "exit" | "present";
+};
+
+type StyleValues = Record<string, Json | undefined>;
+
+type RenderedElement = {
+  element: HTMLElement;
+  node: Json;
+  parentValues: StyleValues;
+  scope: RenderScope;
+};
+
+type RenderScope = {
+  component: Json;
+  slots: Record<string, unknown>;
+  input: Required<RenderInput>;
+};
+
+type MotionRecord = {
+  motion: Json;
+  element: HTMLElement;
+  animation: Animation;
+  started: boolean;
+  scope: RenderScope;
+};
+
+const INHERITED_PROPERTIES = new Set([
+  "borderCollapse",
+  "color",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "letterSpacing",
+  "lineHeight",
+  "textAlign",
+  "textTransform",
+  "whiteSpace",
+  "writingDirection",
+]);
+
+const LENGTH_PROPERTIES = new Set([
+  "gridColumnMinimum",
+  "flexBasis",
+  "rowGap",
+  "columnGap",
+  "gap",
+  "paddingTop",
+  "paddingBottom",
+  "paddingStart",
+  "paddingEnd",
+  "marginTop",
+  "marginBottom",
+  "marginStart",
+  "marginEnd",
+  "width",
+  "height",
+  "minWidth",
+  "maxWidth",
+  "minHeight",
+  "maxHeight",
+  "fontSize",
+  "letterSpacing",
+  "borderRadius",
+  "borderWidth",
+  "transformOriginX",
+  "transformOriginY",
+  "lineSpacing",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "dotRadius",
+  "tileWidth",
+  "tileHeight",
+  "shadowX",
+  "shadowY",
+  "shadowBlur",
+  "shadowSpread",
+  "borderTopLeftRadius",
+  "borderTopRightRadius",
+  "borderBottomRightRadius",
+  "borderBottomLeftRadius",
+  "borderTopWidth",
+  "borderRightWidth",
+  "borderBottomWidth",
+  "borderLeftWidth",
+  "backdropBlur",
+  "lineHeight",
+  "fontOpticalSize",
+]);
+
+function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
+  return {
+    component: input?.component ?? "",
+    slots: input?.slots ?? {},
+    fontScale: input?.fontScale ?? 1,
+    presence: input?.presence ?? "present",
+  };
+}
+
+function isObject(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function lookupPath(value: unknown, path: string[] | undefined): unknown {
+  let current = value;
+  for (const segment of path ?? []) {
+    if (!isObject(current) && !Array.isArray(current)) return undefined;
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return current;
+}
+
+function deepEqual(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
+  const value = Number(length?.value ?? 0);
+  switch (length?.unit) {
+    case "px":
+    case "dp":
+      return value;
+    case "sp":
+      return value * input.fontScale;
+    case "rem":
+      return value * 16;
+    case "em":
+      return value * 16;
+    case "pt":
+      return (value * 96) / 72;
+    case "percent":
+      return (value / 100) * percentBase;
+    case "vw":
+    case "svw":
+    case "lvw":
+    case "dvw":
+      return (value / 100) * window.innerWidth;
+    case "vh":
+    case "svh":
+    case "lvh":
+    case "dvh":
+      return (value / 100) * window.innerHeight;
+    case "vmin":
+      return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
+    case "vmax":
+      return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
+    default:
+      return value;
+  }
+}
+
+function lengthCss(length: Json, input: Required<RenderInput>): string {
+  const value = Number(length?.value ?? 0);
+  switch (length?.unit) {
+    case "percent":
+      return `${value}%`;
+    case "dp":
+      return `${value}px`;
+    case "sp":
+      return `${value * input.fontScale}px`;
+    default:
+      return `${value}${String(length?.unit ?? "px")}`;
+  }
+}
+
+function clampCss(value: Json, input: Required<RenderInput>): string {
+  return `clamp(${lengthCss(value.min, input)}, ${lengthCss(value.preferred, input)}, ${lengthCss(value.max, input)})`;
+}
+
+function scalarCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "length") return lengthCss(value, input);
+  if (value.kind === "clamp") return clampCss(value, input);
+  if (value.kind === "number") return String(value.value);
+  if (value.kind === "color") return String(value.value);
+  if (value.kind === "keyword") return String(value.value);
+  return undefined;
+}
+
+function keywordCss(value: Json | undefined): string | undefined {
+  return value?.kind === "keyword" ? String(value.value) : undefined;
+}
+
+function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
+  if (!expr) return undefined;
+  switch (expr.kind) {
+    case "literal":
+      return expr.value;
+    case "undefined":
+      return undefined;
+    case "slot": {
+      const slot = scope.component.slots?.find((entry: Json) => entry.id === expr.slot);
+      const direct = scope.slots[expr.slot] ?? (slot?.name ? scope.slots[slot.name] : undefined);
+      const initial = direct !== undefined ? direct : evaluateExpr(slot?.initial, scope);
+      return lookupPath(initial, expr.path);
+    }
+    case "context": {
+      return lookupPath(scope.slots[expr.context], expr.path);
+    }
+    case "array":
+      return (expr.items ?? []).map((item: Json) => evaluateExpr(item, scope));
+    case "object": {
+      const out: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(expr.properties ?? {})) {
+        out[key] = evaluateExpr(value as Json, scope);
+      }
+      return out;
+    }
+    case "record": {
+      const base = expr.base ? evaluateExpr(expr.base, scope) : {};
+      const out: Record<string, unknown> = isObject(base) ? { ...base } : {};
+      for (const [key, value] of Object.entries(expr.fields ?? {})) {
+        out[key] = evaluateExpr(value as Json, scope);
+      }
+      return out;
+    }
+    case "index":
+    case "optionalIndex": {
+      const object = evaluateExpr(expr.object, scope) as Record<string, unknown> | undefined;
+      const key = evaluateExpr(expr.key, scope);
+      if ((object === null || object === undefined) && expr.kind === "optionalIndex")
+        return undefined;
+      return object?.[String(key)];
+    }
+    case "conditional":
+      return evaluateExpr(
+        evaluateExpr(expr.condition, scope) ? expr.consequent : expr.alternate,
+        scope,
+      );
+    case "unary": {
+      const value = evaluateExpr(expr.value, scope);
+      if (expr.operator === "!") return !value;
+      if (expr.operator === "-") return -Number(value);
+      if (expr.operator === "+") return +Number(value);
+      return undefined;
+    }
+    case "binary": {
+      const left = evaluateExpr(expr.left, scope) as any;
+      const right = evaluateExpr(expr.right, scope) as any;
+      switch (expr.operator) {
+        case "===":
+          return left === right;
+        case "!==":
+          return left !== right;
+        case "==":
+          return left == right;
+        case "!=":
+          return left != right;
+        case "<":
+          return left < right;
+        case "<=":
+          return left <= right;
+        case ">":
+          return left > right;
+        case ">=":
+          return left >= right;
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        case "/":
+          return left / right;
+        case "%":
+          return left % right;
+        case "&&":
+          return left && right;
+        case "||":
+          return left || right;
+        default:
+          return undefined;
+      }
+    }
+    case "viewportMatches": {
+      const width = window.innerWidth;
+      const min = expr.minWidth ? lengthInPx(expr.minWidth, scope.input, width) : undefined;
+      const max = expr.maxWidth ? lengthInPx(expr.maxWidth, scope.input, width) : undefined;
+      return (min === undefined || width >= min) && (max === undefined || width <= max);
+    }
+    case "nodeValue":
+    case "template":
+      return undefined;
+    case "opaque":
+    default:
+      return undefined;
+  }
+}
+
+function interactionActive(kind: string, element: HTMLElement): boolean {
+  if (kind === "hover") return element.matches(":hover");
+  if (kind === "focus") return element.matches(":focus") || element.matches(":focus-within");
+  if (kind === "pressed") return element.matches(":active");
+  if (kind === "disabled") return element.matches(":disabled");
+  return false;
+}
+
+function conditionActive(
+  condition: Json | undefined,
+  element: HTMLElement,
+  scope: RenderScope,
+): boolean {
+  if (!condition) return true;
+  const width = window.innerWidth;
+  if (condition.minWidth && width < lengthInPx(condition.minWidth, scope.input, width))
+    return false;
+  if (condition.maxWidth && width > lengthInPx(condition.maxWidth, scope.input, width))
+    return false;
+  if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
+  if (condition.colorScheme) {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    if ((condition.colorScheme === "dark") !== dark) return false;
+  }
+  if (condition.expr) {
+    const value = evaluateExpr(condition.expr, scope);
+    if ("equals" in condition && condition.equals !== undefined) {
+      if (!deepEqual(value, condition.equals)) return false;
+    } else if (!value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function resolveStyleValue(
+  value: Json,
+  property: string,
+  parentValues: StyleValues,
+  tokens: Map<string, Json>,
+): { value?: Json; unresolved?: Json } {
+  if (value.kind === "unresolved") return { unresolved: value };
+  if (value.kind === "token") {
+    const resolved = value.resolved ?? tokens.get(value.token)?.value;
+    if (!resolved)
+      return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
+    return { value: resolved };
+  }
+  if (value.kind === "keyword" && value.value === "inherit") {
+    const inherited = parentValues[property];
+    if (!inherited) return { unresolved: { ...value, reason: "no inherited value" } };
+    return { value: inherited };
+  }
+  return { value };
+}
+
+function computeStyleValues(
+  node: Json,
+  element: HTMLElement,
+  parentValues: StyleValues,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+): { values: StyleValues; unresolved: string[] } {
+  const values: StyleValues = {};
+  for (const property of INHERITED_PROPERTIES) {
+    if (parentValues[property]) values[property] = parentValues[property];
+  }
+  const unresolved: string[] = [];
+  for (const declaration of node.style ?? []) {
+    if (!conditionActive(declaration.when, element, scope)) continue;
+    const resolved = resolveStyleValue(
+      declaration.value,
+      declaration.property,
+      parentValues,
+      tokens,
+    );
+    if (resolved.unresolved) {
+      unresolved.push(String(declaration.property));
+      continue;
+    }
+    values[declaration.property] = resolved.value;
+  }
+  return { values, unresolved };
+}
+
+function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  const keyword = keywordCss(value);
+  if (keyword === "auto") return "auto";
+  if (keyword === "fill") return "100%";
+  if (keyword === "fit") return "fit-content";
+  return scalarCss(value, input);
+}
+
+function flexBasisCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  const keyword = keywordCss(value);
+  if (keyword) return keyword;
+  return scalarCss(value, input);
+}
+
+function trackCss(track: Json | string, input: Required<RenderInput>): string {
+  if (typeof track === "string") return track;
+  if (track.fr !== undefined) return `${track.fr}fr`;
+  if (track.min !== undefined)
+    return `minmax(${trackCss(track.min, input)}, ${trackCss(track.max, input)})`;
+  return lengthCss(track, input);
+}
+
+function transformCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (!value || value.kind !== "transforms") return undefined;
+  const operations = [...(value.operations ?? [])].reverse().map((operation: Json) => {
+    if (operation.translate) {
+      return `translate(${lengthCss(operation.translate.x, input)}, ${lengthCss(operation.translate.y, input)})`;
+    }
+    if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
+    if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
+    return "";
+  });
+  return operations.filter(Boolean).join(" ") || undefined;
+}
+
+function fontOpticalSizeNumber(
+  value: Json,
+  input: Required<RenderInput>,
+  element: HTMLElement,
+): number {
+  if (value.kind === "clamp") return lengthInPx(value.preferred, input, elementFontSize(element));
+  return lengthInPx(value, input, elementFontSize(element));
+}
+
+function elementFontSize(element: HTMLElement): number {
+  return Number.parseFloat(window.getComputedStyle(element).fontSize) || 16;
+}
+
+function applyResolvedStyle(
+  element: HTMLElement,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  roleDefault?: string,
+): void {
+  const style = element.style;
+  style.cssText = "";
+  if (roleDefault === "scroll") style.overflow = "auto";
+
+  const setLength = (cssProperty: string, property: string) => {
+    const css = scalarCss(values[property], input);
+    if (css !== undefined && LENGTH_PROPERTIES.has(property)) style.setProperty(cssProperty, css);
+  };
+  const setSize = (cssProperty: string, property: string) => {
+    const css = sizeCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  };
+  const setNumber = (cssProperty: string, property: string) => {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+  };
+  const setColor = (cssProperty: string, property: string) => {
+    const value = values[property];
+    if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+  };
+  const setKeyword = (cssProperty: string, property: string) => {
+    const keyword = keywordCss(values[property]);
+    if (keyword !== undefined) style.setProperty(cssProperty, keyword);
+  };
+
+  setKeyword("display", "display");
+  const direction = keywordCss(values.direction);
+  if (direction === "row" || direction === "column") {
+    if (!values.display) style.display = "flex";
+    style.flexDirection = direction;
+  } else if (direction === "overlay") {
+    style.display = "grid";
+    element.classList.add("dui-overlay");
+  } else {
+    element.classList.remove("dui-overlay");
+  }
+
+  if (values.gridColumnMinimum) {
+    const keyword = keywordCss(values.gridColumnMinimum);
+    const minimum = keyword === "single" ? "0px" : scalarCss(values.gridColumnMinimum, input);
+    if (minimum) {
+      const maximum = keyword === "single" ? "1fr" : "1fr";
+      style.gridTemplateColumns = `repeat(${keyword === "single" ? "1" : "auto-fit"}, minmax(${minimum}, ${maximum}))`;
+    }
+  }
+  setNumber("order", "order");
+  setKeyword("overflow-x", "overflowX");
+  setKeyword("overflow-y", "overflowY");
+
+  const align = keywordCss(values.alignItems);
+  if (align)
+    style.alignItems = align === "start" ? "flex-start" : align === "end" ? "flex-end" : align;
+  const justify = keywordCss(values.justifyContent);
+  if (justify) {
+    const css = justify
+      .replace(/^start$/, "flex-start")
+      .replace(/^end$/, "flex-end")
+      .replace(/([a-z])([A-Z])/g, "$1-$2")
+      .toLowerCase();
+    style.justifyContent = css;
+  }
+  setKeyword("flex-wrap", "wrap");
+  setNumber("flex-grow", "grow");
+  setNumber("flex-shrink", "shrink");
+  const basis = flexBasisCss(values.flexBasis, input);
+  if (basis) style.flexBasis = basis;
+
+  setLength("row-gap", "rowGap");
+  setLength("column-gap", "columnGap");
+  setLength("gap", "gap");
+  setLength("padding-top", "paddingTop");
+  setLength("padding-bottom", "paddingBottom");
+  setLength("padding-inline-start", "paddingStart");
+  setLength("padding-inline-end", "paddingEnd");
+  for (const [cssProperty, property] of [
+    ["margin-top", "marginTop"],
+    ["margin-bottom", "marginBottom"],
+    ["margin-inline-start", "marginStart"],
+    ["margin-inline-end", "marginEnd"],
+  ]) {
+    const keyword = keywordCss(values[property]);
+    const css = keyword ?? scalarCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  }
+
+  setSize("width", "width");
+  setSize("height", "height");
+  setSize("min-width", "minWidth");
+  setSize("max-width", "maxWidth");
+  setSize("min-height", "minHeight");
+  setSize("max-height", "maxHeight");
+
+  setColor("color", "color");
+  setColor("background-color", "background");
+  setColor("border-color", "borderColor");
+  setNumber("opacity", "opacity");
+
+  if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
+  setLength("font-size", "fontSize");
+  setNumber("font-weight", "fontWeight");
+  setKeyword("font-style", "fontStyle");
+  const lineHeight = values.lineHeight;
+  const lineSpacing = values.lineSpacing;
+  if (lineSpacing) {
+    const spacing = scalarCss(lineSpacing, input);
+    if (spacing) {
+      if (lineHeight?.kind === "number") {
+        style.lineHeight = `calc(${lineHeight.value}em + ${spacing})`;
+      } else {
+        const base = scalarCss(lineHeight, input) ?? "1em";
+        style.lineHeight = `calc(${base} + ${spacing})`;
+      }
+    }
+  } else if (lineHeight?.kind === "number") {
+    style.lineHeight = String(lineHeight.value);
+  } else {
+    setLength("line-height", "lineHeight");
+  }
+  setLength("letter-spacing", "letterSpacing");
+  setKeyword("text-align", "textAlign");
+  setKeyword("text-decoration-line", "textDecorationLine");
+  setKeyword("border-collapse", "borderCollapse");
+  setKeyword("vertical-align", "verticalAlign");
+  setKeyword("text-transform", "textTransform");
+  setKeyword("white-space", "whiteSpace");
+
+  const optical = values.fontOpticalSize;
+  if (optical) {
+    if (keywordCss(optical) === "auto") {
+      style.fontOpticalSizing = "auto";
+    } else if (optical.kind === "length" || optical.kind === "clamp") {
+      style.fontOpticalSizing = "none";
+      style.fontVariationSettings = `"opsz" ${fontOpticalSizeNumber(optical, input, element)}`;
+    }
+  }
+
+  const blur = scalarCss(values.backdropBlur, input);
+  if (blur) style.backdropFilter = `blur(${blur})`;
+  setKeyword("position", "position");
+  for (const [cssProperty, property] of [
+    ["top", "top"],
+    ["right", "right"],
+    ["bottom", "bottom"],
+    ["left", "left"],
+  ]) {
+    const keyword = keywordCss(values[property]);
+    const css = keyword ?? scalarCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  }
+  if (values.zIndex?.kind === "number") style.zIndex = String(values.zIndex.value);
+  else setKeyword("z-index", "zIndex");
+
+  const radius = scalarCss(values.borderRadius, input);
+  if (radius) style.borderRadius = radius;
+  setLength("border-top-left-radius", "borderTopLeftRadius");
+  setLength("border-top-right-radius", "borderTopRightRadius");
+  setLength("border-bottom-right-radius", "borderBottomRightRadius");
+  setLength("border-bottom-left-radius", "borderBottomLeftRadius");
+  const borderWidth = scalarCss(values.borderWidth, input);
+  if (borderWidth) style.borderWidth = borderWidth;
+  setLength("border-top-width", "borderTopWidth");
+  setLength("border-right-width", "borderRightWidth");
+  setLength("border-bottom-width", "borderBottomWidth");
+  setLength("border-left-width", "borderLeftWidth");
+  setKeyword("border-style", "borderStyle");
+  setKeyword("border-top-style", "borderTopStyle");
+  setKeyword("border-right-style", "borderRightStyle");
+  setKeyword("border-bottom-style", "borderBottomStyle");
+  setKeyword("border-left-style", "borderLeftStyle");
+  setColor("border-top-color", "borderTopColor");
+  setColor("border-right-color", "borderRightColor");
+  setColor("border-bottom-color", "borderBottomColor");
+  setColor("border-left-color", "borderLeftColor");
+
+  const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
+  const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };
+  const tileWidth = values.tileWidth ?? { kind: "length", value: 8, unit: "px" };
+  const tileHeight = values.tileHeight ?? { kind: "length", value: 8, unit: "px" };
+  if (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight) {
+    const radiusCss = scalarCss(dotRadius, input) ?? "1px";
+    const colorCss = scalarCss(dotColor, input) ?? "#000000";
+    style.backgroundImage = `radial-gradient(circle at center, ${colorCss} 0, ${colorCss} ${radiusCss}, transparent ${radiusCss}, transparent 100%)`;
+    style.backgroundSize = `${scalarCss(tileWidth, input) ?? "8px"} ${scalarCss(tileHeight, input) ?? "8px"}`;
+  }
+
+  if (values.boxShadow?.kind === "keyword") {
+    style.boxShadow = String(values.boxShadow.value);
+  } else if (
+    values.shadowX ||
+    values.shadowY ||
+    values.shadowBlur ||
+    values.shadowSpread ||
+    values.shadowColor
+  ) {
+    const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
+    style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
+  }
+
+  setKeyword("direction", "writingDirection");
+  setKeyword("box-sizing", "boxSizing");
+  if (values.gridTemplateColumns?.kind === "tracks") {
+    style.gridTemplateColumns = values.gridTemplateColumns.tracks
+      .map((track: Json | string) => trackCss(track, input))
+      .join(" ");
+  }
+  if (values.gridTemplateRows?.kind === "tracks") {
+    style.gridTemplateRows = values.gridTemplateRows.tracks
+      .map((track: Json | string) => trackCss(track, input))
+      .join(" ");
+  }
+  for (const [cssProperty, property] of [
+    ["grid-column-start", "gridColumnStart"],
+    ["grid-row-start", "gridRowStart"],
+  ]) {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    else setKeyword(cssProperty, property);
+  }
+  if (values.gridColumnSpan?.kind === "number")
+    style.gridColumnEnd = `span ${values.gridColumnSpan.value}`;
+  if (values.gridRowSpan?.kind === "number") style.gridRowEnd = `span ${values.gridRowSpan.value}`;
+
+  const transform = transformCss(values.transform, input);
+  if (transform) style.transform = transform;
+  if (values.transformOriginX || values.transformOriginY) {
+    const x = scalarCss(values.transformOriginX, input) ?? "center";
+    const y = scalarCss(values.transformOriginY, input) ?? "center";
+    style.transformOrigin = `${x} ${y}`;
+  }
+  setKeyword("isolation", "isolation");
+}
+
+function placeholder(reason: string, locationText: string): HTMLElement {
+  const element = document.createElement("div");
+  element.className = "dui-placeholder";
+  element.textContent = reason;
+  element.dataset.location = locationText;
+  return element;
+}
+
+function roleTag(node: Json): string {
+  const role = node.role;
+  if (role === "container") return "div";
+  if (role === "text") return "span";
+  if (role === "image") return "img";
+  if (role === "button") return "button";
+  if (role === "textField") return "input";
+  if (role === "list") return "ul";
+  if (role === "listItem") return "li";
+  if (role === "scroll") return "div";
+  if (role === "link") return "a";
+  const tag = String(node.tag ?? "div");
+  return /^[A-Za-z][A-Za-z0-9._-]*$/.test(tag) ? tag : "div";
+}
+
+function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
+  for (const [name, expression] of Object.entries(node.props ?? {})) {
+    if (name.startsWith("on")) continue;
+    const value = evaluateExpr(expression as Json, scope);
+    if (value === undefined || value === null) continue;
+    if (typeof value === "boolean") {
+      if (value) element.setAttribute(name, "");
+      if (name === "disabled" && "disabled" in element)
+        (element as HTMLButtonElement).disabled = value;
+    } else if (typeof value === "string" || typeof value === "number") {
+      element.setAttribute(name, String(value));
+      if (name === "value" && "value" in element)
+        (element as HTMLInputElement).value = String(value);
+    }
+  }
+  if (element instanceof HTMLImageElement && !element.getAttribute("alt")) element.alt = "";
+  if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
+}
+
+function easingCss(easing: Json): string {
+  if (easing.kind === "cubicBezier") return `cubic-bezier(${easing.points.join(",")})`;
+  return String(easing.kind);
+}
+
+function motionCssValue(
+  property: string,
+  value: Json,
+  input: Required<RenderInput>,
+): [string, string] | undefined {
+  if (property === "transform") {
+    const css = transformCss(value, input);
+    return css ? ["transform", css] : undefined;
+  }
+  if (["background", "borderColor", "color", "dotColor", "shadowColor"].includes(property)) {
+    const css = scalarCss(value, input);
+    const cssProperty = property === "background" ? "backgroundColor" : property;
+    return css ? [cssProperty, css] : undefined;
+  }
+  if (["opacity", "grow", "shrink", "order", "fontWeight", "zIndex"].includes(property)) {
+    const cssProperty =
+      property === "grow"
+        ? "flexGrow"
+        : property === "shrink"
+          ? "flexShrink"
+          : property === "zIndex"
+            ? "zIndex"
+            : property;
+    const css = scalarCss(value, input);
+    return css ? [cssProperty, css] : undefined;
+  }
+  if (LENGTH_PROPERTIES.has(property)) {
+    const css = scalarCss(value, input);
+    if (!css) return undefined;
+    const camel = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    return [camel.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), css];
+  }
+  const keyword = scalarCss(value, input);
+  return keyword ? [property, keyword] : undefined;
+}
+
+function createMotion(
+  motion: Json,
+  element: HTMLElement,
+  scope: RenderScope,
+  update: () => void,
+): MotionRecord | undefined {
+  const from = motionCssValue(motion.property, motion.from, scope.input);
+  const to = motionCssValue(motion.property, motion.to, scope.input);
+  if (!from || !to) return undefined;
+  const animation = element.animate([{ [from[0]]: from[1] }, { [to[0]]: to[1] }], {
+    duration: Number(motion.durationMs ?? 0),
+    delay: Number(motion.delayMs ?? 0),
+    easing: easingCss(motion.easing),
+    iterations: Number(motion.iterations ?? 1),
+    fill: "both",
+  });
+  animation.pause();
+  const record: MotionRecord = { motion, element, animation, started: false, scope };
+  const start = () => {
+    if (!record.started) {
+      record.started = true;
+      animation.play();
+    }
+  };
+  const trigger = motion.trigger;
+  if (trigger.kind === "gesture") {
+    element.addEventListener("pointerdown", start);
+    element.addEventListener("mousedown", start);
+  } else if (trigger.kind === "scroll") {
+    const onScroll = (event: Event) => {
+      if (
+        event.target === element ||
+        event.target === document ||
+        element.contains(event.target as Node)
+      )
+        start();
+    };
+    document.addEventListener("scroll", onScroll, true);
+    element.addEventListener("scroll", start);
+  } else if (trigger.kind === "presence") {
+    if (
+      trigger.phase === "enter" ||
+      (trigger.phase === "exit" && scope.input.presence === "exit")
+    ) {
+      queueMicrotask(start);
+    }
+  } else if (trigger.kind === "state") {
+    const check = () => {
+      if (conditionActive(trigger.condition, element, scope)) start();
+    };
+    const originalUpdate = update;
+    void originalUpdate;
+    queueMicrotask(check);
+    recordStartedStateUpdater(record, check);
+  }
+  return record;
+}
+
+const stateMotionUpdaters = new WeakMap<MotionRecord, () => void>();
+function recordStartedStateUpdater(record: MotionRecord, update: () => void): void {
+  stateMotionUpdaters.set(record, update);
+}
+
+function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
+  const input = normalizeInput(rawInput);
+  const component = input.component
+    ? model.components?.find((entry: Json) => entry.id === input.component)
+    : model.components?.[0];
+  mount.textContent = "";
+  if (!component) {
+    mount.append(placeholder("missing component", ""));
+    return;
+  }
+  const tokens = new Map<string, Json>(
+    (model.tokens ?? []).map((token: Json) => [token.id, token]),
+  );
+  const slots: Record<string, unknown> = { ...input.slots };
+  for (const slot of component.slots ?? []) {
+    if (!(slot.id in slots))
+      slots[slot.id] = evaluateExpr(slot.initial, { component, slots, input });
+    if (!(slot.name in slots)) slots[slot.name] = slots[slot.id];
+  }
+  const scope: RenderScope = { component, slots, input };
+  const rendered: RenderedElement[] = [];
+  const targets = new Map<string, HTMLElement>();
+  const motions: MotionRecord[] = [];
+
+  const reapply = () => {
+    for (const entry of rendered) {
+      const computed = computeStyleValues(
+        entry.node,
+        entry.element,
+        entry.parentValues,
+        entry.scope,
+        tokens,
+      );
+      entry.element.dataset.duiUnresolved = computed.unresolved.join(" ");
+      entry.element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
+      applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
+    }
+    for (const record of motions) {
+      const updater = stateMotionUpdaters.get(record);
+      updater?.();
+    }
+  };
+
+  const renderNode = (node: Json, parentValues: StyleValues): Node => {
+    if (node.kind === "text") {
+      const text = (node.parts ?? [])
+        .map((part: Json) => evaluateExpr(part, scope))
+        .filter((part: unknown) => part !== undefined && part !== null)
+        .map((part: unknown) => (typeof part === "string" ? part : JSON.stringify(part)))
+        .join("");
+      return document.createTextNode(text);
+    }
+    if (node.kind === "placeholder")
+      return placeholder(String(node.reason ?? "placeholder"), String(node.location?.file ?? ""));
+    if (node.kind === "fragment") {
+      const fragment = document.createDocumentFragment();
+      for (const child of node.children ?? []) fragment.append(renderNode(child, parentValues));
+      return fragment;
+    }
+    const element = document.createElement(node.kind === "layer" ? "div" : roleTag(node));
+    element.dataset.duiNode = node.id;
+    if (node.id) targets.set(node.id, element);
+    applyProps(element, node, scope);
+
+    const computed = computeStyleValues(node, element, parentValues, scope, tokens);
+    const childValues = computed.values;
+    rendered.push({ element, node, parentValues, scope });
+    applyResolvedStyle(element, computed.values, input, node.role);
+    if (computed.unresolved.length) {
+      element.dataset.duiUnresolved = computed.unresolved.join(" ");
+      element.classList.add("dui-unresolved");
+    }
+    for (const child of node.children ?? []) element.append(renderNode(child, childValues));
+    return element;
+  };
+
+  mount.append(renderNode(component.root, {}));
+  for (const motion of model.motion ?? []) {
+    const element = targets.get(motion.target);
+    if (!element) continue;
+    const record = createMotion(motion, element, scope, reapply);
+    if (record) motions.push(record);
+  }
+
+  const events = [
+    "mouseover",
+    "mouseout",
+    "mousedown",
+    "mouseup",
+    "focusin",
+    "focusout",
+    "scroll",
+    "resize",
+  ];
+  for (const name of events) window.addEventListener(name, reapply, true);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reapply);
+  (window as any).__duiRenderWeb = {
+    reapply,
+    setMotionTime(id: string, time: number) {
+      const record = motions.find((entry) => entry.motion.id === id);
+      if (!record || !record.started) return false;
+      record.animation.pause();
+      record.animation.currentTime = time;
+      return true;
+    },
+    motionStarted(id: string) {
+      return motions.find((entry) => entry.motion.id === id)?.started === true;
+    },
+  };
+  (window as any).__duiRenderReady = true;
+}
+
+function installDocument(name: string, model: Json, input?: RenderInput): void {
+  const mount = document.getElementById(name);
+  if (!mount) throw new Error(`missing #${name}`);
+  renderModel(model, mount, input);
+}
+
+function embeddedJson(id: string): unknown {
+  const element = document.getElementById(id);
+  if (!element) return undefined;
+  return JSON.parse(element.textContent ?? "null");
+}
+
+function renderEmbedded(): void {
+  const model = embeddedJson("dui-model") as Json;
+  const input = (embeddedJson("dui-input") ?? {}) as RenderInput;
+  installDocument("dui-target", model, input);
+}
+
+if (typeof window !== "undefined") {
+  (window as any).DuiRenderWeb = { renderModel, installDocument, renderEmbedded };
+  if (document.getElementById("dui-model")) renderEmbedded();
+}

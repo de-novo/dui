@@ -1,0 +1,12 @@
+[package]
+name = "dui-render-web-model-validator"
+version = "0.2.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+dui-core = { path = "../../../crates/dui-core" }
+serde_json = "=1.0.154"
