@@ -1889,10 +1889,7 @@ fn inline_group(
         }
     }
     for child in children {
-        if let Err(error) = flatten_inline_node(child, parent_values, tokens, env, &mut accumulator, 0)
-        {
-            return Err(error);
-        }
+        flatten_inline_node(child, parent_values, tokens, env, &mut accumulator, 0)?;
     }
     if accumulator.text.is_empty() {
         return Err("inline sequence has no text content".to_owned());
