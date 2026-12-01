@@ -15,6 +15,7 @@ struct Job: Decodable {
     let colorScheme: String?
     let interaction: String?
     let motionTimeMs: Double?
+    let unresolvedLabels: Bool?
 }
 
 struct Manifest: Decodable {
@@ -101,7 +102,7 @@ for (index, job) in manifest.jobs.enumerated() {
             )
             window.setContentSize(NSSize(width: job.width, height: job.height))
             if renderer == "swiftui" {
-                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment))
+                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true))
             } else {
                 window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment)
             }
