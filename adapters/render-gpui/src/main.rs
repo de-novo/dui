@@ -238,7 +238,7 @@ fn apply_declaration(mut element: gpui::Div, declaration: &Value, env: &RenderEn
         .unwrap_or_default();
     let Some(value) = declaration
         .get("value")
-        .and_then(|value| resolve_value(value, env))
+        .and_then(|value| resolve_value(value, env, percent_base(property, env)))
     else {
         return element.child(placeholder(format!("unresolved style: {property}")));
     };
@@ -291,28 +291,36 @@ fn apply_declaration(mut element: gpui::Div, declaration: &Value, env: &RenderEn
             element.style().flex_shrink = value.number.map(|number| number as f32);
             element
         }
-        ("width", "length") => element.w(px(value.pixels)),
-        ("height", "length") => element.h(px(value.pixels)),
-        ("gap", "length") => element.gap(px(value.pixels)),
-        ("rowGap", "length") => element.gap_y(px(value.pixels)),
-        ("columnGap", "length") => element.gap_x(px(value.pixels)),
-        ("paddingTop", "length") => element.pt(px(value.pixels)),
-        ("paddingBottom", "length") => element.pb(px(value.pixels)),
-        ("paddingStart" | "paddingEnd", "length") => element.pl(px(value.pixels)),
-        ("marginTop", "length") => element.mt(px(value.pixels)),
-        ("marginBottom", "length") => element.mb(px(value.pixels)),
-        ("marginStart" | "marginEnd", "length") => element.ml(px(value.pixels)),
+        ("width", "length" | "clamp") => element.w(px(value.pixels)),
+        ("width", "keyword") if value.text.as_deref() == Some("fill") => element.w_full(),
+        ("minWidth", "length" | "clamp") => element.min_w(px(value.pixels)),
+        ("maxWidth", "length" | "clamp") => element.max_w(px(value.pixels)),
+        ("height", "length" | "clamp") => element.h(px(value.pixels)),
+        ("height", "keyword") if value.text.as_deref() == Some("fill") => element.h_full(),
+        ("minHeight", "length" | "clamp") => element.min_h(px(value.pixels)),
+        ("maxHeight", "length" | "clamp") => element.max_h(px(value.pixels)),
+        ("gap", "length" | "clamp") => element.gap(px(value.pixels)),
+        ("rowGap", "length" | "clamp") => element.gap_y(px(value.pixels)),
+        ("columnGap", "length" | "clamp") => element.gap_x(px(value.pixels)),
+        ("paddingTop", "length" | "clamp") => element.pt(px(value.pixels)),
+        ("paddingBottom", "length" | "clamp") => element.pb(px(value.pixels)),
+        ("paddingStart", "length" | "clamp") => element.pl(px(value.pixels)),
+        ("paddingEnd", "length" | "clamp") => element.pr(px(value.pixels)),
+        ("marginTop", "length" | "clamp") => element.mt(px(value.pixels)),
+        ("marginBottom", "length" | "clamp") => element.mb(px(value.pixels)),
+        ("marginStart", "length" | "clamp") => element.ml(px(value.pixels)),
+        ("marginEnd", "length" | "clamp") => element.mr(px(value.pixels)),
         ("background", "color") => element.bg(rgb(value.color)),
         ("color", "color") => element.text_color(rgb(value.color)),
         ("borderColor", "color") => element.border_color(rgb(value.color)),
-        ("borderWidth", "length") => element.border(px(value.pixels)),
-        ("borderRadius", "length") => element.rounded(px(value.pixels)),
+        ("borderWidth", "length" | "clamp") => element.border(px(value.pixels)),
+        ("borderRadius", "length" | "clamp") => element.rounded(px(value.pixels)),
         ("opacity", "number") => element.opacity(value.number.unwrap_or(1.0) as f32),
-        ("fontSize", "length") => element.text_size(px(value.pixels)),
+        ("fontSize", "length" | "clamp") => element.text_size(px(value.pixels)),
         ("fontWeight", "number") => {
             element.font_weight(FontWeight(value.number.unwrap_or(400.0) as f32))
         }
-        ("lineHeight", "length") => element.line_height(px(value.pixels)),
+        ("lineHeight", "length" | "clamp") => element.line_height(px(value.pixels)),
         ("textAlign", "keyword") => match value.text.as_deref() {
             Some("center") => element.text_center(),
             Some("right") => element.text_right(),
@@ -320,6 +328,13 @@ fn apply_declaration(mut element: gpui::Div, declaration: &Value, env: &RenderEn
             _ => element,
         },
         _ => element,
+    }
+}
+
+fn percent_base(property: &str, env: &RenderEnv) -> f32 {
+    match property {
+        "height" | "minHeight" | "maxHeight" => env.height,
+        _ => env.width,
     }
 }
 
@@ -331,16 +346,16 @@ struct ResolvedValue {
     text: Option<String>,
 }
 
-fn resolve_value(value: &Value, env: &RenderEnv) -> Option<ResolvedValue> {
+fn resolve_value(value: &Value, env: &RenderEnv, percent_base: f32) -> Option<ResolvedValue> {
     if value.get("kind").and_then(Value::as_str) == Some("token") {
         return value
             .get("resolved")
-            .and_then(|resolved| resolve_value(resolved, env));
+            .and_then(|resolved| resolve_value(resolved, env, percent_base));
     }
     let kind = value.get("kind").and_then(Value::as_str)?.to_string();
     match kind.as_str() {
         "length" | "clamp" => {
-            let pixels = length_pixels(value, env)?;
+            let pixels = length_pixels(value, env, percent_base)?;
             Some(ResolvedValue {
                 kind,
                 pixels,
@@ -377,11 +392,11 @@ fn resolve_value(value: &Value, env: &RenderEnv) -> Option<ResolvedValue> {
     }
 }
 
-fn length_pixels(value: &Value, env: &RenderEnv) -> Option<f32> {
+fn length_pixels(value: &Value, env: &RenderEnv, percent_base: f32) -> Option<f32> {
     if value.get("kind").and_then(Value::as_str) == Some("clamp") {
-        let min = length_pixels(value.get("min")?, env)?;
-        let preferred = length_pixels(value.get("preferred")?, env)?;
-        let max = length_pixels(value.get("max")?, env)?;
+        let min = length_pixels(value.get("min")?, env, percent_base)?;
+        let preferred = length_pixels(value.get("preferred")?, env, percent_base)?;
+        let max = length_pixels(value.get("max")?, env, percent_base)?;
         return Some(preferred.clamp(min, max));
     }
     let number = value.get("value").and_then(Value::as_f64)? as f32;
@@ -390,7 +405,8 @@ fn length_pixels(value: &Value, env: &RenderEnv) -> Option<f32> {
         "px" | "dp" => 1.0,
         "rem" | "em" => 16.0,
         "pt" => 4.0 / 3.0,
-        "percent" | "vw" | "svw" | "lvw" | "dvw" => env.width / 100.0,
+        "percent" => percent_base / 100.0,
+        "vw" | "svw" | "lvw" | "dvw" => env.width / 100.0,
         "vh" | "svh" | "lvh" | "dvh" => env.height / 100.0,
         "vmin" => env.width.min(env.height) / 100.0,
         "vmax" => env.width.max(env.height) / 100.0,
@@ -410,12 +426,12 @@ fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> bool {
         return true;
     };
     if let Some(min_width) = condition.get("minWidth") {
-        if length_pixels(min_width, env).is_some_and(|min| env.width < min) {
+        if length_pixels(min_width, env, env.width).is_some_and(|min| env.width < min) {
             return false;
         }
     }
     if let Some(max_width) = condition.get("maxWidth") {
-        if length_pixels(max_width, env).is_some_and(|max| env.width > max) {
+        if length_pixels(max_width, env, env.width).is_some_and(|max| env.width > max) {
             return false;
         }
     }

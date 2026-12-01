@@ -75,11 +75,41 @@ for (const cell of generateCellIds()) {
   }
 }
 
-const cells = generateCellIds().map((cell) => ({
-  cell,
-  status: "unsupported",
-  reason: nominallyImplemented.has(cell) ? "no-official-renderer-proof" : "not-implemented",
-}));
+const manifestPath = path.join(repoRoot, "adapters/render-gpui/fixtures/cells/manifest.json");
+const proofPath = path.join(repoRoot, "adapters/render-gpui/target/cell-proof/report.json");
+const fixtureManifest = fs.existsSync(manifestPath)
+  ? JSON.parse(fs.readFileSync(manifestPath, "utf8"))
+  : { cells: [] };
+const proof = fs.existsSync(proofPath)
+  ? JSON.parse(fs.readFileSync(proofPath, "utf8"))
+  : { passed: [], failed: [] };
+const passed = new Set((proof.passed ?? []).map((entry) => entry.cell));
+const failed = new Set((proof.failed ?? []).map((entry) => entry.cell));
+const fixtureByCell = new Map(fixtureManifest.cells.map((entry) => [entry.cell, entry]));
+
+const cells = generateCellIds().map((cell) => {
+  if (passed.has(cell)) {
+    const fixture = fixtureByCell.get(cell);
+    return {
+      cell,
+      status: "supported",
+      mapping: fixture?.mapping ?? "adapter implementation proven by the official-renderer cell fixture",
+      fixture:
+        fixture?.fixture ??
+        `adapters/render-gpui/fixtures/cells/${cell.replaceAll("=", "__").replaceAll(":", "-")}.json`,
+      check: `node adapters/render-gpui/scripts/check-cell.mjs --cell ${cell}`,
+    };
+  }
+  return {
+    cell,
+    status: "unsupported",
+    reason: failed.has(cell)
+      ? "assertion-failed"
+      : nominallyImplemented.has(cell)
+        ? "no-official-renderer-proof"
+        : "not-implemented",
+  };
+});
 
 const column = {
   schemaVersion: 1,
@@ -97,8 +127,11 @@ const column = {
 const output = path.join(repoRoot, "rules/render/gpui.json");
 fs.writeFileSync(output, `${JSON.stringify(column, null, 2)}\n`);
 const counts = cells.reduce((acc, cell) => {
-  acc[cell.reason] = (acc[cell.reason] ?? 0) + 1;
+  const key = cell.status === "supported" ? "supported" : cell.reason;
+  acc[key] = (acc[key] ?? 0) + 1;
   return acc;
 }, {});
-console.log(`wrote ${output}: ${cells.length} unsupported cells`);
+console.log(
+  `wrote ${output}: ${cells.filter((cell) => cell.status === "supported").length} supported, ${cells.filter((cell) => cell.status === "unsupported").length} unsupported`,
+);
 console.log(counts);

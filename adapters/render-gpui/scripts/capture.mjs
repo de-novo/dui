@@ -63,12 +63,46 @@ const ready = new Promise((resolve, reject) => {
 try {
   await ready;
   await new Promise((resolve) => setTimeout(resolve, 750));
-  const capture = spawnSync("screencapture", ["-x", `-R${x},${y},${width},${height}`, output], {
+  const windowList = spawnSync(
+    "swift",
+    [path.join(adapterRoot, "scripts/window-id.swift"), String(child.pid)],
+    { encoding: "utf8" },
+  );
+  if (windowList.status !== 0) {
+    throw new Error(
+      `failed to list GPUI fixture windows: ${windowList.stderr || windowList.stdout}`,
+    );
+  }
+  const windows = JSON.parse(windowList.stdout);
+  const fixtureWindow =
+    windows.find(
+      (window) =>
+        window.layer === 0 &&
+        Math.abs(window.width - width) <= 1 &&
+        Math.abs(window.height - height) <= 1,
+    ) ?? (windows.length === 1 ? windows[0] : undefined);
+  if (!fixtureWindow) {
+    throw new Error(
+      `no exact on-screen GPUI fixture window found for pid ${child.pid}: ${JSON.stringify(windows)}`,
+    );
+  }
+  const capture = spawnSync("screencapture", ["-x", "-o", `-l${fixtureWindow.id}`, output], {
     encoding: "utf8",
   });
   if (capture.status !== 0) {
     console.error(capture.stderr || capture.stdout);
     process.exit(capture.status ?? 1);
+  }
+  // macOS window captures carry the display profile (often Display P3). Convert
+  // the PNG into sRGB before assertions so `#rrggbb` source-model colors are
+  // compared in the same color space, with the required tight channel tolerance.
+  const colorMatch = spawnSync(
+    "sips",
+    ["-m", "/System/Library/ColorSync/Profiles/sRGB Profile.icc", output],
+    { encoding: "utf8" },
+  );
+  if (colorMatch.status !== 0) {
+    throw new Error(`failed to convert capture to sRGB: ${colorMatch.stderr || colorMatch.stdout}`);
   }
   if (assertion) {
     const { assertCapture } = await import("./assert-capture.mjs");
@@ -86,8 +120,9 @@ try {
         height,
         x,
         y,
+        windowId: fixtureWindow.id,
         renderer: "gpui",
-        capture: "macOS screencapture region",
+        capture: "macOS screencapture window",
         assertion,
       }),
     );

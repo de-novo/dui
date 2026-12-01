@@ -2,75 +2,55 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：dui 0.4 G3 实验实现。由于这台机器没有足够的可用磁盘空间来构建 GPUI 依赖树并产生官方渲染器像素证据，目前没有任何受支持的渲染格子。
+> 状态：dui 0.4 G3 实验实现。1382 个单元中 307 个已有官方渲染器证明，1075 个仍为 unsupported。
 
-GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并使用 Zed 的官方 UI 框架 GPUI 绘制。预期证明路径是在 macOS 上使用 Metal 后端打开真实的 GPUI 窗口，再由平台捕获装置从该窗口捕获。这不是对 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
+GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/) 中的独立 Rust crate。它读取 schema v1 源模型，并用 Zed 的官方 UI 框架 GPUI 绘制。证明路径在 macOS 上打开真实可见的 GPUI 窗口，直接识别该进程拥有的窗口，用 macOS `screencapture` 捕获该窗口，将 PNG 转换为 sRGB，并检查捕获比例下的精确像素断言。它不是 GPUI 绘制的重新实现，也不属于默认 `dui` 渲染路径。
 
 ## 渲染器环境
 
 | 项目 | 记录值 |
 |---|---|
-| 渲染器 | GPUI (`zed-industries/zed`, crates.io `gpui`) |
+| 渲染器 | GPUI（`zed-industries/zed`，crates.io `gpui`） |
 | crate 版本 | `gpui 0.2.2` |
-| 源码修订 | `69e2130295c2649963eb639fc70b4f2ee8ea1624` |
+| 源修订 | `69e2130295c2649963eb639fc70b4f2ee8ea1624` |
 | OS | macOS 26.5.2 (25F84) |
-| SDK / 工具链 | Xcode 26.6 (17F113), rustc 1.93.1, cargo 1.93.1 |
-| GPU / 显示器 | Apple M1 Pro, Metal 4, 内置 Liquid Retina XDR 3456×2234 Retina, backing scale factor 2.0 |
-| 捕获视口输入 | 390×844 和 1440×920 逻辑像素 |
-| 字体缩放 | fixture 输入，默认 1.0 |
+| SDK / 工具链 | Xcode 26.6 (17F113)、rustc 1.93.1、cargo 1.93.1 |
+| GPU / 显示器 | Apple M1 Pro、Metal 4、内建 Liquid Retina XDR 3456×2234 Retina、backing scale factor 2.0 |
+| 捕获视口输入 | 390×844 和 1440×920 logical pixels |
+| 捕获 backing 尺寸 | 记录比例下为 780×1688 和 2880×1840 pixels |
+| 字体比例 | fixture 输入；默认 1.0 |
 
-## 当前格子结果
+## 当前单元结果
 
-完整生成的清单包含 **1,378 个格子**。在 [`rules/render/gpui.json`](../../rules/render/gpui.json) 中，这 1,378 个格子当前全部为 `unsupported`：
+完整生成的清单包含 **1382 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 307 个**、**unsupported 1075 个**。
 
-| 原因 | 数量 | 此处含义 |
-|---|---:|---|
-| `not-implemented` | 1,041 | 适配器尚没有该值或功能的实现路径。 |
-| `no-official-renderer-proof` | 337 | 适配器有名义上的实现路径，但尚未在官方渲染器中完成构建、渲染、捕获和检查。 |
-| **总计** | **1,378** | **0 个受支持** |
+| unsupported 原因 | 数量 |
+|---|---:|
+| `no-official-renderer-proof` | 102 |
+| `not-implemented` | 973 |
+| **unsupported 合计** | **1075** |
 
-这个区分只表示实现进度，不是证明。没有任何格子标记为 `supported`。
+只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 用 logical geometry 表示，采样前乘以记录的 backing scale factor 2。
 
-## 布局
-
-| 路径 | 用途 |
-|---|---|
-| [`adapters/render-gpui/Cargo.toml`](../../adapters/render-gpui/Cargo.toml) | 独立 crate 清单。它有自己的空 `[workspace]` 表和 lockfile。 |
-| [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | 实验性 GPUI 模型查看器。它打开真实窗口并绘制一个部分子集；不支持的节点和未解析样式会变成可见占位符。 |
-| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | 捕获装置使用的 schema v1 冒烟 fixture。 |
-| [`adapters/render-gpui/scripts/cells.mjs`](../../adapters/render-gpui/scripts/cells.mjs) | 根据合并后的 schema 和 `accepts` 值表生成标准格子清单。 |
-| [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 重新生成 `rules/render/gpui.json`。 |
-| [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | 按 `rules/render/schema.json` 验证列，并检查缺失、重复或多余格子。 |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 按 `schemas/source-model.v1.schema.json` 验证 fixture JSON。 |
-| [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | 实验性 macOS 窗口捕获驱动。它需要已构建的 fixture 二进制文件和屏幕录制权限。 |
-| [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | 捕获 PNG 的像素断言运行器：检查精确尺寸和 RGB 采样/区域，默认通道容差 ≤ 2。 |
-| [`rules/render/gpui.json`](../../rules/render/gpui.json) | GPUI 平台列：以 JSON 数据记录渲染器环境和所有格子结果。 |
+当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
 
 ## 命令
 
 ```sh
-# 从标准格子清单重新生成 GPUI 列。
-node adapters/render-gpui/scripts/generate-column.mjs
-
-# 验证列 schema 和精确格子清单。
-node adapters/render-gpui/scripts/check-column.mjs
-
-# 按源模型 schema v1 验证适配器 fixture。
+node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# 构建独立 fixture crate。可用磁盘不足时不要运行。
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-
-# 构建成功后捕获冒烟 fixture。
-node adapters/render-gpui/scripts/capture.mjs \
-  --input adapters/render-gpui/fixtures/basic.json \
-  --width 390 --height 844 \
-  --out adapters/render-gpui/target/basic-390x844.png
+GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
+node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
+node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
 ```
+
+证明输出文件是 `adapters/render-gpui/target/` 下的构建产物，不会提交。已提交的 fixture、断言、check 命令和 column 条目是可重复的证明输入。
 
 ## 已知实现缺口
 
-- GPUI crate 含有基于 Taffy 的 flexbox 和 grid 布局子集，但它不是浏览器 CSS 引擎。源模型中的许多类 CSS 值没有直接的 GPUI API，必须先由适配器精确实现其含义，然后才能判定。
-- 一般 paint-order transform、RTL 书写方向、RTL 中逻辑边距、各边独立边框样式、dotted/dashed/double/groove/ridge/inset/outset 边框、table display 模式、fixed/sticky positioning、backdrop blur、点状背景、box-shadow 解析、letter spacing、独立 line spacing、字体光学尺寸、isolation、interaction 条件和 motion 播放都尚未证明。
-- 捕获驱动使用固定的 macOS 屏幕区域。在像素断言可以作为证明之前，必须改成准确窗口识别或进一步收紧。
-- 编写适配器时，此工作树只有约 3.8 GiB 可用磁盘。仓库指令要求在可用空间低于约 20 GB 时停止而不是填满磁盘，因此这里没有运行大型 GPUI 构建和真实捕获。
+- GPUI 提供基于 Taffy 的 flexbox/grid 子集，但不是浏览器 CSS 引擎。源模型中的许多 CSS-like 值没有直接的 GPUI API，必须先由适配器精确实现。
+- 一般 paint-order transform、RTL writing direction、独立 per-edge border style、dotted/dashed/double/groove/ridge/inset/outset border、table display、fixed/sticky positioning、backdrop blur、点阵背景、box-shadow parsing、letter spacing、独立 line spacing、optical font sizing、isolation、interaction condition 和 motion playback 尚未证明。
+- logical margin 和 padding 目前只在 LTR fixture 方向中证明。RTL 正确性在单独实现并证明之前仍为 unsupported。
+- 除非单个单元条目另有说明，grid track list、`minmax`、intrinsic sizing keyword、大多数 keyword 值、token inheritance/unresolved 行为、依赖状态的 `when` 条件、role、layer 和 motion 仍为 unsupported。

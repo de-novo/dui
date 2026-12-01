@@ -211,7 +211,6 @@ export function generateCellIds() {
   const add = (cell) => cells.push(cell);
   for (const property of schemaProperties) {
     const spec = propertySpecs[property];
-    for (const keyword of spec.keywords) add(`style.${property}=${keyword}`);
     if (spec.length) {
       for (const unit of lengthUnits) add(`style.${property}=length:${unit}`);
       add(`style.${property}=clamp`);
@@ -221,7 +220,7 @@ export function generateCellIds() {
     if (spec.text) add(`style.${property}=text`);
     if (spec.tracks) {
       add(`style.${property}=tracks`);
-      for (const kind of ["length", "fraction", "keyword", "minmax"])
+      for (const kind of ["length", "fr", "auto", "min-content", "max-content", "minmax"])
         add(`style.${property}=tracks:${kind}`);
     }
     if (spec.transforms) {
@@ -233,6 +232,7 @@ export function generateCellIds() {
       add(`style.${property}=auto`);
     }
     if (spec.span) add(`style.${property}=number`);
+    for (const keyword of spec.keywords) add(`style.${property}=${keyword}`);
     add(`style.${property}=inherit`);
     add(`style.${property}=token`);
     add(`style.${property}=unresolved`);
