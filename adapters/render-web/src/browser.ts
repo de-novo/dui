@@ -9,11 +9,18 @@ type RenderInput = {
 
 type StyleValues = Record<string, Json | undefined>;
 
+type UnresolvedIssue = {
+  property?: string;
+  text: string;
+  reason: string;
+};
+
 type RenderedElement = {
   element: HTMLElement;
   node: Json;
   parentValues: StyleValues;
   scope: RenderScope;
+  label: HTMLElement;
 };
 
 type RenderScope = {
@@ -29,6 +36,41 @@ type MotionRecord = {
   started: boolean;
   scope: RenderScope;
 };
+
+const RENDERER_CSS = `
+.dui-overlay{display:grid}
+.dui-overlay>*{grid-area:1/1}
+.dui-placeholder{display:inline-block;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed #737373;border-radius:3px;color:#404040;background:#f5f5f5;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
+.dui-unresolved-label{display:inline-block;max-width:100%;box-sizing:border-box;margin-inline-start:2px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline;white-space:nowrap}
+.dui-unresolved-label[hidden]{display:none}
+.dui-unresolved-frame{display:contents}
+`;
+
+const LABEL_AS_SIBLING_TAGS = new Set([
+  "AREA",
+  "AUDIO",
+  "BR",
+  "CANVAS",
+  "EMBED",
+  "HR",
+  "IFRAME",
+  "IMG",
+  "INPUT",
+  "METER",
+  "OBJECT",
+  "PROGRESS",
+  "SELECT",
+  "TEXTAREA",
+  "VIDEO",
+]);
+
+function ensureRendererCss(): void {
+  if (document.getElementById("dui-render-web-css")) return;
+  const style = document.createElement("style");
+  style.id = "dui-render-web-css";
+  style.textContent = RENDERER_CSS;
+  document.head.append(style);
+}
 
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
@@ -338,18 +380,16 @@ function resolveStyleValue(
   property: string,
   parentValues: StyleValues,
   tokens: Map<string, Json>,
+  depth = 0,
 ): { value?: Json; unresolved?: Json } {
-  if (value.kind === "unresolved") {
-    // A refinement is the extractor's best-effort value carried inside the model:
-    // paint it in the real-screen path while still recording the property as unproven.
-    if (value.refinement) return { value: value.refinement };
-    return { unresolved: value };
-  }
+  if (value.kind === "unresolved") return { unresolved: value };
+  if (depth > 8)
+    return { unresolved: { kind: "unresolved", text: property, reason: "token recursion" } };
   if (value.kind === "token") {
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)
       return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
-    return { value: resolved };
+    return resolveStyleValue(resolved, property, parentValues, tokens, depth + 1);
   }
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
@@ -365,12 +405,12 @@ function computeStyleValues(
   parentValues: StyleValues,
   scope: RenderScope,
   tokens: Map<string, Json>,
-): { values: StyleValues; unresolved: string[] } {
+): { values: StyleValues; unresolved: UnresolvedIssue[] } {
   const values: StyleValues = {};
   for (const property of INHERITED_PROPERTIES) {
     if (parentValues[property]) values[property] = parentValues[property];
   }
-  const unresolved: string[] = [];
+  const unresolved: UnresolvedIssue[] = [];
   for (const declaration of node.style ?? []) {
     if (!conditionActive(declaration.when, element, scope)) continue;
     const resolved = resolveStyleValue(
@@ -380,12 +420,52 @@ function computeStyleValues(
       tokens,
     );
     if (resolved.unresolved) {
-      unresolved.push(String(declaration.property));
+      unresolved.push({
+        property: String(declaration.property),
+        text: String(resolved.unresolved.text ?? declaration.property),
+        reason: String(resolved.unresolved.reason ?? "unresolved"),
+      });
       continue;
     }
     values[declaration.property] = resolved.value;
   }
+  for (const entry of node.unresolvedStyle ?? []) {
+    unresolved.push({
+      text: String(entry.text ?? "unmapped style"),
+      reason: String(entry.reason ?? "unresolved style"),
+    });
+  }
   return { values, unresolved };
+}
+
+function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
+  return [
+    ...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle")),
+  ].join(" ");
+}
+
+function unresolvedSummary(unresolved: UnresolvedIssue[]): string {
+  const properties = [
+    ...new Set(unresolved.map((issue) => issue.property).filter(Boolean) as string[]),
+  ];
+  const unmapped = unresolved.filter((issue) => !issue.property).length;
+  const parts = [...properties];
+  if (unmapped) parts.push(unmapped === 1 ? "1 unmapped" : `${unmapped} unmapped`);
+  return `[unresolved style${parts.length ? `: ${parts.join(", ")}` : ""}]`;
+}
+
+function updateUnresolvedLabel(label: HTMLElement, unresolved: UnresolvedIssue[]): void {
+  if (!unresolved.length) {
+    label.hidden = true;
+    label.textContent = "";
+    label.removeAttribute("title");
+    return;
+  }
+  label.hidden = false;
+  label.textContent = unresolvedSummary(unresolved);
+  label.title = unresolved
+    .map((issue) => `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`)
+    .join("\n");
 }
 
 function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
@@ -821,6 +901,7 @@ function recordStartedStateUpdater(record: MotionRecord, update: () => void): vo
 }
 
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
+  ensureRendererCss();
   const input = normalizeInput(rawInput);
   const component = input.component
     ? model.components?.find((entry: Json) => entry.id === input.component)
@@ -853,8 +934,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         entry.scope,
         tokens,
       );
-      entry.element.dataset.duiUnresolved = computed.unresolved.join(" ");
+      entry.element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
       entry.element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
+      updateUnresolvedLabel(entry.label, computed.unresolved);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
     }
     for (const record of motions) {
@@ -886,13 +968,22 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
 
     const computed = computeStyleValues(node, element, parentValues, scope, tokens);
     const childValues = computed.values;
-    rendered.push({ element, node, parentValues, scope });
+    const label = document.createElement("small");
+    label.className = "dui-unresolved-label";
+    label.hidden = true;
+    rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
-    if (computed.unresolved.length) {
-      element.dataset.duiUnresolved = computed.unresolved.join(" ");
-      element.classList.add("dui-unresolved");
-    }
+    element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
+    element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
     for (const child of node.children ?? []) element.append(renderNode(child, childValues));
+    updateUnresolvedLabel(label, computed.unresolved);
+    if (LABEL_AS_SIBLING_TAGS.has(element.tagName)) {
+      const frame = document.createElement("span");
+      frame.className = "dui-unresolved-frame";
+      frame.append(element, label);
+      return frame;
+    }
+    element.append(label);
     return element;
   };
 

@@ -37,12 +37,21 @@ pub struct ExpandOptions {
 pub struct ExpandReport {
     pub component: String,
     pub placeholders: u64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub placeholders_by_reason: BTreeMap<String, u64>,
     pub expanded_instances: u64,
     pub expanded_branches: u64,
     pub expanded_lists: u64,
     pub expanded_outlets: u64,
     pub expanded_invocations: u64,
     pub synthetic_root: bool,
+    /// Refinement envelopes removed by the drawability policy. A renderer never sees
+    /// a refinement in the expanded artifact, so it cannot paint an unproven value.
+    pub refinement_values_removed: u64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unresolved_declarations_by_reason: BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
 }
@@ -244,6 +253,28 @@ fn truthy(value: &RuntimeValue) -> bool {
     }
 }
 
+fn scalar_strict_equal(left: &RuntimeValue, right: &RuntimeValue) -> bool {
+    match (left, right) {
+        (RuntimeValue::Undefined, RuntimeValue::Undefined) => true,
+        (RuntimeValue::Null, RuntimeValue::Null) => true,
+        (RuntimeValue::Bool(left), RuntimeValue::Bool(right)) => left == right,
+        (RuntimeValue::Number(left), RuntimeValue::Number(right)) => left == right,
+        (RuntimeValue::String(left), RuntimeValue::String(right)) => left == right,
+        _ => false,
+    }
+}
+
+fn is_scalar(value: &RuntimeValue) -> bool {
+    matches!(
+        value,
+        RuntimeValue::Undefined
+            | RuntimeValue::Null
+            | RuntimeValue::Bool(_)
+            | RuntimeValue::Number(_)
+            | RuntimeValue::String(_)
+    )
+}
+
 fn same_json(left: &RuntimeValue, right: &RuntimeValue) -> bool {
     match (left, right) {
         (RuntimeValue::Undefined, RuntimeValue::Undefined) => true,
@@ -378,7 +409,14 @@ fn expr_label(expr: &sm::Expr) -> String {
         sm::Expr::Template { .. } => "render function".to_owned(),
         sm::Expr::NodeValue { .. } => "element".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
-        sm::Expr::Entries { source } => expr_label(source),
+        sm::Expr::Entries { source } | sm::Expr::MapPairs { source } => expr_label(source),
+        sm::Expr::SelectRows { source, first, .. } => {
+            format!(
+                "{}{}",
+                expr_label(source),
+                if *first { ".find" } else { ".filter" }
+            )
+        }
         sm::Expr::Project { source, .. } => format!("{}.map", expr_label(source)),
         sm::Expr::Array { items } => format!(
             "[{}]",
@@ -529,6 +567,84 @@ impl<'a> Expander<'a> {
                 Eval::known(RuntimeValue::Bool(true))
             }
             sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
+            sm::Expr::SelectRows {
+                source,
+                field,
+                equals,
+                first,
+            } => {
+                let rows = self.eval_expr(source, scope, None, budget);
+                if !rows.known {
+                    return rows;
+                }
+                let RuntimeValue::Array(rows) = &rows.value else {
+                    return Eval::unknown();
+                };
+                if rows.len() > 2048 {
+                    return Eval::unknown();
+                }
+                let expected = self.eval_expr(equals, scope, None, budget);
+                if !expected.known || !is_scalar(&expected.value) {
+                    return Eval::unknown();
+                }
+                let mut matches = Vec::new();
+                for row in rows {
+                    let actual = lookup_path(row, std::slice::from_ref(field));
+                    if !actual.known || !is_scalar(&actual.value) {
+                        return Eval::unknown();
+                    }
+                    if !scalar_strict_equal(&actual.value, &expected.value) {
+                        continue;
+                    }
+                    if *first {
+                        return Eval::known(row.clone());
+                    }
+                    matches.push(row.clone());
+                }
+                if *first {
+                    Eval::known(RuntimeValue::Undefined)
+                } else {
+                    Eval::known(RuntimeValue::Array(matches))
+                }
+            }
+            sm::Expr::MapPairs { source } => {
+                let source = self.eval_expr(source, scope, None, budget);
+                if !source.known {
+                    return source;
+                }
+                let RuntimeValue::Array(items) = &source.value else {
+                    return Eval::unknown();
+                };
+                if items.len() > 2048 {
+                    return Eval::unknown();
+                }
+                let mut pairs: Vec<(String, RuntimeValue)> = Vec::new();
+                for entry in items {
+                    let RuntimeValue::Array(pair) = entry else {
+                        return Eval::unknown();
+                    };
+                    if pair.len() != 2 {
+                        return Eval::unknown();
+                    }
+                    let RuntimeValue::String(key) = &pair[0] else {
+                        return Eval::unknown();
+                    };
+                    if let Some((_, value)) = pairs.iter_mut().find(|(pair_key, _)| pair_key == key)
+                    {
+                        *value = pair[1].clone();
+                    } else {
+                        pairs.push((key.clone(), pair[1].clone()));
+                    }
+                }
+                Eval::known(RuntimeValue::Array(
+                    pairs
+                        .into_iter()
+                        .map(|(key, value)| {
+                            RuntimeValue::Array(vec![RuntimeValue::String(key), value])
+                        })
+                        .collect(),
+                ))
+            }
             sm::Expr::Project {
                 source,
                 parameter,
@@ -1303,11 +1419,21 @@ impl<'a> Expander<'a> {
         }
     }
 
-    fn placeholder(&mut self, reason: impl Into<String>, location: &sm::Location) -> sm::Node {
+    fn count_placeholder(&mut self, reason: &str) {
         self.report.placeholders += 1;
+        *self
+            .report
+            .placeholders_by_reason
+            .entry(reason.to_owned())
+            .or_insert(0) += 1;
+    }
+
+    fn placeholder(&mut self, reason: impl Into<String>, location: &sm::Location) -> sm::Node {
+        let reason = reason.into();
+        self.count_placeholder(&reason);
         sm::Node::Placeholder(sm::Placeholder {
             id: "dui-expand-placeholder".to_owned(),
-            reason: reason.into(),
+            reason,
             location: location.clone(),
         })
     }
@@ -1994,7 +2120,10 @@ impl<'a> Expander<'a> {
                     stack,
                 )
             }
-            sm::Node::Placeholder(placeholder) => vec![sm::Node::Placeholder(placeholder.clone())],
+            sm::Node::Placeholder(placeholder) => {
+                self.count_placeholder(&placeholder.reason);
+                vec![sm::Node::Placeholder(placeholder.clone())]
+            }
         }
     }
 }
@@ -2080,6 +2209,246 @@ fn assign_expanded_ids(root: &mut sm::Node, component: &str) -> BTreeMap<String,
     mapping
 }
 
+fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
+    match value {
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. } => 0,
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_ref()
+            .map_or(0, |resolved| count_style_value_refinements(resolved)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_ref()
+            .map_or(0, |value| 1 + count_style_value_refinements(value)),
+    }
+}
+
+/// Remove best-effort refinements from one style value. The unresolved envelope and its
+/// source text/reason stay intact; only the value a renderer might mistake for a fact is
+/// elided.
+fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
+    match value {
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. } => 0,
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_mut()
+            .map_or(0, |resolved| strip_style_value_refinements(resolved)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .take()
+            .map_or(0, |value| 1 + count_style_value_refinements(&value)),
+    }
+}
+
+fn strip_declaration_refinements(declarations: &mut [sm::StyleDeclaration]) -> u64 {
+    declarations
+        .iter_mut()
+        .map(|declaration| strip_style_value_refinements(&mut declaration.value))
+        .sum()
+}
+
+fn strip_node_refinements(node: &mut sm::Node) -> u64 {
+    let mut removed = 0;
+    match node {
+        sm::Node::Fragment(node) => {
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Element(node) => {
+            removed += strip_declaration_refinements(&mut node.style);
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Layer(node) => {
+            removed += strip_declaration_refinements(&mut node.style);
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Instance(node) => {
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Text(_) => {}
+        sm::Node::Branch(node) => {
+            for arm in &mut node.arms {
+                for child in &mut arm.children {
+                    removed += strip_node_refinements(child);
+                }
+            }
+        }
+        sm::Node::List(node) => {
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Outlet(_) => {}
+        sm::Node::RenderFunction(node) => {
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Invoke(_) => {}
+        sm::Node::CreateElement(node) => {
+            for child in &mut node.children {
+                removed += strip_node_refinements(child);
+            }
+        }
+        sm::Node::Placeholder(_) => {}
+    }
+    removed
+}
+
+/// Apply the renderer drawability policy to every style value carried by the expanded
+/// artifact. Resolved values remain available. Unresolved values remain unresolved, but
+/// never carry their best-effort refinement into a renderer.
+fn strip_model_refinements(model: &mut sm::SourceModel) -> u64 {
+    let mut removed = 0;
+    for component in &mut model.components {
+        removed += strip_node_refinements(&mut component.root);
+    }
+    if let Some(document_style) = &mut model.document_style {
+        for declarations in document_style.display_classes.values_mut() {
+            for class in declarations {
+                removed += strip_style_value_refinements(&mut class.declaration.value);
+            }
+        }
+        if let Some(root) = &mut document_style.root {
+            removed += strip_declaration_refinements(&mut root.style);
+        }
+        if let Some(body) = &mut document_style.body {
+            removed += strip_declaration_refinements(&mut body.style);
+        }
+    }
+    for motion in &mut model.motion {
+        removed += strip_style_value_refinements(&mut motion.from);
+        removed += strip_style_value_refinements(&mut motion.to);
+        if let Some(sm::ReducedMotion::Replacement { value }) = &mut motion.reduced_motion {
+            removed += strip_style_value_refinements(value);
+        }
+    }
+    for token in &mut model.tokens {
+        removed += strip_style_value_refinements(&mut token.value);
+        for value in token.modes.values_mut() {
+            removed += strip_style_value_refinements(value);
+        }
+    }
+    removed
+}
+
+fn count_reason(counts: &mut BTreeMap<String, u64>, reason: &str) {
+    *counts.entry(reason.to_owned()).or_insert(0) += 1;
+}
+
+fn count_unresolved_declarations(
+    declarations: &[sm::StyleDeclaration],
+    counts: &mut BTreeMap<String, u64>,
+) {
+    for declaration in declarations {
+        if let sm::StyleValue::Unresolved { reason, .. } = &declaration.value {
+            count_reason(counts, reason);
+        }
+    }
+}
+
+fn count_node_drawability(
+    node: &sm::Node,
+    declarations: &mut BTreeMap<String, u64>,
+    unmapped: &mut BTreeMap<String, u64>,
+) {
+    match node {
+        sm::Node::Fragment(node) => {
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Element(node) => {
+            count_unresolved_declarations(&node.style, declarations);
+            for entry in &node.unresolved_style {
+                count_reason(unmapped, &entry.reason);
+            }
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Layer(node) => {
+            count_unresolved_declarations(&node.style, declarations);
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Instance(node) => {
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Text(_) => {}
+        sm::Node::Branch(node) => {
+            for arm in &node.arms {
+                for child in &arm.children {
+                    count_node_drawability(child, declarations, unmapped);
+                }
+            }
+        }
+        sm::Node::List(node) => {
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Outlet(_) => {}
+        sm::Node::RenderFunction(node) => {
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Invoke(_) => {}
+        sm::Node::CreateElement(node) => {
+            for child in &node.children {
+                count_node_drawability(child, declarations, unmapped);
+            }
+        }
+        sm::Node::Placeholder(_) => {}
+    }
+}
+
+fn model_drawability_counts(
+    model: &sm::SourceModel,
+) -> (BTreeMap<String, u64>, BTreeMap<String, u64>) {
+    let mut declarations = BTreeMap::new();
+    let mut unmapped = BTreeMap::new();
+    for component in &model.components {
+        count_node_drawability(&component.root, &mut declarations, &mut unmapped);
+    }
+    if let Some(document_style) = &model.document_style {
+        for classes in document_style.display_classes.values() {
+            for class in classes {
+                count_unresolved_declarations(
+                    std::slice::from_ref(&class.declaration),
+                    &mut declarations,
+                );
+            }
+        }
+        if let Some(root) = &document_style.root {
+            count_unresolved_declarations(&root.style, &mut declarations);
+        }
+        if let Some(body) = &document_style.body {
+            count_unresolved_declarations(&body.style, &mut declarations);
+        }
+    }
+    (declarations, unmapped)
+}
+
 /// Expand `options.component` inside a schema-v1 model. The source model is not mutated;
 /// the returned model keeps every source fact, while the target root is a plain
 /// element/text/layer/placeholder tree suitable for renderers that implement only those
@@ -2109,11 +2478,7 @@ pub fn expand_model(
         options.viewport,
     );
     if expanded.is_empty() {
-        expanded = vec![sm::Node::Placeholder(sm::Placeholder {
-            id: "dui-expand-empty-root".to_owned(),
-            reason: "empty expansion".to_owned(),
-            location: target_location.clone(),
-        })];
+        expanded = vec![expander.placeholder("empty expansion", &target_location)];
     }
     let synthetic_root = expanded.len() != 1;
     let root = if synthetic_root {
@@ -2196,6 +2561,10 @@ pub fn expand_model(
                 sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
             }
     });
+    expander.report.refinement_values_removed = strip_model_refinements(&mut output);
+    let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
+    expander.report.unresolved_declarations_by_reason = unresolved_declarations;
+    expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
     dui_core::source_model::validate(&output).map_err(|errors| {
         error(
             errors
@@ -2552,5 +2921,126 @@ mod tests {
                 .any(|node| matches!(node, sm::Node::Text(_))),
             "the value common to both arms must remain usable"
         );
+    }
+
+    fn style_declaration(property: &str, value: Value) -> Value {
+        json!({
+            "property": property,
+            "value": value,
+            "from": {
+                "syntax": "inline",
+                "text": format!("{property}: fixture"),
+                "location": location(),
+            },
+        })
+    }
+
+    #[test]
+    fn known_branch_conditions_select_the_proven_arm() {
+        let branch = json!({
+            "kind":"branch",
+            "id":"root@branch",
+            "on":slot_expr("root","enabled"),
+            "arms":[
+                {"when":{"truthy":true},"children":[element("root@yes","strong",Vec::new())]},
+                {"when":"otherwise","children":[element("root@no","em",Vec::new())]}
+            ],
+            "location":location(),
+        });
+        let root = component("root", branch, vec![slot("root", "enabled", "external")]);
+        let source = model(vec![root]);
+        let expanded = expand(
+            &source,
+            BTreeMap::from([("root.enabled".to_owned(), json!(true))]),
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("the proven branch arm must become an element")
+        };
+        assert_eq!(root.tag, "strong");
+        assert_eq!(expanded.report.expanded_branches, 1);
+    }
+
+    #[test]
+    fn unresolved_values_keep_their_envelope_but_never_their_refinement() {
+        let mut target = element("root@0", "div", Vec::new());
+        target["style"] = json!([
+            style_declaration(
+                "width",
+                json!({
+                    "kind":"unresolved",
+                    "text":"var(--width)",
+                    "reason":"Cannot prove the winning built CSS cascade",
+                    "refinement":{"kind":"length","value":173,"unit":"px"},
+                }),
+            ),
+            style_declaration(
+                "height",
+                json!({
+                    "kind":"unresolved",
+                    "text":"var(--height)",
+                    "reason":"Unsupported value",
+                }),
+            ),
+        ]);
+        target["unresolvedStyle"] = json!([{
+            "syntax":"stylesheet",
+            "text":"@container (width > 10px)",
+            "reason":"Unsupported at-rule",
+            "location":location(),
+        }]);
+        let root = component("root", target, vec![]);
+        let source = model(vec![root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must stay an element")
+        };
+        assert_eq!(root.style.len(), 2);
+        for declaration in &root.style {
+            let sm::StyleValue::Unresolved {
+                text,
+                reason,
+                refinement,
+            } = &declaration.value
+            else {
+                panic!("unresolved declarations must keep the unresolved envelope")
+            };
+            assert!(refinement.is_none(), "{text} must not carry a refinement");
+            assert!(!reason.is_empty());
+        }
+        assert_eq!(expanded.report.refinement_values_removed, 1);
+        assert_eq!(
+            expanded
+                .report
+                .unresolved_declarations_by_reason
+                .get("Cannot prove the winning built CSS cascade"),
+            Some(&1)
+        );
+        assert_eq!(
+            expanded
+                .report
+                .unresolved_declarations_by_reason
+                .get("Unsupported value"),
+            Some(&1)
+        );
+        assert_eq!(
+            expanded
+                .report
+                .unresolved_style_entries_by_reason
+                .get("Unsupported at-rule"),
+            Some(&1)
+        );
+        fn key_occurrences(value: &Value, key: &str) -> usize {
+            match value {
+                Value::Object(fields) => fields
+                    .iter()
+                    .map(|(name, value)| usize::from(name == key) + key_occurrences(value, key))
+                    .sum(),
+                Value::Array(items) => items.iter().map(|item| key_occurrences(item, key)).sum(),
+                _ => 0,
+            }
+        }
+        let serialized = serde_json::to_value(&expanded.model).expect("model serializes");
+        assert_eq!(key_occurrences(&serialized, "refinement"), 0);
     }
 }
