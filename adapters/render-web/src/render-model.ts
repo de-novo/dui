@@ -22,7 +22,7 @@ function pageHtml(model: Json, input: Json, browserJs: string, debugUnresolved: 
   // Real-screen path: unresolved declarations are skipped while resolved ones paint.
   // The per-declaration banners only render with --debug-unresolved.
   const unresolvedCss = debugUnresolved
-    ? ".dui-unresolved{outline:2px dashed #d97706;position:relative;}\n.dui-unresolved::after{content:\"unresolved \" attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}"
+    ? '.dui-unresolved{outline:2px dashed #d97706;position:relative;}\n.dui-unresolved::after{content:"unresolved " attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}'
     : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
