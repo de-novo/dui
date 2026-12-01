@@ -1,0 +1,170 @@
+[
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "web",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "gpui",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "gtk",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "swiftui",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "appkit",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "ios",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "390",
+  "platform": "android",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "web",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "gpui",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "gtk",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "swiftui",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "appkit",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "ios",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "obora",
+  "size": "1440",
+  "platform": "android",
+  "diff_pct": 100.0
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "web",
+  "diff_pct": 28.42
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "gpui",
+  "diff_pct": 42.94
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "gtk",
+  "diff_pct": 27.44
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "swiftui",
+  "diff_pct": 27.35
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "appkit",
+  "diff_pct": 27.44
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "ios",
+  "diff_pct": 28.55
+ },
+ {
+  "screen": "demo",
+  "size": "390",
+  "platform": "android",
+  "diff_pct": 27.13
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "web",
+  "diff_pct": 84.46
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "gpui",
+  "diff_pct": 88.72
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "gtk",
+  "diff_pct": 84.35
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "swiftui",
+  "diff_pct": 84.31
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "appkit",
+  "diff_pct": 84.35
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "ios",
+  "diff_pct": 82.48
+ },
+ {
+  "screen": "demo",
+  "size": "1440",
+  "platform": "android",
+  "diff_pct": 79.13
+ }
+]

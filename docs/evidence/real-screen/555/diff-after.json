@@ -1,0 +1,366 @@
+[
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "web",
+  "diff_pct": 98.96,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "gpui",
+  "diff_pct": 87.52,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "gtk",
+  "diff_pct": 46.5,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "swiftui",
+  "diff_pct": 100.0,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "appkit",
+  "diff_pct": 100.0,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "ios",
+  "diff_pct": 100.0,
+  "capture_size": [
+   1206,
+   2622
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "android",
+  "diff_pct": 100.0,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "web",
+  "diff_pct": 89.82,
+  "capture_size": [
+   1440,
+   920
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "gpui",
+  "diff_pct": 82.72,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "gtk",
+  "diff_pct": 10.14,
+  "capture_size": [
+   1440,
+   920
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "swiftui",
+  "diff_pct": 100.0,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "appkit",
+  "diff_pct": 100.0,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1206,
+   920
+  ],
+  "platform": "ios",
+  "diff_pct": 100.0,
+  "capture_size": [
+   1206,
+   2622
+  ]
+ },
+ {
+  "screen": "obora",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "android",
+  "diff_pct": 100.0,
+  "capture_size": [
+   1440,
+   920
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "web",
+  "diff_pct": 40.39,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "gpui",
+  "diff_pct": 99.59,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "gtk",
+  "diff_pct": 27.41,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "swiftui",
+  "diff_pct": 31.46,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "appkit",
+  "diff_pct": 27.42,
+  "capture_size": [
+   780,
+   1688
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "ios",
+  "diff_pct": 32.24,
+  "capture_size": [
+   1206,
+   2622
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   390,
+   844
+  ],
+  "platform": "android",
+  "diff_pct": 27.74,
+  "capture_size": [
+   390,
+   844
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "web",
+  "diff_pct": 84.64,
+  "capture_size": [
+   1440,
+   920
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "gpui",
+  "diff_pct": 99.93,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "gtk",
+  "diff_pct": 84.34,
+  "capture_size": [
+   1440,
+   920
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "swiftui",
+  "diff_pct": 84.12,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "appkit",
+  "diff_pct": 84.28,
+  "capture_size": [
+   2880,
+   1840
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1206,
+   920
+  ],
+  "platform": "ios",
+  "diff_pct": 82.3,
+  "capture_size": [
+   1206,
+   2622
+  ]
+ },
+ {
+  "screen": "demo",
+  "size": [
+   1440,
+   920
+  ],
+  "platform": "android",
+  "diff_pct": 84.34,
+  "capture_size": [
+   1440,
+   920
+  ]
+ }
+]

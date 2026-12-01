@@ -1,0 +1,97 @@
+{
+ "obora-src.json": {
+  "declarations": 1257,
+  "unresolved": 262,
+  "reasons": {
+   "Cannot determine style value from built CSS": 175,
+   "Cannot prove the winning built CSS cascade": 85,
+   "Viewport or clamp length is only available as a typed refine": 2
+  },
+  "kinds": {
+   "element": 51,
+   "text": 31,
+   "branch": 11,
+   "fragment": 4,
+   "instance": 10
+  }
+ },
+ "obora-390-expanded.json": {
+  "declarations": 213,
+  "unresolved": 41,
+  "reasons": {
+   "Cannot determine style value from built CSS": 30,
+   "Cannot prove the winning built CSS cascade": 10,
+   "Viewport or clamp length is only available as a typed refine": 1
+  },
+  "kinds": {
+   "element": 5,
+   "placeholder": 2
+  }
+ },
+ "obora-1440-expanded.json": {
+  "declarations": 213,
+  "unresolved": 41,
+  "reasons": {
+   "Cannot determine style value from built CSS": 30,
+   "Cannot prove the winning built CSS cascade": 10,
+   "Viewport or clamp length is only available as a typed refine": 1
+  },
+  "kinds": {
+   "element": 5,
+   "placeholder": 2
+  }
+ },
+ "demo-src.json": {
+  "declarations": 17634,
+  "unresolved": 8813,
+  "reasons": {
+   "Cannot determine style value from built CSS": 2885,
+   "Cannot prove the winning built CSS cascade": 5860,
+   "Unsupported CSS value": 49,
+   "Unsupported flex layout value": 1,
+   "Unsupported size value": 15,
+   "Viewport or clamp length is only available as a typed refine": 3
+  },
+  "kinds": {
+   "element": 519,
+   "branch": 200,
+   "list": 34,
+   "placeholder": 19,
+   "text": 418,
+   "fragment": 26,
+   "instance": 74,
+   "invoke": 22,
+   "outlet": 3
+  }
+ },
+ "demo-390-expanded.json": {
+  "declarations": 732,
+  "unresolved": 457,
+  "reasons": {
+   "Cannot determine style value from built CSS": 77,
+   "Viewport or clamp length is only available as a typed refine": 2,
+   "Cannot prove the winning built CSS cascade": 376,
+   "Unsupported CSS value": 2
+  },
+  "kinds": {
+   "element": 30,
+   "placeholder": 12,
+   "text": 4
+  }
+ },
+ "demo-1440-expanded.json": {
+  "declarations": 703,
+  "unresolved": 399,
+  "reasons": {
+   "Cannot determine style value from built CSS": 77,
+   "Viewport or clamp length is only available as a typed refine": 2,
+   "Cannot prove the winning built CSS cascade": 318,
+   "Unsupported CSS value": 2
+  },
+  "kinds": {
+   "element": 30,
+   "placeholder": 12,
+   "text": 4
+  }
+ }
+}
