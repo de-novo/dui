@@ -68,12 +68,12 @@ public struct NativeStyle {
     public func horizontalLength(_ property: String) -> Double? { length(property, axis: .width) }
     public func verticalLength(_ property: String) -> Double? { length(property, axis: .height) }
 
-    public var marginTop: Double { verticalLength("marginTop") ?? 0 }
-    public var marginBottom: Double { verticalLength("marginBottom") ?? 0 }
+    public var marginTop: Double { horizontalLength("marginTop") ?? 0 }
+    public var marginBottom: Double { horizontalLength("marginBottom") ?? 0 }
     public var marginStart: Double { horizontalLength("marginStart") ?? 0 }
     public var marginEnd: Double { horizontalLength("marginEnd") ?? 0 }
-    public var paddingTop: Double { verticalLength("paddingTop") ?? 0 }
-    public var paddingBottom: Double { verticalLength("paddingBottom") ?? 0 }
+    public var paddingTop: Double { horizontalLength("paddingTop") ?? 0 }
+    public var paddingBottom: Double { horizontalLength("paddingBottom") ?? 0 }
     public var paddingStart: Double { horizontalLength("paddingStart") ?? 0 }
     public var paddingEnd: Double { horizontalLength("paddingEnd") ?? 0 }
     public var left: Double { horizontalLength("left") ?? 0 }
@@ -88,7 +88,7 @@ public struct NativeStyle {
     public var minHeight: Double? { verticalLength("minHeight") }
     public var maxHeight: Double? { verticalLength("maxHeight") }
 
-    public var rowGap: Double? { verticalLength("rowGap") ?? verticalLength("gap") }
+    public var rowGap: Double? { horizontalLength("rowGap") ?? horizontalLength("gap") }
     public var columnGap: Double? { horizontalLength("columnGap") ?? horizontalLength("gap") }
 
     public var fillWidth: Bool { keyword("width", default: "") == "fill" }

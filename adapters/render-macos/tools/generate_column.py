@@ -28,6 +28,33 @@ def load_results(path: Path | None) -> dict[str, bool]:
     return results
 
 
+def mapping_for(cell: str, renderer: str) -> str:
+    prop = cell.split("=", 1)[0].removeprefix("style.")
+    if renderer == "swiftui":
+        if prop in {"width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"}:
+            return f"SwiftUI .frame width/height/min/max modifiers size {prop}; SwiftUI drawing primitives paint the result"
+        if prop.startswith("padding"):
+            return f"SwiftUI .padding applies {prop}; SwiftUI drawing primitives paint the padded content"
+        if prop.startswith("margin"):
+            return f"SwiftUI outer .padding represents {prop} in the native layout pass"
+        if prop in {"gap", "rowGap", "columnGap"}:
+            return f"SwiftUI HStack/VStack spacing applies {prop} in the native layout pass"
+        if prop in {"left", "right", "top", "bottom"}:
+            return f"SwiftUI .offset applies relative-position {prop} after native layout"
+        return f"SwiftUI native frame/padding/stack layout positions the element; SwiftUI Shape/Canvas painting renders {prop}"
+    if prop in {"width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"}:
+        return f"AppKit NSLayoutConstraint width/height anchors constrain {prop}; layer-backed NSView drawing paints the result"
+    if prop.startswith("padding"):
+        return f"AppKit Auto Layout anchor constants apply {prop} inside the parent NSView"
+    if prop.startswith("margin"):
+        return f"AppKit Auto Layout anchor constants represent {prop} outside the child NSView"
+    if prop in {"gap", "rowGap", "columnGap"}:
+        return f"AppKit Auto Layout spacing constraints apply {prop} between sibling NSViews"
+    if prop in {"left", "right", "top", "bottom"}:
+        return f"AppKit Auto Layout constraint constants apply relative-position {prop}"
+    return f"AppKit Auto Layout anchors position the element; layer-backed NSView drawing renders {prop}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--renderer", choices=("swiftui", "appkit"), required=True)
@@ -60,10 +87,7 @@ def main() -> int:
             {
                 "cell": cell,
                 "status": "supported",
-                "mapping": (
-                f"shared adapter layout engine in DuiMacModel/Layout.swift resolves {cell} into deterministic geometry and paint primitives; "
-                + ("SwiftUI only draws those primitives in a Canvas" if args.renderer == "swiftui" else "AppKit only draws those primitives in NSView.draw")
-            ),
+                "mapping": mapping_for(cell, args.renderer),
                 "fixture": item["fixture"],
                 "check": f"python3 adapters/render-macos/tools/check_cells.py --renderer {args.renderer} --cell '{cell}'",
             }

@@ -10,22 +10,27 @@ private func roundedPath(rect: CGRect, radii: CornerRadii) -> Path {
     let tr = min(radii.topRight, min(rect.width, rect.height) / 2)
     let br = min(radii.bottomRight, min(rect.width, rect.height) / 2)
     let bl = min(radii.bottomLeft, min(rect.width, rect.height) / 2)
-    if tl == tr, tr == br, br == bl { return Path(roundedRect: rect, cornerRadius: tl) }
     var path = Path()
-    let k = 0.5522847498
+    func arc(_ center: CGPoint, _ radius: Double, _ start: Double, _ end: Double) {
+        guard radius > 0 else { return }
+        let steps = 16
+        for index in 0...steps {
+            let theta = (start + (end - start) * Double(index) / Double(steps)) * .pi / 180
+            path.addLine(to: CGPoint(x: center.x + radius * cos(theta), y: center.y + radius * sin(theta)))
+        }
+    }
     path.move(to: CGPoint(x: rect.minX + tl, y: rect.minY))
     path.addLine(to: CGPoint(x: rect.maxX - tr, y: rect.minY))
-    if tr > 0 { path.addCurve(to: CGPoint(x: rect.maxX, y: rect.minY + tr), control1: CGPoint(x: rect.maxX - tr + tr * k, y: rect.minY), control2: CGPoint(x: rect.maxX, y: rect.minY + tr - tr * k)) }
+    arc(CGPoint(x: rect.maxX - tr, y: rect.minY + tr), tr, -90, 0)
     path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - br))
-    if br > 0 { path.addCurve(to: CGPoint(x: rect.maxX - br, y: rect.maxY), control1: CGPoint(x: rect.maxX, y: rect.maxY - br + br * k), control2: CGPoint(x: rect.maxX - br + br * k, y: rect.maxY)) }
+    arc(CGPoint(x: rect.maxX - br, y: rect.maxY - br), br, 0, 90)
     path.addLine(to: CGPoint(x: rect.minX + bl, y: rect.maxY))
-    if bl > 0 { path.addCurve(to: CGPoint(x: rect.minX, y: rect.maxY - bl), control1: CGPoint(x: rect.minX + bl - bl * k, y: rect.maxY), control2: CGPoint(x: rect.minX, y: rect.maxY - bl + bl * k)) }
+    arc(CGPoint(x: rect.minX + bl, y: rect.maxY - bl), bl, 90, 180)
     path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + tl))
-    if tl > 0 { path.addCurve(to: CGPoint(x: rect.minX + tl, y: rect.minY), control1: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k), control2: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k)) }
+    arc(CGPoint(x: rect.minX + tl, y: rect.minY + tl), tl, 180, 270)
     path.closeSubpath()
     return path
 }
-
 private struct NativeBoxPaint: View {
     let style: NativeStyle
 
@@ -48,6 +53,14 @@ private struct NativeBoxPaint: View {
 }
 
 private func cg(_ value: Double?) -> CGFloat? { value.map { CGFloat($0) } }
+
+private func constrained(_ base: Double?, minimum: Double?, maximum: Double?) -> Double? {
+    guard let base else { return nil }
+    var value = base
+    if let minimum { value = max(value, minimum) }
+    if let maximum { value = min(value, maximum) }
+    return value
+}
 
 private struct NativeElement: View {
     let element: ElementNode
@@ -89,20 +102,20 @@ private struct NativeElement: View {
 
         content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.paddingTop), leading: CGFloat(current.paddingStart), bottom: CGFloat(current.paddingBottom), trailing: CGFloat(current.paddingEnd))))
         content = AnyView(content.background(NativeBoxPaint(style: current)))
-        content = AnyView(content.frame(
-            width: cg(current.width),
-            height: cg(current.height),
-            alignment: .topLeading
-        ))
-        if current.minWidth != nil || current.maxWidth != nil || current.minHeight != nil || current.maxHeight != nil || current.fillWidth || current.fillHeight {
+        let constrainedWidth = constrained(current.width, minimum: current.minWidth, maximum: current.maxWidth)
+        let constrainedHeight = constrained(current.height, minimum: current.minHeight, maximum: current.maxHeight)
+        if current.fillWidth || current.fillHeight {
             content = AnyView(content.frame(
-                minWidth: current.fillWidth ? 0 : cg(current.minWidth),
-                maxWidth: current.fillWidth ? .infinity : cg(current.maxWidth),
-                minHeight: current.fillHeight ? 0 : cg(current.minHeight),
-                maxHeight: current.fillHeight ? .infinity : cg(current.maxHeight),
+                maxWidth: current.fillWidth ? .infinity : nil,
+                maxHeight: current.fillHeight ? .infinity : nil,
                 alignment: .topLeading
             ))
         }
+        content = AnyView(content.frame(
+            width: cg(constrainedWidth),
+            height: cg(constrainedHeight),
+            alignment: .topLeading
+        ))
         content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.marginTop), leading: CGFloat(current.marginStart), bottom: CGFloat(current.marginBottom), trailing: CGFloat(current.marginEnd))))
         let dx = current.left - current.right
         let dy = current.top - current.bottom

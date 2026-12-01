@@ -36,24 +36,26 @@ private final class NativePaintView: NSView {
         let tr = min(radii.topRight, min(rect.width, rect.height) / 2)
         let br = min(radii.bottomRight, min(rect.width, rect.height) / 2)
         let bl = min(radii.bottomLeft, min(rect.width, rect.height) / 2)
-        if tl == tr, tr == br, br == bl {
-            return tl == 0 ? NSBezierPath(rect: rect) : NSBezierPath(roundedRect: rect, xRadius: tl, yRadius: tl)
-        }
         let path = NSBezierPath()
-        let k = 0.5522847498
+        func arc(_ center: CGPoint, _ radius: Double, _ start: Double, _ end: Double) {
+            guard radius > 0 else { return }
+            for index in 0...16 {
+                let theta = (start + (end - start) * Double(index) / 16) * .pi / 180
+                path.line(to: CGPoint(x: center.x + radius * cos(theta), y: center.y + radius * sin(theta)))
+            }
+        }
         path.move(to: CGPoint(x: rect.minX + tl, y: rect.minY))
         path.line(to: CGPoint(x: rect.maxX - tr, y: rect.minY))
-        if tr > 0 { path.curve(to: CGPoint(x: rect.maxX, y: rect.minY + tr), controlPoint1: CGPoint(x: rect.maxX - tr + tr * k, y: rect.minY), controlPoint2: CGPoint(x: rect.maxX, y: rect.minY + tr - tr * k)) }
+        arc(CGPoint(x: rect.maxX - tr, y: rect.minY + tr), tr, -90, 0)
         path.line(to: CGPoint(x: rect.maxX, y: rect.maxY - br))
-        if br > 0 { path.curve(to: CGPoint(x: rect.maxX - br, y: rect.maxY), controlPoint1: CGPoint(x: rect.maxX, y: rect.maxY - br + br * k), controlPoint2: CGPoint(x: rect.maxX - br + br * k, y: rect.maxY)) }
+        arc(CGPoint(x: rect.maxX - br, y: rect.maxY - br), br, 0, 90)
         path.line(to: CGPoint(x: rect.minX + bl, y: rect.maxY))
-        if bl > 0 { path.curve(to: CGPoint(x: rect.minX, y: rect.maxY - bl), controlPoint1: CGPoint(x: rect.minX + bl - bl * k, y: rect.maxY), controlPoint2: CGPoint(x: rect.minX, y: rect.maxY - bl + bl * k)) }
+        arc(CGPoint(x: rect.minX + bl, y: rect.maxY - bl), bl, 90, 180)
         path.line(to: CGPoint(x: rect.minX, y: rect.minY + tl))
-        if tl > 0 { path.curve(to: CGPoint(x: rect.minX + tl, y: rect.minY), controlPoint1: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k), controlPoint2: CGPoint(x: rect.minX, y: rect.minY + tl - tl * k)) }
+        arc(CGPoint(x: rect.minX + tl, y: rect.minY + tl), tl, 180, 270)
         path.close()
         return path
-    }
-}
+    }}
 
 @MainActor
 public final class AppKitNativeModelView: NSView {
@@ -93,10 +95,14 @@ public final class AppKitNativeModelView: NSView {
         view.translatesAutoresizingMaskIntoConstraints = false
 
         if let width = style.width {
-            view.widthAnchor.constraint(equalToConstant: CGFloat(width)).isActive = true
+            let constraint = view.widthAnchor.constraint(equalToConstant: CGFloat(width))
+            constraint.priority = style.minWidth == nil && style.maxWidth == nil ? .required : .defaultHigh
+            constraint.isActive = true
         }
         if let height = style.height {
-            view.heightAnchor.constraint(equalToConstant: CGFloat(height)).isActive = true
+            let constraint = view.heightAnchor.constraint(equalToConstant: CGFloat(height))
+            constraint.priority = style.minHeight == nil && style.maxHeight == nil ? .required : .defaultHigh
+            constraint.isActive = true
         }
         if let minWidth = style.minWidth {
             view.widthAnchor.constraint(greaterThanOrEqualToConstant: CGFloat(minWidth)).isActive = true
