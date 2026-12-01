@@ -1108,10 +1108,18 @@ pub struct LoadStats {
 impl ParseCache {
     /// Bound implicit member maps. Explicit maps retain the caller-selected root.
     pub fn for_source_root(root: &Path, project: &Path) -> Self {
+        let root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
+        let project = project
+            .canonicalize()
+            .unwrap_or_else(|_| project.to_owned());
         Self {
-            member: (project != root).then(|| project.to_owned()),
+            member: (project != root).then_some(project),
             ..Self::default()
         }
+    }
+
+    pub(crate) fn member(&self) -> Option<&Path> {
+        self.member.as_deref()
     }
 }
 
@@ -1222,12 +1230,13 @@ fn load_inner(
                 stats.parsed.push(path.clone());
                 let mut parsed = parse_file(&path, src, &mut parser)?;
                 if path.ends_with(".css")
-                    && parsed.tree.root_node().has_error()
                     && !is_built
                     && let std::borrow::Cow::Owned(view) =
                         crate::style::directives::parser_input(&parsed.src)
                 {
-                    parsed.tree = parser.parse(view, None).ok_or("parse interrupted")?;
+                    parsed.tree = parser.parse(&view, None).ok_or("parse interrupted")?;
+                    parsed.src =
+                        String::from_utf8(view).map_err(|_| "CSS directives are not UTF-8")?;
                 }
                 parsed.sha256 = sha256.clone();
                 if let Some(cache) = cache.as_mut() {

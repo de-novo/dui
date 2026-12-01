@@ -915,3 +915,50 @@ fn phase_ms(log: &str, phase: &str) -> Vec<f64> {
         })
         .collect()
 }
+
+#[test]
+fn utility_declarations_apply_only_to_their_own_utility_class() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/app.css",
+        "@utility image-checker {\n  background-color: #112233;\n}\nbody { color: #eeeeee; }\n",
+    );
+    write(
+        dir.path(),
+        "src/App.tsx",
+        "import \"./app.css\";\nexport default function Screen(){return <main><svg viewBox=\"0 0 1 1\"/><div className=\"image-checker\"/></main>}\n",
+    );
+    let model = extract(dir.path(), Path::new("src/App.tsx")).expect("extract");
+    m::validate(&model).expect("valid");
+    let mut svg_background = None;
+    let mut checker_background = None;
+    let mut queue = model
+        .components
+        .iter()
+        .map(|component| &component.root)
+        .collect::<Vec<_>>();
+    while let Some(node) = queue.pop() {
+        if let m::Node::Element(element) = node {
+            let background = element
+                .style
+                .iter()
+                .find(|declaration| declaration.property == P::Background)
+                .map(|declaration| declaration.value.clone());
+            if element.tag == "svg" {
+                svg_background = background.clone();
+            }
+            if element.tag == "div" {
+                checker_background = background;
+            }
+        }
+        queue.extend(node.children());
+    }
+    assert_eq!(svg_background, None, "utility leaked onto svg");
+    assert_eq!(
+        checker_background,
+        Some(V::Color {
+            value: "#112233".into()
+        })
+    );
+}

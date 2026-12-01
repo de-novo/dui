@@ -1956,6 +1956,14 @@ fn discover_built_css(project: &Path) -> Option<std::path::PathBuf> {
     None
 }
 
+fn discover_built_css_for_cache(project: &Path, cache: &ParseCache) -> Option<std::path::PathBuf> {
+    if let Some(member) = cache.member() {
+        let member = member.strip_prefix(project).ok()?;
+        return discover_built_css(&project.join(member)).map(|path| member.join(path));
+    }
+    discover_built_css(project)
+}
+
 pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
     let built = discover_built_css(project);
     extract_with_css(project, entry, built.as_deref())
@@ -2006,7 +2014,7 @@ pub fn extract_incremental(
     entry: &Path,
     cache: &mut ParseCache,
 ) -> Result<(m::SourceModel, LoadStats), String> {
-    let built = discover_built_css(project);
+    let built = discover_built_css_for_cache(project, cache);
     extract_in_context_impl(project, entry, built.as_deref(), None, None, cache, true)
 }
 
@@ -2021,7 +2029,7 @@ pub fn extract_incremental_watched(
     cache: &mut ParseCache,
     dependency_structure_changed: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
-    let built = discover_built_css(project);
+    let built = discover_built_css_for_cache(project, cache);
     extract_in_context_impl(
         project,
         entry,
@@ -2415,7 +2423,7 @@ pub fn extract_entries_watched(
             .models
             .retain(|_, model| !model.files.iter().any(|file| changed.contains(&file.path)));
     }
-    let built = discover_built_css(project);
+    let built = discover_built_css_for_cache(project, cache);
     let mut merged = None;
     let mut stats = LoadStats::default();
     for entry in entries {

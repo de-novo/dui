@@ -5,12 +5,18 @@
     "before": {
       "pixels": 329160,
       "different": 329160,
-      "percent": 100.0
+      "percent": 100.0,
+      "exWhiteDiffPct": 100.0,
+      "nonwhiteOverlapPct": 0.0,
+      "nonwhiteRecallPct": 0.0
     },
     "after": {
       "pixels": 329160,
-      "different": 234130,
-      "percent": 71.13
+      "different": 243482,
+      "percent": 73.97,
+      "exWhiteDiffPct": 73.97,
+      "nonwhiteOverlapPct": 100.0,
+      "nonwhiteRecallPct": 100.0
     }
   },
   {
@@ -19,12 +25,18 @@
     "before": {
       "pixels": 1324800,
       "different": 1324800,
-      "percent": 100.0
+      "percent": 100.0,
+      "exWhiteDiffPct": 100.0,
+      "nonwhiteOverlapPct": 0.0,
+      "nonwhiteRecallPct": 0.0
     },
     "after": {
       "pixels": 1324800,
-      "different": 388104,
-      "percent": 29.3
+      "different": 461900,
+      "percent": 34.87,
+      "exWhiteDiffPct": 34.87,
+      "nonwhiteOverlapPct": 100.0,
+      "nonwhiteRecallPct": 100.0
     }
   },
   {
@@ -33,12 +45,18 @@
     "before": {
       "pixels": 329160,
       "different": 93546,
-      "percent": 28.42
+      "percent": 28.42,
+      "exWhiteDiffPct": 100.0,
+      "nonwhiteOverlapPct": 5.62,
+      "nonwhiteRecallPct": 6.12
     },
     "after": {
       "pixels": 329160,
       "different": 110981,
-      "percent": 33.72
+      "percent": 33.72,
+      "exWhiteDiffPct": 98.79,
+      "nonwhiteOverlapPct": 11.79,
+      "nonwhiteRecallPct": 16.5
     }
   },
   {
@@ -47,12 +65,18 @@
     "before": {
       "pixels": 1324800,
       "different": 1118884,
-      "percent": 84.46
+      "percent": 84.46,
+      "exWhiteDiffPct": 100.0,
+      "nonwhiteOverlapPct": 1.05,
+      "nonwhiteRecallPct": 1.05
     },
     "after": {
       "pixels": 1324800,
       "different": 1184679,
-      "percent": 89.42
+      "percent": 89.42,
+      "exWhiteDiffPct": 99.09,
+      "nonwhiteOverlapPct": 17.04,
+      "nonwhiteRecallPct": 18.96
     }
   }
 ]

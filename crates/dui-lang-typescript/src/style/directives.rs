@@ -109,6 +109,20 @@ pub(crate) fn parser_input(source: &str) -> Cow<'_, [u8]> {
                             *ch = b' ';
                         }
                     }
+                } else if c == b'{' && statement.starts_with("@utility") {
+                    let keyword_end = "@utility".len();
+                    let args = statement[keyword_end..].trim();
+                    if identifier(args) {
+                        let name_start =
+                            offset + statement[keyword_end..].find(args).unwrap() + keyword_end;
+                        if name_start > offset {
+                            let bytes = result.to_mut();
+                            for ch in &mut bytes[offset..name_start - 1] {
+                                *ch = b' ';
+                            }
+                            bytes[name_start - 1] = b'.';
+                        }
+                    }
                 }
             }
             if c == b'{' {
