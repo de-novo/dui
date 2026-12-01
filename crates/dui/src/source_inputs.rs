@@ -197,6 +197,15 @@ pub(crate) fn configured(
     project: &Path,
     model: &SourceModel,
 ) -> Result<Option<Value>, (u8, Value)> {
+    configured_with_root(project, project, model)
+}
+
+/// Member-local fixture files may still use the app-relative identifiers from older maps.
+pub(crate) fn configured_with_root(
+    project: &Path,
+    source_root: &Path,
+    model: &SourceModel,
+) -> Result<Option<Value>, (u8, Value)> {
     let manifest_path = project.join("dui.json");
     let Ok(manifest_bytes) = fs::read(&manifest_path) else {
         return Ok(None);
@@ -213,7 +222,40 @@ pub(crate) fn configured(
     } else {
         configured.clone()
     };
-    let normalized = normalized(&raw)?;
+    let mut normalized = normalized(&raw)?;
+    if project != source_root
+        && let Ok(member) = project.strip_prefix(source_root)
+    {
+        let ids: BTreeSet<&str> = model
+            .components
+            .iter()
+            .flat_map(|c| c.slots.iter().map(|s| s.id.as_str()))
+            .collect();
+        for state in normalized["states"]
+            .as_object_mut()
+            .into_iter()
+            .flat_map(|states| states.values_mut())
+        {
+            if let Some(slots) = state.get_mut("slots").and_then(Value::as_object_mut) {
+                for old in slots
+                    .keys()
+                    .filter(|id| !ids.contains(id.as_str()))
+                    .cloned()
+                    .collect::<Vec<_>>()
+                {
+                    let new = format!("{}/{}", member.display(), old);
+                    if ids.contains(new.as_str()) {
+                        if slots.contains_key(&new) {
+                            return Err(invalid(format!("duplicate slot after qualifying {old}")));
+                        }
+                        if let Some(value) = slots.remove(&old) {
+                            slots.insert(new, value);
+                        }
+                    }
+                }
+            }
+        }
+    }
     validate_references(model, &normalized)?;
     Ok(Some(normalized))
 }

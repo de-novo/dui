@@ -396,3 +396,62 @@ fn warm_alias_reexport_updates_even_when_both_targets_remain_reachable() {
         );
     }
 }
+
+#[test]
+fn member_built_css_sizes_an_escaped_utility_class() {
+    let temp = tempfile::tempdir().expect("temporary workspace");
+    let ws = temp.path().join("workspace");
+    let app = ws.join("apps/web");
+    write(&ws, "package.json", r#"{"workspaces":["apps/*"]}"#);
+    write(&app, "package.json", r#"{"name":"@fixture/web"}"#);
+    write(
+        &app,
+        "src/page.tsx",
+        r#"export default function Page(){return <p><svg viewBox="0 0 24 24" className="size-(--mark)"><circle cx="12" cy="12" r="8"/></svg></p>}"#,
+    );
+    write(
+        &app,
+        "dist/assets/bundle.css",
+        r#":root{--mark:22px}.size-\(--mark\){width:var(--mark);height:var(--mark)}"#,
+    );
+    let root = dui_lang_typescript::source_workspace(&app).expect("workspace root");
+    let mut cache = ParseCache::for_source_root(&root, &app);
+    let (model, _) =
+        extract_incremental_watched(&root, Path::new("apps/web/src/page.tsx"), &mut cache, true)
+            .expect("workspace model");
+    let svg = model
+        .components
+        .iter()
+        .flat_map(|component| {
+            let mut nodes = vec![&component.root];
+            let mut out = Vec::new();
+            while let Some(node) = nodes.pop() {
+                if let dui_core::source_model::Node::Element(element) = node {
+                    if element.tag == "svg" {
+                        out.push(element);
+                    }
+                }
+                nodes.extend(node.children());
+            }
+            out
+        })
+        .next()
+        .expect("svg node");
+    for property in [
+        dui_core::source_model::StyleProperty::Width,
+        dui_core::source_model::StyleProperty::Height,
+    ] {
+        assert!(
+            svg.style.iter().any(|declaration| {
+                declaration.property == property
+                    && declaration.value
+                        == (dui_core::source_model::StyleValue::Length {
+                            value: 22.,
+                            unit: dui_core::source_model::LengthUnit::Px,
+                        })
+            }),
+            "missing 22px {property:?}: {:#?}",
+            svg.style
+        );
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "paraglide-shelf",
+  "private": true,
+  "scripts": {
+    "compile": "paraglide-js compile --project project.inlang --outdir src/generated --strategy localStorage baseLocale --emit-ts-declarations"
+  }
+}
