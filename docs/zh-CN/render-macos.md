@@ -1,0 +1,114 @@
+# macOS 渲染器证明
+
+macOS 渲染器证明检查带版本的源模型在两个官方原生 UI 框架 SwiftUI 和 AppKit 中的绘制结果。它是验证工具，不是 dui 的默认绘制路径。
+
+## 范围
+
+证明工具位于 `adapters/render-macos`，并生成两个列文件：
+
+- `rules/render/macos-swiftui.json`
+- `rules/render/macos-appkit.json`
+
+两个列都使用从源模型 schema 和 validator 派生的共享单元清单。每个单元是 `supported` 或 `unsupported`。部分实现视为 unsupported。unsupported 行带有机器可读原因。
+
+覆盖的环境输入包括逻辑视口大小、字体缩放、颜色方案、交互状态和 motion 时间。证明视口是 390×844 和 1440×920 逻辑点。fixture 字体缩放为 1。
+
+## 捕获方法
+
+每个受检单元都在真实显示在屏幕上的无边框 floating `NSWindow` 中渲染。捕获 harness 精确识别这个进程拥有的窗口，并通过 `screencapture -l` 使用 macOS ScreenCaptureKit 捕获。证明不使用浏览器、模拟器、仿真器、占用大量内存的默认路径或仅离屏位图。
+
+读取像素前，捕获会转换到 sRGB 色彩空间。Retina backing scale 是显式的：assertion 文件中的 sample 坐标是 backing pixel。RGB 比较允许每个通道最多相差 2。几何检查用相邻的 inside/outside sample 精确框定 backing pixel 边缘。
+
+PNG 文件本身不是证明。只有当 fixture 通过 `dui-core` 验证、重复检查完成渲染，并且两个视口的全部像素和几何 assertion 都通过时，单元才是 supported。
+
+## 原生渲染边界
+
+`DuiMacModel` 解码 schema-v1 JSON，并计算确定性的模型布局和 paint primitive。`DuiSwiftUIRenderer` 与 `DuiAppKitRenderer` 把这些 primitive 翻译为原生 SwiftUI 和 AppKit 绘制。渲染器不读取源文件，也不包含源代码提取逻辑。
+
+无法忠实表示的值保持 unresolved，或作为带标签的 placeholder 渲染，不计为语义支持。平台无法实现的单元会记录在列文件中，而不会隐藏。
+
+## 命令
+
+从仓库根目录运行命令。
+
+构建原生捕获 host：
+
+```sh
+cd adapters/render-macos
+swift build
+```
+
+构建独立 source-model validator：
+
+```sh
+cd adapters/render-macos/validator
+cargo build --locked
+```
+
+重新生成派生单元 fixture：
+
+```sh
+node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+```
+
+验证所有 fixture 模型：
+
+```sh
+python3 - <<'PY' >/tmp/render-macos-fixtures.args
+import json
+manifest=json.load(open('adapters/render-macos/fixtures/cells/manifest.json'))
+print('\\n'.join(row['fixture'] for row in manifest['cells']))
+PY
+xargs adapters/render-macos/validator/target/debug/dui-render-macos-model-validator < /tmp/render-macos-fixtures.args
+```
+
+在 SwiftUI 中检查一个单元：
+
+```sh
+python3 adapters/render-macos/tools/check_cells.py --renderer swiftui --cell 'style.width=length:px'
+```
+
+在 AppKit 中检查一个单元：
+
+```sh
+python3 adapters/render-macos/tools/check_cells.py --renderer appkit --cell 'style.width=length:px'
+```
+
+在一个渲染器中运行所有生成的 fixture：
+
+```sh
+python3 adapters/render-macos/tools/check_cells.py --renderer swiftui
+python3 adapters/render-macos/tools/check_cells.py --renderer appkit
+```
+
+根据共享清单和列合同验证生成的列文件：
+
+```sh
+python3 adapters/render-macos/tools/check_columns.py
+```
+
+重新生成列文件：
+
+```sh
+python3 adapters/render-macos/tools/generate_column.py --renderer swiftui
+python3 adapters/render-macos/tools/generate_column.py --renderer appkit
+```
+
+## 仓库布局
+
+- `Sources/DuiMacRenderHost`：capture host 可执行文件
+- `Sources/DuiMacModel`：schema-v1 解码、布局、文本测量和 paint primitive
+- `Sources/DuiSwiftUIRenderer`：SwiftUI primitive 绘制
+- `Sources/DuiAppKitRenderer`：AppKit primitive 绘制
+- `fixtures/cells`：schema-v1 fixture 和按视口划分的 assertion
+- `scripts`：确定性单元派生和 fixture 生成
+- `tools`：捕获检查、PNG 工具和列生成
+- `validator`：使用 `dui-core` 的独立 Rust validator crate
+
+构建产物、捕获输出、日志和 validator 构建输出不会提交。
+
+## 布局路径
+
+几何结果由框架布局 API 生成，而不是由适配器之前的共享 frame engine 生成。SwiftUI 使用 `HStack(spacing:)`、`VStack(spacing:)`、`ZStack`、`.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`、`.padding`、alignment，并对 relative-position offset 使用 `.offset`。AppKit 在真实 `NSView` 上使用 `NSLayoutConstraint` 和 anchor 关系，包括 spacing、padding、margin、size 和 relative-offset constant，并使用 layer-backed drawing。共享适配器代码只解码模型，并把 `rem`、`em`、viewport unit、`sp`、percentage 和 `clamp` 等标量单位解析成数字后传给这些原生 API。capture host 不调用 `DuiMacModel/Layout.swift`。
+
+当前没有对任何 supported 单元声明 custom adapter frame layout 例外。如果未来的值没有原生等价 API，mapping 必须明确写出缺失的 API，否则该单元保持 unsupported。
