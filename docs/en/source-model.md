@@ -186,6 +186,21 @@ A source model remains a record of source facts. Runtime fixture values are supp
 
 Slot keys are the exact stable slot ids in the extracted model; expression keys are the exact `text` of opaque expressions. `dui map PROJECT --entry ENTRY.tsx` validates every supplied key against the extraction and fails rather than guessing or ignoring an unknown key. Valid values are copied verbatim into the immutable run archive as `source-inputs.json`, and the viewer graph references it as `sourceInputs`. The archive values are explicit review evidence, not secrets.
 
+The TypeScript adapter also records a generated state named `default` when it can prove first-visit runtime facts. This state means empty storage, no URL query, and no host-set globals. It fills only values fixed by that contract (for example `null` for a storage read or an absent query parameter) or values selected by a fallback already declared in source (for example a provider's declared default locale). A runtime read with no source-declared fallback stays unresolved. Generated entries may carry a `provenance` object beside `slots` and `expressions`:
+
+```json
+{
+  "slots": { "src/App.tsx#App.locale": "en" },
+  "provenance": {
+    "slots": {
+      "src/App.tsx#App.locale": "default state: locale \"en\" is the source-declared i18n fallback at src/App.tsx:12"
+    }
+  }
+}
+```
+
+Provenance is evidence metadata only; renderers receive the same value maps as before. Project-supplied keys in a state also named `default` override generated keys, and their own values remain explicit reviewer evidence. When a project does not choose `defaultState`, the generated `default` state is the unselected expansion state.
+
 In the viewer, an explicit `state` URL parameter selects that state exactly. When no state is selected, `defaultState` applies. An unknown explicit state selects no values. The renderer receives only the selected state's slot and expression maps; unsupplied slots keep their source-modeled initials or placeholders. Hot reload patches source facts only and reapplies the same immutable input state after every patch. No application code, browser route interception or network payload injection is part of this path.
 
 A fragment may supply a scoped value through `provides`. A `context` expression reads the nearest matching declaration, including inside projected children. A `record` expression preserves individually known fields of an initial store. In a fresh state the adapter can trace a lazy initializer, a deferred-hydration store and a field selector through local wrappers. Source inputs can supply persisted or mock state. Unresolved fields, selectors and effects stay unknown.

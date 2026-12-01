@@ -401,6 +401,25 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                     ),
                 );
             }
+            if slot.name == "locale"
+                && slot.source.as_deref() == Some("useI18n()")
+                && let Some(Expr::Literal {
+                    value: Value::String(locale),
+                }) = &slot.initial
+            {
+                insert_state_value(
+                    &mut slots,
+                    &mut expressions,
+                    &mut slot_provenance,
+                    &mut expression_provenance,
+                    Some(&slot.id),
+                    None,
+                    Value::String(locale.clone()),
+                    format!(
+                        "default state: locale {locale:?} is the source-declared i18n fallback at {at}"
+                    ),
+                );
+            }
             if slot.name == "t"
                 && slot.source.as_deref() == Some("useI18n()")
                 && let Some(initial) = &slot.initial

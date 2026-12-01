@@ -869,17 +869,25 @@ fn context_object_initial(
     };
     let default_locale = create_context_default_string(hook_file, "locale");
     for pair in children(unwrap_expr(object)) {
-        if pair.kind() != "pair" {
+        let shorthand = pair.kind() == "shorthand_property_identifier";
+        if pair.kind() != "pair" && !shorthand {
             continue;
         }
-        let Some(key) = field(pair, "key").and_then(|node| render::object_key(hook_file, node))
-        else {
+        let Some(key) = (if shorthand {
+            Some(hook_file.text(pair).to_owned())
+        } else {
+            field(pair, "key").and_then(|node| render::object_key(hook_file, node))
+        }) else {
             continue;
         };
         if !destructured.iter().any(|name| name == &key) {
             continue;
         }
-        let value = field(pair, "value").map(unwrap_expr);
+        let value = if shorthand {
+            Some(pair)
+        } else {
+            field(pair, "value").map(unwrap_expr)
+        };
         let initial = value
             .and_then(|value| {
                 if value.kind() == "subscript_expression" {
@@ -1385,11 +1393,10 @@ fn slots(
                     return value;
                 }
                 if matches!(n.kind(), "arrow_function" | "function_expression")
-                    && initial_media_query::synchronous_parameterless(n)
-                    && let Some(expression) =
-                        field(n, "body").and_then(initial_media_query::returned_expression)
+                    && let Some(value) =
+                        initial_media_query::initializer_expression(file, f, &out, props_object, n)
                 {
-                    return derived_or_unresolved(file, &out, props_object, expression, 0);
+                    return value;
                 }
                 render::static_literal(file, n)
                     .map(|value| m::Expr::Literal { value })
