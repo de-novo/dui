@@ -1,0 +1,100 @@
+{
+  "cell": "style.left=length:svw",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; left: 19svw; left: 6svw\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; left: 19svw\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; left: 19svw; left: 6svw\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; position: relative; background-color: #eeeeee\"><div style=\"width: 1px; height: 30px\"></div><div style=\"width: 40px; height: 30px; background-color: #0000ff; position: relative; left: 19svw\">Ag</div><div style=\"width: 40px; height: 30px; background-color: #ff0000; position: absolute; top: 15px; left: 20px\"></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}
