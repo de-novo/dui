@@ -1,0 +1,100 @@
+{
+  "cell": "style.transform=transforms",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; transform: rotate(-10deg); transform: rotate(8deg) scale(1.2, 1.2) translate(8px, 4px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; transform: rotate(-10deg); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; transform: rotate(-10deg); transform: rotate(8deg) scale(1.2, 1.2) translate(8px, 4px); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"width: 80px; height: 50px; background-color: #dddddd; border-width: 2px; border-style: solid; border-color: #111111; transform: rotate(-10deg); color: #111111; font-size: 20px\">Ag\nMoon<div style=\"width: 18px; height: 18px; background-color: #ff0000; color: #111111; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}
