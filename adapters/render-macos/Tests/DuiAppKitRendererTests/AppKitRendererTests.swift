@@ -170,7 +170,19 @@ final class AppKitRendererTests: XCTestCase {
             {"property":"display","value":{"kind":"keyword","value":"flex"}},
             {"property":"direction","value":{"kind":"keyword","value":"row"}},
             {"property":"gap","value":{"kind":"length","value":7,"unit":"px"}}
-          ],"children":[]},
+          ],"children":[
+            {"kind":"element","id":"row-first","tag":"div","style":[
+              {"property":"marginStart","value":{"kind":"length","value":5,"unit":"px"}},
+              {"property":"marginEnd","value":{"kind":"length","value":3,"unit":"px"}},
+              {"property":"width","value":{"kind":"length","value":10,"unit":"px"}},
+              {"property":"height","value":{"kind":"length","value":10,"unit":"px"}}
+            ],"children":[]},
+            {"kind":"element","id":"row-second","tag":"div","style":[
+              {"property":"marginStart","value":{"kind":"length","value":2,"unit":"px"}},
+              {"property":"width","value":{"kind":"length","value":10,"unit":"px"}},
+              {"property":"height","value":{"kind":"length","value":10,"unit":"px"}}
+            ],"children":[]}
+          ]},
           {"kind":"element","id":"grid","tag":"div","style":[
             {"property":"display","value":{"kind":"keyword","value":"grid"}},
             {"property":"gap","value":{"kind":"length","value":9,"unit":"px"}}
@@ -191,6 +203,9 @@ final class AppKitRendererTests: XCTestCase {
         let stack = row.subviews.compactMap { $0 as? NSStackView }.first
         XCTAssertEqual(stack?.orientation, .horizontal)
         XCTAssertEqual(stack?.spacing ?? 0, 7, accuracy: 0.01)
+        XCTAssertEqual(stack?.edgeInsets.left ?? 0, 5, accuracy: 0.01)
+        let first = stack?.arrangedSubviews.first
+        XCTAssertEqual(first.flatMap { stack?.customSpacing(after: $0) } ?? 0, 12, accuracy: 0.01)
         let grid = gridElement.subviews.compactMap { $0 as? NSGridView }.first
         XCTAssertNotNil(grid)
         XCTAssertEqual(grid?.rowSpacing ?? 0, 9, accuracy: 0.01)

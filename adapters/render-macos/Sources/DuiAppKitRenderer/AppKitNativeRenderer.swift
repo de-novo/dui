@@ -759,13 +759,36 @@ public final class AppKitNativeModelView: NSView {
         case "end": horizontal ? .trailing : .bottom
         default: horizontal ? .leading : .top
         }
+        var edgeInsets = NSEdgeInsetsZero
+        var previous: RenderedNode? = nil
+        let baseSpacing = stack.spacing
         for child in children {
             if stack.distribution == .gravityAreas {
                 stack.addView(child.view, in: gravity)
             } else {
                 stack.addArrangedSubview(child.view)
             }
+            let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
+            if horizontal {
+                if let previous {
+                    let previousMargins = edge(previous.style, prefix: "margin", fontSize: fontSize)
+                    stack.setCustomSpacing(baseSpacing + CGFloat(previousMargins.right + margins.left), after: previous.view)
+                } else {
+                    edgeInsets.left = CGFloat(margins.left)
+                }
+                edgeInsets.right = CGFloat(margins.right)
+            } else {
+                if let previous {
+                    let previousMargins = edge(previous.style, prefix: "margin", fontSize: fontSize)
+                    stack.setCustomSpacing(baseSpacing + CGFloat(previousMargins.bottom + margins.top), after: previous.view)
+                } else {
+                    edgeInsets.top = CGFloat(margins.top)
+                }
+                edgeInsets.bottom = CGFloat(margins.bottom)
+            }
+            previous = child
         }
+        stack.edgeInsets = edgeInsets
         return stack
     }
 
@@ -778,7 +801,10 @@ public final class AppKitNativeModelView: NSView {
         grid.rowSpacing = CGFloat(scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0)
         grid.columnSpacing = CGFloat(scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
         for child in children {
-            grid.addRow(with: [child.view])
+            let row = grid.addRow(with: [child.view])
+            let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
+            row.topPadding = CGFloat(margins.top)
+            row.bottomPadding = CGFloat(margins.bottom)
             let widthValue = child.style.values["width"]
             var multiplier: CGFloat? = nil
             if case .length(let length)? = widthValue, length.unit == "percent" {
@@ -946,9 +972,9 @@ public final class AppKitNativeModelView: NSView {
         let widthValue = style.values["width"]
         var percentWidthIsFill = false
         var width = scalar(style, "width", axis: .horizontal, fontSize: fontSize).map(outerWidth)
-        if case .length(let length)? = widthValue, length.unit == "percent", length.value == 100 {
+        if case .length(let length)? = widthValue, length.unit == "percent" {
             width = nil
-            percentWidthIsFill = true
+            percentWidthIsFill = length.value == 100
         }
         if let width { constraint(view.widthAnchor, width, limited: style.has("minWidth") || style.has("maxWidth")) }
         if let height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight) { constraint(view.heightAnchor, height, limited: style.has("minHeight") || style.has("maxHeight")) }
