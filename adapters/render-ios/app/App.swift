@@ -35,7 +35,27 @@ final class RenderController: ObservableObject {
         do {
             let fixtureData = try Data(contentsOf: fixtureURL)
             let decoded = try JSONDecoder().decode(SourceModel.self, from: fixtureData)
-            environment = control.environment ?? RenderEnvironment()
+            let input = control.environment
+            var nextEnvironment = RenderEnvironment(
+                viewportWidth: input?.viewportWidth ?? 390,
+                viewportHeight: input?.viewportHeight ?? 844,
+                fontScale: input?.fontScale ?? 1,
+                colorScheme: "light",
+                interaction: input?.interaction,
+                motionTimeMs: input?.motionTimeMs ?? 0,
+                gestureProgress: input?.gestureProgress ?? 0,
+                scrollProgress: input?.scrollProgress ?? 0
+            )
+            let scheme = resolvedDocumentColorScheme(
+                model: decoded,
+                explicit: input?.colorScheme,
+                viewportWidth: nextEnvironment.viewportWidth,
+                viewportHeight: nextEnvironment.viewportHeight,
+                initialFontSize: 16
+            )
+            nextEnvironment.colorScheme = scheme.scheme
+            nextEnvironment.colorSchemeUnproven = scheme.unproven
+            environment = nextEnvironment
             unresolvedLabels = control.unresolvedLabels ?? true
             frameExport = control.frameExport ?? false
             frameStore.clear()

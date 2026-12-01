@@ -23,15 +23,17 @@ def render_jobs(jobs, keep_outputs=True):
             for stale in ("ready.json", "frames.json"):
                 try: (docs / stale).unlink()
                 except FileNotFoundError: pass
+            environment = {
+                "viewportWidth": 390,
+                "viewportHeight": 844,
+            }
+            if "colorScheme" in job:
+                environment["colorScheme"] = job["colorScheme"]
             payload = {
                 "cell": job.get("name", f"expanded-{index}"),
                 "fixture": fixture.name,
                 "nonce": 500000 + index,
-                "environment": {
-                    "viewportWidth": 390,
-                    "viewportHeight": 844,
-                    "colorScheme": job.get("colorScheme", "light"),
-                },
+                "environment": environment,
                 "unresolvedLabels": job.get("unresolvedLabels", True),
                 "frameExport": True,
             }

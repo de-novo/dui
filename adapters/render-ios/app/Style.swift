@@ -8,6 +8,7 @@ public struct RenderEnvironment {
     var viewportHeight: Double
     var fontScale: Double
     var colorScheme: String
+    var colorSchemeUnproven: Bool
     var interaction: String?
     var motionTimeMs: Double
     var gestureProgress: Double
@@ -18,6 +19,7 @@ public struct RenderEnvironment {
         viewportHeight: Double = 844,
         fontScale: Double = 1,
         colorScheme: String = "light",
+        colorSchemeUnproven: Bool = false,
         interaction: String? = nil,
         motionTimeMs: Double = 0,
         gestureProgress: Double = 0,
@@ -27,6 +29,7 @@ public struct RenderEnvironment {
         self.viewportHeight = viewportHeight
         self.fontScale = fontScale
         self.colorScheme = colorScheme
+        self.colorSchemeUnproven = colorSchemeUnproven
         self.interaction = interaction
         self.motionTimeMs = motionTimeMs
         self.gestureProgress = gestureProgress
@@ -54,11 +57,22 @@ extension RenderEnvironment: Decodable {
     }
 }
 
+struct RenderEnvironmentInput: Decodable {
+    let viewportWidth: Double?
+    let viewportHeight: Double?
+    let fontScale: Double?
+    let colorScheme: String?
+    let interaction: String?
+    let motionTimeMs: Double?
+    let gestureProgress: Double?
+    let scrollProgress: Double?
+}
+
 struct RenderControl: Decodable {
     let cell: String
     let fixture: String
     let nonce: Int
-    let environment: RenderEnvironment?
+    let environment: RenderEnvironmentInput?
     let unresolvedLabels: Bool?
     let frameExport: Bool?
 }
