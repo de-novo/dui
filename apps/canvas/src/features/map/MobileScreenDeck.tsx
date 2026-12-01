@@ -13,6 +13,7 @@ import { ApproximateModelFrame, useApproximateModelRender } from "../model/Appro
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext } from "../model/sourceInputs";
 import { liveCell, useLiveFrame } from "./liveFrames";
+import { defaultModelViewportHeight } from "../../model/selection";
 import { memo, useState } from "react";
 
 /** A deck card without a capture, rendered from source when asked: rendering holds a browser. */
@@ -303,8 +304,14 @@ export function MobileScreenDeck({
                     renderer={modelRenderer}
                     model={sourceModel}
                     screen={screen}
-                    width={width && width > 0 ? width : 375}
-                    height={viewportHeight ?? Math.round((width && width > 0 ? width : 375) * 1.6)}
+                    width={width && width > 0 ? width : 390}
+                    height={
+                      viewportHeight ??
+                      defaultModelViewportHeight(
+                        width && width > 0 ? width : 390,
+                        Math.round((width && width > 0 ? width : 390) * 1.6),
+                      )
+                    }
                     imageUrl={imageUrl}
                     input={modelInput}
                   />

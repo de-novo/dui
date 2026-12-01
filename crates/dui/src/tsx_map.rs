@@ -1925,11 +1925,34 @@ pub(crate) fn copy_font_assets(
     Ok(())
 }
 
+pub(crate) fn record_member(discovery: &mut Value, root: &Path, project: &Path) {
+    if let Ok(member) = project.strip_prefix(root)
+        && !member.as_os_str().is_empty()
+    {
+        discovery["sourceWorkspaceMember"] = json!(member);
+    }
+}
+
 pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
-    let model = dui_lang_typescript::extract(project, entry).map_err(|e| failure(2, &e))?;
-    let source_inputs = crate::source_inputs::configured(project, &model)?;
-    let projection = project_model(&model);
-    let source_entry = project_relative_entry(project, entry);
+    let project_dir = project.canonicalize().map_err(io)?;
+    let source_root =
+        dui_lang_typescript::source_workspace(&project_dir).unwrap_or_else(|| project_dir.clone());
+    let member_entry = project_relative_entry(&project_dir, entry)
+        .ok_or_else(|| failure(2, "entry outside selected project"))?;
+    let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
+        .ok_or_else(|| failure(2, "entry outside source root"))?;
+    let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
+    let (model, _) = dui_lang_typescript::extract_incremental_watched(
+        &source_root,
+        Path::new(&source_entry),
+        &mut cache,
+        true,
+    )
+    .map_err(|e| failure(2, &e))?;
+    let source_inputs =
+        crate::source_inputs::configured_with_root(&project_dir, &source_root, &model)?;
+    let mut projection = project_model(&model);
+    record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
     let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
@@ -1945,7 +1968,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         if let Some(inputs) = &source_inputs {
             analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
         }
-        copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
+        copy_font_assets(&source_root, out, &model).map_err(|e| failure(2, &e))?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
