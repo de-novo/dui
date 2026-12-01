@@ -247,6 +247,17 @@ pub enum Expr {
         parameter: String,
         body: Box<Expr>,
     },
+    /// Select the first or all rows with a known scalar field strictly equal to the comparison value.
+    SelectRows {
+        source: Box<Expr>,
+        field: String,
+        equals: Box<Expr>,
+        first: bool,
+    },
+    /// Iterate a source-constructed map in insertion order, retaining the last value for duplicate keys.
+    MapPairs {
+        source: Box<Expr>,
+    },
     /// Build a string-keyed lookup from an array of [key, value] pairs.
     Entries {
         source: Box<Expr>,

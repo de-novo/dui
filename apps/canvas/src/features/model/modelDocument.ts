@@ -20,6 +20,8 @@ export type Expr =
   | { kind: "item"; list: string; path?: string[] }
   | { kind: "binding"; name: string; path?: string[] }
   | { kind: "project"; source: Expr; parameter: string; body: Expr }
+  | { kind: "selectRows"; source: Expr; field: string; equals: Expr; first: boolean }
+  | { kind: "mapPairs"; source: Expr }
   | { kind: "entries"; source: Expr }
   | { kind: "array"; items: Expr[] }
   | { kind: "template"; node: Node }
@@ -720,11 +722,31 @@ function resolveExpr(
     return { known: true, value: documentConditionStatus(e, scope.viewport, "light") === "yes" };
   }
   if (e.kind === "literal") return { known: true, value: e.value };
-  if (e.kind === "project" || e.kind === "entries") {
+  if (e.kind === "selectRows") {
+    const rows = read(e.source);
+    if (!rows.known || !Array.isArray(rows.value) || rows.value.length > 2048)
+      return { known: false };
+    const matches: unknown[] = [];
+    if (rows.value.length) {
+      const expected = read(e.equals);
+      if (!expected.known || (expected.value !== null && typeof expected.value === "object"))
+        return { known: false };
+      for (const row of rows.value) {
+        const actual = lookupPath(row, [e.field]);
+        if (!actual.known || (actual.value !== null && typeof actual.value === "object"))
+          return { known: false };
+        if (actual.value !== expected.value) continue;
+        if (e.first) return { known: true, value: row };
+        matches.push(row);
+      }
+    }
+    return { known: true, value: e.first ? undefined : matches };
+  }
+  if (e.kind === "project" || e.kind === "entries" || e.kind === "mapPairs") {
     const source = read(e.source);
     if (!source.known || !Array.isArray(source.value) || source.value.length > 2048)
       return { known: false };
-    if (e.kind === "entries") {
+    if (e.kind === "entries" || e.kind === "mapPairs") {
       if (
         !source.value.every(
           (entry: unknown) =>
@@ -732,6 +754,8 @@ function resolveExpr(
         )
       )
         return { known: false };
+      if (e.kind === "mapPairs")
+        return { known: true, value: Array.from(new Map(source.value as [string, unknown][])) };
       return { known: true, value: Object.fromEntries(source.value) };
     }
     const items = [];
@@ -974,7 +998,8 @@ function exprLabel(e: Expr): string {
   if (e.kind === "template") return "render function";
   if (e.kind === "nodeValue") return "element";
   if (e.kind === "undefined") return "undefined";
-  if (e.kind === "entries") return exprLabel(e.source);
+  if (e.kind === "entries" || e.kind === "mapPairs") return exprLabel(e.source);
+  if (e.kind === "selectRows") return exprLabel(e.source) + (e.first ? ".find" : ".filter");
   if (e.kind === "project") return exprLabel(e.source) + ".map";
   if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
   if (e.kind === "context") return [e.context, ...(e.path ?? [])].join(".");
@@ -1185,7 +1210,7 @@ function fontFacesCss(model: Model, context: ModelRenderContext): string {
 }
 
 function renderDom(model: Model, componentId: string, context: ModelRenderContext = {}) {
-  const width = context.width && context.width > 0 ? context.width : 375;
+  const width = context.width && context.width > 0 ? context.width : 390;
   const colorScheme = context.colorScheme ?? "light";
   const height = context.height && context.height > 0 ? context.height : undefined;
   const viewerInitialFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);

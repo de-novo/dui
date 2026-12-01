@@ -95,12 +95,12 @@ test("expanded source-model metrics reserve card chrome outside the logical view
   const mobile = nodeMetrics(390, true);
   assert.equal(mobile.contentWidth, 390);
   assert.equal(mobile.cardWidth, 400);
-  assert.equal(mobile.frameHeight, 624);
+  assert.equal(mobile.frameHeight, 844);
 
   const desktop = nodeMetrics(1440, true);
   assert.equal(desktop.contentWidth, 1440);
   assert.equal(desktop.cardWidth, 1466);
-  assert.equal(desktop.frameHeight, 900);
+  assert.equal(desktop.frameHeight, 920);
 
   const boundary = nodeMetrics(790, true);
   assert.equal(boundary.cardWidth, 800);

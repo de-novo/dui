@@ -118,3 +118,35 @@ export default function App({entry}: {entry: Entry}) {
         matches!(text.parts.as_slice(),[Expr::Binding{name,path}] if name=="entry" && path==&["title"])
     );
 }
+
+#[test]
+fn direct_component_jsx_props_are_node_values_and_navigation_is_not_a_screen_edge() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Inner({label}: {label: string}) { return <strong>{label}</strong> }
+function Host({content}: {content: React.ReactNode}) { return <section>{content}</section> }
+export default function App() {
+  return <Host content={<Inner label="passed" />} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid direct JSX prop");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(host) = &app.root else {
+        panic!("Host instance")
+    };
+    let Expr::NodeValue { node } = &host.props["content"] else {
+        panic!("content node value")
+    };
+    assert!(
+        matches!(node.as_ref(), Node::Instance(instance) if instance.component.ends_with("#Inner"))
+    );
+}

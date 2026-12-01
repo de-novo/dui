@@ -11,6 +11,7 @@ use tree_sitter::Node as Ast;
 pub struct Context<'a> {
     pub file: &'a File,
     pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
+    pub message_catalog: Option<&'a crate::message_namespace::Catalog>,
     pub files: &'a Files,
     pub slots: &'a [m::Slot],
     pub props_object: Option<&'a str>,
@@ -596,8 +597,12 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             push_direct_reads(object, reads);
             push_direct_reads(key, reads);
         }
-        m::Expr::Project { source, .. } | m::Expr::Entries { source } => {
-            push_direct_reads(source, reads)
+        m::Expr::Project { source, .. }
+        | m::Expr::Entries { source }
+        | m::Expr::MapPairs { source } => push_direct_reads(source, reads),
+        m::Expr::SelectRows { source, equals, .. } => {
+            push_direct_reads(source, reads);
+            push_direct_reads(equals, reads);
         }
         m::Expr::Array { items } => {
             for item in items {
@@ -1457,6 +1462,13 @@ impl Context<'_> {
         if let Some(expr) = self
             .catalog_preview
             .and_then(|p| p.expr(self.file, n, self.slots))
+        {
+            return expr;
+        }
+        if let Some(catalog) = self.message_catalog
+            && let Some(expr) = crate::message_namespace::resolve_message_parent(
+                catalog, self.files, self.file, n, self.slots,
+            )
         {
             return expr;
         }
