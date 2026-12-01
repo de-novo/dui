@@ -407,6 +407,44 @@ fn references_dependent_var(raw: &str, dependent: &BTreeSet<String>) -> bool {
     raw.contains("var(") && names.is_empty()
 }
 
+fn css_escape_len(text: &str, start: usize) -> usize {
+    let rest = &text[start..];
+    if !rest.starts_with('\\') {
+        return 0;
+    }
+    let Some(first) = rest[1..].chars().next() else {
+        return 1;
+    };
+    if matches!(first, '\n' | '\r' | '\x0c') {
+        return 1;
+    }
+    if !first.is_ascii_hexdigit() {
+        return 1 + first.len_utf8();
+    }
+    let mut len = 1;
+    let mut digits = 0;
+    for c in rest[1..].chars() {
+        if digits == 6 || !c.is_ascii_hexdigit() {
+            break;
+        }
+        len += c.len_utf8();
+        digits += 1;
+    }
+    let tail = &rest[len..];
+    let mut chars = tail.chars();
+    match chars.next() {
+        Some('\r') => {
+            len += 1;
+            if chars.next() == Some('\n') {
+                len += 1;
+            }
+        }
+        Some(c) if c.is_ascii_whitespace() => len += c.len_utf8(),
+        _ => {}
+    }
+    len
+}
+
 fn strip_selector_wrapper(mut selector: &str) -> &str {
     loop {
         let trimmed = selector.trim();
@@ -419,20 +457,23 @@ fn strip_selector_wrapper(mut selector: &str) -> &str {
             return trimmed;
         };
         let mut depth = 0usize;
-        let mut escaped = false;
         let mut top_level_comma = false;
-        for c in inner.chars() {
-            if escaped {
-                escaped = false;
+        let mut index = 0;
+        while index < inner.len() {
+            if inner.as_bytes()[index] == b'\\' {
+                index += css_escape_len(inner, index);
                 continue;
             }
+            let Some(c) = inner[index..].chars().next() else {
+                break;
+            };
             match c {
-                '\\' => escaped = true,
-                '(' => depth += 1,
-                ')' => depth = depth.saturating_sub(1),
+                '(' | '[' => depth += 1,
+                ')' | ']' => depth = depth.saturating_sub(1),
                 ',' if depth == 0 => top_level_comma = true,
                 _ => {}
             }
+            index += c.len_utf8();
         }
         if top_level_comma {
             return trimmed;
@@ -444,24 +485,27 @@ fn strip_selector_wrapper(mut selector: &str) -> &str {
 fn split_context_selector(selector: &str) -> Option<(&str, &str)> {
     let selector = strip_selector_wrapper(selector);
     let mut depth = 0usize;
-    let mut escaped = false;
     let mut direct = None;
     let mut whitespace = None;
-    for (index, c) in selector.char_indices() {
-        if escaped {
-            escaped = false;
+    let mut index = 0;
+    while index < selector.len() {
+        if selector.as_bytes()[index] == b'\\' {
+            index += css_escape_len(selector, index);
             continue;
         }
+        let Some(c) = selector[index..].chars().next() else {
+            break;
+        };
         match c {
-            '\\' => escaped = true,
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
             '>' if depth == 0 && direct.is_none() => direct = Some(index),
             c if depth == 0 && c.is_ascii_whitespace() && direct.is_none() => {
                 whitespace.get_or_insert(index);
             }
             _ => {}
         }
+        index += c.len_utf8();
     }
     if let Some(index) = direct {
         let ancestor = selector[..index].trim();
@@ -539,21 +583,7 @@ fn subject<'a>(file: &'a File, node: Ast<'_>) -> Subject<'a> {
                 let raw = file.text(n);
                 let condition = match (node.kind(), n.kind()) {
                     ("class_selector", "class_name") => {
-                        let mut class = String::new();
-                        let mut chars = raw.chars();
-                        while let Some(c) = chars.next() {
-                            if c == '\\' {
-                                let Some(escaped) =
-                                    chars.next().filter(|c| c.is_ascii_punctuation())
-                                else {
-                                    return Subject::Unknown;
-                                };
-                                class.push(escaped);
-                            } else {
-                                class.push(c);
-                            }
-                        }
-                        Subject::Class(class)
+                        css_ident(raw).map_or(Subject::Unknown, Subject::Class)
                     }
                     ("attribute_selector", "attribute_name")
                         if raw.starts_with("data-") && ident(raw) =>
@@ -1704,8 +1734,16 @@ struct ScopedStyle<'a> {
     vars: BTreeMap<&'a str, Option<&'a str>>,
     light_vars: Option<BTreeMap<&'a str, Option<&'a str>>>,
     dark_vars: Option<BTreeMap<&'a str, Option<&'a str>>>,
-    ancestor_classes: BTreeSet<String>,
-    ancestor_classes_complete: bool,
+    ancestors: Vec<StaticAncestor>,
+    ancestors_complete: bool,
+}
+
+#[derive(Clone)]
+struct StaticAncestor {
+    tag: String,
+    classes: Option<String>,
+    first_child: Option<bool>,
+    last_child: Option<bool>,
 }
 
 fn import_url<'a>(f: &'a File, node: Ast<'a>) -> Option<(&'a str, Ast<'a>)> {
@@ -2967,8 +3005,8 @@ impl<'a> Sheet<'a> {
                 &scoped.vars,
                 &scoped.light_vars,
                 &scoped.dark_vars,
-                &scoped.ancestor_classes,
-                scoped.ancestor_classes_complete,
+                &scoped.ancestors,
+                scoped.ancestors_complete,
             );
         }
         if trace {
@@ -2991,8 +3029,7 @@ impl<'a> Sheet<'a> {
         classes: Option<&str>,
     ) -> ScopedStyle<'a> {
         let mut vars = self.vars.clone();
-        let mut ancestor_classes = BTreeSet::new();
-        let mut ancestor_classes_complete = true;
+        let (ancestors, ancestors_complete) = static_ancestors(file, open);
         let mut chain = vec![(open, el.clone(), classes.map(str::to_owned))];
         let mut tag = open;
         loop {
@@ -3035,34 +3072,6 @@ impl<'a> Sheet<'a> {
             tag = parent;
         }
         chain.reverse();
-        for (index, (open, element, _)) in chain.iter().enumerate() {
-            if index + 1 == chain.len() {
-                continue;
-            }
-            if !element.tag.starts_with(|c: char| c.is_ascii_lowercase())
-                || children(*open).iter().any(|n| n.kind() == "jsx_expression")
-            {
-                ancestor_classes_complete = false;
-                continue;
-            }
-            let class_attribute = open
-                .children_by_field_name("attribute", &mut open.walk())
-                .find(|a| {
-                    a.kind() == "jsx_attribute"
-                        && first(*a).is_some_and(|k| file.text(k) == "className")
-                });
-            if let Some(attribute) = class_attribute {
-                if let Some(class) = children(attribute)
-                    .get(1)
-                    .and_then(|value| crate::literal(file, *value))
-                    .and_then(|value| value.as_str().map(str::to_owned))
-                {
-                    ancestor_classes.extend(class.split_ascii_whitespace().map(str::to_owned));
-                } else {
-                    ancestor_classes_complete = false;
-                }
-            }
-        }
         for (open, element, classes) in chain {
             let classes = classes.as_deref();
             for (name, rules) in &self.custom_rules {
@@ -3129,8 +3138,8 @@ impl<'a> Sheet<'a> {
             vars,
             light_vars,
             dark_vars,
-            ancestor_classes,
-            ancestor_classes_complete,
+            ancestors,
+            ancestors_complete,
         }
     }
 
@@ -3145,8 +3154,8 @@ impl<'a> Sheet<'a> {
         scoped_vars: &BTreeMap<&'a str, Option<&'a str>>,
         light_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
         dark_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
-        _ancestor_classes: &BTreeSet<String>,
-        _ancestor_classes_complete: bool,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
     ) {
         let Some(rules) = self.rules.get(&property) else {
             return;
@@ -3222,7 +3231,13 @@ impl<'a> Sheet<'a> {
                 {
                     continue;
                 }
-                match contextual_specificity(selector.text, classes, el, file, open) {
+                match contextual_specificity_in_chain(
+                    selector.text,
+                    classes,
+                    el,
+                    ancestors,
+                    ancestors_complete,
+                ) {
                     Some(None) => {}
                     Some(Some(s)) if !rule.uncertain => {
                         let candidate = (rule.layer, s, order);
@@ -3708,7 +3723,15 @@ fn split_selector_list(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
     let mut depth = 0usize;
-    for (index, c) in text.char_indices() {
+    let mut index = 0;
+    while index < text.len() {
+        if text.as_bytes()[index] == b'\\' {
+            index += css_escape_len(text, index);
+            continue;
+        }
+        let Some(c) = text[index..].chars().next() else {
+            break;
+        };
         match c {
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
@@ -3718,6 +3741,7 @@ fn split_selector_list(text: &str) -> Vec<&str> {
             }
             _ => {}
         }
+        index += c.len_utf8();
     }
     out.push(text[start..].trim());
     out
@@ -3731,17 +3755,43 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
         Compound(String),
         Combinator(Combinator),
     }
+    fn unescaped_whitespace_end(text: &str, mut index: usize) -> usize {
+        while index < text.len() {
+            if text.as_bytes()[index] == b'\\' {
+                break;
+            }
+            let Some(c) = text[index..].chars().next() else {
+                break;
+            };
+            if !c.is_ascii_whitespace() {
+                break;
+            }
+            index += c.len_utf8();
+        }
+        index
+    }
     let mut tokens = Vec::new();
     let mut current = String::new();
     let mut depth = 0usize;
-    let mut chars = sel.trim().char_indices().peekable();
+    let trimmed = sel.trim();
     let flush = |current: &mut String, tokens: &mut Vec<Token>| {
         if !current.trim().is_empty() {
             tokens.push(Token::Compound(current.trim().to_owned()));
         }
         current.clear();
     };
-    while let Some((_, c)) = chars.next() {
+    let mut index = 0;
+    while index < trimmed.len() {
+        if trimmed.as_bytes()[index] == b'\\' {
+            let end = index + css_escape_len(trimmed, index);
+            current.push_str(&trimmed[index..end]);
+            index = end;
+            continue;
+        }
+        let Some(c) = trimmed[index..].chars().next() else {
+            break;
+        };
+        let len = c.len_utf8();
         match c {
             '(' | '[' => {
                 depth += 1;
@@ -3753,12 +3803,15 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
             }
             c if depth == 0 && c.is_ascii_whitespace() => {
                 flush(&mut current, &mut tokens);
-                while chars.peek().is_some_and(|(_, c)| c.is_ascii_whitespace()) {
-                    chars.next();
-                }
-                if !matches!(chars.peek(), Some((_, '>' | '+' | '~')) | None) {
+                let next = unescaped_whitespace_end(trimmed, index + len);
+                if !matches!(
+                    trimmed.as_bytes().get(next),
+                    Some(b'>') | Some(b'+') | Some(b'~') | None
+                ) {
                     tokens.push(Token::Combinator(Combinator::Descendant));
                 }
+                index = next;
+                continue;
             }
             '>' | '+' | '~' if depth == 0 => {
                 flush(&mut current, &mut tokens);
@@ -3767,12 +3820,12 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
                     '+' => Combinator::Adjacent,
                     _ => Combinator::Sibling,
                 }));
-                while chars.peek().is_some_and(|(_, c)| c.is_ascii_whitespace()) {
-                    chars.next();
-                }
+                index = unescaped_whitespace_end(trimmed, index + len);
+                continue;
             }
             _ => current.push(c),
         }
+        index += len;
     }
     flush(&mut current, &mut tokens);
     if tokens.len() % 2 == 0 || !matches!(tokens.first(), Some(Token::Compound(_))) {
@@ -4064,20 +4117,23 @@ fn document_selector(
 
 fn contextual_selector(sel: &str) -> bool {
     let mut depth = 0usize;
-    let mut escaped = false;
-    for c in sel.chars() {
-        if escaped {
-            escaped = false;
+    let mut index = 0;
+    while index < sel.len() {
+        if sel.as_bytes()[index] == b'\\' {
+            index += css_escape_len(sel, index);
             continue;
         }
+        let Some(c) = sel[index..].chars().next() else {
+            break;
+        };
         match c {
-            '\\' => escaped = true,
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
             '>' | '+' | '~' if depth == 0 => return true,
             c if c.is_ascii_whitespace() && depth == 0 => return true,
             _ => {}
         }
+        index += c.len_utf8();
     }
     false
 }
@@ -4170,6 +4226,368 @@ fn edge_child(file: &File, node: Ast<'_>, first_child: bool) -> Option<bool> {
 
 // Walk only intrinsic JSX ancestors. A component or expression boundary can add
 // wrappers, so failure to prove a match beyond that boundary stays unknown.
+fn list_template_call(file: &File, call: Ast<'_>, target_start: usize) -> bool {
+    if call.kind() != "call_expression" {
+        return false;
+    }
+    let Some(function) = crate::syntax::field(call, "function") else {
+        return false;
+    };
+    if file.name(function, "property") != Some("map") {
+        return false;
+    }
+    let Some(arguments) = crate::syntax::field(call, "arguments") else {
+        return false;
+    };
+    let Some(callback) = children(arguments)
+        .first()
+        .copied()
+        .map(crate::syntax::unwrap_expr)
+    else {
+        return false;
+    };
+    callback.kind() == "arrow_function"
+        && target_start >= callback.start_byte()
+        && target_start < callback.end_byte()
+}
+
+fn inside_list_callback(file: &File, node: Ast<'_>, target_start: usize) -> bool {
+    let mut current = node;
+    loop {
+        let Some(parent) = current.parent() else {
+            return false;
+        };
+        match parent.kind() {
+            "arguments" => {
+                return parent
+                    .parent()
+                    .is_some_and(|call| list_template_call(file, call, target_start));
+            }
+            "parenthesized_expression"
+            | "as_expression"
+            | "satisfies_expression"
+            | "non_null_expression" => current = parent,
+            _ => return false,
+        }
+    }
+}
+
+fn implicit_html_parent() -> StaticAncestor {
+    StaticAncestor {
+        tag: "html".into(),
+        classes: None,
+        first_child: None,
+        last_child: None,
+    }
+}
+
+fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
+    let target = open.child_by_field_name("name").map(|name| file.text(name));
+    if target.is_some_and(|name| name.eq_ignore_ascii_case("html")) {
+        return (Vec::new(), true);
+    }
+    let current = if open.kind() == "jsx_opening_element" {
+        open.parent()
+    } else {
+        Some(open)
+    };
+    let target_start = open.start_byte();
+    let mut next = current.and_then(|node| node.parent());
+    let mut ancestors = Vec::new();
+    let mut body_without_html = target.is_some_and(|name| name.eq_ignore_ascii_case("body"));
+    while let Some(mut node) = next {
+        loop {
+            match node.kind() {
+                "jsx_element" | "jsx_self_closing_element" => break,
+                "jsx_expression"
+                | "jsx_fragment"
+                | "ternary_expression"
+                | "binary_expression"
+                | "parenthesized_expression"
+                | "return_statement"
+                | "statement_block"
+                | "if_statement"
+                | "else_clause"
+                | "for_statement"
+                | "for_in_statement"
+                | "for_of_statement"
+                | "while_statement"
+                | "do_statement"
+                | "switch_statement"
+                | "switch_case"
+                | "try_statement"
+                | "catch_clause"
+                | "finally_clause"
+                | "block"
+                | "expression_statement"
+                | "arguments"
+                | "array"
+                | "sequence_expression" => {}
+                "arrow_function" if inside_list_callback(file, node, target_start) => {}
+                "call_expression" if list_template_call(file, node, target_start) => {}
+                "function_declaration" | "method_definition" | "program" => {
+                    if body_without_html {
+                        ancestors.push(implicit_html_parent());
+                        return (ancestors, true);
+                    }
+                    return (ancestors, false);
+                }
+                _ => return (ancestors, false),
+            }
+            let Some(parent) = node.parent() else {
+                if body_without_html {
+                    ancestors.push(implicit_html_parent());
+                    return (ancestors, true);
+                }
+                return (ancestors, false);
+            };
+            node = parent;
+        }
+        let tag = node.child_by_field_name("open_tag").unwrap_or(node);
+        let Some(name) = tag.child_by_field_name("name").map(|n| file.text(n)) else {
+            return (ancestors, false);
+        };
+        if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
+            return (ancestors, false);
+        }
+        let mut classes = None;
+        let mut dynamic = false;
+        for attribute in tag.children_by_field_name("attribute", &mut tag.walk()) {
+            if attribute.kind() != "jsx_attribute" {
+                dynamic = true;
+                break;
+            }
+            if first(attribute).is_some_and(|key| file.text(key) == "className") {
+                classes = children(attribute)
+                    .get(1)
+                    .and_then(|value| crate::literal(file, *value))
+                    .and_then(|value| value.as_str().map(str::to_owned));
+                if classes.is_none() {
+                    dynamic = true;
+                    break;
+                }
+            }
+        }
+        if dynamic {
+            return (ancestors, false);
+        }
+        ancestors.push(StaticAncestor {
+            tag: name.into(),
+            classes: Some(classes.unwrap_or_default()),
+            first_child: edge_child(file, node, true),
+            last_child: edge_child(file, node, false),
+        });
+        if name.eq_ignore_ascii_case("html") {
+            return (ancestors, true);
+        }
+        if name.eq_ignore_ascii_case("body") {
+            body_without_html = true;
+        } else if body_without_html {
+            body_without_html = false;
+        }
+        next = node.parent();
+    }
+    if body_without_html {
+        ancestors.push(implicit_html_parent());
+        return (ancestors, true);
+    }
+    (ancestors, false)
+}
+
+fn ancestor_compound_specificity(sel: &str, ancestor: &StaticAncestor) -> Option<Option<u32>> {
+    if sel.is_empty() || contextual_selector(sel) {
+        return None;
+    }
+    let mut rest = sel;
+    let mut weight = 0u32;
+    if let Some(after) = rest.strip_prefix('*') {
+        rest = after;
+    } else {
+        let end = rest
+            .find(|c| matches!(c, '.' | '#' | '[' | ':'))
+            .unwrap_or(rest.len());
+        if end > 0 {
+            let tag = &rest[..end];
+            if !ident(tag) {
+                return None;
+            }
+            if !tag.eq_ignore_ascii_case(&ancestor.tag) {
+                return Some(None);
+            }
+            weight = weight.saturating_add(1);
+            rest = &rest[end..];
+        }
+    }
+    while !rest.is_empty() {
+        if let Some(class) = rest.strip_prefix('.') {
+            let end = unescaped_end(class);
+            let raw = &class[..end];
+            if raw.is_empty() {
+                return None;
+            }
+            let required = css_ident(raw)?;
+            let Some(classes) = ancestor.classes.as_deref() else {
+                return None;
+            };
+            if !classes
+                .split_ascii_whitespace()
+                .any(|actual| actual == required)
+            {
+                return Some(None);
+            }
+            weight = weight.saturating_add(1024);
+            rest = &class[end..];
+        } else if let Some(after) = rest.strip_prefix(':') {
+            let Some((name, contents, consumed)) = pseudo_contents(after) else {
+                return None;
+            };
+            if contents.is_some() {
+                return None;
+            }
+            let edge = match name.as_str() {
+                "first-child" => ancestor.first_child,
+                "last-child" => ancestor.last_child,
+                _ => return None,
+            };
+            match edge {
+                Some(true) => weight = weight.saturating_add(1024),
+                Some(false) => return Some(None),
+                None => return None,
+            }
+            rest = &after[consumed..];
+        } else {
+            return None;
+        }
+    }
+    Some(Some(weight))
+}
+
+fn contextual_specificity_in_chain(
+    sel: &str,
+    classes: Option<&str>,
+    el: &m::Element,
+    ancestors: &[StaticAncestor],
+    ancestors_complete: bool,
+) -> Option<Option<u32>> {
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    enum State {
+        Yes,
+        No,
+        Maybe,
+    }
+    fn and(left: State, right: State) -> State {
+        match (left, right) {
+            (State::No, _) | (_, State::No) => State::No,
+            (State::Yes, State::Yes) => State::Yes,
+            _ => State::Maybe,
+        }
+    }
+    fn or(left: State, right: State) -> State {
+        match (left, right) {
+            (State::Yes, _) | (_, State::Yes) => State::Yes,
+            (State::Maybe, _) | (_, State::Maybe) => State::Maybe,
+            (State::No, State::No) => State::No,
+        }
+    }
+    fn compound_state(result: Option<Option<u32>>) -> State {
+        match result {
+            Some(Some(_)) => State::Yes,
+            Some(None) => State::No,
+            None => State::Maybe,
+        }
+    }
+    fn rec(
+        parts: &[(String, Option<Combinator>)],
+        ancestors: &[StaticAncestor],
+        complete: bool,
+        part: isize,
+        index: usize,
+        weights: &mut [Option<u32>],
+    ) -> State {
+        if part < 0 {
+            return State::Yes;
+        }
+        let compound_index = part as usize;
+        let Some(relationship) = parts[compound_index + 1].1 else {
+            return State::Maybe;
+        };
+        let compound = &parts[compound_index].0;
+        match relationship {
+            Combinator::Child => {
+                let Some(ancestor) = ancestors.get(index) else {
+                    return if complete { State::No } else { State::Maybe };
+                };
+                let matched = ancestor_compound_specificity(compound, ancestor);
+                if let Some(Some(weight)) = matched {
+                    weights[compound_index] = Some(weight);
+                }
+                and(
+                    compound_state(matched),
+                    rec(parts, ancestors, complete, part - 1, index + 1, weights),
+                )
+            }
+            Combinator::Descendant => {
+                let mut result = State::No;
+                for next in index..ancestors.len() {
+                    let matched = ancestor_compound_specificity(compound, &ancestors[next]);
+                    if let Some(Some(weight)) = matched {
+                        weights[compound_index] = Some(weight);
+                    }
+                    let state = compound_state(matched);
+                    if state != State::No {
+                        let candidate = and(
+                            state,
+                            rec(parts, ancestors, complete, part - 1, next + 1, weights),
+                        );
+                        result = or(result, candidate);
+                    }
+                }
+                if result != State::Yes && !complete {
+                    result = or(result, State::Maybe);
+                }
+                result
+            }
+            Combinator::Adjacent | Combinator::Sibling => State::Maybe,
+        }
+    }
+
+    if let Some(result) = specificity(sel, classes, el) {
+        return Some(result);
+    }
+    let parts = selector_parts(sel)?;
+    if parts.iter().any(|(_, combinator)| {
+        matches!(combinator, Some(Combinator::Adjacent | Combinator::Sibling))
+    }) {
+        return None;
+    }
+    let (target, _) = parts.last()?;
+    let mut weight = match specificity(target, classes, el)? {
+        Some(weight) => weight,
+        None => return Some(None),
+    };
+    if parts.len() == 1 {
+        return Some(Some(weight));
+    }
+    let mut weights = vec![None; parts.len()];
+    match rec(
+        &parts,
+        ancestors,
+        ancestors_complete,
+        parts.len() as isize - 2,
+        0,
+        &mut weights,
+    ) {
+        State::Yes => {
+            for value in weights.into_iter().take(parts.len() - 1) {
+                weight = weight.saturating_add(value?);
+            }
+            Some(Some(weight))
+        }
+        State::No => Some(None),
+        State::Maybe => None,
+    }
+}
+
 fn contextual_specificity(
     sel: &str,
     classes: Option<&str>,
@@ -4177,96 +4595,58 @@ fn contextual_specificity(
     file: &File,
     open: Ast<'_>,
 ) -> Option<Option<u32>> {
-    if let Some(result) = specificity(sel, classes, el) {
-        return Some(result);
-    }
-    let (ancestor, target, direct) = if let Some((a, b)) = sel.split_once('>') {
-        (a.trim(), b.trim(), true)
-    } else {
-        let mut tokens = sel.split_ascii_whitespace();
-        let pair = (tokens.next()?, tokens.next()?, false);
-        if tokens.next().is_some() {
-            return None;
-        }
-        pair
-    };
-    let target_weight = match specificity(target, classes, el)? {
-        Some(w) => w,
-        None => return Some(None),
-    };
-    let (ancestor, edge) = if let Some(tag) = ancestor.strip_suffix(":last-child") {
-        (tag, Some(false))
-    } else if let Some(tag) = ancestor.strip_suffix(":first-child") {
-        (tag, Some(true))
-    } else {
-        (ancestor, None)
-    };
-    let class = ancestor.strip_prefix('.');
-    if !ident(class.unwrap_or(ancestor)) {
-        return None;
-    }
-    let mut parent = if open.kind() == "jsx_opening_element" {
-        open.parent()?.parent()?
-    } else {
-        open.parent()?
-    };
-    loop {
-        if parent.kind() != "jsx_element" {
-            return None;
-        }
-        let tag = parent.child_by_field_name("open_tag")?;
-        let name = file.text(tag.child_by_field_name("name")?);
-        if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
-            return None;
-        }
-        let matched = if let Some(class) = class {
-            if children(tag).iter().any(|n| n.kind() == "jsx_expression") {
-                return None;
-            }
-            match children(tag).into_iter().find(|a| {
-                a.kind() == "jsx_attribute"
-                    && first(*a).is_some_and(|k| file.text(k) == "className")
-            }) {
-                Some(a) => crate::literal(file, *children(a).get(1)?)?
-                    .as_str()?
-                    .split_ascii_whitespace()
-                    .any(|s| s == class),
-                None => false,
-            }
-        } else {
-            name.eq_ignore_ascii_case(ancestor)
-        };
-        if matched
-            && match edge {
-                Some(first) => edge_child(file, parent, first)?,
-                None => true,
-            }
-        {
-            return Some(Some(
-                target_weight
-                    + if class.is_some() { 1024 } else { 1 }
-                    + if edge.is_some() { 1024 } else { 0 },
-            ));
-        }
-        if direct || (name == "body" && class.is_none() && ancestor != "html") {
-            return Some(None);
-        }
-        parent = parent.parent()?;
-    }
+    let (ancestors, complete) = static_ancestors(file, open);
+    contextual_specificity_in_chain(sel, classes, el, &ancestors, complete)
 }
 
 pub(crate) fn css_ident(raw: &str) -> Option<String> {
     let mut out = String::new();
-    let mut chars = raw.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            let escaped = chars.next()?;
-            if !escaped.is_ascii_punctuation() {
-                return None;
-            }
-            out.push(escaped);
-        } else {
+    let mut index = 0;
+    while index < raw.len() {
+        let c = raw[index..].chars().next()?;
+        if c != '\\' {
             out.push(c);
+            index += c.len_utf8();
+            continue;
+        }
+        index += 1;
+        let first = raw[index..].chars().next()?;
+        if matches!(first, '\n' | '\r' | '\x0c') {
+            return None;
+        }
+        if first.is_ascii_hexdigit() {
+            let digits_start = index;
+            let mut digits = 0;
+            while digits < 6 {
+                let Some(c) = raw[index..].chars().next() else {
+                    break;
+                };
+                if !c.is_ascii_hexdigit() {
+                    break;
+                }
+                index += c.len_utf8();
+                digits += 1;
+            }
+            let value = u32::from_str_radix(&raw[digits_start..index], 16).ok()?;
+            out.push(if value == 0 {
+                '\u{fffd}'
+            } else {
+                char::from_u32(value).unwrap_or('\u{fffd}')
+            });
+            let mut chars = raw[index..].chars();
+            match chars.next() {
+                Some('\r') => {
+                    index += 1;
+                    if chars.next() == Some('\n') {
+                        index += 1;
+                    }
+                }
+                Some(c) if c.is_ascii_whitespace() => index += c.len_utf8(),
+                _ => {}
+            }
+        } else {
+            out.push(first);
+            index += first.len_utf8();
         }
     }
     (!out.is_empty()).then_some(out)
@@ -4281,7 +4661,7 @@ fn unescaped_end(text: &str) -> usize {
             escaped = false;
         } else if c == '\\' {
             escaped = true;
-        } else if matches!(c, '.' | '#' | '[') {
+        } else if matches!(c, '.' | '#' | '[' | ':') {
             return index;
         }
     }
@@ -4289,7 +4669,7 @@ fn unescaped_end(text: &str) -> usize {
 }
 
 fn compound_specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
-    if sel.is_empty() || sel.contains([' ', '>', '+', '~', ':']) {
+    if sel.is_empty() || contextual_selector(sel) {
         return None;
     }
     let mut rest = sel;
@@ -4440,6 +4820,323 @@ mod tests {
                 Err("Cannot parse built CSS: bundle.css".into()),
                 "expected parse rejection for: {css}"
             );
+        }
+    }
+
+    fn find_open<'tree>(
+        file: &crate::syntax::File,
+        node: tree_sitter::Node<'tree>,
+        name: &str,
+    ) -> Option<tree_sitter::Node<'tree>> {
+        if matches!(
+            node.kind(),
+            "jsx_opening_element" | "jsx_self_closing_element"
+        ) && node
+            .child_by_field_name("name")
+            .is_some_and(|n| file.text(n) == name)
+        {
+            return Some(node);
+        }
+        crate::syntax::children(node)
+            .into_iter()
+            .find_map(|child| find_open(file, child, name))
+    }
+
+    fn bare_element(tag: &str) -> dui_core::source_model::Element {
+        dui_core::source_model::Element {
+            id: String::new(),
+            tag: tag.into(),
+            role: None,
+            module: None,
+            props: Default::default(),
+            style: vec![],
+            unresolved_style: vec![],
+            children: vec![],
+            location: dui_core::source_model::Location {
+                file: "component.tsx".into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 0,
+            },
+        }
+    }
+
+    fn parse_tsx(src: &str) -> crate::syntax::File {
+        let mut parser = tree_sitter::Parser::new();
+        crate::syntax::parse_file("component.tsx", src.to_owned(), &mut parser).expect("parse tsx")
+    }
+
+    #[test]
+    fn proves_descendant_and_child_combinators_from_static_ancestors() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main className="shell"><section className="panel"><div className="diff-toolbar-title"><h2>Hi</h2></div></section></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "h2").expect("h2");
+        let el = bare_element("h2");
+        let result = |selector| super::contextual_specificity(selector, Some(""), &el, &file, open);
+        assert_eq!(result(".diff-toolbar-title h2"), Some(Some(1025)));
+        assert_eq!(result(".shell .diff-toolbar-title h2"), Some(Some(2049)));
+        assert_eq!(result(".shell > section h2"), Some(Some(1026)));
+        assert_eq!(result("section.panel h2"), Some(Some(1026)));
+        assert_eq!(result(".diff-toolbar-title > h2"), Some(Some(1025)));
+        assert_eq!(result(".panel > h2"), Some(None));
+        assert_eq!(result(".missing h2"), None);
+    }
+
+    #[test]
+    fn descendant_matching_backtracks_to_a_farther_candidate() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main className="a"><div className="b"><section><div className="b"><span /></div></section></div></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".a > .b span", Some(""), &el, &file, open),
+            Some(Some(2049))
+        );
+    }
+
+    #[test]
+    fn follows_directly_embedded_list_templates_to_their_jsx_parent() {
+        let file = parse_tsx(
+            r#"export function A({ items }: { items: string[] }) {
+                return <ul className="panel">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "li").expect("li");
+        let el = bare_element("li");
+        assert_eq!(
+            super::contextual_specificity(".panel li", Some(""), &el, &file, open),
+            Some(Some(1025))
+        );
+        assert_eq!(
+            super::contextual_specificity(".panel > li", Some(""), &el, &file, open),
+            Some(Some(1025))
+        );
+    }
+
+    #[test]
+    fn keeps_dynamic_ancestors_siblings_and_has_unknown() {
+        let dynamic = parse_tsx(
+            r#"export function A({ x }: { x: string }) {
+                return <div className={x}><span /></div>;
+            }"#,
+        );
+        let open = find_open(&dynamic, dynamic.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity("div span", Some(""), &el, &dynamic, open),
+            None
+        );
+
+        let component = parse_tsx(
+            r#"export function B() {
+                return <Button className="foo"><svg /></Button>;
+            }"#,
+        );
+        let open = find_open(&component, component.tree.root_node(), "svg").expect("svg");
+        let el = bare_element("svg");
+        for selector in [".foo svg", ".foo + svg", ".foo ~ svg", ".foo:has(svg) svg"] {
+            assert_eq!(
+                super::contextual_specificity(selector, Some(""), &el, &component, open),
+                None,
+                "{selector} must stay unknown"
+            );
+        }
+    }
+
+    #[test]
+    fn proves_escaped_tailwind_child_variants() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <div className="[&>*]:shrink-0"><span /></div>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(r".\[\&\>\*\]\:shrink-0>*", Some(""), &el, &file, open),
+            Some(Some(1024))
+        );
+        assert_eq!(super::css_ident(r"\31 23"), Some("123".into()));
+        assert_eq!(super::css_ident(r"\000026mic"), Some("&mic".into()));
+
+        let el = apply_built(
+            r".\[\&\>\*\]\:shrink-0>*{flex-shrink:0}",
+            r#"export function A() {
+                return <div className="[&>*]:shrink-0"><span /></div>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let shrink = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Shrink)
+            .map(|d| &d.value);
+        assert!(matches!(
+            shrink,
+            Some(dui_core::source_model::StyleValue::Number { value }) if *value == 0.
+        ));
+    }
+
+    #[test]
+    fn component_boundaries_keep_negative_descendant_proofs_unknown() {
+        let component = parse_tsx(
+            r#"export function A() {
+                return <div><span /></div>;
+            }"#,
+        );
+        let open = find_open(&component, component.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &component, open),
+            None
+        );
+
+        let nested = parse_tsx(
+            r#"export function B() {
+                return <Button><span /></Button>;
+            }"#,
+        );
+        let open = find_open(&nested, nested.tree.root_node(), "span").expect("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &nested, open),
+            None
+        );
+    }
+
+    #[test]
+    fn document_root_chain_allows_negative_descendant_proofs() {
+        let document = parse_tsx(
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+        );
+        let open = find_open(&document, document.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &document, open),
+            Some(None)
+        );
+    }
+
+    #[test]
+    fn root_theme_context_keeps_descendant_outcome_unknown() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main><span className="x" /></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &file, open),
+            None
+        );
+
+        let body_root = parse_tsx(
+            r#"export function Document() {
+                return <body><span className="x" /></body>;
+            }"#,
+        );
+        let open = find_open(&body_root, body_root.tree.root_node(), "span").expect("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &body_root, open),
+            None
+        );
+    }
+
+    fn apply_built(
+        css: &str,
+        tsx: &str,
+        tag: &str,
+        classes: Option<&str>,
+    ) -> dui_core::source_model::Element {
+        let mut parser = tree_sitter::Parser::new();
+        let css_file =
+            crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
+        let sheet = Sheet::new(&css_file, None, None, ThemeClasses::default()).expect("sheet");
+        let file = parse_tsx(tsx);
+        let open = find_open(&file, file.tree.root_node(), tag).expect("tag");
+        let mut el = bare_element(tag);
+        sheet.apply_classes(&file, open, &mut el, classes);
+        el
+    }
+
+    #[test]
+    fn cascade_uses_negative_and_positive_combinator_proofs() {
+        let el = apply_built(
+            ".missing span{color:#ff0000}div span{color:#0000ff}",
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        match color {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#0000ff")
+            }
+            other => panic!("expected resolved cascade color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn higher_specificity_outer_context_blocks_a_lower_positive_proof() {
+        let el = apply_built(
+            ".external div{color:#ff0000}main div{color:#0000ff}",
+            r#"export function A() {
+                return <main><div /></main>;
+            }"#,
+            "div",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        assert!(
+            matches!(
+                color,
+                Some(dui_core::source_model::StyleValue::Unresolved { reason, .. })
+                    if reason == "Cannot prove the winning built CSS cascade"
+            ),
+            "expected unresolved cascade color, got {color:?}"
+        );
+    }
+
+    #[test]
+    fn fully_in_component_positive_proof_still_resolves() {
+        let el = apply_built(
+            ".missing > span{color:#ff0000}div span{color:#0000ff}",
+            r#"export function A() {
+                return <div><span /></div>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        match color {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#0000ff")
+            }
+            other => panic!("expected resolved cascade color, got {other:?}"),
         }
     }
 
