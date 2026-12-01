@@ -3,7 +3,7 @@
 //! This binary intentionally opens one real GPUI window so the host capture driver can
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
-use dui_render_gpui::{RenderEnv, analyze_model, render_model};
+use dui_render_gpui::{BoundsRecorder, RenderEnv, analyze_model, render_model_with_bounds};
 use gpui::prelude::*;
 use gpui::{
     Application, Bounds, Context, Menu, MenuItem, Window, WindowBounds, WindowOptions, actions,
@@ -25,11 +25,13 @@ struct Args {
     font_scale: f32,
     color_scheme: String,
     report_out: Option<PathBuf>,
+    bounds_out: Option<PathBuf>,
 }
 
 struct ModelView {
     model: Value,
     env: RenderEnv,
+    recorder: Option<BoundsRecorder>,
 }
 
 fn main() {
@@ -78,6 +80,10 @@ fn main() {
     }
     let width = args.width;
     let height = args.height;
+    let recorder = args
+        .bounds_out
+        .as_ref()
+        .map(|path| BoundsRecorder::writing_to(path.clone()));
     Application::new().run(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![Menu {
@@ -91,6 +97,7 @@ fn main() {
         };
         let model = model.clone();
         let env = env.clone();
+        let recorder = recorder.clone();
         let open_result = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -99,7 +106,13 @@ fn main() {
                 show: true,
                 ..Default::default()
             },
-            move |_, cx| cx.new(|_| ModelView { model, env }),
+            move |_, cx| {
+                cx.new(|_| ModelView {
+                    model,
+                    env,
+                    recorder,
+                })
+            },
         );
         if let Err(error) = open_result {
             eprintln!("dui-render-gpui: failed to open GPUI window: {error}");
@@ -118,6 +131,7 @@ fn parse_args() -> Result<Args, String> {
     let mut font_scale = 1.0;
     let mut color_scheme = "light".to_string();
     let mut report_out = None;
+    let mut bounds_out = None;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -127,8 +141,9 @@ fn parse_args() -> Result<Args, String> {
             "--font-scale" => font_scale = parse_number(args.next(), "--font-scale")?,
             "--color-scheme" => color_scheme = args.next().unwrap_or_else(|| "light".to_string()),
             "--report-out" => report_out = args.next().map(PathBuf::from),
+            "--bounds-out" => bounds_out = args.next().map(PathBuf::from),
             "--help" | "-h" => {
-                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json]".to_string());
+                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json]".to_string());
             }
             unknown => return Err(format!("unknown argument {unknown}")),
         }
@@ -141,6 +156,7 @@ fn parse_args() -> Result<Args, String> {
         font_scale,
         color_scheme,
         report_out,
+        bounds_out,
     })
 }
 
@@ -153,8 +169,10 @@ fn parse_number(value: Option<String>, name: &str) -> Result<f32, String> {
 
 impl Render for ModelView {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl gpui::IntoElement {
-        div()
-            .size_full()
-            .child(render_model(&self.model, &self.env))
+        div().size_full().child(render_model_with_bounds(
+            &self.model,
+            &self.env,
+            self.recorder.as_ref(),
+        ))
     }
 }

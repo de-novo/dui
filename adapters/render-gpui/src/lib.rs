@@ -15,7 +15,10 @@ use gpui::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::rc::Rc;
 
 #[derive(Clone, Debug)]
 pub struct RenderEnv {
@@ -62,6 +65,57 @@ impl RenderReport {
         } else {
             self.unresolved.push(issue);
         }
+    }
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutBox {
+    pub id: String,
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct BoundsRecorder {
+    boxes: Rc<RefCell<BTreeMap<String, LayoutBox>>>,
+    out: Option<PathBuf>,
+}
+
+impl BoundsRecorder {
+    pub fn writing_to(out: PathBuf) -> Self {
+        Self {
+            boxes: Rc::new(RefCell::new(BTreeMap::new())),
+            out: Some(out),
+        }
+    }
+
+    fn record(&self, id: &str, bounds: Bounds<Pixels>) {
+        let layout_box = LayoutBox {
+            id: id.to_owned(),
+            x: bounds.origin.x.into(),
+            y: bounds.origin.y.into(),
+            width: bounds.size.width.into(),
+            height: bounds.size.height.into(),
+        };
+        self.boxes.borrow_mut().insert(id.to_owned(), layout_box);
+        if let Some(out) = &self.out {
+            let boxes = self.boxes.borrow();
+            if let Ok(json) = serde_json::to_string_pretty(&boxes.values().collect::<Vec<_>>()) {
+                if let Some(parent) = out.parent()
+                    && !parent.as_os_str().is_empty()
+                {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let _ = std::fs::write(out, format!("{json}\n"));
+            }
+        }
+    }
+
+    pub fn boxes(&self) -> Vec<LayoutBox> {
+        self.boxes.borrow().values().cloned().collect()
     }
 }
 
@@ -1290,6 +1344,7 @@ fn render_node(
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
     overlay_child: bool,
+    recorder: Option<&BoundsRecorder>,
 ) -> gpui::AnyElement {
     match node
         .get("kind")
@@ -1347,13 +1402,21 @@ fn render_node(
                     computed.values.get("direction").is_some_and(
                         |value| matches!(value, RValue::Keyword(keyword) if keyword == "overlay"),
                     ),
+                    recorder,
                 );
                 element = element.child(child_element);
             }
-            if issues.is_empty() || !env.unresolved_labels {
+            let rendered = if issues.is_empty() || !env.unresolved_labels {
                 element.into_any_element()
             } else {
                 AnnotatedElement::new(element.into_any_element(), issues).into_any_element()
+            };
+            if let (Some(recorder), Some(id)) = (recorder, node.get("id").and_then(Value::as_str))
+                && !matches!(node.get("kind").and_then(Value::as_str), Some("fragment"))
+            {
+                RecordedElement::new(rendered, id.to_owned(), recorder.clone()).into_any_element()
+            } else {
+                rendered
             }
         }
         kind => placeholder_element(&format!("unsupported expanded node kind: {kind}"))
@@ -1487,13 +1550,103 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
 }
 
 pub fn render_model(model: &Value, env: &RenderEnv) -> gpui::AnyElement {
+    render_model_with_bounds(model, env, None)
+}
+
+pub fn render_model_with_bounds(
+    model: &Value,
+    env: &RenderEnv,
+    recorder: Option<&BoundsRecorder>,
+) -> gpui::AnyElement {
     let tokens = collect_tokens(model);
     let root = model_root(model).cloned().unwrap_or(Value::Null);
     div()
         .size_full()
         .bg(hsla(canvas_background(model, env)))
-        .child(render_node(&root, &BTreeMap::new(), &tokens, env, false))
+        .child(render_node(
+            &root,
+            &BTreeMap::new(),
+            &tokens,
+            env,
+            false,
+            recorder,
+        ))
         .into_any_element()
+}
+
+pub struct RecordedElement {
+    child: Option<gpui::AnyElement>,
+    id: String,
+    recorder: BoundsRecorder,
+}
+
+impl RecordedElement {
+    pub fn new(child: gpui::AnyElement, id: String, recorder: BoundsRecorder) -> Self {
+        Self {
+            child: Some(child),
+            id,
+            recorder,
+        }
+    }
+}
+
+impl IntoElement for RecordedElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for RecordedElement {
+    type RequestLayoutState = gpui::AnyElement;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let mut child = self.child.take().expect("recorded child requested twice");
+        let layout_id = child.request_layout(window, cx);
+        (layout_id, child)
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        child.prepaint(window, cx);
+        self.recorder.record(&self.id, bounds);
+    }
+
+    fn paint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        _bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        _prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        child.paint(window, cx);
+    }
 }
 
 pub struct LabelPrepaint {
@@ -1783,7 +1936,14 @@ mod tests {
     #[test]
     fn expanded_structural_nodes_are_not_required() {
         let model = json!({"kind":"placeholder","reason":"unproven branch"});
-        let element = render_node(&model, &BTreeMap::new(), &BTreeMap::new(), &env(), false);
+        let element = render_node(
+            &model,
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &env(),
+            false,
+            None,
+        );
         drop(element);
     }
 
