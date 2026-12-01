@@ -262,7 +262,8 @@ struct DuiFlexLayout: Layout {
         let contentMain = max(farthestMain, lines.map(\.main).max() ?? 0)
         let inline = style.keyword("display", default: "flex") == "inline-flex"
         let mainSize = (!inline ? availableMain : nil) ?? contentMain
-        let crossSize = (align == "stretch" ? availableCross : nil) ?? max(0, crossCursor)
+        let crossIsDefinite = horizontal ? style.has("height") : style.has("width")
+        let crossSize = (align == "stretch" && crossIsDefinite ? availableCross : nil) ?? max(0, crossCursor)
         return LayoutPlan(
             size: horizontal ? CGSize(width: max(0, mainSize), height: max(0, crossSize)) : CGSize(width: max(0, crossSize), height: max(0, mainSize)),
             children: planned
