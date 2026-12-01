@@ -47,50 +47,54 @@ default 1080x2400; after-captures use the harness viewport override (wm size/den
 
 | screen | size | platform | before % | after % |
 |---|---|---|---|---|
-| obora | 390 | web | 100.0 | 98.96 |
-| obora | 390 | gpui | 100.0 | 87.52 |
-| obora | 390 | gtk | 100.0 | 46.5 |
-| obora | 390 | swiftui | 100.0 | 100.0 |
-| obora | 390 | appkit | 100.0 | 100.0 |
-| obora | 390 | ios | 100.0 | 100.0 |
-| obora | 390 | android | 100.0 | 100.0 |
-| obora | 1440 | web | 100.0 | 89.82 |
-| obora | 1440 | gpui | 100.0 | 82.72 |
-| obora | 1440 | gtk | 100.0 | 10.14 |
-| obora | 1440 | swiftui | 100.0 | 100.0 |
-| obora | 1440 | appkit | 100.0 | 100.0 |
-| obora | 1440 | ios | 100.0 | 100.0 |
-| obora | 1440 | android | 100.0 | 100.0 |
-| demo | 390 | web | 28.42 | 40.39 |
-| demo | 390 | gpui | 42.94 | 99.59 |
-| demo | 390 | gtk | 27.44 | 27.41 |
-| demo | 390 | swiftui | 27.35 | 31.46 |
-| demo | 390 | appkit | 27.44 | 27.42 |
-| demo | 390 | ios | 28.55 | 32.24 |
-| demo | 390 | android | 27.13 | 27.74 |
-| demo | 1440 | web | 84.46 | 84.64 |
-| demo | 1440 | gpui | 88.72 | 99.93 |
-| demo | 1440 | gtk | 84.35 | 84.34 |
-| demo | 1440 | swiftui | 84.31 | 84.12 |
-| demo | 1440 | appkit | 84.35 | 84.28 |
-| demo | 1440 | ios | 82.48 | 82.3 |
-| demo | 1440 | android | 79.13 | 84.34 |
+| obora | 390 | web | 100.0 | 98.6 |
+| obora | 390 | gpui | 100.0 | 61.63 |
+| obora | 390 | gtk | 100.0 | 57.27 |
+| obora | 390 | swiftui | 100.0 | 63.62 |
+| obora | 390 | appkit | 100.0 | 56.44 |
+| obora | 390 | ios | 100.0 | 56.58 |
+| obora | 390 | android | 100.0 | 65.26 |
+| obora | 1440 | web | 100.0 | 89.65 |
+| obora | 1440 | gpui | 100.0 | 14.29 |
+| obora | 1440 | gtk | 100.0 | 12.82 |
+| obora | 1440 | swiftui | 100.0 | 31.05 |
+| obora | 1440 | appkit | 100.0 | 89.81 |
+| obora | 1440 | ios | 100.0 | 41.43 |
+| obora | 1440 | android | 100.0 | 30.45 |
+| demo | 390 | web | 28.42 | 39.46 |
+| demo | 390 | gpui | 42.94 | 50.47 |
+| demo | 390 | gtk | 27.44 | 48.69 |
+| demo | 390 | swiftui | 27.35 | 69.08 |
+| demo | 390 | appkit | 27.44 | 42.81 |
+| demo | 390 | ios | 28.55 | 42.0 |
+| demo | 390 | android | 27.13 | 36.76 |
+| demo | 1440 | web | 84.46 | 84.58 |
+| demo | 1440 | gpui | 88.72 | 84.79 |
+| demo | 1440 | gtk | 84.35 | 84.8 |
+| demo | 1440 | swiftui | 84.31 | 93.88 |
+| demo | 1440 | appkit | 84.35 | 86.43 |
+| demo | 1440 | ios | 82.48 | 83.61 |
+| demo | 1440 | android | 79.13 | 84.58 |
 
-Honest reading:
+Honest reading (2026-12-01 renderer-fix round):
 
-- obora before: 100% everywhere (blank output). After: root layout, dark background and
-  expandable content render (best: GTK 10.14% at 1440). The remaining diff is dominated
-  by the login card behind the opaque-JSX placeholder and by placeholder chrome.
-- demo: before/after are close on most platforms because main already rendered parts of
-  the tree. The gpui 390/1440 rows look like regressions but the before/after captures
-  are visually near-identical (unresolved-style placeholder text on the cream surface);
-  the swing is a background-coverage artifact of the tolerance-2 metric — large uniform
-  areas dominate the percentage. Treat small movements as noise; the captures are the
-  evidence.
+- obora before: 100% everywhere (blank output). After the renderer fixes every platform
+  paints the dark canvas, root layout, the SVG mark and labeled placeholder boxes:
+  100% -> 56-65% at 390 and -> 12.8-41% at 1440 on five of seven platforms (web 89.65,
+  appkit 89.81 lag because their layout passes still collapse the centered card region).
+  The remaining diff is dominated by the login card behind the opaque-JSX `emailStep`
+  placeholder — the #553 extraction gap — not by renderer behavior.
+- demo: the after-captures visibly render strictly more content than the before-captures
+  on every platform (real text rows, theme rows, labeled placeholder boxes) — the
+  before-captures are mostly blank white. The diff% nonetheless rises, because the
+  tolerance-2 metric rewards blankness: a blank white frame matches the mostly-white
+  reference better than orange placeholder boxes and small unstyled text. Pixel-diff at
+  this tolerance is anti-correlated with content correctness once a renderer starts
+  painting unknown values as visible placeholders, exactly as the gate intended them to.
+  Treat the demo rows as metric artifacts; the captures are the evidence.
 - The metric is not a content-quality measure at this renderer maturity: one-pixel
-  alignment drift and large background regions dominate it. It is reported as specified
-  by the gate, with the raw data in `diff-summary.json` / `diff-before.json` /
-  `diff-after.json`.
+  alignment drift, the simulator/emulator chrome and large background regions dominate
+  it. It is reported as specified by the gate, with the raw data in `diff-summary.json`.
 
 ## Unresolved-style counts
 
