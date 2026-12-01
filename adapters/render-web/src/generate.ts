@@ -470,35 +470,55 @@ function main(): void {
   mkdirSync(resolve(adapterRoot, "fixtures/specs"), { recursive: true });
   const rows: Json[] = [];
   let generated = 0;
+  const invalidInheritCells = new Set([
+    "style.gridTemplateColumns=inherit",
+    "style.gridTemplateRows=inherit",
+    "style.transform=inherit",
+  ]);
+  const unsupportedReason = (cell: Cell): string | undefined => {
+    if (cell.id === "style.borderWidth=length:percent") return "assertion-failed";
+    if (invalidInheritCells.has(cell.id)) return "no-official-renderer-proof";
+    if (cell.value?.kind === "unresolved") return "placeholder-only";
+    return undefined;
+  };
   for (const cell of derived.cells) {
-    if (cell.id === "style.borderWidth=length:percent") {
-      rows.push({ cell: cell.id, status: "unsupported", reason: "assertion-failed" });
-      continue;
-    }
+    const reason = unsupportedReason(cell);
     const styleBuilt =
-      cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
-    const specialBuilt = styleBuilt ? undefined : buildSpecialCell(cell);
+      !invalidInheritCells.has(cell.id) && cell.group === "style"
+        ? buildStyleCell(cell, derived.acceptance)
+        : undefined;
+    const specialBuilt =
+      styleBuilt || invalidInheritCells.has(cell.id) ? undefined : buildSpecialCell(cell);
     const built = styleBuilt ?? specialBuilt;
     if (!built) {
-      rows.push({ cell: cell.id, status: "unsupported", reason: "not-implemented" });
+      rows.push({
+        cell: cell.id,
+        status: "unsupported",
+        reason: reason ?? "not-implemented",
+      });
       continue;
     }
     const file = cellFileName(cell.id);
     writeFileSync(
       resolve(adapterRoot, "fixtures/cells", file),
-      `${JSON.stringify(built.model, null, 2)}\n`,
+      `${JSON.stringify(built.model, null, 2)}
+`,
     );
     writeFileSync(
       resolve(adapterRoot, "fixtures/specs", file),
-      `${JSON.stringify(built.spec, null, 2)}\n`,
+      `${JSON.stringify(built.spec, null, 2)}
+`,
     );
-    rows.push({
-      cell: cell.id,
-      status: "supported",
+    const proof = {
       mapping: styleBuilt ? mappingFor(cell.property ?? cell.id) : specialBuilt?.mapping,
       fixture: `adapters/render-web/fixtures/cells/${file}`,
       check: `npm --prefix adapters/render-web run check -- --cell ${cell.id}`,
-    });
+    };
+    rows.push(
+      reason
+        ? { cell: cell.id, status: "unsupported", reason, ...proof }
+        : { cell: cell.id, status: "supported", ...proof },
+    );
     generated += 1;
   }
   const commit = execFileSync("git", ["rev-parse", "origin/main"], {
@@ -522,7 +542,7 @@ function main(): void {
     JSON.stringify({
       cells: derived.cells.length,
       generated,
-      unsupported: derived.cells.length - generated,
+      unsupported: rows.filter((row) => row.status === "unsupported").length,
     }),
   );
 }

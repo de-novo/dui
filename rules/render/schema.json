@@ -28,7 +28,7 @@
           "cell": { "type": "string", "minLength": 1 },
           "status": { "enum": ["supported", "unsupported"] },
           "reason": {
-            "enum": ["not-implemented", "partial", "platform-lacks", "no-official-renderer-proof", "assertion-failed"]
+            "enum": ["not-implemented", "partial", "platform-lacks", "no-official-renderer-proof", "assertion-failed", "placeholder-only"]
           },
           "mapping": { "type": "string" },
           "fixture": { "type": "string" },

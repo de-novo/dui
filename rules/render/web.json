@@ -115,17 +115,11 @@
     },
     {
       "cell": "style.display=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.display--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.display=unresolved"
-    },
-    {
-      "cell": "style.gridColumnMinimum=single",
-      "status": "supported",
-      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
-      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--single.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=single"
     },
     {
       "cell": "style.gridColumnMinimum=length:px",
@@ -254,6 +248,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=clamp"
     },
     {
+      "cell": "style.gridColumnMinimum=single",
+      "status": "supported",
+      "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--single.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=single"
+    },
+    {
       "cell": "style.gridColumnMinimum=inherit",
       "status": "supported",
       "mapping": "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
@@ -269,7 +270,8 @@
     },
     {
       "cell": "style.gridColumnMinimum=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnMinimum--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnMinimum=unresolved"
@@ -297,7 +299,8 @@
     },
     {
       "cell": "style.order=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.order--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.order=unresolved"
@@ -353,7 +356,8 @@
     },
     {
       "cell": "style.overflowX=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.overflowX--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowX=unresolved"
@@ -395,7 +399,8 @@
     },
     {
       "cell": "style.direction=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.direction--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.direction=unresolved"
@@ -451,7 +456,8 @@
     },
     {
       "cell": "style.alignItems=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.alignItems--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.alignItems=unresolved"
@@ -514,7 +520,8 @@
     },
     {
       "cell": "style.justifyContent=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.justifyContent--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.justifyContent=unresolved"
@@ -549,7 +556,8 @@
     },
     {
       "cell": "style.wrap=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.wrap--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.wrap=unresolved"
@@ -577,7 +585,8 @@
     },
     {
       "cell": "style.grow=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.grow--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.grow=unresolved"
@@ -605,45 +614,11 @@
     },
     {
       "cell": "style.shrink=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shrink--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shrink=unresolved"
-    },
-    {
-      "cell": "style.flexBasis=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=auto"
-    },
-    {
-      "cell": "style.flexBasis=min-content",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--min-content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=min-content"
-    },
-    {
-      "cell": "style.flexBasis=max-content",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--max-content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=max-content"
-    },
-    {
-      "cell": "style.flexBasis=content",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
-    },
-    {
-      "cell": "style.flexBasis=fit-content",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
-      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--fit-content.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=fit-content"
     },
     {
       "cell": "style.flexBasis=length:px",
@@ -772,6 +747,41 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=clamp"
     },
     {
+      "cell": "style.flexBasis=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=auto"
+    },
+    {
+      "cell": "style.flexBasis=min-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--min-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=min-content"
+    },
+    {
+      "cell": "style.flexBasis=max-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--max-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=max-content"
+    },
+    {
+      "cell": "style.flexBasis=content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=content"
+    },
+    {
+      "cell": "style.flexBasis=fit-content",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
+      "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--fit-content.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=fit-content"
+    },
+    {
       "cell": "style.flexBasis=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for flexBasis",
@@ -787,7 +797,8 @@
     },
     {
       "cell": "style.flexBasis=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.flexBasis--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.flexBasis=unresolved"
@@ -934,7 +945,8 @@
     },
     {
       "cell": "style.rowGap=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.rowGap--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.rowGap=unresolved"
@@ -1081,7 +1093,8 @@
     },
     {
       "cell": "style.columnGap=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.columnGap--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.columnGap=unresolved"
@@ -1228,7 +1241,8 @@
     },
     {
       "cell": "style.gap=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gap--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gap=unresolved"
@@ -1375,7 +1389,8 @@
     },
     {
       "cell": "style.paddingTop=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingTop--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingTop=unresolved"
@@ -1522,7 +1537,8 @@
     },
     {
       "cell": "style.paddingBottom=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingBottom--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingBottom=unresolved"
@@ -1669,7 +1685,8 @@
     },
     {
       "cell": "style.paddingStart=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingStart--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingStart=unresolved"
@@ -1816,17 +1833,11 @@
     },
     {
       "cell": "style.paddingEnd=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.paddingEnd--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.paddingEnd=unresolved"
-    },
-    {
-      "cell": "style.marginTop=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
-      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=auto"
     },
     {
       "cell": "style.marginTop=length:px",
@@ -1955,6 +1966,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=clamp"
     },
     {
+      "cell": "style.marginTop=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginTop--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=auto"
+    },
+    {
       "cell": "style.marginTop=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginTop",
@@ -1970,17 +1988,11 @@
     },
     {
       "cell": "style.marginTop=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.marginTop--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginTop=unresolved"
-    },
-    {
-      "cell": "style.marginBottom=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
-      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=auto"
     },
     {
       "cell": "style.marginBottom=length:px",
@@ -2109,6 +2121,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=clamp"
     },
     {
+      "cell": "style.marginBottom=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=auto"
+    },
+    {
       "cell": "style.marginBottom=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginBottom",
@@ -2124,17 +2143,11 @@
     },
     {
       "cell": "style.marginBottom=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.marginBottom--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginBottom=unresolved"
-    },
-    {
-      "cell": "style.marginStart=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
-      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=auto"
     },
     {
       "cell": "style.marginStart=length:px",
@@ -2263,6 +2276,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=clamp"
     },
     {
+      "cell": "style.marginStart=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginStart--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=auto"
+    },
+    {
       "cell": "style.marginStart=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginStart",
@@ -2278,17 +2298,11 @@
     },
     {
       "cell": "style.marginStart=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.marginStart--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginStart=unresolved"
-    },
-    {
-      "cell": "style.marginEnd=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
-      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=auto"
     },
     {
       "cell": "style.marginEnd=length:px",
@@ -2417,6 +2431,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=clamp"
     },
     {
+      "cell": "style.marginEnd=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
+      "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=auto"
+    },
+    {
       "cell": "style.marginEnd=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for marginEnd",
@@ -2432,31 +2453,11 @@
     },
     {
       "cell": "style.marginEnd=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.marginEnd--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.marginEnd=unresolved"
-    },
-    {
-      "cell": "style.width=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
-      "fixture": "adapters/render-web/fixtures/cells/style.width--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.width=auto"
-    },
-    {
-      "cell": "style.width=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
-      "fixture": "adapters/render-web/fixtures/cells/style.width--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.width=fill"
-    },
-    {
-      "cell": "style.width=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
-      "fixture": "adapters/render-web/fixtures/cells/style.width--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.width=fit"
     },
     {
       "cell": "style.width=length:px",
@@ -2585,6 +2586,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.width=clamp"
     },
     {
+      "cell": "style.width=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=auto"
+    },
+    {
+      "cell": "style.width=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=fill"
+    },
+    {
+      "cell": "style.width=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
+      "fixture": "adapters/render-web/fixtures/cells/style.width--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.width=fit"
+    },
+    {
       "cell": "style.width=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for width",
@@ -2600,31 +2622,11 @@
     },
     {
       "cell": "style.width=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.width--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.width=unresolved"
-    },
-    {
-      "cell": "style.height=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
-      "fixture": "adapters/render-web/fixtures/cells/style.height--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.height=auto"
-    },
-    {
-      "cell": "style.height=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
-      "fixture": "adapters/render-web/fixtures/cells/style.height--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.height=fill"
-    },
-    {
-      "cell": "style.height=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
-      "fixture": "adapters/render-web/fixtures/cells/style.height--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.height=fit"
     },
     {
       "cell": "style.height=length:px",
@@ -2753,6 +2755,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.height=clamp"
     },
     {
+      "cell": "style.height=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=auto"
+    },
+    {
+      "cell": "style.height=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=fill"
+    },
+    {
+      "cell": "style.height=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
+      "fixture": "adapters/render-web/fixtures/cells/style.height--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.height=fit"
+    },
+    {
       "cell": "style.height=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for height",
@@ -2768,31 +2791,11 @@
     },
     {
       "cell": "style.height=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.height--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.height=unresolved"
-    },
-    {
-      "cell": "style.minWidth=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=auto"
-    },
-    {
-      "cell": "style.minWidth=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=fill"
-    },
-    {
-      "cell": "style.minWidth=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=fit"
     },
     {
       "cell": "style.minWidth=length:px",
@@ -2921,6 +2924,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=clamp"
     },
     {
+      "cell": "style.minWidth=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=auto"
+    },
+    {
+      "cell": "style.minWidth=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=fill"
+    },
+    {
+      "cell": "style.minWidth=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.minWidth--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=fit"
+    },
+    {
       "cell": "style.minWidth=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minWidth",
@@ -2936,31 +2960,11 @@
     },
     {
       "cell": "style.minWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.minWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.minWidth=unresolved"
-    },
-    {
-      "cell": "style.maxWidth=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=auto"
-    },
-    {
-      "cell": "style.maxWidth=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fill"
-    },
-    {
-      "cell": "style.maxWidth=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fit"
     },
     {
       "cell": "style.maxWidth=length:px",
@@ -3089,6 +3093,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=clamp"
     },
     {
+      "cell": "style.maxWidth=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=auto"
+    },
+    {
+      "cell": "style.maxWidth=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fill"
+    },
+    {
+      "cell": "style.maxWidth=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=fit"
+    },
+    {
       "cell": "style.maxWidth=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxWidth",
@@ -3104,31 +3129,11 @@
     },
     {
       "cell": "style.maxWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.maxWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxWidth=unresolved"
-    },
-    {
-      "cell": "style.minHeight=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=auto"
-    },
-    {
-      "cell": "style.minHeight=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=fill"
-    },
-    {
-      "cell": "style.minHeight=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=fit"
     },
     {
       "cell": "style.minHeight=length:px",
@@ -3257,6 +3262,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=clamp"
     },
     {
+      "cell": "style.minHeight=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=auto"
+    },
+    {
+      "cell": "style.minHeight=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=fill"
+    },
+    {
+      "cell": "style.minHeight=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.minHeight--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=fit"
+    },
+    {
       "cell": "style.minHeight=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for minHeight",
@@ -3272,31 +3298,11 @@
     },
     {
       "cell": "style.minHeight=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.minHeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.minHeight=unresolved"
-    },
-    {
-      "cell": "style.maxHeight=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=auto"
-    },
-    {
-      "cell": "style.maxHeight=fill",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fill.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fill"
-    },
-    {
-      "cell": "style.maxHeight=fit",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
-      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fit.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fit"
     },
     {
       "cell": "style.maxHeight=length:px",
@@ -3425,6 +3431,27 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=clamp"
     },
     {
+      "cell": "style.maxHeight=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=auto"
+    },
+    {
+      "cell": "style.maxHeight=fill",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fill.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fill"
+    },
+    {
+      "cell": "style.maxHeight=fit",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
+      "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--fit.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=fit"
+    },
+    {
       "cell": "style.maxHeight=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for maxHeight",
@@ -3440,7 +3467,8 @@
     },
     {
       "cell": "style.maxHeight=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.maxHeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.maxHeight=unresolved"
@@ -3468,7 +3496,8 @@
     },
     {
       "cell": "style.color=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.color--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.color=unresolved"
@@ -3496,7 +3525,8 @@
     },
     {
       "cell": "style.background=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.background--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.background=unresolved"
@@ -3524,7 +3554,8 @@
     },
     {
       "cell": "style.borderColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderColor=unresolved"
@@ -3552,7 +3583,8 @@
     },
     {
       "cell": "style.opacity=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.opacity--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacity=unresolved"
@@ -3580,7 +3612,8 @@
     },
     {
       "cell": "style.fontFamily=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fontFamily--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontFamily=unresolved"
@@ -3727,7 +3760,8 @@
     },
     {
       "cell": "style.fontSize=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fontSize--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontSize=unresolved"
@@ -3755,7 +3789,8 @@
     },
     {
       "cell": "style.fontWeight=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fontWeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontWeight=unresolved"
@@ -3790,7 +3825,8 @@
     },
     {
       "cell": "style.fontStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fontStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontStyle=unresolved"
@@ -3944,7 +3980,8 @@
     },
     {
       "cell": "style.lineHeight=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.lineHeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineHeight=unresolved"
@@ -4091,7 +4128,8 @@
     },
     {
       "cell": "style.letterSpacing=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.letterSpacing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.letterSpacing=unresolved"
@@ -4154,7 +4192,8 @@
     },
     {
       "cell": "style.textAlign=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.textAlign--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textAlign=unresolved"
@@ -4203,7 +4242,8 @@
     },
     {
       "cell": "style.textDecorationLine=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationLine--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationLine=unresolved"
@@ -4238,7 +4278,8 @@
     },
     {
       "cell": "style.borderCollapse=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderCollapse--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderCollapse=unresolved"
@@ -4315,7 +4356,8 @@
     },
     {
       "cell": "style.verticalAlign=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.verticalAlign--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.verticalAlign=unresolved"
@@ -4364,17 +4406,11 @@
     },
     {
       "cell": "style.textTransform=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.textTransform--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textTransform=unresolved"
-    },
-    {
-      "cell": "style.whiteSpace=nowrap",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for whiteSpace",
-      "fixture": "adapters/render-web/fixtures/cells/style.whiteSpace--nowrap.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.whiteSpace=nowrap"
     },
     {
       "cell": "style.whiteSpace=normal",
@@ -4389,6 +4425,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for whiteSpace",
       "fixture": "adapters/render-web/fixtures/cells/style.whiteSpace--pre.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.whiteSpace=pre"
+    },
+    {
+      "cell": "style.whiteSpace=nowrap",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for whiteSpace",
+      "fixture": "adapters/render-web/fixtures/cells/style.whiteSpace--nowrap.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.whiteSpace=nowrap"
     },
     {
       "cell": "style.whiteSpace=pre-wrap",
@@ -4427,7 +4470,8 @@
     },
     {
       "cell": "style.whiteSpace=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.whiteSpace--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.whiteSpace=unresolved"
@@ -4574,7 +4618,8 @@
     },
     {
       "cell": "style.backdropBlur=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.backdropBlur--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.backdropBlur=unresolved"
@@ -4630,17 +4675,11 @@
     },
     {
       "cell": "style.position=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.position--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.position=unresolved"
-    },
-    {
-      "cell": "style.top=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
-      "fixture": "adapters/render-web/fixtures/cells/style.top--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.top=auto"
     },
     {
       "cell": "style.top=length:px",
@@ -4769,6 +4808,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.top=clamp"
     },
     {
+      "cell": "style.top=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
+      "fixture": "adapters/render-web/fixtures/cells/style.top--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.top=auto"
+    },
+    {
       "cell": "style.top=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for top",
@@ -4784,17 +4830,11 @@
     },
     {
       "cell": "style.top=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.top--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.top=unresolved"
-    },
-    {
-      "cell": "style.right=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
-      "fixture": "adapters/render-web/fixtures/cells/style.right--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.right=auto"
     },
     {
       "cell": "style.right=length:px",
@@ -4923,6 +4963,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.right=clamp"
     },
     {
+      "cell": "style.right=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
+      "fixture": "adapters/render-web/fixtures/cells/style.right--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.right=auto"
+    },
+    {
       "cell": "style.right=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for right",
@@ -4938,17 +4985,11 @@
     },
     {
       "cell": "style.right=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.right--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.right=unresolved"
-    },
-    {
-      "cell": "style.bottom=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
-      "fixture": "adapters/render-web/fixtures/cells/style.bottom--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=auto"
     },
     {
       "cell": "style.bottom=length:px",
@@ -5077,6 +5118,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=clamp"
     },
     {
+      "cell": "style.bottom=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
+      "fixture": "adapters/render-web/fixtures/cells/style.bottom--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=auto"
+    },
+    {
       "cell": "style.bottom=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for bottom",
@@ -5092,17 +5140,11 @@
     },
     {
       "cell": "style.bottom=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.bottom--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.bottom=unresolved"
-    },
-    {
-      "cell": "style.left=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
-      "fixture": "adapters/render-web/fixtures/cells/style.left--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.left=auto"
     },
     {
       "cell": "style.left=length:px",
@@ -5231,6 +5273,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.left=clamp"
     },
     {
+      "cell": "style.left=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
+      "fixture": "adapters/render-web/fixtures/cells/style.left--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.left=auto"
+    },
+    {
       "cell": "style.left=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for left",
@@ -5246,17 +5295,11 @@
     },
     {
       "cell": "style.left=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.left--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.left=unresolved"
-    },
-    {
-      "cell": "style.zIndex=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zIndex",
-      "fixture": "adapters/render-web/fixtures/cells/style.zIndex--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.zIndex=auto"
     },
     {
       "cell": "style.zIndex=number",
@@ -5264,6 +5307,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zIndex",
       "fixture": "adapters/render-web/fixtures/cells/style.zIndex--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.zIndex=number"
+    },
+    {
+      "cell": "style.zIndex=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for zIndex",
+      "fixture": "adapters/render-web/fixtures/cells/style.zIndex--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.zIndex=auto"
     },
     {
       "cell": "style.zIndex=inherit",
@@ -5281,7 +5331,8 @@
     },
     {
       "cell": "style.zIndex=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.zIndex--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.zIndex=unresolved"
@@ -5428,7 +5479,8 @@
     },
     {
       "cell": "style.dotRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.dotRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.dotRadius=unresolved"
@@ -5456,7 +5508,8 @@
     },
     {
       "cell": "style.dotColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.dotColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.dotColor=unresolved"
@@ -5603,7 +5656,8 @@
     },
     {
       "cell": "style.tileWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.tileWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.tileWidth=unresolved"
@@ -5750,7 +5804,8 @@
     },
     {
       "cell": "style.tileHeight=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.tileHeight--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.tileHeight=unresolved"
@@ -5897,7 +5952,8 @@
     },
     {
       "cell": "style.shadowX=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowX--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowX=unresolved"
@@ -6044,7 +6100,8 @@
     },
     {
       "cell": "style.shadowY=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowY--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowY=unresolved"
@@ -6191,7 +6248,8 @@
     },
     {
       "cell": "style.shadowBlur=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowBlur--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowBlur=unresolved"
@@ -6338,7 +6396,8 @@
     },
     {
       "cell": "style.shadowSpread=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowSpread--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowSpread=unresolved"
@@ -6366,7 +6425,8 @@
     },
     {
       "cell": "style.shadowColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.shadowColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.shadowColor=unresolved"
@@ -6394,7 +6454,8 @@
     },
     {
       "cell": "style.boxShadow=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.boxShadow--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.boxShadow=unresolved"
@@ -6541,7 +6602,8 @@
     },
     {
       "cell": "style.borderTopLeftRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopLeftRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopLeftRadius=unresolved"
@@ -6688,7 +6750,8 @@
     },
     {
       "cell": "style.borderTopRightRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopRightRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopRightRadius=unresolved"
@@ -6835,7 +6898,8 @@
     },
     {
       "cell": "style.borderBottomRightRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomRightRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomRightRadius=unresolved"
@@ -6982,7 +7046,8 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomLeftRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomLeftRadius=unresolved"
@@ -7073,7 +7138,8 @@
     },
     {
       "cell": "style.borderStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderStyle=unresolved"
@@ -7220,7 +7286,8 @@
     },
     {
       "cell": "style.borderTopWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopWidth=unresolved"
@@ -7248,7 +7315,8 @@
     },
     {
       "cell": "style.borderTopColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopColor=unresolved"
@@ -7339,7 +7407,8 @@
     },
     {
       "cell": "style.borderTopStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderTopStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderTopStyle=unresolved"
@@ -7486,7 +7555,8 @@
     },
     {
       "cell": "style.borderRightWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightWidth=unresolved"
@@ -7514,7 +7584,8 @@
     },
     {
       "cell": "style.borderRightColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightColor=unresolved"
@@ -7605,7 +7676,8 @@
     },
     {
       "cell": "style.borderRightStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRightStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRightStyle=unresolved"
@@ -7752,7 +7824,8 @@
     },
     {
       "cell": "style.borderBottomWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomWidth=unresolved"
@@ -7780,7 +7853,8 @@
     },
     {
       "cell": "style.borderBottomColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomColor=unresolved"
@@ -7871,7 +7945,8 @@
     },
     {
       "cell": "style.borderBottomStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderBottomStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderBottomStyle=unresolved"
@@ -8018,7 +8093,8 @@
     },
     {
       "cell": "style.borderLeftWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftWidth=unresolved"
@@ -8046,7 +8122,8 @@
     },
     {
       "cell": "style.borderLeftColor=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftColor--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftColor=unresolved"
@@ -8137,7 +8214,8 @@
     },
     {
       "cell": "style.borderLeftStyle=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderLeftStyle--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderLeftStyle=unresolved"
@@ -8284,7 +8362,8 @@
     },
     {
       "cell": "style.borderRadius=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderRadius--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderRadius=unresolved"
@@ -8313,7 +8392,10 @@
     {
       "cell": "style.borderWidth=length:percent",
       "status": "unsupported",
-      "reason": "assertion-failed"
+      "reason": "assertion-failed",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for borderWidth",
+      "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--length@percent.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=length:percent"
     },
     {
       "cell": "style.borderWidth=length:pt",
@@ -8429,7 +8511,8 @@
     },
     {
       "cell": "style.borderWidth=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.borderWidth--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.borderWidth=unresolved"
@@ -8485,7 +8568,8 @@
     },
     {
       "cell": "style.overflowY=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.overflowY--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.overflowY=unresolved"
@@ -8520,7 +8604,8 @@
     },
     {
       "cell": "style.writingDirection=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.writingDirection--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.writingDirection=unresolved"
@@ -8555,7 +8640,8 @@
     },
     {
       "cell": "style.boxSizing=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.boxSizing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.boxSizing=unresolved"
@@ -8610,6 +8696,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateColumns=tracks:minmax"
     },
     {
+      "cell": "style.gridTemplateColumns=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.gridTemplateColumns=token",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateColumns",
@@ -8618,7 +8709,8 @@
     },
     {
       "cell": "style.gridTemplateColumns=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateColumns--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateColumns=unresolved"
@@ -8673,6 +8765,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateRows=tracks:minmax"
     },
     {
+      "cell": "style.gridTemplateRows=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.gridTemplateRows=token",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridTemplateRows",
@@ -8681,17 +8778,11 @@
     },
     {
       "cell": "style.gridTemplateRows=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridTemplateRows--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateRows=unresolved"
-    },
-    {
-      "cell": "style.gridColumnStart=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",
-      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnStart--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=auto"
     },
     {
       "cell": "style.gridColumnStart=number",
@@ -8699,6 +8790,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnStart--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=number"
+    },
+    {
+      "cell": "style.gridColumnStart=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridColumnStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridColumnStart--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=auto"
     },
     {
       "cell": "style.gridColumnStart=inherit",
@@ -8716,7 +8814,8 @@
     },
     {
       "cell": "style.gridColumnStart=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnStart--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnStart=unresolved"
@@ -8744,17 +8843,11 @@
     },
     {
       "cell": "style.gridColumnSpan=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridColumnSpan--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridColumnSpan=unresolved"
-    },
-    {
-      "cell": "style.gridRowStart=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowStart",
-      "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=auto"
     },
     {
       "cell": "style.gridRowStart=number",
@@ -8762,6 +8855,13 @@
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowStart",
       "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--number.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=number"
+    },
+    {
+      "cell": "style.gridRowStart=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for gridRowStart",
+      "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=auto"
     },
     {
       "cell": "style.gridRowStart=inherit",
@@ -8779,7 +8879,8 @@
     },
     {
       "cell": "style.gridRowStart=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridRowStart--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowStart=unresolved"
@@ -8807,7 +8908,8 @@
     },
     {
       "cell": "style.gridRowSpan=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.gridRowSpan--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.gridRowSpan=unresolved"
@@ -8841,6 +8943,11 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.transform=transforms:rotate"
     },
     {
+      "cell": "style.transform=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
       "cell": "style.transform=token",
       "status": "supported",
       "mapping": "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
@@ -8849,7 +8956,8 @@
     },
     {
       "cell": "style.transform=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.transform--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.transform=unresolved"
@@ -8996,7 +9104,8 @@
     },
     {
       "cell": "style.transformOriginX=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.transformOriginX--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginX=unresolved"
@@ -9143,7 +9252,8 @@
     },
     {
       "cell": "style.transformOriginY=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.transformOriginY--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.transformOriginY=unresolved"
@@ -9178,17 +9288,11 @@
     },
     {
       "cell": "style.isolation=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.isolation--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.isolation=unresolved"
-    },
-    {
-      "cell": "style.fontOpticalSize=auto",
-      "status": "supported",
-      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
-      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--auto.json",
-      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=auto"
     },
     {
       "cell": "style.fontOpticalSize=length:px",
@@ -9317,6 +9421,13 @@
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=clamp"
     },
     {
+      "cell": "style.fontOpticalSize=auto",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
+      "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--auto.json",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=auto"
+    },
+    {
       "cell": "style.fontOpticalSize=inherit",
       "status": "supported",
       "mapping": "CSS property mapping implemented by adapters/render-web/src/browser.ts for fontOpticalSize",
@@ -9332,7 +9443,8 @@
     },
     {
       "cell": "style.fontOpticalSize=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.fontOpticalSize--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.fontOpticalSize=unresolved"
@@ -9479,7 +9591,8 @@
     },
     {
       "cell": "style.lineSpacing=unresolved",
-      "status": "supported",
+      "status": "unsupported",
+      "reason": "placeholder-only",
       "mapping": "adapter draws an explicit labelled unresolved placeholder",
       "fixture": "adapters/render-web/fixtures/cells/style.lineSpacing--unresolved.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.lineSpacing=unresolved"

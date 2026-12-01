@@ -170,10 +170,6 @@ export function deriveCells(): {
   for (const property of properties) {
     const accepted = acceptance.get(property);
     if (!accepted) throw new Error(`missing acceptance for ${property}`);
-    if (!accepted.freeText) {
-      for (const keyword of accepted.keywords)
-        style(property, { kind: "keyword", keyword }, keyword);
-    }
     for (const unit of accepted.lengthUnits) {
       if (!lengthUnits.includes(unit)) throw new Error(`validator accepted unknown unit ${unit}`);
       style(property, { kind: "length", unit }, `length:${unit}`);
@@ -194,7 +190,14 @@ export function deriveCells(): {
       }
     }
     if (accepted.freeText) style(property, { kind: "text" }, "text");
-    if (accepted.inherit) style(property, { kind: "inherit" }, "inherit");
+    if (!accepted.freeText) {
+      const keywords =
+        property === "whiteSpace"
+          ? ["normal", "pre", "nowrap", "pre-wrap", "pre-line", "break-spaces"]
+          : accepted.keywords;
+      for (const keyword of keywords) style(property, { kind: "keyword", keyword }, keyword);
+    }
+    style(property, { kind: "inherit" }, "inherit");
     style(property, { kind: "token" }, "token");
     if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
   }

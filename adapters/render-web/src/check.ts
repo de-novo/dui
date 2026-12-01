@@ -262,10 +262,10 @@ async function main(): Promise<void> {
   const derived = deriveCells().cells.map((cell) => cell.id);
   validateColumn(derived);
   const column = readJson(resolve(repoRoot, "rules/render/web.json"));
+  const rows = column.cells as Json[];
+  const rowByCell = new Map(rows.map((row) => [row.cell as string, row]));
   const supported = new Set(
-    (column.cells as Json[])
-      .filter((row) => row.status === "supported")
-      .map((row) => row.cell as string),
+    rows.filter((row) => row.status === "supported").map((row) => row.cell as string),
   );
   let cells = selected.length ? selected : derived;
   cells = cells.slice(offset, limit === undefined ? undefined : offset + limit);
@@ -273,28 +273,43 @@ async function main(): Promise<void> {
   for (const cell of cells) {
     if (!derived.includes(cell)) throw new Error(`unknown cell ${cell}`);
   }
-  const fixturePaths = cells.map((cell) =>
+  const executableCells = cells.filter((cell) => {
+    const row = rowByCell.get(cell);
+    return row?.status === "supported" || typeof row?.fixture === "string";
+  });
+  const executable = new Set(executableCells);
+  const fixturePaths = executableCells.map((cell) =>
     resolve(adapterRoot, "fixtures/cells", cellFileName(cell)),
   );
   for (const file of fixturePaths) {
     if (!existsSync(file)) throw new Error(`missing fixture ${file}`);
   }
-  const validation = JSON.parse(
-    execFileSync(validatorBinary, ["validate", ...fixturePaths], {
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024,
-    }),
-  ) as Json;
-  if (!validation.ok) throw new Error(`fixture validation failed: ${JSON.stringify(validation)}`);
+  if (fixturePaths.length) {
+    const validation = JSON.parse(
+      execFileSync(validatorBinary, ["validate", ...fixturePaths], {
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+      }),
+    ) as Json;
+    if (!validation.ok) throw new Error(`fixture validation failed: ${JSON.stringify(validation)}`);
+  }
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
   const outRoot = resolve(adapterRoot, "out");
   rmSync(join(outRoot, "html"), { recursive: true, force: true });
   mkdirSync(outRoot, { recursive: true });
-  console.log(JSON.stringify({ renderer: chromeExecutable(), cells: cells.length }));
+  console.log(
+    JSON.stringify({
+      renderer: chromeExecutable(),
+      cells: cells.length,
+      executable: executableCells.length,
+    }),
+  );
   const cdp = await ChromeCdp.launch();
   const failures: string[] = [];
   const supportedPassed: string[] = [];
+  const placeholderOnlyPassed: string[] = [];
   const unsupportedConfirmed: string[] = [];
+  const unsupportedWithoutFixture: string[] = [];
   const isTransportFailure = (message: string) =>
     message.includes("CDP timeout") ||
     message.includes("WebSocket") ||
@@ -306,6 +321,12 @@ async function main(): Promise<void> {
         const index = next;
         next += 1;
         const cell = cells[index];
+        const row = rowByCell.get(cell);
+        if (!row) throw new Error(`missing column row ${cell}`);
+        if (!executable.has(cell)) {
+          unsupportedWithoutFixture.push(cell);
+          continue;
+        }
         const expectedSupported = supported.has(cell);
         try {
           let result;
@@ -317,6 +338,8 @@ async function main(): Promise<void> {
           }
           if (expectedSupported) {
             supportedPassed.push(result.cell);
+          } else if (row.reason === "placeholder-only") {
+            placeholderOnlyPassed.push(result.cell);
           } else {
             failures.push(`${cell}: marked unsupported but its assertions passed`);
             console.error(failures.at(-1));
@@ -324,7 +347,11 @@ async function main(): Promise<void> {
           if (cells.length === 1) console.log(JSON.stringify(result));
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
-          if (!expectedSupported && !isTransportFailure(message)) {
+          if (
+            !expectedSupported &&
+            row.reason === "assertion-failed" &&
+            !isTransportFailure(message)
+          ) {
             unsupportedConfirmed.push(cell);
           } else {
             failures.push(message);
@@ -339,13 +366,15 @@ async function main(): Promise<void> {
   }
   const summary = {
     ok: failures.length === 0,
-    checked: cells.length,
+    cells: cells.length,
+    checked: executableCells.length,
     supportedPassed: supportedPassed.length,
+    placeholderOnlyPassed: placeholderOnlyPassed.length,
     unsupportedConfirmed: unsupportedConfirmed.length,
+    unsupportedWithoutFixture: unsupportedWithoutFixture.length,
     failed: failures.length,
   };
   console.log(JSON.stringify(summary));
   if (failures.length) process.exitCode = 1;
 }
-
 await main();
