@@ -199,4 +199,93 @@ final class SwiftUIRendererTests: XCTestCase {
         XCTAssertEqual(off.width, 100, accuracy: 0.01)
         XCTAssertEqual(off.height, 50, accuracy: 0.01)
     }
+
+    private func frames(rootJSON: String, width: Double = 390, height: Double = 844, scheme: String = "dark") throws -> [String: DuiFrameBox] {
+        let json = """
+        {"schemaVersion":1,"files":[],"components":[{"id":"root","name":"Root","root":\(rootJSON)}],"tokens":[],"documentStyle":null}
+        """
+        let decoded = try model(json)
+        let store = DuiFrameStore()
+        let host = NSHostingView(rootView: SwiftUINativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: width, viewportHeight: height, colorScheme: scheme),
+            frameStore: store
+        ))
+        host.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+        return Dictionary(uniqueKeysWithValues: store.snapshot().map { ($0.id, $0) })
+    }
+
+    func testLongTextWrapsAt390WithinParentWidth() throws {
+        let longText = String(repeating: "wrapping evidence ", count: 24)
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"text","id":"long-text","parts":[{"kind":"literal","value":"\(longText)"}]}
+        ]}
+        """
+        let frames = try frames(rootJSON: root, width: 390, height: 844)
+        let text = try XCTUnwrap(frames["long-text"])
+        XCTAssertLessThanOrEqual(text.width, 390)
+        XCTAssertGreaterThan(text.height, 30)
+    }
+
+    func testContentBoxMaxWidthIncludesPaddingAndBorderBoxDoesNot() throws {
+        func target(boxSizing: String?) throws -> DuiFrameBox {
+            let sizing = boxSizing.map { "{\"property\":\"boxSizing\",\"value\":{\"kind\":\"keyword\",\"value\":\"\($0)\"}}," } ?? ""
+            let root = """
+            {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+              {"kind":"element","id":"target","tag":"div","style":[
+                \(sizing)
+                {"property":"width","value":{"kind":"length","value":100,"unit":"percent"}},
+                {"property":"maxWidth","value":{"kind":"length","value":200,"unit":"px"}},
+                {"property":"paddingStart","value":{"kind":"length","value":20,"unit":"px"}},
+                {"property":"paddingEnd","value":{"kind":"length","value":20,"unit":"px"}},
+                {"property":"borderLeftWidth","value":{"kind":"length","value":1,"unit":"px"}},
+                {"property":"borderRightWidth","value":{"kind":"length","value":1,"unit":"px"}},
+                {"property":"height","value":{"kind":"length","value":40,"unit":"px"}}
+              ],"children":[]}
+            ]}
+            """
+            return try XCTUnwrap(frames(rootJSON: root)["target"])
+        }
+        let contentBox = try target(boxSizing: nil)
+        XCTAssertEqual(contentBox.width, 242, accuracy: 0.75)
+        let borderBox = try target(boxSizing: "border-box")
+        XCTAssertEqual(borderBox.width, 200, accuracy: 0.75)
+    }
+
+    func testFormControlResolvedBoxHasBorderAdjustedHeightAndVisibleWidth() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"input","tag":"input","style":[
+            {"property":"height","value":{"kind":"length","value":36,"unit":"px"}},
+            {"property":"background","value":{"kind":"color","value":"#1f1f21"}},
+            {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"}},
+            {"property":"paddingStart","value":{"kind":"length","value":12,"unit":"px"}},
+            {"property":"paddingEnd","value":{"kind":"length","value":12,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let input = try XCTUnwrap(frames(rootJSON: root)["input"])
+        XCTAssertGreaterThan(input.width, 100)
+        XCTAssertEqual(input.height, 38, accuracy: 0.75)
+    }
+
+    func testUnresolvedInheritedPropertyFallsBackToParentAndLinkUADefaults() throws {
+        var parent = SwiftUIResolvedStyle()
+        parent.values["color"] = .color("#ff0000")
+        let unresolved = try declarations(#"[{"property":"color","value":{"kind":"unresolved","text":"var(--missing)","reason":"test"}}]"#)
+        let resolved = try resolver().resolvedStyle(declarations: unresolved, parent: parent)
+        XCTAssertEqual(resolved.color("color")?.red ?? 0, 1, accuracy: 0.001)
+        let link = swiftUIApplyUserAgentDefaults(style: resolved, tag: "a", role: "link")
+        XCTAssertEqual(link.color("color")?.blue ?? 0, 238 / 255, accuracy: 0.01)
+        XCTAssertEqual(link.keyword("textDecorationLine", default: ""), "underline")
+
+        let inherit = try declarations(#"[{"property":"color","value":{"kind":"keyword","value":"inherit"}}]"#)
+        let explicit = try resolver().resolvedStyle(declarations: inherit, parent: parent)
+        let explicitLink = swiftUIApplyUserAgentDefaults(style: explicit, tag: "a", role: "link")
+        XCTAssertEqual(explicitLink.color("color")?.red ?? 0, 1, accuracy: 0.001)
+    }
+
 }

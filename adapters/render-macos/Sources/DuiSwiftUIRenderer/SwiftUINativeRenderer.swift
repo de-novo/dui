@@ -1,5 +1,46 @@
 import DuiMacModel
+import Foundation
 import SwiftUI
+
+public struct DuiFrameBox: Codable, Equatable {
+    public let id: String
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+}
+
+/// Opt-in frame collector used only by renderer-consistency evidence. It is absent from the
+/// default initializer and the preference reporter is a size-preserving background.
+public final class DuiFrameStore: @unchecked Sendable {
+    private let lock = NSLock()
+    private var frames: [String: CGRect] = [:]
+
+    public init() {}
+
+    func update(_ frames: [String: CGRect]) {
+        lock.lock()
+        self.frames.merge(frames) { _, new in new }
+        lock.unlock()
+    }
+
+    public func snapshot() -> [DuiFrameBox] {
+        lock.lock()
+        let copy = frames
+        lock.unlock()
+        return copy.keys.sorted().map { id in
+            let frame = copy[id] ?? .zero
+            return DuiFrameBox(id: id, x: frame.minX, y: frame.minY, width: frame.width, height: frame.height)
+        }
+    }
+}
+
+private struct DuiFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
 
 private struct RenderedNode {
     var id: String
@@ -23,13 +64,15 @@ public struct SwiftUINativeModelView: View {
     let resolver: SwiftUIStyleResolver
     let documentParent: SwiftUIResolvedStyle
     let unresolvedLabels: Bool
+    let frameStore: DuiFrameStore?
 
-    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true) {
+    public init(model: SourceModel, environment: RenderEnvironment, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
         self.model = model
         self.environment = environment
         self.viewportWidth = environment.viewportWidth
         self.viewportHeight = environment.viewportHeight
         self.unresolvedLabels = unresolvedLabels
+        self.frameStore = frameStore
         let baseResolver = SwiftUIStyleResolver(model: model, environment: environment)
         let initialRoot = baseResolver.documentStyle(model.documentStyle?.root)
         let rootSize = baseResolver.scalar(
@@ -49,11 +92,12 @@ public struct SwiftUINativeModelView: View {
         documentParent = parent
     }
 
-    public init(model: SourceModel, viewportWidth: Double, viewportHeight: Double, unresolvedLabels: Bool = true) {
+    public init(model: SourceModel, viewportWidth: Double, viewportHeight: Double, unresolvedLabels: Bool = true, frameStore: DuiFrameStore? = nil) {
         self.init(
             model: model,
             environment: RenderEnvironment(viewportWidth: viewportWidth, viewportHeight: viewportHeight),
-            unresolvedLabels: unresolvedLabels
+            unresolvedLabels: unresolvedLabels,
+            frameStore: frameStore
         )
     }
 
@@ -64,13 +108,15 @@ public struct SwiftUINativeModelView: View {
             if let rootComponent {
                 nodeView(rootComponent.root, parent: documentParent, placement: PlacementContext(), parentFontSize: documentFontSize)?
                     .view
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             } else {
                 SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component")
             }
         }
         .frame(width: viewportWidth, height: viewportHeight, alignment: .topLeading)
         .clipped()
+        .coordinateSpace(name: "dui-swiftui-root")
+        .onPreferenceChange(DuiFramePreferenceKey.self) { frameStore?.update($0) }
     }
 
     private var documentFontSize: Double {
@@ -122,7 +168,7 @@ public struct SwiftUINativeModelView: View {
             )
             return attachLayoutInfo(rendered, id: layer.id, style: style, intrinsic: false)
         case .text(let text):
-            let rendered = textView(text, parent: parent, parentFontSize: parentFontSize)
+            let rendered = AnyView(textView(text, parent: parent, parentFontSize: parentFontSize).duiFrameReporter(id: text.id))
             return attachLayoutInfo(rendered, id: text.id, style: inheritedOnly(parent), intrinsic: true)
         case .fragment(let fragment):
             // Expansion flattens ordinary fragments. If one survives it has no box of its
@@ -135,7 +181,7 @@ public struct SwiftUINativeModelView: View {
             }
             return attachLayoutInfo(AnyView(content), id: fragment.id, style: SwiftUIResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "placeholder: \(placeholder.reason)"))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "placeholder: \(placeholder.reason)").duiFrameReporter(id: placeholder.id))
             return attachLayoutInfo(rendered, id: placeholder.id, style: SwiftUIResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = SwiftUIResolvedStyle()
@@ -165,18 +211,25 @@ public struct SwiftUINativeModelView: View {
     }
 
     private func styleForElement(_ element: ElementNode, parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
-        styleForElementLike(tag: element.tag, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
+        styleForElementLike(tag: element.tag, role: element.role, props: element.props, declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
     }
 
-    private func styleForElementLike(tag: String, props: [String: Expr], declarations: [StyleDeclaration], unresolvedStyle: [UnresolvedStyle], parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
-        annotateUnrenderable(
-            style: resolver.resolvedStyle(
-                declarations: displayClassDeclarations(props: props) + declarations,
-                unresolvedStyle: unresolvedStyle,
-                parent: parent
-            ),
-            tag: tag
+    private func styleForElementLike(tag: String, role: String?, props: [String: Expr], declarations: [StyleDeclaration], unresolvedStyle: [UnresolvedStyle], parent: SwiftUIResolvedStyle) -> SwiftUIResolvedStyle {
+        let resolved = resolver.resolvedStyle(
+            declarations: displayClassDeclarations(props: props) + declarations,
+            unresolvedStyle: unresolvedStyle,
+            parent: parent
         )
+        return annotateUnrenderable(style: applyingUserAgentDefaults(style: resolved, tag: tag, role: role), tag: tag)
+    }
+
+    /// Encoded user-agent defaults, limited to the HTML link rules shared with the other
+    /// renderers: WHATWG HTML Rendering §15.3.4 gives `:link { color: LinkText }` and
+    /// `:any-link { text-decoration: underline }`. The light-scheme system LinkText used by
+    /// the web reference is `#0000ee`. These are cascade values, so a resolved author
+    /// declaration (including `inherit`) wins, while an unresolved declaration does not.
+    private func applyingUserAgentDefaults(style input: SwiftUIResolvedStyle, tag: String, role: String?) -> SwiftUIResolvedStyle {
+        swiftUIApplyUserAgentDefaults(style: input, tag: tag, role: role)
     }
 
     private func displayClassDeclarations(props: [String: Expr]) -> [StyleDeclaration] {
@@ -301,6 +354,7 @@ public struct SwiftUINativeModelView: View {
             })
         }
 
+        view = AnyView(view.duiFrameReporter(id: id))
         if !placement.suppressMargins {
             view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize)))
         }
@@ -400,10 +454,11 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
             })
         case "grid":
-            return AnyView(Grid(horizontalSpacing: columnGap, verticalSpacing: rowGap) {
-                ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in
-                    GridRow { child.view }
-                }
+            // Implicit/auto-flow CSS grids in expanded input have one column and stretch
+            // their items. SwiftUI Grid greedily distributes extra space and centers cells,
+            // while VStack is the native single-column container with the needed geometry.
+            return AnyView(VStack(alignment: .leading, spacing: rowGap) {
+                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
             })
         default:
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
@@ -505,31 +560,43 @@ public struct SwiftUINativeModelView: View {
         func outerHeight(_ value: Double) -> Double {
             borderBox ? value : value + padding.top + padding.bottom + border.top + border.bottom
         }
-        let width = scalar(style, "width", axis: .horizontal, fontSize: fontSize).map(outerWidth)
-        let height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
-        if width != nil || height != nil {
-            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: .topLeading))
+        let widthValue = style.values["width"]
+        var width = scalar(style, "width", axis: .horizontal, fontSize: fontSize).map(outerWidth)
+        var widthPercentIsFill = false
+        if case .length(let length)? = widthValue, length.unit == "percent", length.value == 100 {
+            // A 100% width is parent-relative in CSS. SwiftUI has no parent-relative length
+            // modifier, so use the native fill proposal instead of resolving against the
+            // viewport and overflowing padded ancestors. Other percentages keep the documented
+            // viewport approximation.
+            width = nil
+            widthPercentIsFill = true
         }
+        let height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
         let minWidth = scalar(style, "minWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
         let maxWidth = scalar(style, "maxWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
         let minHeight = scalar(style, "minHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
         let maxHeight = scalar(style, "maxHeight", axis: .vertical, fontSize: fontSize).map(outerHeight)
+        let display = style.keyword("display", default: "block")
+        let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || (!style.has("width") && ["block", "flex", "grid"].contains(display))
+        let fillHeight = style.keyword("height", default: "") == "fill"
+        // Establish flexible block/fill sizing first. Exact and minimum/maximum frames then
+        // clamp it; putting the infinite fill frame last would erase a finite max-width.
+        if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
+            view = AnyView(view.frame(
+                maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
+                maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
+                alignment: .topLeading
+            ))
+        }
+        if width != nil || height != nil {
+            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: .topLeading))
+        }
         if minWidth != nil || maxWidth != nil || minHeight != nil || maxHeight != nil {
             view = AnyView(view.frame(
                 minWidth: minWidth.map { CGFloat($0) },
                 maxWidth: maxWidth.map { CGFloat($0) },
                 minHeight: minHeight.map { CGFloat($0) },
                 maxHeight: maxHeight.map { CGFloat($0) },
-                alignment: .topLeading
-            ))
-        }
-        let display = style.keyword("display", default: "block")
-        let fillWidth = style.keyword("width", default: "") == "fill" || (!style.has("width") && ["block", "flex", "grid"].contains(display))
-        let fillHeight = style.keyword("height", default: "") == "fill"
-        if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
-            view = AnyView(view.frame(
-                maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
-                maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
                 alignment: .topLeading
             ))
         }
@@ -671,9 +738,11 @@ public struct SwiftUINativeModelView: View {
         let decoration = style.keyword("textDecorationLine", default: "none")
         if decoration == "underline" { view = AnyView(view.underline(true, color: foreground)) }
         if decoration == "line-through" { view = AnyView(view.strikethrough(true, color: foreground)) }
+        let nowrap = style.keyword("whiteSpace", default: "normal") == "nowrap"
         return AnyView(
             view
-                .lineLimit(style.keyword("whiteSpace", default: "normal") == "nowrap" ? 1 : nil)
+                .lineLimit(nowrap ? 1 : nil)
+                .fixedSize(horizontal: nowrap, vertical: true)
                 .duiUnresolvedOverlay(style: style, enabled: unresolvedLabels)
         )
     }
@@ -691,18 +760,33 @@ private extension Array {
 }
 
 extension View {
+    func duiFrameReporter(id: String) -> some View {
+        background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: DuiFramePreferenceKey.self, value: [id: proxy.frame(in: .named("dui-swiftui-root"))])
+            }
+        )
+    }
+
     @ViewBuilder
     func duiUnresolvedOverlay(style: SwiftUIResolvedStyle, enabled: Bool) -> some View {
-        if enabled, !style.issues.isEmpty {
-            overlay(alignment: .topTrailing) {
-                SwiftUIUnresolvedBadge(count: style.issues.count, details: style.issues.map(\.detail).joined(separator: "\n"))
-                    .fixedSize()
-                    .offset(x: 4, y: -2)
+        guard !style.issues.isEmpty else { return AnyView(self) }
+        return AnyView(self
+            .overlay {
+                Rectangle()
+                    .stroke(swiftUIColor(RGBAColor(hex: "#d97706")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    .allowsHitTesting(false)
             }
-        } else {
-            self
-        }
+            .overlay(alignment: .topTrailing) {
+                if enabled {
+                    SwiftUIUnresolvedBadge(count: style.issues.count, details: style.issues.map(\.detail).joined(separator: "\n"))
+                        .fixedSize()
+                        .offset(x: 4, y: -2)
+                }
+            }
+        )
     }
+
 
     func shadowForModel(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver, fontSize: Double, containerWidth: Double, containerHeight: Double) -> AnyView {
         guard case .color(let hex) = style.values["shadowColor"], let color = RGBAColor(hex: hex) else {

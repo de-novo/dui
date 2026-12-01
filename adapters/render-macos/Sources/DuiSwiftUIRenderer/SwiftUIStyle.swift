@@ -17,6 +17,9 @@ struct RenderIssue: Equatable {
 struct SwiftUIResolvedStyle {
     var values: [String: StyleValue] = [:]
     var issues: [RenderIssue] = []
+    /// Properties won by a declaration on this element. Inherited values are present in
+    /// `values` but are not declarations, which lets user-agent rules apply underneath them.
+    var declared: Set<String> = []
 
     func keyword(_ property: String, default fallback: String) -> String {
         if case .keyword(let value) = values[property] { return value }
@@ -41,8 +44,25 @@ struct SwiftUIResolvedStyle {
     func has(_ property: String) -> Bool { values[property] != nil }
 
     var withoutIssues: SwiftUIResolvedStyle {
-        SwiftUIResolvedStyle(values: values, issues: [])
+        SwiftUIResolvedStyle(values: values, issues: [], declared: declared)
     }
+}
+
+
+/// Encoded user-agent defaults, limited to WHATWG HTML Rendering §15.3.4 for links:
+/// `:link { color: LinkText }` and `:any-link { text-decoration: underline }`. The
+/// light-scheme LinkText used by the web reference is `#0000ee`. These are cascade values:
+/// a resolved author declaration (including `inherit`) wins, while an unresolved one does not.
+func swiftUIApplyUserAgentDefaults(style input: SwiftUIResolvedStyle, tag: String, role: String?) -> SwiftUIResolvedStyle {
+    guard role == "link" || tag.lowercased() == "a" else { return input }
+    var style = input
+    if !style.declared.contains("color") {
+        style.values["color"] = .color("#0000ee")
+    }
+    if !style.declared.contains("textDecorationLine") {
+        style.values["textDecorationLine"] = .keyword("underline")
+    }
+    return style
 }
 
 enum SwiftUILengthAxis {
@@ -94,6 +114,7 @@ struct SwiftUIStyleResolver {
             switch resolveValue(declaration.value, property: declaration.property, parent: parent) {
             case .value(let value):
                 result.values[declaration.property] = value
+                result.declared.insert(declaration.property)
             case .unresolved(let issue):
                 result.issues.append(issue)
             }

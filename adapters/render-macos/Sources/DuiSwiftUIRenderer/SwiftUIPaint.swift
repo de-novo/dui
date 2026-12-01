@@ -131,7 +131,7 @@ struct SwiftUIPlaceholderBox: View {
         Text(reason)
             .font(.system(size: 11, weight: .regular, design: .monospaced))
             .foregroundStyle(swiftUIColor(RGBAColor(hex: "#404040")!))
-            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
             .background(swiftUIColor(RGBAColor(hex: "#f5f5f5")!))
             .overlay {
