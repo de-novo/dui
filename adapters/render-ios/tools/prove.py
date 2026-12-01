@@ -92,6 +92,8 @@ def main():
     check.compile_app()
     udid,owned,name=check.simulator()
     check.boot(udid)
+    # Lock simulator chrome so committed PNG digests are reproducible.
+    subprocess.run(["xcrun","simctl","status_bar",udid,"override","--time","09:41","--batteryState","charged","--batteryLevel","100","--wifiBars","3","--cellularBars","4"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     docs=check.install(udid)
     OUT.mkdir(parents=True,exist_ok=True)
     try:
