@@ -267,13 +267,11 @@ async function main(): Promise<void> {
       .filter((row) => row.status === "supported")
       .map((row) => row.cell as string),
   );
-  let cells = selected.length ? selected : derived.filter((cell) => supported.has(cell));
+  let cells = selected.length ? selected : derived;
   cells = cells.slice(offset, limit === undefined ? undefined : offset + limit);
   if (!cells.length) throw new Error("no cells selected");
   for (const cell of cells) {
     if (!derived.includes(cell)) throw new Error(`unknown cell ${cell}`);
-    if (!supported.has(cell))
-      throw new Error(`cell is not marked supported in rules/render/web.json: ${cell}`);
   }
   const fixturePaths = cells.map((cell) =>
     resolve(adapterRoot, "fixtures/cells", cellFileName(cell)),
@@ -295,7 +293,12 @@ async function main(): Promise<void> {
   console.log(JSON.stringify({ renderer: chromeExecutable(), cells: cells.length }));
   const cdp = await ChromeCdp.launch();
   const failures: string[] = [];
-  const completed: string[] = [];
+  const supportedPassed: string[] = [];
+  const unsupportedConfirmed: string[] = [];
+  const isTransportFailure = (message: string) =>
+    message.includes("CDP timeout") ||
+    message.includes("WebSocket") ||
+    message.includes("Target closed");
   try {
     let next = 0;
     const worker = async () => {
@@ -303,6 +306,7 @@ async function main(): Promise<void> {
         const index = next;
         next += 1;
         const cell = cells[index];
+        const expectedSupported = supported.has(cell);
         try {
           let result;
           try {
@@ -311,11 +315,21 @@ async function main(): Promise<void> {
             if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
             result = await checkCell(cell, cdp, browserJs, outRoot);
           }
-          completed.push(result.cell);
+          if (expectedSupported) {
+            supportedPassed.push(result.cell);
+          } else {
+            failures.push(`${cell}: marked unsupported but its assertions passed`);
+            console.error(failures.at(-1));
+          }
           if (cells.length === 1) console.log(JSON.stringify(result));
         } catch (error) {
-          failures.push(error instanceof Error ? error.message : String(error));
-          console.error(failures.at(-1));
+          const message = error instanceof Error ? error.message : String(error);
+          if (!expectedSupported && !isTransportFailure(message)) {
+            unsupportedConfirmed.push(cell);
+          } else {
+            failures.push(message);
+            console.error(failures.at(-1));
+          }
         }
       }
     };
@@ -323,7 +337,13 @@ async function main(): Promise<void> {
   } finally {
     await cdp.close();
   }
-  const summary = { ok: failures.length === 0, checked: completed.length, failed: failures.length };
+  const summary = {
+    ok: failures.length === 0,
+    checked: cells.length,
+    supportedPassed: supportedPassed.length,
+    unsupportedConfirmed: unsupportedConfirmed.length,
+    failed: failures.length,
+  };
   console.log(JSON.stringify(summary));
   if (failures.length) process.exitCode = 1;
 }
