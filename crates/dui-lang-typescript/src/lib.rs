@@ -1393,8 +1393,15 @@ fn slots(
                     return value;
                 }
                 if matches!(n.kind(), "arrow_function" | "function_expression")
-                    && let Some(value) =
-                        initial_media_query::initializer_expression(file, f, &out, props_object, n)
+                    && let Some(callee_node) = function_node
+                    && let Some(value) = initial_media_query::initializer_expression(
+                        file,
+                        f,
+                        &out,
+                        props_object,
+                        callee_node,
+                        n,
+                    )
                 {
                     return value;
                 }

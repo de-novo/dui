@@ -36,9 +36,10 @@ pub(super) fn initializer_expression(
     component: Ast<'_>,
     slots: &[m::Slot],
     props_object: Option<&str>,
+    callee: Ast<'_>,
     initializer: Ast<'_>,
 ) -> Option<m::Expr> {
-    if !synchronous_parameterless(initializer) {
+    if react_callee_shadowed(file, component, callee) || !synchronous_parameterless(initializer) {
         return None;
     }
     let expression = returned_expression(field(initializer, "body")?)?;
