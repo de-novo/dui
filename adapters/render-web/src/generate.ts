@@ -470,9 +470,8 @@ function main(): void {
   mkdirSync(resolve(adapterRoot, "fixtures/specs"), { recursive: true });
   const rows: Json[] = [];
   let generated = 0;
-  const unproven = new Set(["shadowSpread", "shadowBlur"]);
   for (const cell of derived.cells) {
-    if (cell.property && unproven.has(cell.property)) {
+    if (cell.id === "style.borderWidth=length:percent") {
       rows.push({ cell: cell.id, status: "unsupported", reason: "assertion-failed" });
       continue;
     }
