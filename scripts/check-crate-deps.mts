@@ -25,6 +25,7 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-core: zero workspace deps
 // - dui-ports: only dui-core
 // - dui-app: only dui-core, dui-ports (zero concrete adapters!)
+// - dui-expand: only dui-core (renderer-independent expansion pass)
 // - concrete adapters (dui-storage, dui-lang-*, dui-host-*, dui-render-*): only dui-core, dui-ports
 // - dui (composition root): allowed to wire everything
 const allowedWorkspaceDeps: Record<string, Set<string>> = {
@@ -32,6 +33,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-ports": new Set(["dui-core"]),
   "dui-app": new Set(["dui-core", "dui-ports"]),
   "dui-storage": new Set(["dui-core", "dui-ports"]),
+  "dui-expand": new Set(["dui-core"]),
 };
 
 for (const pkg of metadata.packages) {
