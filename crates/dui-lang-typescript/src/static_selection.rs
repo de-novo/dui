@@ -101,6 +101,7 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                 });
             }
             if link_props(
+                project,
                 model,
                 file,
                 &bindings,
@@ -165,6 +166,7 @@ fn remember(
 }
 
 fn link_props(
+    project: &Path,
     model: &mut m::SourceModel,
     file: &File,
     bindings: &BTreeMap<String, Binding<'_>>,
@@ -186,6 +188,7 @@ fn link_props(
     }
     let mut linked_components = Vec::new();
     let mut ambiguous = false;
+    let mut archive_files_to_record = Vec::new();
     for target_id in targets {
         let Some(component) = model
             .components
@@ -253,6 +256,52 @@ fn link_props(
                 linked = true;
             }
         }
+        // A static archive graph is a finite local JSON input keyed by the same manifest rows.
+        // Decode each row's graph through the viewer's documented record projection and keep the
+        // query-selected row indirection instead of guessing one run.
+        if let Some((
+            archive_prop,
+            archive_expr,
+            archive_files,
+            no_source_model,
+            no_source_inputs,
+        )) = static_archive_expr(
+            project,
+            file,
+            bindings,
+            binding_name,
+            &props_for,
+            array,
+            selection,
+            &component.id,
+            manifest,
+        ) {
+            if let Some(slot) = component
+                .slots
+                .iter_mut()
+                .find(|slot| slot.name == archive_prop && slot.initial.is_none())
+            {
+                slot.initial = Some(archive_expr);
+                linked = true;
+            }
+            archive_files_to_record.extend(archive_files);
+            for (missing_prop, absent) in [
+                ("sourceModel", no_source_model),
+                ("sourceInputs", no_source_inputs),
+            ] {
+                if absent
+                    && let Some(idents) = props_for.get(missing_prop)
+                    && idents.len() == 1
+                    && let Some(slot) = component
+                        .slots
+                        .iter_mut()
+                        .find(|slot| slot.name == *missing_prop && slot.initial.is_none())
+                {
+                    slot.initial = Some(m::Expr::Undefined);
+                    linked = true;
+                }
+            }
+        }
         if !linked {
             continue;
         }
@@ -274,6 +323,19 @@ fn link_props(
             },
         );
         linked_components.push((screen_id, screen_name, screen_location));
+    }
+    for (path, sha256) in archive_files_to_record {
+        record_source_file(
+            model,
+            &file.path,
+            &Manifest {
+                path,
+                bytes: Vec::new(),
+                value: Value::Null,
+                sha256,
+                imported: false,
+            },
+        );
     }
     if ambiguous {
         model.diagnostics.push(m::Diagnostic {
@@ -316,6 +378,140 @@ fn link_props(
         });
     }
     linked
+}
+
+fn tree_has(file: &File, node: Ast<'_>, string: &str, ident: &str) -> (bool, bool) {
+    let mut pending = vec![node];
+    let mut has_string = false;
+    let mut has_ident = false;
+    while let Some(node) = pending.pop() {
+        if literal(file, node)
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .as_deref()
+            == Some(string)
+        {
+            has_string = true;
+        }
+        if node.kind() == "identifier" && file.text(node) == ident {
+            has_ident = true;
+        }
+        pending.extend(children(node));
+    }
+    (has_string, has_ident)
+}
+
+fn tree_has_texts(file: &File, node: Ast<'_>, first_text: &str, second_text: &str) -> (bool, bool) {
+    let mut pending = vec![node];
+    let mut first = false;
+    let mut second = false;
+    while let Some(node) = pending.pop() {
+        if matches!(
+            node.kind(),
+            "identifier" | "property_identifier" | "shorthand_property_identifier"
+        ) {
+            let text = file.text(node);
+            first |= text == first_text;
+            second |= text == second_text;
+        }
+        pending.extend(children(node));
+    }
+    (first, second)
+}
+
+fn static_archive_expr(
+    project: &Path,
+    file: &File,
+    bindings: &BTreeMap<String, Binding<'_>>,
+    run_binding: &str,
+    props_for: &BTreeMap<String, BTreeSet<String>>,
+    rows: &[Value],
+    selection: &Selection,
+    component_id: &str,
+    manifest: &Manifest,
+) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
+    let (archive_prop, archive_ident, _binding) = props_for.iter().find_map(|(prop, idents)| {
+        if idents.len() != 1 {
+            return None;
+        }
+        let ident = idents.iter().next()?;
+        let binding = bindings.get(ident)?;
+        let (has_graph, has_run) = tree_has(file, binding.value, "graph.json", run_binding);
+        (has_graph && has_run).then(|| (prop.clone(), ident.clone(), binding))
+    })?;
+    let run_props = props_for.iter().find_map(|(prop, idents)| {
+        (idents.len() == 1 && idents.contains(run_binding)).then_some(prop.clone())
+    })?;
+    let archive_dir = Path::new(&manifest.path)
+        .parent()?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut pairs = Vec::new();
+    let mut files = Vec::new();
+    let mut no_source_model = true;
+    let mut no_source_inputs = true;
+    for row in rows {
+        let key = row.get(&selection.key_field).and_then(Value::as_str)?;
+        if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
+            return None;
+        }
+        let relative = format!("{archive_dir}/{key}/graph.json");
+        let path = project.join(&relative);
+        let bytes = fs::read(&path).ok()?;
+        if bytes.len() > 4 * 1024 * 1024 {
+            return None;
+        }
+        let raw: Value = serde_json::from_slice(&bytes).ok()?;
+        let decoded = super::static_archive::decode_overview(&raw)?;
+        no_source_model &= decoded.get("sourceModel").is_none();
+        no_source_inputs &= decoded.get("sourceInputs").is_none();
+        files.push((relative, format!("{:x}", Sha256::digest(&bytes))));
+        pairs.push(Value::Array(vec![key.into(), decoded]));
+    }
+    for (prop, absent) in [
+        ("sourceModel", &mut no_source_model),
+        ("sourceInputs", &mut no_source_inputs),
+    ] {
+        let proven = props_for.get(prop).is_some_and(|idents| {
+            idents.len() == 1
+                && idents
+                    .iter()
+                    .next()
+                    .and_then(|ident| bindings.get(ident))
+                    .is_some_and(|binding| {
+                        let (uses_archive, uses_member) =
+                            tree_has_texts(file, binding.value, &archive_ident, prop);
+                        uses_archive && uses_member
+                    })
+        });
+        *absent &= proven;
+    }
+    if pairs.is_empty() {
+        return None;
+    }
+    let run_slot = m::Expr::Slot {
+        slot: format!("{component_id}.{run_props}"),
+        path: vec![],
+    };
+    let selected_key = m::Expr::Index {
+        object: Box::new(run_slot.clone()),
+        key: Box::new(m::Expr::Literal {
+            value: selection.key_field.clone().into(),
+        }),
+    };
+    let indexed = m::Expr::Index {
+        object: Box::new(m::Expr::Entries {
+            source: Box::new(m::Expr::Literal {
+                value: Value::Array(pairs),
+            }),
+        }),
+        key: Box::new(selected_key),
+    };
+    let expr = m::Expr::Conditional {
+        condition: Box::new(run_slot),
+        consequent: Box::new(indexed),
+        alternate: Box::new(m::Expr::Undefined),
+    };
+    Some((archive_prop, expr, files, no_source_model, no_source_inputs))
 }
 
 fn describe_default(selection: &Selection) -> String {
