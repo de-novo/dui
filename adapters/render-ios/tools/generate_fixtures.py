@@ -418,10 +418,24 @@ def fixture_for(entry):
     if value.startswith("length:"):
         return length_case(prop,value.split(":",1)[1])
     if value=="clamp":
+        red="#ff0000"; green="#00ff00"
         lv={"kind":"clamp","min":{"value":20,"unit":"px"},"preferred":{"value":40,"unit":"px"},"max":{"value":60,"unit":"px"}}
         if prop in ("width","height","minWidth","maxWidth","minHeight","maxHeight"):
             target=el("target",[decl("position",kw("absolute")),decl("left",length(40)),decl("top",length(110)),decl(prop,lv),decl("height" if prop!="height" else "width",length(50)),decl("background",color("#ff0000"))])
             return base([target]),[at(45,115,"#ff0000")],{}
+        if "Radius" in prop or prop=="borderRadius":
+            target=simple_rect("target",40,110,100,80,red,[decl(prop,lv)])
+            corners={"borderRadius":(45,115),"borderTopLeftRadius":(45,115),"borderTopRightRadius":(135,115),"borderBottomLeftRadius":(45,185),"borderBottomRightRadius":(135,185)}
+            return base([target]),[at(*corners.get(prop,(45,115)),"#ffffff"),at(50,150,red)],{}
+        if prop.startswith("border") and "Width" in prop:
+            extra=[decl(prop,lv),decl("boxSizing",kw("border-box")),decl("borderStyle",kw("solid")),decl("borderColor",color(red)),decl("background",color(green))]
+            target=simple_rect("target",40,110,100,80,green,extra)
+            point=[at(41,111,red)]
+            if prop=="borderTopWidth": point=[at(50,130,red)]
+            elif prop=="borderBottomWidth": point=[at(50,170,red)]
+            elif prop=="borderLeftWidth": point=[at(60,120,red)]
+            elif prop=="borderRightWidth": point=[at(120,120,red)]
+            return base([target]),point,{}
         target=el("target",[decl("width",length(100)),decl("height",length(80)),decl("background",color("#ff0000")),decl(prop,lv)])
         assertions=[at(45,115,"#ff0000")]
         if prop=="marginTop":

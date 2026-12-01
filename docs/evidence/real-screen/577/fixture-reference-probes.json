@@ -91,5 +91,15 @@
       "90,150": "#ff0000"
     },
     "conclusion": "A 40px border radius clips the exact corner pixel; radius assertions must probe the affected corner as white and the interior as red."
+  },
+  "borderWidthClamp": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;box-sizing:border-box;width:100px;height:80px;background:#00ff00;border-left-style:solid;border-left-width:clamp(20px,40px,60px);border-left-color:#ff0000\"></div></body></html>\n",
+    "screenshot": "border-width-clamp-chrome158-reference.png",
+    "screenshotSha256": "e599c6d82b5a9bd4855889d0f6ed35ab22cfbfbafe41ed99e0ef1062c3e720ac",
+    "samples": {
+      "60,120": "#ff0000",
+      "85,120": "#00ff00"
+    },
+    "conclusion": "border-left-width clamp(20px,40px,60px) resolves to a 40px red border when border-style is solid; probes must account for the border box."
   }
 }
