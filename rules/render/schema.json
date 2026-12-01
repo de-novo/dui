@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "dui render platform column",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "platform", "renderer", "sourceModelCommit", "cells"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "platform": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "environment"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "environment": { "type": "string", "minLength": 1 }
+      }
+    },
+    "sourceModelCommit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["cell", "status"],
+        "properties": {
+          "cell": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["supported", "unsupported"] },
+          "reason": {
+            "enum": ["not-implemented", "partial", "platform-lacks", "no-official-renderer-proof", "assertion-failed"]
+          },
+          "mapping": { "type": "string" },
+          "fixture": { "type": "string" },
+          "check": { "type": "string" }
+        },
+        "if": { "properties": { "status": { "const": "supported" } } },
+        "then": { "required": ["mapping", "fixture", "check"], "not": { "required": ["reason"] } },
+        "else": { "required": ["reason"] }
+      }
+    }
+  }
+}
