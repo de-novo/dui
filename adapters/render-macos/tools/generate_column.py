@@ -60,7 +60,10 @@ def main() -> int:
             {
                 "cell": cell,
                 "status": "supported",
-                "mapping": item["mapping"],
+                "mapping": (
+                f"shared adapter layout engine in DuiMacModel/Layout.swift resolves {cell} into deterministic geometry and paint primitives; "
+                + ("SwiftUI only draws those primitives in a Canvas" if args.renderer == "swiftui" else "AppKit only draws those primitives in NSView.draw")
+            ),
                 "fixture": item["fixture"],
                 "check": f"python3 adapters/render-macos/tools/check_cells.py --renderer {args.renderer} --cell '{cell}'",
             }
