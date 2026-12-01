@@ -67,7 +67,7 @@ def run_cell(docs,udid,cell):
             time.sleep(0.025)
         if not ready: raise RuntimeError(f"{cell}: renderer did not become ready")
         if not ready.get("ok"): raise RuntimeError(f"{cell}: {ready.get('error')}")
-        time.sleep(0.05)
+        time.sleep(0.5)
         tag=f"{cell}--{view['viewportWidth']}x{view['viewportHeight']}.png".replace("=","--").replace(":","@")
         path=OUT/tag
         subprocess.run(["xcrun","simctl","io",udid,"screenshot",str(path)],check=True,stdout=subprocess.DEVNULL)

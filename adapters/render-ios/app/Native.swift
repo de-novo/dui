@@ -139,7 +139,7 @@ struct NativeNodeView: View {
         if let children = element.children, !children.isEmpty {
             content = renderChildren(children, style: style)
         } else {
-            content = AnyView(EmptyView())
+            content = AnyView(Color.clear)
         }
         if element.role == "text", let children = element.children {
             let parts = children.compactMap { child -> String? in
@@ -177,14 +177,6 @@ struct NativeNodeView: View {
         var view = input
         let widthBase = environment.size.width
         let heightBase = environment.size.height
-        let margins = edgePadding(style, prefix: "margin")
-        if margins.top != 0 || margins.leading != 0 || margins.bottom != 0 || margins.trailing != 0 { view = AnyView(view.padding(margins)) }
-        let paddings = edgePadding(style, prefix: "padding")
-        if paddings.top != 0 || paddings.leading != 0 || paddings.bottom != 0 || paddings.trailing != 0 { view = AnyView(view.padding(paddings)) }
-
-        if let background = swiftUIColor(style.color("background", default: nil)) {
-            view = AnyView(view.background(background))
-        }
         let width = length("width", style: style, percentBase: widthBase)
         let height = length("height", style: style, percentBase: heightBase)
         if width != nil || height != nil {
@@ -197,6 +189,13 @@ struct NativeNodeView: View {
             if minWidth != nil || maxWidth != nil || minHeight != nil || maxHeight != nil {
                 view = AnyView(view.frame(minWidth: cg(minWidth), maxWidth: cg(maxWidth), minHeight: cg(minHeight), maxHeight: cg(maxHeight), alignment: .topLeading))
             }
+        }
+        let margins = edgePadding(style, prefix: "margin")
+        if margins.top != 0 || margins.leading != 0 || margins.bottom != 0 || margins.trailing != 0 { view = AnyView(view.padding(margins)) }
+        let paddings = edgePadding(style, prefix: "padding")
+        if paddings.top != 0 || paddings.leading != 0 || paddings.bottom != 0 || paddings.trailing != 0 { view = AnyView(view.padding(paddings)) }
+        if let background = swiftUIColor(style.color("background", default: nil)) {
+            view = AnyView(view.background(background))
         }
 
         if let borderWidth = length("borderWidth", style: style, percentBase: widthBase), borderWidth > 0,
