@@ -42,9 +42,6 @@ function projects(root: string, sha: string) {
   // capture profile declares an independent app within the same source tree.
   return new Set(
     [...roots].filter((dir) => {
-      // fixtures/declared-entry is deliberately a browserless source-mapping fixture;
-      // it has no runnable web archive for dui run to capture.
-      if (dir === "fixtures/declared-entry") return false;
       if (files.has(posix.join(dir, "dui.json")) || files.has(posix.join(dir, "package.json")))
         return true;
       let ancestor = dir;
