@@ -1,0 +1,158 @@
+use dui_core::source_model as sm;
+use dui_expand::{ExpandOptions, ExpandedModel, Viewport, expand_model, input_values};
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+
+const COMPONENT: &str = "src/routes/login.tsx#LoginPage";
+
+fn fixture_model() -> sm::SourceModel {
+    serde_json::from_str(include_str!("fixtures/obora-shaped-model.json")).expect("fixture model")
+}
+
+fn fixture_inputs() -> Value {
+    serde_json::from_str(include_str!("fixtures/obora-shaped-inputs.json")).expect("fixture inputs")
+}
+
+fn expand_with(model: &sm::SourceModel, inputs: &Value, state: Option<&str>) -> ExpandedModel {
+    let values = input_values(inputs, state).expect("input state");
+    expand_model(
+        model,
+        &ExpandOptions {
+            component: COMPONENT.to_owned(),
+            values,
+            viewport: Some(Viewport {
+                width: 390.0,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+            }),
+        },
+    )
+    .expect("expansion")
+}
+
+fn shape_counts(node: &sm::Node, counts: &mut BTreeMap<String, u64>) {
+    let key = match node {
+        sm::Node::Fragment(_) => "fragment".to_owned(),
+        sm::Node::Element(element) => format!("element:{}", element.tag),
+        sm::Node::Layer(_) => "layer".to_owned(),
+        sm::Node::Instance(instance) => format!("instance:{}", instance.component),
+        sm::Node::Text(text) => format!(
+            "text:{}",
+            serde_json::to_string(&text.parts).expect("text parts serialize")
+        ),
+        sm::Node::Branch(_) => "branch".to_owned(),
+        sm::Node::List(_) => "list".to_owned(),
+        sm::Node::Outlet(_) => "outlet".to_owned(),
+        sm::Node::RenderFunction(_) => "render-function".to_owned(),
+        sm::Node::Invoke(_) => "invoke".to_owned(),
+        sm::Node::CreateElement(_) => "create-element".to_owned(),
+        sm::Node::Placeholder(placeholder) => format!("placeholder:{}", placeholder.reason),
+    };
+    *counts.entry(key).or_insert(0) += 1;
+    for child in node.children() {
+        shape_counts(child, counts);
+    }
+}
+
+fn expanded_shape(model: &sm::SourceModel) -> BTreeMap<String, u64> {
+    let root = &model
+        .components
+        .iter()
+        .find(|component| component.id == COMPONENT)
+        .expect("expanded LoginPage")
+        .root;
+    let mut counts = BTreeMap::new();
+    shape_counts(root, &mut counts);
+    counts
+}
+
+#[test]
+fn first_visit_default_layers_under_the_project_default_state() {
+    let inputs = json!({
+        "defaultState": "anonymous-offline",
+        "states": {
+            "anonymous-offline": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.consent": false
+                }
+            },
+            "default": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.locale": "en"
+                },
+                "expressions": {
+                    "localStorage.getItem(\"dui.notice\")": null
+                }
+            },
+            "picker-open": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.pickerOpen": true
+                }
+            }
+        }
+    });
+    let implicit = input_values(&inputs, None).expect("implicit default");
+    let explicit_default = input_values(&inputs, Some("default")).expect("explicit default");
+    let explicit_project_default =
+        input_values(&inputs, Some("anonymous-offline")).expect("project default");
+    let other = input_values(&inputs, Some("picker-open")).expect("other state");
+
+    assert_eq!(implicit, explicit_default);
+    assert_eq!(implicit, explicit_project_default);
+    assert_eq!(
+        implicit.slots.get("src/routes/login.tsx#LoginPage.consent"),
+        Some(&json!(false))
+    );
+    assert_eq!(
+        implicit.slots.get("src/routes/login.tsx#LoginPage.locale"),
+        Some(&json!("en"))
+    );
+    assert_eq!(
+        implicit
+            .expressions
+            .get("localStorage.getItem(\"dui.notice\")"),
+        Some(&Value::Null)
+    );
+    assert!(
+        !other
+            .slots
+            .contains_key("src/routes/login.tsx#LoginPage.locale"),
+        "the first-visit layer must not change a separate named state"
+    );
+}
+
+#[test]
+fn obora_shaped_default_expansion_is_a_superset_of_the_no_state_tree() {
+    let model = fixture_model();
+    let inputs = fixture_inputs();
+    let no_state = expand_with(&model, &inputs, None);
+    let default = expand_with(&model, &inputs, Some("default"));
+    let no_state_shape = expanded_shape(&no_state.model);
+    let default_shape = expanded_shape(&default.model);
+
+    for (key, count) in &no_state_shape {
+        let actual = default_shape.get(key).copied().unwrap_or(0);
+        assert!(
+            actual >= *count,
+            "default expansion dropped {key}: no-state has {count}, default has {actual}"
+        );
+    }
+    for key in [
+        "element:form",
+        "element:input",
+        "element:button",
+        "text:[{\"kind\":\"literal\",\"value\":\"Email address\"}]",
+        "text:[{\"kind\":\"literal\",\"value\":\"Continue\"}]",
+    ] {
+        assert!(
+            default_shape.contains_key(key),
+            "the login form structure must survive --state default: missing {key}"
+        );
+    }
+    assert!(
+        default_shape
+            .keys()
+            .all(|key| !key.starts_with("placeholder:consent - unproven")),
+        "the project default's proven consent value must not become unproven: {default_shape:#?}"
+    );
+}

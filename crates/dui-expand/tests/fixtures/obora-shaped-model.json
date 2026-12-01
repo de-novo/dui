@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 1,
+  "extractor": { "name": "dui-expand-test", "version": "0" },
+  "files": [
+    {
+      "path": "src/routes/login.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "imports": []
+    }
+  ],
+  "components": [
+    {
+      "id": "src/routes/login.tsx#LoginCard",
+      "name": "LoginCard",
+      "location": { "file": "src/routes/login.tsx", "line": 20, "column": 1, "start": 500, "end": 900 },
+      "slots": [
+        {
+          "id": "src/routes/login.tsx#LoginCard.consent",
+          "name": "consent",
+          "kind": "prop",
+          "type": { "kind": "boolean" },
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 21, "column": 3, "start": 520, "end": 527 }
+        }
+      ],
+      "root": {
+        "kind": "element",
+        "id": "src/routes/login.tsx#LoginCard@0",
+        "tag": "main",
+        "children": [
+          {
+            "kind": "branch",
+            "id": "src/routes/login.tsx#LoginCard@0.0",
+            "on": { "kind": "slot", "slot": "src/routes/login.tsx#LoginCard.consent" },
+            "arms": [
+              {
+                "when": { "truthy": true },
+                "children": [
+                  {
+                    "kind": "element",
+                    "id": "src/routes/login.tsx#LoginCard@0.0.0.0",
+                    "tag": "section",
+                    "children": [
+                      {
+                        "kind": "text",
+                        "id": "src/routes/login.tsx#LoginCard@0.0.0.0.0",
+                        "parts": [{ "kind": "literal", "value": "Terms consent" }],
+                        "location": { "file": "src/routes/login.tsx", "line": 27, "column": 9, "start": 650, "end": 663 }
+                      }
+                    ],
+                    "location": { "file": "src/routes/login.tsx", "line": 26, "column": 7, "start": 630, "end": 670 }
+                  }
+                ]
+              },
+              {
+                "when": "otherwise",
+                "children": [
+                  {
+                    "kind": "element",
+                    "id": "src/routes/login.tsx#LoginCard@0.0.1.0",
+                    "tag": "form",
+                    "children": [
+                      {
+                        "kind": "element",
+                        "id": "src/routes/login.tsx#LoginCard@0.0.1.0.0",
+                        "tag": "label",
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "src/routes/login.tsx#LoginCard@0.0.1.0.0.0",
+                            "parts": [{ "kind": "literal", "value": "Email address" }],
+                            "location": { "file": "src/routes/login.tsx", "line": 31, "column": 11, "start": 710, "end": 723 }
+                          },
+                          {
+                            "kind": "element",
+                            "id": "src/routes/login.tsx#LoginCard@0.0.1.0.0.1",
+                            "tag": "input",
+                            "location": { "file": "src/routes/login.tsx", "line": 31, "column": 24, "start": 724, "end": 746 }
+                          }
+                        ],
+                        "location": { "file": "src/routes/login.tsx", "line": 31, "column": 9, "start": 700, "end": 760 }
+                      },
+                      {
+                        "kind": "element",
+                        "id": "src/routes/login.tsx#LoginCard@0.0.1.0.1",
+                        "tag": "button",
+                        "children": [
+                          {
+                            "kind": "text",
+                            "id": "src/routes/login.tsx#LoginCard@0.0.1.0.1.0",
+                            "parts": [{ "kind": "literal", "value": "Continue" }],
+                            "location": { "file": "src/routes/login.tsx", "line": 32, "column": 28, "start": 790, "end": 798 }
+                          }
+                        ],
+                        "location": { "file": "src/routes/login.tsx", "line": 32, "column": 9, "start": 770, "end": 810 }
+                      }
+                    ],
+                    "location": { "file": "src/routes/login.tsx", "line": 30, "column": 7, "start": 690, "end": 820 }
+                  }
+                ]
+              }
+            ],
+            "location": { "file": "src/routes/login.tsx", "line": 25, "column": 5, "start": 600, "end": 830 }
+          }
+        ],
+        "location": { "file": "src/routes/login.tsx", "line": 24, "column": 3, "start": 590, "end": 840 }
+      }
+    },
+    {
+      "id": "src/routes/login.tsx#LoginPage",
+      "name": "LoginPage",
+      "location": { "file": "src/routes/login.tsx", "line": 40, "column": 1, "start": 1000, "end": 1200 },
+      "slots": [
+        {
+          "id": "src/routes/login.tsx#LoginPage.session",
+          "name": "session",
+          "kind": "external",
+          "type": { "kind": "unknown" },
+          "source": "RootRoute.useRouteContext()",
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 42, "column": 11, "start": 1030, "end": 1037 }
+        },
+        {
+          "id": "src/routes/login.tsx#LoginPage.siteKey",
+          "name": "siteKey",
+          "kind": "external",
+          "type": { "kind": "unknown" },
+          "source": "Route.useLoaderData()",
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 43, "column": 11, "start": 1060, "end": 1067 }
+        },
+        {
+          "id": "src/routes/login.tsx#LoginPage.bag",
+          "name": "bag",
+          "kind": "external",
+          "type": { "kind": "unknown" },
+          "initial": {
+            "kind": "record",
+            "fields": {
+              "busy": { "kind": "literal", "value": false },
+              "step": { "kind": "literal", "value": "email" }
+            }
+          },
+          "source": "useLoginFields({ router, session, siteKey })",
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 44, "column": 9, "start": 1080, "end": 1125 }
+        },
+        {
+          "id": "src/routes/login.tsx#LoginPage.enter",
+          "name": "enter",
+          "kind": "external",
+          "type": { "kind": "unknown" },
+          "source": "useLoginEntry(bag)",
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 45, "column": 9, "start": 1130, "end": 1150 }
+        },
+        {
+          "id": "src/routes/login.tsx#LoginPage.consent",
+          "name": "consent",
+          "kind": "external",
+          "type": { "kind": "unknown" },
+          "source": "useLoginAgree(bag, enter)",
+          "origin": "syntax",
+          "location": { "file": "src/routes/login.tsx", "line": 46, "column": 18, "start": 1160, "end": 1167 }
+        }
+      ],
+      "root": {
+        "kind": "element",
+        "id": "src/routes/login.tsx#LoginPage@0",
+        "tag": "div",
+        "children": [
+          {
+            "kind": "instance",
+            "id": "src/routes/login.tsx#LoginPage@0.0",
+            "component": "src/routes/login.tsx#LoginCard",
+            "props": {
+              "consent": { "kind": "slot", "slot": "src/routes/login.tsx#LoginPage.consent" }
+            },
+            "location": { "file": "src/routes/login.tsx", "line": 51, "column": 7, "start": 1180, "end": 1195 }
+          }
+        ],
+        "location": { "file": "src/routes/login.tsx", "line": 50, "column": 3, "start": 1170, "end": 1200 }
+      }
+    }
+  ]
+}

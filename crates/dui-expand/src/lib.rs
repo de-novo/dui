@@ -82,8 +82,10 @@ fn error(message: impl Into<String>) -> ExpandError {
 }
 
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
-/// Without a state name the declared default is used; without a default the first
-/// sorted state is used, keeping the operation deterministic.
+/// The reserved `default` state is the first-visit layer: it is applied underneath the
+/// declared default state and is also the expansion state when no project default exists.
+/// Other named states remain exact. Without a state name the declared default is used;
+/// without a default the first sorted state is used, keeping the operation deterministic.
 pub fn input_values(
     source_inputs: &Value,
     state: Option<&str>,
@@ -98,21 +100,25 @@ pub fn input_values(
     if states.is_empty() {
         return Err(error("sourceInputs.states must not be empty"));
     }
-    let selected = state
-        .map(str::to_owned)
-        .or_else(|| {
-            root.get("defaultState")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .or_else(|| states.keys().next().cloned())
-        .ok_or_else(|| error("sourceInputs has no selectable state"))?;
+    let declared_default = root.get("defaultState").and_then(Value::as_str);
+    let selected = match state {
+        Some("default") => declared_default.unwrap_or("default").to_owned(),
+        Some(state) => state.to_owned(),
+        None => declared_default
+            .map(str::to_owned)
+            .or_else(|| states.keys().next().cloned())
+            .ok_or_else(|| error("sourceInputs has no selectable state"))?,
+    };
     let entry = states
         .get(&selected)
         .and_then(Value::as_object)
         .ok_or_else(|| error(format!("sourceInputs state {selected:?} does not exist")))?;
-    let read = |name: &str| -> Result<BTreeMap<String, Value>, ExpandError> {
-        let mut out = BTreeMap::new();
+    let default_layer = states.get("default").and_then(Value::as_object);
+    let use_default_layer = declared_default == Some(selected.as_str());
+    let read = |entry: &Map<String, Value>,
+                name: &str,
+                out: &mut BTreeMap<String, Value>|
+     -> Result<(), ExpandError> {
         if let Some(raw) = entry.get(name) {
             let object = raw.as_object().ok_or_else(|| {
                 error(format!(
@@ -123,12 +129,17 @@ pub fn input_values(
                 out.insert(key.clone(), value.clone());
             }
         }
-        Ok(out)
+        Ok(())
     };
-    Ok(InputValues {
-        slots: read("slots")?,
-        expressions: read("expressions")?,
-    })
+    let mut slots = BTreeMap::new();
+    let mut expressions = BTreeMap::new();
+    if use_default_layer && let Some(layer) = default_layer {
+        read(layer, "slots", &mut slots)?;
+        read(layer, "expressions", &mut expressions)?;
+    }
+    read(entry, "slots", &mut slots)?;
+    read(entry, "expressions", &mut expressions)?;
+    Ok(InputValues { slots, expressions })
 }
 
 #[derive(Clone, Debug)]

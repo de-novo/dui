@@ -48,25 +48,36 @@ export function decodeSourceInputs(raw: unknown): SourceInputs {
 const emptyContext: SourceInputRenderContext = Object.freeze({});
 const contextCache = new WeakMap<SourceInputs, Map<string, SourceInputRenderContext>>();
 
-/** Resolve the viewer's selected state exactly. An unknown explicit state selects no values;
- * the optional default applies only when the URL does not name a state. Results are cached by
- * immutable input document so stable card props do not invalidate unrelated map renders.
+/** Resolve the viewer's selected state. The reserved `default` state is the first-visit
+ * layer underneath the declared default state; other named states stay exact. An unknown
+ * explicit state selects no values. Results are cached by immutable input document so stable
+ * card props do not invalidate unrelated map renders.
  */
 export function sourceInputContext(
   inputs: SourceInputs | undefined,
   requestedState: string | null,
 ): SourceInputRenderContext {
   if (!inputs) return emptyContext;
-  const state = requestedState === null ? inputs.defaultState : requestedState;
+  const state =
+    requestedState === null
+      ? inputs.defaultState
+      : requestedState === "default"
+        ? (inputs.defaultState ?? "default")
+        : requestedState;
   if (!state || !inputs.states[state]) return emptyContext;
   const cached = contextCache.get(inputs);
   const hit = cached?.get(state);
   if (hit) return hit;
   const selected = inputs.states[state];
+  const layer = inputs.defaultState === state ? inputs.states.default : undefined;
   const context = {
     state,
-    slotValues: selected.slots,
-    expressionValues: selected.expressions,
+    slotValues:
+      layer && layer !== selected ? { ...layer.slots, ...selected.slots } : selected.slots,
+    expressionValues:
+      layer && layer !== selected
+        ? { ...layer.expressions, ...selected.expressions }
+        : selected.expressions,
   };
   if (cached) cached.set(state, context);
   else contextCache.set(inputs, new Map([[state, context]]));
