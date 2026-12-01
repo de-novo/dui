@@ -21,7 +21,8 @@ pub struct Context<'a> {
     pub tailwind: bool,
     pub built: Option<&'a style::built::Sheet<'a>>,
     pub sources: &'a [style::built::Sheet<'a>],
-    pub items: Vec<(String, String)>,
+    pub items: Vec<(String, String, Vec<String>)>,
+    pub item_types: BTreeMap<String, m::TypeRef>,
     pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
     pub constants: BTreeMap<String, serde_json::Value>,
@@ -668,7 +669,15 @@ mod callbacks;
 
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
-        let (file, export) = symbol(self.files, self.file, name)?;
+        if let Some((file, export)) = symbol(self.files, self.file, name) {
+            let id = format!("{}#{export}", file.path);
+            if self.signatures.contains_key(&id) {
+                return Some(id);
+            }
+        }
+        let dynamic = super::query_views::dynamic_bindings(self.file);
+        let (module, export) = dynamic.get(name)?;
+        let file = self.files.get(module)?;
         let id = format!("{}#{export}", file.path);
         self.signatures.contains_key(&id).then_some(id)
     }
@@ -770,6 +779,129 @@ impl Context<'_> {
             on: on.clone(),
             cases,
         })
+    }
+
+    fn type_object<'a>(
+        files: &'a Files,
+        file: &'a File,
+        node: Ast<'a>,
+        depth: usize,
+    ) -> Option<(&'a File, Ast<'a>)> {
+        if depth >= 12 {
+            return None;
+        }
+        let node = unwrap_expr(node);
+        if node.kind() == "object_type" {
+            return Some((file, node));
+        }
+        if matches!(node.kind(), "intersection_type" | "parenthesized_type") {
+            return children(node)
+                .into_iter()
+                .find_map(|part| Self::type_object(files, file, part, depth + 1));
+        }
+        if node.kind() == "type_identifier" {
+            let (target, name) = symbol(files, file, file.text(node))?;
+            for declaration in target.declarations() {
+                if target.name(declaration, "name") != Some(name) {
+                    continue;
+                }
+                if declaration.kind() == "interface_declaration"
+                    && let Some(body) = field(declaration, "body")
+                {
+                    return Some((target, body));
+                }
+                if declaration.kind() == "type_alias_declaration"
+                    && let Some(value) = field(declaration, "value")
+                    && unwrap_expr(value).kind() == "object_type"
+                {
+                    return Some((target, unwrap_expr(value)));
+                }
+            }
+        }
+        None
+    }
+
+    fn schema_object<'a>(files: &'a Files, schema: &str) -> Option<(&'a File, Ast<'a>)> {
+        let (path, name) = schema.split_once('#')?;
+        let file = files.get(path)?;
+        for declaration in file.declarations() {
+            if file.name(declaration, "name") != Some(name) {
+                continue;
+            }
+            if declaration.kind() == "interface_declaration"
+                && let Some(body) = field(declaration, "body")
+            {
+                return Some((file, body));
+            }
+            if declaration.kind() == "type_alias_declaration"
+                && let Some(value) = field(declaration, "value")
+                && unwrap_expr(value).kind() == "object_type"
+            {
+                return Some((file, unwrap_expr(value)));
+            }
+        }
+        None
+    }
+
+    /// Statically declared keys of an object-typed member chain. This is syntax evidence only:
+    /// it never evaluates the object and it is used solely to flatten a spread into the keys
+    /// the declared type proves may be present.
+    fn typed_spread_fields(&self, usage: Ast<'_>) -> Option<Vec<(String, m::Expr)>> {
+        let base = self.expr(usage);
+        let (schema, mut path) = match &base {
+            m::Expr::Item { list, path } => {
+                let schema = match self.item_types.get(list)? {
+                    m::TypeRef::Object { schema } => schema.clone(),
+                    _ => return None,
+                };
+                (schema, path.clone())
+            }
+            m::Expr::Slot { slot, path } => {
+                let schema = match self
+                    .slots
+                    .iter()
+                    .find(|candidate| &candidate.id == slot)?
+                    .ty
+                {
+                    m::TypeRef::Object { ref schema } => schema.clone(),
+                    _ => return None,
+                };
+                (schema, path.clone())
+            }
+            _ => return None,
+        };
+        if path.is_empty() {
+            return None;
+        }
+        let (mut type_file, mut object) = Self::schema_object(self.files, &schema)?;
+        let final_type = loop {
+            let segment = path.remove(0);
+            let property = children(object).into_iter().find(|child| {
+                child.kind() == "property_signature"
+                    && type_file.name(*child, "name") == Some(segment.as_str())
+            })?;
+            let ty = field(property, "type").map(unwrap_expr)?;
+            if path.is_empty() {
+                break ty;
+            }
+            let resolved = Self::type_object(self.files, type_file, ty, 0)?;
+            type_file = resolved.0;
+            object = resolved.1;
+        };
+        let (_, record) = Self::type_object(self.files, type_file, final_type, 0)?;
+        let keys = children(record)
+            .into_iter()
+            .filter(|child| child.kind() == "property_signature")
+            .filter_map(|child| type_file.name(child, "name").map(str::to_owned))
+            .collect::<Vec<_>>();
+        if keys.is_empty() {
+            return None;
+        }
+        Some(
+            keys.into_iter()
+                .map(|key| (key.clone(), Self::append_static_key(base.clone(), key)))
+                .collect(),
+        )
     }
 
     fn append_static_key(expr: m::Expr, key: String) -> m::Expr {
@@ -897,10 +1029,12 @@ impl Context<'_> {
                     name: name.into(),
                     path: vec![],
                 }
-            } else if let Some((_, list)) = self.items.iter().rev().find(|(item, _)| item == name) {
+            } else if let Some((_, list, path)) =
+                self.items.iter().rev().find(|(item, ..)| item == name)
+            {
                 m::Expr::Item {
                     list: list.clone(),
-                    path: vec![],
+                    path: path.clone(),
                 }
             } else if self.class_render {
                 return None;
@@ -1331,10 +1465,12 @@ impl Context<'_> {
                 name: name.into(),
                 path: vec![],
             })
-        } else if let Some((_, list)) = self.items.iter().rev().find(|(item, _)| item == name) {
+        } else if let Some((_, list, path)) =
+            self.items.iter().rev().find(|(item, ..)| item == name)
+        {
             Some(m::Expr::Item {
                 list: list.clone(),
-                path: vec![],
+                path: path.clone(),
             })
         } else {
             let slot = self.slots.iter().find(|slot| slot.name == name)?;
@@ -1985,18 +2121,14 @@ impl Context<'_> {
         else {
             return self.placeholder(n, id, "Unsupported map callback");
         };
-        let param = field(callback, "parameter").or_else(|| {
+        let first_parameter = field(callback, "parameter").or_else(|| {
             field(callback, "parameters")
                 .and_then(first)
-                .and_then(|p| field(p, "pattern"))
+                .map(|p| self.pattern_node(p))
         });
-        let Some((param, body)) = param
-            .zip(crate::returned(callback))
-            .filter(|(p, _)| p.kind() == "identifier")
-        else {
+        let Some((param, body)) = first_parameter.zip(crate::returned(callback)) else {
             return self.placeholder(n, id, "Unsupported map template");
         };
-        let item = self.file.text(param).to_owned();
         let source = self.expr(source);
         let ty = if let m::Expr::Slot { slot, path } = &source
             && path.is_empty()
@@ -2007,10 +2139,20 @@ impl Context<'_> {
         } else {
             unknown()
         };
-        self.items.push((item.clone(), id.clone()));
+        let (item, bound) = self.bind_list_parameter(param, &id);
+        if bound.is_empty() {
+            return self.placeholder(n, id, "Unsupported map template");
+        }
+        for (name, path) in &bound {
+            self.items.push((name.clone(), id.clone(), path.clone()));
+        }
+        self.item_types.insert(id.clone(), ty.clone());
         let key = attr(self.file, tag(body), "key").map(|n| self.expr(n));
         let child = self.node(body, format!("{id}.0"));
-        self.items.pop();
+        for _ in &bound {
+            self.items.pop();
+        }
+        self.item_types.remove(&id);
         m::Node::List(m::List {
             id,
             source,
@@ -2020,6 +2162,71 @@ impl Context<'_> {
             children: vec![child],
             location: self.file.loc(n),
         })
+    }
+    /// Bind one map item parameter. Additional positional parameters (commonly the index)
+    /// are outside the schema's list item binding; their uses simply remain unresolved.
+    fn bind_list_parameter(
+        &self,
+        pattern: Ast<'_>,
+        _list: &str,
+    ) -> (String, Vec<(String, Vec<String>)>) {
+        let mut bound = Vec::new();
+        match pattern.kind() {
+            "identifier" => {
+                let name = self.file.text(pattern).to_owned();
+                bound.push((name.clone(), Vec::new()));
+                (name, bound)
+            }
+            "object_pattern" => {
+                for child in children(pattern) {
+                    match child.kind() {
+                        "shorthand_property_identifier_pattern" => {
+                            let name = self.file.text(child).to_owned();
+                            bound.push((name.clone(), vec![name]));
+                        }
+                        "pair_pattern" => {
+                            let Some(key) =
+                                field(child, "key").and_then(|key| object_key(self.file, key))
+                            else {
+                                continue;
+                            };
+                            let value = field(child, "value").unwrap_or(child);
+                            let value = if value.kind() == "assignment_pattern" {
+                                field(value, "left").unwrap_or(value)
+                            } else {
+                                value
+                            };
+                            if matches!(
+                                value.kind(),
+                                "identifier" | "shorthand_property_identifier_pattern"
+                            ) {
+                                bound.push((self.file.text(value).to_owned(), vec![key]));
+                            }
+                        }
+                        // Default initializers change the value when the item field is absent.
+                        // They need a real fallback expression rather than a plain item path.
+                        "object_assignment_pattern" => {}
+                        _ => {}
+                    }
+                }
+                ("item".into(), bound)
+            }
+            "array_pattern" => {
+                for (index, child) in children(pattern).into_iter().enumerate() {
+                    if child.kind() == "assignment_pattern" {
+                        continue;
+                    }
+                    if matches!(
+                        child.kind(),
+                        "identifier" | "shorthand_property_identifier_pattern"
+                    ) {
+                        bound.push((self.file.text(child).to_owned(), vec![index.to_string()]));
+                    }
+                }
+                ("item".into(), bound)
+            }
+            _ => ("item".into(), bound),
+        }
     }
     fn parameter_nodes<'a>(&self, f: Ast<'a>) -> Vec<Ast<'a>> {
         if let Some(parameter) = field(f, "parameter") {
@@ -2229,6 +2436,95 @@ impl Context<'_> {
                 id,
                 location: self.file.loc(n),
             });
+        }
+        // A local choice among imported components is likewise a branch, not a placeholder.
+        // Only closed literal arms are expanded; an open expression remains unresolved.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+        {
+            let component_name = |node: Ast<'_>| {
+                let node = unwrap_expr(node);
+                (node.kind() == "identifier")
+                    .then(|| self.file.text(node).to_owned())
+                    .filter(|candidate| {
+                        candidate.starts_with(char::is_uppercase)
+                            && (self.file.bindings.contains_key(candidate)
+                                || self.component(candidate).is_some())
+                    })
+            };
+            if choice.kind() == "ternary_expression"
+                && let (Some(condition), Some(yes), Some(no)) = (
+                    field(choice, "condition"),
+                    field(choice, "consequence"),
+                    field(choice, "alternative"),
+                )
+                && let (Some(yes), Some(no)) = (component_name(yes), component_name(no))
+            {
+                return m::Node::Branch(m::Branch {
+                    on: self.expr(condition),
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![self.named_element(n, format!("{id}.0.0"), &yes)],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![self.named_element(n, format!("{id}.1.0"), &no)],
+                        },
+                    ],
+                    id,
+                    location: self.file.loc(n),
+                });
+            }
+            if choice.kind() == "subscript_expression"
+                && let (Some(object), Some(index)) = (
+                    field(choice, "object").map(unwrap_expr),
+                    field(choice, "index"),
+                )
+                && object.kind() == "object"
+            {
+                let mut arms = Vec::new();
+                for pair in children(object) {
+                    if pair.kind() != "pair" {
+                        arms.clear();
+                        break;
+                    }
+                    let Some(key) = field(pair, "key").and_then(|key| object_key(self.file, key))
+                    else {
+                        arms.clear();
+                        break;
+                    };
+                    let Some(target) = field(pair, "value").and_then(component_name) else {
+                        arms.clear();
+                        break;
+                    };
+                    arms.push((key, target));
+                }
+                if !arms.is_empty() {
+                    let on = self.expr(index);
+                    return m::Node::Branch(m::Branch {
+                        on,
+                        arms: arms
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, (key, target))| m::Arm {
+                                when: m::Match::Equals(key.into()),
+                                children: vec![self.named_element(
+                                    n,
+                                    format!("{id}.{index}.0"),
+                                    &target,
+                                )],
+                            })
+                            .chain(std::iter::once(m::Arm {
+                                when: m::Match::Otherwise,
+                                children: Vec::new(),
+                            }))
+                            .collect(),
+                        id,
+                        location: self.file.loc(n),
+                    });
+                }
+            }
         }
         self.named_element(n, id, name)
     }
@@ -2671,6 +2967,15 @@ impl Context<'_> {
                         message: self.file.text(attribute).into(),
                         location: Some(self.file.loc(attribute)),
                     });
+                    continue;
+                }
+                if component.is_none()
+                    && let Some(usage) = spread.and_then(first)
+                    && let Some(fields) = self.typed_spread_fields(usage)
+                {
+                    for (key, value) in fields {
+                        el.props.insert(key, value);
+                    }
                     continue;
                 }
                 return self.placeholder(n, id, "Unsupported spread attributes");

@@ -17,6 +17,7 @@ mod query_views;
 mod render;
 mod root_classes;
 mod routes;
+mod static_archive;
 mod static_selection;
 mod style;
 mod syntax;
@@ -161,7 +162,11 @@ fn type_ref(files: &Files, file: &File, node: Option<Ast<'_>>) -> m::TypeRef {
         ("type_identifier", _) => {
             if let Some((f, name)) = symbol(files, file, text)
                 && f.declarations().iter().any(|d| {
-                    d.kind() == "interface_declaration" && f.name(*d, "name") == Some(name)
+                    (d.kind() == "interface_declaration"
+                        || (d.kind() == "type_alias_declaration"
+                            && field(*d, "value")
+                                .is_some_and(|value| unwrap_expr(value).kind() == "object_type")))
+                        && f.name(*d, "name") == Some(name)
                 })
             {
                 return m::TypeRef::Object {
@@ -654,6 +659,346 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
+/// Lower a closed syntax object as a model expression. Functions and open/computed parts stay
+/// opaque expressions inside the object; no application code is executed.
+fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -> Option<m::Expr> {
+    if depth > 64 {
+        return None;
+    }
+    let n = unwrap_expr(node);
+    if let Some(value) = literal(file, n) {
+        return Some(m::Expr::Literal { value });
+    }
+    match n.kind() {
+        "template_string" if !file.text(n).contains("${") => {
+            let text = file.text(n);
+            Some(m::Expr::Literal {
+                value: text.trim_start_matches('`').trim_end_matches('`').into(),
+            })
+        }
+        "object" => {
+            let mut properties = BTreeMap::new();
+            for child in children(n) {
+                match child.kind() {
+                    "pair" => {
+                        let key =
+                            field(child, "key").and_then(|key| render::object_key(file, key))?;
+                        let value = field(child, "value")?;
+                        properties.insert(
+                            key,
+                            closed_syntax_expr(files, file, value, depth + 1).unwrap_or_else(
+                                || m::Expr::Opaque {
+                                    text: file.text(value).into(),
+                                    reads: vec![],
+                                },
+                            ),
+                        );
+                    }
+                    "shorthand_property_identifier" => {
+                        let name = file.text(child);
+                        properties.insert(
+                            name.into(),
+                            m::Expr::Opaque {
+                                text: name.into(),
+                                reads: vec![],
+                            },
+                        );
+                    }
+                    "method_definition" | "arrow_function" | "function_expression" => {
+                        if let Some(key) = child
+                            .child_by_field_name("name")
+                            .and_then(|key| render::object_key(file, key))
+                        {
+                            properties.insert(
+                                key,
+                                m::Expr::Opaque {
+                                    text: file.text(child).into(),
+                                    reads: vec![],
+                                },
+                            );
+                        }
+                    }
+                    _ => return None,
+                }
+            }
+            Some(m::Expr::Object { properties })
+        }
+        "array" => render::static_literal(file, n).map(|value| m::Expr::Literal { value }),
+        "arrow_function" | "function_expression" => Some(m::Expr::Opaque {
+            text: file.text(n).into(),
+            reads: vec![],
+        }),
+        _ => None,
+    }
+}
+
+fn const_object_expr(files: &Files, file: &File, name: &str) -> Option<m::Expr> {
+    let (target, export) = symbol(files, file, name)?;
+    let declaration = target
+        .declarations()
+        .into_iter()
+        .find(|node| target.name(*node, "name") == Some(export))?;
+    if declaration.kind() != "variable_declarator"
+        || !declaration
+            .parent()
+            .is_some_and(|parent| target.text(parent).starts_with("const "))
+    {
+        return None;
+    }
+    closed_syntax_expr(files, target, field(declaration, "value")?, 0)
+}
+
+/// Project the object passed to a React context provider when a custom hook is exactly
+/// `useContext(thatContext)`. This is deliberately small syntax evidence: it reads the provider's
+/// object literal and constant catalogs, but never evaluates the hook or provider.
+fn context_object_initial(
+    files: &Files,
+    file: &File,
+    call: Ast<'_>,
+    component_id: &str,
+    destructured: &[String],
+) -> BTreeMap<String, m::Expr> {
+    let mut out = BTreeMap::new();
+    let Some(callee) = field(call, "function").filter(|node| node.kind() == "identifier") else {
+        return out;
+    };
+    let Some((hook_file, hook_name)) = symbol(files, file, file.text(callee)) else {
+        return out;
+    };
+    let Some(hook) = hook_file
+        .declarations()
+        .into_iter()
+        .find(|node| hook_file.name(*node, "name") == Some(hook_name))
+    else {
+        return out;
+    };
+    let Some(body) = crate::returned(hook).filter(|node| node.kind() == "call_expression") else {
+        return out;
+    };
+    let use_context = field(body, "function").is_some_and(|function| {
+        hook_file
+            .bindings
+            .get(hook_file.text(function))
+            .is_some_and(|(module, export)| module == "react" && export == "useContext")
+            || (function.kind() == "member_expression"
+                && hook_file.name(function, "property") == Some("useContext"))
+    });
+    if !use_context {
+        return out;
+    }
+    let Some(context_node) = field(body, "arguments").and_then(first) else {
+        return out;
+    };
+    let context_name = hook_file.text(context_node);
+    if provider::identity(files, hook_file, context_name).is_none() {
+        return out;
+    }
+    let provider_tag = format!("{context_name}.Provider");
+    let mut pending = vec![hook_file.tree.root_node()];
+    let mut provider_object = None;
+    while let Some(node) = pending.pop() {
+        if matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
+            let open = if node.kind() == "jsx_element" {
+                field(node, "open_tag").unwrap_or(node)
+            } else {
+                node
+            };
+            if hook_file.name(open, "name") == Some(provider_tag.as_str()) {
+                for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+                    let parts = children(attribute);
+                    if parts
+                        .first()
+                        .is_some_and(|key| hook_file.text(*key) == "value")
+                        && let Some(value) = parts.get(1).map(|node| unwrap_expr(*node))
+                    {
+                        if provider_object.is_some() {
+                            return out;
+                        }
+                        provider_object = Some(value);
+                    }
+                }
+            }
+        }
+        pending.extend(children(node));
+    }
+    let Some(object) = provider_object.filter(|node| unwrap_expr(*node).kind() == "object") else {
+        return out;
+    };
+    for pair in children(unwrap_expr(object)) {
+        if pair.kind() != "pair" {
+            continue;
+        }
+        let Some(key) = field(pair, "key").and_then(|node| render::object_key(hook_file, node))
+        else {
+            continue;
+        };
+        if !destructured.iter().any(|name| name == &key) {
+            continue;
+        }
+        let value = field(pair, "value").map(unwrap_expr);
+        let initial = value
+            .and_then(|value| {
+                if value.kind() == "subscript_expression" {
+                    let object_name =
+                        field(value, "object").filter(|node| node.kind() == "identifier")?;
+                    let index = field(value, "index").filter(|node| node.kind() == "identifier")?;
+                    let catalog = const_object_expr(files, hook_file, hook_file.text(object_name))?;
+                    let index_name = hook_file.text(index);
+                    let key = if destructured.iter().any(|name| name == index_name) {
+                        m::Expr::Slot {
+                            slot: format!("{component_id}.{index_name}"),
+                            path: Vec::new(),
+                        }
+                    } else {
+                        m::Expr::Opaque {
+                            text: index_name.into(),
+                            reads: vec![],
+                        }
+                    };
+                    Some(m::Expr::Index {
+                        object: Box::new(catalog),
+                        key: Box::new(key),
+                    })
+                } else {
+                    closed_syntax_expr(files, hook_file, value, 0)
+                }
+            })
+            .or_else(|| {
+                value.map(|value| m::Expr::Opaque {
+                    text: hook_file.text(value).into(),
+                    reads: vec![],
+                })
+            });
+        if let Some(initial) = initial {
+            out.insert(key, initial);
+        }
+    }
+    out
+}
+
+fn url_search_params_names(file: &File, body: Ast<'_>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for var in children(body)
+        .into_iter()
+        .filter(|d| matches!(d.kind(), "lexical_declaration" | "variable_declaration"))
+        .flat_map(children)
+    {
+        let (Some(name), Some(value)) = (file.name(var, "name"), field(var, "value")) else {
+            continue;
+        };
+        let value = unwrap_expr(value);
+        if value.kind() == "new_expression"
+            && field(value, "constructor")
+                .is_some_and(|constructor| file.text(constructor) == "URLSearchParams")
+        {
+            out.insert(name.to_owned());
+        }
+    }
+    out
+}
+
+fn url_query_get(file: &File, node: Ast<'_>, params: &BTreeSet<String>) -> Option<String> {
+    let node = unwrap_expr(node);
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    if function.kind() != "member_expression" || file.name(function, "property") != Some("get") {
+        return None;
+    }
+    let object = unwrap_expr(field(function, "object")?);
+    if object.kind() != "identifier" || !params.contains(file.text(object)) {
+        return None;
+    }
+    literal(file, field(node, "arguments").and_then(first)?)?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// Initial URL query reads are inputs, not static answers. A `.get(key)` equality becomes a
+/// boolean derivation over an explicit nullable query slot; interactions may later replace the
+/// state, which is outside this initial model.
+fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut Vec<m::Slot>) {
+    let params = url_search_params_names(file, body);
+    if params.is_empty() {
+        return;
+    }
+    let mut needed = BTreeSet::new();
+    for var in children(body)
+        .into_iter()
+        .filter(|d| matches!(d.kind(), "lexical_declaration" | "variable_declaration"))
+        .flat_map(children)
+    {
+        let (Some(name), Some(value)) = (file.name(var, "name"), field(var, "value")) else {
+            continue;
+        };
+        let value = unwrap_expr(value);
+        if value.kind() != "binary_expression"
+            || !matches!(file.name(value, "operator"), Some("===" | "=="))
+        {
+            continue;
+        }
+        let left = field(value, "left").map(unwrap_expr);
+        let right = field(value, "right").map(unwrap_expr);
+        let mut pair = None;
+        for (query_side, literal_side, flipped) in [(left, right, false), (right, left, true)] {
+            let Some(query_side) = query_side else {
+                continue;
+            };
+            let Some(param) = url_query_get(file, query_side, &params) else {
+                continue;
+            };
+            let Some(expected) = literal_side.and_then(|node| literal(file, node)) else {
+                continue;
+            };
+            pair = Some((param, expected, flipped));
+            break;
+        }
+        let Some((param, expected, flipped)) = pair else {
+            continue;
+        };
+        let query_name = format!("search.{param}");
+        let query_id = format!("{id}.{query_name}");
+        needed.insert((query_name, param));
+        let query = m::Expr::Slot {
+            slot: query_id,
+            path: vec![],
+        };
+        let expected = m::Expr::Literal { value: expected };
+        let (left, right) = if flipped {
+            (expected, query)
+        } else {
+            (query, expected)
+        };
+        if let Some(slot) = slots.iter_mut().find(|slot| slot.name == name) {
+            slot.initial = Some(m::Expr::Binary {
+                operator: file.name(value, "operator").unwrap_or("===").into(),
+                left: Box::new(left),
+                right: Box::new(right),
+            });
+        }
+    }
+    for (query_name, param) in needed {
+        if slots.iter().any(|slot| slot.name == query_name) {
+            continue;
+        }
+        slots.insert(
+            0,
+            m::Slot {
+                id: format!("{id}.{query_name}"),
+                name: query_name,
+                kind: m::SlotKind::Query,
+                ty: m::TypeRef::String,
+                optional: true,
+                initial: Some(m::Expr::Literal { value: Value::Null }),
+                source: Some(param),
+                origin: m::Origin::Syntax,
+                location: file.loc(body),
+            },
+        );
+    }
+}
+
 fn slots(
     files: &Files,
     file: &File,
@@ -909,6 +1254,17 @@ fn slots(
                     || returns_query_result(files, file, text)
             });
         if !local && pat.kind() == "object_pattern" {
+            let destructured = children(pat)
+                .into_iter()
+                .filter_map(|bind| match bind.kind() {
+                    "shorthand_property_identifier_pattern" => Some(file.text(bind).to_owned()),
+                    "pair_pattern" => {
+                        field(bind, "key").and_then(|key| render::object_key(file, key))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            let context_initials = context_object_initial(files, file, call, id, &destructured);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -938,7 +1294,7 @@ fn slots(
                     },
                     ty: unknown(),
                     optional: false,
-                    initial: None,
+                    initial: context_initials.get(name).cloned(),
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(name_node),
@@ -1057,6 +1413,7 @@ fn slots(
             location: file.loc(var),
         });
     }
+    apply_url_query_comparisons(file, body, id, &mut out);
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|slot| seen.insert((slot.id.clone(), slot.name.clone())));
     out
@@ -1566,6 +1923,7 @@ fn lower_table_template(
         modules: modules.bindings(file, function),
         signatures,
         items: vec![],
+        item_types: BTreeMap::new(),
         table_template: true,
         bindings: vec![binding_names(file, parameter)],
         constants: BTreeMap::new(),
@@ -1702,6 +2060,7 @@ fn materialize_tanstack_tables(
                 modules: modules.bindings(file, component_function),
                 signatures,
                 items: vec![],
+                item_types: BTreeMap::new(),
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, component_function, local_slots),
@@ -2660,12 +3019,17 @@ fn extract_in_context_impl(
             if css {
                 tokens.extend(style::theme(file));
             } else {
-                for n in file
-                    .declarations()
-                    .into_iter()
-                    .filter(|n| n.kind() == "interface_declaration")
-                {
-                    if let (Some(name), Some(body)) = (file.name(n, "name"), field(n, "body")) {
+                for n in file.declarations().into_iter().filter(|n| {
+                    n.kind() == "interface_declaration"
+                        || (n.kind() == "type_alias_declaration"
+                            && field(*n, "value").is_some_and(|value| unwrap_expr(value).kind() == "object_type"))
+                }) {
+                    let body = if n.kind() == "interface_declaration" {
+                        field(n, "body")
+                    } else {
+                        field(n, "value").map(unwrap_expr)
+                    };
+                    if let (Some(name), Some(body)) = (file.name(n, "name"), body) {
                         item_schemas.push(m::ItemSchema {
                             id: format!("{}#{name}", file.path),
                             name: name.into(),
@@ -2941,6 +3305,7 @@ fn extract_in_context_impl(
                 modules: modules.bindings(file, f),
                 signatures: &signatures,
                 items: vec![],
+                item_types: BTreeMap::new(),
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, f, slot),
