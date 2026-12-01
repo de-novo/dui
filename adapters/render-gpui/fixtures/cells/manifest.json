@@ -1,0 +1,3398 @@
+{
+  "count": 377,
+  "cells": [
+    {
+      "cell": "style.width=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length against the recorded viewport/font scale and maps width to GPUI width"
+    },
+    {
+      "cell": "style.width=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.width__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.width__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.width__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps width to GPUI width"
+    },
+    {
+      "cell": "style.height=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length against the recorded viewport/font scale and maps height to GPUI height"
+    },
+    {
+      "cell": "style.height=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.height__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.height__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.height__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps height to GPUI height"
+    },
+    {
+      "cell": "style.minWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.minWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps it to the GPUI minWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.maxWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps it to the GPUI maxWidth layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.minHeight=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.minHeight__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.minHeight__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.minHeight__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps it to the GPUI minHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the px length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the rem length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the em length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the percent length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the pt length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dp length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vw length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vh length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svw length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the svh length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvw length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the lvh length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvw length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the dvh length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmin length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the vmax length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the sp length and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.maxHeight=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.maxHeight__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.maxHeight__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.maxHeight__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter evaluates clamp(min, preferred, max) and maps it to the GPUI maxHeight layout constraint"
+    },
+    {
+      "cell": "style.paddingTop=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingTop=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingTop__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingTop__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingTop__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingTop to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingBottom=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingBottom__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingBottom__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingBottom__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingBottom to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingStart=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingStart__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingStart__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingStart__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingStart to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.paddingEnd=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.paddingEnd__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.paddingEnd__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.paddingEnd__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the padding length and maps paddingEnd to the corresponding GPUI inset"
+    },
+    {
+      "cell": "style.marginTop=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginTop=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginTop__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginTop__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginTop__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginTop to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginBottom=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginBottom__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginBottom__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginBottom__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginBottom to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginStart=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginStart__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginStart__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginStart__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginStart to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.marginEnd=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.marginEnd__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.marginEnd__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.marginEnd__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the margin length and maps marginEnd to the corresponding GPUI margin"
+    },
+    {
+      "cell": "style.gap=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.gap=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.gap__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.gap__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.gap__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps gap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.rowGap=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.rowGap__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.rowGap__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.rowGap__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps rowGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:vmax",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmax.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmax.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-vmax.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.columnGap=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.columnGap__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.columnGap__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.columnGap__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter resolves the gap length and maps columnGap to GPUI flex child spacing"
+    },
+    {
+      "cell": "style.display=flex",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__flex.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__flex.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__flex.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:flex to the GPUI flex container layout"
+    },
+    {
+      "cell": "style.display=block",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__block.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__block.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__block.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:block to the GPUI block container layout"
+    },
+    {
+      "cell": "style.direction=row",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__row.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.direction__row.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.direction__row.1440x920.assert.json"
+      },
+      "mapping": "adapter maps direction:row to GPUI flex row layout"
+    },
+    {
+      "cell": "style.direction=column",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.direction__column.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.direction__column.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.direction__column.1440x920.assert.json"
+      },
+      "mapping": "adapter maps direction:column to GPUI flex column layout"
+    },
+    {
+      "cell": "style.display=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.display__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.display__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.display__none.1440x920.assert.json"
+      },
+      "mapping": "adapter maps display:none to GPUI hidden layout so the element is absent"
+    },
+    {
+      "cell": "style.alignItems=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__start.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:start to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__center.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:center to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__end.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:end to the corresponding GPUI cross-axis item alignment"
+    },
+    {
+      "cell": "style.alignItems=stretch",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.alignItems__stretch.1440x920.assert.json"
+      },
+      "mapping": "adapter maps alignItems:stretch to GPUI cross-axis stretching"
+    },
+    {
+      "cell": "style.justifyContent=start",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__start.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:start to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=center",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__center.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:center to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=end",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__end.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:end to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceBetween",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceBetween.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceBetween to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceAround",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceAround.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceAround to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.justifyContent=spaceEvenly",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.justifyContent__spaceEvenly.1440x920.assert.json"
+      },
+      "mapping": "adapter maps justifyContent:spaceEvenly to the corresponding GPUI main-axis distribution"
+    },
+    {
+      "cell": "style.wrap=wrap",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__wrap.1440x920.assert.json"
+      },
+      "mapping": "adapter maps wrap:wrap to GPUI flex wrapping"
+    },
+    {
+      "cell": "style.wrap=nowrap",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wrap__nowrap.1440x920.assert.json"
+      },
+      "mapping": "adapter maps wrap:nowrap to GPUI non-wrapping flex layout"
+    },
+    {
+      "cell": "style.grow=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.grow__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.grow__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.grow__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps grow to the GPUI flex_grow layout factor"
+    },
+    {
+      "cell": "style.shrink=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.shrink__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.shrink__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.shrink__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps shrink to the GPUI flex_shrink layout factor"
+    },
+    {
+      "cell": "style.borderWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:px to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:rem to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:em to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:percent to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:pt to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:svw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:svh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:lvw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:lvh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dvw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dvh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vmin to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:sp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth clamp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderColor__color.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderColor to the GPUI border paint color"
+    },
+    {
+      "cell": "style.opacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.opacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.opacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.opacity__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps opacity to GPUI element opacity compositing"
+    },
+    {
+      "cell": "style.borderRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.fontSize=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:px to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:rem to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:em to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:pt to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:dp to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize length:sp to GPUI text layout"
+    },
+    {
+      "cell": "style.fontSize=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.fontSize__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited fontSize clamp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:px to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:rem to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:em to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:pt to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:dp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight length:sp to GPUI text layout"
+    },
+    {
+      "cell": "style.lineHeight=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.lineHeight__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited lineHeight clamp to GPUI text layout"
+    },
+    {
+      "cell": "style.color=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.color__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.color__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.color__color.1440x920.assert.json"
+      },
+      "mapping": "adapter maps inherited color to the GPUI text paint color"
+    },
+    {
+      "cell": "style.background=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.background__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.background__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.background__color.1440x920.assert.json"
+      },
+      "mapping": "adapter parses the sRGB color and maps it to the GPUI element background fill"
+    }
+  ]
+}
