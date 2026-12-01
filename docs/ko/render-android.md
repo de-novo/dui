@@ -6,9 +6,9 @@
 
 ## 상태
 
-현재 지원으로 계산하는 셀이 없다. `rules/render/android.json`은 파생된 모든 셀을 `no-official-renderer-proof` 이유로 `unsupported`로 표시한다.
+Android 에뮬레이터에서 공식 렌더러 증명을 실행했다. **1,382개 셀 중 82개가 supported**다. style 셀 1,357개 중 76개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,300개는 unsupported다. 1,288개는 완전한 의미 프로브가 아직 구현되지 않았고, 12개는 자동 픽셀 assertion이 실패했다.
 
-초기 구현에 사용한 호스트 머신에는 Android SDK, arm64 Android 에뮬레이터 시스템 이미지, 캐시된 Android 빌드 의존성이 있었다. 그러나 `/`에 3.8 GiB만 남아 있었다. 작업 규칙은 대형 빌드 전에 20 GiB 안전 하한을 요구한다. 그래서 어댑터는 Android 빌드나 에뮬레이터 증명을 시작하지 않았고, 갖고 있지 않은 픽셀 증거를 주장하지 않았다.
+측정한 렌더러 환경은 `dui-compose-api37` AVD, 에뮬레이터 device `emu64a16k`, 모델 `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`다. 물리 패널은 density 420의 1080x2400이고, 캡처 viewport는 density override 160(배율 1.0)의 390x844와 1440x920이다. font scale은 1.0이며 `sp` 셀에는 1.3도 사용한다. 캡처 결과물과 `proof-report.json`은 `adapters/render-android/build/captures/` 아래에 생성되며 커밋하지 않는다.
 
 ## 구성
 

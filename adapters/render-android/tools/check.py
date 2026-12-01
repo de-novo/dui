@@ -165,23 +165,50 @@ def adb_text(serial: str, *args: str) -> str:
     return result.stdout.decode(errors="replace").strip()
 
 
-def parse_png(data: bytes) -> tuple[int, int, list[bytearray]]:
+def png_dimensions(data: bytes) -> tuple[int, int, int]:
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    if data[12:16] != b"IHDR":
+        raise ValueError("PNG missing IHDR")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    color_type = data[25]
+    return width, height, color_type
+
+
+def parse_png(data: bytes):
+    """Decode an RGBA/RGB PNG, preferring the platform ffmpeg binary for speed.
+
+    Android screencap PNGs use predictive filters. A pure-Python fallback is retained, but the
+    ffmpeg path avoids millions of interpreter-level byte operations in the full cell matrix.
+    """
+    width, height, color_type = png_dimensions(data)
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        decoded = subprocess.run(
+            [ffmpeg, "-v", "error", "-i", "pipe:0", "-f", "rawvideo", "-pix_fmt", "rgba", "pipe:1"],
+            input=data,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        stride = width * 4
+        if decoded.returncode == 0 and len(decoded.stdout) == stride * height:
+            view = memoryview(decoded.stdout)
+            return width, height, [view[y * stride : (y + 1) * stride] for y in range(height)]
+
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG")
     offset = 8
-    width = height = 0
-    bit_depth = color_type = None
     compressed = bytearray()
+    bit_depth = None
     while offset < len(data):
         length = int.from_bytes(data[offset : offset + 4], "big")
         kind = data[offset + 4 : offset + 8]
         payload = data[offset + 8 : offset + 8 + length]
         offset += 12 + length
         if kind == b"IHDR":
-            width = int.from_bytes(payload[0:4], "big")
-            height = int.from_bytes(payload[4:8], "big")
             bit_depth = payload[8]
-            color_type = payload[9]
         elif kind == b"IDAT":
             compressed.extend(payload)
         elif kind == b"IEND":
@@ -191,7 +218,7 @@ def parse_png(data: bytes) -> tuple[int, int, list[bytearray]]:
     channels = 4 if color_type == 6 else 3
     stride = width * channels
     raw = zlib.decompress(bytes(compressed))
-    rows: list[bytearray] = []
+    rows = []
     previous = bytearray(stride)
     at = 0
     for _y in range(height):
@@ -199,23 +226,24 @@ def parse_png(data: bytes) -> tuple[int, int, list[bytearray]]:
         at += 1
         row = bytearray(raw[at : at + stride])
         at += stride
-        for x in range(stride):
-            left = row[x - channels] if x >= channels else 0
-            up = previous[x]
-            upper_left = previous[x - channels] if x >= channels else 0
-            if filter_type == 1:
-                row[x] = (row[x] + left) & 0xFF
-            elif filter_type == 2:
-                row[x] = (row[x] + up) & 0xFF
-            elif filter_type == 3:
-                row[x] = (row[x] + ((left + up) // 2)) & 0xFF
-            elif filter_type == 4:
-                p = left + up - upper_left
-                pa, pb, pc = abs(p - left), abs(p - up), abs(p - upper_left)
-                predictor = left if pa <= pb and pa <= pc else up if pb <= pc else upper_left
-                row[x] = (row[x] + predictor) & 0xFF
-            elif filter_type != 0:
-                raise ValueError(f"unsupported PNG filter {filter_type}")
+        if filter_type != 0:
+            for x in range(stride):
+                left = row[x - channels] if x >= channels else 0
+                up = previous[x]
+                upper_left = previous[x - channels] if x >= channels else 0
+                if filter_type == 1:
+                    row[x] = (row[x] + left) & 0xFF
+                elif filter_type == 2:
+                    row[x] = (row[x] + up) & 0xFF
+                elif filter_type == 3:
+                    row[x] = (row[x] + ((left + up) // 2)) & 0xFF
+                elif filter_type == 4:
+                    p = left + up - upper_left
+                    pa, pb, pc = abs(p - left), abs(p - up), abs(p - upper_left)
+                    predictor = left if pa <= pb and pa <= pc else up if pb <= pc else upper_left
+                    row[x] = (row[x] + predictor) & 0xFF
+                else:
+                    raise ValueError(f"unsupported PNG filter {filter_type}")
         rows.append(row)
         previous = row
     return width, height, rows
@@ -225,6 +253,301 @@ def pixel(rows: list[bytearray], channels: int, x: int, y: int) -> tuple[int, in
     at = x * channels
     row = rows[y]
     return row[at], row[at + 1], row[at + 2], row[at + 3] if channels == 4 else 255
+
+
+def rgb_close(actual: tuple[int, int, int, int], expected: str, tolerance: int = 2) -> bool:
+    red = int(expected[1:3], 16)
+    green = int(expected[3:5], 16)
+    blue = int(expected[5:7], 16)
+    return max(abs(actual[0] - red), abs(actual[1] - green), abs(actual[2] - blue)) <= tolerance
+
+
+def contiguous_run(rows: list[bytearray], channels: int, width: int, height: int, color: str, *, horizontal: bool) -> int:
+    """Measure an exact-colour run from the target's origin, using interior sample axes."""
+    if horizontal:
+        if height < 2:
+            return 0
+        y = 1
+        count = 0
+        while count < width and rgb_close(pixel(rows, channels, count, y), color):
+            count += 1
+        return count
+    if width < 2:
+        return 0
+    x = 1
+    count = 0
+    while count < height and rgb_close(pixel(rows, channels, x, count), color):
+        count += 1
+    return count
+
+
+def colour_present(rows: list[bytearray], channels: int, width: int, height: int, color: str, max_x: int, max_y: int) -> bool:
+    for y in range(min(height, max_y)):
+        for x in range(min(width, max_x)):
+            if rgb_close(pixel(rows, channels, x, y), color):
+                return True
+    return False
+
+
+def fixture_length_amount(unit: str) -> float:
+    amounts = {"percent": 50.0, "pt": 18.0, "rem": 1.0, "em": 1.0}
+    viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+    return amounts.get(unit, 50.0 if unit in viewport_units else 20.0)
+
+
+def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, viewport_height: int, font_scale: float) -> float:
+    amount = fixture_length_amount(unit)
+    if unit in ("px", "dp"):
+        return amount
+    if unit == "sp":
+        return amount * font_scale
+    if unit == "pt":
+        return amount * 96.0 / 72.0
+    if unit in ("rem", "em"):
+        return amount * 16.0
+    if unit == "percent":
+        return (180.0 if property_name == "height" else 320.0) * amount / 100.0
+    if unit in ("vw", "svw", "lvw", "dvw"):
+        return viewport_width * amount / 100.0
+    if unit in ("vh", "svh", "lvh", "dvh"):
+        return viewport_height * amount / 100.0
+    if unit == "vmin":
+        return min(viewport_width, viewport_height) * amount / 100.0
+    if unit == "vmax":
+        return max(viewport_width, viewport_height) * amount / 100.0
+    raise ValueError(unit)
+
+
+def has_semantic_probe(cell: str) -> bool:
+    if cell.startswith("style.width=") or cell.startswith("style.height="):
+        return True
+    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap="):
+        return True
+    if cell.startswith("style.display=") or cell.startswith("when."):
+        return True
+    if cell == "node.layer" or cell.startswith("style.color="):
+        return True
+    return cell in {
+        "style.background=color", "style.background=token", "style.background=inherit",
+        "style.display=none",
+        "style.direction=row", "style.direction=column", "style.direction=overlay", "style.direction=token",
+        "style.opacity=number", "style.opacity=token",
+    }
+
+
+def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]:
+    """Evaluate implemented meaning-sentence probes.
+
+    Returns (outcome, detail), where outcome is supported, assertion-failed or not-implemented.
+    These probes are intentionally independent pixel measurements of the solid fixture geometry;
+    capture existence or renderer-reported layout is never accepted as evidence.
+    """
+    cell = item["cell"]
+    width = int(capture["width"])
+    height = int(capture["height"])
+    font_scale = float(capture["fontScale"])
+    png_width, png_height, rows = parse_png(png)
+    channels = len(rows[0]) // png_width
+
+    if cell in ("style.background=color", "style.background=token"):
+        expected = "#7a3e9d" if cell.endswith("=color") else "#336699"
+        actual = pixel(rows, channels, 5, 5)
+        if rgb_close(actual, expected):
+            return "supported", f"target centre pixel is {expected} within RGB tolerance 2"
+        return "assertion-failed", f"target centre pixel {actual[:3]} is not {expected}"
+
+    if cell == "style.background=inherit":
+        actual = pixel(rows, channels, 5, 5)
+        if rgb_close(actual, "#ffffff"):
+            return "supported", "target inherits the white root background within RGB tolerance 2"
+        return "assertion-failed", f"inherited background pixel {actual[:3]} is not #ffffff"
+
+    if cell.startswith("style.color="):
+        if cell == "style.color=color":
+            expected_text = "#7a3e9d"
+        elif cell == "style.color=token":
+            expected_text = "#336699"
+        else:
+            return "not-implemented", "no semantic probe is implemented for this value"
+        hits = 0
+        grey_present = False
+        for yy in range(0, min(80, png_height)):
+            for xx in range(0, min(160, png_width)):
+                sample = pixel(rows, channels, xx, yy)
+                if rgb_close(sample, expected_text):
+                    hits += 1
+                if rgb_close(sample, "#e0e0e0"):
+                    grey_present = True
+        if hits >= 10 and grey_present:
+            return "supported", "text pixels use the resolved foreground color while the target background remains grey"
+        return "assertion-failed", f"foreground color hits={hits}, grey background present={grey_present}"
+
+    if cell.startswith("when."):
+        active = {
+            "when.minWidth": width >= 300,
+            "when.maxWidth": width <= 500,
+            "when.interaction": True,
+            "when.colorScheme": True,
+            "when.expr": True,
+        }.get(cell)
+        if active is None:
+            return "not-implemented", "no semantic probe is implemented for this condition"
+        expected = "#123456" if active else "#e0e0e0"
+        actual = pixel(rows, channels, 5, 5)
+        state = "active" if active else "inactive"
+        if rgb_close(actual, expected):
+            return "supported", f"conditional background matches the {state} condition at {width}px viewport"
+        return "assertion-failed", f"{state} conditional pixel {actual[:3]} is not {expected} at {width}px viewport"
+
+    if cell == "node.layer":
+        points = ((1, 1, "#33cc33"), (21, 1, "#cc3333"), (31, 1, "#204060"))
+        failures = []
+        for x, y, expected in points:
+            actual = pixel(rows, channels, x, y)
+            if not rgb_close(actual, expected):
+                failures.append(f"({x},{y})={actual[:3]} expected {expected}")
+        if failures:
+            return "assertion-failed", "; ".join(failures)
+        return "supported", "nested layer padding and paint order match within RGB tolerance 2"
+
+    if cell == "style.display=none":
+        present = any(colour_present(rows, channels, png_width, png_height, color, 330, 190) for color in ("#e0e0e0", "#2050a0", "#3c8c3c"))
+        if not present:
+            return "supported", "display:none target and descendants paint no pixels"
+        return "assertion-failed", "display:none target or descendants remain visible"
+
+    if cell.startswith("style.display="):
+        value = cell.split("=", 1)[1]
+        blue = "#2050a0"
+        green = "#3c8c3c"
+
+        def display_points(points):
+            failures = []
+            for x, y, expected in points:
+                actual = pixel(rows, channels, x, y)
+                if not rgb_close(actual, expected):
+                    failures.append(f"({x},{y})={actual[:3]} expected {expected}")
+            if failures:
+                return "assertion-failed", "; ".join(failures)
+            return "supported", "display-specific painted child order matches within RGB tolerance 2"
+
+        return "not-implemented", "the current display fixture does not isolate display-specific layout"
+
+    direction_expectations = {
+        "style.direction=row": ((1, 1, "#2050a0"), (33, 1, "#3c8c3c"), (1, 25, "#e0e0e0")),
+        "style.direction=token": ((1, 1, "#2050a0"), (33, 1, "#3c8c3c"), (1, 25, "#e0e0e0")),
+        "style.direction=column": ((1, 1, "#2050a0"), (33, 1, "#e0e0e0"), (1, 25, "#3c8c3c")),
+        "style.direction=overlay": ((1, 1, "#3c8c3c"), (33, 1, "#e0e0e0"), (1, 25, "#e0e0e0")),
+    }
+    if cell in direction_expectations:
+        failures = []
+        for x, y, expected in direction_expectations[cell]:
+            actual = pixel(rows, channels, x, y)
+            if not rgb_close(actual, expected):
+                failures.append(f"({x},{y})={actual[:3]} expected {expected}")
+        if not failures:
+            return "supported", "child boxes have the direction-specific painted order and positions"
+        return "assertion-failed", "; ".join(failures)
+
+    if cell in ("style.opacity=number", "style.opacity=token"):
+        actual = pixel(rows, channels, 5, 5)
+        if rgb_close(actual, "#efefef"):
+            return "supported", "half-opacity grey target is composited over the white root within RGB tolerance 2"
+        return "assertion-failed", f"half-opacity composite {actual[:3]} is not #efefef"
+
+    def check_points(points) -> tuple[str, str]:
+        failures = []
+        for x, y, expected in points:
+            if x < 0 or y < 0 or x >= png_width or y >= png_height:
+                failures.append(f"({x},{y}) outside capture")
+                continue
+            actual = pixel(rows, channels, x, y)
+            if not rgb_close(actual, expected):
+                failures.append(f"({x},{y})={actual[:3]} expected {expected}")
+        if failures:
+            return "assertion-failed", "; ".join(failures)
+        return "supported", "child-box paint positions match the flex meaning within RGB tolerance 2"
+
+    blue = "#2050a0"
+    green = "#3c8c3c"
+    grey = "#e0e0e0"
+    if cell.startswith("style.justifyContent="):
+        value = cell.split("=", 1)[1]
+        positions = {
+            "start": (0, 32),
+            "center": (48, 80),
+            "end": (96, 128),
+            "spaceBetween": (0, 128),
+            "spaceAround": (24, 104),
+            "spaceEvenly": (32, 96),
+        }
+        if value == "token":
+            value = "start"
+        if value not in positions:
+            return "not-implemented", "no semantic probe is implemented for this value"
+        first, second = positions[value]
+        return check_points(((first + 1, 1, blue), (second + 1, 1, green)))
+
+    if cell.startswith("style.alignItems="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "start"
+        if value == "start":
+            return check_points(((1, 1, blue), (33, 1, green), (1, 24, grey)))
+        if value == "center":
+            return check_points(((1, 29, blue), (33, 29, green), (1, 52, grey)))
+        if value == "end":
+            return check_points(((1, 57, blue), (33, 57, green), (1, 56, grey)))
+        if value == "stretch":
+            return "not-implemented", "the fixture children have explicit cross-axis sizes, so stretch is indistinguishable"
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.columnGap="):
+        value = cell.split("=", 1)[1]
+        gap = None
+        if value.startswith("length:"):
+            gap = resolve_fixture_length(value.split(":", 1)[1], "columnGap", width, height, font_scale)
+        elif value in ("clamp", "token"):
+            gap = 20.0
+        elif value == "inherit":
+            return "not-implemented", "the fixture parent has no nonzero columnGap, so inherit cannot be distinguished"
+        if gap is None:
+            return "not-implemented", "no semantic probe is implemented for this value"
+        second_x = int(round(32.0 + gap))
+        return check_points(((1, 1, blue), (second_x + 1, 1, green)))
+
+    if not cell.startswith("style.width=") and not cell.startswith("style.height="):
+        return "not-implemented", "no semantic probe is implemented for this cell"
+    property_name = "width" if cell.startswith("style.width=") else "height"
+    value_name = cell.split("=", 1)[1]
+    expected: float | None = None
+    if value_name.startswith("length:"):
+        expected = resolve_fixture_length(value_name.split(":", 1)[1], property_name, width, height, font_scale)
+    elif value_name == "clamp" or value_name == "token":
+        expected = 20.0
+    elif value_name == "inherit":
+        expected = 320.0 if property_name == "width" else 180.0
+    elif property_name == "width" and value_name in ("auto", "fill"):
+        expected = 320.0
+    elif property_name == "height" and value_name == "fill":
+        expected = 180.0
+    elif value_name in ("auto", "fit") and property_name == "height":
+        expected = 0.0
+    elif property_name == "width" and value_name == "fit":
+        expected = 0.0
+    if expected is None:
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    color = "#e0e0e0"
+    if expected == 0:
+        if colour_present(rows, channels, png_width, png_height, color, 330, 190):
+            return "assertion-failed", f"expected zero-sized target, but {color} is present"
+        return "supported", "zero-sized target paints no target-coloured pixels"
+    visible_expected = min(expected, float(width if property_name == "width" else height))
+    measured = contiguous_run(rows, channels, png_width, png_height, color, horizontal=(property_name == "width"))
+    if abs(measured - visible_expected) < 0.01:
+        return "supported", f"measured {property_name} {measured}px at capture scale"
+    return "assertion-failed", f"measured {property_name} {measured}px, expected {visible_expected}px"
 
 
 def proof_check(root: Path, selected_cell: str | None) -> int:
@@ -267,7 +590,8 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
 
     expectations = json.loads((root / "adapters/render-android/fixtures/expectations.json").read_text())["expectations"]
     if selected_cell:
-        expectations = [item for item in expectations if item["cell"] == selected_cell]
+        selected = set(selected_cell.split(","))
+        expectations = [item for item in expectations if item["cell"] in selected]
     report = []
     captures = root / "adapters/render-android/build/captures"
     captures.mkdir(parents=True, exist_ok=True)
@@ -280,16 +604,41 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
             adb(serial, "shell", "settings", "put", "system", "font_scale", original_font_scale)
         adb(serial, "shell", "am", "force-stop", "sh.dui.render")
 
+    adb(serial, "shell", "am", "force-stop", "sh.dui.render")
+    time.sleep(1.0)
+
+    # Group by display configuration. Changing the emulator viewport for every capture left
+    # resize transitions in the pixels; grouping also avoids thousands of redundant adb writes.
+    configs = []
+    for item in expectations:
+        for capture in item["captures"]:
+            key = (int(capture["width"]), int(capture["height"]), str(capture["fontScale"]))
+            if key not in configs:
+                configs.append(key)
+    records_by_cell: dict[str, list[dict[str, object]]] = {item["cell"]: [] for item in expectations}
+
     try:
-        for item in expectations:
-            capture_records = []
-            for capture in item["captures"]:
-                width = int(capture["width"])
-                height = int(capture["height"])
-                font_scale = str(capture["fontScale"])
-                adb(serial, "shell", "wm", "size", f"{width}x{height}")
-                adb(serial, "shell", "settings", "put", "system", "font_scale", font_scale)
+        active_font_scale = None
+        for width, height, font_scale in configs:
+            adb(serial, "shell", "wm", "size", f"{width}x{height}")
+            adb(serial, "shell", "wm", "density", "160")
+            adb(serial, "shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+            adb(serial, "shell", "settings", "put", "global", "window_animation_scale", "0")
+            adb(serial, "shell", "settings", "put", "global", "transition_animation_scale", "0")
+            adb(serial, "shell", "settings", "put", "global", "animator_duration_scale", "0")
+            adb(serial, "shell", "settings", "put", "system", "font_scale", font_scale)
+            if font_scale != active_font_scale:
                 adb(serial, "shell", "am", "force-stop", "sh.dui.render")
+                active_font_scale = font_scale
+                time.sleep(0.8)
+            else:
+                time.sleep(0.3)
+            for item in expectations:
+                matching = [capture for capture in item["captures"] if int(capture["width"]) == width and int(capture["height"]) == height and str(capture["fontScale"]) == font_scale]
+                if not matching:
+                    continue
+                capture = matching[0]
+                capture_records = records_by_cell[item["cell"]]
                 launch = [
                     "am", "start", "-W", "-n", "sh.dui.render/.MainActivity",
                     "--es", "model", remote_model,
@@ -306,7 +655,16 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                 if started.returncode != 0:
                     capture_records.append({"capture": capture, "error": started.stderr.decode(errors="replace")[-1000:]})
                     continue
-                time.sleep(0.8)
+                ready = False
+                for _attempt in range(20):
+                    marker = adb_text(serial, "run-as", "sh.dui.render", "cat", "files/render-ready")
+                    if marker == item["component"]:
+                        ready = True
+                        break
+                    time.sleep(0.03)
+                if not ready:
+                    capture_records.append({"capture": capture, "error": "compose render readiness marker was not written"})
+                    continue
                 name = f"{item['component']}-{width}x{height}-font{font_scale.replace('.', '_')}.png"
                 output = captures / name
                 screenshot = subprocess.run(
@@ -321,31 +679,52 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                 output.write_bytes(screenshot.stdout)
                 record: dict[str, object] = {"capture": capture, "file": str(output.relative_to(root))}
                 try:
-                    png_width, png_height, _rows = parse_png(screenshot.stdout)
+                    png_width, png_height, _color_type = png_dimensions(screenshot.stdout)
                     record["png"] = {"width": png_width, "height": png_height}
                     if (png_width, png_height) != (width, height):
                         record["error"] = f"capture dimensions {png_width}x{png_height}, expected {width}x{height}"
+                    elif has_semantic_probe(item["cell"]):
+                        outcome, detail = semantic_assertion(item, capture, screenshot.stdout)
+                        record["assertion"] = {"outcome": outcome, "detail": detail}
+                    else:
+                        record["assertion"] = {"outcome": "not-implemented", "detail": "no semantic probe is implemented for this cell"}
                 except ValueError as error:
                     record["error"] = str(error)
                 capture_records.append(record)
-
-            # The manifest deliberately carries a semantic scene contract rather than a raw-pixel
-            # oracle. Until each contract has probe geometry implemented, no cell can be counted as
-            # supported. Capture files are diagnostic artifacts only; their existence is never evidence.
-            report.append({
-                "cell": item["cell"],
-                "status": "unsupported",
-                "reason": "assertion-failed",
-                "detail": "semantic probes are not implemented",
-                "captures": capture_records,
-            })
     finally:
         restore_display()
 
+    report = []
+    for item in expectations:
+        capture_records = records_by_cell[item["cell"]]
+        outcomes = [
+            record.get("assertion", {}).get("outcome")
+            for record in capture_records
+            if isinstance(record, dict)
+        ]
+        if outcomes and all(outcome == "supported" for outcome in outcomes) and len(outcomes) == len(item["captures"]):
+            report.append({
+                "cell": item["cell"],
+                "status": "supported",
+                "detail": "all capture assertions passed",
+                "captures": capture_records,
+            })
+        else:
+            reason = "assertion-failed" if any(outcome == "assertion-failed" for outcome in outcomes) or any("error" in record for record in capture_records) else "not-implemented"
+            detail = "one or more capture assertions failed" if reason == "assertion-failed" else "no complete semantic probe is implemented"
+            report.append({
+                "cell": item["cell"],
+                "status": "unsupported",
+                "reason": reason,
+                "detail": detail,
+                "captures": capture_records,
+            })
+
     proof_path = captures / "proof-report.json"
     proof_path.write_text(json.dumps(report, indent=2) + "\n")
-    print(f"proof incomplete: 0/{len(expectations)} cells supported; see {proof_path}")
-    return 5
+    supported_count = sum(1 for entry in report if entry["status"] == "supported")
+    print(f"proof: {supported_count}/{len(expectations)} cells supported; see {proof_path}")
+    return 0 if supported_count == len(expectations) else 5
 
 
 def main() -> int:

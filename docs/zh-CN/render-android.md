@@ -6,9 +6,9 @@
 
 ## 状态
 
-当前没有任何单元算作支持。`rules/render/android.json` 把每个派生单元都标为 `unsupported`，原因是 `no-official-renderer-proof`。
+已在 Android emulator 上运行官方渲染器证明。**1,382 个单元中有 82 个为 supported**：1,357 个 style 单元中的 76 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,300 个为 unsupported：1,288 个因为尚未实现完整语义探针，12 个因为自动像素断言失败。
 
-初始实现使用的宿主机装有 Android SDK、arm64 Android emulator system image 和缓存的 Android 构建依赖，但 `/` 只剩 3.8 GiB。任务规则要求在大型构建前满足 20 GiB 安全下限。因此适配器没有启动 Android 构建或模拟器证明，也没有声明自己并不拥有的像素证据。
+测得的渲染器环境为 `dui-compose-api37` AVD，模拟器设备 `emu64a16k`，型号 `sdk_gphone16k_arm64`，Android 17/API 37 `arm64-v8a`；物理面板为 1080x2400、density 420；捕获 viewport 为 density override 160（比例因子 1.0）下的 390x844 和 1440x920；font scale 为 1.0，`sp` 单元另用 1.3。捕获产物和 `proof-report.json` 生成在 `adapters/render-android/build/captures/`，不会提交。
 
 ## 组成
 

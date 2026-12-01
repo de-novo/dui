@@ -166,7 +166,10 @@ def value_for_cell(cell: str, rule: Any) -> dict[str, Any]:
     assert property_name is not None
     if value_name.startswith("length:"):
         unit = value_name.split(":", 1)[1]
-        amount = 25 if unit == "percent" else 12 if unit.startswith(("sv", "lv", "dv")) else 10 if unit in ("vw", "vh", "vmin", "vmax") else 20
+        # Keep canonical probe geometry integral at both proof viewports. In particular 50%
+        # rasterizes exactly for 390x844 and 1440x920, and 18pt is exactly 24px.
+        amounts = {"percent": 50, "pt": 18, "rem": 1, "em": 1}
+        amount = amounts.get(unit, 50 if unit in ("vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax") else 20)
         return length(amount, unit)
     if value_name == "clamp":
         return clamp()
@@ -229,6 +232,8 @@ def target_base_styles(property_name: str) -> list[dict[str, Any]]:
     ]
     if property_name in ("display", "direction", "alignItems", "justifyContent", "wrap", "grow", "shrink", "flexBasis", "rowGap", "columnGap", "gap"):
         styles.insert(0, declaration("display", keyword("flex")))
+        if property_name != "direction":
+            styles.insert(1, declaration("direction", keyword("row")))
     if property_name.startswith("gridTemplate") or property_name.startswith("gridColumn") or property_name.startswith("gridRow"):
         styles.insert(0, declaration("display", keyword("grid")))
     return styles

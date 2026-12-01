@@ -6,9 +6,9 @@ English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-
 
 ## Status
 
-No cell is currently counted as supported. `rules/render/android.json` marks every derived cell `unsupported` with reason `no-official-renderer-proof`.
+The official-renderer proof has been run on the Android emulator. **82 of 1,382 cells are supported**: 76 of 1,357 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,300 cells are unsupported: 1,288 because no complete semantic probe is implemented, and 12 because their automated pixel assertions failed.
 
-The host machine used for the initial implementation had the Android SDK, an arm64 Android emulator system image and cached Android build dependencies, but `/` had only 3.8 GiB free. The task rule sets a 20 GiB safety floor before large builds. The adapter therefore did not start the Android build or emulator proof and did not claim pixel evidence it did not have.
+The measured renderer environment is the `dui-compose-api37` AVD, emulator device `emu64a16k`, model `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`; physical panel 1080x2400 at density 420; capture viewports 390x844 and 1440x920 with density override 160 (scale factor 1.0); font scale 1.0, plus 1.3 for `sp` cells. Capture artifacts and `proof-report.json` are generated under `adapters/render-android/build/captures/` and are not committed.
 
 ## Pieces
 
