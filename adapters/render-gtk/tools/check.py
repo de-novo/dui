@@ -44,7 +44,7 @@ def validate_column():
     return errors
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument("--cell"); ap.add_argument("--no-render",action="store_true"); ap.add_argument("--outdir")
+    ap=argparse.ArgumentParser(); ap.add_argument("--cell"); ap.add_argument("--no-render",action="store_true"); ap.add_argument("--outdir"); ap.add_argument("--native",action="store_true")
     a=ap.parse_args(); ensure_validator()
     cells,_roles,_acc=derive_cells()
     selected=[a.cell] if a.cell else [c for c in cells if fixture_for(c).exists()]
@@ -60,13 +60,20 @@ def main():
     column_errors=validate_column()
     if column_errors: return 2
     if a.no_render: return 0
-    ensure_image()
     outdir=a.outdir or str(ADAPTER/".rendered")
     Path(outdir).mkdir(parents=True,exist_ok=True)
-    cmd=["docker","run","--rm","-v",f"{REPO}:/work","-v",f"{Path(outdir).resolve()}:/out","-w","/work",IMAGE,"/work/adapters/render-gtk/tools/run-xvfb.sh"]
-    cmd += ["/work/"+str(f.relative_to(REPO)) for f in fixtures]
-    cmd += ["--outdir","/out"]
-    r=run(cmd,stdout=subprocess.PIPE,text=True)
+    if a.native:
+        env=dict(os.environ); env.setdefault("GDK_BACKEND","x11"); env.setdefault("NO_AT_BRIDGE","1"); env.setdefault("GTK_A11Y","none")
+        cmd=["xvfb-run","-a","python3",str(ADAPTER/"tools/gtk_batch.py")]
+        cmd += [str(f) for f in fixtures]
+        cmd += ["--outdir",str(Path(outdir).resolve())]
+        r=run(cmd,stdout=subprocess.PIPE,text=True,env=env)
+    else:
+        ensure_image()
+        cmd=["docker","run","--rm","-v",f"{REPO}:/work","-v",f"{Path(outdir).resolve()}:/out","-w","/work",IMAGE,"/work/adapters/render-gtk/tools/run-xvfb.sh"]
+        cmd += ["/work/"+str(f.relative_to(REPO)) for f in fixtures]
+        cmd += ["--outdir","/out"]
+        r=run(cmd,stdout=subprocess.PIPE,text=True)
     print(r.stdout)
     if r.stdout:
         try:
