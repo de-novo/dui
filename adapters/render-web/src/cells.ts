@@ -1,0 +1,221 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+export type Json = Record<string, any>;
+
+export type CellValue =
+  | { kind: "keyword"; keyword: string }
+  | { kind: "length"; unit: string }
+  | { kind: "clamp" }
+  | { kind: "number" }
+  | { kind: "color" }
+  | { kind: "tracks" }
+  | { kind: "track"; trackKind: string }
+  | { kind: "transforms" }
+  | { kind: "transform"; operation: string }
+  | { kind: "text" }
+  | { kind: "inherit" }
+  | { kind: "token" }
+  | { kind: "unresolved" };
+
+export type Cell = {
+  id: string;
+  group: "style" | "when" | "node" | "role" | "motion.trigger" | "motion.easing";
+  property?: string;
+  value?: CellValue;
+  name?: string;
+};
+
+export type PropertyAcceptance = {
+  keywords: string[];
+  freeText: boolean;
+  lengthUnits: string[];
+  clamp: boolean;
+  number: boolean;
+  color: boolean;
+  tracks: boolean;
+  transforms: boolean;
+  unresolved: boolean;
+  inherit: boolean;
+};
+
+export const adapterRoot = resolve(import.meta.dirname, "..");
+export const repoRoot = resolve(adapterRoot, "..", "..");
+export const validatorBinary = resolve(
+  adapterRoot,
+  "model-validator/target/debug/dui-render-web-model-validator",
+);
+
+export function cellFileName(cell: string): string {
+  return `${cell.replaceAll("=", "--").replaceAll(":", "@")}.json`;
+}
+
+function probe(cases: Json[]): boolean[] {
+  const stdout = execFileSync(validatorBinary, ["probe"], {
+    input: JSON.stringify(cases),
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(stdout) as {
+    ok: boolean;
+    results: { index: number; valid: boolean }[];
+  };
+  if (!parsed.ok) throw new Error("model validator probe failed");
+  return cases.map((_, index) => parsed.results[index]?.valid === true);
+}
+
+export function deriveAcceptance(): {
+  properties: string[];
+  lengthUnits: string[];
+  roles: string[];
+  acceptance: Map<string, PropertyAcceptance>;
+} {
+  const schema = JSON.parse(
+    readFileSync(resolve(repoRoot, "schemas/source-model.v1.schema.json"), "utf8"),
+  ) as Json;
+  const properties = schema.$defs.styleProperty.enum as string[];
+  const lengthUnits = schema.$defs.length.properties.unit.enum as string[];
+  const roles = schema.$defs.elementRole.enum as string[];
+  const validate = readFileSync(
+    resolve(repoRoot, "crates/dui-core/src/source_model/validate.rs"),
+    "utf8",
+  );
+  const accepts = validate.slice(validate.indexOf("fn accepts"));
+  const keywords = [
+    ...new Set(
+      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*)"/g)]
+        .map((match) => match[1])
+        .filter((word) => !["grid", "transform"].includes(word) || true),
+    ),
+  ];
+
+  const cases: Json[] = [];
+  const keys: { property: string; probe: string; keyword?: string; unit?: string }[] = [];
+  const push = (
+    property: string,
+    probeName: string,
+    value: Json,
+    extra: { keyword?: string; unit?: string } = {},
+  ) => {
+    keys.push({ property, probe: probeName, ...extra });
+    cases.push({ property, value });
+  };
+  for (const property of properties) {
+    for (const unit of lengthUnits) {
+      push(property, "length", { kind: "length", value: 10, unit }, { unit });
+    }
+    push(property, "clamp", {
+      kind: "clamp",
+      min: { value: 1, unit: "px" },
+      preferred: { value: 2, unit: "px" },
+      max: { value: 3, unit: "px" },
+    });
+    push(property, "number", { kind: "number", value: 2 });
+    push(property, "color", { kind: "color", value: "#112233" });
+    push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
+    push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
+    push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
+    push(property, "inherit", { kind: "keyword", value: "inherit" });
+    push(property, "freeText", { kind: "keyword", value: "zz-free-text-probe" });
+    for (const keyword of keywords) {
+      push(property, "keyword", { kind: "keyword", value: keyword }, { keyword });
+    }
+  }
+  const valid = probe(cases);
+  const acceptance = new Map<string, PropertyAcceptance>();
+  for (const property of properties) {
+    acceptance.set(property, {
+      keywords: [],
+      freeText: false,
+      lengthUnits: [],
+      clamp: false,
+      number: false,
+      color: false,
+      tracks: false,
+      transforms: false,
+      unresolved: false,
+      inherit: false,
+    });
+  }
+  keys.forEach((key, index) => {
+    if (!valid[index]) return;
+    const entry = acceptance.get(key.property);
+    if (!entry) return;
+    if (key.probe === "length" && key.unit) entry.lengthUnits.push(key.unit);
+    else if (key.probe === "clamp") entry.clamp = true;
+    else if (key.probe === "number") entry.number = true;
+    else if (key.probe === "color") entry.color = true;
+    else if (key.probe === "tracks") entry.tracks = true;
+    else if (key.probe === "transforms") entry.transforms = true;
+    else if (key.probe === "unresolved") entry.unresolved = true;
+    else if (key.probe === "inherit") entry.inherit = true;
+    else if (key.probe === "freeText") entry.freeText = true;
+    else if (key.probe === "keyword" && key.keyword && key.keyword !== "inherit")
+      entry.keywords.push(key.keyword);
+  });
+  return { properties, lengthUnits, roles, acceptance };
+}
+
+export function deriveCells(): {
+  cells: Cell[];
+  roles: string[];
+  acceptance: Map<string, PropertyAcceptance>;
+} {
+  const { properties, lengthUnits, roles, acceptance } = deriveAcceptance();
+  const cells: Cell[] = [];
+  const style = (property: string, value: CellValue, suffix: string) => {
+    cells.push({ id: `style.${property}=${suffix}`, group: "style", property, value });
+  };
+  for (const property of properties) {
+    const accepted = acceptance.get(property);
+    if (!accepted) throw new Error(`missing acceptance for ${property}`);
+    for (const unit of accepted.lengthUnits) {
+      if (!lengthUnits.includes(unit)) throw new Error(`validator accepted unknown unit ${unit}`);
+      style(property, { kind: "length", unit }, `length:${unit}`);
+    }
+    if (accepted.clamp) style(property, { kind: "clamp" }, "clamp");
+    if (accepted.number) style(property, { kind: "number" }, "number");
+    if (accepted.color) style(property, { kind: "color" }, "color");
+    if (accepted.tracks) {
+      style(property, { kind: "tracks" }, "tracks");
+      for (const trackKind of ["length", "fr", "auto", "min-content", "max-content", "minmax"]) {
+        style(property, { kind: "track", trackKind }, `tracks:${trackKind}`);
+      }
+    }
+    if (accepted.transforms) {
+      style(property, { kind: "transforms" }, "transforms");
+      for (const operation of ["translate", "scale", "rotate"]) {
+        style(property, { kind: "transform", operation }, `transforms:${operation}`);
+      }
+    }
+    if (accepted.freeText) style(property, { kind: "text" }, "text");
+    if (!accepted.freeText) {
+      const keywords =
+        property === "whiteSpace"
+          ? ["normal", "pre", "nowrap", "pre-wrap", "pre-line", "break-spaces"]
+          : accepted.keywords;
+      for (const keyword of keywords) style(property, { kind: "keyword", keyword }, keyword);
+    }
+    style(property, { kind: "inherit" }, "inherit");
+    style(property, { kind: "token" }, "token");
+    if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
+  }
+  for (const condition of ["minWidth", "maxWidth", "interaction", "colorScheme", "expr"]) {
+    cells.push({ id: `when.${condition}`, group: "when", name: condition });
+  }
+  cells.push({ id: "node.layer", group: "node", name: "layer" });
+  for (const role of roles) cells.push({ id: `role.${role}`, group: "role", name: role });
+  for (const trigger of ["state", "presence", "gesture", "scroll"]) {
+    cells.push({ id: `motion.trigger.${trigger}`, group: "motion.trigger", name: trigger });
+  }
+  for (const easing of ["linear", "ease", "ease-in", "ease-out", "ease-in-out", "cubicBezier"]) {
+    cells.push({ id: `motion.easing.${easing}`, group: "motion.easing", name: easing });
+  }
+  const ids = new Set<string>();
+  for (const cell of cells) {
+    if (ids.has(cell.id)) throw new Error(`duplicate derived cell ${cell.id}`);
+    ids.add(cell.id);
+  }
+  return { cells, roles, acceptance };
+}

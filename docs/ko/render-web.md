@@ -1,0 +1,33 @@
+[English](../en/render-web.md) | [简体中文](../zh-CN/render-web.md) | 한국어
+
+# 웹 렌더 어댑터 (dui 0.4)
+
+`adapters/render-web`는 `web` 플랫폼의 dui 0.4 G3 어댑터다. 스키마 v1 소스 모델을 읽어 DOM과 CSS로 그린다. 웹 소스 코드에서 모델을 추출하지 않으며 v0.3 근사 렌더러, `--built-css`, `apps/canvas`, #502 측정 경로를 사용하지 않는다.
+
+## 렌더러
+
+이 플랫폼 열의 공식 렌더러는 Google Chrome이다. 확인 하네스는 정확한 Chrome 버전과 머신 환경을 `rules/render/web.json`에 기록한다. 픽스처는 장치 배율 1의 헤드리스 390×844 및 1440×920 뷰포트에서 캡처한다. 여기서 Chrome을 쓰는 이유는 웹 플랫폼 렌더러이기 때문이며 #502 비교 경로와 분리되어 있다.
+
+## 증명 방식
+
+생성한 각 픽스처는 `adapters/render-web/model-validator`의 작은 Rust 검증기를 통해 `dui-core` 검증을 통과해야 한다. 그 다음 `src/browser.ts`의 DOM 렌더러가 모델을 Chrome에 그린다. 하네스는 뷰포트마다 Chrome DevTools Protocol로 PNG를 캡처하고, 어댑터 출력을 독립적인 정적 HTML 참조 영역과 비교한다. 색 비교는 RGB 채널 최대 차이 2까지 허용하고, 기하학은 캡처 배율에서 정확히 비교한다. 조건, role, layer, motion, token, 상속, unresolved placeholder, 길이 단위, 그리드 트랙, transform 픽스처는 셀에 필요한 상호작용 또는 환경 입력을 추가한다.
+
+PNG 파일만으로는 증명이 아니다. 확인 명령이 증명 진입점이며 셀마다 `rules/render/web.json`에 기록된다.
+
+## 명령
+
+```sh
+npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check
+npm --prefix adapters/render-web run check:cell -- style.width=length:px
+```
+
+`generate`는 `schemas/source-model.v1.schema.json`과 `src/cells.ts`의 허용 값 mirror에서 전체 셀 목록을 도출하고 `adapters/render-web/fixtures` 아래에 픽스처를 쓰며 `rules/render/web.json`을 다시 생성한다. `check`는 모든 픽스처를 검증하고, 열 파일을 `rules/render/schema.json`에 대해 검증하고, 모든 셀이 정확히 한 번 있는지 확인하고, 지원 셀을 Chrome에 그려 픽셀 단정을 평가한다.
+
+검증기 크레이트는 의도적으로 루트 Cargo 워크스페이스 밖에 있고 자체 lock 파일을 가진다. TypeScript 패키지도 자체 lock 파일을 가진다. 의존성 버전은 정확히 고정되며 `dependency-catalog.json`에 표현된다.
+
+## 범위 메모
+
+웹에 단일 네이티브 API가 없는 곳에는 어댑터가 플랫폼 의미를 직접 구현한다: 중립 flex/grid 매핑, 점 무늬, 다섯 부분 그림자 필드, 픽스처 글자 배율을 쓰는 `sp` 길이, 순서 있는 transform 연산, `lineSpacing`, layer 순서, role, 조건 선언, motion 트리거/easing이다. unresolved 값은 라벨 있는 placeholder로 그린다. 네이티브 속성 지원으로 세지 않고 placeholder로 증명한다.
+
+이미지 맞춤·선언 비율과 히트 테스트는 설계 노트에 기록된 maintainer 결정을 기다리므로 0.4 셀 목록 밖에 남아 있다.

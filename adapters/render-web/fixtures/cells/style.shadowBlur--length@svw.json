@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-render-web-fixture",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/Fixture.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "components": [
+    {
+      "id": "src/Fixture.tsx#Fixture",
+      "name": "Fixture",
+      "location": {
+        "file": "src/Fixture.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "root",
+        "tag": "div",
+        "location": {
+          "file": "src/Fixture.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        },
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 160,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 100,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "background: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 20,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontSize: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#111111"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "color: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "position",
+            "value": {
+              "kind": "keyword",
+              "value": "relative"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "position: fixture",
+              "location": {
+                "file": "src/Fixture.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "target",
+            "tag": "div",
+            "location": {
+              "file": "src/Fixture.tsx",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            },
+            "style": [
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 50,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#dddddd"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "background: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 2,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderWidth: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#111111"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "shadowBlur",
+                "value": {
+                  "kind": "length",
+                  "value": 19,
+                  "unit": "svw"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "shadowBlur: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "shadowBlur",
+                "value": {
+                  "kind": "length",
+                  "value": 6,
+                  "unit": "svw"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "shadowBlur: fixture",
+                  "location": {
+                    "file": "src/Fixture.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "target/text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Ag\nMoon"
+                  }
+                ],
+                "location": {
+                  "file": "src/Fixture.tsx",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              },
+              {
+                "kind": "element",
+                "id": "target-child",
+                "tag": "div",
+                "location": {
+                  "file": "src/Fixture.tsx",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                },
+                "style": [
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "width: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 18,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "height: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  },
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#ff0000"
+                    },
+                    "from": {
+                      "syntax": "inline",
+                      "text": "background: fixture",
+                      "location": {
+                        "file": "src/Fixture.tsx",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
