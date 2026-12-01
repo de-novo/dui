@@ -10,7 +10,7 @@ IMAGE="dui-render-gtk:latest"
 
 def run(cmd,**kw):
     print("+"," ".join(str(x) for x in cmd),file=sys.stderr)
-    return subprocess.run([str(x) for x in cmd],cwd=REPO,**kw)
+    return subprocess.run([str(x) for x in cmd],cwd=kw.pop("cwd",REPO),**kw)
 
 def ensure_validator():
     if not VALIDATOR.exists():
