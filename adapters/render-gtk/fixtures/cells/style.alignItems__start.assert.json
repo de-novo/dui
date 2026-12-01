@@ -1,6 +1,6 @@
 {
   "cell": "style.alignItems=start",
-  "mapping": "adapter aligns the GTK flex child at start on the cross axis",
+  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter aligns the GTK flex child at start on the cross axis",
   "assertions": {
     "390x844": {
       "width": 390,

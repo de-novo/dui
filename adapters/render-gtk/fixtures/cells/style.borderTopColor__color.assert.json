@@ -1,6 +1,6 @@
 {
   "cell": "style.borderTopColor=color",
-  "mapping": "adapter parses the sRGB value and paints the GTK borderTopColor border edge",
+  "mapping": "Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): adapter parses the sRGB value and paints the GTK borderTopColor border edge",
   "assertions": {
     "390x844": {
       "width": 390,

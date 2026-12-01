@@ -6,6 +6,7 @@ from cells import derive_cells, derive_acceptance, encode_cell
 
 ADAPTER=Path(__file__).resolve().parents[1]
 FIXTURES=ADAPTER/"fixtures/cells"
+PROVENANCE_PREFIX="Adapter Python layout computes geometry; Cairo/Pango draws the scene; the resulting surface is wrapped in Gtk.Snapshot.append_cairo and rasterized by GskCairoRenderer (no GTK widget layout or GTK CSS): "
 VIEWPORTS=[(390,844),(1440,920)]
 
 def loc(): return {"file":"src/App.tsx","line":1,"column":1,"start":0,"end":1}
@@ -448,6 +449,7 @@ def main():
         if case["cell"] not in allcells: raise RuntimeError("unknown "+case["cell"])
         if case["cell"] in seen: raise RuntimeError("duplicate "+case["cell"])
         seen.add(case["cell"])
+        case["mapping"]=PROVENANCE_PREFIX+case["mapping"]
         path=FIXTURES/encode_cell(case["cell"])
         path.write_text(json.dumps(case["model"],indent=2)+"\n")
         path.with_name(path.stem+".assert.json").write_text(json.dumps({"cell":case["cell"],"mapping":case["mapping"],"assertions":case["assertions"]},indent=2)+"\n")
