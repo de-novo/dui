@@ -330,6 +330,7 @@ func swiftUIFontSpec(style: SwiftUIResolvedStyle, resolver: SwiftUIStyleResolver
         for raw in list.split(separator: ",") {
             let family = String(raw).trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
             let lowered = family.lowercased()
+            if family.contains("/") || family.first?.isNumber == true || family.hasPrefix(".") { continue }
             if ["system", "system-ui", "sans-serif", "ui-sans-serif", "-apple-system", "blinkmacsystemfont"].contains(lowered) {
                 font = .system(size: size, weight: weight)
                 selectedFamily = family
