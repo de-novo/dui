@@ -21,7 +21,7 @@ const browserJs = fs.readFileSync(path.join(webRoot, "dist/browser.js"), "utf8")
 const input = {
   component: model.components?.[0]?.id ?? "",
   slots: {},
-  colorScheme: colorScheme || "light",
+  ...(colorScheme ? { colorScheme } : {}),
   unresolvedLabels: true,
 };
 const html = pageHtml(model, input, browserJs, false);

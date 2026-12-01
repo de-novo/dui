@@ -28,6 +28,7 @@ pub struct RenderEnv {
     pub font_scale: f32,
     pub root_font_size: f32,
     pub color_scheme: String,
+    pub color_scheme_unproven: bool,
     pub unresolved_labels: bool,
     pub asset_dir: Option<PathBuf>,
 }
@@ -40,6 +41,7 @@ impl Default for RenderEnv {
             font_scale: 1.0,
             root_font_size: 16.0,
             color_scheme: "light".to_owned(),
+            color_scheme_unproven: false,
             unresolved_labels: true,
             asset_dir: None,
         }
@@ -2724,6 +2726,23 @@ fn expanded_root_font_size(model: &Value) -> Option<f32> {
         .map(|value| value as f32)
 }
 
+pub fn proven_document_color_scheme(model: &Value) -> Option<&str> {
+    match model.get("documentStyle")?.get("colorScheme")?.as_str()? {
+        scheme @ ("light" | "dark") => Some(scheme),
+        _ => None,
+    }
+}
+
+pub fn resolve_document_color_scheme(model: &Value, explicit: Option<&str>) -> (String, bool) {
+    if let Some(scheme) = explicit.filter(|scheme| matches!(*scheme, "light" | "dark")) {
+        return (scheme.to_owned(), false);
+    }
+    if let Some(scheme) = proven_document_color_scheme(model) {
+        return (scheme.to_owned(), false);
+    }
+    ("light".to_owned(), true)
+}
+
 fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
     let mut effective = env.clone();
     effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
@@ -2737,6 +2756,35 @@ fn unproven_root_font_issue() -> RenderIssue {
         "Document root font size is unproven; using the visible 16px fallback",
         false,
     )
+}
+
+fn unproven_color_scheme_issue() -> RenderIssue {
+    issue(
+        "colorScheme",
+        "document color scheme",
+        "Document color scheme is unproven; using the visible light fallback",
+        false,
+    )
+}
+
+fn mark_unproven_color_scheme(mut root: Value) -> Value {
+    let Some(object) = root.as_object_mut() else {
+        return root;
+    };
+    let style = object
+        .entry("style")
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if let Some(style) = style.as_array_mut() {
+        style.push(json!({
+            "property":"colorScheme",
+            "value":{
+                "kind":"unresolved",
+                "text":"document color scheme",
+                "reason":"Document color scheme is unproven; using the visible light fallback"
+            }
+        }));
+    }
+    root
 }
 
 fn mark_unproven_root_font(mut root: Value) -> Value {
@@ -2765,6 +2813,9 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let tokens = collect_tokens(model);
     if expanded_root_font_size(model).is_none() {
         report.push(unproven_root_font_issue());
+    }
+    if effective_env.color_scheme_unproven {
+        report.push(unproven_color_scheme_issue());
     }
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
@@ -2851,6 +2902,9 @@ pub fn render_model_with_bounds(
     let mut root = model_root(model).cloned().unwrap_or(Value::Null);
     if expanded_root_font_size(model).is_none() {
         root = mark_unproven_root_font(root);
+    }
+    if env.color_scheme_unproven {
+        root = mark_unproven_color_scheme(root);
     }
     div()
         .size_full()
@@ -3458,6 +3512,32 @@ mod tests {
                 .any(|item| item.reason.contains("root font size is unproven"))
         );
     }
+    #[test]
+    fn model_color_scheme_wins_over_implicit_fallback_and_marks_only_unproven_light() {
+        let model = json!({
+            "documentStyle":{"colorScheme":"dark"},
+            "components":[{"root":{"kind":"element","id":"root","tag":"main","style":[]}}]
+        });
+        assert_eq!(resolve_document_color_scheme(&model, None), ("dark".into(), false));
+        assert_eq!(
+            resolve_document_color_scheme(&model, Some("light")),
+            ("light".into(), false)
+        );
+        let bare = json!({"components":[{"root":{"kind":"element","id":"root","tag":"main","style":[]}}]});
+        assert_eq!(resolve_document_color_scheme(&bare, None), ("light".into(), true));
+        let env = RenderEnv {
+            color_scheme_unproven: true,
+            ..env()
+        };
+        let report = analyze_model(&bare, &env);
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .any(|item| item.property == "colorScheme")
+        );
+    }
+
     #[test]
     fn inline_text_and_inline_elements_flatten_into_one_run_sequence() {
         let children = vec![

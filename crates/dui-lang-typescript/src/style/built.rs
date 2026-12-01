@@ -3047,6 +3047,7 @@ impl<'a> Sheet<'a> {
             root,
             body,
             root_font_size: None,
+            color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
         })

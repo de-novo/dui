@@ -1769,6 +1769,12 @@
         },
         "rootFontSize": {
           "$ref": "#/$defs/length"
+        },
+        "colorScheme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
         }
       }
     },

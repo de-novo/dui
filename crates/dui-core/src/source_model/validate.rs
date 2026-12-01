@@ -216,6 +216,7 @@ impl<'a> Check<'a> {
             if document.root.is_none()
                 && document.body.is_none()
                 && document.root_font_size.is_none()
+                && document.color_scheme.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
                 && document.display_classes.is_empty()

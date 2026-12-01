@@ -21,7 +21,7 @@ const height = Number(option("--height", "844"));
 const output = option("--out", path.join(adapterRoot, "target/capture.png"));
 const binary = option("--binary", path.join(adapterRoot, "target/debug/dui-render-gpui"));
 const assertion = option("--assert", undefined);
-const colorScheme = option("--color-scheme", "light");
+const colorScheme = option("--color-scheme", undefined);
 const x = Number(option("--x", "24"));
 const y = Number(option("--y", "96"));
 
@@ -34,13 +34,13 @@ if (!fs.existsSync(binary)) {
 }
 fs.mkdirSync(path.dirname(output), { recursive: true });
 
-const child = spawn(
-  binary,
-  ["--input", input, "--width", String(width), "--height", String(height), "--color-scheme", colorScheme],
-  {
-    stdio: ["ignore", "pipe", "pipe"],
-  },
-);
+const binaryArgs = ["--input", input, "--width", String(width), "--height", String(height)];
+if (colorScheme !== undefined) {
+  binaryArgs.push("--color-scheme", colorScheme);
+}
+const child = spawn(binary, binaryArgs, {
+  stdio: ["ignore", "pipe", "pipe"],
+});
 let stdout = "";
 let stderr = "";
 const ready = new Promise((resolve, reject) => {

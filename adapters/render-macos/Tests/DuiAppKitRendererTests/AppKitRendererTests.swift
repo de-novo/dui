@@ -258,4 +258,17 @@ final class AppKitRendererTests: XCTestCase {
     }
 
 
+    func testDocumentColorSchemeResolution() throws {
+        let json = """
+        {"schemaVersion":1,"files":[],"components":[],"tokens":[],"documentStyle":{"colorScheme":"dark"}}
+        """
+        let decoded = try JSONDecoder().decode(SourceModel.self, from: Data(json.utf8))
+        XCTAssertEqual(resolvedDocumentColorScheme(model: decoded, explicit: nil).scheme, "dark")
+        XCTAssertFalse(resolvedDocumentColorScheme(model: decoded, explicit: nil).unproven)
+        XCTAssertEqual(resolvedDocumentColorScheme(model: decoded, explicit: "light").scheme, "light")
+        let bare = try JSONDecoder().decode(SourceModel.self, from: Data(#"{"schemaVersion":1,"files":[],"components":[],"tokens":[],"documentStyle":null}"#.utf8))
+        XCTAssertEqual(resolvedDocumentColorScheme(model: bare, explicit: nil).scheme, "light")
+        XCTAssertTrue(resolvedDocumentColorScheme(model: bare, explicit: nil).unproven)
+    }
+
 }

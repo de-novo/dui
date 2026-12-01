@@ -557,6 +557,11 @@ pub struct DocumentStyle {
     /// is unproven and the renderer fallback must remain visibly marked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub root_font_size: Option<Length>,
+    /// Document colour scheme selected by expansion from proven root `colorScheme`
+    /// declarations. When it is absent the scheme is unproven and renderer fallbacks
+    /// must remain visibly marked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<ColorScheme>,
     /// External stylesheets declared by the document HTML. These are facts needed for
     /// resources such as web fonts; the renderer must not execute the document.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

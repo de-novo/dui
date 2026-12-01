@@ -3,7 +3,9 @@
 //! This binary intentionally opens one real GPUI window so the host capture driver can
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
-use dui_render_gpui::{BoundsRecorder, RenderEnv, analyze_model, render_model_with_bounds};
+use dui_render_gpui::{
+    BoundsRecorder, RenderEnv, analyze_model, render_model_with_bounds, resolve_document_color_scheme,
+};
 use gpui::prelude::*;
 use gpui::{
     Application, Bounds, Context, Menu, MenuItem, Window, WindowBounds, WindowOptions, actions,
@@ -23,7 +25,7 @@ struct Args {
     width: f32,
     height: f32,
     font_scale: f32,
-    color_scheme: String,
+    color_scheme: Option<String>,
     report_out: Option<PathBuf>,
     bounds_out: Option<PathBuf>,
     asset_dir: Option<PathBuf>,
@@ -54,12 +56,15 @@ fn main() {
         );
         process::exit(2);
     });
+    let (color_scheme, color_scheme_unproven) =
+        resolve_document_color_scheme(&model, args.color_scheme.as_deref());
     let env = RenderEnv {
         width: args.width,
         height: args.height,
         font_scale: args.font_scale,
         root_font_size: 16.0,
-        color_scheme: args.color_scheme.clone(),
+        color_scheme,
+        color_scheme_unproven,
         unresolved_labels: true,
         asset_dir: args.asset_dir.clone(),
     };
@@ -132,7 +137,7 @@ fn parse_args() -> Result<Args, String> {
     let mut width = 390.0;
     let mut height = 844.0;
     let mut font_scale = 1.0;
-    let mut color_scheme = "light".to_string();
+    let mut color_scheme = None;
     let mut report_out = None;
     let mut bounds_out = None;
     let mut asset_dir = None;
@@ -143,7 +148,7 @@ fn parse_args() -> Result<Args, String> {
             "--width" => width = parse_number(args.next(), "--width")?,
             "--height" => height = parse_number(args.next(), "--height")?,
             "--font-scale" => font_scale = parse_number(args.next(), "--font-scale")?,
-            "--color-scheme" => color_scheme = args.next().unwrap_or_else(|| "light".to_string()),
+            "--color-scheme" => color_scheme = args.next(),
             "--report-out" => report_out = args.next().map(PathBuf::from),
             "--bounds-out" => bounds_out = args.next().map(PathBuf::from),
             "--asset-dir" => asset_dir = args.next().map(PathBuf::from),

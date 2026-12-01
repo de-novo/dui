@@ -93,11 +93,13 @@ for (index, job) in manifest.jobs.enumerated() {
     do {
             let modelData = try Data(contentsOf: URL(fileURLWithPath: job.fixture))
             let model = try JSONDecoder().decode(SourceModel.self, from: modelData)
+            let scheme = resolvedDocumentColorScheme(model: model, explicit: job.colorScheme)
             let environment = RenderEnvironment(
                 viewportWidth: job.width,
                 viewportHeight: job.height,
                 fontScale: job.fontScale ?? 1,
-                colorScheme: job.colorScheme ?? "light",
+                colorScheme: scheme.scheme,
+                colorSchemeUnproven: scheme.unproven,
                 interaction: job.interaction,
                 motionTimeMs: job.motionTimeMs ?? 0
             )

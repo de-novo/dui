@@ -8,7 +8,7 @@ maximum-size constraint for a widget.
 """
 from __future__ import annotations
 
-import math
+import copy, math
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -108,6 +108,7 @@ class ExpandedEnv:
     height: float
     font_scale: float = 1.0
     color_scheme: str = "light"
+    color_scheme_unproven: bool = False
     unresolved_labels: bool = True
     inputs: dict[str, Any] = field(default_factory=dict)
 
@@ -379,6 +380,15 @@ class ExactBinLayoutManager(Gtk.LayoutManager):
     def do_allocate(self,widget,width,height,baseline):
         child=widget.get_first_child()
         if child is not None: child.allocate(width,height,baseline,None)
+
+def resolve_document_color_scheme(model, inputs):
+    explicit=(inputs or {}).get("colorScheme")
+    if explicit in ("light","dark"):
+        return explicit, False
+    proven=((model.get("documentStyle") or {}).get("colorScheme"))
+    if proven in ("light","dark"):
+        return proven, False
+    return "light", True
 
 class ExpandedBuilder:
     def __init__(self, model, env):
@@ -756,7 +766,12 @@ class ExpandedBuilder:
         canvas.set_hexpand(True); canvas.set_vexpand(True)
         if not comp:
             canvas.append(self.create_placeholder("missing component",None)); return canvas,None,"#ffffff"
-        rootnode=comp.get("root") or {}
+        rootnode=copy.deepcopy(comp.get("root") or {})
+        if self.env.color_scheme_unproven:
+            rootnode.setdefault("style",[]).append({
+                "property":"colorScheme",
+                "value":{"kind":"unresolved","text":"document color scheme","reason":"Document color scheme is unproven; using the visible light fallback"},
+            })
         initial=self.document_values()
         root=self.build(rootnode,initial,False)
         root.set_valign(Gtk.Align.START); root.set_vexpand(False)

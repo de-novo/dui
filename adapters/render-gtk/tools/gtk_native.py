@@ -412,12 +412,14 @@ class NativeCapture:
         return data
 
     def render_expanded_frame(self,model,width,height,inputs=None):
-        from gtk_expanded import ExpandedBuilder, ExpandedEnv, collect_bounds, composite_badges_png
+        from gtk_expanded import ExpandedBuilder, ExpandedEnv, collect_bounds, composite_badges_png, resolve_document_color_scheme
         inputs=inputs or {}
+        color_scheme,color_scheme_unproven=resolve_document_color_scheme(model,inputs)
         env=ExpandedEnv(
             width=float(width), height=float(height),
             font_scale=float(inputs.get("fontScale",1.0)),
-            color_scheme=str(inputs.get("colorScheme","light")),
+            color_scheme=color_scheme,
+            color_scheme_unproven=color_scheme_unproven,
             unresolved_labels=inputs.get("unresolvedLabels",True),
             inputs=inputs,
         )

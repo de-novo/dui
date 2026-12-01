@@ -2789,6 +2789,45 @@ fn proven_document_root_font_size(
     selected.filter(|value| value.is_finite() && *value > 0.0)
 }
 
+fn document_color_scheme_value(value: &sm::StyleValue, depth: usize) -> Option<sm::ColorScheme> {
+    if depth > 8 {
+        return None;
+    }
+    match value {
+        sm::StyleValue::Keyword { value } if value == "light" => Some(sm::ColorScheme::Light),
+        sm::StyleValue::Keyword { value } if value == "dark" => Some(sm::ColorScheme::Dark),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|value| document_color_scheme_value(value, depth + 1)),
+        _ => None,
+    }
+}
+
+/// Select the document colour scheme proven by root `colorScheme` declarations.
+/// Theme-dependent overlay declarations are inputs to that state, not evidence of the
+/// document default, so conditions involving a colour scheme never prove this value.
+/// An applicable unresolved, `normal`, or untranslatable winner blocks the proof rather
+/// than revealing a lower declaration that cannot win.
+fn proven_document_color_scheme(
+    model: &sm::SourceModel,
+    viewport: Option<Viewport>,
+    initial_font_size: f64,
+) -> Option<sm::ColorScheme> {
+    let root = model.document_style.as_ref()?.root.as_ref()?;
+    let mut selected = None;
+    for declaration in root
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::ColorScheme)
+    {
+        if !document_condition_matches(declaration.when.as_ref(), viewport, initial_font_size) {
+            continue;
+        }
+        selected = document_color_scheme_value(&declaration.value, 0);
+    }
+    selected
+}
+
 fn count_reason(counts: &mut BTreeMap<String, u64>, reason: &str) {
     *counts.entry(reason.to_owned()).or_insert(0) += 1;
 }
@@ -2906,6 +2945,8 @@ pub fn expand_model(
         .unwrap_or(16.0);
     let proven_root_font_size =
         proven_document_root_font_size(model, options.viewport, base_initial_font_size);
+    let proven_color_scheme =
+        proven_document_color_scheme(model, options.viewport, base_initial_font_size);
     let selected_root_font_size = options.root_font_size.or(proven_root_font_size);
     if let Some(root_font_size) = selected_root_font_size
         && let Some(viewport) = &mut options.viewport
@@ -3020,6 +3061,17 @@ pub fn expand_model(
                 sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
             }
     });
+    if let Some(color_scheme) = proven_color_scheme {
+        let document_style = output.document_style.get_or_insert_with(Default::default);
+        document_style.color_scheme = Some(color_scheme);
+        expander.report.notes.push(format!(
+            "document color scheme proven from documentStyle.root: {}",
+            match color_scheme {
+                sm::ColorScheme::Light => "light",
+                sm::ColorScheme::Dark => "dark",
+            }
+        ));
+    }
     if let Some(root_font_size) = selected_root_font_size {
         let document_style = output.document_style.get_or_insert_with(Default::default);
         document_style.root_font_size = Some(sm::Length {
@@ -3590,6 +3642,27 @@ mod tests {
         }
     }
 
+    fn color_scheme_style(value: &str, when: Option<sm::Condition>) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            property: sm::StyleProperty::ColorScheme,
+            value: sm::StyleValue::Keyword {
+                value: value.into(),
+            },
+            when,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("color-scheme:{value}"),
+                location: sm::Location {
+                    file: "src/test.tsx".into(),
+                    line: 1,
+                    column: 1,
+                    start: 0,
+                    end: 1,
+                },
+            },
+        }
+    }
+
     fn expand_root_font_model(
         width: f64,
         declarations: Vec<sm::StyleDeclaration>,
@@ -3713,5 +3786,63 @@ mod tests {
             panic!("the explicit 15px root must make 30rem false at 390px: {root:?}");
         };
         assert_eq!(root.tag, "em");
+    }
+
+    #[test]
+    fn proven_document_color_scheme_is_recorded_additively() {
+        let expanded = expand_root_font_model(
+            390.0,
+            vec![font_style(13.0, None), color_scheme_style("dark", None)],
+            None,
+        );
+        assert_eq!(
+            expanded
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.color_scheme),
+            Some(sm::ColorScheme::Dark)
+        );
+    }
+
+    #[test]
+    fn themed_or_unproven_document_color_scheme_stays_absent() {
+        let themed = sm::Condition {
+            min_width: None,
+            max_width: None,
+            interaction: None,
+            color_scheme: Some(sm::ColorScheme::Dark),
+            expr: None,
+            equals: None,
+        };
+        let expanded = expand_root_font_model(
+            390.0,
+            vec![
+                font_style(13.0, None),
+                color_scheme_style("dark", Some(themed)),
+            ],
+            None,
+        );
+        assert_eq!(
+            expanded
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.color_scheme),
+            None
+        );
+        let normal = expand_root_font_model(
+            390.0,
+            vec![font_style(13.0, None), color_scheme_style("normal", None)],
+            None,
+        );
+        assert_eq!(
+            normal
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.color_scheme),
+            None
+        );
     }
 }

@@ -450,6 +450,29 @@ public final class AppKitNativeModelView: NSView {
             rendered.view.topAnchor.constraint(equalTo: topAnchor),
             rendered.view.widthAnchor.constraint(equalToConstant: environment.viewportWidth),
         ])
+        if environment.colorSchemeUnproven {
+            let overlay = DuiUnresolvedOverlayView()
+            overlay.translatesAutoresizingMaskIntoConstraints = false
+            addSubview(overlay)
+            NSLayoutConstraint.activate([
+                overlay.leadingAnchor.constraint(equalTo: leadingAnchor),
+                overlay.trailingAnchor.constraint(equalTo: trailingAnchor),
+                overlay.topAnchor.constraint(equalTo: topAnchor),
+                overlay.bottomAnchor.constraint(equalTo: bottomAnchor),
+            ])
+            if unresolvedLabels {
+                let badge = DuiBadgeView()
+                badge.count = 1
+                badge.translatesAutoresizingMaskIntoConstraints = false
+                badge.setAccessibilityLabel("unresolved properties")
+                badge.setAccessibilityValue("unresolved: colorScheme: document color scheme - Document color scheme is unproven; using the visible light fallback")
+                addSubview(badge)
+                NSLayoutConstraint.activate([
+                    badge.leadingAnchor.constraint(equalTo: trailingAnchor, constant: 4),
+                    badge.topAnchor.constraint(equalTo: topAnchor, constant: -2),
+                ])
+            }
+        }
         let height = rendered.view.heightAnchor.constraint(lessThanOrEqualToConstant: environment.viewportHeight)
         height.priority = NSLayoutConstraint.Priority(250)
         height.isActive = true
