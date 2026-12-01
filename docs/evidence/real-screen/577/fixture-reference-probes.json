@@ -79,5 +79,17 @@
       "red pixels in case": "0"
     },
     "conclusion": "height fit-content on an empty target has zero used height; the prior red-pixel assertion was impossible."
+  },
+  "borderRadius": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:100px;height:80px;background:#ff0000;border-radius:40px\"></div>",
+    "screenshot": "border-radius-chrome158-reference.png",
+    "screenshotSha256": "97ccb1e40e8fa7cad76aa0076f1f9009d06e074954a0b5528b5e1c4fe13cdb1b",
+    "samples": {
+      "45,115": "#ffffff",
+      "50,150": "#ff0000",
+      "90,115": "#ff0000",
+      "90,150": "#ff0000"
+    },
+    "conclusion": "A 40px border radius clips the exact corner pixel; radius assertions must probe the affected corner as white and the interior as red."
   }
 }

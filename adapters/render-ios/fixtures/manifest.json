@@ -23013,12 +23013,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23034,12 +23044,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23055,12 +23075,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23076,12 +23106,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23097,12 +23137,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23118,12 +23168,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23139,12 +23199,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23160,12 +23230,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23181,12 +23261,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23202,12 +23292,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23223,12 +23323,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23244,12 +23354,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23265,12 +23385,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23286,12 +23416,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23307,12 +23447,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23328,12 +23478,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23351,12 +23511,22 @@
       },
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23460,12 +23630,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23481,12 +23661,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23502,12 +23692,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23523,12 +23723,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23544,12 +23754,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23565,12 +23785,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23586,12 +23816,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23607,12 +23847,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23628,12 +23878,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23649,12 +23909,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23670,12 +23940,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23691,12 +23971,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23712,12 +24002,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23733,12 +24033,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23754,12 +24064,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23775,12 +24095,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23798,12 +24128,22 @@
       },
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23907,12 +24247,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23928,12 +24278,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23949,12 +24309,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23970,12 +24340,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -23991,12 +24371,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24012,12 +24402,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24033,12 +24433,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24054,12 +24464,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24075,12 +24495,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24096,12 +24526,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24117,12 +24557,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24138,12 +24588,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24159,12 +24619,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24180,12 +24650,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24201,12 +24681,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24222,12 +24712,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24245,12 +24745,22 @@
       },
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
-            45,
-            115,
-            90,
-            70
+          "op": "rgbAt",
+          "point": [
+            135,
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24354,12 +24864,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24375,12 +24895,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24396,12 +24926,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24417,12 +24957,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24438,12 +24988,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24459,12 +25019,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24480,12 +25050,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24501,12 +25081,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24522,12 +25112,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24543,12 +25143,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24564,12 +25174,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24585,12 +25205,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24606,12 +25236,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24627,12 +25267,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24648,12 +25298,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24669,12 +25329,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -24692,12 +25362,22 @@
       },
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            185
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28128,12 +28808,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28149,12 +28839,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28170,12 +28870,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28191,12 +28901,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28212,12 +28932,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28233,12 +28963,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28254,12 +28994,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28275,12 +29025,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28296,12 +29056,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28317,12 +29087,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28338,12 +29118,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28359,12 +29149,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28380,12 +29180,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28401,12 +29211,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28422,12 +29242,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28443,12 +29273,22 @@
       "environment": {},
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,
@@ -28466,12 +29306,22 @@
       },
       "assertions": [
         {
-          "op": "rgbRect",
-          "rect": [
+          "op": "rgbAt",
+          "point": [
             45,
-            115,
-            90,
-            70
+            115
+          ],
+          "rgb": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "op": "rgbAt",
+          "point": [
+            50,
+            150
           ],
           "rgb": [
             255,

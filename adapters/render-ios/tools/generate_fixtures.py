@@ -239,7 +239,11 @@ def length_case(prop,unit):
         lv,L=uv(100)
         if "Radius" in prop or prop=="borderRadius":
             target=simple_rect("target",40,110,100,80,red,[decl(prop,lv)])
-            return base([target]),[rect(45,115,90,70,red)],env
+            corners={
+                "borderRadius":(45,115),"borderTopLeftRadius":(45,115),"borderTopRightRadius":(135,115),
+                "borderBottomLeftRadius":(45,185),"borderBottomRightRadius":(135,185)
+            }
+            return base([target]),[at(*corners.get(prop,(45,115)),"#ffffff"),at(50,150,red)],env
         extra=[decl(prop,lv),decl("boxSizing",kw("border-box")),decl("borderStyle",kw("solid")),decl("borderColor",color(red)),decl("background",color(green))]
         target=simple_rect("target",40,110,100,80,green,extra)
         # The border is inside the frame. Pick the center of the affected edge.
