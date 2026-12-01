@@ -1,6 +1,23 @@
 import AppKit
 import DuiMacModel
 
+private final class NativeUnresolvedOverlayView: NSView {
+    var label = ""
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override func draw(_ dirtyRect: NSRect) {
+        RGBAColor(hex: "#f4f4f4")!.nsColor.setFill()
+        NSBezierPath(rect: bounds).fill()
+        RGBAColor(hex: "#777777")!.nsColor.setStroke()
+        NSBezierPath(rect: bounds).stroke()
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 8),
+            .foregroundColor: RGBAColor(hex: "#555555")!.nsColor,
+        ]
+        NSAttributedString(string: label, attributes: attributes).draw(at: CGPoint(x: bounds.minX + 3, y: bounds.minY + 3))
+    }
+}
+
 private final class NativePaintView: NSView {
     var nativeStyle: NativeStyle?
     override var isFlipped: Bool { true }
@@ -28,19 +45,6 @@ private final class NativePaintView: NSView {
         if let edge = style.borders.left {
             edge.color.nsColor.setFill()
             NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: edge.width, height: rect.height)).fill()
-        }
-        if let property = style.unresolvedProperties.first {
-            let width = min(max(80, rect.width - 4), 150)
-            let placeholder = CGRect(x: rect.minX + 2, y: rect.minY + 2, width: width, height: 16)
-            RGBAColor(hex: "#f4f4f4")!.nsColor.setFill()
-            NSBezierPath(rect: placeholder).fill()
-            RGBAColor(hex: "#777777")!.nsColor.setStroke()
-            NSBezierPath(rect: placeholder).stroke()
-            let attributes: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 8),
-                .foregroundColor: RGBAColor(hex: "#555555")!.nsColor,
-            ]
-            NSAttributedString(string: "unresolved: \(property)", attributes: attributes).draw(at: CGPoint(x: placeholder.minX + 3, y: placeholder.minY + 3))
         }
     }
 
@@ -176,6 +180,18 @@ public final class AppKitNativeModelView: NSView {
             }
         }
         NSLayoutConstraint.activate(constraints)
+        if let property = style.unresolvedProperties.first {
+            let overlay = NativeUnresolvedOverlayView()
+            overlay.label = "unresolved: \(property)"
+            overlay.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(overlay)
+            NSLayoutConstraint.activate([
+                overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 2),
+                overlay.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
+                overlay.widthAnchor.constraint(equalToConstant: 150),
+                overlay.heightAnchor.constraint(equalToConstant: 16),
+            ])
+        }
         return view
     }
 }
