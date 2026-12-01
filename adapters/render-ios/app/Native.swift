@@ -398,9 +398,16 @@ public struct SwiftUINativeModelView: View {
         }
         let custom = usesCustomFlexLayout(style: style, childStyles: separated.remainder.map(\.style), tag: tag)
         let direction = layoutDirection(style, tag: tag, role: presentationRole(tag: tag, props: props))
-        let gridStretch = direction == "grid" && style.keyword("alignItems", default: "stretch") == "stretch"
-        let stretchHorizontal = gridStretch || (!horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
-        let stretchVertical = gridStretch || (horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
+        let hasExplicitGridTracks: Bool = {
+            guard direction == "grid",
+                  let columnValue = style.values["gridTemplateColumns"], case .tracks(let columnTracks) = columnValue,
+                  let rowValue = style.values["gridTemplateRows"], case .tracks(let rowTracks) = rowValue
+            else { return false }
+            return !columnTracks.isEmpty && !rowTracks.isEmpty
+        }()
+        let explicitGridStretch = hasExplicitGridTracks && style.keyword("alignItems", default: "stretch") == "stretch"
+        let stretchHorizontal = explicitGridStretch || (!horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
+        let stretchVertical = explicitGridStretch || (horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
 
         let inlineFlow = direction == "block" && !separated.remainder.isEmpty && separated.remainder.allSatisfy { presentation in
             isInlinePresentation(presentation.node, style: presentation.style)
