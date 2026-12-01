@@ -1,0 +1,5 @@
+app/.gradle/
+app/build/
+build/
+tools/model-validator/target/
+tools/__pycache__/
