@@ -29,6 +29,7 @@ pub struct RenderEnv {
     pub root_font_size: f32,
     pub color_scheme: String,
     pub unresolved_labels: bool,
+    pub asset_dir: Option<PathBuf>,
 }
 
 impl Default for RenderEnv {
@@ -40,6 +41,7 @@ impl Default for RenderEnv {
             root_font_size: 16.0,
             color_scheme: "light".to_owned(),
             unresolved_labels: true,
+            asset_dir: None,
         }
     }
 }
@@ -575,6 +577,15 @@ fn document_inherited_values(
 fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
+    if matches!(tag, "button" | "input" | "select" | "textarea")
+        && !computed.declared.contains("boxSizing")
+    {
+        // HTML form controls use border-box sizing in the browser UA stylesheet.
+        computed.values.insert(
+            "boxSizing".to_owned(),
+            RValue::Keyword("border-box".to_owned()),
+        );
+    }
     if role == "link" || tag.eq_ignore_ascii_case("a") {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
@@ -966,8 +977,8 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => match keyword.as_str() {
                 "block" => element.style().display = Some(Display::Block),
-                "flex" => element.style().display = Some(Display::Flex),
-                "grid" => element.style().display = Some(Display::Grid),
+                "flex" | "inline-flex" => element.style().display = Some(Display::Flex),
+                "grid" | "inline-grid" => element.style().display = Some(Display::Grid),
                 "none" => element.style().display = Some(Display::None),
                 _ => issues.push(unsupported(
                     "display",
@@ -2216,6 +2227,215 @@ fn text_content(node: &Value) -> Result<String, String> {
 }
 
 
+
+fn string_prop(node: &Value, name: &str) -> Option<String> {
+    match literal_prop(node, name)? {
+        Value::String(text) => Some(text),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
+    const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+    let valid_file = |path: PathBuf| {
+        let metadata = std::fs::metadata(&path).ok()?;
+        (metadata.is_file() && metadata.len() <= MAX_IMAGE_BYTES).then_some(path)
+    };
+    if let Some(asset) = string_prop(node, "assetSrc")
+        && asset.starts_with("asset-")
+        && !asset.contains('/')
+        && !asset.contains('\\')
+        && let Some(dir) = &env.asset_dir
+    {
+        return valid_file(dir.join(asset));
+    }
+    let src = string_prop(node, "src")?;
+    if let Some(file) = src.strip_prefix("file://") {
+        return valid_file(PathBuf::from(file));
+    }
+    let path = PathBuf::from(&src);
+    if path.is_absolute() {
+        return valid_file(path);
+    }
+    None
+}
+
+fn xml_escape(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+}
+
+fn svg_attr_name(name: &str) -> Option<String> {
+    Some(match name {
+        "viewBox" => "viewBox".to_owned(),
+        "strokeWidth" => "stroke-width".to_owned(),
+        "strokeLinecap" => "stroke-linecap".to_owned(),
+        "strokeLinejoin" => "stroke-linejoin".to_owned(),
+        "strokeMiterlimit" => "stroke-miterlimit".to_owned(),
+        "fillRule" => "fill-rule".to_owned(),
+        "clipRule" => "clip-rule".to_owned(),
+        "className" | "onClick" | "onPointerDown" | "onMouseDown" => return None,
+        _ => name.to_owned(),
+    })
+}
+
+fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+    if depth > 32 {
+        return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
+    }
+    if node.get("kind").and_then(Value::as_str) == Some("text") {
+        let text = text_content(node).map_err(|error| error.to_owned())?;
+        if text.trim().is_empty() {
+            return Ok(());
+        }
+        return Err("inline SVG text is not supported by the exact serializer".to_owned());
+    }
+    if node.get("kind").and_then(Value::as_str) != Some("element") {
+        return Err("inline SVG contains a non-element node".to_owned());
+    }
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if !matches!(
+        tag,
+        "svg" | "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "g" | "defs" | "clipPath" | "mask" | "linearGradient" | "radialGradient" | "stop"
+    ) {
+        return Err(format!("inline SVG element {tag} is not supported by the exact serializer"));
+    }
+    out.push('<');
+    out.push_str(tag);
+    if depth == 0 {
+        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+    }
+    if let Some(props) = node.get("props").and_then(Value::as_object) {
+        for (name, expr) in props {
+            let Some(attr) = svg_attr_name(name) else { continue };
+            if attr.starts_with("on") {
+                continue;
+            }
+            let Some(value) = eval_expr(expr) else {
+                return Err(format!("inline SVG attribute {name} is unproven"));
+            };
+            let text = match value {
+                Value::String(text) => text,
+                Value::Number(number) => number.to_string(),
+                Value::Bool(value) => value.to_string(),
+                _ => return Err(format!("inline SVG attribute {name} is not scalar")),
+            };
+            out.push(' ');
+            out.push_str(&attr);
+            out.push_str("=\"");
+            out.push_str(&xml_escape(&text));
+            out.push('"');
+        }
+    }
+    let children = node
+        .get("children")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if children.is_empty() {
+        out.push_str("/>");
+        return Ok(());
+    }
+    out.push('>');
+    for child in children {
+        serialize_svg_node(&child, out, depth + 1)?;
+    }
+    out.push_str("</");
+    out.push_str(tag);
+    out.push('>');
+    Ok(())
+}
+
+fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, String> {
+    let mut out = String::new();
+    serialize_svg_node(node, &mut out, 0)?;
+    if out.contains("currentColor") {
+        let color = color.unwrap_or(0x000000ff);
+        let css = if color & 0xff == 0xff {
+            format!("#{:06x}", color >> 8)
+        } else {
+            format!("#{:08x}", color)
+        };
+        out = out.replacen("currentColor", &css, usize::MAX);
+    }
+    Ok(out)
+}
+
+fn inline_svg_file(svg: &str) -> Result<PathBuf, String> {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    svg.hash(&mut hasher);
+    let path = std::env::temp_dir().join(format!("dui-inline-svg-{:x}.svg", hasher.finish()));
+    if std::fs::read_to_string(&path).ok().as_deref() != Some(svg) {
+        std::fs::write(&path, svg).map_err(|error| format!("failed to materialize inline SVG: {error}"))?;
+    }
+    Ok(path)
+}
+
+fn render_image_or_svg_node(
+    node: &Value,
+    parent_values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    overlay_child: bool,
+    recorder: Option<&BoundsRecorder>,
+) -> gpui::AnyElement {
+    let mut computed = compute_style(node, parent_values, tokens, env);
+    apply_ua_defaults(node, &mut computed);
+    let (mut styled, unrenderable) = apply_values(div(), &computed.values, env);
+    let mut issues = computed.issues.clone();
+    issues.extend(unrenderable);
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let color = computed.values.get("color").and_then(|value| match value {
+        RValue::Color(color) => Some(*color),
+        _ => None,
+    });
+    let (source, source_error) = if tag == "img" {
+        (
+            proven_image_path(node, env),
+            "image source is not a proven bounded local asset",
+        )
+    } else {
+        (
+            serialized_inline_svg(node, color)
+                .ok()
+                .and_then(|svg| inline_svg_file(&svg).ok()),
+            "inline SVG is not exactly serializable from proven scalar facts",
+        )
+    };
+    let rendered = if let Some(path) = source {
+        let mut image = gpui::img(path).object_fit(gpui::ObjectFit::Fill);
+        *image.style() = styled.style().clone();
+        if overlay_child {
+            image = image.col_start(1).row_start(1);
+        }
+        image.into_any_element()
+    } else {
+        issues.push(unsupported("src", source_error));
+        let mut box_element = styled
+            .text_color(hsla(0x404040ff))
+            .text_size(px(10.0))
+            .child(format!("unrenderable: {source_error}"));
+        if overlay_child {
+            box_element = box_element.col_start(1).row_start(1);
+        }
+        box_element.into_any_element()
+    };
+    let rendered = if issues.is_empty() || !env.unresolved_labels {
+        rendered
+    } else {
+        AnnotatedElement::new(rendered, issues).into_any_element()
+    };
+    if let (Some(recorder), Some(id)) = (recorder, node.get("id").and_then(Value::as_str)) {
+        RecordedElement::new(rendered, id.to_owned(), recorder.clone()).into_any_element()
+    } else {
+        rendered
+    }
+}
+
 fn literal_prop(node: &Value, name: &str) -> Option<Value> {
     eval_expr(node.get("props")?.get(name)?)
 }
@@ -2330,6 +2550,11 @@ fn render_node(
         )
         .into_any_element(),
         "element" | "layer" | "fragment" => {
+            if matches!(node.get("kind").and_then(Value::as_str), Some("element"))
+                && matches!(node.get("tag").and_then(Value::as_str), Some("img" | "svg"))
+            {
+                return render_image_or_svg_node(node, parent_values, tokens, env, overlay_child, recorder);
+            }
             let mut computed = compute_style(node, parent_values, tokens, env);
             apply_ua_defaults(node, &mut computed);
             let mut element =
@@ -3294,6 +3519,72 @@ mod tests {
             !(horizontal_overlap && vertical_overlap),
             "label overlaps target at {position:?}"
         );
+    }
+
+    #[test]
+    fn proven_asset_src_resolves_only_inside_the_asset_directory() {
+        let dir = std::env::temp_dir().join(format!("dui-gpui-asset-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("asset test dir");
+        std::fs::write(dir.join("asset-test.png"), b"png").expect("asset bytes");
+        let node = json!({
+            "kind":"element",
+            "tag":"img",
+            "props":{"assetSrc":{"kind":"literal","value":"asset-test.png"}}
+        });
+        let mut render_env = env();
+        render_env.asset_dir = Some(dir.clone());
+        assert_eq!(proven_image_path(&node, &render_env), Some(dir.join("asset-test.png")));
+        render_env.asset_dir = None;
+        assert_eq!(proven_image_path(&node, &render_env), None);
+    }
+
+    #[test]
+    fn remote_image_sources_are_not_proven_local_assets() {
+        let node = json!({
+            "kind":"element",
+            "tag":"img",
+            "props":{"src":{"kind":"literal","value":"https://example.invalid/image.png"}}
+        });
+        assert_eq!(proven_image_path(&node, &env()), None);
+    }
+
+    #[test]
+    fn inline_svg_serializes_proven_scalar_geometry_and_current_color() {
+        let svg = json!({
+            "kind":"element",
+            "tag":"svg",
+            "props":{"viewBox":{"kind":"literal","value":"0 0 24 24"}},
+            "children":[{
+                "kind":"element",
+                "tag":"circle",
+                "props":{
+                    "cx":{"kind":"literal","value":"12"},
+                    "cy":{"kind":"literal","value":"12"},
+                    "r":{"kind":"literal","value":"8.75"},
+                    "fill":{"kind":"literal","value":"none"},
+                    "stroke":{"kind":"literal","value":"currentColor"},
+                    "strokeWidth":{"kind":"literal","value":"2.5"}
+                }
+            }]
+        });
+        let serialized = serialized_inline_svg(&svg, Some(0xff0000ff)).expect("serializable svg");
+        assert!(serialized.contains("xmlns=\"http://www.w3.org/2000/svg\""));
+        assert!(serialized.contains("stroke-width=\"2.5\""));
+        assert!(serialized.contains("stroke=\"#ff0000\""));
+    }
+
+    #[test]
+    fn inline_svg_with_an_unproven_attribute_is_not_serialized() {
+        let svg = json!({
+            "kind":"element",
+            "tag":"svg",
+            "children":[{
+                "kind":"element",
+                "tag":"circle",
+                "props":{"r":{"kind":"opaque","text":"radius"}}
+            }]
+        });
+        assert!(serialized_inline_svg(&svg, None).is_err());
     }
 
 }

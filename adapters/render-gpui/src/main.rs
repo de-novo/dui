@@ -26,6 +26,7 @@ struct Args {
     color_scheme: String,
     report_out: Option<PathBuf>,
     bounds_out: Option<PathBuf>,
+    asset_dir: Option<PathBuf>,
 }
 
 struct ModelView {
@@ -60,6 +61,7 @@ fn main() {
         root_font_size: 16.0,
         color_scheme: args.color_scheme.clone(),
         unresolved_labels: true,
+        asset_dir: args.asset_dir.clone(),
     };
     let report = analyze_model(&model, &env);
     if let Some(path) = &args.report_out {
@@ -133,6 +135,7 @@ fn parse_args() -> Result<Args, String> {
     let mut color_scheme = "light".to_string();
     let mut report_out = None;
     let mut bounds_out = None;
+    let mut asset_dir = None;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -143,8 +146,9 @@ fn parse_args() -> Result<Args, String> {
             "--color-scheme" => color_scheme = args.next().unwrap_or_else(|| "light".to_string()),
             "--report-out" => report_out = args.next().map(PathBuf::from),
             "--bounds-out" => bounds_out = args.next().map(PathBuf::from),
+            "--asset-dir" => asset_dir = args.next().map(PathBuf::from),
             "--help" | "-h" => {
-                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json]".to_string());
+                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR]".to_string());
             }
             unknown => return Err(format!("unknown argument {unknown}")),
         }
@@ -158,6 +162,7 @@ fn parse_args() -> Result<Args, String> {
         color_scheme,
         report_out,
         bounds_out,
+        asset_dir,
     })
 }
 
