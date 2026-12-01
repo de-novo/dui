@@ -1,0 +1,185 @@
+import AppKit
+import XCTest
+@testable import DuiMacModel
+@testable import DuiAppKitRenderer
+
+@MainActor
+final class AppKitRendererTests: XCTestCase {
+    private func model(_ rootJSON: String, tokens: String = "[]", documentStyle: String = "null") throws -> SourceModel {
+        let json = """
+        {"schemaVersion":1,"files":[],"components":[{"id":"root","name":"Root","root":\(rootJSON)}],"tokens":\(tokens),"documentStyle":\(documentStyle)}
+        """
+        return try JSONDecoder().decode(SourceModel.self, from: Data(json.utf8))
+    }
+
+    private func frames(rootJSON: String, width: Double = 390, height: Double = 844, labels: Bool = true, scheme: String = "dark") throws -> [String: DuiMacFrameBox] {
+        let decoded = try model(rootJSON)
+        let store = DuiMacFrameStore()
+        let view = AppKitNativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: width, viewportHeight: height, colorScheme: scheme),
+            unresolvedLabels: labels,
+            frameStore: store
+        )
+        let host = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        host.addSubview(view)
+        view.frame = NSRect(x: 0, y: 0, width: width, height: height)
+        host.layoutSubtreeIfNeeded()
+        view.layoutSubtreeIfNeeded()
+        view.publishFrames()
+        return Dictionary(uniqueKeysWithValues: store.snapshot().map { ($0.id, $0) })
+    }
+
+    func testLongTextWrapsAt390WithinParentWidth() throws {
+        let longText = String(repeating: "wrapping evidence ", count: 24)
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"text","id":"long-text","parts":[{"kind":"literal","value":"\(longText)"}]}
+        ]}
+        """
+        let frames = try frames(rootJSON: root, width: 390, height: 844)
+        let text = try XCTUnwrap(frames["long-text"])
+        XCTAssertLessThanOrEqual(text.width, 390)
+        XCTAssertGreaterThan(text.height, 30)
+    }
+
+    func testContentBoxMaxWidthIncludesPaddingAndBorderBoxDoesNot() throws {
+        func target(boxSizing: String?) throws -> DuiMacFrameBox {
+            let sizing = boxSizing.map { "{\"property\":\"boxSizing\",\"value\":{\"kind\":\"keyword\",\"value\":\"\($0)\"}}," } ?? ""
+            let root = """
+            {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+              {"kind":"element","id":"target","tag":"div","style":[
+                \(sizing)
+                {"property":"width","value":{"kind":"length","value":100,"unit":"percent"}},
+                {"property":"maxWidth","value":{"kind":"length","value":200,"unit":"px"}},
+                {"property":"paddingStart","value":{"kind":"length","value":20,"unit":"px"}},
+                {"property":"paddingEnd","value":{"kind":"length","value":20,"unit":"px"}},
+                {"property":"borderLeftWidth","value":{"kind":"length","value":1,"unit":"px"}},
+                {"property":"borderRightWidth","value":{"kind":"length","value":1,"unit":"px"}},
+                {"property":"height","value":{"kind":"length","value":40,"unit":"px"}}
+              ],"children":[]}
+            ]}
+            """
+            return try XCTUnwrap(frames(rootJSON: root)["target"])
+        }
+        XCTAssertEqual(try target(boxSizing: nil).width, 242, accuracy: 0.75)
+        XCTAssertEqual(try target(boxSizing: "border-box").width, 200, accuracy: 0.75)
+    }
+
+    func testFormControlResolvedBoxHasBorderAdjustedHeightAndVisibleWidth() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"input","tag":"input","style":[
+            {"property":"height","value":{"kind":"length","value":36,"unit":"px"}},
+            {"property":"background","value":{"kind":"color","value":"#1f1f21"}},
+            {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"}},
+            {"property":"paddingStart","value":{"kind":"length","value":12,"unit":"px"}},
+            {"property":"paddingEnd","value":{"kind":"length","value":12,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let input = try XCTUnwrap(frames(rootJSON: root)["input"])
+        XCTAssertGreaterThan(input.width, 100)
+        XCTAssertEqual(input.height, 38, accuracy: 0.75)
+    }
+
+    func testUnresolvedInheritedPropertyFallsBackToParentAndLinkUADefaults() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"color","value":{"kind":"color","value":"#ff0000"}}
+        ],"children":[
+          {"kind":"element","id":"link","tag":"a","role":"link","style":[
+            {"property":"color","value":{"kind":"unresolved","text":"var(--missing)","reason":"test"}},
+            {"property":"textDecorationLine","value":{"kind":"unresolved","text":"text-decoration-line:underline","reason":"test"}}
+          ],"children":[{"kind":"text","id":"link-text","parts":[{"kind":"literal","value":"link"}]}]}
+        ]}
+        """
+        let decoded = try model(root)
+        guard case .element(let rootElement) = decoded.components[0].root,
+              case .element(let link) = rootElement.children[0] else {
+            return XCTFail("fixture shape")
+        }
+        let resolver = NativeStyleResolver(model: decoded, environment: RenderEnvironment(viewportWidth: 390, viewportHeight: 844))
+        let parent = resolver.resolvedStyle(declarations: rootElement.style, parent: NativeResolvedStyle())
+        let resolved = resolver.resolvedStyle(declarations: link.style, parent: parent)
+        XCTAssertEqual(resolved.color("color")?.red ?? 0, 1, accuracy: 0.001)
+        let ua = nativeApplyUserAgentDefaults(style: resolved, tag: link.tag, role: link.role)
+        XCTAssertEqual(ua.color("color")?.blue ?? 0, 238 / 255, accuracy: 0.01)
+        XCTAssertEqual(ua.keyword("textDecorationLine", default: ""), "underline")
+
+        let explicit = NativeResolvedStyle(values: ["color": .color("#ff0000")], declared: ["color"])
+        let explicitLink = nativeApplyUserAgentDefaults(style: explicit, tag: link.tag, role: link.role)
+        XCTAssertEqual(explicitLink.color("color")?.red ?? 0, 1, accuracy: 0.001)
+    }
+
+    func testUnresolvedBadgeOverlayDoesNotChangeGeometry() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"target","tag":"div","style":[
+            {"property":"width","value":{"kind":"length","value":120,"unit":"px"}},
+            {"property":"height","value":{"kind":"length","value":40,"unit":"px"}},
+            {"property":"background","value":{"kind":"unresolved","text":"var(--missing)","reason":"test"}}
+          ],"children":[]}
+        ]}
+        """
+        let on = try XCTUnwrap(frames(rootJSON: root, labels: true)["target"])
+        let off = try XCTUnwrap(frames(rootJSON: root, labels: false)["target"])
+        XCTAssertEqual(on.x, off.x, accuracy: 0.01)
+        XCTAssertEqual(on.y, off.y, accuracy: 0.01)
+        XCTAssertEqual(on.width, off.width, accuracy: 0.01)
+        XCTAssertEqual(on.height, off.height, accuracy: 0.01)
+        XCTAssertEqual(on.width, 120, accuracy: 0.75)
+        XCTAssertEqual(on.height, 40, accuracy: 0.75)
+    }
+
+    func testContentDrivenLastRowDoesNotStretchToCardHeight() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"display","value":{"kind":"keyword","value":"flex"}},
+          {"property":"direction","value":{"kind":"keyword","value":"column"}},
+          {"property":"width","value":{"kind":"keyword","value":"fill"}},
+          {"property":"height","value":{"kind":"keyword","value":"fill"}}
+        ],"children":[
+          {"kind":"element","id":"first","tag":"div","style":[{"property":"height","value":{"kind":"length","value":30,"unit":"px"}}],"children":[]},
+          {"kind":"element","id":"last","tag":"div","style":[{"property":"height","value":{"kind":"length","value":20,"unit":"px"}}],"children":[]}
+        ]}
+        """
+        let frames = try frames(rootJSON: root, width: 390, height: 844)
+        XCTAssertEqual(try XCTUnwrap(frames["first"]).height, 30, accuracy: 0.75)
+        XCTAssertEqual(try XCTUnwrap(frames["last"]).height, 20, accuracy: 0.75)
+        XCTAssertEqual(try XCTUnwrap(frames["last"]).y, 30, accuracy: 0.75)
+    }
+
+    func testNativeStackAndGridViewsAreUsed() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[{"property":"width","value":{"kind":"keyword","value":"fill"}}],"children":[
+          {"kind":"element","id":"row","tag":"div","style":[
+            {"property":"display","value":{"kind":"keyword","value":"flex"}},
+            {"property":"direction","value":{"kind":"keyword","value":"row"}},
+            {"property":"gap","value":{"kind":"length","value":7,"unit":"px"}}
+          ],"children":[]},
+          {"kind":"element","id":"grid","tag":"div","style":[
+            {"property":"display","value":{"kind":"keyword","value":"grid"}},
+            {"property":"gap","value":{"kind":"length","value":9,"unit":"px"}}
+          ],"children":[]}
+        ]}
+        """
+        let decoded = try model(root)
+        let view = AppKitNativeModelView(model: decoded, environment: RenderEnvironment(viewportWidth: 390, viewportHeight: 844))
+        func elementView(withAccessibilityIdentifier id: String, in root: NSView) -> NSView? {
+            for sub in root.subviews {
+                if sub.accessibilityIdentifier() == id { return sub }
+                if let found = elementView(withAccessibilityIdentifier: id, in: sub) { return found }
+            }
+            return nil
+        }
+        let row = try XCTUnwrap(elementView(withAccessibilityIdentifier: "row", in: view))
+        let gridElement = try XCTUnwrap(elementView(withAccessibilityIdentifier: "grid", in: view))
+        let stack = row.subviews.compactMap { $0 as? NSStackView }.first
+        XCTAssertEqual(stack?.orientation, .horizontal)
+        XCTAssertEqual(stack?.spacing ?? 0, 7, accuracy: 0.01)
+        let grid = gridElement.subviews.compactMap { $0 as? NSGridView }.first
+        XCTAssertNotNil(grid)
+        XCTAssertEqual(grid?.rowSpacing ?? 0, 9, accuracy: 0.01)
+    }
+}

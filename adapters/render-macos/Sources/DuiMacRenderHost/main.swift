@@ -102,23 +102,34 @@ for (index, job) in manifest.jobs.enumerated() {
                 motionTimeMs: job.motionTimeMs ?? 0
             )
             window.setContentSize(NSSize(width: job.width, height: job.height))
-            let frameStore = renderer == "swiftui" && job.boundsOutput != nil ? DuiFrameStore() : nil
+            let swiftUIFrameStore = renderer == "swiftui" && job.boundsOutput != nil ? DuiSwiftUIRenderer.DuiFrameStore() : nil
+            let appKitFrameStore = renderer == "appkit" && job.boundsOutput != nil ? DuiMacModel.DuiMacFrameStore() : nil
             if renderer == "swiftui" {
-                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: frameStore))
+                window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: swiftUIFrameStore))
             } else {
-                window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment)
+                window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: appKitFrameStore)
             }
             window.contentView?.needsDisplay = true
             window.displayIfNeeded()
             pumpRunLoop(0.04)
-            if let boundsOutput = job.boundsOutput, let frameStore {
+            if let boundsOutput = job.boundsOutput {
                 pumpRunLoop(0.08)
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-                let data = try encoder.encode(frameStore.snapshot())
-                let boundsURL = URL(fileURLWithPath: boundsOutput)
-                try FileManager.default.createDirectory(at: boundsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try data.write(to: boundsURL, options: .atomic)
+                let data: Data?
+                if let swiftUIFrameStore {
+                    data = try encoder.encode(swiftUIFrameStore.snapshot())
+                } else if let appKitFrameStore {
+                    if let native = window.contentView as? AppKitNativeModelView { native.publishFrames() }
+                    data = try encoder.encode(appKitFrameStore.snapshot())
+                } else {
+                    data = nil
+                }
+                if let data {
+                    let boundsURL = URL(fileURLWithPath: boundsOutput)
+                    try FileManager.default.createDirectory(at: boundsURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try data.write(to: boundsURL, options: .atomic)
+                }
             }
 
             let outputURL = URL(fileURLWithPath: job.output)
