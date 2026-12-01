@@ -12,9 +12,9 @@
     ]
   },
   "demo-viewer": {
-    "compared": 68,
+    "compared": 65,
     "within2px": 0,
-    "differing": 68,
+    "differing": 65,
     "missingInIOS": 30,
     "iosOnly": 16,
     "systematicCauses": [
