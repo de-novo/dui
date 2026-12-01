@@ -409,6 +409,8 @@ public struct SwiftUINativeModelView: View {
         let absoluteChildren: [RenderedNode] = separated.matches.compactMap { child in
             var childPlacement = PlacementContext()
             childPlacement.suppressPositionOffsets = true
+            childPlacement.containerWidth = scalar(style, "width", axis: .horizontal, fontSize: fontSize) ?? placement.containerWidth
+            childPlacement.containerHeight = scalar(style, "height", axis: .vertical, fontSize: fontSize) ?? placement.containerHeight
             return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
         }
 
@@ -425,7 +427,7 @@ public struct SwiftUINativeModelView: View {
         }
 
         let visual = boxVisual(style, fontSize: fontSize)
-        let padding = edgeInsets(style: style, prefix: "padding", fontSize: fontSize)
+        let padding = edgeInsets(style: style, prefix: "padding", fontSize: fontSize, containerWidth: placement.containerWidth)
         let border = borderInsets(visual)
         var view = AnyView(content
             .padding(padding)
@@ -448,7 +450,7 @@ public struct SwiftUINativeModelView: View {
 
         view = AnyView(view.duiFrameReporter(id: id))
         if !placement.suppressMargins {
-            view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize)))
+            view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize, containerWidth: placement.containerWidth)))
         }
         if !placement.suppressPositionOffsets, style.keyword("position", default: "static") == "relative" {
             let x = (scalar(style, "left", axis: .horizontal, fontSize: fontSize) ?? 0) - (scalar(style, "right", axis: .horizontal, fontSize: fontSize) ?? 0)
@@ -666,17 +668,18 @@ public struct SwiftUINativeModelView: View {
 
     // MARK: Dimensions, paint and effects
 
-    private func scalar(_ style: SwiftUIResolvedStyle, _ property: String, axis: SwiftUILengthAxis, fontSize: Double, fallback: String? = nil) -> Double? {
-        resolver.scalar(style.values[property], axis: axis, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight)
-            ?? fallback.flatMap { resolver.scalar(style.values[$0], axis: axis, fontSize: fontSize, containerWidth: viewportWidth, containerHeight: viewportHeight) }
+    private func scalar(_ style: SwiftUIResolvedStyle, _ property: String, axis: SwiftUILengthAxis, fontSize: Double, fallback: String? = nil, containerWidth: Double? = nil) -> Double? {
+        let width = containerWidth ?? viewportWidth
+        return resolver.scalar(style.values[property], axis: axis, fontSize: fontSize, containerWidth: width, containerHeight: viewportHeight)
+            ?? fallback.flatMap { resolver.scalar(style.values[$0], axis: axis, fontSize: fontSize, containerWidth: width, containerHeight: viewportHeight) }
     }
 
-    private func edgeInsets(style: SwiftUIResolvedStyle, prefix: String, fontSize: Double) -> EdgeInsets {
+    private func edgeInsets(style: SwiftUIResolvedStyle, prefix: String, fontSize: Double, containerWidth: Double? = nil) -> EdgeInsets {
         EdgeInsets(
-            top: scalar(style, "\(prefix)Top", axis: .horizontal, fontSize: fontSize) ?? 0,
-            leading: scalar(style, "\(prefix)Start", axis: .horizontal, fontSize: fontSize) ?? 0,
-            bottom: scalar(style, "\(prefix)Bottom", axis: .horizontal, fontSize: fontSize) ?? 0,
-            trailing: scalar(style, "\(prefix)End", axis: .horizontal, fontSize: fontSize) ?? 0
+            top: scalar(style, "\(prefix)Top", axis: .horizontal, fontSize: fontSize, containerWidth: containerWidth) ?? 0,
+            leading: scalar(style, "\(prefix)Start", axis: .horizontal, fontSize: fontSize, containerWidth: containerWidth) ?? 0,
+            bottom: scalar(style, "\(prefix)Bottom", axis: .horizontal, fontSize: fontSize, containerWidth: containerWidth) ?? 0,
+            trailing: scalar(style, "\(prefix)End", axis: .horizontal, fontSize: fontSize, containerWidth: containerWidth) ?? 0
         )
     }
 
