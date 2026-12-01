@@ -1,0 +1,1019 @@
+[
+  {
+    "after_from": {
+      "location": {
+        "column": 18584,
+        "end": 18593,
+        "file": "dist/client/assets/index-caSR4lh2.css",
+        "line": 1,
+        "start": 18583
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "percent",
+      "value": 100
+    },
+    "before_from": {
+      "location": {
+        "column": 60680,
+        "end": 60689,
+        "file": "dist/client/assets/index-caSR4lh2.css",
+        "line": 1,
+        "start": 60679
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "unit": "percent",
+        "value": 100
+      },
+      "text": "width:100%"
+    },
+    "class": "newly_resolved",
+    "component": "src/routes/login.tsx#LoginCard",
+    "from": {
+      "location": {
+        "column": 18584,
+        "end": 18593,
+        "file": "dist/client/assets/index-caSR4lh2.css",
+        "line": 1,
+        "start": 18583
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%"
+    },
+    "kind": "length",
+    "model": "obora-390",
+    "node": "src/routes/login.tsx#LoginCard@0.0",
+    "property": "width",
+    "reason": "",
+    "tag": "form",
+    "value": {
+      "kind": "length",
+      "unit": "percent",
+      "value": 100
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"percent\",\"value\":100}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".w-full"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 31130,
+        "end": 31206,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 31195
+      },
+      "syntax": "stylesheet",
+      "text": "gap:.25rem;"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.25
+    },
+    "before_from": {
+      "location": {
+        "column": 31130,
+        "end": 31206,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 31195
+      },
+      "syntax": "stylesheet",
+      "text": "gap:.25rem;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "gap:.25rem;"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 31130,
+        "end": 31206,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 31195
+      },
+      "syntax": "stylesheet",
+      "text": "gap:.25rem;"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.7.0.0",
+    "property": "columnGap",
+    "reason": "",
+    "tag": "label",
+    "value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.25
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"rem\",\"value\":0.25}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector label,[data-slot=dialog-content] label"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 31285,
+        "end": 31360,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 31350
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "percent",
+      "value": 100
+    },
+    "before_from": {
+      "location": {
+        "column": 59466,
+        "end": 59542,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 59531
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "width:100%;"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 31285,
+        "end": 31360,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 31350
+      },
+      "syntax": "stylesheet",
+      "text": "width:100%"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.7.0.0.1",
+    "property": "width",
+    "reason": "",
+    "tag": "select",
+    "value": {
+      "kind": "length",
+      "unit": "percent",
+      "value": 100
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"percent\",\"value\":100}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector select,[data-slot=dialog-content] select"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 51972,
+        "end": 52051,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52037
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:11px"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 11
+    },
+    "before_from": {
+      "location": {
+        "column": 51972,
+        "end": 52051,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52037
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:11px"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "font-size:11px"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 51972,
+        "end": 52051,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52037
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:11px"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0.0",
+    "property": "fontSize",
+    "reason": "",
+    "tag": "figcaption",
+    "value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 11
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"px\",\"value\":11}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-diff-previews figcaption"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 51876,
+        "end": 51949,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 51941
+      },
+      "syntax": "stylesheet",
+      "text": "gap:4px;"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 4
+    },
+    "before_from": {
+      "location": {
+        "column": 51876,
+        "end": 51949,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 51941
+      },
+      "syntax": "stylesheet",
+      "text": "gap:4px;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "gap:4px;"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 51876,
+        "end": 51949,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 51941
+      },
+      "syntax": "stylesheet",
+      "text": "gap:4px;"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0",
+    "property": "columnGap",
+    "reason": "",
+    "tag": "figure",
+    "value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 4
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"px\",\"value\":4}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-diff-previews figure"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 52083,
+        "end": 52166,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52148
+      },
+      "syntax": "stylesheet",
+      "text": "border-radius:6px;"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 6
+    },
+    "before_from": {
+      "location": {
+        "column": 52083,
+        "end": 52166,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52148
+      },
+      "syntax": "stylesheet",
+      "text": "border-radius:6px;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "border-radius:6px;"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 52083,
+        "end": 52166,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52148
+      },
+      "syntax": "stylesheet",
+      "text": "border-radius:6px;"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0.1",
+    "property": "borderBottomLeftRadius",
+    "reason": "",
+    "tag": "img",
+    "value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 6
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"px\",\"value\":6}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-diff-previews img"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 50220,
+        "end": 50301,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 50285
+      },
+      "syntax": "stylesheet",
+      "text": "line-height:1.35"
+    },
+    "after_kind": "number",
+    "after_reason": "",
+    "after_value": {
+      "kind": "number",
+      "value": 1.35
+    },
+    "before_from": {
+      "location": {
+        "column": 50220,
+        "end": 50301,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 50285
+      },
+      "syntax": "stylesheet",
+      "text": "line-height:1.35"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "line-height:1.35"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 50220,
+        "end": 50301,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 50285
+      },
+      "syntax": "stylesheet",
+      "text": "line-height:1.35"
+    },
+    "kind": "number",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.2.0.0.0.0",
+    "property": "lineHeight",
+    "reason": "",
+    "tag": "li",
+    "value": {
+      "kind": "number",
+      "value": 1.35
+    },
+    "value_key": "{\"kind\":\"number\",\"value\":1.35}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-render-changes li"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "before_from": {
+      "location": {
+        "column": 43261,
+        "end": 43353,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 43326
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-body);"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "unit": "rem",
+        "value": 0.75
+      },
+      "text": "font-size:var(--text-body);"
+    },
+    "class": "newly_resolved",
+    "component": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel",
+    "from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel@0.0",
+    "property": "fontSize",
+    "reason": "",
+    "tag": "h3",
+    "value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"rem\",\"value\":0.75}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-section h3,.control-group h3"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "before_from": {
+      "location": {
+        "column": 43261,
+        "end": 43353,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 43326
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-body);"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "unit": "rem",
+        "value": 0.75
+      },
+      "text": "font-size:var(--text-body);"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/CommentPanel.tsx#CommentPanel",
+    "from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/CommentPanel.tsx#CommentPanel@0.0.0",
+    "property": "fontSize",
+    "reason": "",
+    "tag": "h3",
+    "value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"rem\",\"value\":0.75}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-section h3,.control-group h3"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "before_from": {
+      "location": {
+        "column": 43261,
+        "end": 43353,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 43326
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-body);"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "unit": "rem",
+        "value": 0.75
+      },
+      "text": "font-size:var(--text-body);"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 33522,
+        "end": 33614,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 33587
+      },
+      "syntax": "stylesheet",
+      "text": "font-size:var(--text-meta);"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.15.0.0.0",
+    "property": "fontSize",
+    "reason": "",
+    "tag": "h3",
+    "value": {
+      "kind": "length",
+      "unit": "rem",
+      "value": 0.75
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"rem\",\"value\":0.75}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".inspector-section h3,.control-group h3"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 27607,
+        "end": 27700,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 27672
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "after_kind": "keyword",
+    "after_reason": "",
+    "after_value": {
+      "kind": "keyword",
+      "value": "ui-monospace, monospace"
+    },
+    "before_from": {
+      "location": {
+        "column": 70067,
+        "end": 70160,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 70132
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "keyword",
+        "value": "ui-monospace, monospace"
+      },
+      "text": "font-family:var(--font-mono)"
+    },
+    "class": "newly_resolved",
+    "component": "src/components/NativeSourceEvidence.tsx#NativeSourceEvidence",
+    "from": {
+      "location": {
+        "column": 27607,
+        "end": 27700,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 27672
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "kind": "keyword",
+    "model": "demo-390",
+    "node": "src/components/NativeSourceEvidence.tsx#NativeSourceEvidence@0.1",
+    "property": "fontFamily",
+    "reason": "",
+    "tag": "code",
+    "value": {
+      "kind": "keyword",
+      "value": "ui-monospace, monospace"
+    },
+    "value_key": "{\"kind\":\"keyword\",\"value\":\"ui-monospace, monospace\"}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".native-source-evidence code"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 27607,
+        "end": 27700,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 27672
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "after_kind": "keyword",
+    "after_reason": "",
+    "after_value": {
+      "kind": "keyword",
+      "value": "ui-monospace, monospace"
+    },
+    "before_from": {
+      "location": {
+        "column": 70067,
+        "end": 70160,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 70132
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "keyword",
+        "value": "ui-monospace, monospace"
+      },
+      "text": "font-family:var(--font-mono)"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/inspector/ScreenInspector.tsx#ScreenInspector",
+    "from": {
+      "location": {
+        "column": 27607,
+        "end": 27700,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 27672
+      },
+      "syntax": "stylesheet",
+      "text": "font-family:var(--font-mono)"
+    },
+    "kind": "keyword",
+    "model": "demo-390",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.4.0.0.1",
+    "property": "fontFamily",
+    "reason": "",
+    "tag": "code",
+    "value": {
+      "kind": "keyword",
+      "value": "ui-monospace, monospace"
+    },
+    "value_key": "{\"kind\":\"keyword\",\"value\":\"ui-monospace, monospace\"}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".native-source-evidence code"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 23777,
+        "end": 23857,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 23842
+      },
+      "syntax": "stylesheet",
+      "text": "overflow:hidden"
+    },
+    "after_kind": "keyword",
+    "after_reason": "",
+    "after_value": {
+      "kind": "keyword",
+      "value": "hidden"
+    },
+    "before_from": {
+      "location": {
+        "column": 23777,
+        "end": 23857,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 23842
+      },
+      "syntax": "stylesheet",
+      "text": "overflow:hidden"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "text": "overflow:hidden"
+    },
+    "class": "newly_resolved",
+    "component": "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail",
+    "from": {
+      "location": {
+        "column": 23777,
+        "end": 23857,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 23842
+      },
+      "syntax": "stylesheet",
+      "text": "overflow:hidden"
+    },
+    "kind": "keyword",
+    "model": "demo-390",
+    "node": "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail@0.1.1.1.0.0",
+    "property": "overflowX",
+    "reason": "",
+    "tag": "small",
+    "value": {
+      "kind": "keyword",
+      "value": "hidden"
+    },
+    "value_key": "{\"kind\":\"keyword\",\"value\":\"hidden\"}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": ".rail-text strong,.rail-text small"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 1693,
+        "end": 1773,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 1758
+      },
+      "syntax": "stylesheet",
+      "text": "border:0 solid;"
+    },
+    "after_kind": "keyword",
+    "after_reason": "",
+    "after_value": {
+      "kind": "keyword",
+      "value": "solid"
+    },
+    "before_from": {
+      "location": {
+        "column": 50141,
+        "end": 50236,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 50206
+      },
+      "syntax": "stylesheet",
+      "text": "border-left:3px solid #ef803f;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "keyword",
+        "value": "solid"
+      },
+      "text": "border-left:3px solid #ef803f;"
+    },
+    "class": "newly_resolved",
+    "component": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations",
+    "from": {
+      "location": {
+        "column": 1693,
+        "end": 1773,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 1758
+      },
+      "syntax": "stylesheet",
+      "text": "border:0 solid;"
+    },
+    "kind": "keyword",
+    "model": "demo-390",
+    "node": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations@0.final.1.0.0",
+    "property": "borderLeftStyle",
+    "reason": "",
+    "tag": "li",
+    "value": {
+      "kind": "keyword",
+      "value": "solid"
+    },
+    "value_key": "{\"kind\":\"keyword\",\"value\":\"solid\"}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": "*,:after,:before,::backdrop"
+  },
+  {
+    "after_from": {
+      "location": {
+        "column": 1717,
+        "end": 1791,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 1782
+      },
+      "syntax": "stylesheet",
+      "text": "padding:0"
+    },
+    "after_kind": "length",
+    "after_reason": "",
+    "after_value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 0
+    },
+    "before_from": {
+      "location": {
+        "column": 52365,
+        "end": 52446,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 52430
+      },
+      "syntax": "stylesheet",
+      "text": "padding:2px 6px;"
+    },
+    "before_kind": "unresolved",
+    "before_reason": "Cannot prove the winning built CSS cascade",
+    "before_value": {
+      "kind": "unresolved",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "unit": "px",
+        "value": 0
+      },
+      "text": "padding:2px 6px;"
+    },
+    "class": "newly_resolved",
+    "component": "src/components/NativeSourceEvidence.tsx#NativeSourceEvidence",
+    "from": {
+      "location": {
+        "column": 1717,
+        "end": 1791,
+        "file": "dist/assets/index-DLoF4Alo.css",
+        "line": 2,
+        "start": 1782
+      },
+      "syntax": "stylesheet",
+      "text": "padding:0"
+    },
+    "kind": "length",
+    "model": "demo-390",
+    "node": "src/components/NativeSourceEvidence.tsx#NativeSourceEvidence@0.1",
+    "property": "paddingBottom",
+    "reason": "",
+    "tag": "code",
+    "value": {
+      "kind": "length",
+      "unit": "px",
+      "value": 0
+    },
+    "value_key": "{\"kind\":\"length\",\"unit\":\"px\",\"value\":0}",
+    "when": null,
+    "when_key": "",
+    "winning_selector": "*,:after,:before,::backdrop"
+  }
+]

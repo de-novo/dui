@@ -1,0 +1,216 @@
+{
+  "demo-1440": {
+    "declaration_diff_counts": {
+      "added": 74,
+      "changed_resolved": 12,
+      "newly_resolved": 376,
+      "removed": 364,
+      "unresolved_changed": 345
+    },
+    "style_kinds": {
+      "after": {
+        "color": 370,
+        "keyword": 1688,
+        "length": 3749,
+        "number": 52,
+        "unresolved": 4611
+      },
+      "before": {
+        "color": 330,
+        "keyword": 1614,
+        "length": 3430,
+        "number": 40,
+        "unresolved": 5346
+      }
+    },
+    "target": "src/preview.tsx#Viewer",
+    "unresolved_by_reason": {
+      "Cannot determine style value from built CSS": {
+        "after": 1925,
+        "before": 1670
+      },
+      "Cannot prove the winning built CSS cascade": {
+        "after": 2619,
+        "before": 3632
+      },
+      "Unsupported CSS value": {
+        "after": 60,
+        "before": 37
+      },
+      "Unsupported size value": {
+        "after": 5,
+        "before": 5
+      },
+      "Viewport or clamp length is only available as a typed refinement": {
+        "after": 2,
+        "before": 2
+      }
+    }
+  },
+  "demo-390": {
+    "declaration_diff_counts": {
+      "added": 74,
+      "changed_resolved": 12,
+      "newly_resolved": 346,
+      "removed": 465,
+      "unresolved_changed": 334
+    },
+    "style_kinds": {
+      "after": {
+        "color": 400,
+        "keyword": 1736,
+        "length": 3730,
+        "number": 70,
+        "unresolved": 4973
+      },
+      "before": {
+        "color": 360,
+        "keyword": 1659,
+        "length": 3445,
+        "number": 57,
+        "unresolved": 5779
+      }
+    },
+    "target": "src/preview.tsx#Viewer",
+    "unresolved_by_reason": {
+      "Cannot determine style value from built CSS": {
+        "after": 1973,
+        "before": 1717
+      },
+      "Cannot prove the winning built CSS cascade": {
+        "after": 2928,
+        "before": 4015
+      },
+      "Unsupported CSS value": {
+        "after": 65,
+        "before": 40
+      },
+      "Unsupported size value": {
+        "after": 5,
+        "before": 5
+      },
+      "Viewport or clamp length is only available as a typed refinement": {
+        "after": 2,
+        "before": 2
+      }
+    }
+  },
+  "obora-1440": {
+    "declaration_diff_counts": {
+      "newly_resolved": 1,
+      "removed": 18,
+      "unresolved_changed": 1
+    },
+    "style_kinds": {
+      "after": {
+        "color": 144,
+        "keyword": 83,
+        "length": 207,
+        "number": 4,
+        "unresolved": 89
+      },
+      "before": {
+        "color": 144,
+        "keyword": 83,
+        "length": 206,
+        "number": 4,
+        "unresolved": 108
+      }
+    },
+    "target": "src/routes/login.tsx#LoginPage",
+    "unresolved_by_reason": {
+      "Cannot determine style value from built CSS": {
+        "after": 80,
+        "before": 79
+      },
+      "Cannot prove the winning built CSS cascade": {
+        "after": 8,
+        "before": 28
+      },
+      "Viewport or clamp length is only available as a typed refinement": {
+        "after": 1,
+        "before": 1
+      }
+    }
+  },
+  "obora-390": {
+    "declaration_diff_counts": {
+      "newly_resolved": 1,
+      "removed": 18,
+      "unresolved_changed": 1
+    },
+    "style_kinds": {
+      "after": {
+        "color": 144,
+        "keyword": 83,
+        "length": 207,
+        "number": 4,
+        "unresolved": 89
+      },
+      "before": {
+        "color": 144,
+        "keyword": 83,
+        "length": 206,
+        "number": 4,
+        "unresolved": 108
+      }
+    },
+    "target": "src/routes/login.tsx#LoginPage",
+    "unresolved_by_reason": {
+      "Cannot determine style value from built CSS": {
+        "after": 80,
+        "before": 79
+      },
+      "Cannot prove the winning built CSS cascade": {
+        "after": 8,
+        "before": 28
+      },
+      "Viewport or clamp length is only available as a typed refinement": {
+        "after": 1,
+        "before": 1
+      }
+    }
+  },
+  "obora-product-map": {
+    "path": "dui map . --entry src/router.tsx in a scratch copy of the obora workspace; output/source-model.json",
+    "reachable_components": {
+      "after": 22,
+      "before": 22
+    },
+    "style_kinds": {
+      "after": {
+        "color": 522,
+        "keyword": 314,
+        "length": 753,
+        "number": 13,
+        "unresolved": 421
+      },
+      "before": {
+        "color": 522,
+        "keyword": 314,
+        "length": 744,
+        "number": 10,
+        "unresolved": 495
+      }
+    },
+    "target": "src/routes/login.tsx#LoginPage",
+    "unresolved_by_reason": {
+      "Cannot determine style value from built CSS": {
+        "after": 274,
+        "before": 272
+      },
+      "Cannot prove the winning built CSS cascade": {
+        "after": 144,
+        "before": 220
+      },
+      "Unsupported CSS value": {
+        "after": 1,
+        "before": 1
+      },
+      "Viewport or clamp length is only available as a typed refinement": {
+        "after": 2,
+        "before": 2
+      }
+    }
+  }
+}
