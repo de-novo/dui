@@ -648,7 +648,9 @@ public final class AppKitNativeModelView: NSView {
         }
         let custom = usesCustomFlexLayout(style: effectiveStyle, childStyles: normal.map(\.1))
         let content: NSView
-        if custom, direction == "row" || direction == "column" {
+        if tag.lowercased() == "select" {
+            content = selectControlContent(props: props, children: children, style: childParent, parentFontSize: fontSize)
+        } else if custom, direction == "row" || direction == "column" {
             content = flexContainer(direction: direction, style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
         } else if direction == "grid" {
             content = gridContainer(style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
@@ -668,7 +670,7 @@ public final class AppKitNativeModelView: NSView {
             positionAbsolute(rendered.view, style: rendered.style, in: view, fontSize: fontSize)
         }
 
-        applySizing(to: view, style: style, insets: insets, fontSize: fontSize)
+        applySizing(to: view, style: style, insets: insets, fontSize: fontSize, formControlBorderBox: tag.lowercased() == "select")
         attachUnresolvedOverlay(to: view, style: style)
         return view
     }
@@ -679,6 +681,102 @@ public final class AppKitNativeModelView: NSView {
         if display == "flex" || display == "inline-flex" { return "row" }
         if display == "grid" || display == "inline-grid" { return "grid" }
         return "block"
+    }
+
+    private func expandedLiteralText(_ parts: [Expr]) -> String? {
+        var output = ""
+        for part in parts {
+            switch part {
+            case .literal(.string(let value)): output += value
+            case .literal(.number(let value)): output += value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+            case .literal(.bool(let value)): output += value ? "true" : "false"
+            case .undefined, .literal(.null): break
+            default: return nil
+            }
+        }
+        return output
+    }
+
+    private func literalTextTree(_ node: ModelNode) -> String? {
+        switch node {
+        case .text(let text): return expandedLiteralText(text.parts)
+        case .element(let element):
+            var output = ""
+            for child in element.children {
+                guard let text = literalTextTree(child) else { return nil }
+                output += text
+            }
+            return output
+        case .fragment(let fragment):
+            var output = ""
+            for child in fragment.children {
+                guard let text = literalTextTree(child) else { return nil }
+                output += text
+            }
+            return output
+        default: return nil
+        }
+    }
+
+    private func literalProp(_ props: [String: Expr], _ name: String) -> String? {
+        guard case .literal(.string(let value))? = props[name] else { return nil }
+        return value
+    }
+
+    private func selectedSelectText(props: [String: Expr], children: [ModelNode]) -> String {
+        let options = children.compactMap { child -> ElementNode? in
+            guard case .element(let element) = child, element.tag.lowercased() == "option" else { return nil }
+            return element
+        }
+        let selectedValue = literalProp(props, "value")
+        let selected = selectedValue.flatMap { value in
+            options.first { literalProp($0.props, "value") == value }
+        } ?? options.first
+        return selected.flatMap { literalTextTree(.element($0)) } ?? ""
+    }
+
+    private func selectControlContent(props: [String: Expr], children: [ModelNode], style: NativeResolvedStyle, parentFontSize: Double) -> NSView {
+        let fontSize = scalar(style, "fontSize", axis: .font, fontSize: parentFontSize) ?? parentFontSize
+        var families: [String] = []
+        if case .keyword(let list) = style.values["fontFamily"] {
+            families = list.split(separator: ",").map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+        }
+        let spec = FontSpec(
+            families: families,
+            size: fontSize,
+            weight: style.number("fontWeight", default: 400),
+            italic: style.keyword("fontStyle", default: "normal") == "italic"
+        )
+        let color = style.color("color")?.nsColor ?? NSColor.labelColor
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: TextEngine.makeCTFont(spec),
+            .foregroundColor: color,
+        ]
+        if let spacing = scalar(style, "letterSpacing", axis: .font, fontSize: fontSize) { attributes[.kern] = spacing }
+        if let lineHeight = resolver.lineHeight(style.values["lineHeight"], fontSize: fontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.minimumLineHeight = lineHeight
+            paragraph.maximumLineHeight = lineHeight
+            paragraph.lineSpacing = 0
+            attributes[.paragraphStyle] = paragraph
+        }
+        let label = NSTextField(labelWithAttributedString: NSAttributedString(string: selectedSelectText(props: props, children: children), attributes: attributes))
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.isBezeled = false
+        label.isEditable = false
+        label.isSelectable = false
+        label.drawsBackground = false
+        label.lineBreakMode = .byClipping
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let chrome = NSView()
+        chrome.translatesAutoresizingMaskIntoConstraints = false
+        chrome.widthAnchor.constraint(equalToConstant: 17).isActive = true
+        let stack = NSStackView(views: [label, chrome])
+        stack.orientation = .horizontal
+        stack.alignment = .centerY
+        stack.spacing = 0
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        return stack
     }
 
     private func inlineOnlyChildren(_ nodes: [ModelNode], styles: [NativeResolvedStyle]) -> Bool {
@@ -960,8 +1058,8 @@ public final class AppKitNativeModelView: NSView {
         }
     }
 
-    private func applySizing(to view: NSView, style: NativeResolvedStyle, insets: EdgeValues, fontSize: Double) {
-        let borderBox = style.keyword("boxSizing", default: "content-box") == "border-box"
+    private func applySizing(to view: NSView, style: NativeResolvedStyle, insets: EdgeValues, fontSize: Double, formControlBorderBox: Bool = false) {
+        let borderBox = style.has("boxSizing") ? style.keyword("boxSizing", default: "content-box") == "border-box" : formControlBorderBox
         func outerWidth(_ value: Double) -> Double { borderBox ? value : value + insets.left + insets.right }
         func outerHeight(_ value: Double) -> Double { borderBox ? value : value + insets.top + insets.bottom }
         func constraint(_ anchor: NSLayoutDimension, _ value: Double, limited: Bool) {
@@ -1013,7 +1111,7 @@ public final class AppKitNativeModelView: NSView {
         badge.setAccessibilityValue(style.issues.map(\.detail).joined(separator: "\n"))
         view.addSubview(badge)
         NSLayoutConstraint.activate([
-            badge.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 4),
+            badge.leadingAnchor.constraint(equalTo: view.trailingAnchor, constant: 4),
             badge.topAnchor.constraint(equalTo: view.topAnchor, constant: -2),
         ])
     }

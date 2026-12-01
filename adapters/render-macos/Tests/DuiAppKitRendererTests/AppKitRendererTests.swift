@@ -210,4 +210,52 @@ final class AppKitRendererTests: XCTestCase {
         XCTAssertNotNil(grid)
         XCTAssertEqual(grid?.rowSpacing ?? 0, 9, accuracy: 0.01)
     }
+    func testClosedSelectPaintsSelectedOptionTextInsideControl() throws {
+        let root = """
+        {"kind":"element","id":"root","tag":"div","style":[
+          {"property":"width","value":{"kind":"keyword","value":"fill"}},
+          {"property":"display","value":{"kind":"keyword","value":"flex"}},
+          {"property":"direction","value":{"kind":"keyword","value":"row"}}
+        ],"children":[
+          {"kind":"element","id":"select","tag":"select","style":[
+            {"property":"height","value":{"kind":"length","value":29.25,"unit":"px"}},
+            {"property":"paddingStart","value":{"kind":"length","value":26,"unit":"px"}},
+            {"property":"paddingEnd","value":{"kind":"length","value":26,"unit":"px"}},
+            {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"}},
+            {"property":"fontSize","value":{"kind":"length","value":14,"unit":"px"}},
+            {"property":"lineHeight","value":{"kind":"length","value":20,"unit":"px"}}
+          ],"children":[
+            {"kind":"element","id":"option-ko","tag":"option","props":{"value":{"kind":"literal","value":"ko"}},"children":[{"kind":"text","id":"ko-text","parts":[{"kind":"literal","value":"한국어"}]}]},
+            {"kind":"element","id":"option-en","tag":"option","props":{"value":{"kind":"literal","value":"en"}},"children":[{"kind":"text","id":"en-text","parts":[{"kind":"literal","value":"영어"}]}]}
+          ]}
+        ]}
+        """
+        let decoded = try model(root)
+        let view = AppKitNativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: 390, viewportHeight: 844)
+        )
+        view.frame = NSRect(x: 0, y: 0, width: 390, height: 844)
+        view.layoutSubtreeIfNeeded()
+        func textFields(in root: NSView) -> [NSTextField] {
+            root.subviews.flatMap { sub in
+                (sub as? NSTextField).map { [$0] } ?? textFields(in: sub)
+            }
+        }
+        XCTAssertTrue(textFields(in: view).contains { $0.stringValue == "한국어" })
+        let store = DuiMacFrameStore()
+        let measured = AppKitNativeModelView(
+            model: decoded,
+            environment: RenderEnvironment(viewportWidth: 390, viewportHeight: 844),
+            frameStore: store
+        )
+        measured.frame = NSRect(x: 0, y: 0, width: 390, height: 844)
+        measured.layoutSubtreeIfNeeded()
+        measured.publishFrames()
+        let frame = try XCTUnwrap(store.snapshot().first { $0.id == "select" })
+        XCTAssertGreaterThan(frame.width, 100)
+        XCTAssertEqual(frame.height, 29.25, accuracy: 1)
+    }
+
+
 }
