@@ -1755,7 +1755,7 @@ struct InlineRange {
     issues: Vec<RenderIssue>,
 }
 
-#[derive(Default)]
+#[derive(Default, Debug)]
 struct InlineAccumulator {
     text: String,
     leaves: Vec<InlineLeaf>,
