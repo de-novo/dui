@@ -463,6 +463,10 @@ public struct SwiftUINativeModelView: View {
         if style.has("zIndex") {
             view = AnyView(view.zIndex(style.number("zIndex", default: 0)))
         }
+        if let transform = style.values["transform"], case .transforms(let operations) = transform,
+           operations.count == 1, case .scale(let x, let y) = operations[0] {
+            view = AnyView(view.scaleEffect(x: x, y: y))
+        }
         if let direction = style.optionalKeyword("writingDirection") {
             view = AnyView(view.environment(\.layoutDirection, direction == "rtl" ? .rightToLeft : .leftToRight))
         }
@@ -662,6 +666,7 @@ public struct SwiftUINativeModelView: View {
                     trailing: right ?? 0
                 ))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: vertical))
+                .environment(\.layoutDirection, .leftToRight)
                 .zIndex(style.number("zIndex", default: 0))
         )
     }
