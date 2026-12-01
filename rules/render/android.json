@@ -1235,43 +1235,43 @@
     },
     {
       "cell": "style.paddingTop=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1347,15 +1347,15 @@
     },
     {
       "cell": "style.paddingTop=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingTop=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1368,8 +1368,8 @@
     },
     {
       "cell": "style.paddingTop=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1382,43 +1382,43 @@
     },
     {
       "cell": "style.paddingBottom=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1494,15 +1494,15 @@
     },
     {
       "cell": "style.paddingBottom=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingBottom=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1515,8 +1515,8 @@
     },
     {
       "cell": "style.paddingBottom=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1529,43 +1529,43 @@
     },
     {
       "cell": "style.paddingStart=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1641,15 +1641,15 @@
     },
     {
       "cell": "style.paddingStart=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingStart=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1662,8 +1662,8 @@
     },
     {
       "cell": "style.paddingStart=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1676,43 +1676,43 @@
     },
     {
       "cell": "style.paddingEnd=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1788,15 +1788,15 @@
     },
     {
       "cell": "style.paddingEnd=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.paddingEnd=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1809,8 +1809,8 @@
     },
     {
       "cell": "style.paddingEnd=token",
-      "status": "unsupported",
-      "reason": "not-implemented",
+      "status": "supported",
+      "mapping": "Compose Modifier.padding for content-box geometry",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },

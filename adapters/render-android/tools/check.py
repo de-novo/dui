@@ -325,7 +325,7 @@ def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, v
 def has_semantic_probe(cell: str) -> bool:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
         return True
-    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.wrap="):
+    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.wrap=") or cell.startswith("style.padding"):
         return True
     if cell.startswith("style.display=") or cell.startswith("when."):
         return True
@@ -534,6 +534,34 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
             return "not-implemented", "no semantic probe is implemented for this value"
         second_x = int(round(32.0 + gap))
         return check_points(((1, 1, blue), (second_x + 1, 1, green)))
+
+    if cell.startswith("style.padding"):
+        property_name, value_name = cell[len("style.padding"):].split("=", 1)
+        property_name = "padding" + property_name
+        if value_name.startswith("length:"):
+            unit = value_name.split(":", 1)[1]
+            viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+            if unit in viewport_units:
+                return "not-implemented", "no exact visible overflow probe is implemented for this padding viewport unit"
+            amount = resolve_fixture_length(unit, property_name, width, height, font_scale)
+        elif value_name in ("clamp", "token"):
+            amount = 20.0
+        else:
+            return "not-implemented", "no semantic probe is implemented for this padding value"
+        pad = int(round(amount))
+        if abs(amount - pad) > 0.01:
+            return "not-implemented", "padding does not rasterize to exact integer geometry"
+        outer_width = 160 + (pad if property_name in ("paddingStart", "paddingEnd") else 0)
+        outer_height = 80 + (pad if property_name in ("paddingTop", "paddingBottom") else 0)
+        if property_name == "paddingStart":
+            points = ((max(pad - 1, 0), 5, grey), (pad + 1, 5, blue), (outer_width - 1, 5, grey))
+        elif property_name == "paddingEnd":
+            points = ((1, 5, blue), (outer_width - pad + 1 if pad > 1 else outer_width - 1, 5, grey), (outer_width - 1, 5, grey))
+        elif property_name == "paddingTop":
+            points = ((1, max(pad - 1, 0), grey), (1, pad + 5, blue), (1, outer_height - 1, grey))
+        else:
+            points = ((1, 5, blue), (1, 80 + 1 if pad > 1 else 79, grey), (1, outer_height - 1, grey))
+        return check_points(points)
 
     if cell.startswith("style.border"):
         property_name, value_name = cell[len("style.border"):].split("=", 1)

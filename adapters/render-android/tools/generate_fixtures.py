@@ -269,7 +269,7 @@ def scenario_tree(prefix: str, property_name: str | None, value: dict[str, Any] 
     ]
     layout_properties = {
         "display", "direction", "alignItems", "justifyContent", "wrap", "grow", "shrink",
-        "flexBasis", "rowGap", "columnGap", "gap", "order", "gridTemplateColumns",
+        "flexBasis", "rowGap", "columnGap", "gap", "order", "paddingTop", "paddingBottom", "paddingStart", "paddingEnd", "gridTemplateColumns",
         "gridTemplateRows", "gridColumnStart", "gridColumnSpan", "gridRowStart", "gridRowSpan",
         "position", "zIndex", "isolation", "writingDirection",
     }

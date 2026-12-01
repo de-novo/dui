@@ -6,7 +6,7 @@ English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-
 
 ## Status
 
-The official-renderer proof has been run on the Android emulator using native Compose layout. **147 of 1,382 cells are supported**: 141 of 1,357 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,235 cells are unsupported because no complete native-layout semantic probe is implemented.
+The official-renderer proof has been run on the Android emulator using native Compose layout. **183 of 1,382 cells are supported**: 177 of 1,357 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,199 cells are unsupported because no complete native-layout semantic probe is implemented.
 
 The measured renderer environment is the `dui-compose-api37` AVD, emulator device `emu64a16k`, model `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`; physical panel 1080x2400 at density 420; capture viewports 390x844 and 1440x920 with density override 160 (scale factor 1.0); font scale 1.0, plus 1.3 for `sp` cells. Capture artifacts and `proof-report.json` are generated under `adapters/render-android/build/captures/` and are not committed.
 

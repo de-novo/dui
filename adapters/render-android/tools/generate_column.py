@@ -36,6 +36,8 @@ def mapping_for(cell: str) -> str:
         return "Compose Row Arrangement distribution"
     if cell.startswith("style.columnGap="):
         return "Compose Row + Arrangement.spacedBy, with unbounded wrapContentWidth for overflow measurement"
+    if cell.startswith("style.padding"):
+        return "Compose Modifier.padding for content-box geometry"
     if cell.startswith("style.wrap="):
         return "Compose FlowRow native wrapping"
     if cell.startswith("style.display="):
