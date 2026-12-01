@@ -260,6 +260,10 @@ data class FrameNode(
     var height: Float,
     val children: MutableList<FrameNode> = mutableListOf(),
     var text: String? = null,
+    val borderLeftWidth: Float = 0f,
+    val borderRightWidth: Float = 0f,
+    val borderTopWidth: Float = 0f,
+    val borderBottomWidth: Float = 0f,
 )
 
 class DuiLayoutEngine(
@@ -482,6 +486,9 @@ class DuiLayoutEngine(
         val widthValue = dimension(style, "width", availableWidth, availableHeight)
         val heightValue = dimension(style, "height", availableWidth, availableHeight)
         val isText = node.kind == "text"
+        val widthKeyword = keyword(style, "width")
+        val heightKeyword = keyword(style, "height")
+        val fitContentWidth = widthKeyword == "fit"
         var outerWidth = widthValue?.let { if (borderBox) it else it + horizontalExtras }
             ?: if (isText) measureText(node.text.orEmpty(), style, fontSize).first else availableWidth - marginLeft - marginRight
         outerWidth = applyMinMax(outerWidth, style, "Width", availableWidth, availableHeight)
@@ -490,14 +497,20 @@ class DuiLayoutEngine(
         val contentWidth = (outerWidth - horizontalExtras).coerceAtLeast(0f)
         val contentHeightAvailable = (availableHeight - verticalExtras).coerceAtLeast(0f)
 
+        val initialOuterHeight = heightValue?.let { if (borderBox) it else it + verticalExtras }
+            ?: if (heightKeyword == "fill") (availableHeight - marginTop) else 0f
         val frame = FrameNode(
             node = node,
             style = style,
             x = x + marginLeft,
             y = y + marginTop,
             width = outerWidth,
-            height = heightValue?.let { if (borderBox) it else it + verticalExtras } ?: 0f,
+            height = initialOuterHeight,
             text = if (isText) transformText(node.text.orEmpty(), style) else null,
+            borderLeftWidth = borderLeft,
+            borderRightWidth = borderRight,
+            borderTopWidth = borderTop,
+            borderBottomWidth = borderBottom,
         )
 
         if (isText) {
@@ -505,8 +518,15 @@ class DuiLayoutEngine(
             if (widthValue == null) frame.width = measured.first + horizontalExtras
             if (heightValue == null) frame.height = measured.second + verticalExtras
         } else {
-            layoutChildren(frame, node, contentX, contentY, contentWidth, contentHeightAvailable, style)
-            if (heightValue == null) {
+            val explicitContentHeight = heightValue?.let {
+                (if (borderBox) it else it + verticalExtras) - verticalExtras
+            }
+            layoutChildren(frame, node, contentX, contentY, contentWidth, explicitContentHeight ?: contentHeightAvailable, style)
+            if (fitContentWidth) {
+                val right = frame.children.maxOfOrNull { child -> child.x + child.width } ?: contentX
+                frame.width = (right - contentX + paddingRight + borderRight).coerceAtLeast(0f)
+            }
+            if (heightValue == null && heightKeyword != "fill") {
                 val bottom = frame.children.maxOfOrNull { child -> child.y + child.height } ?: contentY
                 frame.height = bottom - contentY + paddingBottom + borderBottom
             }
@@ -598,6 +618,52 @@ class DuiLayoutEngine(
                 if (row) item.frame.width += addition else item.frame.height += addition
             }
         }
+        if (row && keyword(style, "wrap") == "wrap") {
+            val rowGap = dimension(style, "rowGap", width, height) ?: dimension(style, "gap", width, height) ?: 0f
+            val lines = mutableListOf<MutableList<Item>>()
+            var currentLine = mutableListOf<Item>()
+            var currentMain = 0f
+            for (item in items) {
+                val itemMain = item.frame.width
+                val needed = if (currentLine.isEmpty()) itemMain else currentMain + gap + itemMain
+                if (currentLine.isNotEmpty() && needed > mainAvailable + 0.01f) {
+                    lines.add(currentLine)
+                    currentLine = mutableListOf()
+                    currentMain = 0f
+                }
+                currentLine.add(item)
+                currentMain = if (currentLine.size == 1) itemMain else currentMain + gap + itemMain
+            }
+            if (currentLine.isNotEmpty()) lines.add(currentLine)
+            val justify = keyword(style, "justifyContent") ?: "start"
+            val align = keyword(style, "alignItems") ?: "start"
+            var crossCursor = 0f
+            for (line in lines) {
+                val lineMain = line.sumOf { it.frame.width.toDouble() }.toFloat() + gap * (line.size - 1).coerceAtLeast(0)
+                val lineCross = line.maxOf { it.frame.height }
+                val remaining = (mainAvailable - lineMain).coerceAtLeast(0f)
+                var cursor = when (justify) {
+                    "center" -> remaining / 2f
+                    "end" -> remaining
+                    else -> 0f
+                }
+                for ((index, item) in line.withIndex()) {
+                    if (index > 0) cursor += gap
+                    val crossSize = item.frame.height
+                    val crossPosition = when (align) {
+                        "center" -> (lineCross - crossSize) / 2f
+                        "end" -> lineCross - crossSize
+                        else -> 0f
+                    }
+                    item.frame.x = x + cursor
+                    item.frame.y = y + crossCursor + crossPosition
+                    cursor += item.frame.width
+                    frame.children.add(item.frame)
+                }
+                crossCursor += lineCross + rowGap
+            }
+            return
+        }
         val usedMain = items.sumOf { item -> (if (row) item.frame.width else item.frame.height).toDouble() }.toFloat() +
             gap * (items.size - 1).coerceAtLeast(0)
         val remaining = (mainAvailable - usedMain).coerceAtLeast(0f)
@@ -638,7 +704,7 @@ class DuiLayoutEngine(
                 item.frame.x = x + crossPosition
                 item.frame.y = y + cursor
             }
-            if (justify == "spaceAround") cursor += mainSize + gaps.getOrElse(index + 1) { 0f }
+            if (justify == "spaceAround" || justify == "spaceEvenly") cursor += mainSize + gaps.getOrElse(index + 1) { 0f }
             else cursor += mainSize
             frame.children.add(item.frame)
         }
@@ -1025,26 +1091,51 @@ private fun DrawScope.drawFrameText(frame: FrameNode, alpha: Float) {
 }
 
 private fun DrawScope.drawFrameBorders(frame: FrameNode, alpha: Float) {
-    val uniformWidth = frame.style.values["borderWidth"]
-    val hasEdges = listOf("borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth").any(frame.style.values::containsKey)
-    if (uniformWidth == null && !hasEdges && !frame.style.values.containsKey("borderStyle") && !frame.style.values.containsKey("borderColor")) return
-    val width = 1f
-    val style = keywordValue(frame, "borderStyle") ?: "solid"
-    if (style == "none" || style == "hidden") return
-    val color = composeColor(colorValue(frame, "borderColor") ?: "#000000", alpha) ?: return
-    if (style == "double") {
-        drawRoundRect(color, Offset(frame.x, frame.y), Size(frame.width, frame.height), CornerRadius(radius(frame), radius(frame)), style = Stroke(width))
-        drawRoundRect(color, Offset(frame.x + 3f, frame.y + 3f), Size((frame.width - 6f).coerceAtLeast(0f), (frame.height - 6f).coerceAtLeast(0f)), CornerRadius(radius(frame), radius(frame)), style = Stroke(width))
-        return
+    fun edgeWidth(edge: String): Float = when (edge) {
+        "top" -> frame.borderTopWidth
+        "right" -> frame.borderRightWidth
+        "bottom" -> frame.borderBottomWidth
+        else -> frame.borderLeftWidth
     }
-    val strokeWidth = width * if (style == "dotted") 1f else if (style == "double") 1f else 2f
-    drawRoundRect(
-        color,
-        Offset(frame.x + strokeWidth / 2f, frame.y + strokeWidth / 2f),
-        Size((frame.width - strokeWidth).coerceAtLeast(0f), (frame.height - strokeWidth).coerceAtLeast(0f)),
-        CornerRadius(radius(frame), radius(frame)),
-        style = Stroke(strokeWidth),
-    )
+    fun edgeColor(edge: String): Color? {
+        val value = colorValue(frame, "border${edge.replaceFirstChar { it.uppercase() }}Color")
+            ?: colorValue(frame, "borderColor") ?: "#000000"
+        return composeColor(value, alpha)
+    }
+    fun edgeStyle(edge: String): String =
+        keywordValue(frame, "border${edge.replaceFirstChar { it.uppercase() }}Style")
+            ?: keywordValue(frame, "borderStyle") ?: "solid"
+
+    for (edge in listOf("top", "right", "bottom", "left")) {
+        val width = edgeWidth(edge)
+        val style = edgeStyle(edge)
+        if (width <= 0f || style == "none" || style == "hidden") continue
+        val color = edgeColor(edge) ?: continue
+        when (edge) {
+            "top" -> drawRect(color, Offset(frame.x, frame.y), Size(frame.width, width))
+            "bottom" -> drawRect(color, Offset(frame.x, frame.y + frame.height - width), Size(frame.width, width))
+            "left" -> {
+                val top = frame.borderTopWidth
+                val bottom = frame.borderBottomWidth
+                drawRect(color, Offset(frame.x, frame.y + top), Size(width, (frame.height - top - bottom).coerceAtLeast(0f)))
+            }
+            else -> {
+                val top = frame.borderTopWidth
+                val bottom = frame.borderBottomWidth
+                drawRect(color, Offset(frame.x + frame.width - width, frame.y + top), Size(width, (frame.height - top - bottom).coerceAtLeast(0f)))
+            }
+        }
+        if (style == "double" && width >= 6f) {
+            val inset = width / 3f
+            val line = width / 3f
+            when (edge) {
+                "top" -> drawRect(Color.White, Offset(frame.x, frame.y + inset), Size(frame.width, line))
+                "bottom" -> drawRect(Color.White, Offset(frame.x, frame.y + frame.height - width + inset), Size(frame.width, line))
+                "left" -> drawRect(Color.White, Offset(frame.x + inset, frame.y), Size(line, frame.height))
+                else -> drawRect(Color.White, Offset(frame.x + frame.width - width + inset, frame.y), Size(line, frame.height))
+            }
+        }
+    }
 }
 
 private fun DrawScope.drawUnresolvedPlaceholder(frame: FrameNode, alpha: Float) {

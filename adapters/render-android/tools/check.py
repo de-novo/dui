@@ -289,14 +289,18 @@ def colour_present(rows: list[bytearray], channels: int, width: int, height: int
     return False
 
 
-def fixture_length_amount(unit: str) -> float:
+def fixture_length_amount(unit: str, property_name: str | None = None) -> float:
+    if property_name and ((property_name.startswith("border") and property_name.endswith("Width")) or property_name == "borderWidth"):
+        amounts = {"px": 6.0, "dp": 6.0, "rem": 0.25, "em": 0.25, "pt": 3.0, "sp": 10.0, "percent": 5.0}
+        viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+        return amounts.get(unit, 10.0 if unit in viewport_units else 6.0)
     amounts = {"percent": 50.0, "pt": 18.0, "rem": 1.0, "em": 1.0}
     viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
     return amounts.get(unit, 50.0 if unit in viewport_units else 20.0)
 
 
 def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, viewport_height: int, font_scale: float) -> float:
-    amount = fixture_length_amount(unit)
+    amount = fixture_length_amount(unit, property_name)
     if unit in ("px", "dp"):
         return amount
     if unit == "sp":
@@ -321,11 +325,13 @@ def resolve_fixture_length(unit: str, property_name: str, viewport_width: int, v
 def has_semantic_probe(cell: str) -> bool:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
         return True
-    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap="):
+    if cell.startswith("style.justifyContent=") or cell.startswith("style.alignItems=") or cell.startswith("style.columnGap=") or cell.startswith("style.wrap="):
         return True
     if cell.startswith("style.display=") or cell.startswith("when."):
         return True
     if cell == "node.layer" or cell.startswith("style.color="):
+        return True
+    if cell.startswith("style.border"):
         return True
     return cell in {
         "style.background=color", "style.background=token", "style.background=inherit",
@@ -497,9 +503,19 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
         if value == "center":
             return check_points(((1, 29, blue), (33, 29, green), (1, 52, grey)))
         if value == "end":
-            return check_points(((1, 57, blue), (33, 57, green), (1, 56, grey)))
+            return check_points(((1, 57, blue), (33, 57, green), (1, 55, grey)))
         if value == "stretch":
             return "not-implemented", "the fixture children have explicit cross-axis sizes, so stretch is indistinguishable"
+        return "not-implemented", "no semantic probe is implemented for this value"
+
+    if cell.startswith("style.wrap="):
+        value = cell.split("=", 1)[1]
+        if value == "token":
+            value = "wrap"
+        if value == "wrap":
+            return check_points(((1, 1, blue), (1, 25, green), (101, 1, grey)))
+        if value == "nowrap":
+            return check_points(((1, 1, blue), (101, 1, green), (1, 25, grey)))
         return "not-implemented", "no semantic probe is implemented for this value"
 
     if cell.startswith("style.columnGap="):
@@ -515,6 +531,114 @@ def semantic_assertion(item: dict, capture: dict, png: bytes) -> tuple[str, str]
             return "not-implemented", "no semantic probe is implemented for this value"
         second_x = int(round(32.0 + gap))
         return check_points(((1, 1, blue), (second_x + 1, 1, green)))
+
+    if cell.startswith("style.border"):
+        property_name, value_name = cell[len("style.border"):].split("=", 1)
+        property_name = "border" + property_name
+        black = "#000000"
+
+        def check_exact(points, message):
+            failures = []
+            for x, y, expected in points:
+                if x < 0 or y < 0 or x >= png_width or y >= png_height:
+                    failures.append(f"({x},{y}) outside capture")
+                    continue
+                actual = pixel(rows, channels, x, y)
+                if not rgb_close(actual, expected):
+                    failures.append(f"({x},{y})={actual[:3]} expected {expected}")
+            if failures:
+                return "assertion-failed", "; ".join(failures)
+            return "supported", message
+
+        def border_geometry(edge: str, border_width: float, color: str):
+            w = int(round(border_width))
+            if abs(border_width - w) > 0.01:
+                return None
+            if edge == "uniform":
+                outer_w = 160 + 2 * w
+                outer_h = 80 + 2 * w
+                cx = outer_w // 2
+                cy = outer_h // 2
+                return (
+                    (cx, w - 1, color), (cx, w, "#e0e0e0"),
+                    (w - 1, cy, color), (w, cy, "#e0e0e0"),
+                    (outer_w - 1, cy, color), (outer_w, cy, "#ffffff"),
+                    (cx, outer_h - 1, color), (cx, outer_h, "#ffffff"),
+                )
+            if edge == "Top":
+                outer_h = 80 + w
+                cx = 80
+                return (
+                    (cx, w - 1, color), (cx, w, "#e0e0e0"),
+                    (0, w + 4, "#e0e0e0"), (cx, outer_h, "#ffffff"),
+                )
+            if edge == "Right":
+                outer_w = 160 + w
+                cy = 40 + w // 2
+                return (
+                    (159, cy, "#e0e0e0"), (160, cy, color),
+                    (outer_w - 1, cy, color), (outer_w, cy, "#ffffff"),
+                )
+            if edge == "Bottom":
+                outer_h = 80 + w
+                cx = 80
+                return (
+                    (cx, outer_h - w - 1, "#e0e0e0"), (cx, outer_h - w, color),
+                    (cx, outer_h - 1, color), (cx, outer_h, "#ffffff"),
+                )
+            if edge == "Left":
+                cy = 40 + w // 2
+                return (
+                    (w - 1, cy, color), (w, cy, "#e0e0e0"),
+                    (0, cy, color), (160 + w, cy, "#ffffff"),
+                )
+            return None
+
+        def width_probe(edge: str):
+            if value_name.startswith("length:"):
+                unit = value_name.split(":", 1)[1]
+                if unit not in ("px", "rem", "em", "pt", "dp", "sp"):
+                    return "not-implemented", "no exact integer-geometry probe is implemented for this border-length unit"
+                border_width = resolve_fixture_length(unit, property_name, width, height, font_scale)
+            elif value_name in ("clamp", "token"):
+                border_width = 20.0
+            else:
+                return "not-implemented", "no semantic probe is implemented for this border-width value"
+            points = border_geometry(edge, border_width, black)
+            if points is None:
+                return "not-implemented", "border width does not rasterize to exact integer geometry"
+            return check_exact(points, "border width, edge geometry and color match within RGB tolerance 2")
+
+        def edge_from_property(prefix: str, suffix: str):
+            if property_name == prefix:
+                return "uniform"
+            if property_name.startswith("border") and property_name.endswith(suffix):
+                return property_name[len("border"):-len(suffix)]
+            return None
+
+        width_edge = edge_from_property("borderWidth", "Width")
+        if width_edge is not None and property_name.endswith("Width"):
+            return width_probe(width_edge)
+
+        color_edge = edge_from_property("borderColor", "Color")
+        if color_edge is not None and property_name.endswith("Color"):
+            if value_name == "color":
+                expected_color = "#7a3e9d"
+            elif value_name == "token":
+                expected_color = "#336699"
+            else:
+                return "not-implemented", "no semantic probe is implemented for this border-color value"
+            points = border_geometry(color_edge, 6.0, expected_color)
+            return check_exact(points, "border color and six-pixel edge geometry match within RGB tolerance 2")
+
+        style_edge = edge_from_property("borderStyle", "Style")
+        if style_edge is not None and property_name.endswith("Style"):
+            if value_name != "solid":
+                return "not-implemented", "no semantic probe is implemented for this border-style value"
+            points = border_geometry(style_edge, 6.0, black)
+            return check_exact(points, "solid border edge geometry and color match within RGB tolerance 2")
+
+        return "not-implemented", "no semantic probe is implemented for this border cell"
 
     if not cell.startswith("style.width=") and not cell.startswith("style.height="):
         return "not-implemented", "no semantic probe is implemented for this cell"

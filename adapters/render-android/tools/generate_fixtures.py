@@ -161,6 +161,16 @@ def parse_cell(cell: str) -> tuple[str, str] | tuple[None, None]:
     return None, None
 
 
+def fixture_amount_for(property_name: str, unit: str) -> float:
+    if property_name.startswith("border") and property_name.endswith("Width") or property_name == "borderWidth":
+        amounts = {"px": 6, "dp": 6, "rem": 0.25, "em": 0.25, "pt": 3, "sp": 10, "percent": 5}
+        viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+        return amounts.get(unit, 10 if unit in viewport_units else 6)
+    amounts = {"percent": 50, "pt": 18, "rem": 1, "em": 1}
+    viewport_units = {"vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax"}
+    return amounts.get(unit, 50 if unit in viewport_units else 20)
+
+
 def value_for_cell(cell: str, rule: Any) -> dict[str, Any]:
     property_name, value_name = parse_cell(cell)
     assert property_name is not None
@@ -168,9 +178,7 @@ def value_for_cell(cell: str, rule: Any) -> dict[str, Any]:
         unit = value_name.split(":", 1)[1]
         # Keep canonical probe geometry integral at both proof viewports. In particular 50%
         # rasterizes exactly for 390x844 and 1440x920, and 18pt is exactly 24px.
-        amounts = {"percent": 50, "pt": 18, "rem": 1, "em": 1}
-        amount = amounts.get(unit, 50 if unit in ("vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "vmax") else 20)
-        return length(amount, unit)
+        return length(fixture_amount_for(property_name, unit), unit)
     if value_name == "clamp":
         return clamp()
     if value_name == "number":
@@ -236,13 +244,28 @@ def target_base_styles(property_name: str) -> list[dict[str, Any]]:
             styles.insert(1, declaration("direction", keyword("row")))
     if property_name.startswith("gridTemplate") or property_name.startswith("gridColumn") or property_name.startswith("gridRow"):
         styles.insert(0, declaration("display", keyword("grid")))
+    if property_name.startswith("border"):
+        is_edge_width = property_name.endswith("Width") and property_name != "borderWidth"
+        if not is_edge_width:
+            styles.append(declaration("borderWidth", length(6)))
+        edge = None
+        for candidate in ("Top", "Right", "Bottom", "Left"):
+            if property_name == f"border{candidate}Color" or property_name == f"border{candidate}Style":
+                edge = candidate
+        if edge is not None:
+            for candidate in ("Top", "Right", "Bottom", "Left"):
+                if candidate != edge:
+                    styles.append(declaration(f"border{candidate}Width", length(0)))
+        styles.append(declaration("borderColor", color("#000000")))
+        styles.append(declaration("borderStyle", keyword("solid")))
     return styles
 
 
 def scenario_tree(prefix: str, property_name: str | None, value: dict[str, Any] | None) -> dict[str, Any]:
+    child_width = 100 if property_name == "wrap" else 32
     child_boxes = [
-        element(f"{prefix}-child-a", [declaration("width", length(32)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),
-        element(f"{prefix}-child-b", [declaration("width", length(32)), declaration("height", length(24)), declaration("background", color("#3c8c3c"))]),
+        element(f"{prefix}-child-a", [declaration("width", length(child_width)), declaration("height", length(24)), declaration("background", color("#2050a0"))]),
+        element(f"{prefix}-child-b", [declaration("width", length(child_width)), declaration("height", length(24)), declaration("background", color("#3c8c3c"))]),
     ]
     layout_properties = {
         "display", "direction", "alignItems", "justifyContent", "wrap", "grow", "shrink",
