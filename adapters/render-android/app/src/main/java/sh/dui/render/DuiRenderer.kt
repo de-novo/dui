@@ -73,6 +73,7 @@ data class DuiNode(
     val style: List<StyleDeclaration> = emptyList(),
     val children: List<DuiNode> = emptyList(),
     val text: String? = null,
+    val placeholderReason: String? = null,
 )
 
 data class DuiComponent(val id: String, val name: String, val root: DuiNode)
@@ -163,6 +164,7 @@ data class DuiModel(
                 style = style,
                 children = children,
                 text = text,
+                placeholderReason = json.optString("reason").ifEmpty { null },
             )
         }
 

@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--component")
     ap.add_argument("--inputs")
     ap.add_argument("--state")
+    ap.add_argument("--color-scheme",default="light")
     ap.add_argument("--serial",default="emulator-5554")
     ap.add_argument("--width",type=int,default=390)
     ap.add_argument("--height",type=int,default=844)
@@ -63,7 +64,7 @@ def main():
         adb(serial,"shell","settings","put",scope,key,"0" if key!="immersive_mode_confirmations" else "confirmed")
     adb(serial,"shell","settings","put","system","font_scale","1.0")
     adb(serial,"shell","am","force-stop","sh.dui.render")
-    launch=["am","start","-W","-n","sh.dui.render/.MainActivity","--es","model",remote,"--es","component",component,"--ez","triggerActive","true","--ef","motionTimeMs","200","--ef","motionProgress","0.5"]
+    launch=["am","start","-W","-n","sh.dui.render/.MainActivity","--es","model",remote,"--es","component",component,"--es","colorScheme",args.color_scheme,"--ez","triggerActive","true","--ef","motionTimeMs","200","--ef","motionProgress","0.5"]
     started=adb(serial,"shell",*launch)
     if started.returncode!=0: raise RuntimeError(started.stderr.decode(errors="replace"))
     ready=False

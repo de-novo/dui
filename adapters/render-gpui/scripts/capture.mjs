@@ -18,6 +18,7 @@ function option(name, fallback) {
 const input = option("--input", path.join(adapterRoot, "fixtures/basic.json"));
 const width = Number(option("--width", "390"));
 const height = Number(option("--height", "844"));
+const colorScheme = option("--color-scheme", "light");
 const output = option("--out", path.join(adapterRoot, "target/capture.png"));
 const binary = option("--binary", path.join(adapterRoot, "target/debug/dui-render-gpui"));
 const assertion = option("--assert", undefined);
@@ -35,7 +36,7 @@ fs.mkdirSync(path.dirname(output), { recursive: true });
 
 const child = spawn(
   binary,
-  ["--input", input, "--width", String(width), "--height", String(height)],
+  ["--input", input, "--width", String(width), "--height", String(height), "--color-scheme", colorScheme],
   {
     stdio: ["ignore", "pipe", "pipe"],
   },

@@ -25,6 +25,7 @@ struct Args {
     width: f32,
     height: f32,
     font_scale: f32,
+    color_scheme: String,
 }
 
 struct ModelView {
@@ -32,6 +33,8 @@ struct ModelView {
     width: f32,
     height: f32,
     font_scale: f32,
+    color_scheme: String,
+    debug_unresolved: bool,
 }
 
 fn main() {
@@ -57,6 +60,8 @@ fn main() {
     let width = args.width;
     let height = args.height;
     let font_scale = args.font_scale;
+    let color_scheme = args.color_scheme.clone();
+    let debug_unresolved = env::var("DUI_DEBUG_UNRESOLVED").is_ok();
     Application::new().run(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![Menu {
@@ -83,6 +88,8 @@ fn main() {
                     width,
                     height,
                     font_scale,
+                    color_scheme: color_scheme.clone(),
+                    debug_unresolved,
                 })
             },
         );
@@ -101,6 +108,7 @@ fn parse_args() -> Result<Args, String> {
     let mut width = 390.0;
     let mut height = 844.0;
     let mut font_scale = 1.0;
+    let mut color_scheme = "light".to_string();
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -108,6 +116,7 @@ fn parse_args() -> Result<Args, String> {
             "--width" => width = parse_number(args.next(), "--width")?,
             "--height" => height = parse_number(args.next(), "--height")?,
             "--font-scale" => font_scale = parse_number(args.next(), "--font-scale")?,
+            "--color-scheme" => color_scheme = args.next().unwrap_or_else(|| "light".to_string()),
             "--help" | "-h" => {
                 return Err(
                     "usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1]"
@@ -123,6 +132,7 @@ fn parse_args() -> Result<Args, String> {
         width,
         height,
         font_scale,
+        color_scheme,
     })
 }
 
@@ -139,6 +149,8 @@ impl Render for ModelView {
             width: self.width,
             height: self.height,
             font_scale: self.font_scale,
+            color_scheme: self.color_scheme.clone(),
+            debug_unresolved: self.debug_unresolved,
         };
         let root = self
             .model
@@ -150,18 +162,37 @@ impl Render for ModelView {
             .or_else(|| self.model.get("root"))
             .cloned()
             .unwrap_or(Value::Null);
+        // CSS root-background propagation: the root element background paints the canvas.
+        let mut canvas = 0xffffff;
+        if let Some(style) = root.get("style").and_then(Value::as_array) {
+            for declaration in style {
+                let is_background = declaration.get("property").and_then(Value::as_str) == Some("background");
+                if is_background && condition_applies(declaration.get("when"), &env) {
+                    if let Some(resolved) = declaration
+                        .get("value")
+                        .and_then(|value| resolve_value(value, &env, env.width))
+                    {
+                        if resolved.kind == "color" {
+                            canvas = resolved.color;
+                        }
+                    }
+                }
+            }
+        }
         div()
             .size_full()
-            .bg(rgb(0xffffff))
+            .bg(rgb(canvas))
             .child(render_node(&root, &env))
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct RenderEnv {
     width: f32,
     height: f32,
     font_scale: f32,
+    color_scheme: String,
+    debug_unresolved: bool,
 }
 
 fn render_node(node: &Value, env: &RenderEnv) -> gpui::AnyElement {
@@ -172,6 +203,13 @@ fn render_node(node: &Value, env: &RenderEnv) -> gpui::AnyElement {
     match kind {
         "element" | "layer" | "fragment" => render_container(node, env),
         "text" => render_text(node, env),
+        "placeholder" => placeholder(
+            node.get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("placeholder")
+                .to_string(),
+        )
+        .into_any_element(),
         _ => placeholder(format!("unsupported node kind: {kind}")).into_any_element(),
     }
 }
@@ -237,7 +275,12 @@ fn apply_declaration(mut element: gpui::Div, declaration: &Value, env: &RenderEn
         .get("value")
         .and_then(|value| resolve_value(value, env, percent_base(property, env)))
     else {
-        return element.child(placeholder(format!("unresolved style: {property}")));
+        // Real-screen path: unresolved declarations are skipped so resolved ones
+        // paint; the banner overlay stays available behind the debug flag.
+        if env.debug_unresolved {
+            return element.child(placeholder(format!("unresolved style: {property}")));
+        }
+        return element;
     };
     match (property, value.kind.as_str()) {
         ("display", "keyword") => match value.text.as_deref() {
@@ -429,6 +472,11 @@ fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> bool {
     }
     if let Some(max_width) = condition.get("maxWidth") {
         if length_pixels(max_width, env, env.width).is_some_and(|max| env.width > max) {
+            return false;
+        }
+    }
+    if let Some(scheme) = condition.get("colorScheme").and_then(Value::as_str) {
+        if scheme != env.color_scheme {
             return false;
         }
     }

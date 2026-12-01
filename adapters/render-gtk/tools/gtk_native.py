@@ -48,12 +48,23 @@ def final_value(v,tokens):
     if v.get("kind")=="token" and isinstance(v.get("resolved"),dict): return v["resolved"]
     return v
 
+COLOR_SCHEME="light"
+
+def condition_active(cond,env_width):
+    if not isinstance(cond,dict): return True
+    scheme=cond.get("colorScheme")
+    if scheme and scheme!=COLOR_SCHEME: return False
+    return True
+
 def cascade(node,tokens,inherited=None):
     style=dict(inherited or {})
     for d in node.get("style",[]):
+        if not condition_active(d.get("when"),0): continue
         v=final_value(d.get("value"),tokens)
         if isinstance(v,dict) and v.get("kind") in ("length","clamp","color","number","keyword","tracks","transforms"):
             style[d.get("property")]=v
+        # Unresolvable declarations are skipped rather than painted as banners:
+        # the last resolvable value in cascade order wins.
     return style
 
 def kw(style,name,default=None):
@@ -321,6 +332,15 @@ class Builder:
             label.set_halign(Gtk.Align.START); label.set_valign(Gtk.Align.START)
             cls=self.cls(); label.add_css_class(cls); self.visual_css(inherited or {},cls)
             return label
+        if node.get("kind")=="placeholder":
+            box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            label=Gtk.Label(label=str(node.get("reason","placeholder")))
+            label.set_halign(Gtk.Align.START); label.set_valign(Gtk.Align.START)
+            box.append(label)
+            cls=self.cls(); box.add_css_class(cls)
+            self.css.append(f".{cls} {{ background: #fff7ed; border: 1px solid #d97706; color: #9a3412; padding: 6px; min-height: 44px; font-size: 10px; }}")
+            box.set_hexpand(True)
+            return box
         if node.get("kind")!="element": return None
         style=cascade(node,self.tokens,inherited)
         inherited_for_children=dict(inherited or {})
@@ -392,11 +412,20 @@ class NativeCapture:
         for _ in range(count):
             while self.ctx.pending(): self.ctx.iteration(False)
     def render(self,model,width,height,inputs=None):
+        global COLOR_SCHEME
+        COLOR_SCHEME=str((inputs or {}).get("colorScheme","light"))
         env=Env(width,height,float((inputs or {}).get("fontScale",1.0)),inputs or {})
         builder=Builder(model,env); root=builder.build_root()
         win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(root)
         provider=Gtk.CssProvider()
-        css="window { background: white; } flowboxchild { background: transparent; }\n"+"\n".join(builder.css)
+        # CSS root-background propagation: the root element background paints the canvas.
+        canvas="#ffffff"
+        try:
+            rootdecls=model["components"][0]["root"].get("style",[])
+            rootstyle=cascade({"style":rootdecls},builder.tokens,{})
+            canvas=css_color(col(rootstyle,"background")) or canvas
+        except Exception: pass
+        css=f"window {{ background: {canvas}; }} flowboxchild {{ background: transparent; }}\n"+"\n".join(builder.css)
         provider.load_from_string(css)
         Gtk.StyleContext.add_provider_for_display(self.display,provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         win.present(); self.pump()

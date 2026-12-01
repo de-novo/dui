@@ -18,13 +18,17 @@ function jsonScript(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
 }
 
-function pageHtml(model: Json, input: Json, browserJs: string): string {
+function pageHtml(model: Json, input: Json, browserJs: string, debugUnresolved: boolean): string {
+  // Real-screen path: unresolved declarations are skipped while resolved ones paint.
+  // The per-declaration banners only render with --debug-unresolved.
+  const unresolvedCss = debugUnresolved
+    ? ".dui-unresolved{outline:2px dashed #d97706;position:relative;}\n.dui-unresolved::after{content:\"unresolved \" attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}"
+    : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
 .dui-overlay>*{grid-area:1/1;}
 .dui-placeholder{box-sizing:border-box;border:2px dashed #d97706;background:#fff7ed;color:#9a3412;font:12px sans-serif;padding:4px;}
-.dui-unresolved{outline:2px dashed #d97706;position:relative;}
-.dui-unresolved::after{content:"unresolved " attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}
+${unresolvedCss}
 </style></head><body><div id="dui-target"></div>
 <script type="application/json" id="dui-model">${jsonScript(model)}</script>
 <script type="application/json" id="dui-input">${jsonScript(input)}</script>
@@ -44,7 +48,9 @@ async function main(): Promise<void> {
   const slots = slotsPath ? JSON.parse(readFileSync(slotsPath, "utf8")) : {};
   const model = JSON.parse(readFileSync(modelPath, "utf8")) as Json;
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
-  const html = pageHtml(model, { component, slots }, browserJs);
+  const debugUnresolved = process.argv.includes("--debug-unresolved");
+  const colorScheme = option("--color-scheme") ?? "light";
+  const html = pageHtml(model, { component, slots, colorScheme }, browserJs, debugUnresolved);
   mkdirSync(dirname(out), { recursive: true });
   if (htmlOut) {
     mkdirSync(dirname(htmlOut), { recursive: true });

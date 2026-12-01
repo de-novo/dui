@@ -316,7 +316,8 @@ function conditionActive(
     return false;
   if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
   if (condition.colorScheme) {
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const forced = (scope.input as { colorScheme?: string }).colorScheme;
+    const dark = forced ? forced === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     if ((condition.colorScheme === "dark") !== dark) return false;
   }
   if (condition.expr) {
