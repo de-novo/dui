@@ -2533,6 +2533,11 @@ fn extract_in_context_impl(
         edges: vec![],
         diagnostics,
     };
+    if let Some(sheet) = built {
+        model
+            .diagnostics
+            .extend(sheet.diagnostics().iter().cloned());
+    }
     model.diagnostics.extend(sheet_diagnostics);
     let dependency_closures = dependency_closures(&files);
     let dependency_hashes: BTreeMap<String, String> = dependency_closures

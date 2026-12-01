@@ -2515,7 +2515,69 @@ fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
 }
 
 #[test]
-fn built_css_still_rejects_unbundled_imports_and_malformed_constructs() {
+fn built_css_skips_remote_imports_and_records_a_diagnostic() {
+    for (import, url, column) in [
+        (
+            r#"@import "https://localhost/font.css";"#,
+            "https://localhost/font.css",
+            10,
+        ),
+        (
+            r#"@import url(http://localhost/font.css);"#,
+            "http://localhost/font.css",
+            13,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("temp project");
+        fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+        fs::write(
+            dir.path().join("App.tsx"),
+            "export default function App() { return <section className=\"card\">Hi</section>; }\n",
+        )
+        .expect("entry");
+        fs::write(
+            dir.path().join("dist/assets/bundle.css"),
+            format!("{import}\n.card{{color:#123456}}"),
+        )
+        .expect("built css");
+        let model = extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        )
+        .expect("remote import must not abort extraction");
+        m::validate(&model).expect("valid model");
+        let found: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "remote-stylesheet-import")
+            .collect();
+        assert_eq!(found.len(), 1, "{:#?}", model.diagnostics);
+        assert_eq!(found[0].message, url);
+        let location = found[0].location.as_ref().expect("import location");
+        assert_eq!(location.file, "dist/assets/bundle.css");
+        assert_eq!(location.line, 1);
+        assert_eq!(location.column, column);
+        let app = component_named(&model, "App");
+        let m::Node::Element(card) = &app.root else {
+            panic!("App root must remain an element");
+        };
+        assert!(
+            card.style.iter().any(|declaration| {
+                declaration.property == m::StyleProperty::Color
+                    && declaration.value
+                        == (m::StyleValue::Color {
+                            value: "#123456".into(),
+                        })
+            }),
+            "rules after the remote import must still apply: {:#?}",
+            card.style
+        );
+    }
+}
+
+#[test]
+fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
     fs::write(
@@ -2527,9 +2589,9 @@ fn built_css_still_rejects_unbundled_imports_and_malformed_constructs() {
 
     fs::write(
         &css_path,
-        "@import \"https://cdn.example.com/font.css\";\n@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+        "@import \"./missing.css\";\n@container status (width>=88px){.note{display:block}}.card{color:#123456}",
     )
-    .expect("unbundled css");
+    .expect("unbundled local css");
     assert_eq!(
         extract_with_css(
             dir.path(),
@@ -2549,7 +2611,7 @@ fn built_css_still_rejects_unbundled_imports_and_malformed_constructs() {
         Path::new("App.tsx"),
         Some(Path::new("dist/assets/bundle.css")),
     )
-    .expect("removing leading @import should recover");
+    .expect("removing the leading local @import should recover");
     m::validate(&model).expect("valid model");
 
     for bad_css in [

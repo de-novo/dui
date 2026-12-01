@@ -323,6 +323,7 @@ pub(crate) struct ThemeClasses {
 
 pub(crate) struct Sheet<'a> {
     complete_bundle: bool,
+    diagnostics: Vec<m::Diagnostic>,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
@@ -1707,6 +1708,49 @@ struct ScopedStyle<'a> {
     ancestor_classes_complete: bool,
 }
 
+fn import_url<'a>(f: &'a File, node: Ast<'a>) -> Option<(&'a str, Ast<'a>)> {
+    fn quoted<'a>(f: &'a File, node: Ast<'a>) -> Option<(&'a str, Ast<'a>)> {
+        children(node)
+            .into_iter()
+            .find(|part| part.kind() == "string_content")
+            .map(|content| (f.text(content), content))
+    }
+
+    let part = first(node)?;
+    match part.kind() {
+        "string_value" => quoted(f, part),
+        "call_expression" => {
+            let parts = children(part);
+            if !parts.first().is_some_and(|name| {
+                name.kind() == "function_name" && f.text(*name).eq_ignore_ascii_case("url")
+            }) {
+                return None;
+            }
+            let arguments = parts
+                .iter()
+                .copied()
+                .find(|part| part.kind() == "arguments")?;
+            for value in children(arguments) {
+                match value.kind() {
+                    "plain_value" => return Some((f.text(value), value)),
+                    "string_value" => return quoted(f, value),
+                    _ => {}
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+fn remote_import(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
+        || url
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
+}
+
 impl<'a> Sheet<'a> {
     pub(crate) fn new(
         f: &'a File,
@@ -1736,6 +1780,7 @@ impl<'a> Sheet<'a> {
         }
         let mut sheet = Self {
             complete_bundle: require_bundle,
+            diagnostics: vec![],
             display_classes: if require_bundle {
                 crate::compiled_display::class_rules(f)
             } else {
@@ -1779,7 +1824,17 @@ impl<'a> Sheet<'a> {
             match node.kind() {
                 "import_statement" => {
                     if require_bundle {
-                        return Err("Built CSS must include its imports in one bundle".into());
+                        let Some((url, url_node)) = import_url(f, node) else {
+                            return Err("Built CSS must include its imports in one bundle".into());
+                        };
+                        if !remote_import(url) {
+                            return Err("Built CSS must include its imports in one bundle".into());
+                        }
+                        sheet.diagnostics.push(m::Diagnostic {
+                            code: "remote-stylesheet-import".into(),
+                            message: url.into(),
+                            location: Some(f.loc(url_node)),
+                        });
                     }
                 }
                 "media_statement" => {
@@ -2246,6 +2301,10 @@ impl<'a> Sheet<'a> {
         }
         self.dark_vars = std::mem::take(&mut collected[0].1);
         self.light_vars = std::mem::take(&mut collected[1].1);
+    }
+
+    pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
+        &self.diagnostics
     }
 
     /// Effective typography on the document root and body, restricted to rules the
@@ -4478,6 +4537,39 @@ mod tests {
     }
 
     #[test]
+    fn skips_remote_imports_and_records_diagnostics() {
+        for (css, url, start, column) in [
+            (
+                "@import \"https://cdn.example.com/font.css\";.card{color:#123456}",
+                "https://cdn.example.com/font.css",
+                9,
+                10,
+            ),
+            (
+                "@import url(http://cdn.example.com/font.css);.card{color:#123456}",
+                "http://cdn.example.com/font.css",
+                12,
+                13,
+            ),
+        ] {
+            let mut parser = tree_sitter::Parser::new();
+            let file = crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser)
+                .expect("parse");
+            let sheet = Sheet::new(&file, None, None, ThemeClasses::default())
+                .expect("remote import must not reject the bundle");
+            assert_eq!(sheet.diagnostics().len(), 1);
+            let diagnostic = &sheet.diagnostics()[0];
+            assert_eq!(diagnostic.code, "remote-stylesheet-import");
+            assert_eq!(diagnostic.message, url);
+            let location = diagnostic.location.as_ref().expect("import location");
+            assert_eq!(location.file, "bundle.css");
+            assert_eq!(location.line, 1);
+            assert_eq!(location.column, column);
+            assert_eq!(location.start, start);
+        }
+    }
+
+    #[test]
     fn rejects_broken_rules_declarations_and_unbundled_imports() {
         assert_parse_error(&[
             ".card{color:#123456",
@@ -4485,11 +4577,14 @@ mod tests {
             "@container status (width>=88px){.note{color:}}",
             ".card{color:#123456;broken}",
         ]);
-        assert_eq!(
-            parse_built(
-                "@import \"https://cdn.example.com/font.css\";@container status (width>=88px){.note{display:block}}"
-            ),
-            Err("Built CSS must include its imports in one bundle".into())
-        );
+        for css in [
+            "@import \"./missing.css\";@container status (width>=88px){.note{display:block}}",
+            "@import url('../missing.css');.card{color:#123456}",
+        ] {
+            assert_eq!(
+                parse_built(css),
+                Err("Built CSS must include its imports in one bundle".into())
+            );
+        }
     }
 }
