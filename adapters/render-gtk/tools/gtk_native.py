@@ -392,6 +392,8 @@ class NativeCapture:
         for _ in range(count):
             while self.ctx.pending(): self.ctx.iteration(False)
     def render(self,model,width,height,inputs=None):
+        if is_expanded_model(model):
+            return self.render_expanded_frame(model,width,height,inputs)["png"]
         env=Env(width,height,float((inputs or {}).get("fontScale",1.0)),inputs or {})
         builder=Builder(model,env); root=builder.build_root()
         win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(root)
@@ -408,6 +410,42 @@ class NativeCapture:
         blob=tex.save_to_png_bytes(); data=bytes(blob.unref_to_array() if hasattr(blob,"unref_to_array") else blob)
         win.close(); self.pump(); Gtk.StyleContext.remove_provider_for_display(self.display,provider)
         return data
+
+    def render_expanded_frame(self,model,width,height,inputs=None):
+        from gtk_expanded import ExpandedBuilder, ExpandedEnv, collect_bounds, composite_badges_png
+        inputs=inputs or {}
+        env=ExpandedEnv(
+            width=float(width), height=float(height),
+            font_scale=float(inputs.get("fontScale",1.0)),
+            color_scheme=str(inputs.get("colorScheme","light")),
+            unresolved_labels=inputs.get("unresolvedLabels",True),
+            inputs=inputs,
+        )
+        builder=ExpandedBuilder(model,env)
+        canvas,_root,canvas_color=builder.build_canvas()
+        win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(canvas)
+        provider=Gtk.CssProvider()
+        css=f"window {{ background: {canvas_color}; }} flowboxchild {{ background: transparent; }}\n"+"\n".join(builder.css)
+        provider.load_from_string(css)
+        Gtk.StyleContext.add_provider_for_display(self.display,provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        win.present(); self.pump()
+        bounds=collect_bounds(canvas,builder)
+        self.pump(2)
+        paint=Gtk.WidgetPaintable.new(win); snap=Gtk.Snapshot.new(); paint.snapshot(snap,float(width),float(height)); node=snap.to_node()
+        if node is None:
+            win.close(); self.pump(); Gtk.StyleContext.remove_provider_for_display(self.display,provider)
+            raise RuntimeError("GTK WidgetPaintable produced no GSK render node")
+        tex=self.renderer.render_texture(node,None)
+        blob=tex.save_to_png_bytes(); data=bytes(blob.unref_to_array() if hasattr(blob,"unref_to_array") else blob)
+        data=composite_badges_png(data,bounds,builder,env.unresolved_labels)
+        report=builder.report()
+        win.close(); self.pump(); Gtk.StyleContext.remove_provider_for_display(self.display,provider)
+        return {"png":data,"bounds":bounds,"report":report}
+
+def is_expanded_model(model):
+    if not isinstance(model,dict): return False
+    try: return str((model.get("components") or [{}])[0].get("root",{}).get("id","")).startswith("dui-expand/")
+    except Exception: return False
 
 _capture=None
 def init_gtk():
