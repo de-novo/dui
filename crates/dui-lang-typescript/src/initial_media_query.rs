@@ -45,7 +45,7 @@ fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bo
     locally_bound(file, component, callee, bound)
 }
 
-fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
+pub(super) fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
     let body = unwrap_expr(body);
     if body.kind() != "statement_block" {
         return Some(body);
@@ -60,7 +60,11 @@ fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
     first(*statement).map(unwrap_expr)
 }
 
-fn media_matches(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Condition> {
+pub(super) fn media_matches(
+    file: &File,
+    component: Ast<'_>,
+    expr: Ast<'_>,
+) -> Option<m::Condition> {
     let expr = unwrap_expr(expr);
     if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
         return None;
@@ -113,7 +117,7 @@ fn global_hidden(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> 
 
 /// An async initializer's return value is a Promise, and any formal parameter,
 /// including a nameless destructuring default, runs when React calls it.
-fn synchronous_parameterless(function: Ast<'_>) -> bool {
+pub(super) fn synchronous_parameterless(function: Ast<'_>) -> bool {
     if !matches!(function.kind(), "arrow_function" | "function_expression") || is_async(function) {
         return false;
     }
