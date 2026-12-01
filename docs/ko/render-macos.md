@@ -106,3 +106,9 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 - `validator`: `dui-core`를 사용하는 독립 Rust validator crate
 
 빌드 결과물, capture 출력, 로그, validator 빌드 출력은 커밋하지 않습니다.
+
+## 레이아웃 경로
+
+기하 정보는 어댑터의 이전 공유 frame engine이 아니라 프레임워크 layout API가 생성합니다. SwiftUI는 `HStack(spacing:)`, `VStack(spacing:)`, `ZStack`, `.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`, `.padding`, alignment, 그리고 relative-position offset에 `.offset`을 사용합니다. AppKit은 실제 `NSView`의 `NSLayoutConstraint`와 anchor 관계를 사용하며 spacing, padding, margin, size, relative-offset constant를 포함하고 layer-backed drawing을 사용합니다. 공유 어댑터 코드는 모델을 decode하고 `rem`, `em`, viewport unit, `sp`, percentage, `clamp` 같은 scalar unit만 숫자로 해석한 뒤 그 숫자를 네이티브 API에 전달합니다. capture host는 `DuiMacModel/Layout.swift`를 호출하지 않습니다.
+
+현재 supported 셀에 대해 주장하는 custom adapter frame layout 예외는 없습니다. 이후 값에 네이티브 대응 API가 없다면 mapping이 그 없는 API를 명시해야 하며, 그렇지 않으면 그 셀은 unsupported로 유지합니다.

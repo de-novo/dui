@@ -11,7 +11,7 @@ import tempfile
 import hashlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from pngutil import close_rgb, parse_hex_color, read_bmp
+from pngutil import close_rgb, parse_hex_color
 
 ROOT = Path(__file__).resolve().parents[3]
 ADAPTER = ROOT / "adapters/render-macos"
@@ -23,6 +23,43 @@ VIEWPORTS = ((390, 844), (1440, 920))
 
 def run(command, **kwargs):
     return subprocess.run(command, text=True, capture_output=True, **kwargs)
+
+
+class RawImage:
+    def __init__(self, width: int, height: int, pixels: bytes):
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+
+    def pixel(self, x: int, y: int):
+        if x < 0 or y < 0 or x >= self.width or y >= self.height:
+            raise ValueError(f"pixel outside image: {x},{y} in {self.width}x{self.height}")
+        index = (y * self.width + x) * 4
+        return tuple(self.pixels[index : index + 4])
+
+
+def read_capture_rgba(path: Path) -> RawImage:
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"not a PNG: {path}")
+    width = int.from_bytes(data[16:20], "big")
+    height = int.from_bytes(data[20:24], "big")
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgba", "-"],
+        capture_output=True,
+    )
+    if result.returncode == 0 and len(result.stdout) == width * height * 4:
+        return RawImage(width, height, result.stdout)
+    # Slow standard-library fallback; correctness matters more than speed here.
+    from pngutil import read_png
+    image = read_png(str(path))
+    if image.channels == 4:
+        return RawImage(image.width, image.height, image.pixels)
+    rgba = bytearray()
+    for index in range(0, len(image.pixels), 3):
+        rgba.extend(image.pixels[index : index + 3])
+        rgba.append(255)
+    return RawImage(image.width, image.height, bytes(rgba))
 
 
 def build_host() -> None:
@@ -42,7 +79,7 @@ def convert_color(path: Path) -> None:
 def check_assertion(capture: Path, assertion_path: Path, errors: list[str]) -> None:
     assertion = json.loads(assertion_path.read_text())
     try:
-        image = read_bmp(str(capture))
+        image = read_capture_rgba(capture)
     except Exception as error:
         errors.append(f"capture decode failed: {error}")
         return
@@ -85,6 +122,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int)
     parser.add_argument("--no-build", action="store_true")
     parser.add_argument("--reuse-captures", action="store_true")
+    parser.add_argument("--chunk-size", type=int, default=50)
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST.read_text())
@@ -127,19 +165,23 @@ def main() -> int:
     if args.reuse_captures and not missing_captures:
         pass
     else:
-        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as temp:
-            json.dump({"jobs": jobs}, temp)
-            temp_path = temp.name
-        try:
-            result = run([str(HOST), "--renderer", args.renderer, "--manifest", temp_path], cwd=ADAPTER)
-            if result.returncode != 0:
-                for job in jobs:
-                    output = Path(job["output"])
-                    output.unlink(missing_ok=True)
-                    output.with_suffix(".bmp").unlink(missing_ok=True)
-                raise SystemExit(f"render host failed:\n{result.stderr}\n{result.stdout[-4000:]}")
-        finally:
-            os.unlink(temp_path)
+        chunk_size = max(1, args.chunk_size)
+        render_jobs = [job for job in jobs if Path(job["output"]) in missing_captures] if args.reuse_captures else jobs
+        for chunk_start in range(0, len(render_jobs), chunk_size):
+            chunk = render_jobs[chunk_start : chunk_start + chunk_size]
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as temp:
+                json.dump({"jobs": chunk}, temp)
+                temp_path = temp.name
+            try:
+                result = run([str(HOST), "--renderer", args.renderer, "--manifest", temp_path], cwd=ADAPTER)
+                if result.returncode != 0:
+                    for job in jobs:
+                        output = Path(job["output"])
+                        output.unlink(missing_ok=True)
+                        output.with_suffix(".bmp").unlink(missing_ok=True)
+                    raise SystemExit(f"render host failed in jobs {chunk_start}-{chunk_start + len(chunk) - 1}:\n{result.stderr}\n{result.stdout[-4000:]}")
+            finally:
+                os.unlink(temp_path)
 
     failures = []
     checked = 0
@@ -156,15 +198,7 @@ def main() -> int:
                     continue
                 data = capture.read_bytes()
                 proof[key] = {"sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
-                bmp_capture = capture.with_suffix(".bmp")
-                try:
-                    conversion = run(["sips", "-s", "format", "bmp", str(capture), "--out", str(bmp_capture)])
-                    if conversion.returncode != 0:
-                        errors.append(f"transient BMP conversion failed: {conversion.stderr.strip()}")
-                    else:
-                        check_assertion(bmp_capture, ROOT / row["checks"][key], errors)
-                finally:
-                    bmp_capture.unlink(missing_ok=True)
+                check_assertion(capture, ROOT / row["checks"][key], errors)
             finally:
                 capture.unlink(missing_ok=True)
         if errors:

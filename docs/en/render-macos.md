@@ -106,3 +106,9 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 - `validator`: standalone Rust validator crate using `dui-core`
 
 Build products, capture output, logs and validator build output are intentionally not committed.
+
+## Layout path
+
+Geometry is produced by framework layout APIs rather than the adapter's former shared frame engine. SwiftUI uses `HStack(spacing:)`, `VStack(spacing:)`, `ZStack`, `.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`, `.padding`, alignment, and `.offset` for relative-position offsets. AppKit uses `NSLayoutConstraint` and anchor relationships on real `NSView` objects, including spacing, padding, margin, size, and relative-offset constants, with layer-backed drawing. Shared adapter code only decodes the model and resolves scalar units such as `rem`, `em`, viewport units, `sp`, percentages, and `clamp` before feeding numbers to those native APIs. The capture host does not invoke `DuiMacModel/Layout.swift`.
+
+No custom adapter frame layout exception is currently claimed for a supported cell. If a future value has no native equivalent, its mapping must name that missing API explicitly or the cell remains unsupported.

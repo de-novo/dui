@@ -106,3 +106,9 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 - `validator`：使用 `dui-core` 的独立 Rust validator crate
 
 构建产物、捕获输出、日志和 validator 构建输出不会提交。
+
+## 布局路径
+
+几何结果由框架布局 API 生成，而不是由适配器之前的共享 frame engine 生成。SwiftUI 使用 `HStack(spacing:)`、`VStack(spacing:)`、`ZStack`、`.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`、`.padding`、alignment，并对 relative-position offset 使用 `.offset`。AppKit 在真实 `NSView` 上使用 `NSLayoutConstraint` 和 anchor 关系，包括 spacing、padding、margin、size 和 relative-offset constant，并使用 layer-backed drawing。共享适配器代码只解码模型，并把 `rem`、`em`、viewport unit、`sp`、percentage 和 `clamp` 等标量单位解析成数字后传给这些原生 API。capture host 不调用 `DuiMacModel/Layout.swift`。
+
+当前没有对任何 supported 单元声明 custom adapter frame layout 例外。如果未来的值没有原生等价 API，mapping 必须明确写出缺失的 API，否则该单元保持 unsupported。
