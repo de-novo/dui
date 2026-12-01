@@ -84,7 +84,13 @@ public final class AppKitNativeModelView: NSView {
         self.environment = environment
         super.init(frame: CGRect(x: 0, y: 0, width: environment.viewportWidth, height: environment.viewportHeight))
         wantsLayer = true
-        layer?.backgroundColor = NSColor.white.cgColor
+        // CSS root-background propagation: the root element background paints the canvas.
+        var canvas = NSColor.white.cgColor
+        if let component = model.components.first, case .element(let rootElement) = component.root {
+            let rootStyle = NativeStyle(declarations: rootElement.style, environment: environment)
+            if let fill = rootStyle.background { canvas = NSColor(red: fill.red, green: fill.green, blue: fill.blue, alpha: fill.alpha).cgColor }
+        }
+        layer?.backgroundColor = canvas
         build()
     }
 
@@ -134,20 +140,21 @@ public final class AppKitNativeModelView: NSView {
             view.heightAnchor.constraint(lessThanOrEqualToConstant: CGFloat(maxHeight)).isActive = true
         }
 
-        let children = element.children.compactMap { child -> ElementNode? in
-            if case .element(let childElement) = child { return childElement }
-            return nil
-        }
-        guard !children.isEmpty else { return view }
-        let childViews = children.map { child -> (ElementNode, NativeStyle, NativePaintView) in
-            let childStyle = NativeStyle(declarations: child.style, environment: environment)
-            let childView = makeView(child)
+        guard !element.children.isEmpty else { return view }
+        let childViews = element.children.map { child -> (ModelNode, NativeStyle, NSView) in
+            let childView = makeNodeView(child)
             view.addSubview(childView)
-            return (child, childStyle, childView)
+            let declarations: [StyleDeclaration]
+            switch child {
+            case .element(let childElement): declarations = childElement.style
+            case .layer(let layer): declarations = layer.style
+            default: declarations = []
+            }
+            return (child, NativeStyle(declarations: declarations, environment: environment), childView)
         }
         let horizontal = style.keyword("direction", default: "column") == "row"
         var constraints: [NSLayoutConstraint] = []
-        var previous: (NativeStyle, NativePaintView)?
+        var previous: (NativeStyle, NSView)?
         for (_, childStyle, childView) in childViews {
             let dx = childStyle.left - childStyle.right
             let dy = childStyle.top - childStyle.bottom
@@ -162,6 +169,12 @@ public final class AppKitNativeModelView: NSView {
                 constraints.append(childView.topAnchor.constraint(equalTo: view.topAnchor, constant: CGFloat(style.paddingTop + childStyle.marginTop + dy)))
             } else {
                 constraints.append(childView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: CGFloat(style.paddingStart + childStyle.marginStart + dx)))
+                if childStyle.fillWidth, childStyle.width == nil {
+                    // CSS block layout: block-level boxes stretch to the containing width.
+                    let fill = childView.widthAnchor.constraint(equalTo: view.widthAnchor, constant: CGFloat(-(style.paddingStart + style.paddingEnd + childStyle.marginStart + childStyle.marginEnd)))
+                    fill.priority = .defaultHigh
+                    constraints.append(fill)
+                }
                 let top = style.paddingTop + childStyle.marginTop + dy + (previous.map { $0.0.marginBottom } ?? 0)
                 if let previous {
                     constraints.append(childView.topAnchor.constraint(equalTo: previous.1.bottomAnchor, constant: CGFloat((style.rowGap ?? 0) + top - style.paddingTop)))
@@ -180,20 +193,79 @@ public final class AppKitNativeModelView: NSView {
             }
         }
         NSLayoutConstraint.activate(constraints)
-        if let property = style.unresolvedProperties.first {
-            let overlay = NativeUnresolvedOverlayView()
-            overlay.label = "unresolved: \(property)"
-            overlay.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(overlay)
-            NSLayoutConstraint.activate([
-                overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 2),
-                overlay.topAnchor.constraint(equalTo: view.topAnchor, constant: 2),
-                overlay.widthAnchor.constraint(equalToConstant: 150),
-                overlay.heightAnchor.constraint(equalToConstant: 16),
-            ])
-        }
         return view
     }
+
+    private func makeNodeView(_ node: ModelNode) -> NSView {
+        switch node {
+        case .element(let element):
+            return makeView(element)
+        case .text(let text):
+            let label = NSTextField(labelWithString: text.parts.map(exprText).joined())
+            label.font = NSFont.systemFont(ofSize: 14)
+            label.translatesAutoresizingMaskIntoConstraints = false
+            return label
+        case .fragment(let fragment):
+            let container = NativePaintView()
+            container.translatesAutoresizingMaskIntoConstraints = false
+            var previous: NSView?
+            var constraints: [NSLayoutConstraint] = []
+            for child in fragment.children {
+                let childView = makeNodeView(child)
+                container.addSubview(childView)
+                childView.translatesAutoresizingMaskIntoConstraints = false
+                constraints.append(childView.leadingAnchor.constraint(equalTo: container.leadingAnchor))
+                if let previous {
+                    constraints.append(childView.topAnchor.constraint(equalTo: previous.bottomAnchor))
+                } else {
+                    constraints.append(childView.topAnchor.constraint(equalTo: container.topAnchor))
+                }
+                previous = childView
+            }
+            if let previous {
+                constraints.append(container.bottomAnchor.constraint(equalTo: previous.bottomAnchor))
+            }
+            NSLayoutConstraint.activate(constraints)
+            return container
+        case .placeholder(let placeholder):
+            return makePlaceholderView(placeholder.reason)
+        case .layer(let layer):
+            let container = NativePaintView()
+            container.translatesAutoresizingMaskIntoConstraints = false
+            for child in layer.children {
+                let childView = makeNodeView(child)
+                container.addSubview(childView)
+            }
+            return container
+        case .unsupported(let unsupported):
+            return makePlaceholderView("unsupported: \(unsupported.nodeKind)")
+        }
+    }
+
+    private func makePlaceholderView(_ reason: String) -> NSView {
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.backgroundColor = NSColor(red: 1, green: 0.97, blue: 0.92, alpha: 1).cgColor
+        container.layer?.borderColor = NSColor(red: 0.85, green: 0.45, blue: 0.02, alpha: 1).cgColor
+        container.layer?.borderWidth = 1
+        container.translatesAutoresizingMaskIntoConstraints = false
+        let label = NSTextField(labelWithString: reason)
+        label.font = NSFont.systemFont(ofSize: 10)
+        label.textColor = NSColor(red: 0.6, green: 0.3, blue: 0, alpha: 1)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
+            label.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
+            container.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+        ])
+        return container
+    }
+}
+
+private func exprText(_ expr: Expr) -> String {
+    guard case .literal(let value) = expr, case .string(let text) = value else { return "" }
+    return text
 }
 
 public enum DuiAppKitNativeRenderer {

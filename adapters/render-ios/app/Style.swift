@@ -205,8 +205,7 @@ func computeStyle(declarations: [StyleDeclaration]?, parent: ComputedStyle?, tok
         if let value = resolvedStyleValue(declaration.value, tokens: tokens) {
             storage[declaration.property] = value
             unresolved.remove(declaration.property)
-        } else {
-            storage.removeValue(forKey: declaration.property)
+        } else if storage[declaration.property] == nil {
             unresolved.insert(declaration.property)
         }
     }

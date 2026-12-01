@@ -32,6 +32,7 @@ def main():
     ap.add_argument("--component")
     ap.add_argument("--inputs")
     ap.add_argument("--state")
+    ap.add_argument("--color-scheme",default="light")
     ap.add_argument("--width",type=int,default=390)
     ap.add_argument("--height",type=int,default=844)
     ap.add_argument("--out",required=True)
@@ -44,7 +45,7 @@ def main():
     fixture_name=model.name
     shutil.copy2(model,docs/"fixtures"/fixture_name)
     nonce=int(time.time()*1000000)
-    control={"cell":model.stem,"fixture":fixture_name,"nonce":nonce,"environment":{"viewportWidth":args.width,"viewportHeight":args.height}}
+    control={"cell":model.stem,"fixture":fixture_name,"nonce":nonce,"environment":{"viewportWidth":args.width,"viewportHeight":args.height,"colorScheme":args.color_scheme}}
     check.write_atomic(docs/"control.json",json.dumps(control).encode())
     deadline=time.time()+8
     while time.time()<deadline:

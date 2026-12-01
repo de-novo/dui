@@ -12,11 +12,20 @@ struct NativeRenderView: View {
         Dictionary(uniqueKeysWithValues: (model.tokens ?? []).map { ($0.id, $0.value) })
     }
 
+    var rootBackground: Color? {
+        guard case .element(let element)? = model.components.first?.root else { return nil }
+        let style = computeStyle(declarations: element.style, parent: nil, tokens: tokens, environment: environment)
+        guard let rgba = style.color("background", default: nil) else { return nil }
+        return Color(cgColor: rgba.cgColor)
+    }
+
     var body: some View {
+        // The root element's background propagates to the whole viewport canvas,
+        // matching CSS root-background propagation; children then paint on top.
         if let root = model.components.first?.root {
             NativeNodeView(node: root, parent: nil, tokens: tokens, environment: environment)
                 .frame(width: environment.size.width, height: environment.size.height, alignment: .topLeading)
-                .background(Color.white)
+                .background(rootBackground ?? Color.white)
         } else {
             Color.white.frame(width: environment.size.width, height: environment.size.height, alignment: .topLeading)
         }
@@ -84,7 +93,15 @@ struct NativeNodeView: View {
                 NativeNodeView(node: child, parent: parent, tokens: tokens, environment: environment)
             }
         case .placeholder(let placeholder):
-            return Text(placeholder.reason).font(.system(size: 10)).foregroundStyle(.orange).border(.orange)
+            return AnyView(
+                Text(placeholder.reason)
+                    .font(.system(size: 10))
+                    .foregroundStyle(Color(red: 0.6, green: 0.3, blue: 0))
+                    .padding(6)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+                    .background(Color(red: 1, green: 0.97, blue: 0.92))
+                    .overlay(Rectangle().stroke(Color(red: 0.85, green: 0.45, blue: 0.02), lineWidth: 1))
+            )
         case .unsupported(let kind, _):
             return Text("unsupported: \(kind)").font(.system(size: 10)).foregroundStyle(.orange).border(.orange)
         }
@@ -179,6 +196,8 @@ struct NativeNodeView: View {
         let heightBase = environment.size.height
         let width = length("width", style: style, percentBase: widthBase)
         let height = length("height", style: style, percentBase: heightBase)
+        let display = style.display
+        let fillWidth = width == nil && (display == "block" || display == "grid" || display == "flex" || display == "inline-grid" || display == "inline-flex")
         if width != nil || height != nil {
             view = AnyView(view.frame(width: cg(width), height: cg(height), alignment: .topLeading))
         } else {
@@ -190,6 +209,7 @@ struct NativeNodeView: View {
                 view = AnyView(view.frame(minWidth: cg(minWidth), maxWidth: cg(maxWidth), minHeight: cg(minHeight), maxHeight: cg(maxHeight), alignment: .topLeading))
             }
         }
+        if fillWidth { view = AnyView(view.frame(maxWidth: .infinity, alignment: .topLeading)) }
         let margins = edgePadding(style, prefix: "margin")
         if margins.top != 0 || margins.leading != 0 || margins.bottom != 0 || margins.trailing != 0 { view = AnyView(view.padding(margins)) }
         let paddings = edgePadding(style, prefix: "padding")
@@ -201,9 +221,6 @@ struct NativeNodeView: View {
         if let borderWidth = length("borderWidth", style: style, percentBase: widthBase), borderWidth > 0,
            let borderColor = swiftUIColor(style.color("borderColor", default: RGBA.black)) {
             view = AnyView(view.overlay(Rectangle().stroke(borderColor, lineWidth: cg(borderWidth))))
-        }
-        if !style.unresolved.isEmpty {
-            view = AnyView(view.overlay(Rectangle().stroke(Color(red: 1, green: 0, blue: 0.66), lineWidth: 1)))
         }
         if style.opacity != 1 { view = AnyView(view.opacity(style.opacity)) }
         if case .number(let z)? = style.value("zIndex") { view = AnyView(view.zIndex(z)) }
