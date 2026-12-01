@@ -1741,7 +1741,7 @@ struct ScopedStyle<'a> {
 #[derive(Clone)]
 struct StaticAncestor {
     tag: String,
-    classes: String,
+    classes: Option<String>,
     first_child: Option<bool>,
     last_child: Option<bool>,
 }
@@ -4272,7 +4272,20 @@ fn inside_list_callback(file: &File, node: Ast<'_>, target_start: usize) -> bool
     }
 }
 
+fn implicit_html_parent() -> StaticAncestor {
+    StaticAncestor {
+        tag: "html".into(),
+        classes: None,
+        first_child: None,
+        last_child: None,
+    }
+}
+
 fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
+    let target = open.child_by_field_name("name").map(|name| file.text(name));
+    if target.is_some_and(|name| name.eq_ignore_ascii_case("html")) {
+        return (Vec::new(), true);
+    }
     let current = if open.kind() == "jsx_opening_element" {
         open.parent()
     } else {
@@ -4281,6 +4294,7 @@ fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
     let target_start = open.start_byte();
     let mut next = current.and_then(|node| node.parent());
     let mut ancestors = Vec::new();
+    let mut body_without_html = target.is_some_and(|name| name.eq_ignore_ascii_case("body"));
     while let Some(mut node) = next {
         loop {
             match node.kind() {
@@ -4312,12 +4326,20 @@ fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
                 "arrow_function" if inside_list_callback(file, node, target_start) => {}
                 "call_expression" if list_template_call(file, node, target_start) => {}
                 "function_declaration" | "method_definition" | "program" => {
-                    return (ancestors, true);
+                    if body_without_html {
+                        ancestors.push(implicit_html_parent());
+                        return (ancestors, true);
+                    }
+                    return (ancestors, false);
                 }
                 _ => return (ancestors, false),
             }
             let Some(parent) = node.parent() else {
-                return (ancestors, true);
+                if body_without_html {
+                    ancestors.push(implicit_html_parent());
+                    return (ancestors, true);
+                }
+                return (ancestors, false);
             };
             node = parent;
         }
@@ -4351,13 +4373,25 @@ fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
         }
         ancestors.push(StaticAncestor {
             tag: name.into(),
-            classes: classes.unwrap_or_default(),
+            classes: Some(classes.unwrap_or_default()),
             first_child: edge_child(file, node, true),
             last_child: edge_child(file, node, false),
         });
+        if name.eq_ignore_ascii_case("html") {
+            return (ancestors, true);
+        }
+        if name.eq_ignore_ascii_case("body") {
+            body_without_html = true;
+        } else if body_without_html {
+            body_without_html = false;
+        }
         next = node.parent();
     }
-    (ancestors, true)
+    if body_without_html {
+        ancestors.push(implicit_html_parent());
+        return (ancestors, true);
+    }
+    (ancestors, false)
 }
 
 fn ancestor_compound_specificity(sel: &str, ancestor: &StaticAncestor) -> Option<Option<u32>> {
@@ -4392,8 +4426,10 @@ fn ancestor_compound_specificity(sel: &str, ancestor: &StaticAncestor) -> Option
                 return None;
             }
             let required = css_ident(raw)?;
-            if !ancestor
-                .classes
+            let Some(classes) = ancestor.classes.as_deref() else {
+                return None;
+            };
+            if !classes
                 .split_ascii_whitespace()
                 .any(|actual| actual == required)
             {
@@ -4847,7 +4883,7 @@ mod tests {
         assert_eq!(result("section.panel h2"), Some(Some(1026)));
         assert_eq!(result(".diff-toolbar-title > h2"), Some(Some(1025)));
         assert_eq!(result(".panel > h2"), Some(None));
-        assert_eq!(result(".missing h2"), Some(None));
+        assert_eq!(result(".missing h2"), None);
     }
 
     #[test]
@@ -4950,27 +4986,68 @@ mod tests {
     }
 
     #[test]
-    fn negative_descendant_proofs_need_a_complete_static_chain() {
-        let complete = parse_tsx(
+    fn component_boundaries_keep_negative_descendant_proofs_unknown() {
+        let component = parse_tsx(
             r#"export function A() {
                 return <div><span /></div>;
             }"#,
         );
-        let open = find_open(&complete, complete.tree.root_node(), "span").expect("span");
+        let open = find_open(&component, component.tree.root_node(), "span").expect("span");
         let el = bare_element("span");
         assert_eq!(
-            super::contextual_specificity(".missing span", Some(""), &el, &complete, open),
-            Some(None)
+            super::contextual_specificity(".missing span", Some(""), &el, &component, open),
+            None
         );
 
-        let component = parse_tsx(
+        let nested = parse_tsx(
             r#"export function B() {
                 return <Button><span /></Button>;
             }"#,
         );
-        let open = find_open(&component, component.tree.root_node(), "span").expect("span");
+        let open = find_open(&nested, nested.tree.root_node(), "span").expect("span");
         assert_eq!(
-            super::contextual_specificity(".missing span", Some(""), &el, &component, open),
+            super::contextual_specificity(".missing span", Some(""), &el, &nested, open),
+            None
+        );
+    }
+
+    #[test]
+    fn document_root_chain_allows_negative_descendant_proofs() {
+        let document = parse_tsx(
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+        );
+        let open = find_open(&document, document.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &document, open),
+            Some(None)
+        );
+    }
+
+    #[test]
+    fn root_theme_context_keeps_descendant_outcome_unknown() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main><span className="x" /></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &file, open),
+            None
+        );
+
+        let body_root = parse_tsx(
+            r#"export function Document() {
+                return <body><span className="x" /></body>;
+            }"#,
+        );
+        let open = find_open(&body_root, body_root.tree.root_node(), "span").expect("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &body_root, open),
             None
         );
     }
@@ -4996,6 +5073,54 @@ mod tests {
     fn cascade_uses_negative_and_positive_combinator_proofs() {
         let el = apply_built(
             ".missing span{color:#ff0000}div span{color:#0000ff}",
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        match color {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#0000ff")
+            }
+            other => panic!("expected resolved cascade color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn higher_specificity_outer_context_blocks_a_lower_positive_proof() {
+        let el = apply_built(
+            ".external div{color:#ff0000}main div{color:#0000ff}",
+            r#"export function A() {
+                return <main><div /></main>;
+            }"#,
+            "div",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        assert!(
+            matches!(
+                color,
+                Some(dui_core::source_model::StyleValue::Unresolved { reason, .. })
+                    if reason == "Cannot prove the winning built CSS cascade"
+            ),
+            "expected unresolved cascade color, got {color:?}"
+        );
+    }
+
+    #[test]
+    fn fully_in_component_positive_proof_still_resolves() {
+        let el = apply_built(
+            ".missing > span{color:#ff0000}div span{color:#0000ff}",
             r#"export function A() {
                 return <div><span /></div>;
             }"#,

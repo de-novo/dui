@@ -1,35 +1,43 @@
 # Issue 556 built-CSS combinator cascade evidence
 
-Baselines are origin/main `aa01a895318ec453ba0496b79d0c7ceffd3e768d`; branch measurements are the merge commit containing that main.
+Product-path measurement only: `dui map . --entry <entry>` in the real-screen harness, then `model_metrics.py` and `model_diff.py` over the reachable component closure. The compared baselines are origin/main `aa01a895318ec453ba0496b79d0c7ceffd3e768d` and the reviewed old PR head `490a6d49f2fdf89e28edb837f73195dee60821f9`. The corrected binary was built from the working tree that became the pushed fix commit.
 
-## Unresolved counts
+## Cascade and unresolved counts
 
-| Path / target | Width | Main cascade-unknown | Branch cascade-unknown | Main unresolved / total | Branch unresolved / total |
-|---|---:|---:|---:|---:|---:|
-| `dui model` Obora `LoginPage` | 390 | 28 | 8 | 108 / 545 | 89 / 527 |
-| `dui model` Obora `LoginPage` | 1440 | 28 | 8 | 108 / 545 | 89 / 527 |
-| `dui model` demo `Viewer` | 390 | 4015 | 2928 | 5779 / 11300 | 4973 / 10909 |
-| `dui model` demo `Viewer` | 1440 | 3632 | 2619 | 5346 / 10760 | 4611 / 10470 |
-| product `dui map` Obora `LoginPage` | source model | 220 | 144 | 495 / 2085 | 421 / 2023 |
+| Screen | Main cascade-unknown | Old-head cascade-unknown | Corrected cascade-unknown | Main unresolved / total | Old head unresolved / total | Corrected unresolved / total |
+|---|---:|---:|---:|---:|---:|---:|
+| Obora `LoginPage` | 220 | 144 | 172 | 500 / 2085 | 426 / 2023 | 454 / 2049 |
+| demo `Viewer` | 4045 | 2958 | 3928 | 6088 / 11574 | 5282 / 11183 | 6041 / 11637 |
 
-The product path reaches 22 components in both runs. The direct `dui model src/routes/login.tsx` path reaches only 5 components, so both paths are reported.
+Both closures stay at 22 reachable components for Obora and 29 for the demo in all three measurements. Literal-text and node-kind counts are unchanged in `counts.json`.
 
-`counts.json` has the complete reason breakdown. `declaration-diff.md` enumerates every declaration-level difference found by the comparison script. `samples.md` lists fifteen newly resolved declarations with their winning selectors.
+The corrected gain is intentionally smaller than the old PR head. The old head treated a component/function/program boundary as a complete document chain, so it falsely disproved selectors that could still enter through the mount context. The corrected head keeps those outcomes unknown. Compared with the old head, that makes 2 Obora declarations and 260 demo declarations newly unresolved; those are removals of unsound resolutions, not accepted regressions.
+
+## model_diff category counts
+
+| Screen | Compared heads | newlyResolved | newlyUnresolved | changed | onlyBefore | onlyAfter |
+|---|---|---:|---:|---:|---:|---:|
+| Obora `LoginPage` | main -> corrected | 10 | 0 | 0 | 36 | 0 |
+| Obora `LoginPage` | old PR head -> corrected | 0 | 2 | 0 | 0 | 26 |
+| demo `Viewer` | main -> corrected | 46 | 0 | 12 | 14 | 77 |
+| demo `Viewer` | old PR head -> corrected | 0 | 260 | 0 | 69 | 523 |
+
+`declaration-diff.md` contains the exact harness output and every changed row. `samples.md` samples newly resolved declarations.
 
 ## Changed resolved values
 
-There are no newly unresolved resolved values. Twelve already-resolved dark-scheme declarations change in the demo, all on the two `select` nodes in `src/features/inspector/ScreenInspector.tsx#ScreenInspector`: `background` changes from `var(--card)` (`#202020`) to `var(--glass-surface)` (`#ffffff14`), and the five border-color longhands change from `var(--border)` (`#444444`) to `var(--glass-line)` (`#ffffff26`). This is a correction: those selects are statically inside `<aside className="inspector glass-panel">`, so `.inspector select` now proves the descendant relationship and correctly beats the lower-specificity element rule `select`.
+There are 12 changed rows in the demo main-to-corrected diff and none in Obora. All are dark-scheme corrections on the two `select` nodes statically inside `<aside className="inspector glass-panel">` in `src/features/inspector/ScreenInspector.tsx`: `background` changes from `var(--card)` (`#202020`) to `var(--glass-surface)` (`#ffffff14`), and the five border-color longhands change from `var(--border)` (`#444444`) to `var(--glass-line)` (`#ffffff26`). The `.inspector select` ancestor match is fully inside the component and outranks the element rule `select`.
 
-Most other removed rows are not lost values: they are cascade-only unresolved placeholders for selectors now proven not to match. Added rows are conditional/theme alternatives exposed after a winner is proven. Full rows are in `declaration-diff.md`.
+## What remains unknown
 
-## Dark-theme finding
+Remaining cascade-unknown declarations are dominated by context that cannot be proven inside one component: the unknown parent chain above a component root, including the mount element and root theme classes or attributes; dynamic classes and spreads; sibling combinators (`+`, `~`); `:has()` and unsupported pseudo/attribute selector grammar; and uncertain media or at-rule context. Sibling and `:has()` shares are not separately counted here because the model stores the unresolved declaration text rather than a selector-level reason.
 
-The base viewer chooses the color scheme in `apps/canvas/src/features/model/ApproximateModelFrame.tsx:28-30`: `useViewerColorScheme` reads `document.documentElement.dataset.theme` and treats anything other than `dark` as light. That attribute is installed by `apps/canvas/index.html:17-20` from the viewer preference, defaulting to the host system preference; `apps/canvas/src/styles/tokens.css:2-50` and `apps/canvas/src/preview.css:3` define the viewer-only theme behavior. Thus the target model follows the viewer chrome theme rather than the target app's own default. For Obora, `:root,.dark` is the default dark token scope and `.light` is the opt-in override. A fix would decouple model rendering from viewer chrome: infer/select the target stylesheet's unconditional or root-default scheme as the base render (or explicitly render both color-scheme-conditioned variants), using the viewer theme only as an audit override.
+When JSX itself proves document structure, the chain can complete at `html`. A `body` element also supplies the structural `html` parent, but that implicit parent has unknown classes and attributes, so root-context selectors such as `.dark …` remain unknown unless the source proves them. Completing a screen-root component through the actual mount element requires per-instance caller context and is not available inside `built.rs`; that belongs to the expand pass as a follow-up.
 
-## Local checks on the measured head
+## Local checks on the measured source
 
 - `cargo fmt --all --check`: pass (exit 0)
 - `cargo test -p dui-lang-typescript`: pass (exit 0)
+- `npm run check:tsx-model`: pass (exit 0)
 - `npm run check:style`: pass (exit 0)
-- `npm run check:tsx-model`: fail (exit 1). The failure is the stale expectation at `scripts/check-tsx-model.mts:820`: it expects `fontSize` to remain `unresolved` because `.external div` used to be unprovable; the branch now correctly proves that ancestor cascade and returns a length. The script is outside the approved `built.rs`-only scope and was not edited.
-- `cargo clippy --workspace --all-targets -- -D warnings`: fail (exit 101) with 51 error lines. The same command already fails on unmodified origin/main `aa01a895` (exit 101) because of pre-existing workspace lint debt outside `built.rs`; no lint configuration was loosened.
+- `cargo clippy` was not used as a gate: unmodified main already fails it under the local rustc 1.93 toolchain. The change adds no `unwrap_used` or `wildcard_enum_match_arm` violations.
