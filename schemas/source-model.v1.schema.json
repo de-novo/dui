@@ -1346,7 +1346,8 @@
         "transformOriginY",
         "isolation",
         "fontOpticalSize",
-        "lineSpacing"
+        "lineSpacing",
+        "colorScheme"
       ]
     },
     "length": {
@@ -1765,6 +1766,9 @@
               }
             }
           }
+        },
+        "rootFontSize": {
+          "$ref": "#/$defs/length"
         }
       }
     },

@@ -28,6 +28,7 @@ function fixtureModel(rootBackground: Json[]): Json {
     extractor: { name: "render-web-test", version: "0" },
     files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
     documentStyle: {
+      rootFontSize: { value: 13, unit: "px" },
       body: {
         style: [
           declaration("background", {
@@ -107,6 +108,17 @@ function fixtureModel(rootBackground: Json[]): Json {
                   text: "var(--border)",
                   reason: "Cannot determine style value from built CSS",
                 }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "rem-probe",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 2, unit: "rem" }),
+                declaration("height", { kind: "length", value: 1, unit: "px" }),
               ],
               children: [],
               location,
@@ -216,6 +228,8 @@ async function main(): Promise<void> {
           fieldValue: field instanceof HTMLInputElement ? field.value : '',
           fieldText: field?.textContent ?? '',
           rootBackground: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+          remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
+          rootFontMarked: document.documentElement.classList.contains('dui-unresolved'),
         };
       })()`,
     )) as Json;
@@ -236,6 +250,8 @@ async function main(): Promise<void> {
     assert.equal(diagnostics.fieldValue, "kept");
     assert.equal(diagnostics.fieldText, "");
     assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
+    assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
+    assert.equal(diagnostics.rootFontMarked, false);
 
     const geometryOn = (await cdp.evaluate(on.page, geometryScript())) as Json;
     await cdp.closePage(on.page);
@@ -274,6 +290,26 @@ async function main(): Promise<void> {
     const unprovenShot = Buffer.from((await cdp.screenshot(unproven.page)) as Uint8Array);
     assert.deepEqual(sample(decodePng(unprovenShot), 389, 843), hexColor("#ffffff"));
     await cdp.closePage(unproven.page);
+
+    const fallbackModel = fixtureModel(resolvedBackground);
+    delete fallbackModel.documentStyle.rootFontSize;
+    const fallback = await openModel(cdp, scratch, "root-font-fallback", fallbackModel, input);
+    const fallbackDiagnostics = (await cdp.evaluate(
+      fallback.page,
+      `(() => ({
+        remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
+        marked: document.documentElement.classList.contains('dui-unresolved'),
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(fallbackDiagnostics.remWidth, "32px", "unproven root falls back to 16px");
+    assert.equal(
+      fallbackDiagnostics.marked,
+      true,
+      "the fallback root carries the unresolved marker",
+    );
+    assert.match(String(fallbackDiagnostics.marker), /root font size is unproven/);
+    await cdp.closePage(fallback.page);
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });

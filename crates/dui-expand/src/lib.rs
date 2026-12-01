@@ -30,6 +30,9 @@ pub struct ExpandOptions {
     pub component: String,
     pub values: InputValues,
     pub viewport: Option<Viewport>,
+    /// Explicit operator override for the document root font size. When present it
+    /// wins over the size proven from `documentStyle.root`.
+    pub root_font_size: Option<f64>,
 }
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -2649,6 +2652,143 @@ fn strip_model_refinements(model: &mut sm::SourceModel) -> u64 {
     removed
 }
 
+fn viewport_length_px(
+    length: &sm::Length,
+    viewport: Option<Viewport>,
+    initial_font_size: f64,
+    font_size: f64,
+) -> Option<f64> {
+    match length.unit {
+        sm::LengthUnit::Px | sm::LengthUnit::Pt | sm::LengthUnit::Dp => Some(length.value),
+        sm::LengthUnit::Rem => Some(length.value * initial_font_size),
+        sm::LengthUnit::Em | sm::LengthUnit::Sp => Some(length.value * font_size),
+        sm::LengthUnit::Percent => Some(length.value * font_size / 100.0),
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
+            viewport.map(|viewport| length.value * viewport.width / 100.0)
+        }
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            viewport
+                .and_then(|viewport| viewport.height)
+                .map(|height| length.value * height / 100.0)
+        }
+        sm::LengthUnit::Vmin => viewport.and_then(|viewport| {
+            let height = viewport.height.unwrap_or(viewport.width);
+            Some(length.value * viewport.width.min(height) / 100.0)
+        }),
+        sm::LengthUnit::Vmax => viewport.and_then(|viewport| {
+            let height = viewport.height.unwrap_or(viewport.width);
+            Some(length.value * viewport.width.max(height) / 100.0)
+        }),
+    }
+}
+
+fn document_condition_matches(
+    condition: Option<&sm::Condition>,
+    viewport: Option<Viewport>,
+    initial_font_size: f64,
+) -> bool {
+    let Some(condition) = condition else {
+        return true;
+    };
+    if condition.interaction.is_some()
+        || condition.color_scheme.is_some()
+        || condition.expr.is_some()
+        || condition.equals.is_some()
+    {
+        return false;
+    }
+    let Some(viewport) = viewport else {
+        return condition.min_width.is_none() && condition.max_width.is_none();
+    };
+    if let Some(min) = &condition.min_width {
+        let Some(px) =
+            viewport_length_px(min, Some(viewport), initial_font_size, initial_font_size)
+        else {
+            return false;
+        };
+        if viewport.width < px {
+            return false;
+        }
+    }
+    if let Some(max) = &condition.max_width {
+        let Some(px) =
+            viewport_length_px(max, Some(viewport), initial_font_size, initial_font_size)
+        else {
+            return false;
+        };
+        if viewport.width > px {
+            return false;
+        }
+    }
+    true
+}
+
+fn root_font_value_px(
+    value: &sm::StyleValue,
+    viewport: Option<Viewport>,
+    initial_font_size: f64,
+    depth: usize,
+) -> Option<f64> {
+    if depth > 8 {
+        return None;
+    }
+    match value {
+        sm::StyleValue::Length { value, unit } => viewport_length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            viewport,
+            initial_font_size,
+            initial_font_size,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let font = initial_font_size;
+            let min = viewport_length_px(min, viewport, initial_font_size, font)?;
+            let preferred = viewport_length_px(preferred, viewport, initial_font_size, font)?;
+            let max = viewport_length_px(max, viewport, initial_font_size, font)?;
+            Some(preferred.clamp(min, max))
+        }
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|value| root_font_value_px(value, viewport, initial_font_size, depth + 1)),
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Unresolved { .. } => None,
+    }
+}
+
+/// Select the effective root font size represented by documentStyle for one viewport.
+/// Declarations are already emitted in cascade order, so every applicable proven value
+/// replaces the previous one. An applicable unresolved or untranslatable winner blocks the
+/// proof rather than revealing a lower value that cannot win.
+fn proven_document_root_font_size(
+    model: &sm::SourceModel,
+    viewport: Option<Viewport>,
+    initial_font_size: f64,
+) -> Option<f64> {
+    let root = model.document_style.as_ref()?.root.as_ref()?;
+    let mut selected = None;
+    for declaration in root
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::FontSize)
+    {
+        if !document_condition_matches(declaration.when.as_ref(), viewport, initial_font_size) {
+            continue;
+        }
+        selected = root_font_value_px(&declaration.value, viewport, initial_font_size, 0);
+    }
+    selected.filter(|value| value.is_finite() && *value > 0.0)
+}
+
 fn count_reason(counts: &mut BTreeMap<String, u64>, reason: &str) {
     *counts.entry(reason.to_owned()).or_insert(0) += 1;
 }
@@ -2757,8 +2897,22 @@ fn model_drawability_counts(
 /// node kinds.
 pub fn expand_model(
     model: &sm::SourceModel,
-    options: &ExpandOptions,
+    requested_options: &ExpandOptions,
 ) -> Result<ExpandedModel, ExpandError> {
+    let mut options = requested_options.clone();
+    let base_initial_font_size = options
+        .viewport
+        .map(|viewport| viewport.initial_font_size)
+        .unwrap_or(16.0);
+    let proven_root_font_size =
+        proven_document_root_font_size(model, options.viewport, base_initial_font_size);
+    let selected_root_font_size = options.root_font_size.or(proven_root_font_size);
+    if let Some(root_font_size) = selected_root_font_size
+        && let Some(viewport) = &mut options.viewport
+    {
+        viewport.initial_font_size = root_font_size;
+    }
+    let options = &options;
     let Some(target) = model
         .components
         .iter()
@@ -2866,6 +3020,26 @@ pub fn expand_model(
                 sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => true,
             }
     });
+    if let Some(root_font_size) = selected_root_font_size {
+        let document_style = output.document_style.get_or_insert_with(Default::default);
+        document_style.root_font_size = Some(sm::Length {
+            value: root_font_size,
+            unit: sm::LengthUnit::Px,
+        });
+        expander
+            .report
+            .notes
+            .push(if options.root_font_size.is_some() {
+                format!("root font size uses the explicit {root_font_size}px override")
+            } else {
+                format!("root font size proven from documentStyle.root: {root_font_size}px")
+            });
+    } else {
+        expander.report.notes.push(
+            "document root font size is unproven; renderers use their visible 16px fallback"
+                .to_owned(),
+        );
+    }
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
@@ -2961,6 +3135,7 @@ mod tests {
                     expressions: BTreeMap::new(),
                 },
                 viewport: None,
+                root_font_size: None,
             },
         )
     }
@@ -3392,5 +3567,151 @@ mod tests {
         }
         let serialized = serde_json::to_value(&expanded.model).expect("model serializes");
         assert_eq!(key_occurrences(&serialized, "refinement"), 0);
+    }
+    fn font_style(value: f64, when: Option<sm::Condition>) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            property: sm::StyleProperty::FontSize,
+            value: sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            },
+            when,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("font-size:{value}px"),
+                location: sm::Location {
+                    file: "src/test.tsx".into(),
+                    line: 1,
+                    column: 1,
+                    start: 0,
+                    end: 1,
+                },
+            },
+        }
+    }
+
+    fn expand_root_font_model(
+        width: f64,
+        declarations: Vec<sm::StyleDeclaration>,
+        override_size: Option<f64>,
+    ) -> ExpandedModel {
+        let mut source = model(vec![component(
+            "root",
+            json!({
+                "kind":"branch",
+                "id":"branch",
+                "on":{"kind":"viewportMatches","minWidth":{"value":30,"unit":"rem"}},
+                "arms":[
+                    {"when":{"truthy":true},"children":[element("yes","strong",Vec::new())]},
+                    {"when":"otherwise","children":[element("no","em",Vec::new())]}
+                ],
+                "location":location(),
+            }),
+            Vec::new(),
+        )]);
+        source.document_style = Some(sm::DocumentStyle {
+            root: Some(sm::DocumentElementStyle {
+                style: declarations,
+            }),
+            ..Default::default()
+        });
+        expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values: InputValues::default(),
+                viewport: Some(Viewport {
+                    width,
+                    height: Some(844.0),
+                    initial_font_size: 16.0,
+                }),
+                root_font_size: override_size,
+            },
+        )
+        .expect("expansion")
+    }
+
+    #[test]
+    fn proven_document_root_font_size_drives_rem_media_and_is_recorded() {
+        let expanded = expand_root_font_model(390.0, vec![font_style(13.0, None)], None);
+        assert_eq!(
+            expanded
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.root_font_size.as_ref())
+                .map(|length| (length.value, length.unit)),
+            Some((13.0, sm::LengthUnit::Px))
+        );
+        let root = root_component(&expanded.model).root.clone();
+        let sm::Node::Element(root) = root else {
+            panic!("the proven 30rem width query must select the element arm: {root:?}");
+        };
+        assert_eq!(root.tag, "strong");
+    }
+
+    #[test]
+    fn viewport_conditional_root_font_size_selects_the_matching_declaration() {
+        let conditional = sm::Condition {
+            min_width: Some(sm::Length {
+                value: 768.0,
+                unit: sm::LengthUnit::Px,
+            }),
+            max_width: None,
+            interaction: None,
+            color_scheme: None,
+            expr: None,
+            equals: None,
+        };
+        let small = expand_root_font_model(
+            390.0,
+            vec![
+                font_style(12.0, None),
+                font_style(13.0, Some(conditional.clone())),
+            ],
+            None,
+        );
+        let large = expand_root_font_model(
+            800.0,
+            vec![font_style(12.0, None), font_style(13.0, Some(conditional))],
+            None,
+        );
+        assert_eq!(
+            small
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.root_font_size.as_ref())
+                .map(|length| length.value),
+            Some(12.0)
+        );
+        assert_eq!(
+            large
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.root_font_size.as_ref())
+                .map(|length| length.value),
+            Some(13.0)
+        );
+    }
+
+    #[test]
+    fn explicit_root_font_size_override_wins_over_the_model() {
+        let expanded = expand_root_font_model(390.0, vec![font_style(13.0, None)], Some(15.0));
+        assert_eq!(
+            expanded
+                .model
+                .document_style
+                .as_ref()
+                .and_then(|document| document.root_font_size.as_ref())
+                .map(|length| length.value),
+            Some(15.0)
+        );
+        let root = root_component(&expanded.model).root.clone();
+        let sm::Node::Element(root) = root else {
+            panic!("the explicit 15px root must make 30rem false at 390px: {root:?}");
+        };
+        assert_eq!(root.tag, "em");
     }
 }

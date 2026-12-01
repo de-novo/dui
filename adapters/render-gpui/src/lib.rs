@@ -14,7 +14,7 @@ use gpui::{
     outline, point, px, relative, rgba, size,
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -25,6 +25,7 @@ pub struct RenderEnv {
     pub width: f32,
     pub height: f32,
     pub font_scale: f32,
+    pub root_font_size: f32,
     pub color_scheme: String,
     pub unresolved_labels: bool,
 }
@@ -35,6 +36,7 @@ impl Default for RenderEnv {
             width: 390.0,
             height: 844.0,
             font_scale: 1.0,
+            root_font_size: 16.0,
             color_scheme: "light".to_owned(),
             unresolved_labels: true,
         }
@@ -269,7 +271,7 @@ fn length_px(
     let number = length.get("value").and_then(Value::as_f64)? as f32;
     match length.get("unit").and_then(Value::as_str)? {
         "px" | "pt" | "dp" => Some(LengthValue::Px(number)),
-        "rem" => Some(LengthValue::Px(number * 16.0)),
+        "rem" => Some(LengthValue::Px(number * env.root_font_size)),
         "em" => Some(LengthValue::Px(number * font_size)),
         "sp" => Some(LengthValue::Px(number * env.font_scale)),
         "percent" => Some(LengthValue::Fraction(number / 100.0)),
@@ -286,7 +288,7 @@ fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> bool {
         return true;
     };
     if let Some(min) = condition.get("minWidth") {
-        let Some(LengthValue::Px(min)) = length_px(min, env, 16.0, env.width) else {
+        let Some(LengthValue::Px(min)) = length_px(min, env, env.root_font_size, env.width) else {
             return false;
         };
         if env.width < min {
@@ -294,7 +296,7 @@ fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> bool {
         }
     }
     if let Some(max) = condition.get("maxWidth") {
-        let Some(LengthValue::Px(max)) = length_px(max, env, 16.0, env.width) else {
+        let Some(LengthValue::Px(max)) = length_px(max, env, env.root_font_size, env.width) else {
             return false;
         };
         if env.width > max {
@@ -452,7 +454,7 @@ fn compute_style(
             RValue::Length(LengthValue::Px(px)) => Some(*px),
             _ => None,
         })
-        .unwrap_or(16.0);
+        .unwrap_or(env.root_font_size);
     for declaration in node
         .get("style")
         .and_then(Value::as_array)
@@ -536,7 +538,7 @@ fn document_inherited_values(
                 RValue::Length(LengthValue::Px(px)) => Some(*px),
                 _ => None,
             })
-            .unwrap_or(16.0);
+            .unwrap_or(env.root_font_size);
         for declaration in model
             .get("documentStyle")
             .and_then(|style| style.get(section))
@@ -1351,7 +1353,7 @@ fn apply_values(
     if let Some(value) = values.get("boxShadow") {
         used.insert("boxShadow");
         match value {
-            RValue::Keyword(keyword) => match parse_box_shadow(keyword, 16.0, env) {
+            RValue::Keyword(keyword) => match parse_box_shadow(keyword, env.root_font_size, env) {
                 Ok(shadows) => element.style().box_shadow = Some(shadows),
                 Err(error) => issues.push(error),
             },
@@ -1657,12 +1659,63 @@ fn collect_report_node(
     }
 }
 
+fn expanded_root_font_size(model: &Value) -> Option<f32> {
+    let length = model.get("documentStyle")?.get("rootFontSize")?;
+    if length.get("unit").and_then(Value::as_str) != Some("px") {
+        return None;
+    }
+    length
+        .get("value")
+        .and_then(Value::as_f64)
+        .filter(|value| value.is_finite() && *value > 0.0)
+        .map(|value| value as f32)
+}
+
+fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
+    let mut effective = env.clone();
+    effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
+    effective
+}
+
+fn unproven_root_font_issue() -> RenderIssue {
+    issue(
+        "rootFontSize",
+        "document root font size",
+        "Document root font size is unproven; using the visible 16px fallback",
+        false,
+    )
+}
+
+fn mark_unproven_root_font(mut root: Value) -> Value {
+    let Some(object) = root.as_object_mut() else {
+        return root;
+    };
+    let style = object
+        .entry("style")
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if let Some(style) = style.as_array_mut() {
+        style.push(json!({
+            "property":"fontSize",
+            "value":{
+                "kind":"unresolved",
+                "text":"document root font size",
+                "reason":"Document root font size is unproven; using the visible 16px fallback"
+            }
+        }));
+    }
+    root
+}
+
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let mut report = RenderReport::default();
+    let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
+    if expanded_root_font_size(model).is_none() {
+        report.push(unproven_root_font_issue());
+    }
     if let Some(root) = model_root(model) {
-        let document_values = document_inherited_values(model, &tokens, env);
-        collect_report_node(root, &document_values, &tokens, env, &mut report);
+        let document_values = document_inherited_values(model, &tokens, &effective_env);
+        collect_report_node(root, &document_values, &tokens, &effective_env, &mut report);
     }
     report
 }
@@ -1691,7 +1744,7 @@ fn declaration_background(declarations: Option<&Vec<Value>>, env: &RenderEnv) ->
             &BTreeMap::new(),
             &BTreeMap::new(),
             env,
-            16.0,
+            env.root_font_size,
             env.width,
             0,
         ) {
@@ -1702,6 +1755,8 @@ fn declaration_background(declarations: Option<&Vec<Value>>, env: &RenderEnv) ->
 }
 
 pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
+    let effective_env = render_env_for_model(model, env);
+    let env = &effective_env;
     let document = model.get("documentStyle");
     let html = document
         .and_then(|style| style.get("root"))
@@ -1736,9 +1791,14 @@ pub fn render_model_with_bounds(
     env: &RenderEnv,
     recorder: Option<&BoundsRecorder>,
 ) -> gpui::AnyElement {
+    let effective_env = render_env_for_model(model, env);
+    let env = &effective_env;
     let tokens = collect_tokens(model);
     let document_values = document_inherited_values(model, &tokens, env);
-    let root = model_root(model).cloned().unwrap_or(Value::Null);
+    let mut root = model_root(model).cloned().unwrap_or(Value::Null);
+    if expanded_root_font_size(model).is_none() {
+        root = mark_unproven_root_font(root);
+    }
     div()
         .size_full()
         .bg(hsla(canvas_background(model, env)))
@@ -2241,5 +2301,38 @@ mod tests {
         let annotated =
             AnnotatedElement::new(div().w(px(20.0)).h(px(10.0)).into_any_element(), issues);
         assert!(annotated.child.is_some());
+    }
+    #[test]
+    fn expanded_root_font_size_drives_rem_lengths() {
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":13,"unit":"px"}}
+        });
+        let effective = render_env_for_model(&model, &env());
+        assert_eq!(
+            length_px(&json!({"value":2,"unit":"rem"}), &effective, 10.0, 100.0),
+            Some(LengthValue::Px(26.0))
+        );
+    }
+
+    #[test]
+    fn unproven_root_font_size_is_reported_and_visibly_marked() {
+        let model = json!({
+            "components":[{"root":{"kind":"element","id":"root","tag":"main","style":[]}}]
+        });
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .any(|item| item.property == "rootFontSize")
+        );
+        let root = mark_unproven_root_font(model["components"][0]["root"].clone());
+        let computed = compute_style(&root, &BTreeMap::new(), &BTreeMap::new(), &env());
+        assert!(
+            computed
+                .issues
+                .iter()
+                .any(|item| item.reason.contains("root font size is unproven"))
+        );
     }
 }

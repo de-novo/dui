@@ -3605,6 +3605,7 @@ fn extract_in_context_impl(
                 display_classes: Default::default(),
                 root: None,
                 body: None,
+                root_font_size: None,
                 external_stylesheets: vec![],
                 font_faces: vec![],
             });
