@@ -48,34 +48,24 @@ final class RenderController: ObservableObject {
     }
 }
 
-struct RendererRepresentable: UIViewRepresentable {
-    @ObservedObject var controller: RenderController
-
-    func makeUIView(context: Context) -> ModelRenderView {
-        let view = ModelRenderView()
-        view.backgroundColor = .white
-        view.isOpaque = true
-        return view
-    }
-
-    func updateUIView(_ view: ModelRenderView, context: Context) {
-        view.model = controller.model
-        view.environment = controller.environment
-    }
-}
-
 struct RootView: View {
     @StateObject private var controller = RenderController()
 
     var body: some View {
-        RendererRepresentable(controller: controller)
-            .frame(width: 390, height: 844)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color.white)
-            .ignoresSafeArea()
-            .statusBarHidden(true)
-            .persistentSystemOverlays(.hidden)
-            .onAppear { controller.start() }
+        Group {
+            if let model = controller.model {
+                NativeRenderView(model: model, environment: controller.environment)
+            } else {
+                Color.white.frame(width: 390, height: 844, alignment: .topLeading)
+            }
+        }
+        .frame(width: 390, height: 844, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color.white)
+        .ignoresSafeArea()
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .onAppear { controller.start() }
     }
 }
 
