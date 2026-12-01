@@ -1,0 +1,72 @@
+{
+  "cell": "style.gap=length:vh",
+  "mapping": "GTK 4 native layout: Gtk.Box.spacing receives the resolved numeric gap and Gtk.Box performs child spacing. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 270,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 271,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 59,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 60,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 289,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 290,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

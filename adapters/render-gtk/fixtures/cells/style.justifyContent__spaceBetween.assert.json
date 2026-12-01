@@ -1,0 +1,48 @@
+{
+  "cell": "style.justifyContent=spaceBetween",
+  "mapping": "GTK 4 native layout: zero-size expanding Gtk.Box spacer widgets distribute free space inside Gtk.Box; GTK performs all measurement and allocation.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 170,
+          "y": 30,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 170,
+          "y": 30,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}
