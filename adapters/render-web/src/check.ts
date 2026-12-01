@@ -1,0 +1,325 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import {
+  adapterRoot,
+  cellFileName,
+  deriveCells,
+  repoRoot,
+  validatorBinary,
+  type Json,
+} from "./cells.js";
+import { ChromeCdp, chromeExecutable, type ChromePage } from "./chrome.js";
+import {
+  colorBounds,
+  colorDistance,
+  decodePng,
+  equalRegions,
+  hexColor,
+  sample,
+  type PngImage,
+  type Rect,
+} from "./png.js";
+
+type Assertion = Json;
+type Action = Json;
+
+function readJson(path: string): Json {
+  return JSON.parse(readFileSync(path, "utf8")) as Json;
+}
+
+function jsonScript(value: unknown): string {
+  return JSON.stringify(value).replaceAll("<", "\\u003c");
+}
+
+function stageStyle(stage: Rect): string {
+  return `position:absolute;left:${stage.x}px;top:${stage.y}px;width:${stage.width}px;height:${stage.height}px;overflow:hidden;margin:0;padding:0;border:0;`;
+}
+
+function pageHtml(model: Json, spec: Json, view: Json, browserJs: string): string {
+  const input = { ...spec.input, ...view.input };
+  return (
+    `<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:#ffffff;width:100%;height:100%;}
+.dui-overlay>*{grid-area:1/1;}
+.dui-placeholder{box-sizing:border-box;border:2px dashed #d97706;background:#fff7ed;color:#9a3412;font:12px sans-serif;padding:4px;}
+.dui-unresolved{outline:2px dashed #d97706;position:relative;}
+.dui-unresolved::after{content:"unresolved " attr(data-dui-unresolved);position:absolute;left:0;top:0;background:#fff7ed;color:#9a3412;font:10px sans-serif;z-index:2147483647;pointer-events:none;}
+</style></head><body>` +
+    `<div id="dui-target" style="${stageStyle(view.targetStage)}"></div>` +
+    `<div id="reference" style="${stageStyle(view.referenceStage)}">${view.referenceHtml}</div>` +
+    `<div id="baseline" style="${stageStyle(view.baselineStage)}">${view.baselineHtml}</div>` +
+    `<script type="application/json" id="dui-model">${jsonScript(model)}</script>` +
+    `<script type="application/json" id="dui-input">${jsonScript(input)}</script>` +
+    `<script>${browserJs}</script>` +
+    "</body></html>"
+  );
+}
+
+async function performAction(cdp: ChromeCdp, page: ChromePage, action: Action): Promise<void> {
+  if (action.type === "mouseMove") {
+    await cdp.send(
+      "Input.dispatchMouseEvent",
+      { type: "mouseMoved", x: action.x, y: action.y },
+      page.sessionId,
+    );
+  } else if (action.type === "mouseDown") {
+    await cdp.send(
+      "Input.dispatchMouseEvent",
+      { type: "mousePressed", x: action.x, y: action.y, button: "left", buttons: 1, clickCount: 1 },
+      page.sessionId,
+    );
+  } else if (action.type === "mouseUp") {
+    await cdp.send(
+      "Input.dispatchMouseEvent",
+      {
+        type: "mouseReleased",
+        x: action.x,
+        y: action.y,
+        button: "left",
+        buttons: 0,
+        clickCount: 1,
+      },
+      page.sessionId,
+    );
+  } else if (action.type === "wheel") {
+    await cdp.send(
+      "Input.dispatchMouseEvent",
+      {
+        type: "mouseWheel",
+        x: action.x,
+        y: action.y,
+        deltaX: action.deltaX ?? 0,
+        deltaY: action.deltaY ?? 0,
+      },
+      page.sessionId,
+    );
+  } else if (action.type === "click") {
+    await performAction(cdp, page, { type: "mouseMove", x: action.x, y: action.y });
+    await performAction(cdp, page, { type: "mouseDown", x: action.x, y: action.y });
+    await performAction(cdp, page, { type: "mouseUp", x: action.x, y: action.y });
+  } else if (action.type === "setEmulatedMedia") {
+    await cdp.send(
+      "Emulation.setEmulatedMedia",
+      { features: [{ name: action.name, value: action.value }] },
+      page.sessionId,
+    );
+  } else if (action.type === "evaluate") {
+    await cdp.evaluate(page, String(action.expression), true);
+  } else if (action.type === "setMotionTime") {
+    const ok = await cdp.evaluate(
+      page,
+      `window.__duiRenderWeb.setMotionTime(${JSON.stringify(action.id)},${Number(action.time)})`,
+    );
+    if (!ok) throw new Error(`motion ${action.id} was not started`);
+  } else if (action.type === "waitFrame") {
+    await cdp.evaluate(
+      page,
+      "new Promise((resolve) => requestAnimationFrame(() => resolve(true)))",
+      true,
+    );
+  } else {
+    throw new Error(`unknown action ${action.type}`);
+  }
+}
+
+function assertPixels(image: PngImage, assertion: Assertion, errors: string[]): void {
+  if (assertion.type === "regionEqual") {
+    const result = equalRegions(
+      image,
+      assertion.target as Rect,
+      assertion.reference as Rect,
+      assertion.tolerance ?? 2,
+    );
+    if (!result.equal) {
+      errors.push(
+        `regionEqual: ${result.differentPixels}/${result.totalPixels} pixels differ, max channel difference ${result.maxChannelDifference}`,
+      );
+    }
+  } else if (assertion.type === "regionsDiffer") {
+    const result = equalRegions(
+      image,
+      assertion.reference as Rect,
+      assertion.baseline as Rect,
+      assertion.tolerance ?? 2,
+    );
+    const minimum = assertion.minDifferentPixels ?? 1;
+    if (result.differentPixels < minimum) {
+      errors.push(
+        `regionsDiffer: only ${result.differentPixels} differing pixels, expected at least ${minimum}`,
+      );
+    }
+  } else if (assertion.type === "pixel") {
+    const actual = sample(image, assertion.x, assertion.y);
+    const expected = hexColor(assertion.color);
+    const distance = colorDistance(actual, expected);
+    if (distance > (assertion.tolerance ?? 2)) {
+      errors.push(
+        `pixel ${assertion.x},${assertion.y}: got ${actual.join(",")}, expected ${expected.join(",")}, distance ${distance}`,
+      );
+    }
+  } else if (assertion.type === "rectColor") {
+    const bounds = colorBounds(image, hexColor(assertion.color), assertion.colorTolerance ?? 0);
+    if (!bounds) {
+      errors.push(`rectColor: color ${assertion.color} not found`);
+    } else {
+      for (const key of ["x", "y", "width", "height"] as const) {
+        if (assertion[key] !== undefined && bounds[key] !== assertion[key]) {
+          errors.push(
+            `rectColor ${assertion.color}: ${key} is ${bounds[key]}, expected ${assertion[key]}`,
+          );
+        }
+      }
+    }
+  } else {
+    errors.push(`unknown assertion ${assertion.type}`);
+  }
+}
+
+async function checkCell(
+  cell: string,
+  cdp: ChromeCdp,
+  browserJs: string,
+  outRoot: string,
+): Promise<{ cell: string; captures: string[] }> {
+  const file = cellFileName(cell);
+  const fixturePath = resolve(adapterRoot, "fixtures/cells", file);
+  const specPath = resolve(adapterRoot, "fixtures/specs", file);
+  const model = readJson(fixturePath);
+  const spec = readJson(specPath);
+  assert.equal(spec.cell, cell);
+  const captures: string[] = [];
+  const errors: string[] = [];
+  for (const view of spec.views as Json[]) {
+    const page = await cdp.page(view.width, view.height);
+    try {
+      const html = pageHtml(model, spec, view, browserJs);
+      const htmlPath = join(outRoot, "html", `${file}.${view.width}x${view.height}.html`);
+      mkdirSync(join(outRoot, "html"), { recursive: true });
+      writeFileSync(htmlPath, html);
+      await cdp.navigate(page, pathToFileURL(htmlPath).href);
+      const ready = await cdp.evaluate(page, "window.__duiRenderReady === true");
+      if (!ready) throw new Error("renderer did not report ready");
+      for (const action of (view.actions ?? []) as Action[]) await performAction(cdp, page, action);
+      await performAction(cdp, page, { type: "waitFrame" });
+      const png = await cdp.screenshot(page);
+      const capturePath = join(outRoot, "captures", `${file}.${view.width}x${view.height}.png`);
+      mkdirSync(join(outRoot, "captures"), { recursive: true });
+      writeFileSync(capturePath, png);
+      captures.push(capturePath);
+      const image = decodePng(png);
+      if (image.width !== view.width || image.height !== view.height) {
+        errors.push(
+          `capture size ${image.width}x${image.height}, expected ${view.width}x${view.height}`,
+        );
+      }
+      for (const assertion of (view.assertions ?? []) as Assertion[])
+        assertPixels(image, assertion, errors);
+    } catch (error) {
+      errors.push(error instanceof Error ? error.message : String(error));
+    } finally {
+      await cdp.closePage(page);
+    }
+  }
+  if (errors.length) throw new Error(`${cell}:\n${errors.map((error) => `  ${error}`).join("\n")}`);
+  return { cell, captures };
+}
+
+function validateColumn(cells: string[]): void {
+  const schema = readJson(resolve(repoRoot, "rules/render/schema.json"));
+  const columnPath = resolve(repoRoot, "rules/render/web.json");
+  const column = readJson(columnPath);
+  const ajv = new Ajv2020({ allErrors: true, strict: true, strictRequired: false });
+  const validate = ajv.compile(schema as object);
+  if (!validate(column))
+    throw new Error(`rules/render/web.json: ${ajv.errorsText(validate.errors)}`);
+  const rows = column.cells as Json[];
+  const seen = new Set<string>();
+  for (const row of rows) {
+    if (seen.has(row.cell)) throw new Error(`duplicate column cell ${row.cell}`);
+    seen.add(row.cell);
+  }
+  const missing = cells.filter((cell) => !seen.has(cell));
+  const extra = [...seen].filter((cell) => !cells.includes(cell));
+  if (missing.length || extra.length) {
+    throw new Error(
+      `column cell list mismatch: missing ${missing.length}, extra ${extra.length}\n${missing.slice(0, 10).join("\n")}${extra.length ? `\nextra:\n${extra.slice(0, 10).join("\n")}` : ""}`,
+    );
+  }
+}
+
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const cellIndex = args.indexOf("--cell");
+  const selected = cellIndex >= 0 ? [args[cellIndex + 1]] : [];
+  const limitIndex = args.indexOf("--limit");
+  const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : undefined;
+  const offsetIndex = args.indexOf("--offset");
+  const offset = offsetIndex >= 0 ? Number(args[offsetIndex + 1]) : 0;
+  const derived = deriveCells().cells.map((cell) => cell.id);
+  validateColumn(derived);
+  const column = readJson(resolve(repoRoot, "rules/render/web.json"));
+  const supported = new Set(
+    (column.cells as Json[])
+      .filter((row) => row.status === "supported")
+      .map((row) => row.cell as string),
+  );
+  let cells = selected.length ? selected : derived.filter((cell) => supported.has(cell));
+  cells = cells.slice(offset, limit === undefined ? undefined : offset + limit);
+  if (!cells.length) throw new Error("no cells selected");
+  for (const cell of cells) {
+    if (!derived.includes(cell)) throw new Error(`unknown cell ${cell}`);
+    if (!supported.has(cell))
+      throw new Error(`cell is not marked supported in rules/render/web.json: ${cell}`);
+  }
+  const fixturePaths = cells.map((cell) =>
+    resolve(adapterRoot, "fixtures/cells", cellFileName(cell)),
+  );
+  for (const file of fixturePaths) {
+    if (!existsSync(file)) throw new Error(`missing fixture ${file}`);
+  }
+  const validation = JSON.parse(
+    execFileSync(validatorBinary, ["validate", ...fixturePaths], {
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024,
+    }),
+  ) as Json;
+  if (!validation.ok) throw new Error(`fixture validation failed: ${JSON.stringify(validation)}`);
+  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  const outRoot = resolve(adapterRoot, "out");
+  rmSync(join(outRoot, "html"), { recursive: true, force: true });
+  mkdirSync(outRoot, { recursive: true });
+  console.log(JSON.stringify({ renderer: chromeExecutable(), cells: cells.length }));
+  const cdp = await ChromeCdp.launch();
+  const failures: string[] = [];
+  const completed: string[] = [];
+  try {
+    let next = 0;
+    const worker = async () => {
+      while (next < cells.length) {
+        const index = next;
+        next += 1;
+        const cell = cells[index];
+        try {
+          const result = await checkCell(cell, cdp, browserJs, outRoot);
+          completed.push(result.cell);
+          if (cells.length === 1) console.log(JSON.stringify(result));
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : String(error));
+          console.error(failures.at(-1));
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, cells.length) }, () => worker()));
+  } finally {
+    await cdp.close();
+  }
+  const summary = { ok: failures.length === 0, checked: completed.length, failed: failures.length };
+  console.log(JSON.stringify(summary));
+  if (failures.length) process.exitCode = 1;
+}
+
+await main();

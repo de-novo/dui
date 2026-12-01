@@ -1,0 +1,531 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import {
+  adapterRoot,
+  cellFileName,
+  deriveCells,
+  repoRoot,
+  type Cell,
+  type Json,
+  type PropertyAcceptance,
+} from "./cells.js";
+import { buildSpecialCell } from "./special.js";
+import {
+  BASELINE_STAGE,
+  LENGTH_EXAMPLES,
+  REFERENCE_STAGE,
+  TARGET_STAGE,
+  VIEWS,
+  boxScene,
+  color,
+  decl,
+  flexChildScene,
+  flexContainerScene,
+  gridScene,
+  keyword,
+  length,
+  number,
+  overflowScene,
+  positionScene,
+  prepareScene,
+  sceneArtifacts,
+  tableScene,
+  textScene,
+  type SceneNode,
+} from "./fixturelib.js";
+
+function bareLength(value: number, unit = "px"): Json {
+  return { value, unit };
+}
+
+function valueForCell(cell: Cell): Json {
+  const value = cell.value;
+  if (!value) throw new Error(`not a style cell: ${cell.id}`);
+  if (value.kind === "keyword") return keyword(value.keyword);
+  if (value.kind === "length") return length(LENGTH_EXAMPLES[value.unit] ?? 24, value.unit);
+  if (value.kind === "clamp") {
+    return {
+      kind: "clamp",
+      min: bareLength(12),
+      preferred: bareLength(24),
+      max: bareLength(40),
+    };
+  }
+  if (value.kind === "number") {
+    const amounts: Record<string, number> = {
+      order: 2,
+      grow: 1,
+      shrink: 1,
+      opacity: 0.5,
+      fontWeight: 700,
+      lineHeight: 1.4,
+      zIndex: 2,
+      gridColumnStart: 2,
+      gridColumnSpan: 2,
+      gridRowStart: 2,
+      gridRowSpan: 2,
+    };
+    return number(amounts[cell.property ?? ""] ?? 2);
+  }
+  if (value.kind === "color") return color("#0080ff");
+  if (value.kind === "tracks") {
+    return { kind: "tracks", tracks: [bareLength(28), { fr: 1 }, "auto"] };
+  }
+  if (value.kind === "track") {
+    const tracks: Record<string, unknown[]> = {
+      length: [bareLength(34), bareLength(18)],
+      fr: [{ fr: 1 }, { fr: 2 }],
+      auto: ["auto", bareLength(18)],
+      "min-content": ["min-content", bareLength(18)],
+      "max-content": ["max-content", bareLength(18)],
+      minmax: [{ min: bareLength(16), max: { fr: 1 } }, bareLength(18)],
+    };
+    return { kind: "tracks", tracks: tracks[value.trackKind] };
+  }
+  if (value.kind === "transforms") {
+    return {
+      kind: "transforms",
+      operations: [
+        { translate: { x: bareLength(8), y: bareLength(4) } },
+        { scale: { x: 1.2, y: 1.2 } },
+        { rotate: { degrees: 8 } },
+      ],
+    };
+  }
+  if (value.kind === "transform") {
+    const operations: Record<string, Json> = {
+      translate: { translate: { x: bareLength(12), y: bareLength(7) } },
+      scale: { scale: { x: 1.35, y: 0.75 } },
+      rotate: { rotate: { degrees: 12 } },
+    };
+    return { kind: "transforms", operations: [operations[value.operation]] };
+  }
+  if (value.kind === "text") {
+    if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
+    return keyword("4px 4px 0 2px #0000ff, -3px -3px 0 #ff0000");
+  }
+  if (value.kind === "inherit") return keyword("inherit");
+  if (value.kind === "token") {
+    return {
+      kind: "token",
+      token: "src/Fixture.tsx#cellToken",
+      resolved: representativeValue(cell.property ?? "width"),
+    };
+  }
+  if (value.kind === "unresolved") {
+    return {
+      kind: "unresolved",
+      text: `${cell.property}: unresolved fixture`,
+      reason: "cell fixture",
+    };
+  }
+  throw new Error("unsupported cell value");
+}
+
+function representativeValue(property: string): Json {
+  const values: Record<string, Json> = {
+    display: keyword("flex"),
+    gridColumnMinimum: length(30),
+    order: number(2),
+    overflowX: keyword("hidden"),
+    direction: keyword("row"),
+    alignItems: keyword("center"),
+    justifyContent: keyword("spaceBetween"),
+    wrap: keyword("wrap"),
+    grow: number(1),
+    shrink: number(1),
+    flexBasis: length(36),
+    rowGap: length(8),
+    columnGap: length(9),
+    gap: length(7),
+    paddingTop: length(6),
+    paddingBottom: length(7),
+    paddingStart: length(8),
+    paddingEnd: length(9),
+    marginTop: length(5),
+    marginBottom: length(6),
+    marginStart: length(7),
+    marginEnd: length(8),
+    width: length(44),
+    height: length(34),
+    minWidth: length(38),
+    maxWidth: length(90),
+    minHeight: length(28),
+    maxHeight: length(70),
+    color: color("#cc0000"),
+    background: color("#3366cc"),
+    borderColor: color("#008000"),
+    opacity: number(0.5),
+    fontFamily: keyword("serif"),
+    fontSize: length(24),
+    fontWeight: number(700),
+    fontStyle: keyword("italic"),
+    lineHeight: number(1.4),
+    letterSpacing: length(2),
+    textAlign: keyword("end"),
+    textDecorationLine: keyword("underline"),
+    borderCollapse: keyword("collapse"),
+    verticalAlign: keyword("top"),
+    textTransform: keyword("uppercase"),
+    whiteSpace: keyword("pre"),
+    backdropBlur: length(3),
+    position: keyword("absolute"),
+    top: length(9),
+    right: length(8),
+    bottom: length(7),
+    left: length(6),
+    zIndex: number(2),
+    dotRadius: length(2),
+    dotColor: color("#ff0000"),
+    tileWidth: length(12),
+    tileHeight: length(10),
+    shadowX: length(4),
+    shadowY: length(5),
+    shadowBlur: length(3),
+    shadowSpread: length(1),
+    shadowColor: color("#0000ff"),
+    boxShadow: keyword("4px 4px 0 #0000ff"),
+    borderTopLeftRadius: length(7),
+    borderTopRightRadius: length(8),
+    borderBottomRightRadius: length(9),
+    borderBottomLeftRadius: length(10),
+    borderStyle: keyword("dashed"),
+    borderTopWidth: length(4),
+    borderTopColor: color("#ff0000"),
+    borderTopStyle: keyword("dashed"),
+    borderRightWidth: length(5),
+    borderRightColor: color("#00aa00"),
+    borderRightStyle: keyword("dotted"),
+    borderBottomWidth: length(6),
+    borderBottomColor: color("#0000ff"),
+    borderBottomStyle: keyword("double"),
+    borderLeftWidth: length(3),
+    borderLeftColor: color("#aa00aa"),
+    borderLeftStyle: keyword("groove"),
+    borderRadius: length(8),
+    borderWidth: length(4),
+    overflowY: keyword("hidden"),
+    writingDirection: keyword("rtl"),
+    boxSizing: keyword("border-box"),
+    gridTemplateColumns: { kind: "tracks", tracks: [bareLength(30), { fr: 1 }] },
+    gridTemplateRows: { kind: "tracks", tracks: [bareLength(22), { fr: 1 }] },
+    gridColumnStart: number(2),
+    gridColumnSpan: number(2),
+    gridRowStart: number(2),
+    gridRowSpan: number(2),
+    transform: {
+      kind: "transforms",
+      operations: [{ translate: { x: bareLength(8), y: bareLength(5) } }],
+    },
+    transformOriginX: length(20, "percent"),
+    transformOriginY: length(30, "percent"),
+    isolation: keyword("isolate"),
+    fontOpticalSize: length(22),
+    lineSpacing: length(4),
+  };
+  return values[property] ?? length(24);
+}
+
+function differentValue(
+  property: string,
+  test: Json,
+  accepted: PropertyAcceptance | undefined,
+): Json {
+  if (property === "display")
+    return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
+  if (property === "gridColumnMinimum")
+    return test.kind === "keyword" ? length(70) : keyword("single");
+  if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
+  if (test.kind === "clamp") {
+    return { kind: "clamp", min: bareLength(4), preferred: bareLength(9), max: bareLength(15) };
+  }
+  if (test.kind === "number") {
+    const integer = new Set([
+      "order",
+      "zIndex",
+      "gridColumnStart",
+      "gridColumnSpan",
+      "gridRowStart",
+      "gridRowSpan",
+    ]).has(property);
+    return number(Number(test.value) + (integer ? 2 : 1.25));
+  }
+  if (test.kind === "color") return color("#ff00aa");
+  if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
+  if (test.kind === "transforms") {
+    return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
+  }
+  if (test.kind === "keyword") {
+    const other = accepted?.keywords.find((entry) => entry !== test.value && entry !== "inherit");
+    if (other) return keyword(other);
+    return property === "fontFamily" || property === "boxShadow"
+      ? keyword("sans-serif")
+      : representativeValue(property);
+  }
+  return representativeValue(property);
+}
+
+function findTarget(node: SceneNode): SceneNode | undefined {
+  if (node.target) return node;
+  for (const child of node.children ?? []) {
+    const found = findTarget(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function findParentOfTarget(node: SceneNode): SceneNode | undefined {
+  for (const child of node.children ?? []) {
+    if (child.target) return node;
+    const found = findParentOfTarget(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+const FLEX_CONTAINER = new Set([
+  "direction",
+  "alignItems",
+  "justifyContent",
+  "wrap",
+  "rowGap",
+  "columnGap",
+  "gap",
+]);
+const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis"]);
+const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
+const GRID_CHILD = new Set(["gridColumnStart", "gridColumnSpan", "gridRowStart", "gridRowSpan"]);
+const OVERFLOW = new Set(["overflowX", "overflowY"]);
+const POSITION = new Set(["position", "top", "right", "bottom", "left", "zIndex"]);
+const TEXT = new Set([
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "fontStyle",
+  "lineHeight",
+  "letterSpacing",
+  "textAlign",
+  "textDecorationLine",
+  "textTransform",
+  "whiteSpace",
+  "fontOpticalSize",
+  "lineSpacing",
+]);
+const TABLE = new Set(["borderCollapse"]);
+const TABLE_CELL = new Set(["verticalAlign"]);
+
+function sceneFor(property: string): SceneNode {
+  if (FLEX_CONTAINER.has(property)) return flexContainerScene();
+  if (FLEX_CHILD.has(property)) return flexChildScene();
+  if (GRID_CONTAINER.has(property)) return gridScene();
+  if (GRID_CHILD.has(property)) return gridScene([], true);
+  if (OVERFLOW.has(property)) return overflowScene();
+  if (POSITION.has(property)) return positionScene();
+  if (TEXT.has(property)) return textScene();
+  if (TABLE.has(property)) return tableScene();
+  if (TABLE_CELL.has(property)) return tableScene([], true);
+  if (property === "display") return boxScene({ child: true });
+  if (property.startsWith("margin")) {
+    return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
+  }
+  if (property === "writingDirection") {
+    return textScene([decl("paddingStart", length(12)), decl("textAlign", keyword("start"))]);
+  }
+  if (property === "boxSizing") {
+    return boxScene({
+      targetStyle: [decl("paddingStart", length(10)), decl("borderWidth", length(5))],
+    });
+  }
+  if (property === "backdropBlur") {
+    return boxScene({ targetStyle: [decl("opacity", number(0.92))], child: true });
+  }
+  if (
+    property === "isolation" ||
+    property === "transform" ||
+    property === "transformOriginX" ||
+    property === "transformOriginY"
+  ) {
+    return boxScene({ child: true });
+  }
+  return boxScene({ child: true });
+}
+
+function tokenFor(value: Json): Json[] {
+  return [
+    {
+      id: "src/Fixture.tsx#cellToken",
+      name: "cellToken",
+      group: "other",
+      value,
+    },
+  ];
+}
+
+function mappingFor(property: string): string {
+  const custom: Record<string, string> = {
+    direction: "adapter maps row/column to flex direction and overlay to a single-cell grid",
+    gridColumnMinimum:
+      "adapter expands the neutral auto-fit minimum or single track to grid-template-columns",
+    dotRadius: "adapter composes the neutral dot pattern as a radial-gradient tile",
+    dotColor: "adapter composes the neutral dot pattern as a radial-gradient tile",
+    tileWidth: "adapter composes the neutral dot pattern as a radial-gradient tile",
+    tileHeight: "adapter composes the neutral dot pattern as a radial-gradient tile",
+    shadowX:
+      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    shadowY:
+      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    shadowBlur:
+      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    shadowSpread:
+      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    shadowColor:
+      "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
+    writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+    lineSpacing:
+      "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
+    transform:
+      "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
+  };
+  return (
+    custom[property] ??
+    `CSS property mapping implemented by adapters/render-web/src/browser.ts for ${property}`
+  );
+}
+
+function assertions(): Json[] {
+  return [{ type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 }];
+}
+
+function buildStyleCell(
+  cell: Cell,
+  acceptance: Map<string, PropertyAcceptance>,
+): { model: Json; spec: Json } | undefined {
+  if (!cell.property || !cell.value || cell.value.kind === "unresolved") return undefined;
+  const property = cell.property;
+  const test = valueForCell(cell);
+  const scene = sceneFor(property);
+  const target = findTarget(scene);
+  if (!target) throw new Error(`no target for ${cell.id}`);
+  const contrast = differentValue(property, test, acceptance.get(property));
+  target.style = [...(target.style ?? []), decl(property, contrast)];
+  if (cell.value.kind === "inherit") {
+    const parent = findParentOfTarget(scene);
+    if (!parent) throw new Error(`no inherit parent for ${cell.id}`);
+    parent.style = [...(parent.style ?? []), decl(property, representativeValue(property))];
+  }
+  const tokens = cell.value.kind === "token" ? tokenFor(representativeValue(property)) : [];
+  const prepared = prepareScene(scene, decl(property, test), tokens);
+  const views = VIEWS.map((view) => {
+    const artifacts = sceneArtifacts(prepared, view);
+    return {
+      width: view.width,
+      height: view.height,
+      targetStage: TARGET_STAGE,
+      referenceStage: REFERENCE_STAGE,
+      baselineStage: BASELINE_STAGE,
+      input: prepared.input,
+      referenceHtml: artifacts.referenceHtml,
+      baselineHtml: artifacts.baselineHtml,
+      actions: [],
+      assertions: assertions(),
+    };
+  });
+  const first = sceneArtifacts(prepared, VIEWS[0]);
+  return {
+    model: first.model,
+    spec: {
+      cell: cell.id,
+      input: prepared.input,
+      views,
+    },
+  };
+}
+
+function chromeVersion(): string {
+  const executable = [
+    process.env.DUI_CHROME,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+  ].find((path): path is string => Boolean(path));
+  try {
+    return execFileSync(executable ?? "google-chrome", ["--version"], { encoding: "utf8" })
+      .trim()
+      .replace(/^Google Chrome /, "");
+  } catch {
+    return "unknown";
+  }
+}
+
+function environment(): string {
+  const os = execFileSync("sw_vers", ["-productVersion"], { encoding: "utf8" }).trim();
+  const arch = execFileSync("uname", ["-m"], { encoding: "utf8" }).trim();
+  return `macOS ${os} ${arch}; Chrome headless PNG capture at device scale factor 1; fixture font scale ${1.5}; viewports 390x844 and 1440x920`;
+}
+
+function main(): void {
+  const derived = deriveCells();
+  mkdirSync(resolve(adapterRoot, "fixtures/cells"), { recursive: true });
+  mkdirSync(resolve(adapterRoot, "fixtures/specs"), { recursive: true });
+  const rows: Json[] = [];
+  let generated = 0;
+  const unproven = new Set(["shadowSpread", "shadowBlur"]);
+  for (const cell of derived.cells) {
+    if (cell.property && unproven.has(cell.property)) {
+      rows.push({ cell: cell.id, status: "unsupported", reason: "assertion-failed" });
+      continue;
+    }
+    const styleBuilt =
+      cell.group === "style" ? buildStyleCell(cell, derived.acceptance) : undefined;
+    const specialBuilt = styleBuilt ? undefined : buildSpecialCell(cell);
+    const built = styleBuilt ?? specialBuilt;
+    if (!built) {
+      rows.push({ cell: cell.id, status: "unsupported", reason: "not-implemented" });
+      continue;
+    }
+    const file = cellFileName(cell.id);
+    writeFileSync(
+      resolve(adapterRoot, "fixtures/cells", file),
+      `${JSON.stringify(built.model, null, 2)}\n`,
+    );
+    writeFileSync(
+      resolve(adapterRoot, "fixtures/specs", file),
+      `${JSON.stringify(built.spec, null, 2)}\n`,
+    );
+    rows.push({
+      cell: cell.id,
+      status: "supported",
+      mapping: styleBuilt ? mappingFor(cell.property ?? cell.id) : specialBuilt?.mapping,
+      fixture: `adapters/render-web/fixtures/cells/${file}`,
+      check: `npm --prefix adapters/render-web run check -- --cell ${cell.id}`,
+    });
+    generated += 1;
+  }
+  const commit = execFileSync("git", ["rev-parse", "origin/main"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  }).trim();
+  const column = {
+    schemaVersion: 1,
+    platform: "web",
+    renderer: {
+      name: "Google Chrome",
+      version: chromeVersion(),
+      environment: environment(),
+    },
+    sourceModelCommit: commit,
+    cells: rows,
+  };
+  mkdirSync(resolve(repoRoot, "rules/render"), { recursive: true });
+  writeFileSync(resolve(repoRoot, "rules/render/web.json"), `${JSON.stringify(column, null, 2)}\n`);
+  console.log(
+    JSON.stringify({
+      cells: derived.cells.length,
+      generated,
+      unsupported: derived.cells.length - generated,
+    }),
+  );
+}
+
+main();
