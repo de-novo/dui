@@ -19,5 +19,9 @@ let package = Package(
             name: "DuiSwiftUIRendererTests",
             dependencies: ["DuiMacModel", "DuiSwiftUIRenderer"]
         ),
+        .testTarget(
+            name: "DuiAppKitRendererTests",
+            dependencies: ["DuiMacModel", "DuiAppKitRenderer"]
+        ),
     ]
 )
