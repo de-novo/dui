@@ -1101,3 +1101,21 @@ fn nested_tailwind_var_fallback_proves_document_line_height() {
         }));
     }
 }
+
+#[test]
+fn document_color_scheme_is_proven_as_a_keyword() {
+    let dir = tempfile::tempdir().expect("temp");
+    project(dir.path(), ":root { color-scheme: dark; }\n", TOKENS);
+    let document = extract_document(dir.path());
+    let root = document.root.as_ref().expect("root");
+    assert!(
+        declarations(root, P::ColorScheme)
+            .iter()
+            .any(|declaration| {
+                declaration.value
+                    == V::Keyword {
+                        value: "dark".into(),
+                    }
+            })
+    );
+}

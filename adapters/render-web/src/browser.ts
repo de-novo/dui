@@ -983,7 +983,6 @@ function propagateCanvasBackground(
   document.body.style.backgroundColor = bodyCanvas ?? componentCanvas ?? "";
 }
 
-
 function expandedRootFontSize(model: Json): number | undefined {
   const length = model.documentStyle?.rootFontSize;
   if (length?.unit !== "px") return undefined;

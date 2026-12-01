@@ -3933,6 +3933,12 @@ impl<'a> Sheet<'a> {
         ancestors: &[StaticAncestor],
         ancestors_complete: bool,
     ) {
+        // `color-scheme` is document evidence in v1. Extracting it on ordinary
+        // elements would only repeat theme-cascade uncertainty on nodes that do
+        // not control the document scheme.
+        if property == P::ColorScheme && !document_scope {
+            return;
+        }
         let Some(rules) = self.rules.get(&property) else {
             return;
         };

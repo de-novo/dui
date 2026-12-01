@@ -303,7 +303,11 @@ async function main(): Promise<void> {
       }))()`,
     )) as Json;
     assert.equal(fallbackDiagnostics.remWidth, "32px", "unproven root falls back to 16px");
-    assert.equal(fallbackDiagnostics.marked, true, "the fallback root carries the unresolved marker");
+    assert.equal(
+      fallbackDiagnostics.marked,
+      true,
+      "the fallback root carries the unresolved marker",
+    );
     assert.match(String(fallbackDiagnostics.marker), /root font size is unproven/);
     await cdp.closePage(fallback.page);
   } finally {
