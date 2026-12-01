@@ -1746,7 +1746,7 @@
     {
       "cell": "style.width=length:px",
       "status": "supported",
-      "mapping": "SwiftUI .frame(width:) for width, .position for absolute fixture placement, and SwiftUI rendering; no custom adapter layout",
+      "mapping": "SwiftUI .frame(width:) for width and .offset for absolute fixture placement; no custom adapter layout",
       "fixture": "adapters/render-ios/fixtures/style.width=length:px.json",
       "check": "python3 adapters/render-ios/tools/prove.py --cell style.width=length:px"
     },
@@ -1868,7 +1868,7 @@
     {
       "cell": "style.height=length:px",
       "status": "supported",
-      "mapping": "SwiftUI .frame(height:) for height, .position for absolute fixture placement, and SwiftUI rendering; no custom adapter layout",
+      "mapping": "SwiftUI .frame(height:) for height and .offset for absolute fixture placement; no custom adapter layout",
       "fixture": "adapters/render-ios/fixtures/style.height=length:px.json",
       "check": "python3 adapters/render-ios/tools/prove.py --cell style.height=length:px"
     },
@@ -2490,7 +2490,7 @@
     {
       "cell": "style.background=color",
       "status": "supported",
-      "mapping": "SwiftUI .background Color plus .frame and .position for fixture geometry; no custom adapter layout",
+      "mapping": "SwiftUI .background Color plus .frame and .offset for absolute fixture geometry; no custom adapter layout",
       "fixture": "adapters/render-ios/fixtures/style.background=color.json",
       "check": "python3 adapters/render-ios/tools/prove.py --cell style.background=color"
     },

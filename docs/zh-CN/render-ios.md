@@ -28,7 +28,7 @@ iOS 渲染适配器是 source model schema v1 的显式像素验证适配器。�
 
 ## Layout path
 
-几何由原生 SwiftUI layout API 生成。适配器将 schema 单位解析为数字，然后把这些数字传给 SwiftUI `.frame`、`.padding`、`HStack`/`VStack` spacing 与 alignment、`Grid`、`.offset`、`.position` 和 `.zIndex`。当前 3 个 supported proof 单元格使用 `.frame(width:)`、`.frame(height:)`、`.background(Color)` 以及用于 absolute fixture 放置的 `.position`。supported 单元格没有 custom adapter layout 例外。广泛的探索性渲染也使用这些原生 primitive；没有已验证原生映射的 property 保持 `unsupported`。
+几何由原生 SwiftUI layout API 生成。适配器将 schema 单位解析为数字，然后把这些数字传给 SwiftUI `.frame`、`.padding`、`HStack`/`VStack` spacing 与 alignment、`Grid`、`.offset` 和 `.zIndex`。当前 3 个 supported proof 单元格使用 `.frame(width:)`、`.frame(height:)`、`.background(Color)` 以及用于 absolute fixture 放置的 `.offset`。supported 单元格没有 custom adapter layout 例外。广泛的探索性渲染也使用这些原生 primitive；没有已验证原生映射的 property 保持 `unsupported`。
 
 ## locked proof metric
 

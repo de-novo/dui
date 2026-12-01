@@ -28,7 +28,7 @@ Partial support is not support. Approximate, lossy, and failed exploratory cells
 
 ## Layout path
 
-Geometry is produced by native SwiftUI layout APIs. The adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, `.position`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.position` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
+Geometry is produced by native SwiftUI layout APIs. The adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.offset` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
 
 ## Locked proof metric
 

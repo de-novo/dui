@@ -7,11 +7,11 @@ ADAPTER=ROOT/'adapters/render-ios'
 
 def native_mapping(cell):
     if cell == "style.width=length:px":
-        return "SwiftUI .frame(width:) for width, .position for absolute fixture placement, and SwiftUI rendering; no custom adapter layout"
+        return "SwiftUI .frame(width:) for width and .offset for absolute fixture placement; no custom adapter layout"
     if cell == "style.height=length:px":
-        return "SwiftUI .frame(height:) for height, .position for absolute fixture placement, and SwiftUI rendering; no custom adapter layout"
+        return "SwiftUI .frame(height:) for height and .offset for absolute fixture placement; no custom adapter layout"
     if cell == "style.background=color":
-        return "SwiftUI .background Color plus .frame and .position for fixture geometry; no custom adapter layout"
+        return "SwiftUI .background Color plus .frame and .offset for absolute fixture geometry; no custom adapter layout"
     return "SwiftUI native layout and rendering; no custom adapter layout"
 
 def main():

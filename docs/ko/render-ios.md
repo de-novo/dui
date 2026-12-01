@@ -28,7 +28,7 @@ iOS 렌더 어댑터는 source model schema v1의 명시적 픽셀 검증 어댑
 
 ## Layout path
 
-geometry는 네이티브 SwiftUI layout API가 생성한다. 어댑터는 schema 단위를 숫자로 해석한 뒤 그 숫자를 SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing과 alignment, `Grid`, `.offset`, `.position`, `.zIndex`에 전달한다. 현재 supported proof 3셀은 `.frame(width:)`, `.frame(height:)`, `.background(Color)`, 그리고 absolute fixture 배치를 위한 `.position`을 사용한다. supported 셀에는 custom adapter layout 예외가 없다. 넓은 exploratory 렌더링도 같은 네이티브 primitive를 사용하며, 검증된 네이티브 mapping이 없는 property는 `unsupported`로 남는다.
+geometry는 네이티브 SwiftUI layout API가 생성한다. 어댑터는 schema 단위를 숫자로 해석한 뒤 그 숫자를 SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing과 alignment, `Grid`, `.offset`, `.zIndex`에 전달한다. 현재 supported proof 3셀은 `.frame(width:)`, `.frame(height:)`, `.background(Color)`, 그리고 absolute fixture 배치를 위한 `.offset`을 사용한다. supported 셀에는 custom adapter layout 예외가 없다. 넓은 exploratory 렌더링도 같은 네이티브 primitive를 사용하며, 검증된 네이티브 mapping이 없는 property는 `unsupported`로 남는다.
 
 ## locked proof metric
 

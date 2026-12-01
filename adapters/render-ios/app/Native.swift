@@ -227,11 +227,9 @@ struct NativeNodeView: View {
             let dy = length("top", style: style, percentBase: heightBase) ?? -(length("bottom", style: style, percentBase: heightBase) ?? 0)
             if dx != 0 || dy != 0 { view = AnyView(view.offset(x: cg(dx), y: cg(dy))) }
         } else if position == "absolute" || position == "fixed" {
-            if let left = length("left", style: style, percentBase: widthBase), let top = length("top", style: style, percentBase: heightBase) {
-                // SwiftUI .position is center-based. The conversion only supplies the native API's
-                // required coordinate form; sizing and placement are still performed by SwiftUI.
-                view = AnyView(view.position(x: cg(left + (width ?? 0) / 2), y: cg(top + (height ?? 0) / 2)))
-            }
+            let dx = length("left", style: style, percentBase: widthBase) ?? 0
+            let dy = length("top", style: style, percentBase: heightBase) ?? 0
+            if dx != 0 || dy != 0 { view = AnyView(view.offset(x: cg(dx), y: cg(dy))) }
         }
         return view
     }
