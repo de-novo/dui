@@ -276,7 +276,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut state: Option<String> = None;
     let mut width: Option<f64> = None;
     let mut height: Option<f64> = None;
-    let mut font_size = 16.0;
+    let mut font_size: Option<f64> = None;
     let mut out_path: Option<&Path> = None;
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
@@ -317,9 +317,11 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --font-size"));
             };
-            font_size = value
-                .parse::<f64>()
-                .map_err(|_| failure(2, "invalid --font-size"))?;
+            font_size = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --font-size"))?,
+            );
         } else if arg == "--out" {
             let Some(value) = iter.next() else {
                 return Err(failure(2, "missing value for --out"));
@@ -355,7 +357,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let viewport = width.map(|width| dui_expand::Viewport {
         width,
         height,
-        initial_font_size: font_size,
+        initial_font_size: font_size.unwrap_or(16.0),
     });
     let expanded = dui_expand::expand_model(
         &model,
@@ -363,6 +365,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             component: component.clone(),
             values,
             viewport,
+            root_font_size: font_size,
         },
     )
     .map_err(|e| failure(3, &e.to_string()))?;

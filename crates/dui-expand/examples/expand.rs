@@ -26,6 +26,7 @@ fn main() {
                 height: None,
                 initial_font_size: 16.0,
             }),
+            root_font_size: None,
         },
     )
     .expect("expand");

@@ -288,4 +288,25 @@ final class SwiftUIRendererTests: XCTestCase {
         XCTAssertEqual(explicitLink.color("color")?.red ?? 0, 1, accuracy: 0.001)
     }
 
+    func testExpandedRootFontSizeDrivesRemAndFallbackIsExplicit() throws {
+        let json = """
+        {"schemaVersion":1,"files":[],"components":[],"documentStyle":{"rootFontSize":{"value":13,"unit":"px"},"root":{"style":[]},"body":{"style":[]}}}
+        """
+        let decoded = try model(json)
+        XCTAssertEqual(decoded.documentStyle?.rootFontSize?.value, 13)
+        let view = SwiftUINativeModelView(model: decoded, viewportWidth: 390, viewportHeight: 844)
+        XCTAssertEqual(view.resolver.rootFontSize, 13)
+        XCTAssertTrue(view.rootFontSizeProven)
+
+        var fallbackJSON = try JSONSerialization.jsonObject(with: Data(json.utf8)) as! [String: Any]
+        var document = fallbackJSON["documentStyle"] as! [String: Any]
+        document.removeValue(forKey: "rootFontSize")
+        fallbackJSON["documentStyle"] = document
+        let fallbackData = try JSONSerialization.data(withJSONObject: fallbackJSON)
+        let fallback = try JSONDecoder().decode(SourceModel.self, from: fallbackData)
+        let fallbackView = SwiftUINativeModelView(model: fallback, viewportWidth: 390, viewportHeight: 844)
+        XCTAssertEqual(fallbackView.resolver.rootFontSize, 16)
+        XCTAssertFalse(fallbackView.rootFontSizeProven)
+    }
+
 }

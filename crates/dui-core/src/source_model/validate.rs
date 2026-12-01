@@ -215,6 +215,7 @@ impl<'a> Check<'a> {
         if let Some(document) = &model.document_style {
             if document.root.is_none()
                 && document.body.is_none()
+                && document.root_font_size.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
                 && document.display_classes.is_empty()
@@ -1446,6 +1447,7 @@ impl FeatureScan {
                 | P::Isolation
                 | P::FontOpticalSize
                 | P::LineSpacing
+                | P::ColorScheme
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -1982,6 +1984,7 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             Some(&["start", "center", "end", "justify", "left", "right"]),
         ),
         P::WritingDirection => (false, false, false, Some(&["ltr", "rtl"])),
+        P::ColorScheme => (false, false, false, Some(&["normal", "light", "dark"])),
         P::BoxSizing => (false, false, false, Some(&["content-box", "border-box"])),
         P::Isolation => (false, false, false, Some(&["auto", "isolate"])),
         P::FontOpticalSize => (true, false, false, Some(&["auto"])),

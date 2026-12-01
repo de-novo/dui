@@ -172,11 +172,11 @@ struct SwiftUIStyleResolver {
 
     func conditionHolds(_ condition: Condition) -> Bool {
         if let minWidth = condition.minWidth,
-           resolveLength(minWidth, axis: .horizontal, fontSize: 16, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
+           resolveLength(minWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
             return false
         }
         if let maxWidth = condition.maxWidth,
-           resolveLength(maxWidth, axis: .horizontal, fontSize: 16, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
+           resolveLength(maxWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
             return false
         }
         if let interaction = condition.interaction, interaction != environment.interaction { return false }
@@ -194,11 +194,11 @@ struct SwiftUIStyleResolver {
         case .literal(let value): return value
         case .viewportMatches(let minWidth, let maxWidth):
             if let minWidth,
-               resolveLength(minWidth, axis: .horizontal, fontSize: 16, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
+               resolveLength(minWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) > environment.viewportWidth {
                 return .bool(false)
             }
             if let maxWidth,
-               resolveLength(maxWidth, axis: .horizontal, fontSize: 16, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
+               resolveLength(maxWidth, axis: .horizontal, fontSize: rootFontSize, containerWidth: environment.viewportWidth, containerHeight: environment.viewportHeight) < environment.viewportWidth {
                 return .bool(false)
             }
             return .bool(true)

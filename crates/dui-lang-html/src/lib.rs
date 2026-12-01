@@ -705,6 +705,7 @@ fn document_style(
             display_classes: Default::default(),
             root,
             body,
+            root_font_size: None,
             external_stylesheets: vec![],
             font_faces: vec![],
         })
