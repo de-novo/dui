@@ -555,7 +555,7 @@ fn with_generated_default(configured: Option<Value>, generated: Option<Value>) -
     ) {
         for (name, state) in generated_states {
             if name == "default" {
-                configured_states.insert(name, state.clone());
+                configured_states.insert(name.clone(), state.clone());
             } else {
                 configured_states.entry(name).or_insert(state.clone());
             }
