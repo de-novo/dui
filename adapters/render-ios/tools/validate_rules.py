@@ -1,38 +1,26 @@
 #!/usr/bin/env python3
-"""Small dependency-free validator for rules/render/ios.json against the v1 render-rule shape."""
-import json, sys
+import json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
-
-def fail(msg):
-    print(f"rules/render/ios.json: {msg}", file=sys.stderr)
-    return 1
-
 def main():
-    schema=json.load(open(ROOT/"rules/render/schema.json"))
-    pack=json.load(open(ROOT/"rules/render/ios.json"))
-    if schema.get("properties",{}).get("schemaVersion",{}).get("const")!=1: return fail("schema.json does not require schemaVersion 1")
-    if pack.get("schemaVersion")!=1: return fail("schemaVersion is not 1")
-    if pack.get("platform")!="ios": return fail("platform is not ios")
-    if pack.get("sourceModelSchema")!=1: return fail("sourceModelSchema is not 1")
-    records=pack.get("records")
-    if not isinstance(records,list) or not records: return fail("records is missing or empty")
-    statuses={"supported","approximate","lossy","not-implemented","unrenderable"}
-    fallback={"none","static","placeholder","unrenderable"}
-    seen=set()
-    for i,record in enumerate(records):
-        for key in ("cell","fieldPath","status","read","draw"):
-            if key not in record: return fail(f"record {i} missing {key}")
-        if record["cell"] in seen: return fail(f"duplicate cell {record['cell']}")
-        seen.add(record["cell"])
-        if record["status"] not in statuses: return fail(f"{record['cell']} bad status")
-        for key in ("read","draw"):
-            if not record[key].get("code"): return fail(f"{record['cell']} missing {key}.code")
-        if "loss" in record and not record["loss"].get("code"): return fail(f"{record['cell']} missing loss.code")
-        if "fallback" in record and record["fallback"].get("kind") not in fallback: return fail(f"{record['cell']} bad fallback")
-        evidence=record.get("evidence",{})
-        if evidence.get("result") not in ("pass","fail","not-run",None): return fail(f"{record['cell']} bad evidence result")
-    print(f"render-ios rules: {len(records)} records valid")
-    return 0
-
-if __name__=="__main__": sys.exit(main())
+ d=json.load(open(ROOT/'rules/render/ios.json'))
+ reasons={'not-implemented','partial','platform-lacks','no-official-renderer-proof','assertion-failed','placeholder-only'}
+ if d.get('schemaVersion')!=1 or d.get('platform')!='ios': return 'bad schemaVersion/platform'
+ if not isinstance(d.get('renderer'),dict) or not all(d['renderer'].get(k) for k in ('name','version','environment')): return 'bad renderer'
+ if not isinstance(d.get('sourceModelCommit'),str) or len(d['sourceModelCommit'])!=40: return 'bad sourceModelCommit'
+ cells=d.get('cells')
+ if not isinstance(cells,list) or not cells: return 'missing cells'
+ seen=set()
+ for i,c in enumerate(cells):
+  if set(c)-{'cell','status','reason','mapping','fixture','check'}: return f'extra keys at {i}'
+  if not c.get('cell') or c['cell'] in seen: return f'bad/duplicate cell at {i}'
+  seen.add(c['cell'])
+  if c.get('status')=='supported':
+   if 'reason' in c or not all(c.get(k) for k in ('mapping','fixture','check')): return f'bad supported cell {c["cell"]}'
+  elif c.get('status')=='unsupported':
+   if c.get('reason') not in reasons: return f'bad unsupported reason {c["cell"]}'
+  else: return f'bad status {c.get("cell")}'
+ print(f'render-ios rules: {len(cells)} cells structurally valid')
+ return 0
+if __name__=='__main__':
+ r=main(); print(r,file=sys.stderr) if isinstance(r,str) else None; sys.exit(1 if isinstance(r,str) else r)

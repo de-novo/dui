@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "metric": {
+    "viewports": [
+      "390x844",
+      "1440x920"
+    ],
+    "rgbTolerance": 2,
+    "geometry": "exact interior rectangles with immediate exterior absence probes",
+    "captures": "xcrun simctl io screenshot on iPhone 17 Pro iOS Simulator"
+  },
+  "cells": {
+    "style.background=color": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.background=color",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.background--color--390x844.png",
+          "sha256": "b2c498821f43101ebed35766ee81d681a5f5fa905117db063460bbd81b7c3e93",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.background--color--1440x920.png",
+          "sha256": "bd18c120bcfed984216c5dfc86a6c56b69318de2a561a4fbddec62aa4916eed0",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.height=length:px": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.height=length:px",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.height--length@px--390x844.png",
+          "sha256": "2f93171a13f7cae006b9e29925b6b74feb9f54b236577c8ac66877c1dd134d97",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.height--length@px--1440x920.png",
+          "sha256": "2f93171a13f7cae006b9e29925b6b74feb9f54b236577c8ac66877c1dd134d97",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    },
+    "style.width=length:px": {
+      "result": "pass",
+      "command": "python3 adapters/render-ios/tools/prove.py --cell style.width=length:px",
+      "runs": [
+        {
+          "viewport": "390x844",
+          "png": "adapters/render-ios/build/proof-captures/style.width--length@px--390x844.png",
+          "sha256": "26a20bd5c3e769d33ad29dc983809166e47a83e1937a669c70db77585dee91c9",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        },
+        {
+          "viewport": "1440x920",
+          "png": "adapters/render-ios/build/proof-captures/style.width--length@px--1440x920.png",
+          "sha256": "26a20bd5c3e769d33ad29dc983809166e47a83e1937a669c70db77585dee91c9",
+          "width": 1206,
+          "height": 2622,
+          "result": "pass",
+          "errors": []
+        }
+      ]
+    }
+  }
+}
