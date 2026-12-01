@@ -129,18 +129,25 @@ def structural_check(root: Path) -> list[str]:
     if validator is None and default_validator.exists():
         validator = str(default_validator)
     if validator is None:
-        cargo = shutil.which("cargo")
-        if cargo is None:
-            errors.append("cargo is required to build the dui-core fixture validator")
-        else:
-            build = run(
-                [cargo, "build", "--locked", "--manifest-path", "adapters/render-android/tools/model-validator/Cargo.toml"],
-                cwd=root,
+        free = shutil.disk_usage("/").free
+        if free < MIN_FREE_BYTES:
+            errors.append(
+                "the dui-core fixture validator is not built and / has "
+                f"{free / 1024**3:.1f} GiB free; refusing a Rust build below the 20 GiB safety floor"
             )
-            if build.returncode != 0:
-                errors.append("failed to build the dui-core fixture validator:\n" + (build.stderr or build.stdout).decode(errors="replace")[-4000:])
-            elif default_validator.exists():
-                validator = str(default_validator)
+        else:
+            cargo = shutil.which("cargo")
+            if cargo is None:
+                errors.append("cargo is required to build the dui-core fixture validator")
+            else:
+                build = run(
+                    [cargo, "build", "--locked", "--manifest-path", "adapters/render-android/tools/model-validator/Cargo.toml"],
+                    cwd=root,
+                )
+                if build.returncode != 0:
+                    errors.append("failed to build the dui-core fixture validator:\n" + (build.stderr or build.stdout).decode(errors="replace")[-4000:])
+                elif default_validator.exists():
+                    validator = str(default_validator)
     if validator and fixture_path.exists():
         result = run([validator, str(fixture_path)], cwd=root)
         if result.returncode != 0:
