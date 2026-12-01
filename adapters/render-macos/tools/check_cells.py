@@ -133,6 +133,10 @@ def main() -> int:
         try:
             result = run([str(HOST), "--renderer", args.renderer, "--manifest", temp_path], cwd=ADAPTER)
             if result.returncode != 0:
+                for job in jobs:
+                    output = Path(job["output"])
+                    output.unlink(missing_ok=True)
+                    output.with_suffix(".bmp").unlink(missing_ok=True)
                 raise SystemExit(f"render host failed:\n{result.stderr}\n{result.stdout[-4000:]}")
         finally:
             os.unlink(temp_path)

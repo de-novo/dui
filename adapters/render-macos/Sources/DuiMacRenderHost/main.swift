@@ -46,7 +46,6 @@ guard let renderer = argumentValue("--renderer"), ["swiftui", "appkit"].contains
 
 let manifestURL = URL(fileURLWithPath: manifestPath)
 let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: manifestURL))
-let builder = ModelSceneBuilder()
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
@@ -100,7 +99,6 @@ for (index, job) in manifest.jobs.enumerated() {
                 interaction: job.interaction,
                 motionTimeMs: job.motionTimeMs ?? 0
             )
-            let scene = try builder.scene(for: model, environment: environment)
             window.setContentSize(NSSize(width: job.width, height: job.height))
             if renderer == "swiftui" {
                 window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment))
