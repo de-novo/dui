@@ -49,5 +49,35 @@
       "181,115": "#ffffff"
     },
     "conclusion": "In the LTR fixture, margin-start clamp(20px,40px,60px) resolves to a 40px left margin, so the target starts at x=80 rather than x=40."
+  },
+  "widthFit": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:fit-content;height:60px;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "width-fit-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "width fit-content on an empty target has zero used width; the prior red-pixel assertion was impossible."
+  },
+  "heightAuto": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:80px;height:auto;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "height-auto-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "height auto on an empty target has zero used height; the prior red-pixel assertion was impossible."
+  },
+  "heightFit": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:80px;height:fit-content;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "height-fit-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "height fit-content on an empty target has zero used height; the prior red-pixel assertion was impossible."
   }
 }

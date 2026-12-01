@@ -353,6 +353,8 @@ def keyword_layout_case(prop,keyword):
         return base([parent]),[at(43,113,red)],{}
     # Remaining keyword probes use a target declaration and a visible background.
     target=el("target",[decl("width",length(80)),decl("height",length(60)),decl("background",color(red)),decl(prop,kw(keyword))])
+    if (prop=="width" and keyword=="fit") or (prop=="height" and keyword in ("auto","fit")):
+        return base([absbox("case",40,110,140,110,"#ffffff",children=[target])]),[at(45,115,"#ffffff"),absent(40,110,140,110,red)],{}
     return base([absbox("case",40,110,140,110,"#ffffff",children=[target])]),[at(45,115,red)],{}
 
 def number_case(prop):
