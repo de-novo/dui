@@ -187,6 +187,240 @@ def color_cases():
     target=el("node:target",[decl("width",length(80)),decl("height",length(60)),decl("background",color("#123456")),decl("marginStart",length(20)),decl("marginTop",length(20))])
     return [{"cell":"style.background=color","mapping":"adapter parses the sRGB color and fills the GTK element background through Cairo/GSK","model":model(root([target])),"assertions":{f"{w}x{h}":assertion(w,h,exact_rect(20,20,80,60,"#123456")) for w,h in VIEWPORTS}}]
 
+def assertion_ex(w,h,samples,present=None,inputs=None):
+    out=assertion(w,h,samples,inputs)
+    if present: out["present"]=present
+    return out
+
+def simple_case(cell,mapping,rootnode,assertions):
+    return {"cell":cell,"mapping":mapping,"model":model(rootnode),"assertions":assertions}
+
+def two_children(c1="#123456",c2="#2563eb"):
+    return [el("node:first",[decl("width",length(20)),decl("height",length(20)),decl("background",color(c1))]),el("node:second",[decl("width",length(20)),decl("height",length(20)),decl("background",color(c2))])]
+
+def container(style,children):
+    return el("node:target",[decl("width",length(160)),decl("height",length(100)),decl("marginStart",length(20)),decl("marginTop",length(20))]+style,children)
+
+def pts(*items):
+    return [sample(x,y,c) for x,y,c in items]
+
+def display_cases():
+    out=[]
+    def add(value,style,expect,extra_model_style=None):
+        target=container([decl("display",kw(value))]+style,two_children())
+        assertions={f"{w}x{h}":assertion(w,h,pts(*expect)) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.display={value}",f"adapter lays out children with GTK display {value} semantics",root([target]),assertions))
+    add("flex",[decl("direction",kw("row"))],[(30,30,"#123456"),(50,30,"#2563eb"),(30,50,"#ffffff")])
+    add("block",[],[(30,30,"#123456"),(30,50,"#2563eb"),(50,30,"#ffffff")])
+    # grid uses explicit tracks so the two-dimensional placement is observable.
+    gridstyle=[decl("gridTemplateColumns",{"kind":"tracks","tracks":[{"value":40,"unit":"px"},{"value":40,"unit":"px"}]})]
+    add("grid",gridstyle,[(30,30,"#123456"),(70,30,"#2563eb"),(30,50,"#ffffff")])
+    # none removes the target box and its children from paint.
+    target=container([decl("display",kw("none")),decl("background",color("#123456"))],two_children())
+    assertions={f"{w}x{h}":assertion(w,h,pts((30,30,"#ffffff"),(50,30,"#ffffff"),(30,50,"#ffffff"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.display=none","adapter suppresses layout and paint for GTK display none",root([target]),assertions))
+    return out
+
+def direction_cases():
+    out=[]
+    for value,expect in [("row",[(30,30,"#123456"),(50,30,"#2563eb"),(30,50,"#ffffff")]),("column",[(30,30,"#123456"),(30,50,"#2563eb"),(50,30,"#ffffff")])]:
+        target=container([decl("display",kw("flex")),decl("direction",kw(value))],two_children())
+        assertions={f"{w}x{h}":assertion(w,h,pts(*expect)) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.direction={value}",f"adapter uses the GTK flex {value} main axis",root([target]),assertions))
+    # overlay paints both children at the same origin; the larger first box remains visible around the second.
+    first=el("node:first",[decl("width",length(40)),decl("height",length(40)),decl("background",color("#123456"))])
+    second=el("node:second",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#2563eb"))])
+    target=container([decl("direction",kw("overlay"))],[first,second])
+    assertions={f"{w}x{h}":assertion(w,h,pts((25,25,"#2563eb"),(55,25,"#123456"),(65,65,"#ffffff"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.direction=overlay","adapter stacks GTK children on the overlay axis in source order",root([target]),assertions))
+    return out
+
+def align_cases():
+    out=[]
+    positions={"start":(30,30),"center":(30,70),"end":(30,110)}
+    for value,pos in positions.items():
+        child=el("node:child",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#123456"))])
+        target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("alignItems",kw(value))],[child])
+        ss=[sample(*pos,"#123456")]
+        assertions={f"{w}x{h}":assertion(w,h,ss) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.alignItems={value}",f"adapter aligns the GTK flex child at {value} on the cross axis",root([target]),assertions))
+    child=el("node:child",[decl("width",length(20)),decl("background",color("#123456"))])
+    target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("alignItems",kw("stretch"))],[child])
+    assertions={f"{w}x{h}":assertion(w,h,pts((30,25,"#123456"),(30,115,"#123456"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.alignItems=stretch","adapter stretches the GTK flex child across the container cross axis",root([target]),assertions))
+    return out
+
+def justify_cases():
+    expected={
+        "start":[(30,30,"#123456"),(50,30,"#2563eb")],
+        "center":[(90,30,"#123456"),(110,30,"#2563eb")],
+        "end":[(150,30,"#123456"),(170,30,"#2563eb")],
+        "spaceBetween":[(30,30,"#123456"),(170,30,"#2563eb")],
+        "spaceAround":[(60,30,"#123456"),(140,30,"#2563eb")],
+        "spaceEvenly":[(70,30,"#123456"),(130,30,"#2563eb")],
+    }
+    out=[]
+    for value,ss in expected.items():
+        target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("justifyContent",kw(value))],two_children())
+        assertions={f"{w}x{h}":assertion(w,h,pts(*ss)) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.justifyContent={value}",f"adapter distributes GTK flex main-axis free space with {value}",root([target]),assertions))
+    return out
+
+def flex_behavior_cases():
+    out=[]
+    # wrap versus nowrap
+    wide=lambda n,c: el(n,[decl("width",length(40)),decl("height",length(20)),decl("background",color(c))])
+    for value,expect in [("wrap",[(25,25,"#123456"),(25,45,"#2563eb")]),("nowrap",[(25,25,"#123456"),(65,25,"#2563eb")])]:
+        target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("wrap",kw(value)),decl("width",length(60))],[wide("node:first","#123456"),wide("node:second","#2563eb")])
+        assertions={f"{w}x{h}":assertion(w,h,pts(*expect)) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.wrap={value}",f"adapter applies GTK flex line wrapping mode {value}",root([target]),assertions))
+    # order integer
+    first=el("node:first",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#123456")),decl("order",{"kind":"number","value":1})])
+    second=el("node:second",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#2563eb"))])
+    target=container([decl("display",kw("flex")),decl("direction",kw("row"))],[first,second])
+    assertions={f"{w}x{h}":assertion(w,h,pts((30,30,"#2563eb"),(50,30,"#123456"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.order=number","adapter sorts GTK flex children by the integer order value",root([target]),assertions))
+    # grow
+    first=el("node:first",[decl("width",length(20)),decl("height",length(20)),decl("grow",{"kind":"number","value":1}),decl("background",color("#123456"))])
+    second=el("node:second",[decl("width",length(20)),decl("height",length(20)),decl("background",color("#2563eb"))])
+    target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("width",length(120))],[first,second])
+    assertions={f"{w}x{h}":assertion(w,h,pts((110,30,"#123456"),(130,30,"#2563eb"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.grow=number","adapter distributes positive GTK flex free space by the grow factor",root([target]),assertions))
+    # shrink
+    first=el("node:first",[decl("width",length(50)),decl("height",length(20)),decl("shrink",{"kind":"number","value":1}),decl("background",color("#123456"))])
+    second=el("node:second",[decl("width",length(50)),decl("height",length(20)),decl("shrink",{"kind":"number","value":1}),decl("background",color("#2563eb"))])
+    target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("width",length(60))],[first,second])
+    assertions={f"{w}x{h}":assertion(w,h,pts((45,30,"#123456"),(55,30,"#2563eb"))) for w,h in VIEWPORTS}
+    out.append(simple_case("style.shrink=number","adapter shrinks GTK flex children in proportion to the shrink factor",root([target]),assertions))
+    return out
+
+def flex_basis_cases():
+    out=[]
+    vals={"px":length(64),"rem":length(4,"rem"),"em":length(4,"em"),"percent":length(40,"percent"),"pt":length(48,"pt"),"dp":length(64,"dp"),"vw":length(10,"vw"),"vh":length(25,"vh"),"svw":length(10,"svw"),"svh":length(25,"svh"),"lvw":length(10,"lvw"),"lvh":length(25,"lvh"),"dvw":length(10,"dvw"),"dvh":length(25,"dvh"),"vmin":length(10,"vmin"),"vmax":length(25,"vmax"),"sp":length(32,"sp"),"clamp":clamp(length(20),length(64),length(100))}
+    for kind,v in vals.items():
+        cell=f"style.flexBasis=length:{v['unit']}" if v["kind"]=="length" else "style.flexBasis=clamp"
+        child=el("node:child",[decl("flexBasis",v),decl("height",length(20)),decl("background",color("#123456"))])
+        target=container([decl("display",kw("flex")),decl("direction",kw("row")),decl("width",length(370))],[child])
+        assertions={}
+        for vp in VIEWPORTS:
+            bw=lp(v,vp,370)
+            if bw!=int(bw): raise ValueError((cell,vp,bw))
+            assertions[f"{vp[0]}x{vp[1]}"]=assertion(*vp,exact_rect(20,20,bw,20,"#123456"))
+        out.append(simple_case(cell,"adapter resolves flexBasis as the initial GTK flex main size",root([target]),assertions))
+    # auto follows the declared width; content/fit keywords use the intrinsic content width.
+    for value,expected,extra in [("auto",50,[decl("width",length(50))]),("content",32,[]),("min-content",32,[]),("max-content",32,[]),("fit-content",32,[])]:
+        inner=el("node:inner",[decl("width",length(32)),decl("height",length(20)),decl("background",color("#2563eb"))])
+        child=el("node:child",[decl("flexBasis",kw(value)),decl("height",length(20))]+extra,[] if value=="auto" else [inner])
+        if value=="auto": child["style"].append(decl("background",color("#123456")))
+        target=container([decl("display",kw("flex")),decl("direction",kw("row"))],[child])
+        c="#123456" if value=="auto" else "#2563eb"
+        assertions={f"{w}x{h}":assertion(w,h,exact_rect(20,20,expected,20,c)) for w,h in VIEWPORTS}
+        out.append(simple_case(f"style.flexBasis={value}",f"adapter implements GTK flexBasis {value}",root([target]),assertions))
+    return out
+
+def opacity_color_cases():
+    out=[]
+    target=el("node:target",[decl("width",length(40)),decl("height",length(40)),decl("background",color("#ff0000")),decl("opacity",{"kind":"number","value":0.5}),decl("marginStart",length(20)),decl("marginTop",length(20))])
+    assertions={f"{w}x{h}":assertion(w,h,[sample(40,40,"#ff8080",2)]) for w,h in VIEWPORTS}
+    out.append(simple_case("style.opacity=number","adapter composites the whole GTK element at the numeric opacity over the white page",root([target]),assertions))
+    txt=text("node:text","█")
+    target=el("node:target",[decl("fontSize",length(40)),decl("color",color("#123456")),decl("width",length(80)),decl("height",length(60)),decl("marginStart",length(20)),decl("marginTop",length(20))],[txt])
+    assertions={f"{w}x{h}":assertion_ex(w,h,[],[{"x":20,"y":20,"width":70,"height":55,"rgb":"#123456","tolerance":2}]) for w,h in VIEWPORTS}
+    out.append(simple_case("style.color=color","adapter paints GTK/Pango text with the sRGB foreground color",root([target]),assertions))
+    return out
+
+def text_box(id,txt,style,mt):
+    return el(id,[decl("width",length(160)),decl("height",length(50)),decl("marginStart",length(20)),decl("marginTop",length(mt))]+style,[text(id+"/text",txt)])
+
+def region(x,y,w=140,h=65): return {"x":x,"y":y,"width":w,"height":h}
+def text_eq_asserts(extra=None):
+    out={}
+    for w,h in VIEWPORTS:
+        d=assertion(w,h,[])
+        d["inkEqual"]=[{"target":region(20,20),"reference":region(20,170),"tolerance":2}]
+        if extra: d.update(extra if isinstance(extra,dict) else {})
+        out[f"{w}x{h}"]=d
+    return out
+
+def font_size_cases():
+    vals=[("px",length(32),32),("rem",length(2,"rem"),32),("em",length(2,"em"),32),("percent",length(200,"percent"),32),("pt",length(24,"pt"),32),("dp",length(32,"dp"),32),("sp",length(16,"sp"),24)]
+    out=[]
+    for unit,v,expected in vals:
+        target=text_box("node:target","Ag", [decl("fontSize",v)],20)
+        control=text_box("node:control","Ag", [decl("fontSize",length(expected))],80)
+        cell=f"style.fontSize=length:{unit}"
+        out.append(simple_case(cell,"adapter resolves the font size length and passes the resulting point size to Pango",root([target,control]),text_eq_asserts()))
+    v=clamp(length(16),length(32),length(48))
+    target=text_box("node:target","Ag",[decl("fontSize",v)],20); control=text_box("node:control","Ag",[decl("fontSize",length(32))],80)
+    out.append(simple_case("style.fontSize=clamp","adapter evaluates the font size clamp before creating the Pango font description",root([target,control]),text_eq_asserts()))
+    return out
+
+def text_transform_cases():
+    out=[]
+    for value,source,expected in [("uppercase","ab cd","AB CD"),("lowercase","AB CD","ab cd"),("capitalize","hello world","Hello World"),("none","MiXeD","MiXeD")]:
+        target=text_box("node:target",source,[decl("fontSize",length(24)),decl("textTransform",kw(value))],20)
+        control=text_box("node:control",expected,[decl("fontSize",length(24))],80)
+        out.append(simple_case(f"style.textTransform={value}",f"adapter applies GTK/Pango text case transform {value} before shaping",root([target,control]),text_eq_asserts()))
+    return out
+
+def font_family_case():
+    target=text_box("node:target","Ag",[decl("fontSize",length(24)),decl("fontFamily",kw("DefinitelyMissingFixtureFont, serif"))],20)
+    control=text_box("node:control","Ag",[decl("fontSize",length(24)),decl("fontFamily",kw("serif"))],80)
+    return [simple_case("style.fontFamily=text","adapter walks the font family fallback text and uses the first available GTK/Pango family",root([target,control]),text_eq_asserts())]
+
+def letter_spacing_cases():
+    vals=[("px",length(8),8),("rem",length(.5,"rem"),8),("em",length(.5,"em"),12),("pt",length(6,"pt"),8),("dp",length(8,"dp"),8),("sp",length(16/3,"sp"),8)]
+    out=[]
+    for unit,v,expected in vals:
+        target=text_box("node:target","AA",[decl("fontSize",length(24)),decl("letterSpacing",v)],20)
+        control=text_box("node:control","AA",[decl("fontSize",length(24))],80)
+        assertions={}
+        for w,h in VIEWPORTS:
+            d=assertion(w,h,[])
+            d["inkWidthDiff"]=[{"target":region(20,20),"reference":region(20,170),"expected":expected,"tolerance":2}]
+            assertions[f"{w}x{h}"]=d
+        out.append(simple_case(f"style.letterSpacing=length:{unit}","adapter resolves letter spacing and passes it to Pango letter-spacing attributes",root([target,control]),assertions))
+    v=clamp(length(2),length(8),length(12))
+    target=text_box("node:target","AA",[decl("fontSize",length(24)),decl("letterSpacing",v)],20); control=text_box("node:control","AA",[decl("fontSize",length(24))],80)
+    assertions={}
+    for w,h in VIEWPORTS:
+        d=assertion(w,h,[]); d["inkWidthDiff"]=[{"target":region(20,20),"reference":region(20,170),"expected":8,"tolerance":2}]; assertions[f"{w}x{h}"]=d
+    out.append(simple_case("style.letterSpacing=clamp","adapter evaluates the letter-spacing clamp before shaping text",root([target,control]),assertions))
+    return out
+
+def text_alignment_cases():
+    out=[]
+    common=[decl("fontSize",length(24)),decl("writingDirection",kw("rtl"))]
+    specs=[("start",{"maxX":178}),("end",{"minX":22}),("left",{"minX":22}),("right",{"maxX":178})]
+    for value,stat in specs:
+        target=text_box("node:target","Ag",common+[decl("textAlign",kw(value))],20)
+        assertions={}
+        for w,h in VIEWPORTS:
+            d=assertion(w,h,[]); d["ink"]=[dict(region=region(20,20,160,65),tolerance=4,**stat)]; assertions[f"{w}x{h}"]=d
+        out.append(simple_case(f"style.textAlign={value}",f"adapter maps textAlign {value} to the correct physical Pango alignment in the RTL fixture",root([target]),assertions))
+    target=text_box("node:target","Ag",[decl("fontSize",length(24)),decl("textAlign",kw("center"))],20)
+    assertions={}
+    for w,h in VIEWPORTS:
+        d=assertion(w,h,[]); d["ink"]=[{"region":region(20,20,160,65),"tolerance":5,"minX":55,"maxX":125}]; assertions[f"{w}x{h}"]=d
+    out.append(simple_case("style.textAlign=center","adapter centers the GTK/Pango line inside the element inline box",root([target]),assertions))
+    return out
+
+def font_weight_style_cases():
+    out=[]
+    target=text_box("node:target","Ag",[decl("fontSize",length(24)),decl("fontWeight",{"kind":"number","value":700})],20)
+    control=text_box("node:control","Ag",[decl("fontSize",length(24)),decl("fontWeight",{"kind":"number","value":400})],80)
+    assertions={}
+    for w,h in VIEWPORTS:
+        d=assertion(w,h,[]); d["inkCountRatio"]=[{"target":region(20,20),"reference":region(20,170),"min":1.05}]; d["regionsDiffer"]=[{"target":region(20,20),"reference":region(20,170),"tolerance":2,"minDiffPixels":10}]; assertions[f"{w}x{h}"]=d
+    out.append(simple_case("style.fontWeight=number","adapter maps the numeric weight into the Pango font description and produces heavier ink",root([target,control]),assertions))
+    target=text_box("node:target","Ag",[decl("fontSize",length(24)),decl("fontStyle",kw("italic"))],20)
+    control=text_box("node:control","Ag",[decl("fontSize",length(24)),decl("fontStyle",kw("normal"))],80)
+    assertions={}
+    for w,h in VIEWPORTS:
+        d=assertion(w,h,[]); d["regionsDiffer"]=[{"target":region(20,20),"reference":region(20,170),"tolerance":2,"minDiffPixels":10}]; assertions[f"{w}x{h}"]=d
+    out.append(simple_case("style.fontStyle=italic","adapter selects the italic Pango style instead of the upright face",root([target,control]),assertions))
+    return out
+
 def cases():
     out=[]
     for p in ("width","height"): out+=dimension_cases(p)
@@ -198,6 +432,13 @@ def cases():
     for p in ("borderRadius","borderTopLeftRadius","borderTopRightRadius","borderBottomRightRadius","borderBottomLeftRadius"): out+=radius_cases(p)
     out+=border_color_cases()
     out+=color_cases()
+    out+=display_cases()
+    out+=direction_cases()
+    out+=align_cases()
+    out+=justify_cases()
+    out+=flex_behavior_cases()
+    out+=flex_basis_cases()
+    out+=opacity_color_cases()
     return out
 
 def main():

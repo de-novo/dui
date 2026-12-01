@@ -1,0 +1,36 @@
+{
+  "cell": "style.opacity=number",
+  "mapping": "adapter composites the whole GTK element at the numeric opacity over the white page",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 40,
+          "y": 40,
+          "rgb": "#ff8080",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 40,
+          "y": 40,
+          "rgb": "#ff8080",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

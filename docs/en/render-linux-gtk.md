@@ -44,6 +44,6 @@ The check builds the standalone Rust source-model validator when needed, validat
 
 ## Current coverage
 
-The initial column reports 382 supported cells out of 1382. The remaining 1000 cells are explicitly `unsupported` with reason `not-implemented`; unsupported `unresolved` placeholder cells are not counted as supported by design. The supported set currently covers exact length, clamp, spacing, sizing constraint, background, border-width, border-radius, and border-color fixtures that pass the automated GTK pixel checks.
+The current column reports 429 supported cells out of 1382. The remaining 953 cells are explicitly `unsupported` with reason `not-implemented`; unsupported `unresolved` placeholder cells are not counted as supported by design. The supported set currently covers exact length, clamp, spacing, sizing constraint, background, border-width, border-radius, border-color, display, flex direction, flex alignment, wrapping, order, growth, shrinkage, flex basis, opacity, and foreground color fixtures that pass the automated GTK pixel checks.
 
 This is not yet complete dui 0.4 perfect support. In particular, text layout, grid placement, transforms, motion, roles, `when` conditions, shadows, overflow behavior, table layout, writing direction, isolation, and most keyword/value-kind cells still require implementation and official-renderer proof.

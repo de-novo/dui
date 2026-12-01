@@ -1,0 +1,48 @@
+{
+  "cell": "style.wrap=nowrap",
+  "mapping": "adapter applies GTK flex line wrapping mode nowrap",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 25,
+          "y": 25,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 65,
+          "y": 25,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 25,
+          "y": 25,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 65,
+          "y": 25,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

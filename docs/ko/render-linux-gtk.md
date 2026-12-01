@@ -44,6 +44,6 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 ## 현재 커버리지
 
-초기 열은 1382개 중 382개를 지원으로 보고한다. 나머지 1000개는 `not-implemented` 이유로 명시적으로 미지원이다. `unresolved` placeholder 셀은 설계상 지원 수에 넣지 않는다. 현재 지원 집합은 자동 GTK 픽셀 검사를 통과한 length, clamp, spacing, sizing constraint, background, border-width, border-radius, border-color 픽스처를 포함한다.
+현재 열은 1382개 중 429개를 지원으로 보고한다. 나머지 953개는 `not-implemented` 이유로 명시적으로 미지원이다. `unresolved` placeholder 셀은 설계상 지원 수에 넣지 않는다. 현재 지원 집합은 자동 GTK 픽셀 검사를 통과한 length, clamp, spacing, sizing constraint, background, border-width, border-radius, border-color, display, flex direction, flex alignment, wrapping, order, growth, shrinkage, flex basis, opacity, foreground color 픽스처를 포함한다.
 
 이것은 아직 완전한 dui 0.4 완벽 지원이 아니다. 텍스트 레이아웃, 그리드 배치, transform, motion, role, `when`, 그림자, overflow, 표 레이아웃, 쓰기 방향, isolation 및 대부분의 키워드·값 종류 셀은 구현과 공식 렌더러 증명이 더 필요하다.

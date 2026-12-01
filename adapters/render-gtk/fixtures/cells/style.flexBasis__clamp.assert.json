@@ -1,0 +1,120 @@
+{
+  "cell": "style.flexBasis=clamp",
+  "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 19,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 20,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 83,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 84,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 19,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 20,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 39,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 19,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 20,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 83,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 84,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 19,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 20,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 39,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 52,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "cell": "style.justifyContent=start",
+  "mapping": "adapter distributes GTK flex main-axis free space with start",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "cell": "style.display=none",
+  "mapping": "adapter suppresses layout and paint for GTK display none",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 30,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 50,
+          "y": 30,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 30,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

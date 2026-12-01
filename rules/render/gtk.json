@@ -6,12 +6,14 @@
     "version": "GTK 4.18.6+ds-2, Pango 1.56.3, Cairo 1.18.4",
     "environment": "Debian trixie-slim Linux aarch64 Docker container on macOS arm64, Xvfb display, scale factor 1, fixture font scale 1.5"
   },
-  "sourceModelCommit": "9475b38368e85616a27043f7e41d23fd42d6ea25",
+  "sourceModelCommit": "bef3912d40b4e25eb3d0022735ab39455d796305",
   "cells": [
     {
       "cell": "style.display=block",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter lays out children with GTK display block semantics",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.display__block.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.display=block'"
     },
     {
       "cell": "style.display=contents",
@@ -20,13 +22,17 @@
     },
     {
       "cell": "style.display=flex",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter lays out children with GTK display flex semantics",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.display__flex.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.display=flex'"
     },
     {
       "cell": "style.display=grid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter lays out children with GTK display grid semantics",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.display__grid.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.display=grid'"
     },
     {
       "cell": "style.display=inline",
@@ -55,8 +61,10 @@
     },
     {
       "cell": "style.display=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter suppresses layout and paint for GTK display none",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.display__none.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.display=none'"
     },
     {
       "cell": "style.display=table",
@@ -200,8 +208,10 @@
     },
     {
       "cell": "style.order=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter sorts GTK flex children by the integer order value",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.order__number.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.order=number'"
     },
     {
       "cell": "style.order=inherit",
@@ -260,18 +270,24 @@
     },
     {
       "cell": "style.direction=column",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter uses the GTK flex column main axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.direction__column.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.direction=column'"
     },
     {
       "cell": "style.direction=overlay",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter stacks GTK children on the overlay axis in source order",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.direction__overlay.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.direction=overlay'"
     },
     {
       "cell": "style.direction=row",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter uses the GTK flex row main axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.direction__row.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.direction=row'"
     },
     {
       "cell": "style.direction=inherit",
@@ -295,23 +311,31 @@
     },
     {
       "cell": "style.alignItems=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter aligns the GTK flex child at center on the cross axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignItems__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignItems=center'"
     },
     {
       "cell": "style.alignItems=end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter aligns the GTK flex child at end on the cross axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignItems__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignItems=end'"
     },
     {
       "cell": "style.alignItems=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter aligns the GTK flex child at start on the cross axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignItems__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignItems=start'"
     },
     {
       "cell": "style.alignItems=stretch",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter stretches the GTK flex child across the container cross axis",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignItems__stretch.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignItems=stretch'"
     },
     {
       "cell": "style.alignItems=inherit",
@@ -330,33 +354,45 @@
     },
     {
       "cell": "style.justifyContent=center",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with center",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=center'"
     },
     {
       "cell": "style.justifyContent=end",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with end",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=end'"
     },
     {
       "cell": "style.justifyContent=spaceAround",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with spaceAround",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__spaceAround.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=spaceAround'"
     },
     {
       "cell": "style.justifyContent=spaceBetween",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with spaceBetween",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__spaceBetween.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=spaceBetween'"
     },
     {
       "cell": "style.justifyContent=spaceEvenly",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with spaceEvenly",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__spaceEvenly.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=spaceEvenly'"
     },
     {
       "cell": "style.justifyContent=start",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes GTK flex main-axis free space with start",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyContent__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyContent=start'"
     },
     {
       "cell": "style.justifyContent=inherit",
@@ -375,13 +411,17 @@
     },
     {
       "cell": "style.wrap=nowrap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter applies GTK flex line wrapping mode nowrap",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.wrap__nowrap.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.wrap=nowrap'"
     },
     {
       "cell": "style.wrap=wrap",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter applies GTK flex line wrapping mode wrap",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.wrap__wrap.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.wrap=wrap'"
     },
     {
       "cell": "style.wrap=inherit",
@@ -400,8 +440,10 @@
     },
     {
       "cell": "style.grow=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter distributes positive GTK flex free space by the grow factor",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.grow__number.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.grow=number'"
     },
     {
       "cell": "style.grow=inherit",
@@ -420,8 +462,10 @@
     },
     {
       "cell": "style.shrink=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter shrinks GTK flex children in proportion to the shrink factor",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.shrink__number.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.shrink=number'"
     },
     {
       "cell": "style.shrink=inherit",
@@ -440,118 +484,164 @@
     },
     {
       "cell": "style.flexBasis=auto",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter implements GTK flexBasis auto",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__auto.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=auto'"
     },
     {
       "cell": "style.flexBasis=content",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter implements GTK flexBasis content",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__content.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=content'"
     },
     {
       "cell": "style.flexBasis=fit-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter implements GTK flexBasis fit-content",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__fit-content.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=fit-content'"
     },
     {
       "cell": "style.flexBasis=max-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter implements GTK flexBasis max-content",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__max-content.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=max-content'"
     },
     {
       "cell": "style.flexBasis=min-content",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter implements GTK flexBasis min-content",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__min-content.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=min-content'"
     },
     {
       "cell": "style.flexBasis=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-px.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:px'"
     },
     {
       "cell": "style.flexBasis=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-rem.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:rem'"
     },
     {
       "cell": "style.flexBasis=length:em",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-em.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:em'"
     },
     {
       "cell": "style.flexBasis=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-percent.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:percent'"
     },
     {
       "cell": "style.flexBasis=length:pt",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-pt.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:pt'"
     },
     {
       "cell": "style.flexBasis=length:dp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-dp.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:dp'"
     },
     {
       "cell": "style.flexBasis=length:vw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-vw.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:vw'"
     },
     {
       "cell": "style.flexBasis=length:vh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-vh.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:vh'"
     },
     {
       "cell": "style.flexBasis=length:svw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-svw.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:svw'"
     },
     {
       "cell": "style.flexBasis=length:svh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-svh.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:svh'"
     },
     {
       "cell": "style.flexBasis=length:lvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-lvw.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:lvw'"
     },
     {
       "cell": "style.flexBasis=length:lvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-lvh.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:lvh'"
     },
     {
       "cell": "style.flexBasis=length:dvw",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-dvw.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:dvw'"
     },
     {
       "cell": "style.flexBasis=length:dvh",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-dvh.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:dvh'"
     },
     {
       "cell": "style.flexBasis=length:vmin",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-vmin.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:vmin'"
     },
     {
       "cell": "style.flexBasis=length:vmax",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-vmax.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:vmax'"
     },
     {
       "cell": "style.flexBasis=length:sp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__length-sp.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=length:sp'"
     },
     {
       "cell": "style.flexBasis=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter resolves flexBasis as the initial GTK flex main size",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.flexBasis__clamp.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.flexBasis=clamp'"
     },
     {
       "cell": "style.flexBasis=inherit",
@@ -3077,8 +3167,10 @@
     },
     {
       "cell": "style.color=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter paints GTK/Pango text with the sRGB foreground color",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.color__color.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.color=color'"
     },
     {
       "cell": "style.color=inherit",
@@ -3141,8 +3233,10 @@
     },
     {
       "cell": "style.opacity=number",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "adapter composites the whole GTK element at the numeric opacity over the white page",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.opacity__number.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.opacity=number'"
     },
     {
       "cell": "style.opacity=inherit",

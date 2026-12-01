@@ -44,6 +44,6 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 ## 当前覆盖率
 
-初始列报告 1382 个格子中 382 个受支持。其余 1000 个以 `not-implemented` 明确标记为不支持。`unresolved` 占位格子按设计不计入支持。当前支持集包含通过自动 GTK 像素检查的 length、clamp、spacing、sizing constraint、background、border-width、border-radius 和 border-color fixture。
+当前列报告 1382 个格子中 429 个受支持。其余 953 个以 `not-implemented` 明确标记为不支持。`unresolved` 占位格子按设计不计入支持。当前支持集包含通过自动 GTK 像素检查的 length、clamp、spacing、sizing constraint、background、border-width、border-radius、border-color、display、flex direction、flex alignment、wrapping、order、growth、shrinkage、flex basis、opacity 和 foreground color fixture。
 
 这还不是完整的 dui 0.4 完美支持。文本布局、网格放置、transform、motion、role、`when`、阴影、overflow、表格布局、书写方向、isolation 以及大多数关键字和值类型格子仍需要实现和官方渲染器证明。

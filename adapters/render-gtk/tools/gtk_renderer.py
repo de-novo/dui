@@ -226,7 +226,7 @@ class Renderer:
 
     def font_size(self,style,base=0):
         parent=16.0
-        return self.dim(style,"fontSize",base,parent,parent) or parent
+        return self.dim(style,"fontSize",16,parent,parent) or parent
 
     def metrics(self,style,base_w=0,base_h=0):
         fs=self.font_size(style,base_w); rtl=self.kw(style,"writingDirection","ltr")=="rtl"
@@ -427,7 +427,20 @@ class Renderer:
         entries=[]
         for i,c in items:
             cf=self.layout_node(c,frame.content_x,frame.content_y,frame.content_width,frame.content_height,frame.style,frame.x,frame.y,i)
-            if cf: entries.append(cf)
+            if cf:
+                fb=cf.style.get("flexBasis")
+                main_avail=frame.content_width if row else frame.content_height
+                if isinstance(fb,dict):
+                    if fb.get("kind") in ("length","clamp"):
+                        basis_value=resolve_len(fb,self.env,main_avail,16,16) or 0
+                    elif fb.get("kind")=="keyword" and fb.get("value")=="auto":
+                        basis_value=None
+                    else:
+                        basis_value=self.intrinsic(c,cf.style,"width" if row else "height")
+                    if basis_value is not None:
+                        if row: cf.width=basis_value
+                        else: cf.height=basis_value
+                entries.append(cf)
         entries.sort(key=lambda f:(self.num(f.style,"order",0),f.order))
         if not entries: return
         main_avail=frame.content_width if row else frame.content_height
