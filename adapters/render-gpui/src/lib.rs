@@ -139,6 +139,7 @@ enum LengthValue {
 struct ComputedStyle {
     values: BTreeMap<String, RValue>,
     issues: Vec<RenderIssue>,
+    declared: BTreeSet<String>,
 }
 
 fn property_name(value: &Value) -> String {
@@ -444,6 +445,7 @@ fn compute_style(
         }
     }
     let mut issues = Vec::new();
+    let mut declared = BTreeSet::new();
     let parent_font_size = parent_values
         .get("fontSize")
         .and_then(|value| match value {
@@ -473,6 +475,7 @@ fn compute_style(
             0,
         ) {
             Ok(value) => {
+                declared.insert(property.clone());
                 values.insert(property, value);
             }
             Err(render_issue) => issues.push(render_issue),
@@ -497,7 +500,11 @@ fn compute_style(
             false,
         ));
     }
-    ComputedStyle { values, issues }
+    ComputedStyle {
+        values,
+        issues,
+        declared,
+    }
 }
 
 const INHERITED_PROPERTIES: &[&str] = &[
@@ -514,6 +521,74 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "whiteSpace",
     "writingDirection",
 ];
+
+fn document_inherited_values(
+    model: &Value,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+) -> BTreeMap<String, RValue> {
+    let mut values = BTreeMap::new();
+    for section in ["root", "body"] {
+        let parent_values = values.clone();
+        let parent_font_size = parent_values
+            .get("fontSize")
+            .and_then(|value| match value {
+                RValue::Length(LengthValue::Px(px)) => Some(*px),
+                _ => None,
+            })
+            .unwrap_or(16.0);
+        for declaration in model
+            .get("documentStyle")
+            .and_then(|style| style.get(section))
+            .and_then(|section| section.get("style"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            if !condition_applies(declaration.get("when"), env) {
+                continue;
+            }
+            let property = property_name(declaration);
+            if !INHERITED_PROPERTIES.contains(&property.as_str()) {
+                continue;
+            }
+            if let Ok(value) = resolve_style_value(
+                declaration.get("value").unwrap_or(&Value::Null),
+                &property,
+                &parent_values,
+                tokens,
+                env,
+                parent_font_size,
+                env.width,
+                0,
+            ) {
+                values.insert(property, value);
+            }
+        }
+    }
+    values
+}
+
+fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
+    if role == "link" || tag.eq_ignore_ascii_case("a") {
+        if !computed.declared.contains("color") {
+            // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
+            // The web reference realizes the light-scheme Chromium system color as #0000ee.
+            computed
+                .values
+                .insert("color".to_owned(), RValue::Color(0x0000eeff));
+        }
+        if !computed.declared.contains("textDecorationLine") {
+            // WHATWG HTML Rendering §15.3.4: `:any-link { text-decoration: underline; }`.
+            computed.values.insert(
+                "textDecorationLine".to_owned(),
+                RValue::Keyword("underline".to_owned()),
+            );
+        }
+    }
+}
 
 fn as_length(value: &RValue) -> Option<LengthValue> {
     match value {
@@ -550,11 +625,69 @@ fn unsupported(property: &str, reason: &str) -> RenderIssue {
     issue(property, property, format!("unrenderable: {reason}"), true)
 }
 
+fn px_length_value(value: &RValue) -> Option<f32> {
+    match as_length(value) {
+        Some(LengthValue::Px(px)) => Some(px),
+        _ => None,
+    }
+}
+
+fn box_extras(values: &BTreeMap<String, RValue>, horizontal: bool) -> f32 {
+    let (padding_edges, border_edges) = if horizontal {
+        (
+            ["paddingStart", "paddingEnd"],
+            ["borderLeftWidth", "borderRightWidth"],
+        )
+    } else {
+        (
+            ["paddingTop", "paddingBottom"],
+            ["borderTopWidth", "borderBottomWidth"],
+        )
+    };
+    let mut total = 0.0;
+    for property in padding_edges {
+        total += values
+            .get(property)
+            .and_then(px_length_value)
+            .unwrap_or(0.0);
+    }
+    for property in border_edges {
+        total += values
+            .get(property)
+            .or_else(|| values.get("borderWidth"))
+            .and_then(px_length_value)
+            .unwrap_or(0.0);
+    }
+    total
+}
+
+fn uses_content_box(values: &BTreeMap<String, RValue>) -> bool {
+    !matches!(
+        values.get("boxSizing"),
+        Some(RValue::Keyword(keyword)) if keyword == "border-box"
+    )
+}
+
+fn content_box_length(length: LengthValue, extra: f32) -> LengthValue {
+    match length {
+        LengthValue::Px(px) => LengthValue::Px(px + extra),
+        LengthValue::Fraction(fraction) => LengthValue::Fraction(fraction),
+    }
+}
+
+fn uses_content_box_conversion(property: &str) -> bool {
+    matches!(
+        property,
+        "width" | "height" | "minWidth" | "maxWidth" | "minHeight" | "maxHeight"
+    )
+}
+
 fn set_size(
     style: &mut StyleRefinement,
     property: &str,
     value: &RValue,
     width: bool,
+    content_extra: f32,
 ) -> Result<(), RenderIssue> {
     let length = match value {
         RValue::Keyword(keyword) if keyword == "auto" => Length::Auto,
@@ -565,9 +698,18 @@ fn set_size(
                 "GPUI Length has no fit-content value",
             ));
         }
-        _ => as_length(value).map(gpui_length).ok_or_else(|| {
-            unsupported(property, "expected a length or supported sizing keyword")
-        })?,
+        _ => as_length(value)
+            .map(|length| {
+                if uses_content_box_conversion(property) {
+                    content_box_length(length, content_extra)
+                } else {
+                    length
+                }
+            })
+            .map(gpui_length)
+            .ok_or_else(|| {
+                unsupported(property, "expected a length or supported sizing keyword")
+            })?,
     };
     match (property, width) {
         ("width", _) => style.size.width = Some(length),
@@ -720,6 +862,17 @@ fn apply_values(
             _ => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
+    let grid_layout = matches!(
+        values.get("direction"),
+        Some(RValue::Keyword(keyword)) if keyword == "overlay"
+    ) || matches!(
+        values.get("display"),
+        Some(RValue::Keyword(keyword)) if keyword == "grid"
+    );
+    if grid_layout && !values.contains_key("gridTemplateColumns") {
+        element.style().grid_cols = Some(1);
+    }
+
     if let Some(value) = values.get("alignItems") {
         used.insert("alignItems");
         let align = match value {
@@ -870,6 +1023,27 @@ fn apply_values(
         issues.push(unsupported("zIndex", "GPUI 0.2 Style has no z-order field"));
     }
 
+    if let Some(value) = values.get("boxSizing") {
+        used.insert("boxSizing");
+        match value {
+            RValue::Keyword(keyword) if keyword == "content-box" || keyword == "border-box" => {}
+            _ => issues.push(unsupported(
+                "boxSizing",
+                "expected content-box or border-box",
+            )),
+        }
+    }
+    let content_box = uses_content_box(values);
+    let width_extra = if content_box {
+        box_extras(values, true)
+    } else {
+        0.0
+    };
+    let height_extra = if content_box {
+        box_extras(values, false)
+    } else {
+        0.0
+    };
     for property in [
         "width",
         "height",
@@ -881,7 +1055,8 @@ fn apply_values(
         if let Some(value) = values.get(property) {
             used.insert(property);
             let width = property.contains("Width") || property == "width";
-            if let Err(error) = set_size(element.style(), property, value, width) {
+            let extra = if width { width_extra } else { height_extra };
+            if let Err(error) = set_size(element.style(), property, value, width, extra) {
                 issues.push(error);
             }
         }
@@ -1244,7 +1419,6 @@ fn apply_values(
         "tileWidth",
         "tileHeight",
         "writingDirection",
-        "boxSizing",
         "gridTemplateColumns",
         "gridTemplateRows",
         "gridColumnStart",
@@ -1298,7 +1472,7 @@ fn apply_values(
 }
 
 fn placeholder_element(reason: &str) -> gpui::Div {
-    div()
+    let mut element = div()
         .p_1()
         .m(px(1.0))
         .bg(hsla(0xf5f5f5ff))
@@ -1307,7 +1481,9 @@ fn placeholder_element(reason: &str) -> gpui::Div {
         .border_1()
         .border_dashed()
         .border_color(hsla(0x737373ff))
-        .child(reason.to_owned())
+        .child(reason.to_owned());
+    element.style().max_size.width = Some(gpui_length(LengthValue::Fraction(1.0)));
+    element
 }
 
 fn text_content(node: &Value) -> Result<String, String> {
@@ -1374,7 +1550,8 @@ fn render_node(
         )
         .into_any_element(),
         "element" | "layer" | "fragment" => {
-            let computed = compute_style(node, parent_values, tokens, env);
+            let mut computed = compute_style(node, parent_values, tokens, env);
+            apply_ua_defaults(node, &mut computed);
             let mut element =
                 if matches!(node.get("kind").and_then(Value::as_str), Some("fragment")) {
                     div().flex().flex_col()
@@ -1484,7 +1661,8 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let mut report = RenderReport::default();
     let tokens = collect_tokens(model);
     if let Some(root) = model_root(model) {
-        collect_report_node(root, &BTreeMap::new(), &tokens, env, &mut report);
+        let document_values = document_inherited_values(model, &tokens, env);
+        collect_report_node(root, &document_values, &tokens, env, &mut report);
     }
     report
 }
@@ -1559,13 +1737,14 @@ pub fn render_model_with_bounds(
     recorder: Option<&BoundsRecorder>,
 ) -> gpui::AnyElement {
     let tokens = collect_tokens(model);
+    let document_values = document_inherited_values(model, &tokens, env);
     let root = model_root(model).cloned().unwrap_or(Value::Null);
     div()
         .size_full()
         .bg(hsla(canvas_background(model, env)))
         .child(render_node(
             &root,
-            &BTreeMap::new(),
+            &document_values,
             &tokens,
             env,
             false,
@@ -1930,6 +2109,113 @@ mod tests {
             issues
                 .iter()
                 .any(|item| item.unrenderable && item.reason.contains("dot-pattern"))
+        );
+    }
+
+    #[test]
+    fn implicit_grid_uses_a_single_native_track() {
+        let mut values = BTreeMap::new();
+        values.insert("display".to_owned(), RValue::Keyword("grid".to_owned()));
+        let (mut element, issues) = apply_values(div(), &values, &env());
+        assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+        assert_eq!(element.style().grid_cols, Some(1));
+    }
+
+    #[test]
+    fn content_box_max_width_includes_padding_and_border() {
+        let mut values = BTreeMap::new();
+        values.insert(
+            "maxWidth".to_owned(),
+            RValue::Length(LengthValue::Px(200.0)),
+        );
+        values.insert(
+            "paddingStart".to_owned(),
+            RValue::Length(LengthValue::Px(20.0)),
+        );
+        values.insert(
+            "paddingEnd".to_owned(),
+            RValue::Length(LengthValue::Px(20.0)),
+        );
+        values.insert(
+            "borderLeftWidth".to_owned(),
+            RValue::Length(LengthValue::Px(1.0)),
+        );
+        values.insert(
+            "borderRightWidth".to_owned(),
+            RValue::Length(LengthValue::Px(1.0)),
+        );
+        let (mut element, issues) = apply_values(div(), &values, &env());
+        assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+        let Some(Length::Definite(DefiniteLength::Absolute(AbsoluteLength::Pixels(width)))) =
+            element.style().max_size.width
+        else {
+            panic!("maxWidth was not encoded as an absolute length")
+        };
+        assert_eq!(f32::from(width), 242.0);
+    }
+
+    #[test]
+    fn explicit_border_box_max_width_is_not_expanded() {
+        let mut values = BTreeMap::new();
+        values.insert(
+            "boxSizing".to_owned(),
+            RValue::Keyword("border-box".to_owned()),
+        );
+        values.insert(
+            "maxWidth".to_owned(),
+            RValue::Length(LengthValue::Px(200.0)),
+        );
+        values.insert(
+            "paddingStart".to_owned(),
+            RValue::Length(LengthValue::Px(20.0)),
+        );
+        let (mut element, issues) = apply_values(div(), &values, &env());
+        assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+        let Some(Length::Definite(DefiniteLength::Absolute(AbsoluteLength::Pixels(width)))) =
+            element.style().max_size.width
+        else {
+            panic!("maxWidth was not encoded as an absolute length")
+        };
+        assert_eq!(f32::from(width), 200.0);
+    }
+
+    #[test]
+    fn unresolved_link_color_falls_back_to_ua_link_color() {
+        let node = json!({
+            "kind":"element",
+            "tag":"a",
+            "role":"link",
+            "style":[{
+                "property":"color",
+                "value":{"kind":"unresolved","text":"var(--missing)","reason":"test unresolved"}
+            }]
+        });
+        let mut computed = compute_style(&node, &BTreeMap::new(), &BTreeMap::new(), &env());
+        apply_ua_defaults(&node, &mut computed);
+        assert_eq!(
+            computed.values.get("color"),
+            Some(&RValue::Color(0x0000eeff))
+        );
+    }
+
+    #[test]
+    fn resolved_inherit_wins_over_link_ua_color() {
+        let node = json!({
+            "kind":"element",
+            "tag":"a",
+            "role":"link",
+            "style":[{
+                "property":"color",
+                "value":{"kind":"keyword","value":"inherit"}
+            }]
+        });
+        let mut parent = BTreeMap::new();
+        parent.insert("color".to_owned(), RValue::Color(0xff0000ff));
+        let mut computed = compute_style(&node, &parent, &BTreeMap::new(), &env());
+        apply_ua_defaults(&node, &mut computed);
+        assert_eq!(
+            computed.values.get("color"),
+            Some(&RValue::Color(0xff0000ff))
         );
     }
 
