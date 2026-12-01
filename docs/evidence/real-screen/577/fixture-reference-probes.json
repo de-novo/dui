@@ -1,0 +1,27 @@
+{
+  "referenceRenderer": "Google Chrome 158.0.8127.89 headless, device scale factor 1, explicit opt-in verification",
+  "borderBox": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:180px;height:120px;background:#fff\"><div style=\"box-sizing:border-box;width:100px;height:60px;padding-left:20px;border:10px solid #0000ff;background:#ff0000\"></div></div>",
+    "screenshot": "border-box-chrome158-reference.png",
+    "screenshotSha256": "a8ef95a4c0733ea2fc17f90c8ac5328ac80ec5dc7ca610c3d60ef8a9d716146e",
+    "samples": {
+      "45,115": "#0000ff",
+      "100,125": "#ff0000",
+      "119,115": "#0000ff",
+      "145,115": "#ffffff",
+      "135,125": "#0000ff",
+      "100,115": "#0000ff"
+    },
+    "conclusion": "The pre-existing white expectation at (119,115) is impossible for this fixture because that point is inside the 10px top border; the border box spans x=40..140."
+  },
+  "link": {
+    "html": "<a href=\"https://example.invalid/\" style=\"display:block;width:120px;height:50px;background:#eeeeee;border:2px solid #0000ff;text-decoration:none;font-size:16px\">link</a>",
+    "screenshot": "link-chrome158-reference.png",
+    "screenshotSha256": "dc0eb2107cfe586463e8674d59eeab1762944ba546d12e6110999fe904d9034b",
+    "samples": {
+      "exact #0000ee pixels in text scan": 23,
+      "exact #000000 pixels in text scan": 0
+    },
+    "conclusion": "The neutral link role maps to an HTML anchor; Chromium realizes light-scheme LinkText as #0000ee."
+  }
+}
