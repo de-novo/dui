@@ -730,6 +730,177 @@ function wrapGrowShrinkCases() {
   ];
 }
 
+
+function borderRingSamples(x, y, width, height, border, borderRgb, fillRgb) {
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  return [
+    sample(x - 0.5, cy, "#ffffff"),
+    sample(x, cy, borderRgb),
+    sample(x + border - 0.5, cy, borderRgb),
+    sample(x + border, cy, fillRgb),
+    sample(x + width - border - 0.5, cy, fillRgb),
+    sample(x + width - border, cy, borderRgb),
+    sample(x + width - 0.5, cy, borderRgb),
+    sample(x + width, cy, "#ffffff"),
+    sample(cx, y - 0.5, "#ffffff"),
+    sample(cx, y, borderRgb),
+    sample(cx, y + border - 0.5, borderRgb),
+    sample(cx, y + border, fillRgb),
+    sample(cx, y + height - border - 0.5, fillRgb),
+    sample(cx, y + height - border, borderRgb),
+    sample(cx, y + height - 0.5, borderRgb),
+    sample(cx, y + height, "#ffffff"),
+  ];
+}
+
+function borderWidthValue(unit) {
+  if (unit === "px" || unit === "dp" || unit === "sp") return length(8, unit);
+  if (unit === "rem" || unit === "em") return length(0.5, unit);
+  if (unit === "pt") return length(6, unit);
+  if (unit === "percent" || unit === "vw" || unit === "svw" || unit === "lvw" || unit === "dvw" || unit === "vmin") return length(5, unit);
+  if (unit === "vh" || unit === "svh" || unit === "lvh" || unit === "dvh") return length(12.5, unit);
+  throw new Error(`unsupported border proof unit: ${unit}`);
+}
+
+function resolvedBorderWidth(unit, viewport) {
+  if (unit === "px" || unit === "dp" || unit === "sp") return 8;
+  if (unit === "rem" || unit === "em") return 8;
+  if (unit === "pt") return 8;
+  if (unit === "percent" || unit === "vw" || unit === "svw" || unit === "lvw" || unit === "dvw") return viewport.width * 0.05;
+  if (unit === "vh" || unit === "svh" || unit === "lvh" || unit === "dvh") return viewport.height * 0.125;
+  if (unit === "vmin") return Math.min(viewport.width, viewport.height) * 0.05;
+  throw new Error(`unsupported border proof unit: ${unit}`);
+}
+
+function borderWidthCase(cell, value, borderForViewport, mapping) {
+  return {
+    cell,
+    mapping,
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element("node:target", [
+            decl("width", length(300, "px")),
+            decl("height", length(320, "px")),
+            decl("background", color("#2563eb")),
+            decl("borderColor", color("#123456")),
+            decl("borderWidth", value),
+          ]),
+        ]),
+      ),
+    assertions: Object.fromEntries(
+      VIEWPORTS.map((viewport) => {
+        const key = `${viewport.width}x${viewport.height}`;
+        return [key, assertion(viewport, borderRingSamples(20, 20, 300, 320, borderForViewport(viewport), "#123456", "#2563eb"))];
+      }),
+    ),
+  };
+}
+
+function borderAndOpacityCases() {
+  const units = ["px", "rem", "em", "percent", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "sp"];
+  return [
+    ...units.map((unit) =>
+      borderWidthCase(
+        `style.borderWidth=length:${unit}`,
+        borderWidthValue(unit),
+        (viewport) => resolvedBorderWidth(unit, viewport),
+        `adapter maps borderWidth length:${unit} to a GPUI uniform border`,
+      ),
+    ),
+    borderWidthCase(
+      "style.borderWidth=clamp",
+      { kind: "clamp", min: { value: 8, unit: "px" }, preferred: { value: 12, unit: "px" }, max: { value: 24, unit: "px" } },
+      () => 12,
+      "adapter maps borderWidth clamp to a GPUI uniform border",
+    ),
+    borderWidthCase(
+      "style.borderColor=color",
+      length(8, "px"),
+      () => 8,
+      "adapter maps borderColor to the GPUI border paint color",
+    ),
+    {
+      cell: "style.opacity=number",
+      mapping: "adapter maps opacity to GPUI element opacity compositing",
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:target", [
+              decl("width", length(100, "px")),
+              decl("height", length(80, "px")),
+              decl("background", color("#115533")),
+              decl("opacity", number(0.5)),
+            ]),
+          ]),
+        ),
+      assertions: sameAtBothViewports(exactRectSamples(20, 20, 100, 80, "#88aa99")),
+    },
+  ];
+}
+
+
+function radiusSamples(x, y, width, height, radius, fillRgb) {
+  const outsideX = x + radius * 0.1;
+  const outsideY = y + radius * 0.1;
+  const insideX = x + radius * 0.4;
+  const insideY = y + radius * 0.4;
+  const rightOutsideX = x + width - radius * 0.1;
+  const rightInsideX = x + width - radius * 0.4;
+  const bottomOutsideY = y + height - radius * 0.1;
+  const bottomInsideY = y + height - radius * 0.4;
+  return [
+    ...exactRectSamples(x, y, width, height, fillRgb),
+    sample(outsideX, outsideY, "#ffffff"),
+    sample(insideX, insideY, fillRgb),
+    sample(rightOutsideX, outsideY, "#ffffff"),
+    sample(rightInsideX, insideY, fillRgb),
+    sample(outsideX, bottomOutsideY, "#ffffff"),
+    sample(insideX, bottomInsideY, fillRgb),
+    sample(rightOutsideX, bottomOutsideY, "#ffffff"),
+    sample(rightInsideX, bottomInsideY, fillRgb),
+  ];
+}
+
+function borderRadiusCase(cell, value, radiusForViewport) {
+  return {
+    cell,
+    mapping: "adapter maps borderRadius to GPUI rounded rectangle geometry",
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element("node:target", [
+            decl("width", length(300, "px")),
+            decl("height", length(320, "px")),
+            decl("background", color("#123456")),
+            decl("borderRadius", value),
+          ]),
+        ]),
+      ),
+    assertions: Object.fromEntries(
+      VIEWPORTS.map((viewport) => {
+        const key = `${viewport.width}x${viewport.height}`;
+        return [key, assertion(viewport, radiusSamples(20, 20, 300, 320, radiusForViewport(viewport), "#123456"))];
+      }),
+    ),
+  };
+}
+
+function borderRadiusCases() {
+  const units = ["px", "rem", "em", "percent", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin", "sp"];
+  return [
+    ...units.map((unit) =>
+      borderRadiusCase(`style.borderRadius=length:${unit}`, borderWidthValue(unit), (viewport) => resolvedBorderWidth(unit, viewport)),
+    ),
+    borderRadiusCase(
+      "style.borderRadius=clamp",
+      { kind: "clamp", min: { value: 8, unit: "px" }, preferred: { value: 12, unit: "px" }, max: { value: 24, unit: "px" } },
+      () => 12,
+    ),
+  ];
+}
+
 function simpleColorCases() {
   return [
     {
@@ -772,6 +943,8 @@ export function cellCases() {
     ...alignItemsCases(),
     ...justifyContentCases(),
     ...wrapGrowShrinkCases(),
+    ...borderAndOpacityCases(),
+    ...borderRadiusCases(),
     ...simpleColorCases(),
   ];
 }

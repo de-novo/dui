@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: dui 0.4 G3 실험 구현. 1382개 셀 중 326개에 공식 렌더러 증명이 있고 1056개는 아직 unsupported입니다.
+> 상태: dui 0.4 G3 실험 구현. 1382개 셀 중 362개에 공식 렌더러 증명이 있고 1020개는 아직 unsupported입니다.
 
 GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
 
@@ -22,13 +22,13 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 
 ## 현재 셀 결과
 
-생성된 전체 인벤토리는 **1382개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 326개**, **unsupported 1056개**를 기록합니다.
+생성된 전체 인벤토리는 **1382개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 362개**, **unsupported 1020개**를 기록합니다.
 
 | unsupported 이유 | 개수 |
 |---|---:|
-| `no-official-renderer-proof` | 84 |
+| `no-official-renderer-proof` | 48 |
 | `not-implemented` | 972 |
-| **unsupported 합계** | **1056** |
+| **unsupported 합계** | **1020** |
 
 390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 logical geometry로 표현하고 기록된 backing scale factor 2를 곱한 뒤 sample합니다. assertion된 모든 edge는 해당 배율에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다.
 

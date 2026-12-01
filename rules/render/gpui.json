@@ -3157,8 +3157,10 @@
     },
     {
       "cell": "style.borderColor=color",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderColor to the GPUI border paint color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderColor=color"
     },
     {
       "cell": "style.borderColor=inherit",
@@ -3177,8 +3179,10 @@
     },
     {
       "cell": "style.opacity=number",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps opacity to GPUI element opacity compositing",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.opacity__number.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.opacity=number"
     },
     {
       "cell": "style.opacity=inherit",
@@ -6472,78 +6476,108 @@
     },
     {
       "cell": "style.borderRadius=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:px"
     },
     {
       "cell": "style.borderRadius=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:rem"
     },
     {
       "cell": "style.borderRadius=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:em"
     },
     {
       "cell": "style.borderRadius=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:percent"
     },
     {
       "cell": "style.borderRadius=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:pt"
     },
     {
       "cell": "style.borderRadius=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:dp"
     },
     {
       "cell": "style.borderRadius=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:vw"
     },
     {
       "cell": "style.borderRadius=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:vh"
     },
     {
       "cell": "style.borderRadius=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:svw"
     },
     {
       "cell": "style.borderRadius=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:svh"
     },
     {
       "cell": "style.borderRadius=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:lvw"
     },
     {
       "cell": "style.borderRadius=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:lvh"
     },
     {
       "cell": "style.borderRadius=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:dvw"
     },
     {
       "cell": "style.borderRadius=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:dvh"
     },
     {
       "cell": "style.borderRadius=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:vmin"
     },
     {
       "cell": "style.borderRadius=length:vmax",
@@ -6552,13 +6586,17 @@
     },
     {
       "cell": "style.borderRadius=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=length:sp"
     },
     {
       "cell": "style.borderRadius=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRadius=clamp"
     },
     {
       "cell": "style.borderRadius=inherit",
@@ -6577,78 +6615,108 @@
     },
     {
       "cell": "style.borderWidth=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:px to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:px"
     },
     {
       "cell": "style.borderWidth=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:rem to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:rem"
     },
     {
       "cell": "style.borderWidth=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:em to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:em"
     },
     {
       "cell": "style.borderWidth=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:percent to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:percent"
     },
     {
       "cell": "style.borderWidth=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:pt to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:pt"
     },
     {
       "cell": "style.borderWidth=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:dp to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:dp"
     },
     {
       "cell": "style.borderWidth=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:vw to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:vw"
     },
     {
       "cell": "style.borderWidth=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:vh to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:vh"
     },
     {
       "cell": "style.borderWidth=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:svw to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:svw"
     },
     {
       "cell": "style.borderWidth=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:svh to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:svh"
     },
     {
       "cell": "style.borderWidth=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:lvw to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:lvw"
     },
     {
       "cell": "style.borderWidth=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:lvh to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:lvh"
     },
     {
       "cell": "style.borderWidth=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:dvw to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:dvw"
     },
     {
       "cell": "style.borderWidth=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:dvh to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:dvh"
     },
     {
       "cell": "style.borderWidth=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:vmin to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:vmin"
     },
     {
       "cell": "style.borderWidth=length:vmax",
@@ -6657,13 +6725,17 @@
     },
     {
       "cell": "style.borderWidth=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth length:sp to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=length:sp"
     },
     {
       "cell": "style.borderWidth=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter maps borderWidth clamp to a GPUI uniform border",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderWidth=clamp"
     },
     {
       "cell": "style.borderWidth=inherit",

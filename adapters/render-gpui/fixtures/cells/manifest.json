@@ -1,5 +1,5 @@
 {
-  "count": 326,
+  "count": 362,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -2925,6 +2925,330 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.shrink__number.1440x920.assert.json"
       },
       "mapping": "adapter maps shrink to the GPUI flex_shrink layout factor"
+    },
+    {
+      "cell": "style.borderWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:px to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:rem to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:em to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:percent to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:pt to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:svw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:svh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:lvw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:lvh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dvw to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:dvh to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:vmin to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth length:sp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderWidth clamp to a GPUI uniform border"
+    },
+    {
+      "cell": "style.borderColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderColor__color.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderColor to the GPUI border paint color"
+    },
+    {
+      "cell": "style.opacity=number",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.opacity__number.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.opacity__number.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.opacity__number.1440x920.assert.json"
+      },
+      "mapping": "adapter maps opacity to GPUI element opacity compositing"
+    },
+    {
+      "cell": "style.borderRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-rem.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:em",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-em.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:pt",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-pt.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:svw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:svh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-svh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:lvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:lvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-lvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dvw",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvw.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:dvh",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-dvh.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:vmin",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-vmin.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=length:sp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__length-sp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
+    },
+    {
+      "cell": "style.borderRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "adapter maps borderRadius to GPUI rounded rectangle geometry"
     },
     {
       "cell": "style.background=color",
