@@ -107,5 +107,6 @@ def main():
         print(f"strict proof: {len(cells)-len(failed)} passed, {len(failed)} failed")
         return 1 if failed else 0
     finally:
+        subprocess.run(["xcrun","simctl","shutdown",udid],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         if owned: subprocess.run(["xcrun","simctl","delete",udid],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 if __name__=="__main__": raise SystemExit(main())

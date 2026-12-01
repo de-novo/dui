@@ -239,7 +239,11 @@ def length_case(prop,unit):
         lv,L=uv(100)
         if "Radius" in prop or prop=="borderRadius":
             target=simple_rect("target",40,110,100,80,red,[decl(prop,lv)])
-            return base([target]),[rect(45,115,90,70,red)],env
+            corners={
+                "borderRadius":(45,115),"borderTopLeftRadius":(45,115),"borderTopRightRadius":(135,115),
+                "borderBottomLeftRadius":(45,185),"borderBottomRightRadius":(135,185)
+            }
+            return base([target]),[at(*corners.get(prop,(45,115)),"#ffffff"),at(50,150,red)],env
         extra=[decl(prop,lv),decl("boxSizing",kw("border-box")),decl("borderStyle",kw("solid")),decl("borderColor",color(red)),decl("background",color(green))]
         target=simple_rect("target",40,110,100,80,green,extra)
         # The border is inside the frame. Pick the center of the affected edge.
@@ -329,7 +333,9 @@ def keyword_layout_case(prop,keyword):
         st=[decl("boxSizing",kw(keyword)),decl("width",length(100)),decl("height",length(60)),decl("paddingStart",length(20)),decl("borderWidth",length(10)),decl("borderStyle",kw("solid")),decl("borderColor",color(blue)),decl("background",color(red))]
         target=el("target",st)
         parent=absbox("case",40,110,180,120,"#ffffff",children=[target])
-        return base([parent]),[at(45,115,blue),at(139,115,blue) if keyword=="content-box" else at(119,115,"#ffffff")],{}
+        if keyword=="border-box":
+            return base([parent]),[at(45,115,blue),at(100,125,red),at(145,115,"#ffffff")],{}
+        return base([parent]),[at(45,115,blue),at(139,115,blue)],{}
     if prop=="isolation":
         target=el("target",[decl("isolation",kw(keyword)),decl("width",length(100)),decl("height",length(80)),decl("background",color(red))])
         return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),[at(45,115,red)],{}
@@ -351,6 +357,8 @@ def keyword_layout_case(prop,keyword):
         return base([parent]),[at(43,113,red)],{}
     # Remaining keyword probes use a target declaration and a visible background.
     target=el("target",[decl("width",length(80)),decl("height",length(60)),decl("background",color(red)),decl(prop,kw(keyword))])
+    if (prop=="width" and keyword=="fit") or (prop=="height" and keyword in ("auto","fit")):
+        return base([absbox("case",40,110,140,110,"#ffffff",children=[target])]),[at(45,115,"#ffffff"),absent(40,110,140,110,red)],{}
     return base([absbox("case",40,110,140,110,"#ffffff",children=[target])]),[at(45,115,red)],{}
 
 def number_case(prop):
@@ -387,7 +395,8 @@ def special_case(cell):
     if cell.startswith("role."):
         role=cell.split(".",1)[1]
         target=el("target",[decl("width",length(120)),decl("height",length(50)),decl("background",color("#eeeeee")),decl("borderWidth",length(2)),decl("borderStyle",kw("solid")),decl("borderColor",color("#0000ff"))],[text("text",role)],role=role)
-        return base([absbox("case",40,110,160,100,"#ffffff",children=[target])]),[at(41,112,"#0000ff"),present(45,115,100,35,"#000000")],{}
+        text_color="#0000ee" if role=="link" else "#000000"
+        return base([absbox("case",40,110,160,100,"#ffffff",children=[target])]),[at(41,112,"#0000ff"),present(45,115,100,35,text_color)],{}
     if cell.startswith("motion."):
         group,kind=cell.split(".")[1:]
         trigger={"state":{"kind":"state","condition":{"expr":exprlit(True)}},"presence":{"kind":"presence","phase":"enter"},"gesture":{"kind":"gesture"},"scroll":{"kind":"scroll"}}.get(kind,{"kind":"gesture"})
@@ -409,12 +418,31 @@ def fixture_for(entry):
     if value.startswith("length:"):
         return length_case(prop,value.split(":",1)[1])
     if value=="clamp":
+        red="#ff0000"; green="#00ff00"
         lv={"kind":"clamp","min":{"value":20,"unit":"px"},"preferred":{"value":40,"unit":"px"},"max":{"value":60,"unit":"px"}}
         if prop in ("width","height","minWidth","maxWidth","minHeight","maxHeight"):
             target=el("target",[decl("position",kw("absolute")),decl("left",length(40)),decl("top",length(110)),decl(prop,lv),decl("height" if prop!="height" else "width",length(50)),decl("background",color("#ff0000"))])
             return base([target]),[at(45,115,"#ff0000")],{}
+        if prop=="borderRadius" or (prop.startswith("border") and prop.endswith("Radius")):
+            target=simple_rect("target",40,110,100,80,red,[decl(prop,lv)])
+            corners={"borderRadius":(45,115),"borderTopLeftRadius":(45,115),"borderTopRightRadius":(135,115),"borderBottomLeftRadius":(45,185),"borderBottomRightRadius":(135,185)}
+            return base([target]),[at(*corners.get(prop,(45,115)),"#ffffff"),at(50,150,red)],{}
+        if prop.startswith("border") and "Width" in prop:
+            extra=[decl(prop,lv),decl("boxSizing",kw("border-box")),decl("borderStyle",kw("solid")),decl("borderColor",color(red)),decl("background",color(green))]
+            target=simple_rect("target",40,110,100,80,green,extra)
+            point=[at(41,111,red)]
+            if prop=="borderTopWidth": point=[at(50,130,red)]
+            elif prop=="borderBottomWidth": point=[at(50,170,red)]
+            elif prop=="borderLeftWidth": point=[at(60,120,red)]
+            elif prop=="borderRightWidth": point=[at(120,120,red)]
+            return base([target]),point,{}
         target=el("target",[decl("width",length(100)),decl("height",length(80)),decl("background",color("#ff0000")),decl(prop,lv)])
-        return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),[at(45,115,"#ff0000")],{}
+        assertions=[at(45,115,"#ff0000")]
+        if prop=="marginTop":
+            assertions=[at(45,115,"#ffffff"),at(45,155,"#ff0000")]
+        elif prop=="marginStart":
+            assertions=[at(45,115,"#ffffff"),at(85,115,"#ff0000")]
+        return base([absbox("case",40,110,160,120,"#ffffff",children=[target])]),assertions,{}
     if value=="number": return number_case(prop)
     if value=="color":
         blue="#0000ff"; red="#ff0000"; green="#00ff00"
@@ -450,9 +478,21 @@ def fixture_for(entry):
         row_tracks=tracks if prop=="gridTemplateRows" else [rawlen(50)]
         target=el("target",[decl("display",kw("grid")),decl("gridTemplateColumns",{"kind":"tracks","tracks":column_tracks}),decl("gridTemplateRows",{"kind":"tracks","tracks":row_tracks}),decl("width",length(160)),decl("height",length(50))],[el("a",[decl("background",color("#ff0000"))]),el("b",[decl("background",color("#0000ff"))])])
         if prop=="gridTemplateColumns":
-            assertions=[present(40,110,45,40,"#ff0000"),present(95,110,45,40,"#0000ff")]
+            if kind in ("fr","auto","minmax"):
+                assertions=[present(40,110,45,40,"#ff0000"),present(160,110,35,40,"#0000ff")]
+            elif kind in ("min-content","max-content"):
+                assertions=[absent(40,110,45,40,"#ff0000"),present(40,110,35,40,"#0000ff")]
+            else:
+                assertions=[present(40,110,45,40,"#ff0000"),present(95,110,45,40,"#0000ff")]
         else:
-            assertions=[present(40,110,45,30,"#ff0000")]
+            if kind in ("fr","auto"):
+                assertions=[present(40,110,45,10,"#ff0000"),present(40,120,45,30,"#0000ff")]
+            elif kind in ("min-content","max-content"):
+                assertions=[absent(40,110,45,30,"#ff0000"),present(40,110,45,30,"#0000ff")]
+            elif kind=="minmax":
+                assertions=[present(40,110,45,30,"#ff0000"),present(40,150,45,30,"#0000ff")]
+            else:
+                assertions=[present(40,110,45,30,"#ff0000")]
         return base([absbox("case",40,110,200,100,"#ffffff",children=[target])]),assertions,{}
     if value=="transforms" or value.startswith("transforms:"):
         kind=value.split(":",1)[1] if ":" in value else "translate"
@@ -464,6 +504,11 @@ def fixture_for(entry):
 
 def main():
     cells=json.load(open(ADAPTER/"build/cells.json"))["cells"] if (ADAPTER/"build/cells.json").exists() else json.loads(subprocess.check_output([str(ADAPTER/"validator/target/debug/dui-render-ios-validator"),"derive-cells"],cwd=ROOT,text=True))["cells"]
+    shared={row["cell"] for row in json.load(open(ROOT/"rules/render/web.json"))["cells"]}
+    derived={entry["cell"] for entry in cells}
+    missing=sorted(shared-derived)
+    if missing: raise RuntimeError("derived cells missing shared cells: "+", ".join(missing[:5]))
+    cells=[entry for entry in cells if entry["cell"] in shared]
     FIXTURES.mkdir(parents=True,exist_ok=True)
     manifest=[]
     for entry in cells:
