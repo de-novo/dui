@@ -1,0 +1,420 @@
+{
+ "obora": {
+  "target": "login.tsx#LoginPage",
+  "before": {
+   "model": "/Users/denovo/.t3/scratch/dui-real-screen/runs/562-main-62727ca0/obora-map-model.json",
+   "root": "src/routes/login.tsx#LoginPage",
+   "reachableComponents": 23,
+   "nodes": {
+    "branch": 26,
+    "instance": 28,
+    "element": 71,
+    "text": 49,
+    "fragment": 8,
+    "outlet": 4,
+    "list": 1
+   },
+   "declarations": 2252,
+   "unresolved": 487,
+   "unresolvedShare": 21.6,
+   "unresolvedByReason": {
+    "Cannot determine style value from built CSS": 301,
+    "Cannot prove the winning built CSS cascade": 178,
+    "Cannot resolve the --spacing scale": 5,
+    "Viewport or clamp length is only available as a typed refine": 2,
+    "Unsupported CSS value": 1
+   },
+   "unresolvedByComponent": {
+    "StateCard": 87,
+    "Panel": 67,
+    "DocumentLinks": 61,
+    "InlineError": 55,
+    "Shell": 31,
+    "CommandRow": 26,
+    "Mark": 20,
+    "TitleName": 19,
+    "CommandList": 19,
+    "LoginCard": 16,
+    "CommandInput": 15,
+    "TabReveal": 15,
+    "StatusMark": 14,
+    "Skeleton": 11,
+    "Command": 10,
+    "LoginDestinationSkeleton": 7,
+    "SkeletonLines": 7,
+    "InfoTip": 7
+   },
+   "background": {
+    "unresolved": 10,
+    "resolved": 16
+   },
+   "literalTexts": 2,
+   "textSample": [
+    "/",
+    "·"
+   ]
+  },
+  "after": {
+   "model": "/Users/denovo/.t3/scratch/dui-real-screen/runs/562-after/obora-map-model.json",
+   "root": "src/routes/login.tsx#LoginPage",
+   "reachableComponents": 23,
+   "nodes": {
+    "branch": 26,
+    "instance": 28,
+    "element": 71,
+    "text": 49,
+    "fragment": 8,
+    "outlet": 4,
+    "list": 1
+   },
+   "declarations": 1949,
+   "unresolved": 205,
+   "unresolvedShare": 10.5,
+   "unresolvedByReason": {
+    "Cannot prove the winning built CSS cascade": 178,
+    "Cannot determine style value from built CSS": 19,
+    "Cannot resolve the --spacing scale": 5,
+    "Viewport or clamp length is only available as a typed refine": 2,
+    "Unsupported CSS value": 1
+   },
+   "unresolvedByComponent": {
+    "StateCard": 63,
+    "InlineError": 55,
+    "Panel": 16,
+    "DocumentLinks": 16,
+    "Shell": 9,
+    "CommandList": 8,
+    "Skeleton": 5,
+    "CommandInput": 5,
+    "CommandRow": 4,
+    "LoginCard": 4,
+    "StatusMark": 4,
+    "TitleName": 3,
+    "TabReveal": 3,
+    "LoginDestinationSkeleton": 2,
+    "SkeletonLines": 2,
+    "InfoTip": 2,
+    "Command": 2,
+    "Mark": 2
+   },
+   "background": {
+    "unresolved": 2,
+    "resolved": 16
+   },
+   "literalTexts": 2,
+   "textSample": [
+    "/",
+    "·"
+   ]
+  },
+  "diffCounts": {
+   "newlyResolved": 282,
+   "newlyUnresolved": 0,
+   "changed": 0,
+   "onlyBefore": 304,
+   "onlyAfter": 1
+  },
+  "diffCategories": {
+   "onlyBefore": {
+    "count": 304,
+    "when": {
+     "{\"colorScheme\": \"dark\"}": 291,
+     "{\"colorScheme\": \"light\"}": 13
+    },
+    "property": {
+     "borderLeftColor": 56,
+     "borderBottomColor": 56,
+     "borderRightColor": 56,
+     "borderTopColor": 56,
+     "borderColor": 56,
+     "color": 10,
+     "background": 8,
+     "height": 2,
+     "width": 2,
+     "letterSpacing": 2
+    }
+   },
+   "onlyAfter": {
+    "count": 1,
+    "when": {
+     "{\"colorScheme\": \"light\"}": 1
+    },
+    "property": {
+     "boxShadow": 1
+    }
+   }
+  },
+  "changedRows": [],
+  "newlyUnresolvedRows": []
+ },
+ "demo": {
+  "target": "preview.tsx#Viewer",
+  "before": {
+   "model": "/Users/denovo/.t3/scratch/dui-real-screen/runs/562-main-62727ca0/demo-map-model.json",
+   "root": "src/preview.tsx#Viewer",
+   "reachableComponents": 37,
+   "nodes": {
+    "element": 488,
+    "instance": 69,
+    "text": 395,
+    "branch": 175,
+    "fragment": 20,
+    "list": 39,
+    "invoke": 21,
+    "placeholder": 2,
+    "outlet": 1
+   },
+   "declarations": 16922,
+   "unresolved": 8491,
+   "unresolvedShare": 50.2,
+   "unresolvedByReason": {
+    "Cannot prove the winning built CSS cascade": 5322,
+    "Cannot determine style value from built CSS": 2795,
+    "Viewport width is unknown; media-dependent built CSS cannot ": 311,
+    "Unsupported CSS value": 48,
+    "Unsupported size value": 13,
+    "Viewport or clamp length is only available as a typed refine": 2
+   },
+   "unresolvedByComponent": {
+    "ScreenInspector": 1743,
+    "MapView": 1264,
+    "ElementInspector": 1039,
+    "MobileScreenDeck": 901,
+    "DiffCellCard": 574,
+    "WorkspaceRail": 483,
+    "CaptureDiffView": 416,
+    "CommentPanel": 369,
+    "MountedScreen": 339,
+    "WorkPicker": 235,
+    "Stage": 196,
+    "SourcePreviewPanel": 156,
+    "LayoutOverlay": 126,
+    "Button": 95,
+    "NativeSourceEvidence": 92,
+    "ApproximateModelFrame": 71,
+    "MobileApproximateCard": 64,
+    "EmptyWorkspace": 60,
+    "SourceCardBody": 53,
+    "DiscoveryLimitations": 48,
+    "ScreenSearch": 42,
+    "Viewer": 33,
+    "LiveFrame": 33,
+    "CaptureStatus": 30,
+    "ZoomOneToOneButton": 10,
+    "DialogContent": 10,
+    "ScreenMap": 9
+   },
+   "background": {
+    "unresolved": 175,
+    "resolved": 93
+   },
+   "literalTexts": 73,
+   "textSample": [
+    ".",
+    "dui",
+    ".",
+    "dui",
+    "×",
+    ",",
+    "→",
+    ":",
+    "px",
+    "·",
+    ")",
+    "(",
+    "px",
+    ":",
+    "← dui.sh",
+    "MODAL",
+    "px",
+    "·",
+    "·",
+    "·",
+    "1:1",
+    "px:",
+    "·",
+    "px",
+    "/"
+   ]
+  },
+  "after": {
+   "model": "/Users/denovo/.t3/scratch/dui-real-screen/runs/562-after/demo-map-model.json",
+   "root": "src/preview.tsx#Viewer",
+   "reachableComponents": 37,
+   "nodes": {
+    "element": 488,
+    "instance": 69,
+    "text": 395,
+    "branch": 175,
+    "fragment": 20,
+    "list": 39,
+    "invoke": 21,
+    "placeholder": 2,
+    "outlet": 1
+   },
+   "declarations": 16295,
+   "unresolved": 7793,
+   "unresolvedShare": 47.8,
+   "unresolvedByReason": {
+    "Cannot prove the winning built CSS cascade": 5250,
+    "Cannot determine style value from built CSS": 2197,
+    "Viewport width is unknown; media-dependent built CSS cannot ": 316,
+    "Unsupported size value": 13,
+    "Unsupported CSS value": 12,
+    "Cannot determine theme-dependent style value from built CSS": 3,
+    "Viewport or clamp length is only available as a typed refine": 2
+   },
+   "unresolvedByComponent": {
+    "ScreenInspector": 1517,
+    "MapView": 1150,
+    "ElementInspector": 986,
+    "MobileScreenDeck": 866,
+    "DiffCellCard": 549,
+    "WorkspaceRail": 481,
+    "MountedScreen": 339,
+    "CaptureDiffView": 333,
+    "CommentPanel": 327,
+    "WorkPicker": 235,
+    "Stage": 180,
+    "SourcePreviewPanel": 134,
+    "NativeSourceEvidence": 91,
+    "Button": 89,
+    "LayoutOverlay": 75,
+    "ApproximateModelFrame": 71,
+    "MobileApproximateCard": 70,
+    "SourceCardBody": 49,
+    "DiscoveryLimitations": 43,
+    "EmptyWorkspace": 43,
+    "ScreenSearch": 42,
+    "LiveFrame": 33,
+    "Viewer": 31,
+    "CaptureStatus": 30,
+    "ZoomOneToOneButton": 10,
+    "DialogContent": 10,
+    "ScreenMap": 9
+   },
+   "background": {
+    "unresolved": 140,
+    "resolved": 131
+   },
+   "literalTexts": 73,
+   "textSample": [
+    ".",
+    "dui",
+    ".",
+    "dui",
+    "×",
+    ",",
+    "→",
+    ":",
+    "px",
+    "·",
+    ")",
+    "(",
+    "px",
+    ":",
+    "← dui.sh",
+    "MODAL",
+    "px",
+    "·",
+    "·",
+    "·",
+    "1:1",
+    "px:",
+    "·",
+    "px",
+    "/"
+   ]
+  },
+  "diffCounts": {
+   "newlyResolved": 647,
+   "newlyUnresolved": 0,
+   "changed": 0,
+   "onlyBefore": 891,
+   "onlyAfter": 259
+  },
+  "diffCategories": {
+   "onlyBefore": {
+    "count": 891,
+    "when": {
+     "{\"colorScheme\": \"dark\"}": 591,
+     "null": 186,
+     "{\"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 89,
+     "{\"colorScheme\": \"dark\", \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 10,
+     "{\"colorScheme\": \"dark\", \"equals\": \"secondary\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"colorScheme\": \"dark\", \"equals\": \"destructive\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"equals\": \"secondary\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 2,
+     "{\"equals\": \"default\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 2,
+     "{\"equals\": \"outline\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 2,
+     "{\"equals\": \"destructive\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 2,
+     "{\"equals\": \"link\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 1,
+     "{\"equals\": \"ghost\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}, \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 1,
+     "{\"colorScheme\": \"dark\", \"equals\": \"outline\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 1
+    },
+    "property": {
+     "borderTopStyle": 64,
+     "borderTopWidth": 64,
+     "borderBottomStyle": 59,
+     "borderBottomWidth": 59,
+     "borderWidth": 59,
+     "borderStyle": 59,
+     "borderLeftStyle": 59,
+     "borderLeftWidth": 59,
+     "borderRightWidth": 59,
+     "borderRightStyle": 59,
+     "dotRadius": 22,
+     "tileHeight": 21,
+     "dotColor": 21,
+     "tileWidth": 21,
+     "background": 21,
+     "top": 17,
+     "boxShadow": 17,
+     "position": 17,
+     "left": 17,
+     "borderTopRightRadius": 13
+    }
+   },
+   "onlyAfter": {
+    "count": 259,
+    "when": {
+     "{\"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 186,
+     "null": 40,
+     "{\"colorScheme\": \"light\", \"maxWidth\": {\"unit\": \"px\", \"value\": 768}}": 12,
+     "{\"colorScheme\": \"light\"}": 5,
+     "{\"maxWidth\": {\"unit\": \"px\", \"value\": 600}}": 3,
+     "{\"colorScheme\": \"dark\"}": 3,
+     "{\"equals\": \"destructive\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"equals\": \"outline\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"equals\": \"default\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"equals\": \"secondary\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 2,
+     "{\"equals\": \"link\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 1,
+     "{\"equals\": \"ghost\", \"expr\": {\"kind\": \"slot\", \"slot\": \"src/components/ui/button.tsx#Button.variant\"}}": 1
+    },
+    "property": {
+     "background": 23,
+     "dotRadius": 19,
+     "tileHeight": 19,
+     "tileWidth": 19,
+     "dotColor": 19,
+     "boxShadow": 18,
+     "position": 17,
+     "top": 17,
+     "left": 17,
+     "borderTopRightRadius": 10,
+     "borderBottomRightRadius": 10,
+     "borderBottomLeftRadius": 10,
+     "borderRadius": 10,
+     "borderTopLeftRadius": 10,
+     "height": 7,
+     "marginEnd": 4,
+     "marginStart": 4,
+     "marginBottom": 4,
+     "marginTop": 4,
+     "borderBottomColor": 3
+    }
+   }
+  },
+  "changedRows": [],
+  "newlyUnresolvedRows": []
+ }
+}
