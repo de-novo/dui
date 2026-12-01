@@ -116,6 +116,19 @@ private struct NativeElement: View {
             height: cg(constrainedHeight),
             alignment: .topLeading
         ))
+        if !current.unresolvedProperties.isEmpty {
+            content = AnyView(content.overlay(alignment: .topLeading) {
+                Canvas { context, size in
+                    let width = min(max(80, size.width - 4), 150)
+                    let rect = CGRect(x: 2, y: 2, width: width, height: 16)
+                    context.fill(Path(rect), with: .color(Color(red: 244/255, green: 244/255, blue: 244/255)))
+                    context.stroke(Path(rect), with: .color(Color(red: 119/255, green: 119/255, blue: 119/255)), lineWidth: 1)
+                    if let property = current.unresolvedProperties.first {
+                        context.draw(Text("unresolved: \(property)").font(.system(size: 8)), at: CGPoint(x: 5, y: 10), anchor: .leading)
+                    }
+                }
+            })
+        }
         content = AnyView(content.padding(EdgeInsets(top: CGFloat(current.marginTop), leading: CGFloat(current.marginStart), bottom: CGFloat(current.marginBottom), trailing: CGFloat(current.marginEnd))))
         let dx = current.left - current.right
         let dy = current.top - current.bottom

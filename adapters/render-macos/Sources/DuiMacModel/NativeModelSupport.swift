@@ -96,6 +96,13 @@ public struct NativeStyle {
 
     public var background: RGBAColor? { color("background") }
 
+    public var unresolvedProperties: [String] {
+        values.compactMap { property, value in
+            if case .unresolved = value { return property }
+            return nil
+        }.sorted()
+    }
+
     public func radius(_ edge: String) -> Double {
         horizontalLength(edge) ?? horizontalLength("borderRadius") ?? 0
     }

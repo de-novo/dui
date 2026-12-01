@@ -32,7 +32,7 @@ def mapping_for(cell: str, renderer: str) -> str:
     prop = cell.split("=", 1)[0].removeprefix("style.")
     if renderer == "swiftui":
         if prop in {"width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"}:
-            return f"SwiftUI .frame width/height/min/max modifiers size {prop}; SwiftUI drawing primitives paint the result"
+            return f"adapter resolves scalar width/height constraint values for {prop}, then SwiftUI .frame(width:height:) sizes the element; SwiftUI drawing primitives paint the result"
         if prop.startswith("padding"):
             return f"SwiftUI .padding applies {prop}; SwiftUI drawing primitives paint the padded content"
         if prop.startswith("margin"):

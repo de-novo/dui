@@ -29,6 +29,19 @@ private final class NativePaintView: NSView {
             edge.color.nsColor.setFill()
             NSBezierPath(rect: CGRect(x: rect.minX, y: rect.minY, width: edge.width, height: rect.height)).fill()
         }
+        if let property = style.unresolvedProperties.first {
+            let width = min(max(80, rect.width - 4), 150)
+            let placeholder = CGRect(x: rect.minX + 2, y: rect.minY + 2, width: width, height: 16)
+            RGBAColor(hex: "#f4f4f4")!.nsColor.setFill()
+            NSBezierPath(rect: placeholder).fill()
+            RGBAColor(hex: "#777777")!.nsColor.setStroke()
+            NSBezierPath(rect: placeholder).stroke()
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 8),
+                .foregroundColor: RGBAColor(hex: "#555555")!.nsColor,
+            ]
+            NSAttributedString(string: "unresolved: \(property)", attributes: attributes).draw(at: CGPoint(x: placeholder.minX + 3, y: placeholder.minY + 3))
+        }
     }
 
     private func bezierPath(rect: CGRect, radii: CornerRadii) -> NSBezierPath {
