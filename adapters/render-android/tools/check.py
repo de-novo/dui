@@ -160,6 +160,11 @@ def adb(serial: str, *args: str, binary: bool = False) -> subprocess.CompletedPr
     return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
 
 
+def adb_text(serial: str, *args: str) -> str:
+    result = adb(serial, "shell", *args)
+    return result.stdout.decode(errors="replace").strip()
+
+
 def parse_png(data: bytes) -> tuple[int, int, list[bytearray]]:
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG")
@@ -266,12 +271,77 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
     report = []
     captures = root / "adapters/render-android/build/captures"
     captures.mkdir(parents=True, exist_ok=True)
-    for item in expectations:
-        # The manifest deliberately carries a semantic scene contract rather than a raw-pixel
-        # oracle. Until each contract has probe geometry implemented, no cell can be counted as
-        # supported. This branch is explicit so a passing PNG existence check can never become
-        # false evidence.
-        report.append({"cell": item["cell"], "status": "unsupported", "reason": "assertion-failed", "detail": "semantic probes are not implemented"})
+    original_font_scale = adb_text(serial, "settings", "get", "system", "font_scale")
+
+    def restore_display() -> None:
+        adb(serial, "shell", "wm", "size", "reset")
+        adb(serial, "shell", "wm", "density", "reset")
+        if original_font_scale and original_font_scale != "null":
+            adb(serial, "shell", "settings", "put", "system", "font_scale", original_font_scale)
+        adb(serial, "shell", "am", "force-stop", "sh.dui.render")
+
+    try:
+        for item in expectations:
+            capture_records = []
+            for capture in item["captures"]:
+                width = int(capture["width"])
+                height = int(capture["height"])
+                font_scale = str(capture["fontScale"])
+                adb(serial, "shell", "wm", "size", f"{width}x{height}")
+                adb(serial, "shell", "settings", "put", "system", "font_scale", font_scale)
+                adb(serial, "shell", "am", "force-stop", "sh.dui.render")
+                launch = [
+                    "am", "start", "-W", "-n", "sh.dui.render/.MainActivity",
+                    "--es", "model", remote_model,
+                    "--es", "component", item["component"],
+                    "--ez", "triggerActive", "true",
+                    "--ef", "motionTimeMs", "200",
+                    "--ef", "motionProgress", "0.5",
+                ]
+                if item["cell"] == "when.interaction":
+                    launch.extend(["--es", "interaction", "pressed"])
+                if item["cell"] == "when.colorScheme":
+                    launch.extend(["--es", "colorScheme", "dark"])
+                started = adb(serial, "shell", *launch)
+                if started.returncode != 0:
+                    capture_records.append({"capture": capture, "error": started.stderr.decode(errors="replace")[-1000:]})
+                    continue
+                time.sleep(0.8)
+                name = f"{item['component']}-{width}x{height}-font{font_scale.replace('.', '_')}.png"
+                output = captures / name
+                screenshot = subprocess.run(
+                    ["adb", "-s", serial, "exec-out", "screencap", "-p"],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                )
+                if screenshot.returncode != 0 or not screenshot.stdout:
+                    capture_records.append({"capture": capture, "error": screenshot.stderr.decode(errors="replace")[-1000:] or "empty screencap"})
+                    continue
+                output.write_bytes(screenshot.stdout)
+                record: dict[str, object] = {"capture": capture, "file": str(output.relative_to(root))}
+                try:
+                    png_width, png_height, _rows = parse_png(screenshot.stdout)
+                    record["png"] = {"width": png_width, "height": png_height}
+                    if (png_width, png_height) != (width, height):
+                        record["error"] = f"capture dimensions {png_width}x{png_height}, expected {width}x{height}"
+                except ValueError as error:
+                    record["error"] = str(error)
+                capture_records.append(record)
+
+            # The manifest deliberately carries a semantic scene contract rather than a raw-pixel
+            # oracle. Until each contract has probe geometry implemented, no cell can be counted as
+            # supported. Capture files are diagnostic artifacts only; their existence is never evidence.
+            report.append({
+                "cell": item["cell"],
+                "status": "unsupported",
+                "reason": "assertion-failed",
+                "detail": "semantic probes are not implemented",
+                "captures": capture_records,
+            })
+    finally:
+        restore_display()
+
     proof_path = captures / "proof-report.json"
     proof_path.write_text(json.dumps(report, indent=2) + "\n")
     print(f"proof incomplete: 0/{len(expectations)} cells supported; see {proof_path}")
