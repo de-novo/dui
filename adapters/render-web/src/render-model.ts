@@ -28,11 +28,11 @@ async function main(): Promise<void> {
   const model = JSON.parse(readFileSync(modelPath, "utf8")) as Json;
   const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
   const debugUnresolved = process.argv.includes("--debug-unresolved");
-  const colorScheme = option("--color-scheme") ?? "light";
+  const colorScheme = option("--color-scheme");
   const unresolvedLabels = !process.argv.includes("--no-unresolved-labels");
   const html = pageHtml(
     model,
-    { component, slots, colorScheme, unresolvedLabels },
+    { component, slots, ...(colorScheme ? { colorScheme } : {}), unresolvedLabels },
     browserJs,
     debugUnresolved,
   );

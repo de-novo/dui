@@ -76,6 +76,22 @@ def check_unresolved_policy():
     assert c.values["color"]["value"]=="#0000ee", c.values
     assert c.values["textDecorationLine"]["value"]=="underline", c.values
 
+def check_color_scheme_resolution():
+    root=el("root","main",[
+        decl("background",C("#ffffff")),
+        decl("background",C("#000000"),{"colorScheme":"dark"}),
+    ])
+    m=model(root)
+    m["documentStyle"]={"colorScheme":"dark"}
+    gtk_renderer.init_gtk()
+    f=gtk_renderer._capture.render_expanded_frame(m,200,100,{"unresolvedLabels":False})
+    assert f["report"]["unresolved"]==[], f["report"]
+    b=ExpandedBuilder(m,ExpandedEnv(200,100,color_scheme="dark"))
+    c=compute_style(root,{},b.tokens,b.env,b.scope)
+    assert c.values["background"]["value"]=="#000000", c.values
+    bare=gtk_renderer._capture.render_expanded_frame(model(root),200,100,{"unresolvedLabels":False})
+    assert any(x.get("property")=="colorScheme" for x in bare["report"]["unresolved"]), bare["report"]
+
 def check_placeholder_and_unrenderable():
     root=el("root","div",[],[{"kind":"placeholder","reason":"external value is not proven"},el("svg","svg",[decl("width",L(20)),decl("height",L(20))])])
     f=frame(root,200,100)
@@ -90,6 +106,7 @@ def main():
         ("wrapping",check_wrapping),
         ("rtl-logical-edges",check_rtl_logical_edges),
         ("unresolved-policy",check_unresolved_policy),
+        ("color-scheme-resolution",check_color_scheme_resolution),
         ("placeholder-unrenderable",check_placeholder_and_unrenderable),
     ]
     results=[]

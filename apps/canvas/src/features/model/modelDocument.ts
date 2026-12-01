@@ -151,6 +151,7 @@ export type Model = {
     displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
     root?: DocumentElementStyle;
     body?: DocumentElementStyle;
+    colorScheme?: "light" | "dark";
     externalStylesheets?: string[];
     fontFaces?: {
       id: string;
@@ -1209,9 +1210,20 @@ function fontFacesCss(model: Model, context: ModelRenderContext): string {
   return rules.join("");
 }
 
+export function resolveModelColorScheme(
+  model: Model,
+  explicit?: "light" | "dark",
+): { colorScheme: "light" | "dark"; unproven: boolean } {
+  if (explicit) return { colorScheme: explicit, unproven: false };
+  const proven = model.documentStyle?.colorScheme;
+  if (proven === "light" || proven === "dark") return { colorScheme: proven, unproven: false };
+  return { colorScheme: "light", unproven: true };
+}
+
 function renderDom(model: Model, componentId: string, context: ModelRenderContext = {}) {
   const width = context.width && context.width > 0 ? context.width : 390;
-  const colorScheme = context.colorScheme ?? "light";
+  const scheme = resolveModelColorScheme(model, context.colorScheme);
+  const colorScheme = scheme.colorScheme;
   const height = context.height && context.height > 0 ? context.height : undefined;
   const viewerInitialFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const initialFontSize =
@@ -1260,6 +1272,9 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     };
 
     const documentNote = (text: string) => note(undefined, text);
+    if (scheme.unproven) {
+      documentNote("document color scheme is unproven; using the visible light fallback");
+    }
     const rootFontSize = modeledRootFontSize(model, width, height, initialFontSize, documentNote);
     const env: LengthEnvironment = {
       width,
@@ -1282,9 +1297,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       colorScheme,
     );
     const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px`;
+    const fallbackCss = scheme.unproven ? "outline:1px dashed #d97706;outline-offset:-1px" : "";
     const documentCss = isolated
-      ? `:host{${[rootBase, rootCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
-      : `html{${[rootBase, rootCss].filter(Boolean).join(";")}}body{${bodyCss}}`;
+      ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
+      : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${bodyCss}}`;
     style.textContent = baseCss + fontCss + documentCss;
 
     function conditionStatus(when: Condition | undefined, scope: Scope): "yes" | "no" | "unknown" {

@@ -310,6 +310,55 @@ async function main(): Promise<void> {
     );
     assert.match(String(fallbackDiagnostics.marker), /root font size is unproven/);
     await cdp.closePage(fallback.page);
+
+    const schemeModel = fixtureModel(resolvedBackground);
+    schemeModel.documentStyle.colorScheme = "dark";
+    const provenScheme = await openModel(cdp, scratch, "proven-color-scheme", schemeModel, {
+      component: "root",
+      unresolvedLabels: true,
+    });
+    const schemeDiagnostics = (await cdp.evaluate(
+      provenScheme.page,
+      `(() => ({
+        background: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(schemeDiagnostics.background, "rgb(23, 23, 23)", "proven model scheme selects dark declarations");
+    assert.equal(schemeDiagnostics.marker, "", "a proven scheme has no fallback marker");
+    await cdp.closePage(provenScheme.page);
+
+    const explicitLight = await openModel(cdp, scratch, "explicit-light-scheme", schemeModel, {
+      component: "root",
+      colorScheme: "light",
+      unresolvedLabels: true,
+    });
+    assert.equal(
+      await cdp.evaluate(
+        explicitLight.page,
+        `getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor`,
+      ),
+      "rgba(0, 0, 0, 0)",
+      "an explicit caller scheme wins over the model",
+    );
+    await cdp.closePage(explicitLight.page);
+
+    const unprovenScheme = await openModel(cdp, scratch, "unproven-color-scheme", fixtureModel(resolvedBackground), {
+      component: "root",
+      unresolvedLabels: true,
+    });
+    const unprovenSchemeDiagnostics = (await cdp.evaluate(
+      unprovenScheme.page,
+      `(() => ({
+        background: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+        marked: document.documentElement.classList.contains('dui-unresolved'),
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(unprovenSchemeDiagnostics.background, "rgba(0, 0, 0, 0)");
+    assert.equal(unprovenSchemeDiagnostics.marked, true);
+    assert.match(String(unprovenSchemeDiagnostics.marker), /color scheme is unproven/);
+    await cdp.closePage(unprovenScheme.page);
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });
