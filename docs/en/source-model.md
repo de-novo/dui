@@ -186,7 +186,22 @@ A source model remains a record of source facts. Runtime fixture values are supp
 
 Slot keys are the exact stable slot ids in the extracted model; expression keys are the exact `text` of opaque expressions. `dui map PROJECT --entry ENTRY.tsx` validates every supplied key against the extraction and fails rather than guessing or ignoring an unknown key. Valid values are copied verbatim into the immutable run archive as `source-inputs.json`, and the viewer graph references it as `sourceInputs`. The archive values are explicit review evidence, not secrets.
 
-In the viewer, an explicit `state` URL parameter selects that state exactly. When no state is selected, `defaultState` applies. An unknown explicit state selects no values. The renderer receives only the selected state's slot and expression maps; unsupplied slots keep their source-modeled initials or placeholders. Hot reload patches source facts only and reapplies the same immutable input state after every patch. No application code, browser route interception or network payload injection is part of this path.
+The TypeScript adapter also records a generated state named `default` when it can prove first-visit runtime facts. This state means empty storage, no URL query, and no host-set globals. It fills only values fixed by that contract (for example `null` for a storage read or an absent query parameter) or values selected by a fallback already declared in source (for example a provider's declared default locale). A runtime read with no source-declared fallback stays unresolved. Generated entries may carry a `provenance` object beside `slots` and `expressions`:
+
+```json
+{
+  "slots": { "src/App.tsx#App.locale": "en" },
+  "provenance": {
+    "slots": {
+      "src/App.tsx#App.locale": "default state: locale \"en\" is the source-declared i18n fallback at src/App.tsx:12"
+    }
+  }
+}
+```
+
+Provenance is evidence metadata only; renderers receive value maps, not provenance. The name `default` is reserved for the first-visit layer rather than an alternative project state. Project-supplied keys in a state also named `default` override generated keys, become part of that layer, and remain explicit reviewer evidence. The layer applies underneath the project-selected `defaultState`: generated values fill only keys that state does not supply. When a project does not choose `defaultState`, the layer itself is the unselected expansion state. Other named states stay separate and exact; first-visit storage and URL facts are not imposed on a state that may describe a later visit. Server and router data such as a session is outside the first-visit contract, so the generated layer never supplies it; only a project-declared state can.
+
+When no state is selected, `defaultState` applies with the first-visit layer underneath it. An explicit `state=default` selects this same expansion default, so it can add generated first-visit values but cannot remove values proven by the project default. An explicit project state name selects that state; when it is the declared `defaultState`, the first-visit layer remains underneath it, and otherwise the state is exact. An unknown explicit state selects no values. The renderer receives only the resulting slot and expression maps; unsupplied slots keep their source-modeled initials or placeholders. Hot reload patches source facts only and reapplies the same immutable input state after every patch. No application code, browser route interception or network payload injection is part of this path.
 
 A fragment may supply a scoped value through `provides`. A `context` expression reads the nearest matching declaration, including inside projected children. A `record` expression preserves individually known fields of an initial store. In a fresh state the adapter can trace a lazy initializer, a deferred-hydration store and a field selector through local wrappers. Source inputs can supply persisted or mock state. Unresolved fields, selectors and effects stay unknown.
 

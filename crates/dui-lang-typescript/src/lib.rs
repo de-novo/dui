@@ -25,7 +25,7 @@ mod workspace_package;
 mod workspace_scope;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     cell::RefCell,
@@ -485,20 +485,20 @@ fn derived_expr(
         if matches!(operator, "+" | "===" | "!==" | ">" | ">=" | "<" | "<=") {
             return Some(m::Expr::Binary {
                 operator: operator.into(),
-                left: Box::new(derived_expr(
+                left: Box::new(derived_or_unresolved(
                     file,
                     slots,
                     props_object,
                     field(n, "left")?,
                     depth + 1,
-                )?),
-                right: Box::new(derived_expr(
+                )),
+                right: Box::new(derived_or_unresolved(
                     file,
                     slots,
                     props_object,
                     field(n, "right")?,
                     depth + 1,
-                )?),
+                )),
             });
         }
     }
@@ -751,6 +751,49 @@ fn const_object_expr(files: &Files, file: &File, name: &str) -> Option<m::Expr> 
 /// Project the object passed to a React context provider when a custom hook is exactly
 /// `useContext(thatContext)`. This is deliberately small syntax evidence: it reads the provider's
 /// object literal and constant catalogs, but never evaluates the hook or provider.
+
+/// Literal string properties in the sole `createContext` default object in a hook module.
+/// The provider value remains authoritative; this is only the source-declared fallback
+/// used when the provider's runtime initializer cannot be proven.
+fn create_context_default_string(file: &File, wanted: &str) -> Option<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![file.tree.root_node()];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "call_expression"
+            && let Some(function) = field(node, "function").map(unwrap_expr)
+        {
+            let is_create = if function.kind() == "identifier" {
+                file.text(function) == "createContext"
+            } else {
+                function.kind() == "member_expression"
+                    && file.name(function, "property") == Some("createContext")
+            };
+            if is_create
+                && let Some(arguments) = field(node, "arguments")
+                && let Some(first) = children(arguments).first()
+                && unwrap_expr(*first).kind() == "object"
+            {
+                found.push(unwrap_expr(*first));
+            }
+        }
+        pending.extend(children(node));
+    }
+    let [object] = found.as_slice() else {
+        return None;
+    };
+    for pair in children(*object) {
+        if pair.kind() != "pair" {
+            continue;
+        }
+        if field(pair, "key").and_then(|key| render::object_key(file, key)) != Some(wanted.into()) {
+            continue;
+        }
+        let value = field(pair, "value").map(unwrap_expr)?;
+        return literal(file, value)?.as_str().map(str::to_owned);
+    }
+    None
+}
+
 fn context_object_initial(
     files: &Files,
     file: &File,
@@ -824,18 +867,27 @@ fn context_object_initial(
     let Some(object) = provider_object.filter(|node| unwrap_expr(*node).kind() == "object") else {
         return out;
     };
+    let default_locale = create_context_default_string(hook_file, "locale");
     for pair in children(unwrap_expr(object)) {
-        if pair.kind() != "pair" {
+        let shorthand = pair.kind() == "shorthand_property_identifier";
+        if pair.kind() != "pair" && !shorthand {
             continue;
         }
-        let Some(key) = field(pair, "key").and_then(|node| render::object_key(hook_file, node))
-        else {
+        let Some(key) = (if shorthand {
+            Some(hook_file.text(pair).to_owned())
+        } else {
+            field(pair, "key").and_then(|node| render::object_key(hook_file, node))
+        }) else {
             continue;
         };
         if !destructured.iter().any(|name| name == &key) {
             continue;
         }
-        let value = field(pair, "value").map(unwrap_expr);
+        let value = if shorthand {
+            Some(pair)
+        } else {
+            field(pair, "value").map(unwrap_expr)
+        };
         let initial = value
             .and_then(|value| {
                 if value.kind() == "subscript_expression" {
@@ -848,6 +900,12 @@ fn context_object_initial(
                         m::Expr::Slot {
                             slot: format!("{component_id}.{index_name}"),
                             path: Vec::new(),
+                        }
+                    } else if index_name == "locale"
+                        && let Some(locale) = &default_locale
+                    {
+                        m::Expr::Literal {
+                            value: json!(locale),
                         }
                     } else {
                         m::Expr::Opaque {
@@ -864,6 +922,13 @@ fn context_object_initial(
                 }
             })
             .or_else(|| {
+                if key == "locale"
+                    && let Some(locale) = &default_locale
+                {
+                    return Some(m::Expr::Literal {
+                        value: json!(locale),
+                    });
+                }
                 value.map(|value| m::Expr::Opaque {
                     text: hook_file.text(value).into(),
                     reads: vec![],
@@ -1327,8 +1392,22 @@ fn slots(
                 {
                     return value;
                 }
+                if matches!(n.kind(), "arrow_function" | "function_expression")
+                    && let Some(callee_node) = function_node
+                    && let Some(value) = initial_media_query::initializer_expression(
+                        file,
+                        f,
+                        &out,
+                        props_object,
+                        callee_node,
+                        n,
+                    )
+                {
+                    return value;
+                }
                 render::static_literal(file, n)
                     .map(|value| m::Expr::Literal { value })
+                    .or_else(|| derived_expr(file, &out, props_object, n, 0))
                     .unwrap_or_else(|| m::Expr::Opaque {
                         text: file.text(n).into(),
                         reads: vec![],
