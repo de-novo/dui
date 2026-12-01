@@ -188,6 +188,7 @@ struct Scope {
     viewport: Option<Viewport>,
     contexts: Option<Rc<BTreeMap<String, Eval>>>,
     slots: BTreeMap<String, RuntimeValue>,
+    unproven_slots: BTreeMap<String, String>,
     items: BTreeMap<String, RuntimeValue>,
     bindings: BTreeMap<String, RuntimeValue>,
     expressions: Rc<BTreeMap<String, Value>>,
@@ -402,6 +403,16 @@ fn function_content_from_node(node: &sm::Node, scope: &Scope) -> Option<Function
     }
 }
 
+fn source_excerpt(text: &str, limit: usize) -> String {
+    let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if compact.chars().count() <= limit {
+        return compact;
+    }
+    let mut out: String = compact.chars().take(limit.saturating_sub(1)).collect();
+    out.push('…');
+    out
+}
+
 fn expr_label(expr: &sm::Expr) -> String {
     match expr {
         sm::Expr::Literal { value } => Value::clone(value).to_string(),
@@ -481,6 +492,11 @@ fn expr_label(expr: &sm::Expr) -> String {
     }
 }
 
+struct ComponentProps {
+    values: BTreeMap<String, RuntimeValue>,
+    unproven: BTreeMap<String, String>,
+}
+
 struct ElementInput<'a> {
     id: &'a str,
     tag: &'a str,
@@ -495,6 +511,7 @@ struct ElementInput<'a> {
 
 struct Expander<'a> {
     components: BTreeMap<String, &'a sm::Component>,
+    slot_declarations: BTreeMap<String, &'a sm::Slot>,
     values: &'a InputValues,
     report: ExpandReport,
 }
@@ -512,6 +529,17 @@ impl<'a> Expander<'a> {
                 .components
                 .iter()
                 .map(|component| (component.id.clone(), component))
+                .collect(),
+            slot_declarations: model
+                .components
+                .iter()
+                .flat_map(|component| {
+                    component
+                        .slots
+                        .iter()
+                        .map(|slot| (slot.id.clone(), slot))
+                        .collect::<Vec<_>>()
+                })
                 .collect(),
             values: &options.values,
             report: ExpandReport {
@@ -1419,6 +1447,215 @@ impl<'a> Expander<'a> {
         }
     }
 
+    fn slot_declaration_detail(slot: &sm::Slot) -> String {
+        let kind = match slot.kind {
+            sm::SlotKind::Prop => "prop",
+            sm::SlotKind::Local => "local state",
+            sm::SlotKind::Store => "store value",
+            sm::SlotKind::Context => "context value",
+            sm::SlotKind::Route => "route value",
+            sm::SlotKind::Query => "query value",
+            sm::SlotKind::External => "external value",
+        };
+        if let Some(source) = &slot.source {
+            return format!(
+                "{kind} {} reads {}, which is not proven",
+                slot.name,
+                source_excerpt(source, 84)
+            );
+        }
+        if let Some(initial) = &slot.initial {
+            return format!(
+                "{kind} {} has no proven input and its default {} is not proven",
+                slot.name,
+                expr_label(initial)
+            );
+        }
+        format!(
+            "{kind} {} has no proven value in the selected state",
+            slot.name
+        )
+    }
+
+    fn unproven_detail(&mut self, expr: &sm::Expr, scope: &Scope, depth: usize) -> String {
+        if depth >= 5 {
+            return "the expression is too deep to explain deterministically".to_owned();
+        }
+        match expr {
+            sm::Expr::Slot { slot, path } => {
+                if let Some(detail) = scope.unproven_slots.get(slot) {
+                    return detail.clone();
+                }
+                let declaration = self.slot_declarations.get(slot).copied();
+                match scope.slots.get(slot) {
+                    None => declaration
+                        .map(Self::slot_declaration_detail)
+                        .unwrap_or_else(|| format!("slot {slot} has no proven value")),
+                    Some(RuntimeValue::Unknown) => declaration
+                        .map(Self::slot_declaration_detail)
+                        .unwrap_or_else(|| format!("slot {slot} has no proven value")),
+                    Some(_) if !path.is_empty() => format!(
+                        "the proven slot value has no proven path {}",
+                        path.join(".")
+                    ),
+                    Some(_) => format!("slot {slot} has no proven value"),
+                }
+            }
+            sm::Expr::Item { list, path } => {
+                if !scope.items.contains_key(list) {
+                    format!("list item {list} has no proven value")
+                } else if !path.is_empty() {
+                    format!("the list item has no proven path {}", path.join("."))
+                } else {
+                    format!("list item {list} has no proven value")
+                }
+            }
+            sm::Expr::Binding { name, path } => {
+                if !scope.bindings.contains_key(name) {
+                    format!("binding {name} has no proven value")
+                } else if !path.is_empty() {
+                    format!("the binding has no proven path {}", path.join("."))
+                } else {
+                    format!("binding {name} has no proven value")
+                }
+            }
+            sm::Expr::Context { context, path } => {
+                let suffix = if path.is_empty() {
+                    String::new()
+                } else {
+                    format!(" at path {}", path.join("."))
+                };
+                format!("context {context}{suffix} has no proven provider value")
+            }
+            sm::Expr::Opaque { text, .. } => format!(
+                "opaque expression {} has no proven input in the selected state",
+                source_excerpt(text, 84)
+            ),
+            sm::Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                let mut budget = 1_024;
+                let condition_value = self.eval_expr(condition, scope, None, &mut budget);
+                if !condition_value.known {
+                    return format!(
+                        "its condition is unproven ({})",
+                        self.unproven_detail(condition, scope, depth + 1)
+                    );
+                }
+                let branch = if truthy(&condition_value.value) {
+                    consequent
+                } else {
+                    alternate
+                };
+                format!(
+                    "the selected conditional arm is unproven ({})",
+                    self.unproven_detail(branch, scope, depth + 1)
+                )
+            }
+            sm::Expr::Binary { left, right, .. } => {
+                let mut budget = 1_024;
+                let left_value = self.eval_expr(left, scope, None, &mut budget);
+                if !left_value.known {
+                    return format!(
+                        "its left operand is unproven ({})",
+                        self.unproven_detail(left, scope, depth + 1)
+                    );
+                }
+                let right_value = self.eval_expr(right, scope, None, &mut budget);
+                if !right_value.known {
+                    return format!(
+                        "its right operand is unproven ({})",
+                        self.unproven_detail(right, scope, depth + 1)
+                    );
+                }
+                "the operator cannot prove a value from these operands".to_owned()
+            }
+            sm::Expr::Unary { value, .. } => format!(
+                "its operand is unproven ({})",
+                self.unproven_detail(value, scope, depth + 1)
+            ),
+            sm::Expr::Index { object, key } | sm::Expr::OptionalIndex { object, key } => {
+                let mut budget = 1_024;
+                if !self.eval_expr(object, scope, None, &mut budget).known {
+                    return format!(
+                        "its object is unproven ({})",
+                        self.unproven_detail(object, scope, depth + 1)
+                    );
+                }
+                if !self.eval_expr(key, scope, None, &mut budget).known {
+                    return format!(
+                        "its key is unproven ({})",
+                        self.unproven_detail(key, scope, depth + 1)
+                    );
+                }
+                "the indexed key is absent from the proven value".to_owned()
+            }
+            sm::Expr::Array { items } => {
+                for item in items {
+                    let mut budget = 1_024;
+                    if !self.eval_expr(item, scope, None, &mut budget).known {
+                        return format!(
+                            "an array item is unproven ({})",
+                            self.unproven_detail(item, scope, depth + 1)
+                        );
+                    }
+                }
+                "the array cannot be proven".to_owned()
+            }
+            sm::Expr::Object { properties } => {
+                for (key, value) in properties {
+                    let mut budget = 1_024;
+                    if !self.eval_expr(value, scope, None, &mut budget).known {
+                        return format!(
+                            "object property {key} is unproven ({})",
+                            self.unproven_detail(value, scope, depth + 1)
+                        );
+                    }
+                }
+                "the object cannot be proven".to_owned()
+            }
+            sm::Expr::Record { base, fields } => {
+                if let Some(base) = base {
+                    let mut budget = 1_024;
+                    if !self.eval_expr(base, scope, None, &mut budget).known {
+                        return format!(
+                            "its base record is unproven ({})",
+                            self.unproven_detail(base, scope, depth + 1)
+                        );
+                    }
+                }
+                for (key, value) in fields {
+                    let mut budget = 1_024;
+                    if !self.eval_expr(value, scope, None, &mut budget).known {
+                        return format!(
+                            "record field {key} is unproven ({})",
+                            self.unproven_detail(value, scope, depth + 1)
+                        );
+                    }
+                }
+                "the record cannot be proven".to_owned()
+            }
+            sm::Expr::SelectRows { source, .. }
+            | sm::Expr::Project { source, .. }
+            | sm::Expr::Entries { source }
+            | sm::Expr::MapPairs { source } => format!(
+                "its source is unproven ({})",
+                self.unproven_detail(source, scope, depth + 1)
+            ),
+            sm::Expr::ViewportMatches { .. } => {
+                "the viewport or width bound is not proven".to_owned()
+            }
+            _ => "the expression cannot be proven from the extracted facts".to_owned(),
+        }
+    }
+
+    fn unproven_expr_reason(&mut self, expr: &sm::Expr, scope: &Scope) -> String {
+        let detail = self.unproven_detail(expr, scope, 0);
+        format!("{} - unproven: {}", expr_label(expr), detail)
+    }
+
     fn count_placeholder(&mut self, reason: &str) {
         self.report.placeholders += 1;
         *self
@@ -1577,12 +1814,16 @@ impl<'a> Expander<'a> {
     fn expand_component(
         &mut self,
         id: &str,
-        props: BTreeMap<String, RuntimeValue>,
+        props: ComponentProps,
         stack: &[String],
         contexts: Option<Rc<BTreeMap<String, Eval>>>,
         open_props: bool,
         viewport: Option<Viewport>,
     ) -> Vec<sm::Node> {
+        let ComponentProps {
+            values: props,
+            unproven: prop_unproven,
+        } = props;
         let Some(component) = self.components.get(id).copied() else {
             return vec![sm::Node::Placeholder(sm::Placeholder {
                 id: "dui-expand-missing-component".to_owned(),
@@ -1619,6 +1860,7 @@ impl<'a> Expander<'a> {
             viewport,
             contexts,
             slots: BTreeMap::new(),
+            unproven_slots: BTreeMap::new(),
             items: BTreeMap::new(),
             bindings: BTreeMap::new(),
             expressions: Rc::new(self.values.expressions.clone()),
@@ -1643,8 +1885,16 @@ impl<'a> Expander<'a> {
                     value: RuntimeValue::Undefined,
                 }
             };
+            let unproven = !initial.known || matches!(initial.value, RuntimeValue::Unknown);
             if initial.known {
                 scope.slots.insert(slot.id.clone(), initial.value);
+            }
+            if unproven {
+                let detail = prop_unproven
+                    .get(&slot.name)
+                    .cloned()
+                    .unwrap_or_else(|| Self::slot_declaration_detail(slot));
+                scope.unproven_slots.insert(slot.id.clone(), detail);
             }
         }
         let mut nested_stack = stack.to_vec();
@@ -1674,6 +1924,7 @@ impl<'a> Expander<'a> {
         self.report.expanded_instances += 1;
         let target = self.components.get(instance.component.as_str()).copied();
         let mut props: BTreeMap<String, RuntimeValue> = BTreeMap::new();
+        let mut prop_unproven: BTreeMap<String, String> = BTreeMap::new();
         let mut open_props = false;
         for source in &instance.prop_sources {
             let mut budget = 16_384;
@@ -1714,6 +1965,9 @@ impl<'a> Expander<'a> {
         for (key, expr) in &instance.props {
             let mut budget = 16_384;
             let value = self.eval_expr(expr, scope, None, &mut budget);
+            if !value.known {
+                prop_unproven.insert(key.clone(), self.unproven_detail(expr, scope, 0));
+            }
             props.insert(
                 key.clone(),
                 if value.known {
@@ -1760,7 +2014,10 @@ impl<'a> Expander<'a> {
         }
         self.expand_component(
             &instance.component,
-            props,
+            ComponentProps {
+                values: props,
+                unproven: prop_unproven,
+            },
             stack,
             scope.contexts.clone(),
             open_props,
@@ -1820,7 +2077,15 @@ impl<'a> Expander<'a> {
                 )
             {
                 flush(&mut out, &mut parts);
-                out.push(self.placeholder(expr_label(expr), &text.location));
+                let reason = if !value.known {
+                    self.unproven_expr_reason(expr, scope)
+                } else {
+                    format!(
+                        "{} - not drawable as text: evaluates to a composite value",
+                        expr_label(expr)
+                    )
+                };
+                out.push(self.placeholder(reason, &text.location));
             }
         }
         flush(&mut out, &mut parts);
@@ -1933,7 +2198,8 @@ impl<'a> Expander<'a> {
                 let mut budget = 16_384;
                 let value = self.eval_expr(&branch.on, scope, None, &mut budget);
                 if !value.known {
-                    return vec![self.placeholder(expr_label(&branch.on), &branch.location)];
+                    let reason = self.unproven_expr_reason(&branch.on, scope);
+                    return vec![self.placeholder(reason, &branch.location)];
                 }
                 let arm = branch.arms.iter().find(|arm| match &arm.when {
                     sm::Match::Otherwise => true,
@@ -1948,10 +2214,19 @@ impl<'a> Expander<'a> {
                 let mut budget = 16_384;
                 let value = self.eval_expr(&list.source, scope, Some(200), &mut budget);
                 let RuntimeValue::Array(items) = &value.value else {
-                    return vec![self.placeholder(expr_label(&list.source), &list.location)];
+                    let reason = if value.known {
+                        format!(
+                            "{} - not expandable as a list: evaluates to a non-array value",
+                            expr_label(&list.source)
+                        )
+                    } else {
+                        self.unproven_expr_reason(&list.source, scope)
+                    };
+                    return vec![self.placeholder(reason, &list.location)];
                 };
                 if !value.known {
-                    return vec![self.placeholder(expr_label(&list.source), &list.location)];
+                    let reason = self.unproven_expr_reason(&list.source, scope);
+                    return vec![self.placeholder(reason, &list.location)];
                 }
                 let mut out = Vec::new();
                 for item in items.iter().take(200) {
@@ -1988,7 +2263,15 @@ impl<'a> Expander<'a> {
                     None
                 };
                 let Some(callable) = callable else {
-                    return vec![self.placeholder(expr_label(&invoke.callee), &invoke.location)];
+                    let reason = if callee.known {
+                        format!(
+                            "{} - not expandable: evaluates to a non-callable value",
+                            expr_label(&invoke.callee)
+                        )
+                    } else {
+                        self.unproven_expr_reason(&invoke.callee, scope)
+                    };
+                    return vec![self.placeholder(reason, &invoke.location)];
                 };
                 let arguments: Vec<_> = invoke
                     .arguments
@@ -2102,7 +2385,15 @@ impl<'a> Expander<'a> {
                     )
                 });
                 let Some(tag) = tag.filter(|_| valid) else {
-                    return vec![self.placeholder(expr_label(&create.tag), &create.location)];
+                    let reason = if tag_value.known {
+                        format!(
+                            "{} - not expandable: does not evaluate to a supported intrinsic tag",
+                            expr_label(&create.tag)
+                        )
+                    } else {
+                        self.unproven_expr_reason(&create.tag, scope)
+                    };
+                    return vec![self.placeholder(reason, &create.location)];
                 };
                 self.expand_element_like(
                     ElementInput {
@@ -2471,7 +2762,10 @@ pub fn expand_model(
     let mut expander = Expander::new(model, options);
     let mut expanded = expander.expand_component(
         &options.component,
-        BTreeMap::new(),
+        ComponentProps {
+            values: BTreeMap::new(),
+            unproven: BTreeMap::new(),
+        },
         &[],
         None,
         false,
@@ -2920,6 +3214,51 @@ mod tests {
                 .iter()
                 .any(|node| matches!(node, sm::Node::Text(_))),
             "the value common to both arms must remain usable"
+        );
+    }
+
+    #[test]
+    fn placeholder_reasons_carry_the_unproven_source_expression_across_props() {
+        let child = component(
+            "child",
+            text("child@0", vec![slot_expr("child", "value")]),
+            vec![slot("child", "value", "prop")],
+        );
+        let mut remote = slot("root", "remote", "external");
+        remote["source"] = json!("useRender({ defaultTagName: \"button\" })");
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@instance",
+            "component":"child",
+            "props":{"value":slot_expr("root","remote")},
+            "location":location(),
+        });
+        let root = component(
+            "root",
+            element("root@0", "div", vec![instance]),
+            vec![remote],
+        );
+        let source = model(vec![child, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Placeholder(placeholder)] = root.children.as_slice() else {
+            panic!("the unproven value must stay a placeholder")
+        };
+        assert!(placeholder.reason.contains("value - unproven"));
+        assert!(placeholder.reason.contains("external value remote"));
+        assert!(
+            placeholder
+                .reason
+                .contains("useRender({ defaultTagName: \"button\" })")
+        );
+        assert_eq!(
+            expanded
+                .report
+                .placeholders_by_reason
+                .get(&placeholder.reason),
+            Some(&1)
         );
     }
 

@@ -5,6 +5,8 @@ type RenderInput = {
   slots?: Record<string, unknown>;
   fontScale?: number;
   presence?: "enter" | "exit" | "present";
+  colorScheme?: string;
+  unresolvedLabels?: boolean;
 };
 
 type StyleValues = Record<string, Json | undefined>;
@@ -41,28 +43,11 @@ const RENDERER_CSS = `
 .dui-overlay{display:grid}
 .dui-overlay>*{grid-area:1/1}
 .dui-placeholder{display:inline-block;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed #737373;border-radius:3px;color:#404040;background:#f5f5f5;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
-.dui-unresolved-label{display:inline-block;max-width:100%;box-sizing:border-box;margin-inline-start:2px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline;white-space:nowrap}
+.dui-unresolved{outline:1px dashed #d97706;outline-offset:1px}
+.dui-unresolved-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}
+.dui-unresolved-label{position:absolute;display:block;box-sizing:border-box;min-width:12px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;text-align:center;white-space:nowrap;pointer-events:none}
 .dui-unresolved-label[hidden]{display:none}
-.dui-unresolved-frame{display:contents}
 `;
-
-const LABEL_AS_SIBLING_TAGS = new Set([
-  "AREA",
-  "AUDIO",
-  "BR",
-  "CANVAS",
-  "EMBED",
-  "HR",
-  "IFRAME",
-  "IMG",
-  "INPUT",
-  "METER",
-  "OBJECT",
-  "PROGRESS",
-  "SELECT",
-  "TEXTAREA",
-  "VIDEO",
-]);
 
 function ensureRendererCss(): void {
   if (document.getElementById("dui-render-web-css")) return;
@@ -144,6 +129,8 @@ function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
     slots: input?.slots ?? {},
     fontScale: input?.fontScale ?? 1,
     presence: input?.presence ?? "present",
+    colorScheme: input?.colorScheme ?? "",
+    unresolvedLabels: input?.unresolvedLabels !== false,
   };
 }
 
@@ -442,28 +429,75 @@ function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
 }
 
-function unresolvedSummary(unresolved: UnresolvedIssue[]): string {
-  const properties = [
-    ...new Set(unresolved.map((issue) => issue.property).filter(Boolean) as string[]),
-  ];
-  const unmapped = unresolved.filter((issue) => !issue.property).length;
-  const parts = [...properties];
-  if (unmapped) parts.push(unmapped === 1 ? "1 unmapped" : `${unmapped} unmapped`);
-  return `[unresolved style${parts.length ? `: ${parts.join(", ")}` : ""}]`;
-}
-
-function updateUnresolvedLabel(label: HTMLElement, unresolved: UnresolvedIssue[]): void {
-  if (!unresolved.length) {
+function updateUnresolvedLabel(
+  label: HTMLElement,
+  unresolved: UnresolvedIssue[],
+  enabled: boolean,
+): void {
+  if (!enabled || !unresolved.length) {
     label.hidden = true;
     label.textContent = "";
     label.removeAttribute("title");
+    label.removeAttribute("data-dui-unresolved");
     return;
   }
   label.hidden = false;
-  label.textContent = unresolvedSummary(unresolved);
+  label.textContent = `!${unresolved.length}`;
+  label.dataset.duiUnresolved = unresolvedDataset(unresolved);
   label.title = unresolved
     .map((issue) => `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`)
     .join("\n");
+}
+
+function positionUnresolvedLabels(rendered: RenderedElement[], layer: HTMLElement): void {
+  const layerRect = layer.getBoundingClientRect();
+  const viewportLeft = window.scrollX;
+  const viewportTop = window.scrollY;
+  const viewportRight = viewportLeft + window.innerWidth;
+  const viewportBottom = viewportTop + window.innerHeight;
+  const gap = 2;
+  for (const entry of rendered) {
+    const label = entry.label;
+    if (label.hidden) continue;
+    const target = entry.element.getBoundingClientRect();
+    const targetDocument = {
+      left: target.left + window.scrollX,
+      right: target.right + window.scrollX,
+      top: target.top + window.scrollY,
+      bottom: target.bottom + window.scrollY,
+    };
+    const badge = label.getBoundingClientRect();
+    const width = badge.width || 12;
+    const height = badge.height || 12;
+    const candidates = [
+      { x: targetDocument.right + gap, y: targetDocument.top },
+      { x: targetDocument.left, y: targetDocument.top - height - gap },
+      { x: targetDocument.left, y: targetDocument.bottom + gap },
+      { x: targetDocument.right - width - gap, y: targetDocument.top + gap },
+    ];
+    let position = candidates.find(
+      (candidate) =>
+        candidate.x >= viewportLeft &&
+        candidate.y >= viewportTop &&
+        candidate.x + width <= viewportRight &&
+        candidate.y + height <= viewportBottom,
+    );
+    if (!position) {
+      const fallback = candidates[candidates.length - 1];
+      position = {
+        x: Math.min(
+          Math.max(fallback.x, viewportLeft),
+          Math.max(viewportLeft, viewportRight - width),
+        ),
+        y: Math.min(
+          Math.max(fallback.y, viewportTop),
+          Math.max(viewportTop, viewportBottom - height),
+        ),
+      };
+    }
+    label.style.left = `${position.x - (layerRect.left + window.scrollX)}px`;
+    label.style.top = `${position.y - (layerRect.top + window.scrollY)}px`;
+  }
 }
 
 function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
@@ -898,6 +932,55 @@ function recordStartedStateUpdater(record: MotionRecord, update: () => void): vo
   stateMotionUpdaters.set(record, update);
 }
 
+function transparentColor(css: string | undefined): boolean {
+  if (!css) return true;
+  const compact = css.trim().toLowerCase().replaceAll(" ", "");
+  if (compact === "transparent") return true;
+  if (/^#[0-9a-f]{4}$/.test(compact)) return compact.endsWith("0");
+  if (/^#[0-9a-f]{8}$/.test(compact)) return compact.endsWith("00");
+  return /^rgba\(0,0,0,0(?:\.0+)?\)$/.test(compact);
+}
+
+function documentBackground(
+  declarations: Json[] | undefined,
+  element: HTMLElement,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+): string | undefined {
+  let background: Json | undefined;
+  for (const declaration of declarations ?? []) {
+    if (declaration.property !== "background") continue;
+    if (!conditionActive(declaration.when, element, scope)) continue;
+    const resolved = resolveStyleValue(declaration.value, "background", {}, tokens);
+    if (resolved.value?.kind === "color") background = resolved.value;
+  }
+  return background ? String(background.value) : undefined;
+}
+
+function propagateCanvasBackground(
+  model: Json,
+  rootElement: Element | null,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+): void {
+  const htmlStyle = model.documentStyle?.root?.style as Json[] | undefined;
+  const bodyStyle = model.documentStyle?.body?.style as Json[] | undefined;
+  const htmlBackground = documentBackground(htmlStyle, document.documentElement, scope, tokens);
+  const bodyBackground = documentBackground(bodyStyle, document.body, scope, tokens);
+  const componentBackground =
+    rootElement instanceof HTMLElement ? getComputedStyle(rootElement).backgroundColor : undefined;
+  const htmlCanvas = transparentColor(htmlBackground) ? undefined : htmlBackground;
+  const bodyCanvas = transparentColor(bodyBackground) ? undefined : bodyBackground;
+  const componentCanvas = transparentColor(componentBackground) ? undefined : componentBackground;
+  if (htmlCanvas) {
+    document.documentElement.style.backgroundColor = htmlCanvas;
+    document.body.style.backgroundColor = "";
+    return;
+  }
+  document.documentElement.style.backgroundColor = "transparent";
+  document.body.style.backgroundColor = bodyCanvas ?? componentCanvas ?? "";
+}
+
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
   const input = normalizeInput(rawInput);
@@ -922,6 +1005,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const rendered: RenderedElement[] = [];
   const targets = new Map<string, HTMLElement>();
   const motions: MotionRecord[] = [];
+  const labelLayer = document.createElement("div");
+  labelLayer.className = "dui-unresolved-layer";
+  let rootElement: Element | null = null;
 
   const reapply = () => {
     for (const entry of rendered) {
@@ -934,9 +1020,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       entry.element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
       entry.element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
-      updateUnresolvedLabel(entry.label, computed.unresolved);
+      updateUnresolvedLabel(entry.label, computed.unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
     }
+    positionUnresolvedLabels(rendered, labelLayer);
+    propagateCanvasBackground(model, rootElement, scope, tokens);
     for (const record of motions) {
       const updater = stateMotionUpdaters.get(record);
       updater?.();
@@ -974,18 +1062,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
     element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
     for (const child of node.children ?? []) element.append(renderNode(child, childValues));
-    updateUnresolvedLabel(label, computed.unresolved);
-    if (LABEL_AS_SIBLING_TAGS.has(element.tagName)) {
-      const frame = document.createElement("span");
-      frame.className = "dui-unresolved-frame";
-      frame.append(element, label);
-      return frame;
-    }
-    element.append(label);
+    updateUnresolvedLabel(label, computed.unresolved, input.unresolvedLabels);
+    labelLayer.append(label);
     return element;
   };
 
-  mount.append(renderNode(component.root, {}));
+  const renderedRoot = renderNode(component.root, {});
+  mount.append(renderedRoot, labelLayer);
+  rootElement = mount.firstElementChild;
+  reapply();
   for (const motion of model.motion ?? []) {
     const element = targets.get(motion.target);
     if (!element) continue;
@@ -1018,15 +1103,6 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return motions.find((entry) => entry.motion.id === id)?.started === true;
     },
   };
-  // CSS root-background propagation: the root element background paints the whole
-  // canvas. Chrome already computed the resolved value, so copy it onto the body.
-  const rootElement = mount.firstElementChild;
-  if (rootElement) {
-    const rootBackground = getComputedStyle(rootElement).backgroundColor;
-    if (rootBackground && rootBackground !== "rgba(0, 0, 0, 0)") {
-      document.body.style.background = rootBackground;
-    }
-  }
   (window as any).__duiRenderReady = true;
 }
 
