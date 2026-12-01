@@ -1,0 +1,100 @@
+{
+  "cell": "style.gridTemplateRows=tracks:auto",
+  "input": {
+    "fontScale": 1.5
+  },
+  "views": [
+    {
+      "width": 390,
+      "height": 844,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: grid; width: 150px; height: 90px; background-color: #eeeeee; grid-template-rows: 18px 22px; grid-template-rows: auto 18px; font-size: 20px\"><div style=\"width: 24px; height: 20px; background-color: #ff0000; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 20px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 24px; height: 20px; background-color: #008000; font-size: 20px\"></div><div style=\"width: 22px; height: 18px; background-color: #aa00aa; font-size: 20px\"></div><div style=\"width: 20px; height: 18px; background-color: #aa5500; font-size: 20px\"></div><div style=\"width: 18px; height: 18px; background-color: #008888; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: grid; width: 150px; height: 90px; background-color: #eeeeee; grid-template-rows: 18px 22px; font-size: 20px\"><div style=\"width: 24px; height: 20px; background-color: #ff0000; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 20px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 24px; height: 20px; background-color: #008000; font-size: 20px\"></div><div style=\"width: 22px; height: 18px; background-color: #aa00aa; font-size: 20px\"></div><div style=\"width: 20px; height: 18px; background-color: #aa5500; font-size: 20px\"></div><div style=\"width: 18px; height: 18px; background-color: #008888; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 920,
+      "targetStage": {
+        "x": 0,
+        "y": 0,
+        "width": 180,
+        "height": 120
+      },
+      "referenceStage": {
+        "x": 0,
+        "y": 130,
+        "width": 180,
+        "height": 120
+      },
+      "baselineStage": {
+        "x": 0,
+        "y": 260,
+        "width": 180,
+        "height": 120
+      },
+      "input": {
+        "fontScale": 1.5
+      },
+      "referenceHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: grid; width: 150px; height: 90px; background-color: #eeeeee; grid-template-rows: 18px 22px; grid-template-rows: auto 18px; font-size: 20px\"><div style=\"width: 24px; height: 20px; background-color: #ff0000; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 20px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 24px; height: 20px; background-color: #008000; font-size: 20px\"></div><div style=\"width: 22px; height: 18px; background-color: #aa00aa; font-size: 20px\"></div><div style=\"width: 20px; height: 18px; background-color: #aa5500; font-size: 20px\"></div><div style=\"width: 18px; height: 18px; background-color: #008888; font-size: 20px\"></div></div></div>",
+      "baselineHtml": "<div style=\"width: 160px; height: 100px; font-size: 20px\"><div style=\"display: grid; width: 150px; height: 90px; background-color: #eeeeee; grid-template-rows: 18px 22px; font-size: 20px\"><div style=\"width: 24px; height: 20px; background-color: #ff0000; font-size: 20px\">Ag</div><div style=\"width: 24px; height: 20px; background-color: #0000ff; font-size: 20px\"></div><div style=\"width: 24px; height: 20px; background-color: #008000; font-size: 20px\"></div><div style=\"width: 22px; height: 18px; background-color: #aa00aa; font-size: 20px\"></div><div style=\"width: 20px; height: 18px; background-color: #aa5500; font-size: 20px\"></div><div style=\"width: 18px; height: 18px; background-color: #008888; font-size: 20px\"></div></div></div>",
+      "actions": [],
+      "assertions": [
+        {
+          "type": "regionEqual",
+          "target": {
+            "x": 0,
+            "y": 0,
+            "width": 180,
+            "height": 120
+          },
+          "reference": {
+            "x": 0,
+            "y": 130,
+            "width": 180,
+            "height": 120
+          },
+          "tolerance": 2
+        }
+      ]
+    }
+  ]
+}

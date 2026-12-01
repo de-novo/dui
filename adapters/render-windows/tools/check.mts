@@ -18,7 +18,7 @@ const renderSchemaPath = join(root, "rules/render/schema.json");
 const renderSchemaText = readFileSync(renderSchemaPath, "utf8");
 assert.equal(
   createHash("sha256").update(renderSchemaText).digest("hex"),
-  "45cd832dc7ff1c7bd36778901a64d0a9610173fa9a83b013d87509f62dcee90e",
+  "3e3dc76852a735904fa2d05a09a9992375bafb856080ffad9b004f3735822039",
   "rules/render/schema.json is not the byte-for-byte shared column schema",
 );
 
