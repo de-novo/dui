@@ -304,7 +304,13 @@ async function main(): Promise<void> {
         next += 1;
         const cell = cells[index];
         try {
-          const result = await checkCell(cell, cdp, browserJs, outRoot);
+          let result;
+          try {
+            result = await checkCell(cell, cdp, browserJs, outRoot);
+          } catch (error) {
+            if (!(error instanceof Error) || !error.message.includes("CDP timeout")) throw error;
+            result = await checkCell(cell, cdp, browserJs, outRoot);
+          }
           completed.push(result.cell);
           if (cells.length === 1) console.log(JSON.stringify(result));
         } catch (error) {
@@ -313,7 +319,7 @@ async function main(): Promise<void> {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(4, cells.length) }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(2, cells.length) }, () => worker()));
   } finally {
     await cdp.close();
   }

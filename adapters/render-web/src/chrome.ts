@@ -106,6 +106,7 @@ export class ChromeCdp {
       const pending = this.pending.get(message.id);
       if (!pending) return;
       this.pending.delete(message.id);
+      clearTimeout(pending.timeout);
       if (message.error)
         pending.reject(new Error(`${message.error.message}: ${message.error.data ?? ""}`));
       else pending.resolve(message.result ?? {});
@@ -132,7 +133,11 @@ export class ChromeCdp {
   once(method: string, sessionId: string, listener: (message: CdpResult) => void): void {
     const key = `${sessionId}:${method}`;
     const set = this.listeners.get(key) ?? new Set();
-    set.add(listener);
+    const onceListener = (message: CdpResult) => {
+      set.delete(onceListener);
+      listener(message);
+    };
+    set.add(onceListener);
     this.listeners.set(key, set);
   }
 
