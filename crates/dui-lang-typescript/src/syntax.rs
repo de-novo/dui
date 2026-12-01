@@ -1,5 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
-use dui_core::source_model::{Component, Diagnostic, Edge, ItemSchema, Location, Slot, Token};
+use dui_core::source_model::{
+    Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot, Token,
+};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -539,7 +541,8 @@ fn resolve(
                 .map(|ext| path.with_extension(ext))
                 .into_iter()
                 .filter(|candidate| !candidate.to_string_lossy().ends_with(".d.ts"))
-                .find_map(|candidate| relative(root, &candidate));
+                .find_map(|candidate| relative(root, &candidate))
+                .filter(|p| packages.allows_local(root, from, &root.join(p)));
         }
         bases.push(path);
     } else {
@@ -567,8 +570,13 @@ fn resolve(
                 Some("tsx" | "ts" | "css")
             )
         })
-        .find_map(|p| relative(root, &p))
-        .or_else(|| packages.resolve(root, from, request))
+        .filter_map(|p| relative(root, &p))
+        .find(|p| packages.allows_local(root, from, &root.join(p)))
+        .or_else(|| {
+            packages
+                .resolve(root, from, request)
+                .filter(|p| packages.allows_local(root, from, &root.join(p)))
+        })
         .or_else(|| {
             from.ends_with(".css")
                 .then(|| installed_stylesheet(root, from, request))
@@ -647,6 +655,7 @@ fn read_json_module(
     from: &str,
     request: &str,
     aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
 ) -> Option<JsonModule> {
     if !request.ends_with(".json")
         || request.contains("${")
@@ -684,7 +693,7 @@ fn read_json_module(
             continue;
         }
         let absolute = base.canonicalize().ok()?;
-        if !absolute.starts_with(&root_canon) {
+        if !absolute.starts_with(&root_canon) || !packages.allows_local(root, from, &absolute) {
             continue;
         }
         let meta = fs::metadata(&absolute).ok()?;
@@ -802,7 +811,7 @@ fn scan_imports(
             continue;
         };
         if request.ends_with(".json") {
-            let loaded = read_json_module(root, &file.path, request, aliases);
+            let loaded = read_json_module(root, &file.path, request, aliases, packages);
             unresolved_json |= loaded.is_none();
             let mut imported = Vec::new();
             for clause in children(stmt)
@@ -960,7 +969,9 @@ fn scan_imports(
                 if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
                     && request.ends_with(".json")
                 {
-                    if let Some(module) = read_json_module(root, &file.path, request, aliases) {
+                    if let Some(module) =
+                        read_json_module(root, &file.path, request, aliases, packages)
+                    {
                         json_modules.insert(format!("require:{request}"), module);
                     } else {
                         unresolved_json = true;
@@ -1032,6 +1043,7 @@ pub(crate) struct RenderedFile {
 }
 
 struct CachedFile {
+    built_css: bool,
     sha256: String,
     len: u64,
     modified: Option<std::time::SystemTime>,
@@ -1057,6 +1069,11 @@ pub(crate) struct CachedFontIntake {
     pub intake: crate::fonts::FontIntake,
 }
 
+pub(crate) struct CachedDocumentSupplement {
+    pub key: String,
+    pub style: Option<DocumentStyle>,
+}
+
 pub(crate) struct ComponentSignature {
     pub id: String,
     pub bindings: Vec<Slot>,
@@ -1073,10 +1090,12 @@ pub(crate) struct FileFacts {
 
 #[derive(Default)]
 pub struct ParseCache {
+    member: Option<PathBuf>,
     files: BTreeMap<String, CachedFile>,
     pub(crate) rendered: BTreeMap<String, RenderedFile>,
     pub(crate) fonts: Option<CachedFontIntake>,
     pub(crate) built_sheet: Option<CachedBuiltSheet>,
+    pub(crate) document_supplement: Option<CachedDocumentSupplement>,
     pub(crate) facts: BTreeMap<String, (String, Arc<FileFacts>)>,
 }
 
@@ -1084,6 +1103,16 @@ pub struct ParseCache {
 pub struct LoadStats {
     pub parsed: Vec<String>,
     pub reused: Vec<String>,
+}
+
+impl ParseCache {
+    /// Bound implicit member maps. Explicit maps retain the caller-selected root.
+    pub fn for_source_root(root: &Path, project: &Path) -> Self {
+        Self {
+            member: (project != root).then(|| project.to_owned()),
+            ..Self::default()
+        }
+    }
 }
 
 pub fn load_cached(
@@ -1115,6 +1144,15 @@ fn load_inner(
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let mut alias_scopes = BTreeMap::new();
     let mut packages = crate::workspace_package::WorkspacePackages::default();
+    let member = cache.as_ref().and_then(|cache| cache.member.as_deref());
+    packages.member_only = member.is_some();
+    let built_css = built_css.filter(|p| {
+        member.is_none_or(|app| {
+            root.join(p)
+                .canonicalize()
+                .is_ok_and(|css| css.starts_with(app))
+        })
+    });
     let entry = relative(&root, &root.join(entry))
         .filter(|p| p.ends_with(".tsx"))
         .ok_or("expected a TSX entry file inside PROJECT")?;
@@ -1137,10 +1175,16 @@ fn load_inner(
         let metadata = fs::metadata(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
         let len = metadata.len();
         let modified = metadata.modified().ok();
+        let is_built = built_css.as_deref() == Some(path.as_str());
         let metadata_hit = cache
             .as_ref()
             .and_then(|cache| cache.files.get(&path))
-            .filter(|cached| !refresh_imports && cached.len == len && cached.modified == modified)
+            .filter(|cached| {
+                !refresh_imports
+                    && cached.built_css == is_built
+                    && cached.len == len
+                    && cached.modified == modified
+            })
             .map(|cached| cached.file.clone());
         let mut reused_parse = false;
         let mut file = if let Some(file) = metadata_hit {
@@ -1156,7 +1200,7 @@ fn load_inner(
             let content_hit = cache
                 .as_ref()
                 .and_then(|cache| cache.files.get(&path))
-                .filter(|cached| cached.sha256 == sha256)
+                .filter(|cached| cached.sha256 == sha256 && cached.built_css == is_built)
                 .map(|cached| cached.file.clone());
             if let Some(file) = content_hit {
                 stats.reused.push(path.clone());
@@ -1165,6 +1209,7 @@ fn load_inner(
                     cache.files.insert(
                         path.clone(),
                         CachedFile {
+                            built_css: is_built,
                             sha256,
                             len,
                             modified,
@@ -1176,11 +1221,20 @@ fn load_inner(
             } else {
                 stats.parsed.push(path.clone());
                 let mut parsed = parse_file(&path, src, &mut parser)?;
+                if path.ends_with(".css")
+                    && parsed.tree.root_node().has_error()
+                    && !is_built
+                    && let std::borrow::Cow::Owned(view) =
+                        crate::style::directives::parser_input(&parsed.src)
+                {
+                    parsed.tree = parser.parse(view, None).ok_or("parse interrupted")?;
+                }
                 parsed.sha256 = sha256.clone();
                 if let Some(cache) = cache.as_mut() {
                     cache.files.insert(
                         path.clone(),
                         CachedFile {
+                            built_css: is_built,
                             sha256,
                             len,
                             modified,
@@ -1225,6 +1279,7 @@ fn load_inner(
             cache.files.insert(
                 path.clone(),
                 CachedFile {
+                    built_css: is_built,
                     sha256: file.sha256.clone(),
                     len,
                     modified,

@@ -745,6 +745,46 @@
           }
         },
         {
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "field",
+            "equals",
+            "first"
+          ],
+          "properties": {
+            "kind": {
+              "const": "selectRows"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            },
+            "field": {
+              "$ref": "#/$defs/text"
+            },
+            "equals": {
+              "$ref": "#/$defs/expr"
+            },
+            "first": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "source"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mapPairs"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [

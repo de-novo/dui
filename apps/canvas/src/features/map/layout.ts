@@ -19,13 +19,18 @@ export type NodeMetrics = {
 export function nodeMetrics(captureWidth: number, expandContent = false): NodeMetrics {
   const contentWidth = Math.max(
     360,
-    Number.isFinite(captureWidth) && captureWidth > 0 ? captureWidth : 375,
+    Number.isFinite(captureWidth) && captureWidth > 0 ? captureWidth : 390,
   );
   // Keep the modeled document itself at the capture width at 1:1. Large cards use
   // --space-3 padding and small cards use --space-1, plus the 1px border on both sides.
   const horizontalChrome = contentWidth >= 800 ? 26 : 10;
   const cardWidth = contentWidth + (expandContent ? horizontalChrome : 0);
-  const frameHeight = Math.round(contentWidth * (contentWidth <= 500 ? 1.6 : 0.625));
+  const frameHeight =
+    expandContent && contentWidth === 390
+      ? 844
+      : expandContent && contentWidth === 1440
+        ? 920
+        : Math.round(contentWidth * (contentWidth <= 500 ? 1.6 : 0.625));
   const column = cardWidth + Math.max(220, Math.round(cardWidth * 0.22));
   const row = frameHeight + Math.max(200, Math.round(frameHeight * 0.26));
   return { cardWidth, contentWidth, frameHeight, column, row };

@@ -1,0 +1,58 @@
+[
+  {
+    "screen": "obora",
+    "width": 390,
+    "before": {
+      "pixels": 329160,
+      "different": 329160,
+      "percent": 100.0
+    },
+    "after": {
+      "pixels": 329160,
+      "different": 234130,
+      "percent": 71.13
+    }
+  },
+  {
+    "screen": "obora",
+    "width": 1440,
+    "before": {
+      "pixels": 1324800,
+      "different": 1324800,
+      "percent": 100.0
+    },
+    "after": {
+      "pixels": 1324800,
+      "different": 388104,
+      "percent": 29.3
+    }
+  },
+  {
+    "screen": "demo",
+    "width": 390,
+    "before": {
+      "pixels": 329160,
+      "different": 93546,
+      "percent": 28.42
+    },
+    "after": {
+      "pixels": 329160,
+      "different": 110981,
+      "percent": 33.72
+    }
+  },
+  {
+    "screen": "demo",
+    "width": 1440,
+    "before": {
+      "pixels": 1324800,
+      "different": 1118884,
+      "percent": 84.46
+    },
+    "after": {
+      "pixels": 1324800,
+      "different": 1184679,
+      "percent": 89.42
+    }
+  }
+]

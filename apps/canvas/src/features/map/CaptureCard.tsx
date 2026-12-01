@@ -7,6 +7,7 @@ import { useI18n } from "../../i18n/LocaleContext";
 import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext } from "../model/sourceInputs";
+import { defaultModelViewportHeight } from "../../model/selection";
 import {
   resolveCardDiffImageUrl,
   type CanvasDiffVisualMode,
@@ -101,8 +102,8 @@ export function CaptureCard({
     modelRenderer,
     sourceModel,
     screen.component,
-    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 375,
-    modelHeight ?? frameHeight,
+    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 390,
+    modelHeight ?? defaultModelViewportHeight(modelWidth ?? 0, frameHeight ?? 0),
     imageUrl,
     modelInput,
   );

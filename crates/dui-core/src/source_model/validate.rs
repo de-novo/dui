@@ -958,7 +958,19 @@ impl<'a> Check<'a> {
                     self.expr(&format!("{pointer}/items/{i}"), item, scope);
                 }
             }
-            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source, scope),
+            Expr::SelectRows {
+                source,
+                field,
+                equals,
+                ..
+            } => {
+                self.non_empty(format!("{pointer}/field"), field);
+                self.expr(&format!("{pointer}/source"), source, scope);
+                self.expr(&format!("{pointer}/equals"), equals, scope);
+            }
+            Expr::MapPairs { source } | Expr::Entries { source } => {
+                self.expr(&format!("{pointer}/source"), source, scope)
+            }
             Expr::Project {
                 source,
                 parameter,
@@ -1037,6 +1049,8 @@ impl<'a> Check<'a> {
                         | Expr::ViewportMatches { .. }
                         | Expr::Project { .. }
                         | Expr::Entries { .. }
+                        | Expr::MapPairs { .. }
+                        | Expr::SelectRows { .. }
                         | Expr::Array { .. }
                         | Expr::Template { .. }
                         | Expr::NodeValue { .. }
@@ -1686,7 +1700,13 @@ impl FeatureScan {
                 self.expr(&format!("{pointer}/source"), source);
                 self.expr(&format!("{pointer}/body"), body);
             }
-            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source),
+            Expr::SelectRows { source, equals, .. } => {
+                self.expr(&format!("{pointer}/source"), source);
+                self.expr(&format!("{pointer}/equals"), equals);
+            }
+            Expr::MapPairs { source } | Expr::Entries { source } => {
+                self.expr(&format!("{pointer}/source"), source)
+            }
             Expr::Template { node } | Expr::NodeValue { node } => {
                 self.node(&format!("{pointer}/node"), node);
             }
