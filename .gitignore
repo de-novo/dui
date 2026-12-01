@@ -12,3 +12,4 @@
 /adapters/native-map/swift/.build/
 /fixtures/swiftui-map/.build/
 /fixtures/swiftui-map/.swiftpm/
+__pycache__/
