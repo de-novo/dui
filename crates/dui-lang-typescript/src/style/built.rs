@@ -315,6 +315,85 @@ struct Rule<'a> {
     source: m::StyleSource,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct RegisteredVar<'a> {
+    initial_value: Option<&'a str>,
+    inherits: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CustomOutcome<'a> {
+    Missing,
+    Value(&'a str),
+    Unknown,
+}
+
+type CascadeRank = (bool, usize, u32, usize);
+
+fn cascade_rank(rule: &Rule<'_>, specificity: u32, order: usize) -> CascadeRank {
+    // Cascade layers reverse their order for important declarations. Unlayered important
+    // declarations are consequently below every layered important declaration, while
+    // unlayered normal declarations remain above every layered normal declaration.
+    let layer = if rule.important {
+        usize::MAX.saturating_sub(rule.layer.saturating_add(1))
+    } else {
+        rule.layer
+    };
+    (rule.important, layer, specificity, order)
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum ConditionState {
+    Yes,
+    No,
+    Maybe,
+}
+
+fn condition_state(
+    when: Option<&m::Condition>,
+    scheme: Option<m::ColorScheme>,
+    width: Option<u32>,
+) -> ConditionState {
+    let Some(when) = when else {
+        return ConditionState::Yes;
+    };
+    if when.interaction.is_some() || when.expr.is_some() || when.equals.is_some() {
+        return ConditionState::Maybe;
+    }
+    let mut state = ConditionState::Yes;
+    if let Some(required) = when.color_scheme {
+        match scheme {
+            Some(current) if current == required => {}
+            Some(_) => return ConditionState::No,
+            None => state = ConditionState::Maybe,
+        }
+    }
+    let width_matches = |boundary: m::Length, maximum: bool| {
+        let Some(width) = width else {
+            return None;
+        };
+        if boundary.unit != m::LengthUnit::Px {
+            return None;
+        }
+        let width = width as f64;
+        Some(if maximum {
+            width <= boundary.value
+        } else {
+            width >= boundary.value
+        })
+    };
+    for (boundary, maximum) in [(&when.min_width, false), (&when.max_width, true)] {
+        if let Some(boundary) = boundary {
+            match width_matches(boundary.clone(), maximum) {
+                Some(true) => {}
+                Some(false) => return ConditionState::No,
+                None => state = ConditionState::Maybe,
+            }
+        }
+    }
+    state
+}
+
 #[derive(Clone, Copy, Default)]
 pub(crate) struct ThemeClasses {
     pub dark: bool,
@@ -326,6 +405,7 @@ pub(crate) struct Sheet<'a> {
     diagnostics: Vec<m::Diagnostic>,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
+    viewport_width: Option<u32>,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
     root_key: Option<String>,
     root_value: Option<String>,
@@ -338,7 +418,7 @@ pub(crate) struct Sheet<'a> {
     custom_rules: BTreeMap<&'a str, Vec<Rule<'a>>>,
     custom_class_rules: BTreeMap<&'a str, BTreeMap<String, Vec<usize>>>,
     custom_general_rules: BTreeMap<&'a str, Vec<usize>>,
-    registered_vars: BTreeMap<&'a str, &'a str>,
+    registered_vars: BTreeMap<&'a str, RegisteredVar<'a>>,
     selectors: BTreeMap<&'a str, Vec<Selector<'a>>>,
     // Only a unique, unconditional document-root definition can be inherited here.
     vars: BTreeMap<&'a str, Option<&'a str>>,
@@ -591,6 +671,11 @@ fn subject<'a>(file: &'a File, node: Ast<'_>) -> Subject<'a> {
                         Subject::Attribute(raw)
                     }
                     ("id_selector", "id_name") if ident(raw) => Subject::Id(raw),
+                    ("pseudo_class_selector", "class_name")
+                        if matches!(raw, "before" | "after" | "first-line" | "first-letter") =>
+                    {
+                        Subject::PseudoElement
+                    }
                     ("pseudo_class_selector", "arguments")
                         if n.prev_named_sibling()
                             .is_some_and(|name| matches!(file.text(name), "is" | "where")) =>
@@ -1197,8 +1282,9 @@ fn split_var_argument(raw: &str) -> Option<(&str, Option<&str>)> {
     split_var_inner(inner)
 }
 
-/// Resolve one whole var() reference, preferring the custom property and using its fallback
-/// only when the property is absent or uncertain. Nested fallbacks remain source text, never guesses.
+/// Resolve one whole var() reference. A fallback is used only when the custom property is
+/// proven absent or reset to an unusable `initial` value. An uncertain cascade never falls back:
+/// whether the property exists is exactly what could not be proven.
 fn resolved_var<'a>(
     raw: &'a str,
     vars: &BTreeMap<&'a str, Option<&'a str>>,
@@ -1208,20 +1294,33 @@ fn resolved_var<'a>(
         return None;
     }
     let (name, fallback) = split_var_argument(raw)?;
-    if let Some(value) = vars.get(name).copied().flatten() {
-        // Theme variables commonly alias another variable (`--default-font-family:
-        // var(--font-sans)`). Follow that chain; a cycle or unknown link stays unresolved.
-        return if value.starts_with("var(") {
-            resolved_var(value, vars, depth + 1)
-        } else {
-            Some(value)
-        };
-    }
-    let fallback = fallback?;
-    if fallback.starts_with("var(") {
-        resolved_var(fallback, vars, depth + 1)
-    } else {
-        Some(fallback)
+    match vars.get(name) {
+        Some(Some(value)) => {
+            if value.eq_ignore_ascii_case("initial") {
+                let fallback = fallback?;
+                return if fallback.starts_with("var(") {
+                    resolved_var(fallback, vars, depth + 1)
+                } else {
+                    Some(fallback)
+                };
+            }
+            // Theme variables commonly alias another variable (`--default-font-family:
+            // var(--font-sans)`). Follow that chain; a cycle or unknown link stays unresolved.
+            if value.starts_with("var(") {
+                resolved_var(value, vars, depth + 1)
+            } else {
+                Some(value)
+            }
+        }
+        Some(None) => None,
+        None => {
+            let fallback = fallback?;
+            if fallback.starts_with("var(") {
+                resolved_var(fallback, vars, depth + 1)
+            } else {
+                Some(fallback)
+            }
+        }
     }
 }
 
@@ -1233,20 +1332,28 @@ fn resolved_value_text<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str
     }
 }
 
-fn resolve_embedded_vars(
+enum EmbeddedVarResolution {
+    Value(String),
+    Missing,
+    Unknown,
+}
+
+fn resolve_embedded_var_parts(
     raw: &str,
     vars: &BTreeMap<&str, Option<&str>>,
     depth: usize,
-) -> Option<String> {
+) -> EmbeddedVarResolution {
     if depth >= 8 {
-        return None;
+        return EmbeddedVarResolution::Unknown;
     }
     let mut out = String::new();
     let mut pos = 0usize;
     let mut quote = None;
     let mut escaped = false;
     while pos < raw.len() {
-        let c = raw[pos..].chars().next()?;
+        let Some(c) = raw[pos..].chars().next() else {
+            break;
+        };
         if let Some(mark) = quote {
             out.push(c);
             if escaped {
@@ -1267,7 +1374,9 @@ fn resolve_embedded_vars(
             let mut inner_escaped = false;
             let mut end = None;
             while cursor < raw.len() {
-                let inner = raw[cursor..].chars().next()?;
+                let Some(inner) = raw[cursor..].chars().next() else {
+                    break;
+                };
                 if inner_escaped {
                     inner_escaped = false;
                 } else if inner == '\\' {
@@ -1292,13 +1401,35 @@ fn resolve_embedded_vars(
                 }
                 cursor += inner.len_utf8();
             }
-            let end = end?;
-            let (name, fallback) = split_var_inner(&raw[inner_start..end])?;
-            let replacement = match vars.get(name).copied().flatten() {
-                Some(value) => value,
-                None => fallback?,
+            let Some(end) = end else {
+                return EmbeddedVarResolution::Unknown;
             };
-            out.push_str(&resolve_embedded_vars(replacement, vars, depth + 1)?);
+            let Some((name, fallback)) = split_var_inner(&raw[inner_start..end]) else {
+                return EmbeddedVarResolution::Unknown;
+            };
+            let state = match vars.get(name) {
+                Some(Some(value)) if !value.eq_ignore_ascii_case("initial") => {
+                    resolve_embedded_var_parts(value, vars, depth + 1)
+                }
+                Some(Some(_)) | None => EmbeddedVarResolution::Missing,
+                Some(None) => EmbeddedVarResolution::Unknown,
+            };
+            let resolved = match state {
+                EmbeddedVarResolution::Value(value) => EmbeddedVarResolution::Value(value),
+                EmbeddedVarResolution::Unknown => EmbeddedVarResolution::Unknown,
+                EmbeddedVarResolution::Missing => {
+                    if let Some(fallback) = fallback {
+                        resolve_embedded_var_parts(fallback, vars, depth + 1)
+                    } else {
+                        EmbeddedVarResolution::Missing
+                    }
+                }
+            };
+            match resolved {
+                EmbeddedVarResolution::Value(replacement) => out.push_str(&replacement),
+                EmbeddedVarResolution::Missing => return EmbeddedVarResolution::Missing,
+                EmbeddedVarResolution::Unknown => return EmbeddedVarResolution::Unknown,
+            }
             pos = end + 1;
             continue;
         }
@@ -1308,7 +1439,22 @@ fn resolve_embedded_vars(
         out.push(c);
         pos += c.len_utf8();
     }
-    (quote.is_none()).then_some(out)
+    if quote.is_some() {
+        EmbeddedVarResolution::Unknown
+    } else {
+        EmbeddedVarResolution::Value(out)
+    }
+}
+
+fn resolve_embedded_vars(
+    raw: &str,
+    vars: &BTreeMap<&str, Option<&str>>,
+    depth: usize,
+) -> Option<String> {
+    match resolve_embedded_var_parts(raw, vars, depth) {
+        EmbeddedVarResolution::Value(value) => Some(value),
+        EmbeddedVarResolution::Missing | EmbeddedVarResolution::Unknown => None,
+    }
 }
 
 /// Resolve variables inside a box-shadow value. Tailwind-style custom properties set to the
@@ -1376,10 +1522,10 @@ fn resolve_shadow_vars(
             }
             let end = end?;
             let (name, fallback) = split_var_inner(&raw[inner_start..end])?;
-            let defined = vars.get(name).copied().flatten();
-            let replacement = match defined {
-                Some("initial") => fallback?,
-                Some(value) => value,
+            let replacement = match vars.get(name) {
+                Some(Some(value)) if value.eq_ignore_ascii_case("initial") => fallback?,
+                Some(Some(value)) => value,
+                Some(None) => return None,
                 None => fallback?,
             };
             out.push_str(&resolve_shadow_vars(replacement, vars, depth + 1)?);
@@ -1825,6 +1971,7 @@ impl<'a> Sheet<'a> {
                 vec![]
             },
             evaluate_width: width.is_some(),
+            viewport_width: width,
             document_vars: BTreeMap::new(),
             root_key: root_attribute.map(|(k, _)| k.to_owned()),
             root_value: root_attribute.map(|(_, v)| v.to_owned()),
@@ -2023,9 +2170,9 @@ impl<'a> Sheet<'a> {
                 "keyframes_statement" => {}
                 "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@font-face") => {}
                 "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@property") => {
-                    // Registered custom properties have an engine-defined initial value even
-                    // when no element rule assigns them. Keep only a literal initial-value;
-                    // malformed or missing registrations stay absent so var() fallbacks decide.
+                    // The syntax and inherits descriptors make a registration valid. Keep the
+                    // inheritance behavior even without initial-value: an unregistered
+                    // custom property inherits, while a registered one often does not.
                     let text = f.text(node);
                     if let Some(body_start) = text.find('{')
                         && let Some(body_end) = text.rfind('}')
@@ -2033,19 +2180,41 @@ impl<'a> Sheet<'a> {
                     {
                         let name = text["@property".len()..body_start].trim();
                         if name.starts_with("--") {
+                            let mut syntax = false;
+                            let mut inherits = None;
+                            let mut initial_value = None;
                             for declaration in split_top_level(&text[body_start + 1..body_end], ';')
                                 .unwrap_or_default()
                             {
-                                if let Some(value) = declaration
-                                    .trim()
-                                    .strip_prefix("initial-value")
-                                    .and_then(|rest| rest.strip_prefix(':'))
-                                {
-                                    let value = value.trim();
-                                    if !value.is_empty() {
-                                        sheet.registered_vars.insert(name, value);
+                                let Some((property, value)) = declaration.split_once(':') else {
+                                    continue;
+                                };
+                                match property.trim() {
+                                    "syntax" => syntax = !value.trim().is_empty(),
+                                    "inherits" => {
+                                        inherits = match value.trim() {
+                                            "true" => Some(true),
+                                            "false" => Some(false),
+                                            _ => None,
+                                        };
                                     }
+                                    "initial-value" => {
+                                        let value = value.trim();
+                                        if !value.is_empty() {
+                                            initial_value = Some(value);
+                                        }
+                                    }
+                                    _ => {}
                                 }
+                            }
+                            if syntax && let Some(inherits) = inherits {
+                                sheet.registered_vars.insert(
+                                    name,
+                                    RegisteredVar {
+                                        initial_value,
+                                        inherits,
+                                    },
+                                );
                             }
                         }
                     }
@@ -2198,50 +2367,60 @@ impl<'a> Sheet<'a> {
         for name in ambiguous_variables {
             sheet.vars.insert(name, None);
         }
-        for (name, value) in sheet.registered_vars.clone() {
-            let uncertain_copy_is_initial = sheet.custom_rules.get(name).is_some_and(|rules| {
-                let mut uncertain = rules.iter().filter(|rule| rule.uncertain);
-                let mut count = 0usize;
-                let same = uncertain.all(|rule| {
-                    count += 1;
-                    rule.value
-                        .split_ascii_whitespace()
-                        .eq(value.split_ascii_whitespace())
-                });
-                count != 0 && same
-            });
-            match sheet.vars.get(name) {
-                None => {
-                    sheet.vars.insert(name, Some(value));
-                }
-                Some(None) if uncertain_copy_is_initial => {
-                    sheet.vars.insert(name, Some(value));
-                }
-                _ => {}
-            }
-        }
-        sheet.document_vars = sheet.vars.clone();
-        for name in scoped_variables {
-            sheet.vars.insert(name, None);
-        }
-        sheet.collect_theme_vars();
-        for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
-            let themed = match scheme {
-                m::ColorScheme::Dark => &sheet.dark_vars,
-                m::ColorScheme::Light => &sheet.light_vars,
-            };
-            if themed.is_empty() {
-                continue;
-            }
-            let mut merged = sheet.document_vars.clone();
-            for (name, value) in themed {
-                merged.insert(name, *value);
-            }
-            match scheme {
-                m::ColorScheme::Dark => sheet.dark_document_vars = merged,
-                m::ColorScheme::Light => sheet.light_document_vars = merged,
-            }
-        }
+        let document_vars = sheet.document_custom_vars(None);
+        let dark_document_vars = sheet.document_custom_vars(Some(m::ColorScheme::Dark));
+        let light_document_vars = sheet.document_custom_vars(Some(m::ColorScheme::Light));
+        let names: BTreeSet<_> = document_vars
+            .keys()
+            .chain(dark_document_vars.keys())
+            .chain(light_document_vars.keys())
+            .copied()
+            .collect();
+        sheet.dark_vars = names
+            .iter()
+            .filter(|name| {
+                document_vars.get(**name).copied().unwrap_or(None)
+                    != dark_document_vars.get(**name).copied().unwrap_or(None)
+            })
+            .map(|name| {
+                (
+                    *name,
+                    dark_document_vars.get(*name).copied().unwrap_or(None),
+                )
+            })
+            .collect();
+        sheet.light_vars = names
+            .iter()
+            .filter(|name| {
+                document_vars.get(**name).copied().unwrap_or(None)
+                    != light_document_vars.get(**name).copied().unwrap_or(None)
+            })
+            .map(|name| {
+                (
+                    *name,
+                    light_document_vars.get(*name).copied().unwrap_or(None),
+                )
+            })
+            .collect();
+        sheet.vars = document_vars.clone();
+        sheet.document_vars = document_vars.clone();
+        let theme_evidence = sheet.custom_rules.values().flatten().any(|rule| {
+            rule.when
+                .as_ref()
+                .is_some_and(|when| when.color_scheme.is_some())
+                || (sheet.theme_classes.dark && theme_rule_selector(rule.selectors, "dark"))
+                || (sheet.theme_classes.light && theme_rule_selector(rule.selectors, "light"))
+        });
+        sheet.dark_document_vars = if theme_evidence {
+            dark_document_vars
+        } else {
+            BTreeMap::new()
+        };
+        sheet.light_document_vars = if theme_evidence {
+            light_document_vars
+        } else {
+            BTreeMap::new()
+        };
         let mut dependent: BTreeSet<String> = sheet
             .dark_vars
             .keys()
@@ -2298,47 +2477,474 @@ impl<'a> Sheet<'a> {
         (!vars.is_empty()).then_some(vars)
     }
 
-    fn collect_theme_vars(&mut self) {
-        let themes = [
-            (m::ColorScheme::Dark, self.theme_classes.dark, "dark"),
-            (m::ColorScheme::Light, self.theme_classes.light, "light"),
-        ];
-        let mut collected: [(bool, BTreeMap<&str, Option<&str>>); 2] = [
-            (themes[0].0 == m::ColorScheme::Dark, BTreeMap::new()),
-            (themes[1].0 == m::ColorScheme::Light, BTreeMap::new()),
-        ];
-        for (index, (scheme, enabled, class)) in themes.into_iter().enumerate() {
-            if !enabled {
+    fn custom_names(&self) -> BTreeSet<&'a str> {
+        self.custom_rules
+            .keys()
+            .chain(self.registered_vars.keys())
+            .copied()
+            .collect()
+    }
+
+    fn custom_initial(&self, name: &str) -> CustomOutcome<'a> {
+        self.registered_vars
+            .get(name)
+            .and_then(|registered| registered.initial_value)
+            .map_or(CustomOutcome::Missing, CustomOutcome::Value)
+    }
+
+    /// A custom property at the document root has no parent. CSS-wide inheritance keywords
+    /// therefore reduce to its initial value, and an absent property likewise uses the
+    /// registration initial when one exists.
+    fn root_custom_state(&self, name: &str, outcome: CustomOutcome<'a>) -> CustomOutcome<'a> {
+        let outcome = match outcome {
+            CustomOutcome::Missing => self.custom_initial(name),
+            outcome => outcome,
+        };
+        match outcome {
+            CustomOutcome::Value(value)
+                if value.eq_ignore_ascii_case("initial")
+                    || value.eq_ignore_ascii_case("inherit")
+                    || value.eq_ignore_ascii_case("unset") =>
+            {
+                self.custom_initial(name)
+            }
+            CustomOutcome::Value(value)
+                if value.eq_ignore_ascii_case("revert")
+                    || value.eq_ignore_ascii_case("revert-layer") =>
+            {
+                CustomOutcome::Unknown
+            }
+            outcome => outcome,
+        }
+    }
+
+    fn custom_condition(
+        &self,
+        when: Option<&m::Condition>,
+        scheme: Option<m::ColorScheme>,
+    ) -> ConditionState {
+        condition_state(when, scheme, self.viewport_width)
+    }
+
+    /// Cascade the declarations for one custom property directly on an element. Exact winners
+    /// use full layer/importance/specificity/source-order ranking; a potentially matching rule
+    /// can only disprove the winner when it does not rank below it.
+    fn direct_custom_value(
+        &self,
+        name: &str,
+        classes: Option<&str>,
+        el: &m::Element,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
+        spread: bool,
+        scheme: Option<m::ColorScheme>,
+    ) -> CustomOutcome<'a> {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return CustomOutcome::Missing;
+        };
+        let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
+        let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
+        for (order, rule) in rules.iter().enumerate() {
+            let condition = self.custom_condition(rule.when.as_ref(), scheme);
+            if condition == ConditionState::No {
                 continue;
             }
-            for (name, rules) in &self.custom_rules {
-                let mut best: Option<((usize, bool, usize), Option<&'a str>)> = None;
-                for (order, rule) in rules.iter().enumerate() {
-                    let media_scheme = rule
-                        .when
-                        .as_ref()
-                        .is_some_and(|when| when.color_scheme == Some(scheme));
-                    if rule.uncertain
-                        || (rule.when.is_some() && !media_scheme)
-                        || !(theme_rule_selector(rule.selectors, class)
-                            || (media_scheme
-                                && matches!(rule.selectors, ":root" | "html" | ":host")))
-                    {
-                        continue;
-                    }
-                    let rank = (rule.layer, rule.important, order);
-                    if best.as_ref().is_none_or(|(old, _)| rank >= *old) {
-                        best = Some((rank, Some(rule.value)));
-                    }
+            let mut yes_weight = None;
+            let mut maybe_weight = None;
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                if interaction_selector(selector.text)
+                    || selector.subject.excludes(classes, el, spread)
+                {
+                    continue;
                 }
-                if let Some((_, value)) = best {
-                    collected[index].1.insert(name, value);
+                match contextual_specificity_in_chain(
+                    selector.text,
+                    classes,
+                    el,
+                    ancestors,
+                    ancestors_complete,
+                ) {
+                    Some(Some(weight)) => {
+                        yes_weight = Some(yes_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                    Some(None) => {}
+                    None => {
+                        let weight = simple_selector_weight(selector.text).unwrap_or(u32::MAX);
+                        maybe_weight =
+                            Some(maybe_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
                 }
             }
-            let _ = scheme;
+            if let Some(weight) = yes_weight {
+                let rank = cascade_rank(rule, weight, order);
+                if condition == ConditionState::Yes && !rule.uncertain {
+                    exact.push((rank, rule.value));
+                } else {
+                    possible.push((rank, rule.value));
+                }
+            } else if let Some(weight) = maybe_weight {
+                possible.push((cascade_rank(rule, weight, order), rule.value));
+            }
         }
-        self.dark_vars = std::mem::take(&mut collected[0].1);
-        self.light_vars = std::mem::take(&mut collected[1].1);
+        let best_exact = exact
+            .iter()
+            .max_by_key(|(rank, _)| *rank)
+            .map(|(rank, value)| (*rank, *value));
+        if let Some((rank, value)) = best_exact {
+            let effective = possible
+                .iter()
+                .filter(|(challenger, challenger_value)| {
+                    *challenger >= rank && *challenger_value != value
+                })
+                .count();
+            return if effective == 0 {
+                CustomOutcome::Value(value)
+            } else {
+                CustomOutcome::Unknown
+            };
+        }
+        if possible.is_empty() {
+            return CustomOutcome::Missing;
+        }
+        // When the only uncertainty is whether a reset declaration applies, the result can
+        // still be certain for a non-inherited registered property: applying the reset and
+        // omitting it both land on the same registration initial (or on no value when the
+        // reset is itself `initial` and the registration has no initial-value).
+        if self
+            .registered_vars
+            .get(name)
+            .is_some_and(|registered| !registered.inherits)
+        {
+            let baseline = self.custom_initial(name);
+            let mut states = possible.iter().map(|(_, value)| {
+                if value.eq_ignore_ascii_case("initial") {
+                    self.custom_initial(name)
+                } else {
+                    CustomOutcome::Value(value)
+                }
+            });
+            let all_same = states.clone().all(|state| state == baseline);
+            let any = states.next().is_some();
+            if all_same && any {
+                return baseline;
+            }
+        }
+        CustomOutcome::Unknown
+    }
+
+    fn virtual_theme_document_match(
+        selector: &str,
+        scheme: m::ColorScheme,
+    ) -> Option<DocumentMatch> {
+        let dark = theme_rule_selector(selector, "dark");
+        let light = theme_rule_selector(selector, "light");
+        if dark == light {
+            return None;
+        }
+        let selected = if dark {
+            m::ColorScheme::Dark
+        } else {
+            m::ColorScheme::Light
+        };
+        if selected != scheme {
+            return Some(DocumentMatch::No);
+        }
+        let weight = match (selector.trim(), selected) {
+            (".dark", m::ColorScheme::Dark) | (".light", m::ColorScheme::Light) => 1024,
+            ("[data-theme=dark]", m::ColorScheme::Dark)
+            | ("[data-theme=light]", m::ColorScheme::Light) => 1024,
+            ("html.dark", m::ColorScheme::Dark) | ("html.light", m::ColorScheme::Light) => 1025,
+            ("html[data-theme=dark]", m::ColorScheme::Dark)
+            | ("html[data-theme=light]", m::ColorScheme::Light) => 1025,
+            (":root.dark", m::ColorScheme::Dark) | (":root.light", m::ColorScheme::Light) => 2048,
+            (":root[data-theme=dark]", m::ColorScheme::Dark)
+            | (":root[data-theme=light]", m::ColorScheme::Light) => 2048,
+            (":host.dark", m::ColorScheme::Dark) | (":host.light", m::ColorScheme::Light) => 2048,
+            (":host[data-theme=dark]", m::ColorScheme::Dark)
+            | (":host[data-theme=light]", m::ColorScheme::Light) => 2048,
+            _ => 1024,
+        };
+        Some(DocumentMatch::Yes(weight))
+    }
+
+    /// Cascade a custom property as it applies to the document root, or to the virtual
+    /// theme boundary represented by a color-scheme refinement.
+    fn document_custom_value(
+        &self,
+        name: &str,
+        scheme: Option<m::ColorScheme>,
+    ) -> CustomOutcome<'a> {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return CustomOutcome::Missing;
+        };
+        let root_attribute = self.root_key.as_deref().zip(self.root_value.as_deref());
+        let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
+        let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
+        for (order, rule) in rules.iter().enumerate() {
+            let condition = self.custom_condition(rule.when.as_ref(), scheme);
+            if condition == ConditionState::No {
+                continue;
+            }
+            let mut yes_weight = None;
+            let mut maybe_weight = None;
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                if interaction_selector(selector.text) {
+                    continue;
+                }
+                if scheme.is_none()
+                    && (theme_rule_selector(selector.text, "dark")
+                        || theme_rule_selector(selector.text, "light"))
+                {
+                    continue;
+                }
+                let virtual_match = scheme
+                    .and_then(|scheme| Self::virtual_theme_document_match(selector.text, scheme));
+                let result = virtual_match.unwrap_or_else(|| {
+                    document_selector(selector.text, DocumentTarget::Root, root_attribute, &[])
+                });
+                match result {
+                    DocumentMatch::Yes(weight) => {
+                        yes_weight = Some(yes_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                    DocumentMatch::No => {}
+                    DocumentMatch::Maybe(weight) => {
+                        maybe_weight =
+                            Some(maybe_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                }
+            }
+            if let Some(weight) = yes_weight {
+                let rank = cascade_rank(rule, weight, order);
+                if condition == ConditionState::Yes && !rule.uncertain {
+                    exact.push((rank, rule.value));
+                } else {
+                    possible.push((rank, rule.value));
+                }
+            } else if let Some(weight) = maybe_weight {
+                possible.push((cascade_rank(rule, weight, order), rule.value));
+            }
+        }
+        let best_exact = exact
+            .iter()
+            .max_by_key(|(rank, _)| *rank)
+            .map(|(rank, value)| (*rank, *value));
+        if let Some((rank, value)) = best_exact {
+            let effective = possible
+                .iter()
+                .filter(|(challenger, challenger_value)| {
+                    *challenger >= rank && *challenger_value != value
+                })
+                .count();
+            return if effective == 0 {
+                CustomOutcome::Value(value)
+            } else {
+                CustomOutcome::Unknown
+            };
+        }
+        if possible.is_empty() {
+            return CustomOutcome::Missing;
+        }
+        CustomOutcome::Unknown
+    }
+
+    fn document_custom_vars(
+        &self,
+        scheme: Option<m::ColorScheme>,
+    ) -> BTreeMap<&'a str, Option<&'a str>> {
+        let mut vars = BTreeMap::new();
+        for name in self.custom_names() {
+            let outcome = self.document_custom_value(name, scheme);
+            match self.root_custom_state(name, outcome) {
+                CustomOutcome::Value(value) => {
+                    vars.insert(name, Some(value));
+                }
+                CustomOutcome::Unknown => {
+                    vars.insert(name, None);
+                }
+                CustomOutcome::Missing => {}
+            }
+        }
+        vars
+    }
+
+    fn document_root_component(selector: &str) -> bool {
+        let Some(parts) = selector_parts(selector) else {
+            return false;
+        };
+        if parts.len() != 1 {
+            return false;
+        }
+        let subject = parts[0].0.trim();
+        subject == "html"
+            || subject == ":root"
+            || subject == ":host"
+            || subject.starts_with("html[")
+            || subject.starts_with("html.")
+            || subject.starts_with(":root[")
+            || subject.starts_with(":root.")
+            || subject.starts_with(":host[")
+            || subject.starts_with(":host.")
+    }
+
+    fn pseudo_element_component(selector: &str) -> bool {
+        let selector = selector.trim();
+        selector.starts_with("::")
+            || matches!(
+                selector,
+                ":before" | ":after" | ":first-line" | ":first-letter"
+            )
+    }
+
+    /// Whether a declaration could match an unproven element between the document root and
+    /// this component boundary. Universal rules need no such proof because the same match is
+    /// evaluated directly on the target; root-only and scheme-boundary rules are represented
+    /// by document_custom_value instead.
+    fn intermediate_override_possible(&self, name: &str, scheme: Option<m::ColorScheme>) -> bool {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return false;
+        };
+        for rule in rules {
+            if self.custom_condition(rule.when.as_ref(), scheme) == ConditionState::No {
+                continue;
+            }
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                let text = selector.text.trim();
+                if interaction_selector(text)
+                    || text == "*"
+                    || Self::pseudo_element_component(text)
+                    || Self::document_root_component(text)
+                {
+                    continue;
+                }
+                let themed =
+                    theme_rule_selector(text, "dark") || theme_rule_selector(text, "light");
+                if themed {
+                    continue;
+                }
+                return true;
+            }
+        }
+        false
+    }
+
+    fn put_custom_state(
+        vars: &mut BTreeMap<&'a str, Option<&'a str>>,
+        name: &'a str,
+        state: CustomOutcome<'a>,
+    ) {
+        match state {
+            CustomOutcome::Value(value) => {
+                vars.insert(name, Some(value));
+            }
+            CustomOutcome::Unknown => {
+                vars.insert(name, None);
+            }
+            CustomOutcome::Missing => {}
+        }
+    }
+
+    /// Compute the effective custom-property environment at one element. The walk stops at
+    /// the first direct declaration because custom properties inherit as values, not as rule
+    /// sets. At an incomplete component boundary, a root value is inherited only when no
+    /// element-scoped rule could override it in the unproven gap.
+    fn element_custom_vars(
+        &self,
+        el: &m::Element,
+        classes: Option<&str>,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
+        spread: bool,
+        scheme: Option<m::ColorScheme>,
+    ) -> BTreeMap<&'a str, Option<&'a str>> {
+        let mut vars = BTreeMap::new();
+        for name in self.custom_names() {
+            let inherits = self
+                .registered_vars
+                .get(name)
+                .map_or(true, |registered| registered.inherits);
+            let mut forced_inherit = false;
+            let mut assigned = None;
+            for position in 0..=ancestors.len() {
+                let outcome = if position == 0 {
+                    self.direct_custom_value(
+                        name,
+                        classes,
+                        el,
+                        ancestors,
+                        ancestors_complete,
+                        spread,
+                        scheme,
+                    )
+                } else {
+                    let ancestor = &ancestors[position - 1];
+                    let ancestor_element = m::Element {
+                        id: String::new(),
+                        tag: ancestor.tag.clone(),
+                        role: None,
+                        module: None,
+                        props: BTreeMap::new(),
+                        style: vec![],
+                        unresolved_style: vec![],
+                        children: vec![],
+                        location: el.location.clone(),
+                    };
+                    self.direct_custom_value(
+                        name,
+                        ancestor.classes.as_deref(),
+                        &ancestor_element,
+                        &ancestors[position..],
+                        ancestors_complete,
+                        false,
+                        scheme,
+                    )
+                };
+                match outcome {
+                    CustomOutcome::Unknown => {
+                        assigned = Some(CustomOutcome::Unknown);
+                        break;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("initial") => {
+                        assigned = Some(self.custom_initial(name));
+                        break;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("inherit") => {
+                        forced_inherit = true;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("unset") => {
+                        if !inherits {
+                            assigned = Some(self.custom_initial(name));
+                            break;
+                        }
+                    }
+                    CustomOutcome::Value(value)
+                        if value.eq_ignore_ascii_case("revert")
+                            || value.eq_ignore_ascii_case("revert-layer") =>
+                    {
+                        assigned = Some(CustomOutcome::Unknown);
+                        break;
+                    }
+                    CustomOutcome::Value(value) => {
+                        assigned = Some(CustomOutcome::Value(value));
+                        break;
+                    }
+                    CustomOutcome::Missing if !inherits && !forced_inherit => {
+                        assigned = Some(self.custom_initial(name));
+                        break;
+                    }
+                    CustomOutcome::Missing => {}
+                }
+            }
+            let state = assigned.unwrap_or_else(|| {
+                if !ancestors_complete && self.intermediate_override_possible(name, scheme) {
+                    CustomOutcome::Unknown
+                } else {
+                    let root = self.document_custom_value(name, scheme);
+                    self.root_custom_state(name, root)
+                }
+            });
+            Self::put_custom_state(&mut vars, name, state);
+        }
+        vars
     }
 
     pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
@@ -2543,11 +3149,12 @@ impl<'a> Sheet<'a> {
             return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
         }
         let raw = rule.value;
-        let raw = if raw.starts_with("var(") && raw.ends_with(')') {
-            resolved_var(raw, vars, 0)?
+        let raw = if raw.contains("var(") {
+            std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
         } else {
-            raw
+            std::borrow::Cow::Borrowed(raw)
         };
+        let raw = raw.as_ref();
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
         }
@@ -3028,108 +3635,20 @@ impl<'a> Sheet<'a> {
         el: &m::Element,
         classes: Option<&str>,
     ) -> ScopedStyle<'a> {
-        let mut vars = self.vars.clone();
         let (ancestors, ancestors_complete) = static_ancestors(file, open);
-        let mut chain = vec![(open, el.clone(), classes.map(str::to_owned))];
-        let mut tag = open;
-        loop {
-            let owner = if tag.kind() == "jsx_opening_element" {
-                tag.parent()
-            } else {
-                Some(tag)
-            };
-            let Some(parent) = owner.and_then(|n| n.parent()).and_then(|mut n| {
-                while !matches!(n.kind(), "jsx_element" | "jsx_self_closing_element") {
-                    n = n.parent()?;
-                }
-                n.child_by_field_name("open_tag")
-            }) else {
-                break;
-            };
-            let name = parent
-                .child_by_field_name("name")
-                .map(|n| file.text(n))
-                .unwrap_or("")
-                .to_owned();
-            let class = parent
-                .children_by_field_name("attribute", &mut parent.walk())
-                .find(|a| first(*a).is_some_and(|k| file.text(k) == "className"))
-                .and_then(|a| children(a).get(1).copied())
-                .and_then(|v| crate::literal(file, v))
-                .and_then(|v| v.as_str().map(str::to_owned));
-            let ancestor = m::Element {
-                id: String::new(),
-                tag: name,
-                role: None,
-                module: None,
-                props: BTreeMap::new(),
-                style: vec![],
-                unresolved_style: vec![],
-                children: vec![],
-                location: file.loc(parent),
-            };
-            chain.push((parent, ancestor, class));
-            tag = parent;
-        }
-        chain.reverse();
-        for (open, element, classes) in chain {
-            let classes = classes.as_deref();
-            for (name, rules) in &self.custom_rules {
-                let mut best: Option<((usize, u32, usize), &str)> = None;
-                let mut candidate_indexes = Vec::new();
-                if classes.is_none() {
-                    candidate_indexes.extend(0..rules.len());
-                } else {
-                    if let Some(general) = self.custom_general_rules.get(name) {
-                        candidate_indexes.extend(general.iter().copied());
-                    }
-                    if let Some(classes) = classes
-                        && let Some(by_class) = self.custom_class_rules.get(name)
-                    {
-                        for class in classes.split_ascii_whitespace() {
-                            if let Some(indexes) = by_class.get(class) {
-                                candidate_indexes.extend(indexes.iter().copied());
-                            }
-                        }
-                    }
-                    candidate_indexes.sort_unstable();
-                    candidate_indexes.dedup();
-                }
-                for index in candidate_indexes {
-                    let (order, rule) = (index, &rules[index]);
-                    if rule.uncertain || rule.important || rule.when.is_some() {
-                        continue;
-                    }
-                    for selector in &self.selectors[rule.selectors] {
-                        if selector.subject.excludes(classes, &element, false) {
-                            continue;
-                        }
-                        if let Some(Some(specificity)) =
-                            contextual_specificity(selector.text, classes, &element, file, open)
-                        {
-                            let rank = (rule.layer, specificity, order);
-                            if best.as_ref().is_none_or(|(old, _)| rank >= *old) {
-                                best = Some((rank, rule.value));
-                            }
-                        }
-                    }
-                }
-                if let Some((_, value)) = best {
-                    vars.insert(name, Some(value));
-                }
-            }
-        }
+        let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
+        let vars =
+            self.element_custom_vars(el, classes, &ancestors, ancestors_complete, spread, None);
         let themed_scoped = |scheme| {
-            self.document_vars_for(scheme).map(|document_themed| {
-                let mut themed_vars = vars.clone();
-                for (name, value) in document_themed {
-                    let local_override =
-                        vars.contains_key(name) && !self.document_vars.contains_key(name);
-                    if !local_override {
-                        themed_vars.insert(name, *value);
-                    }
-                }
-                themed_vars
+            self.document_vars_for(scheme).map(|_| {
+                self.element_custom_vars(
+                    el,
+                    classes,
+                    &ancestors,
+                    ancestors_complete,
+                    spread,
+                    Some(scheme),
+                )
             })
         };
         let light_vars = themed_scoped(m::ColorScheme::Light);
@@ -3166,7 +3685,7 @@ impl<'a> Sheet<'a> {
             el.style
                 .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
         }
-        let mut exact: Vec<((usize, u32, usize), &Rule<'_>)> = Vec::new();
+        let mut exact: Vec<(CascadeRank, &Rule<'_>)> = Vec::new();
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
         let mut candidate_indexes = Vec::new();
@@ -3213,7 +3732,7 @@ impl<'a> Sheet<'a> {
         }
         for index in candidate_indexes {
             let (order, rule) = (index, &rules[index]);
-            let mut rule_exact: Option<(usize, u32, usize)> = None;
+            let mut rule_exact: Option<CascadeRank> = None;
             let mut rule_unknown = None;
             for selector in &self.selectors[rule.selectors] {
                 if interaction_selector(selector.text) {
@@ -3240,7 +3759,7 @@ impl<'a> Sheet<'a> {
                 ) {
                     Some(None) => {}
                     Some(Some(s)) if !rule.uncertain => {
-                        let candidate = (rule.layer, s, order);
+                        let candidate = cascade_rank(rule, s, order);
                         rule_exact = Some(rule_exact.map_or(candidate, |old| old.max(candidate)));
                     }
                     outcome => {
@@ -3248,7 +3767,7 @@ impl<'a> Sheet<'a> {
                             .flatten()
                             .or_else(|| simple_selector_weight(selector.text))
                             .unwrap_or(u32::MAX);
-                        let candidate = (rule.important, (rule.layer, weight, order));
+                        let candidate = cascade_rank(rule, weight, order);
                         if rule_unknown.is_none_or(|r| candidate >= r) {
                             rule_unknown = Some(candidate);
                         }
@@ -3262,10 +3781,11 @@ impl<'a> Sheet<'a> {
             }
         }
         let rank = exact.iter().map(|(rank, _)| *rank).max();
-        // Unknown selectors can only displace a normal winner in the same or a higher layer.
-        // With a proven class list, selectors whose outcome cannot be proven are almost always
-        // pseudo, responsive or content-dependent variants that do not apply to the resting card.
-        // Keep uncertainty only for dynamic class strings, where the base rule itself may exist.
+        // Unknown selectors can displace a winner only when their cascade rank is not lower.
+        // Importance is part of that rank, and important layer order is reversed. With a proven
+        // class list, selectors whose outcome cannot be proven are usually pseudo, responsive or
+        // content-dependent variants that do not apply to the resting card; retain them only when
+        // they can actually compete in the cascade.
         let mut unknown = None;
         let mut unknown_rank = None;
         for (candidate, rule) in unknown_rules {
@@ -3278,10 +3798,13 @@ impl<'a> Sheet<'a> {
                         .is_some_and(|list| list.split_ascii_whitespace().any(|item| item == class))
                 })
             });
-            let keep = theme_class_match
-                || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
-                || ((contextual || document_scope) && (candidate.0 || Some(candidate.1) >= rank))
-                || (classes.is_none() && (candidate.0 || rank.is_none()));
+            let can_challenge = rank.is_none_or(|winner| candidate >= winner);
+            let keep = can_challenge
+                && (theme_class_match
+                    || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
+                    || ((contextual || document_scope)
+                        && (candidate.0 || Some(candidate) >= rank))
+                    || (classes.is_none() && (candidate.0 || rank.is_none())));
             if keep && unknown_rank.is_none_or(|current| candidate >= current) {
                 unknown_rank = Some(candidate);
                 unknown = Some(rule);
@@ -4444,6 +4967,17 @@ fn ancestor_compound_specificity(sel: &str, ancestor: &StaticAncestor) -> Option
             if contents.is_some() {
                 return None;
             }
+            if name == "root" {
+                if !ancestor.tag.eq_ignore_ascii_case("html") {
+                    return Some(None);
+                }
+                weight = weight.saturating_add(1024);
+                rest = &after[consumed..];
+                continue;
+            }
+            if name == "host" {
+                return Some(None);
+            }
             let edge = match name.as_str() {
                 "first-child" => ancestor.first_child,
                 "last-child" => ancestor.last_child,
@@ -4588,6 +5122,7 @@ fn contextual_specificity_in_chain(
     }
 }
 
+#[cfg(test)]
 fn contextual_specificity(
     sel: &str,
     classes: Option<&str>,
@@ -4671,6 +5206,15 @@ fn unescaped_end(text: &str) -> usize {
 fn compound_specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
     if sel.is_empty() || contextual_selector(sel) {
         return None;
+    }
+    if sel == ":root" {
+        return Some(el.tag.eq_ignore_ascii_case("html").then_some(1024));
+    }
+    if sel == "html:root" {
+        return Some(el.tag.eq_ignore_ascii_case("html").then_some(1025));
+    }
+    if sel == ":host" {
+        return Some(None);
     }
     let mut rest = sel;
     let mut weight = 0u32;
@@ -5061,7 +5605,16 @@ mod tests {
         let mut parser = tree_sitter::Parser::new();
         let css_file =
             crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
-        let sheet = Sheet::new(&css_file, None, None, ThemeClasses::default()).expect("sheet");
+        let sheet = Sheet::new(
+            &css_file,
+            None,
+            None,
+            ThemeClasses {
+                dark: true,
+                light: true,
+            },
+        )
+        .expect("sheet");
         let file = parse_tsx(tsx);
         let open = find_open(&file, file.tree.root_node(), tag).expect("tag");
         let mut el = bare_element(tag);
@@ -5263,6 +5816,278 @@ mod tests {
             assert_eq!(location.line, 1);
             assert_eq!(location.column, column);
             assert_eq!(location.start, start);
+        }
+    }
+
+    fn resolved_color(
+        el: &dui_core::source_model::Element,
+    ) -> Option<dui_core::source_model::StyleValue> {
+        el.style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| d.value.clone())
+    }
+
+    #[test]
+    fn custom_property_registered_initial_resolves_var() {
+        let el = apply_built(
+            "@property --accent{syntax:\"<color>\";inherits:false;initial-value:#336699}.x{color:var(--accent)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#336699")
+            }
+            other => panic!("expected registered initial color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn universal_custom_property_participates_with_zero_specificity() {
+        let el = apply_built(
+            "*{--accent:#ff0000}.x{--accent:#00ff00;color:var(--accent)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected class custom property to beat universal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn nested_and_embedded_vars_resolve_through_root_inheritance() {
+        let el = apply_built(
+            ":root{--pad:8px;--twice:calc(var(--pad) * 2)}.x{padding-top:var(--twice)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let padding = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::PaddingTop)
+            .map(|d| &d.value);
+        match padding {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(*value, 16.0)
+            }
+            other => panic!("expected nested root custom property length, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn var_fallback_is_not_used_when_the_cascade_is_uncertain() {
+        let el = apply_built(
+            ".maybe{--accent:#ff0000}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Unresolved { reason, .. }) => {
+                assert_eq!(reason, "Cannot determine style value from built CSS")
+            }
+            other => panic!("expected uncertain custom property to stay unresolved, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn initial_custom_property_uses_var_fallback() {
+        let el = apply_built(
+            "*{--accent:initial}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected initial custom property fallback color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn root_theme_custom_properties_are_strict_in_base_and_resolved_in_scheme_states() {
+        let el = apply_built(
+            ":root,.dark{--fg:#ffffff}.light{--fg:#000000}.x{color:var(--fg)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let colors: Vec<_> = el
+            .style
+            .iter()
+            .filter(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .collect();
+        assert!(
+            colors.iter().any(|d| {
+                d.when.is_none()
+                    && matches!(
+                        &d.value,
+                        dui_core::source_model::StyleValue::Color { value } if value == "#ffffff"
+                    )
+            }),
+            "expected unconditional root dark base color, got {colors:?}"
+        );
+        for (scheme, hex) in [(dui_core::source_model::ColorScheme::Light, "#000000")] {
+            assert!(
+                colors.iter().any(|d| {
+                    d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+                        && matches!(
+                            &d.value,
+                            dui_core::source_model::StyleValue::Color { value } if value == hex
+                        )
+                }),
+                "expected {scheme:?} themed color {hex}, got {colors:?}"
+            );
+        }
+    }
+
+    fn length_declaration(
+        el: &dui_core::source_model::Element,
+        property: dui_core::source_model::StyleProperty,
+    ) -> Option<dui_core::source_model::StyleValue> {
+        el.style
+            .iter()
+            .find(|d| d.property == property)
+            .map(|d| d.value.clone())
+    }
+
+    #[test]
+    fn universal_preflight_uses_zero_specificity_and_layer_order() {
+        let css = "@layer base{*,:before,:after,::backdrop{border-width:0;border-style:solid}}@layer utilities{.x{border-width:2px}}";
+        let utility = apply_built(
+            css,
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&utility, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 2.0)
+            }
+            other => panic!("expected utility border width to beat preflight, got {other:?}"),
+        }
+        let plain = apply_built(
+            css,
+            r#"export function A() {
+                return <span />;
+            }"#,
+            "span",
+            Some(""),
+        );
+        match length_declaration(&plain, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 0.0)
+            }
+            other => panic!("expected universal preflight border width, got {other:?}"),
+        }
+        match length_declaration(&plain, dui_core::source_model::StyleProperty::BorderStyle) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "solid")
+            }
+            other => panic!("expected universal preflight border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn important_declarations_reverse_layer_order() {
+        let el = apply_built(
+            "@layer base{.x{border-width:3px !important}}@layer utilities{.x{border-width:2px !important}}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 3.0)
+            }
+            other => panic!("expected first-layer important width, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_supports_reset_is_indifferent_when_it_matches_registration_initial() {
+        let el = apply_built(
+            "@property --tw-leading{syntax:\"*\";inherits:false}@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-leading:initial}}}.x{line-height:var(--tw-leading,1.25)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let line_height = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::LineHeight)
+            .map(|d| &d.value);
+        match line_height {
+            Some(dui_core::source_model::StyleValue::Number { value }) => {
+                assert_eq!(*value, 1.25)
+            }
+            other => panic!("expected Tailwind initial reset fallback, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn invalid_nested_var_uses_the_outer_fallback() {
+        let el = apply_built(
+            ":root{--accent:var(--missing)}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected outer fallback after invalid nested var, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_registered_reset_supplies_border_style() {
+        let el = apply_built(
+            "@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-border-style:solid}}}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}",
+            r#"export function A() {
+                return <label className="border-b" />;
+            }"#,
+            "label",
+            Some("border-b"),
+        );
+        match length_declaration(
+            &el,
+            dui_core::source_model::StyleProperty::BorderBottomStyle,
+        ) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "solid")
+            }
+            other => panic!("expected Tailwind registered border style, got {other:?}"),
         }
     }
 
