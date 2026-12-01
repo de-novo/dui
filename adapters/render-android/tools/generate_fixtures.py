@@ -366,7 +366,7 @@ def build() -> tuple[dict[str, Any], dict[str, Any]]:
             "component": component_id,
             "assertion": {
                 "kind": "scene-contract",
-                "note": "The scene isolates the cell value; check.py compares the rendered capture with the geometry and colour contract derived from the meaning sentence.",
+                "note": "The scene isolates the cell value. A supported result requires a property-specific semantic probe derived from the meaning sentence; the current harness treats that probe as unimplemented and never counts capture existence as proof.",
             },
             "captures": [
                 {"width": 390, "height": 844, "fontScale": 1.0},
