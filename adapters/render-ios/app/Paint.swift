@@ -151,12 +151,12 @@ struct SwiftUIUnresolvedBadge: View {
             .font(.system(size: 9, weight: .regular, design: .monospaced))
             .foregroundStyle(swiftUIColor(RGBAColor(hex: "#9a3412")!))
             .padding(.horizontal, 2)
+            .fixedSize()
             .background(swiftUIColor(RGBAColor(hex: "#fff7ed")!))
             .overlay {
                 Rectangle()
                     .stroke(swiftUIColor(RGBAColor(hex: "#d97706")!), style: StrokeStyle(lineWidth: 1, dash: [2, 1]))
             }
-            .fixedSize()
             .accessibilityLabel("unresolved properties")
             .accessibilityValue(details)
     }
