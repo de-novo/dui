@@ -150,7 +150,8 @@ public final class AppKitNativeModelView: NSView {
             if horizontal {
                 let leading = style.paddingStart + childStyle.marginStart + dx + (previous.map { $0.0.marginEnd } ?? 0)
                 if let previous {
-                    constraints.append(childView.leadingAnchor.constraint(equalTo: previous.1.trailingAnchor, constant: CGFloat((style.columnGap ?? 0) + leading)))
+                    let spacingConstant = (style.columnGap ?? 0) + childStyle.marginStart + dx + previous.0.marginEnd
+                    constraints.append(childView.leadingAnchor.constraint(equalTo: previous.1.trailingAnchor, constant: CGFloat(spacingConstant)))
                 } else {
                     constraints.append(childView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: CGFloat(leading)))
                 }
