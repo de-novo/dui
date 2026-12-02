@@ -1129,6 +1129,9 @@ fn reidentify_node(node: &mut m::Node, old_prefix: &str, new_prefix: &str) {
         }
         m::Node::Element(element) => {
             reidentify_id(&mut element.id, old_prefix, new_prefix);
+            for source in &mut element.prop_sources {
+                reidentify_expr(source, old_prefix, new_prefix);
+            }
             for value in element.props.values_mut() {
                 reidentify_expr(value, old_prefix, new_prefix);
             }
@@ -2180,7 +2183,10 @@ impl Context<'_> {
                     | "generator_function_declaration"
                     | "method_definition"
             ) {
-                break;
+                let parameters = field(parent, "parameters").or_else(|| field(parent, "parameter"));
+                if parameters.is_some_and(|params| pattern_binds_name(self.file, params, name)) {
+                    break;
+                }
             }
             cursor = parent;
         }
@@ -3310,6 +3316,7 @@ impl Context<'_> {
             .enumerate()
             .map(|(index, child)| {
                 m::Node::Element(m::Element {
+                    prop_sources: vec![],
                     id: format!("{id}.{index}"),
                     tag: child.tag.clone(),
                     role: None,
@@ -3571,6 +3578,7 @@ impl Context<'_> {
         location: &m::Location,
     ) -> m::Node {
         let mut el = m::Element {
+            prop_sources: vec![],
             id,
             tag,
             role: None,
@@ -4900,6 +4908,7 @@ impl Context<'_> {
             None
         };
         let mut el = m::Element {
+            prop_sources: vec![],
             id: id.clone(),
             tag: lucide_icon.map_or_else(
                 || {
@@ -5094,6 +5103,18 @@ impl Context<'_> {
                 }
                 if component.is_none()
                     && let Some(usage) = spread.and_then(first)
+                    && let Some(expr) = self.conditional_spread_expr(usage)
+                {
+                    if !el.props.is_empty() {
+                        prop_sources.push(m::Expr::Object {
+                            properties: std::mem::take(&mut el.props),
+                        });
+                    }
+                    prop_sources.push(expr);
+                    continue;
+                }
+                if component.is_none()
+                    && let Some(usage) = spread.and_then(first)
                     && let Some(fields) = self.typed_spread_fields(usage)
                 {
                     for (key, value) in fields {
@@ -5274,6 +5295,7 @@ impl Context<'_> {
                 location,
             })
         } else {
+            el.prop_sources = prop_sources;
             m::Node::Element(el)
         }
     }

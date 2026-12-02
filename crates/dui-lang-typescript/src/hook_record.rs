@@ -107,7 +107,10 @@ fn state_value<'a>(
     let [arg] = args.as_slice() else {
         return None;
     };
-    Some((file.text(first_state), literal(file, *arg)?))
+    let value = literal(file, *arg).or_else(|| {
+        (arg.kind() == "object" && children(*arg).is_empty()).then_some(serde_json::json!({}))
+    })?;
+    Some((file.text(first_state), value))
 }
 
 // Both lookups start at module scope; withhold the preview if a local binding could take precedence.
