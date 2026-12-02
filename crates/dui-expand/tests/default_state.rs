@@ -396,3 +396,44 @@ fn viewport_media_and_size_reads_are_exact_or_unresolved() {
             .all(|entry| entry.provenance.starts_with("viewport:"))
     );
 }
+
+#[test]
+fn explicit_measured_state_overrides_first_render_but_not_declared_default() {
+    let inputs = json!({
+        "defaultState": "declared",
+        "states": {
+            "declared": {
+                "slots": {"c.width": "wide"},
+                "provenance": {"slots": {"c.width": "declared project width"}}
+            },
+            "default": {
+                "slots": {"c.width": "narrow"},
+                "provenance": {"slots": {"c.width": "default state: first-render measured value"}}
+            },
+            "mock:Shell.width-mobile": {
+                "slots": {"c.width": "mobile"},
+                "provenance": {"slots": {"c.width": "measured: type PanelWidth at src/shell.tsx:10"}}
+            }
+        }
+    });
+    let measured = input_values(&inputs, Some("mock:Shell.width-mobile")).expect("measured state");
+    assert_eq!(measured.slots.get("c.width"), Some(&json!("wide")));
+    let inputs = json!({
+        "states": {
+            "default": {
+                "slots": {"c.width": "wide"},
+                "provenance": {"slots": {"c.width": "default state: first-render measured value"}}
+            },
+            "mock:Shell.width-mobile": {
+                "slots": {"c.width": "mobile"},
+                "provenance": {"slots": {"c.width": "measured: type PanelWidth at src/shell.tsx:10"}}
+            }
+        }
+    });
+    let measured = input_values(&inputs, Some("mock:Shell.width-mobile")).expect("measured state");
+    assert_eq!(measured.slots.get("c.width"), Some(&json!("mobile")));
+    assert_eq!(
+        measured.slot_provenance.get("c.width").map(String::as_str),
+        Some("measured: type PanelWidth at src/shell.tsx:10")
+    );
+}

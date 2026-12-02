@@ -239,6 +239,9 @@ struct MockInput {
     shape: Value,
     location: dui_core::source_model::Location,
     first_visit: bool,
+    measurement: bool,
+    measured_control: bool,
+    finite_domain: Vec<Value>,
 }
 
 fn expr_statically_simple(expr: &Expr) -> bool {
@@ -449,6 +452,30 @@ fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value)> 
     out
 }
 
+/// Closed scalar domains are the only measured values dui makes independently controllable.
+/// Numbers, strings, objects, and mixed unions remain unresolved unless a declared state
+/// supplies them; the compiler's literal union is the authority and compiler ordering is not.
+fn finite_domain(shape: &Value) -> Option<Vec<Value>> {
+    let mut out = match shape.get("kind").and_then(Value::as_str)? {
+        "boolean" => vec![json!(false), json!(true)],
+        "literal" => vec![shape.get("value")?.clone()],
+        "union" => {
+            let mut values = Vec::new();
+            for member in shape.get("members")?.as_array()? {
+                if member.get("kind").and_then(Value::as_str) != Some("literal") {
+                    return None;
+                }
+                values.push(member.get("value")?.clone());
+            }
+            values
+        }
+        _ => return None,
+    };
+    out.sort_by_key(canonical_json);
+    out.dedup_by(|a, b| canonical_json(a) == canonical_json(b));
+    (!out.is_empty()).then_some(out)
+}
+
 fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
     let schemas: BTreeMap<String, &dui_core::source_model::ItemSchema> = model
         .item_schemas
@@ -495,8 +522,42 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                 shape,
                 location: slot.location.clone(),
                 first_visit: slot.first_visit.is_some(),
+                measurement: slot.measurement.is_some(),
+                measured_control: false,
+                finite_domain: Vec::new(),
             });
         }
+    }
+    let domains: BTreeMap<String, Vec<Value>> = out
+        .iter()
+        .filter(|input| input.measurement)
+        .filter_map(|input| {
+            finite_domain(&input.shape).map(|domain| (input.slot_id.clone(), domain))
+        })
+        .collect();
+    let model_slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
+        .components
+        .iter()
+        .flat_map(|component| component.slots.iter().map(|slot| (slot.id.as_str(), slot)))
+        .collect();
+    for input in &mut out {
+        if !input.measurement {
+            continue;
+        }
+        let Some(domain) = domains.get(&input.slot_id).cloned() else {
+            continue;
+        };
+        let depends_on_finite = model_slots
+            .get(input.slot_id.as_str())
+            .and_then(|slot| slot.measurement.as_ref())
+            .is_some_and(|measurement| {
+                measurement
+                    .depends_on
+                    .iter()
+                    .any(|dependency| domains.contains_key(dependency))
+            });
+        input.measured_control = !depends_on_finite;
+        input.finite_domain = domain;
     }
     out
 }
@@ -821,14 +882,28 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     let mut representatives: Vec<(String, String, Value, String)> = Vec::new();
     let mut total_variants = 0usize;
     const MAX_MOCK_VARIANTS: usize = 768;
+    let mut measured_controls = Vec::new();
     for input in mock_inputs(model, oracle) {
         if protected_slots.contains(&input.slot_id) {
             continue;
         }
-        let provenance = format!(
-            "mock: type {} at {}:{}",
-            input.type_name, input.location.file, input.location.line
-        );
+        if input.measurement && !input.measured_control {
+            // Measured derivations follow their controlling finite input. They are not
+            // independent reviewer choices, and numeric measurements themselves never gain
+            // invented values.
+            continue;
+        }
+        let provenance = if input.measurement {
+            format!(
+                "measured: type {} at {}:{}",
+                input.type_name, input.location.file, input.location.line
+            )
+        } else {
+            format!(
+                "mock: type {} at {}:{}",
+                input.type_name, input.location.file, input.location.line
+            )
+        };
         if let Some(value) = combined_representative(&input.shape, &input.slot_name) {
             representatives.push((
                 input.component_id.clone(),
@@ -846,9 +921,20 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         if total_variants >= MAX_MOCK_VARIANTS {
             break;
         }
-        let variants = shape_variants(&input.shape, &input.slot_name, 0);
+        let variants = if input.measurement {
+            input
+                .finite_domain
+                .iter()
+                .map(|value| (variant_label(value, "value"), value.clone()))
+                .collect::<Vec<_>>()
+        } else {
+            shape_variants(&input.shape, &input.slot_name, 0)
+        };
         if variants.is_empty() {
             continue;
+        }
+        if input.measurement {
+            measured_controls.push(input.clone());
         }
         for (variant, value) in variants {
             if total_variants >= MAX_MOCK_VARIANTS {
@@ -892,6 +978,67 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     for (component, slot, value, provenance) in representatives {
         reps_by_slot.insert(slot, (component, value, provenance));
     }
+    if !measured_controls.is_empty() {
+        let mut additions = Vec::new();
+        for input in &measured_controls {
+            let Some(slot) = model
+                .components
+                .iter()
+                .flat_map(|component| component.slots.iter())
+                .find(|slot| slot.id == input.slot_id)
+            else {
+                continue;
+            };
+            let Some(expr) = slot
+                .measurement
+                .as_ref()
+                .and_then(|measurement| measurement.first_render.as_ref())
+            else {
+                continue;
+            };
+            let Some(value) = partial_json(expr) else {
+                continue;
+            };
+            if input.finite_domain.contains(&value) {
+                additions.push((
+                    input.slot_id.clone(),
+                    value,
+                    format!(
+                        "default state: first-render measured value proven from project source at {}",
+                        location_label(&slot.location)
+                    ),
+                ));
+            }
+        }
+        if !additions.is_empty()
+            && let Some(default_state) = states.get_mut("default").and_then(Value::as_object_mut)
+        {
+            for (slot, value, provenance_text) in additions {
+                if let Some(slots) = default_state
+                    .entry("slots".to_owned())
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                {
+                    slots.entry(slot.clone()).or_insert(value);
+                }
+                if let Some(slot_provenance) = default_state
+                    .entry("provenance".to_owned())
+                    .or_insert_with(|| json!({}))
+                    .as_object_mut()
+                    .and_then(|provenance| {
+                        provenance
+                            .entry("slots".to_owned())
+                            .or_insert_with(|| json!({}))
+                            .as_object_mut()
+                    })
+                {
+                    slot_provenance
+                        .entry(slot)
+                        .or_insert_with(|| json!(provenance_text));
+                }
+            }
+        }
+    }
     for screen in &model.screens {
         let reachable = reachable_components(model, &screen.component);
         let mut screen_slots = Map::new();
@@ -913,10 +1060,46 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         states.insert(
             name,
             json!({
-                "slots": screen_slots,
-                "provenance": { "slots": screen_provenance },
+                "slots": screen_slots.clone(),
+                "provenance": { "slots": screen_provenance.clone() },
             }),
         );
+        for input in &measured_controls {
+            if !reachable.contains(&input.component_id) {
+                continue;
+            }
+            for value in &input.finite_domain {
+                let mut variant_slots = screen_slots.clone();
+                let mut variant_provenance = screen_provenance.clone();
+                variant_slots.insert(input.slot_id.clone(), value.clone());
+                variant_provenance.insert(
+                    input.slot_id.clone(),
+                    json!(format!(
+                        "measured: type {} at {}:{}",
+                        input.type_name, input.location.file, input.location.line
+                    )),
+                );
+                let variant = variant_label(value, "value");
+                let variant_name = state_name(
+                    &format!(
+                        "combined-{}-{}.{}-{}",
+                        screen.name, input.component_name, input.slot_name, variant
+                    ),
+                    &mut used,
+                    &format!(
+                        "combined-screen:{}:{}={}",
+                        screen.id, input.slot_id, variant
+                    ),
+                );
+                states.insert(
+                    variant_name,
+                    json!({
+                        "slots": variant_slots,
+                        "provenance": { "slots": variant_provenance },
+                    }),
+                );
+            }
+        }
     }
 
     if !first_slots.is_empty() {
@@ -1430,6 +1613,31 @@ mod tests {
                 .any(|(name, value)| { name == "enabled=true" && value["enabled"] == json!(true) })
         );
         assert!(shape_variants(&json!({"kind":"unknown"}), "opaque", 0).is_empty());
+    }
+
+    #[test]
+    fn finite_measured_domains_are_closed_and_canonical() {
+        let union = json!({"kind":"union","members":[
+            {"kind":"literal","value":"wide"},
+            {"kind":"literal","value":"mobile"},
+            {"kind":"literal","value":"medium"}
+        ]});
+        assert_eq!(
+            finite_domain(&union),
+            Some(vec![json!("medium"), json!("mobile"), json!("wide")])
+        );
+        assert_eq!(
+            finite_domain(&json!({"kind":"boolean"})),
+            Some(vec![json!(false), json!(true)])
+        );
+        assert_eq!(
+            finite_domain(&json!({"kind":"union","members":[
+                {"kind":"literal","value":null},
+                {"kind":"number"}
+            ]})),
+            None
+        );
+        assert_eq!(finite_domain(&json!({"kind":"number"})), None);
     }
 
     #[test]

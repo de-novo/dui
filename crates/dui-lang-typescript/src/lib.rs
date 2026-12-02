@@ -4,6 +4,7 @@ mod catalog_preview;
 mod class_initial_state;
 mod class_view;
 mod compiled_display;
+mod measurement;
 mod message_namespace;
 pub use compiled_display::attach as attach_next_display_styles;
 mod external_store;
@@ -1066,6 +1067,7 @@ fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
                 first_visit: None,
+                measurement: None,
                 source: Some(param),
                 origin: m::Origin::Syntax,
                 location: file.loc(body),
@@ -1116,6 +1118,7 @@ fn slots(
                     optional: true,
                     initial: None,
                     first_visit: None,
+                    measurement: None,
                     source: None,
                     origin: m::Origin::Syntax,
                     location: file.loc(rest),
@@ -1129,6 +1132,7 @@ fn slots(
                         optional: true,
                         initial: None,
                         first_visit: None,
+                        measurement: None,
                         source: None,
                         origin: m::Origin::Syntax,
                         location: file.loc(rest),
@@ -1188,6 +1192,7 @@ fn slots(
                 optional: prop.is_some_and(|p| p.optional) || default.is_some(),
                 initial: default.map(|n| default_expr(file, &out, props_object, n)),
                 first_visit: None,
+                measurement: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(name_node),
@@ -1214,6 +1219,7 @@ fn slots(
                 optional: prop.optional,
                 initial: None,
                 first_visit: None,
+                measurement: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(pattern),
@@ -1256,6 +1262,7 @@ fn slots(
                             optional: initial.is_some(),
                             initial: initial.clone(),
                             first_visit: None,
+                            measurement: None,
                             source: None,
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1273,6 +1280,7 @@ fn slots(
                                 path: vec![],
                             }),
                             first_visit: None,
+                            measurement: None,
                             source: Some(file.text(bind).into()),
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1303,6 +1311,7 @@ fn slots(
                     optional: true,
                     initial: derived_expr(file, &out, props_object, value, 0),
                     first_visit: None,
+                    measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(var),
@@ -1379,6 +1388,7 @@ fn slots(
                     optional: false,
                     initial: context_initials.get(name).cloned(),
                     first_visit: None,
+                    measurement: None,
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(name_node),
@@ -1454,6 +1464,9 @@ fn slots(
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
             compiled_display::hook(files, file, call)
+                .or_else(|| {
+                    measurement::measurement_call_expr(files, file, call, &out, props_object)
+                })
                 .or_else(|| hook_scalar::initial(files, file, call, 0))
                 .or_else(|| hook_record::initial(files, file, f, call))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
@@ -1522,6 +1535,7 @@ fn slots(
             optional: false,
             initial,
             first_visit,
+            measurement: measurement::evidence(files, file, &out, props_object, call),
             source: (!local).then(|| file.text(call).into()),
             origin,
             location: file.loc(var),

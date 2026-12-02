@@ -101,11 +101,19 @@ export function sourceInputContext(
     mockState && inputs.defaultState && inputs.defaultState !== "default"
       ? inputs.states[inputs.defaultState]
       : undefined;
+  const measuredSlots = new Set(
+    Object.entries(selected.provenance?.slots ?? {})
+      .filter(([, provenance]) => provenance.startsWith("measured:"))
+      .map(([slot]) => slot),
+  );
+  const firstVisitSlots = Object.fromEntries(
+    Object.entries(layer?.slots ?? {}).filter(([slot]) => !measuredSlots.has(slot)),
+  );
   const context = {
     state,
     slotValues:
       (layer && layer !== selected) || declaredDefault
-        ? { ...layer?.slots, ...declaredDefault?.slots, ...selected.slots }
+        ? { ...firstVisitSlots, ...declaredDefault?.slots, ...selected.slots }
         : selected.slots,
     expressionValues:
       (layer && layer !== selected) || declaredDefault
