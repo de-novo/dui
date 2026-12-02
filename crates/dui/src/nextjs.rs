@@ -335,7 +335,7 @@ fn integrate_archive_model(
     let inputs =
         crate::source_inputs::configured(project, model).map_err(|(_, error)| error.to_string())?;
     if let Some(inputs) = inputs {
-        crate::analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), &inputs)
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), &inputs)
             .map_err(|(_, error)| error.to_string())?;
     }
     crate::tsx_map::copy_font_assets(project, out, model)?;

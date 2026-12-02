@@ -1118,6 +1118,7 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         }
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
         | m::Expr::ViewportMedia { .. }
         | m::Expr::ViewportWidth
@@ -1311,6 +1312,7 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         | m::Expr::ViewportHeight
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::Undefined => {}
     }
 }
@@ -3083,11 +3085,12 @@ impl Context<'_> {
     }
 
     fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
-        if n.kind() != "call_expression" {
-            return None;
-        }
         let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
-        compiler.compile_render_call(self.file, n)
+        if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler.compile_render_expression(self.file, n)
+        }
     }
 
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {

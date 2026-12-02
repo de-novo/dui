@@ -328,6 +328,13 @@ pub enum Expr {
     Literal {
         value: Value,
     },
+    /// JSON data shipped as a project file. The expression carries provenance only;
+    /// expansion receives the bounded bytes through source inputs, keyed by `sha256`.
+    #[serde(rename_all = "camelCase")]
+    StaticAsset {
+        path: String,
+        sha256: String,
+    },
     /// A source-proven width query evaluated against the logical screen viewport.
     #[serde(rename_all = "camelCase")]
     ViewportMatches {
@@ -878,12 +885,29 @@ pub struct BuiltCssCascade {
     pub layers: Vec<BuiltCssLayer>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<BuiltCssRule>,
+    /// Valid `@property` registrations. Values stay raw token text because custom
+    /// properties do not have a platform style type of their own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub registered_properties: Vec<BuiltCssRegisteredProperty>,
     /// Interned ordered candidate-rule sets referenced by declaration cascade evidence.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub candidate_sets: Vec<BuiltCssCandidateSet>,
     /// Union of every unsupported selector, media or at-rule feature in the table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_limits: Vec<String>,
+}
+
+/// A valid CSS `@property` registration. `syntax` is the descriptor string contents,
+/// not a model type; consumers either prove the parts they support or leave the value unknown.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssRegisteredProperty {
+    pub name: String,
+    pub syntax: String,
+    pub inherits: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_value: Option<String>,
+    pub location: Location,
 }
 
 /// One interned ordered set of rule ids. Identical sets are stored once so declaration

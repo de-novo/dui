@@ -493,7 +493,9 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
         }),
         "the root must pass its selected run into the switch"
     );
-    let project_label = Expr::Binary {
+    // The fallback may be modelled as a slot path or as an index on the slot; both read
+    // `t.selectWorkspace`.
+    let label_with = |fallback: Expr| Expr::Binary {
         operator: "??".into(),
         left: Box::new(Expr::OptionalIndex {
             object: Box::new(Expr::Slot {
@@ -504,18 +506,31 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
                 value: Value::from("project"),
             }),
         }),
-        right: Box::new(Expr::Slot {
-            slot: slot(&model, "WorkspaceRail", "t").id.clone(),
+        right: Box::new(fallback),
+    };
+    let t_slot = slot(&model, "WorkspaceRail", "t").id.clone();
+    let project_labels = [
+        label_with(Expr::Slot {
+            slot: t_slot.clone(),
             path: vec!["selectWorkspace".into()],
         }),
-    };
+        label_with(Expr::Index {
+            object: Box::new(Expr::Slot {
+                slot: t_slot,
+                path: vec![],
+            }),
+            key: Box::new(Expr::Literal {
+                value: Value::from("selectWorkspace"),
+            }),
+        }),
+    ];
     assert!(
         contains_node(&rail.root, &|node| {
             let Node::Element(element) = node else {
                 return false;
             };
             element.tag == "strong" && element.children.iter().any(|child| {
-            matches!(child, Node::Text(text) if text.parts.contains(&project_label))
+            matches!(child, Node::Text(text) if project_labels.iter().any(|label| text.parts.contains(label)))
         })
         }),
         "the switch label must read the selected project and its declared fallback"
@@ -919,4 +934,87 @@ fn only_decoded_response_bytes_can_initialize_the_collection() {
             );
         }
     }
+}
+
+#[test]
+fn large_json_is_referenced_by_digest_and_expands_through_inputs() {
+    let project = tempfile::tempdir().expect("fixture");
+    let mut rows = Vec::new();
+    for index in 0..90 {
+        rows.push(serde_json::json!({
+            "key": format!("row-{index}"),
+            "name": format!("Row {index}"),
+            "color": "#226644",
+            "width": 240,
+            "padding": "x".repeat(900),
+        }));
+    }
+    write(
+        &project.path().join("public/data/rows.json"),
+        serde_json::to_string(&rows).expect("rows"),
+    );
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Picker.tsx"),
+        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
+            .replace("\"/archive/runs.json\"", "\"/data/rows.json\"")
+            .replace("`${base}/runs.json`", "`${base}/data/rows.json`"),
+    );
+    let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
+    assert_eq!(
+        model,
+        extract(project.path(), Path::new("Picker.tsx")).expect("repeat")
+    );
+    let bytes = fs::read(project.path().join("public/data/rows.json")).expect("bytes");
+    let sha = format!("{:x}", Sha256::digest(&bytes));
+    let items = slot(&model, "Picker", "items");
+    assert!(matches!(
+        items.initial.as_ref(),
+        Some(Expr::StaticAsset { path, sha256 }) if path == "public/data/rows.json" && sha256 == &sha
+    ));
+    let selected = slot(&model, "Picker", "selected");
+    let json = serde_json::to_value(selected.initial.as_ref().expect("selected")).expect("json");
+    assert!(
+        json.to_string().contains("staticAsset"),
+        "large selected data must reference the asset: {json}"
+    );
+    assert!(
+        !model
+            .to_json()
+            .expect("model json")
+            .contains("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"),
+        "large payload must not be inlined"
+    );
+}
+
+#[test]
+fn direct_json_fetch_initializes_a_component_prop() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(
+        &project.path().join("public/settings.json"),
+        r#"{"title":"Settings","count":2}"#,
+    );
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Viewer.tsx"),
+        r#"
+async function json(url: string) {
+  const response = await fetch(url);
+  return response.json();
+}
+function Viewer({ settings }: { settings?: { title: string; count: number } }) {
+  return <h1>{settings.title}</h1>;
+}
+const settings = await json("/settings.json");
+document.getElementById("root").render(<Viewer settings={settings} />);
+"#,
+    );
+    let model = extract(project.path(), Path::new("Viewer.tsx")).expect("extract");
+    let settings = slot(&model, "Viewer", "settings");
+    assert_eq!(
+        settings.initial,
+        Some(Expr::Literal {
+            value: serde_json::json!({"title":"Settings","count":2})
+        })
+    );
 }

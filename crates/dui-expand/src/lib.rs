@@ -32,6 +32,9 @@ pub struct InputValues {
     pub expressions: BTreeMap<String, Value>,
     pub slot_provenance: BTreeMap<String, String>,
     pub expression_provenance: BTreeMap<String, String>,
+    /// JSON static assets keyed by lowercase sha256. The pure expander reads only these
+    /// in-memory values; adapters decide how archive or project bytes enter the inputs.
+    pub assets: BTreeMap<String, Value>,
 }
 
 #[derive(Clone, Debug)]
@@ -93,6 +96,110 @@ fn error(message: impl Into<String>) -> ExpandError {
     ExpandError {
         message: message.into(),
     }
+}
+
+fn hex_sha256(text: &str) -> bool {
+    text.len() == 64
+        && text
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
+}
+
+fn input_assets(root: &Map<String, Value>) -> Result<BTreeMap<String, Value>, ExpandError> {
+    let mut out = BTreeMap::new();
+    let Some(raw) = root.get("assets") else {
+        return Ok(out);
+    };
+    let entries = raw
+        .as_object()
+        .ok_or_else(|| error("sourceInputs.assets must be an object"))?;
+    for (sha256, entry) in entries {
+        if !hex_sha256(sha256) {
+            return Err(error(format!(
+                "sourceInputs.assets key {sha256:?} is not a lowercase sha256 digest"
+            )));
+        }
+        let entry = entry
+            .as_object()
+            .ok_or_else(|| error(format!("sourceInputs.assets.{sha256} must be an object")))?;
+        if entry
+            .get("sha256")
+            .and_then(Value::as_str)
+            .is_some_and(|value| value != sha256)
+        {
+            return Err(error(format!(
+                "sourceInputs.assets.{sha256}.sha256 does not match its key"
+            )));
+        }
+        if entry
+            .get("encoding")
+            .and_then(Value::as_str)
+            .is_some_and(|encoding| encoding != "json")
+        {
+            return Err(error(format!(
+                "sourceInputs.assets.{sha256}.encoding must be json"
+            )));
+        }
+        let Some(value) = entry.get("value") else {
+            return Err(error(format!(
+                "sourceInputs.assets.{sha256} has no hydrated JSON value"
+            )));
+        };
+        out.insert(sha256.clone(), value.clone());
+    }
+    Ok(out)
+}
+
+fn resolve_asset_refs(
+    value: &Value,
+    assets: &BTreeMap<String, Value>,
+    depth: usize,
+) -> Result<Value, ExpandError> {
+    if depth > 64 {
+        return Err(error(
+            "sourceInputs asset references exceed the depth bound",
+        ));
+    }
+    match value {
+        Value::Object(object) => {
+            if let Some(reference) = object.get("$asset").and_then(Value::as_str) {
+                if object.len() != 1 {
+                    return Err(error(
+                        "sourceInputs $asset references must not have sibling fields",
+                    ));
+                }
+                let Some(value) = assets.get(reference) else {
+                    return Err(error(format!(
+                        "sourceInputs references missing static asset {reference}"
+                    )));
+                };
+                return resolve_asset_refs(value, assets, depth + 1);
+            }
+            let mut out = Map::new();
+            for (key, value) in object {
+                out.insert(key.clone(), resolve_asset_refs(value, assets, depth + 1)?);
+            }
+            Ok(Value::Object(out))
+        }
+        Value::Array(items) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                out.push(resolve_asset_refs(item, assets, depth + 1)?);
+            }
+            Ok(Value::Array(out))
+        }
+        _ => Ok(value.clone()),
+    }
+}
+
+fn resolve_asset_map(
+    values: BTreeMap<String, Value>,
+    assets: &BTreeMap<String, Value>,
+) -> Result<BTreeMap<String, Value>, ExpandError> {
+    values
+        .into_iter()
+        .map(|(key, value)| resolve_asset_refs(&value, assets, 0).map(|value| (key, value)))
+        .collect()
 }
 
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
@@ -307,11 +414,15 @@ pub fn input_values(
             &mut expression_provenance,
         )?;
     }
+    let assets = input_assets(root)?;
+    let slots = resolve_asset_map(slots, &assets)?;
+    let expressions = resolve_asset_map(expressions, &assets)?;
     Ok(InputValues {
         slots,
         expressions,
         slot_provenance,
         expression_provenance,
+        assets,
     })
 }
 
@@ -677,6 +788,7 @@ fn source_excerpt(text: &str, limit: usize) -> String {
 fn expr_label(expr: &sm::Expr) -> String {
     match expr {
         sm::Expr::Literal { value } => Value::clone(value).to_string(),
+        sm::Expr::StaticAsset { path, .. } => format!("static asset {path}"),
         sm::Expr::ViewportMatches { .. } | sm::Expr::ViewportMedia { .. } => {
             "viewport media query".to_owned()
         }
@@ -815,6 +927,7 @@ fn placeholder_subject(expr: &sm::Expr) -> String {
         sm::Expr::ViewportWidth | sm::Expr::ViewportHeight => "viewport".to_owned(),
         sm::Expr::RegistryClass { .. } => "class".to_owned(),
         sm::Expr::Literal { .. } => "value".to_owned(),
+        sm::Expr::StaticAsset { .. } => "static asset".to_owned(),
         sm::Expr::Function { .. } => "function".to_owned(),
         sm::Expr::Call { callee, .. } => placeholder_subject(callee),
         sm::Expr::Builtin { .. } => "value".to_owned(),
@@ -1324,6 +1437,12 @@ impl<'a> Expander<'a> {
                 .map(|matches| Eval::known(RuntimeValue::Bool(matches)))
                 .unwrap_or_else(Eval::unknown),
             sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
+            sm::Expr::StaticAsset { sha256, .. } => self
+                .values
+                .assets
+                .get(sha256)
+                .map(|value| Eval::known(json_runtime(value)))
+                .unwrap_or_else(Eval::unknown),
             sm::Expr::RegistryClass { .. } => Eval::unknown(),
             sm::Expr::SelectRows {
                 source,
@@ -5333,6 +5452,80 @@ mod tests {
                 .and_then(|document| document.color_scheme),
             Some(sm::ColorScheme::Dark)
         );
+    }
+
+    #[test]
+    fn static_assets_are_inputs_and_asset_references_are_resolved() {
+        let sha = "a".repeat(64);
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{"default":{
+                "slots":{"row":{"$asset":sha}},
+                "expressions":{"nested":{"items":[{"$asset":sha}]}},
+            }},
+            "assets":{sha.clone():{
+                "path":"public/data/row.json",
+                "sha256":sha,
+                "encoding":"json",
+                "value":{"name":"proven","items":[1,2]}
+            }}
+        });
+        let values = input_values(&inputs, Some("default")).expect("inputs");
+        assert_eq!(values.slots["row"]["name"], json!("proven"));
+        assert_eq!(
+            values.expressions["nested"]["items"][0]["items"],
+            json!([1, 2])
+        );
+        assert_eq!(values.assets[&sha]["name"], json!("proven"));
+
+        let missing = json!({
+            "states":{"default":{"slots":{"row":{"$asset":"b".repeat(64)}}}}
+        });
+        assert!(input_values(&missing, Some("default")).is_err());
+    }
+
+    #[test]
+    fn static_asset_slot_initial_expands_from_hydrated_inputs() {
+        let sha = "b".repeat(64);
+        let mut data = slot("root", "data", "external");
+        data["initial"] = json!({
+            "kind":"staticAsset",
+            "path":"public/data/row.json",
+            "sha256":sha,
+        });
+        let root = component(
+            "root",
+            element(
+                "root@0",
+                "div",
+                vec![text(
+                    "root@1",
+                    vec![
+                        json!({"kind":"index","object":slot_expr("root","data"),"key":{"kind":"literal","value":"name"}}),
+                    ],
+                )],
+            ),
+            vec![data],
+        );
+        let source = model(vec![root]);
+        let mut values = InputValues::default();
+        values
+            .assets
+            .insert(sha, json!({"name":"proven static row","items":[1,2]}));
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values,
+                viewport: None,
+                root_font_size: None,
+            },
+        )
+        .expect("expansion");
+        let json = serde_json::to_value(&expanded.model)
+            .expect("json")
+            .to_string();
+        assert!(json.contains("proven static row"));
     }
 
     #[test]

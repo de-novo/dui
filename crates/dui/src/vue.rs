@@ -91,7 +91,7 @@ pub(crate) fn integrate_source_model(project: &Path, out: &Path, report: &mut Va
     fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
     let source_inputs = crate::source_inputs::configured(project, &model)?;
     if let Some(inputs) = &source_inputs {
-        analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
     }
 
     let graph_path = out.join("graph.json");

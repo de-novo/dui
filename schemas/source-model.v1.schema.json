@@ -1101,6 +1101,28 @@
               "const": "viewportHeight"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "properties": {
+            "kind": {
+              "const": "staticAsset"
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
         }
       ]
     },
@@ -3297,6 +3319,12 @@
             "$ref": "#/$defs/builtCssRule"
           }
         },
+        "registeredProperties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssRegisteredProperty"
+          }
+        },
         "candidateSets": {
           "type": "array",
           "items": {
@@ -3309,6 +3337,34 @@
             "type": "string",
             "minLength": 1
           }
+        }
+      }
+    },
+    "builtCssRegisteredProperty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "syntax",
+        "inherits",
+        "location"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^--"
+        },
+        "syntax": {
+          "$ref": "#/$defs/text"
+        },
+        "inherits": {
+          "type": "boolean"
+        },
+        "initialValue": {
+          "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
         }
       }
     },

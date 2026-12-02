@@ -1991,6 +1991,238 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     }
 }
 
+#[derive(Clone, Copy)]
+enum RegistrationSemantics<'a> {
+    Unregistered,
+    Valid(&'a sm::BuiltCssRegisteredProperty),
+    Unknown,
+}
+
+fn registration_semantics<'a>(
+    table: &'a sm::BuiltCssCascade,
+    name: &str,
+) -> RegistrationSemantics<'a> {
+    let Some(registration) = table
+        .registered_properties
+        .iter()
+        .rev()
+        .find(|registration| registration.name == name)
+    else {
+        return RegistrationSemantics::Unregistered;
+    };
+    // The universal syntax accepts every declaration-value token stream. Typed syntaxes
+    // additionally require computed-value-time validation of every winning declaration;
+    // until that validation is modeled, using the registration would be unsound.
+    if registration.syntax.trim() == "*" {
+        RegistrationSemantics::Valid(registration)
+    } else {
+        RegistrationSemantics::Unknown
+    }
+}
+
+fn unresolved_custom_text(text: &str) -> sm::StyleValue {
+    sm::StyleValue::Unresolved {
+        text: text.trim().to_owned(),
+        reason: "custom property value requires substitution-time evaluation".into(),
+        refinement: None,
+    }
+}
+
+fn custom_value_from_raw(raw: &str) -> CustomEnvironmentValue {
+    let typed = parse_substituted_value(raw).unwrap_or_else(|| unresolved_custom_text(raw));
+    CustomEnvironmentValue::Value {
+        raw: raw.trim().to_owned(),
+        typed,
+    }
+}
+
+fn custom_initial_value(registration: RegistrationSemantics<'_>) -> CustomEnvironmentValue {
+    match registration {
+        RegistrationSemantics::Valid(registration) => registration
+            .initial_value
+            .as_deref()
+            .map_or(CustomEnvironmentValue::Invalid, custom_value_from_raw),
+        RegistrationSemantics::Unregistered => CustomEnvironmentValue::Missing,
+        RegistrationSemantics::Unknown => CustomEnvironmentValue::Unknown,
+    }
+}
+
+fn custom_text(value: &sm::StyleValue) -> Option<String> {
+    style_value_css_text(value).map(|text| {
+        text.split_ascii_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_ascii_lowercase()
+    })
+}
+
+fn initial_like(value: &sm::StyleValue, inherits: bool) -> bool {
+    matches!(
+        value,
+        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("initial")
+            || (!inherits && value.eq_ignore_ascii_case("unset"))
+    )
+}
+
+fn equivalent_custom_values(
+    left: &sm::StyleValue,
+    right: &sm::StyleValue,
+    registration: RegistrationSemantics<'_>,
+) -> bool {
+    if left == right {
+        return true;
+    }
+    let inherits = match registration {
+        RegistrationSemantics::Valid(registration) => registration.inherits,
+        RegistrationSemantics::Unregistered => true,
+        RegistrationSemantics::Unknown => return false,
+    };
+    let initial = custom_initial_value(registration);
+    let initial_text = match &initial {
+        CustomEnvironmentValue::Value { typed, .. } => custom_text(typed),
+        _ => None,
+    };
+    let left_initial = initial_like(left, inherits);
+    let right_initial = initial_like(right, inherits);
+    if left_initial && right_initial {
+        return true;
+    }
+    if left_initial || right_initial {
+        let other = if left_initial { right } else { left };
+        return initial_text
+            .is_some_and(|initial| custom_text(other).is_some_and(|text| text == initial));
+    }
+    match (custom_text(left), custom_text(right)) {
+        (Some(left), Some(right)) => left == right,
+        _ => false,
+    }
+}
+
+/// Custom properties need one narrow equivalence the ordinary cascade cannot use: when
+/// every uncertain reset is indistinguishable from the registration initial (including no
+/// initial value for universal syntax), a match/miss pair still has one environment.
+fn decide_custom_local(
+    table: &sm::BuiltCssCascade,
+    set: &sm::BuiltCssCandidateSet,
+    name: &str,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    registration: RegistrationSemantics<'_>,
+) -> Decision {
+    struct Candidate<'a> {
+        state: Tri,
+        rank: Rank,
+        rule_id: String,
+        contribution: Contribution<'a>,
+    }
+    let properties = singleton(name);
+    let mut candidates = Vec::new();
+    for rule_id in &set.rule_ids {
+        let Some(rule) = table.rules.iter().find(|rule| rule.id == *rule_id) else {
+            return Decision::Unresolved {
+                reason: format!("candidate rule {rule_id} is missing from the cascade table"),
+                reasons: vec![format!(
+                    "candidate rule {rule_id} is missing from the cascade table"
+                )],
+            };
+        };
+        let Some(contribution) = contribution(rule, &properties, None) else {
+            continue;
+        };
+        let (state, _) = rule_state(rule, tree, element, viewport, color_scheme);
+        if state == Tri::No {
+            continue;
+        }
+        candidates.push(Candidate {
+            state,
+            rank: rank(table, rule, &contribution),
+            rule_id: rule.id.clone(),
+            contribution,
+        });
+    }
+    if candidates.is_empty() {
+        return Decision::Absent;
+    }
+    let exact: Vec<_> = candidates
+        .iter()
+        .filter(|candidate| candidate.state == Tri::Yes)
+        .collect();
+    let best_exact = exact.iter().map(|candidate| candidate.rank).max();
+    let mut challenging: Vec<_> = candidates
+        .iter()
+        .filter(|candidate| {
+            candidate.state == Tri::Maybe && best_exact.is_none_or(|best| candidate.rank >= best)
+        })
+        .collect();
+    challenging.sort_by_key(|candidate| candidate.rank);
+    if let Some(best) = best_exact {
+        let winners: Vec<_> = exact
+            .iter()
+            .filter(|candidate| candidate.rank == best)
+            .collect();
+        let first = winners[0];
+        if winners.iter().all(|candidate| {
+            equivalent_custom_values(
+                &candidate.contribution.value,
+                &first.contribution.value,
+                registration,
+            )
+        }) && challenging.iter().all(|candidate| {
+            equivalent_custom_values(
+                &candidate.contribution.value,
+                &first.contribution.value,
+                registration,
+            )
+        }) {
+            return Decision::Winner {
+                value: first.contribution.value.clone(),
+                from: first.contribution.from.clone(),
+                rule_id: first.rule_id.clone(),
+            };
+        }
+    } else if !challenging.is_empty()
+        && matches!(registration, RegistrationSemantics::Valid(registration) if !registration.inherits)
+    {
+        let RegistrationSemantics::Valid(registration) = registration else {
+            unreachable!()
+        };
+        let initial = custom_initial_value(RegistrationSemantics::Valid(registration));
+        let initial_matches = |value: &sm::StyleValue| {
+            if initial_like(value, false) {
+                return true;
+            }
+            match &initial {
+                CustomEnvironmentValue::Invalid => false,
+                CustomEnvironmentValue::Value { typed, .. } => equivalent_custom_values(
+                    value,
+                    typed,
+                    RegistrationSemantics::Valid(registration),
+                ),
+                _ => false,
+            }
+        };
+        if challenging
+            .iter()
+            .all(|candidate| initial_matches(&candidate.contribution.value))
+        {
+            return Decision::Absent;
+        }
+    }
+    decide_simple(
+        table,
+        set,
+        &properties,
+        None,
+        None,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
 thread_local! {
     static CUSTOM_VALUE_CACHE: RefCell<
         BTreeMap<(usize, String, usize), CustomEnvironmentValue>,
@@ -2012,35 +2244,52 @@ fn custom_property_value_uncached(
         current = tree.element(index).parent;
     }
     chain.reverse();
+    let registration = registration_semantics(table, name);
+    if matches!(registration, RegistrationSemantics::Unknown) {
+        return CustomEnvironmentValue::Unknown;
+    }
+    let inherits = match registration {
+        RegistrationSemantics::Valid(registration) => registration.inherits,
+        RegistrationSemantics::Unregistered => true,
+        RegistrationSemantics::Unknown => unreachable!(),
+    };
+    let initial = custom_initial_value(registration);
     let rule_ids: Vec<String> = exact_rule_ids(table, name).into_iter().collect();
     if rule_ids.is_empty() {
-        return CustomEnvironmentValue::Missing;
+        return initial;
     }
     let set = sm::BuiltCssCandidateSet {
         id: "custom-property-candidates".into(),
         rule_ids,
     };
-    let properties = singleton(name);
-    let mut state = CustomEnvironmentValue::Missing;
+    let mut state = initial.clone();
     for index in chain {
-        let local_decision = decide_simple(
+        let local_decision = decide_custom_local(
             table,
             &set,
-            &properties,
-            None,
-            None,
+            name,
             tree,
             index,
             viewport,
             color_scheme,
+            registration,
         );
         match local_decision {
-            Decision::Absent => {}
+            Decision::Absent => {
+                if !inherits {
+                    state = initial.clone();
+                }
+            }
             Decision::Winner { value, .. } => {
                 if let sm::StyleValue::Keyword { value: keyword } = &value {
                     match keyword.as_str() {
-                        "inherit" | "unset" => {}
-                        "initial" => state = CustomEnvironmentValue::Invalid,
+                        "inherit" => {}
+                        "unset" => {
+                            if !inherits {
+                                state = initial.clone();
+                            }
+                        }
+                        "initial" => state = initial.clone(),
                         "revert" | "revert-layer" => state = CustomEnvironmentValue::Unknown,
                         _ => {
                             state = style_value_css_text(&value).map_or(
@@ -2376,6 +2625,136 @@ fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
     None
 }
 
+fn split_shadow_layers(text: &str) -> Option<Vec<&str>> {
+    let mut layers = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' => depth += 1,
+            ')' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                let layer = text[start..index].trim();
+                if layer.is_empty() {
+                    return None;
+                }
+                layers.push(layer);
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    let layer = text[start..].trim();
+    if layer.is_empty() {
+        return None;
+    }
+    layers.push(layer);
+    Some(layers)
+}
+
+fn css_number_text(value: f64) -> String {
+    if value.fract() == 0.0 {
+        format!("{}", value as i64)
+    } else {
+        let mut text = format!("{value:.6}");
+        while text.ends_with('0') {
+            text.pop();
+        }
+        if text.ends_with('.') {
+            text.pop();
+        }
+        text
+    }
+}
+
+fn canonical_shadow_color(hex: &str) -> Option<String> {
+    let hex = hex.strip_prefix('#').unwrap_or(hex);
+    if hex.len() != 6 && hex.len() != 8 {
+        return None;
+    }
+    let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
+    let red = channel(0)?;
+    let green = channel(2)?;
+    let blue = channel(4)?;
+    let alpha = if hex.len() == 8 {
+        f64::from(channel(6)?) / 255.0
+    } else {
+        1.0
+    };
+    if alpha == 1.0 {
+        Some(format!("rgb({red},{green},{blue})"))
+    } else {
+        Some(format!(
+            "rgba({red},{green},{blue},{})",
+            css_number_text(alpha)
+        ))
+    }
+}
+
+/// Canonicalize the small, closed box-shadow grammar that can be proven locally. Colors
+/// must be explicit: an omitted color is `currentcolor`, whose value belongs to a different
+/// element property and must not be guessed here.
+fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
+    let text = text.trim();
+    if text.eq_ignore_ascii_case("none") {
+        return Some(sm::StyleValue::Keyword {
+            value: "none".into(),
+        });
+    }
+    let mut canonical_layers = Vec::new();
+    for layer in split_shadow_layers(text)? {
+        let mut lengths = Vec::new();
+        let mut color = None;
+        let mut inset = false;
+        for token in layer.split_ascii_whitespace() {
+            if token.eq_ignore_ascii_case("inset") && !inset {
+                inset = true;
+            } else if let Some(value) = parse_length_text(token) {
+                let sm::StyleValue::Length { value, unit } = value else {
+                    unreachable!()
+                };
+                if unit != sm::LengthUnit::Px && value != 0.0 {
+                    return None;
+                }
+                lengths.push(value);
+            } else if color.is_none()
+                && let Some(sm::StyleValue::Color { value: hex }) = parse_color_text(token)
+            {
+                color = canonical_shadow_color(&hex);
+                if color.is_none() {
+                    return None;
+                }
+            } else {
+                return None;
+            }
+        }
+        if !(2..=4).contains(&lengths.len()) || color.is_none() {
+            return None;
+        }
+        while lengths.len() < 4 {
+            lengths.push(0.0);
+        }
+        let mut out = format!(
+            "{} {}px {}px {}px {}px",
+            color?,
+            css_number_text(lengths[0]),
+            css_number_text(lengths[1]),
+            css_number_text(lengths[2]),
+            css_number_text(lengths[3])
+        );
+        if inset {
+            out.push_str(" inset");
+        }
+        canonical_layers.push(out);
+    }
+    Some(sm::StyleValue::Keyword {
+        value: canonical_layers.join(","),
+    })
+}
+
 fn parse_substituted_value(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
@@ -2454,7 +2833,13 @@ fn resolve_custom_properties(
             rule_id,
         },
         Substitution::Value { text, exact_typed } => {
-            let typed = exact_typed.or_else(|| parse_substituted_value(&text));
+            let typed = exact_typed
+                .or_else(|| parse_substituted_value(&text))
+                .or_else(|| {
+                    (property == sm::StyleProperty::BoxShadow)
+                        .then(|| parse_box_shadow_text(&text))
+                        .flatten()
+                });
             if let Some(typed) = typed {
                 if accepts_style_value(property, &typed) {
                     Decision::Winner {
@@ -2997,4 +3382,18 @@ pub(crate) fn decide_built_css_cascade(
     report.still_unresolved = counts.2;
     report.still_unresolved_by_reason = residue;
     report
+}
+
+#[cfg(test)]
+mod box_shadow_tests {
+    use super::*;
+
+    #[test]
+    fn parses_zero_and_full_hex_shadow_layers() {
+        let value = parse_box_shadow_text("0 0 #0000, 1px 2px 3px 4px #336699");
+        assert!(
+            matches!(value, Some(sm::StyleValue::Keyword { .. })),
+            "{value:?}"
+        );
+    }
 }

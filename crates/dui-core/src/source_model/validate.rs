@@ -926,6 +926,28 @@ impl<'a> Check<'a> {
                 );
             }
         }
+        for (index, registration) in cascade.registered_properties.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/registeredProperties/{index}");
+            if !registration.name.starts_with("--") || registration.name.len() <= 2 {
+                self.error(
+                    format!("{pointer}/name"),
+                    "must be a non-empty CSS custom property name",
+                );
+            }
+            self.non_empty(format!("{pointer}/syntax"), &registration.syntax);
+            self.location(&format!("{pointer}/location"), &registration.location);
+            if registration.syntax != "*"
+                && registration
+                    .initial_value
+                    .as_deref()
+                    .is_none_or(str::is_empty)
+            {
+                self.error(
+                    format!("{pointer}/initialValue"),
+                    "non-universal registrations require an initial value",
+                );
+            }
+        }
         let mut set_contents = BTreeSet::new();
         for (index, set) in cascade.candidate_sets.iter().enumerate() {
             let pointer = format!("/builtCssCascade/candidateSets/{index}");
@@ -1279,6 +1301,26 @@ impl<'a> Check<'a> {
                 self.non_empty(format!("{pointer}/query"), query);
             }
             Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
+            Expr::StaticAsset { path, sha256 } => {
+                self.non_empty(format!("{pointer}/path"), path);
+                if path.starts_with('/')
+                    || path.contains('\\')
+                    || path
+                        .split('/')
+                        .any(|part| part.is_empty() || part == "." || part == "..")
+                {
+                    self.error(
+                        format!("{pointer}/path"),
+                        "expected a project-relative asset path",
+                    );
+                }
+                if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+                    self.error(
+                        format!("{pointer}/sha256"),
+                        "expected a lowercase sha256 hex digest",
+                    );
+                }
+            }
             Expr::Context { context, path } => {
                 self.non_empty(format!("{pointer}/context"), context);
                 self.field_path(pointer, path);
@@ -1500,6 +1542,7 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::StaticAsset { .. }
                         | Expr::ViewportMatches { .. }
                         | Expr::ViewportMedia { .. }
                         | Expr::ViewportWidth
@@ -2223,6 +2266,7 @@ impl FeatureScan {
             | Expr::ViewportHeight
             | Expr::Context { .. }
             | Expr::Literal { .. }
+            | Expr::StaticAsset { .. }
             | Expr::Slot { .. }
             | Expr::Item { .. }
             | Expr::Binding { .. }
