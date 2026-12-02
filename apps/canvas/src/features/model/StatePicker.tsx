@@ -11,15 +11,17 @@ import {
   type SourceStateOption,
 } from "./stateOptions";
 
-function MockMarker({ option }: { option: SourceStateOption | undefined }) {
+function StateMarker({ option }: { option: SourceStateOption | undefined }) {
   const { t } = useI18n();
   const id = useId();
   const [open, setOpen] = useState(false);
   if (option?.kind !== "mock") return null;
+  const measured = option.measured === true;
   return (
     <span className="source-mock-marker" data-open={open ? "true" : undefined}>
       <button
         type="button"
+        data-measured={measured ? "true" : undefined}
         aria-describedby={id}
         aria-expanded={open}
         onKeyDown={(event) => event.stopPropagation()}
@@ -28,10 +30,10 @@ function MockMarker({ option }: { option: SourceStateOption | undefined }) {
           setOpen((value) => !value);
         }}
       >
-        mock
+        {measured ? "measured" : "mock"}
       </button>
       <span className="source-mock-tooltip" role="tooltip" id={id}>
-        <strong>{t.sourceStateMockProvenance}</strong>
+        <strong>{measured ? t.sourceStateMeasuredProvenance : t.sourceStateMockProvenance}</strong>
         {option.provenance.length > 0 ? (
           option.provenance.map((line) => (
             <span key={`${line.input}\n${line.text}`}>
@@ -40,7 +42,9 @@ function MockMarker({ option }: { option: SourceStateOption | undefined }) {
             </span>
           ))
         ) : (
-          <span>{t.sourceStateMockNoProvenance}</span>
+          <span>
+            {measured ? t.sourceStateMeasuredNoProvenance : t.sourceStateMockNoProvenance}
+          </span>
         )}
       </span>
     </span>
@@ -162,7 +166,12 @@ export function SourceStatePicker({
                               </small>
                             </span>
                             {item.kind === "mock" && (
-                              <span className="source-state-item-mock">mock</span>
+                              <span
+                                className="source-state-item-mock"
+                                data-measured={item.measured ? "true" : undefined}
+                              >
+                                {item.measured ? "measured" : "mock"}
+                              </span>
                             )}
                           </Combobox.Item>
                         );
@@ -175,7 +184,7 @@ export function SourceStatePicker({
           </Combobox.Positioner>
         </Combobox.Portal>
       </Combobox.Root>
-      <MockMarker option={active} />
+      <StateMarker option={active} />
     </span>
   );
 }

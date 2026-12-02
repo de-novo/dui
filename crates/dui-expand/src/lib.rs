@@ -224,6 +224,26 @@ pub fn input_values(
             &mut expression_provenance,
         )?;
         if use_default_layer && let Some(layer_entry) = default_layer {
+            let measured = entry
+                .get("slots")
+                .and_then(Value::as_object)
+                .map(|values| {
+                    values
+                        .keys()
+                        .filter(|key| {
+                            entry
+                                .get("provenance")
+                                .and_then(Value::as_object)
+                                .and_then(|p| p.get("slots"))
+                                .and_then(Value::as_object)
+                                .and_then(|p| p.get(*key))
+                                .and_then(Value::as_str)
+                                .is_some_and(|text| text.starts_with("measured:"))
+                        })
+                        .cloned()
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
             layer(
                 layer_entry,
                 &mut slots,
@@ -231,6 +251,29 @@ pub fn input_values(
                 &mut slot_provenance,
                 &mut expression_provenance,
             )?;
+            // An explicitly selected measured domain is a control choice, not an estimate.
+            // It must be able to replace the generated first-render value so reviewers can
+            // inspect every finite runtime-measurement state; a project-declared default
+            // still wins in the layer below.
+            for key in measured {
+                if let Some(value) = entry
+                    .get("slots")
+                    .and_then(Value::as_object)
+                    .and_then(|values| values.get(&key))
+                {
+                    slots.insert(key.clone(), value.clone());
+                }
+                if let Some(value) = entry
+                    .get("provenance")
+                    .and_then(Value::as_object)
+                    .and_then(|p| p.get("slots"))
+                    .and_then(Value::as_object)
+                    .and_then(|p| p.get(&key))
+                    .and_then(Value::as_str)
+                {
+                    slot_provenance.insert(key, value.to_owned());
+                }
+            }
         }
         if declared_default.is_some_and(|name| name != selected && name != "default")
             && let Some(base) = declared_default

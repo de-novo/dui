@@ -147,6 +147,8 @@ export type Messages = {
   sourceStateDeclaredState: string;
   sourceStateMockProvenance: string;
   sourceStateMockNoProvenance: string;
+  sourceStateMeasuredProvenance: string;
+  sourceStateMeasuredNoProvenance: string;
   noCaptureAtWidth: string;
   verified: string;
   unverified: string;
@@ -381,6 +383,8 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     sourceStateDeclaredState: "Declared state",
     sourceStateMockProvenance: "Type-derived mock provenance",
     sourceStateMockNoProvenance: "Mock state; no provenance was recorded.",
+    sourceStateMeasuredProvenance: "Runtime-measurement state provenance",
+    sourceStateMeasuredNoProvenance: "Measured state; no provenance was recorded.",
     noCaptureAtWidth: "No capture at this width",
     verified: "Verified",
     unverified: "Unverified",
@@ -621,6 +625,8 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     sourceStateFirstVisit: "首次访问默认值",
     sourceStateDeclaredState: "已声明状态",
     sourceStateMockProvenance: "类型派生模拟值的来源",
+    sourceStateMeasuredProvenance: "运行时测量状态来源",
+    sourceStateMeasuredNoProvenance: "测量状态；未记录来源。",
     sourceStateMockNoProvenance: "模拟状态；未记录来源。",
     noCaptureAtWidth: "此宽度暂无截图",
     verified: "已验证",
@@ -858,6 +864,8 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     sourceStateFirstVisit: "첫 방문 기본값",
     sourceStateDeclaredState: "선언된 상태",
     sourceStateMockProvenance: "타입 유도 모의 값 출처",
+    sourceStateMeasuredProvenance: "런타임 측정 상태 출처",
+    sourceStateMeasuredNoProvenance: "측정 상태. 출처가 기록되지 않았습니다.",
     sourceStateMockNoProvenance: "모의 상태이지만 출처가 기록되지 않았습니다.",
     noCaptureAtWidth: "이 폭의 캡처가 없습니다",
     verified: "검증됨",

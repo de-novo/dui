@@ -485,6 +485,7 @@ pub(super) fn render_call_slots(
             optional: false,
             initial: None,
             first_visit: Some(m::Expr::Literal { value }),
+            measurement: None,
             source: Some(file.text(call).into()),
             origin: m::Origin::Syntax,
             location: file.loc(call),

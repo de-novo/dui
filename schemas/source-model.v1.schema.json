@@ -303,6 +303,30 @@
         },
         "firstVisit": {
           "$ref": "#/$defs/expr"
+        },
+        "measurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "element"
+              ]
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "uniqueItems": true
+            },
+            "firstRender": {
+              "$ref": "#/$defs/expr"
+            }
+          }
         }
       }
     },

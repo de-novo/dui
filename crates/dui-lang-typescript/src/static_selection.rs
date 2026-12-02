@@ -318,6 +318,7 @@ fn link_props(
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
                 first_visit: None,
+                measurement: None,
                 source: Some(selection.query.clone()),
                 origin: m::Origin::Syntax,
                 location,
