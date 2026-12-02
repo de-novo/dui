@@ -11,6 +11,7 @@ use tree_sitter::Parser;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
 const STORE_PACK: &str = include_str!("../../../rules/store-zustand.json");
+const CLASS_HELPER_PACK: &str = include_str!("../../../rules/class-helpers.json");
 
 #[derive(Clone, Debug)]
 pub(crate) struct RenderDelegationRule {
@@ -110,6 +111,57 @@ fn in_range(version: [u64; 3], rule: &RenderDelegationRule) -> bool {
 }
 
 #[derive(Clone, Debug)]
+pub(crate) struct ClassHelperRule {
+    pub(crate) id: String,
+    pub(crate) package: String,
+    pub(crate) module: String,
+    pub(crate) symbol: String,
+    pub(crate) helper: String,
+    pub(crate) minimum: [u64; 3],
+    pub(crate) maximum_major: u64,
+}
+
+fn version_parts(rule: &Value, index: usize) -> Option<u64> {
+    rule.get("versions")?
+        .get("minimum")?
+        .as_str()?
+        .split('.')
+        .nth(index)?
+        .parse::<u64>()
+        .ok()
+}
+
+pub(crate) fn class_helper_rules() -> Vec<ClassHelperRule> {
+    let Ok(pack) = serde_json::from_str::<Value>(CLASS_HELPER_PACK) else {
+        return Vec::new();
+    };
+    pack.get("classHelperRules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|rule| {
+            Some(ClassHelperRule {
+                id: rule.get("id")?.as_str()?.to_owned(),
+                package: rule.get("package")?.as_str()?.to_owned(),
+                module: rule.get("module")?.as_str()?.to_owned(),
+                symbol: rule.get("symbol")?.as_str()?.to_owned(),
+                helper: rule.get("helper")?.as_str()?.to_owned(),
+                minimum: [
+                    version_parts(rule, 0)?,
+                    version_parts(rule, 1)?,
+                    version_parts(rule, 2)?,
+                ],
+                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
+            })
+        })
+        .collect()
+}
+
+fn class_version_in_range(version: [u64; 3], rule: &ClassHelperRule) -> bool {
+    version >= rule.minimum && version[0] < rule.maximum_major
+}
+
+#[derive(Clone, Debug)]
 pub(crate) struct IconNode {
     pub(crate) tag: String,
     pub(crate) props: BTreeMap<String, Value>,
@@ -128,6 +180,7 @@ pub(crate) struct RegistryPackages {
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
     zustand_create_rules: BTreeMap<String, String>,
+    class_rules: Vec<ClassHelperRule>,
     lucide_provider: bool,
 }
 
@@ -378,7 +431,21 @@ impl RegistryPackages {
                 lucide.insert(file.path.clone(), lucide_icons(root, file));
             }
             let mut packages = BTreeMap::new();
-            for (module, _) in file.bindings.values() {
+            let mut modules: Vec<&str> = file
+                .bindings
+                .values()
+                .map(|(module, _)| module.as_str())
+                .collect();
+            for statement in children(file.tree.root_node()) {
+                if statement.kind() != "export_statement" {
+                    continue;
+                }
+                if let Some(source) = field(statement, "source") {
+                    let raw = text(&file.src, source);
+                    modules.push(raw.trim_matches('"').trim_matches('\''));
+                }
+            }
+            for module in modules {
                 let Some(package) = package_name(module) else {
                     continue;
                 };
@@ -424,6 +491,7 @@ impl RegistryPackages {
             installed,
             render_rules,
             zustand_create_rules,
+            class_rules: class_helper_rules(),
             lucide_provider,
         }
     }
@@ -452,6 +520,35 @@ impl RegistryPackages {
         self.zustand_create_rules.contains_key(path)
     }
 
+    pub(crate) fn installed_version(&self, path: &str, package: &str) -> Option<&str> {
+        self.installed.get(path)?.get(package).map(String::as_str)
+    }
+
+    pub(crate) fn class_helper_rule(
+        &self,
+        path: &str,
+        module: &str,
+        symbol: &str,
+    ) -> Option<(&ClassHelperRule, String)> {
+        let rule = self
+            .class_rules
+            .iter()
+            .find(|rule| rule.module == module && rule.symbol == symbol)?;
+        let version = self.installed_version(path, &rule.package).or_else(|| {
+            let mut versions = self
+                .installed
+                .values()
+                .filter_map(|packages| packages.get(&rule.package).map(String::as_str));
+            let first = versions.next()?;
+            versions.all(|version| version == first).then_some(first)
+        })?;
+        if semver(version).is_some_and(|version| class_version_in_range(version, rule)) {
+            Some((rule, format!("{}@{version}", rule.package)))
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn fingerprint(&self, path: &str) -> String {
         let mut out = String::new();
         if let Some((_, provenance)) = self.render_rule(path) {
@@ -475,6 +572,13 @@ impl RegistryPackages {
             .and_then(|packages| packages.get("@xyflow/react"))
         {
             out.push_str(&format!("xyflow:{version};"));
+        }
+        if let Some(packages) = self.installed.get(path) {
+            for package in ["clsx", "class-variance-authority", "tailwind-merge", "cn"] {
+                if let Some(version) = packages.get(package) {
+                    out.push_str(&format!("class-helper:{package}:{version};"));
+                }
+            }
         }
         out
     }

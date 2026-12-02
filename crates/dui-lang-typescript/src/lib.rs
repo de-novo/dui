@@ -2874,6 +2874,11 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
             collect_expr_cascade_set_ids(left, ids);
             collect_expr_cascade_set_ids(right, ids);
         }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &registry_class.arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
         m::Expr::Opaque { reads, .. } => {
             for read in reads {
                 collect_expr_cascade_set_ids(read, ids);
@@ -3048,6 +3053,11 @@ fn for_each_expr_cascade_reference_mut(
         m::Expr::Binary { left, right, .. } => {
             for_each_expr_cascade_reference_mut(left, visit);
             for_each_expr_cascade_reference_mut(right, visit);
+        }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &mut registry_class.arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
         }
         m::Expr::Opaque { reads, .. } => {
             for read in reads {
