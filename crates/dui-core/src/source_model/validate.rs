@@ -1212,7 +1212,18 @@ impl<'a> Check<'a> {
             } => {
                 if !matches!(
                     operator.as_str(),
-                    "+" | "&&" | "||" | "??" | "in" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                    "+" | "&&"
+                        | "||"
+                        | "??"
+                        | "in"
+                        | "==="
+                        | "!=="
+                        | "=="
+                        | "!="
+                        | ">"
+                        | ">="
+                        | "<"
+                        | "<="
                 ) {
                     self.error(format!("{pointer}/operator"), "unsupported binary operator");
                 }

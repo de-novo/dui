@@ -2513,6 +2513,13 @@ impl Context<'_> {
         if let Some(value) = self.static_value(n) {
             return Some(m::Expr::Literal { value });
         }
+        // Tree-sitter records the `undefined` keyword as its own node. A slot or
+        // lexical binding named `undefined` has already won above; otherwise the
+        // identifier is the language's known undefined value.
+        if n.kind() == "undefined" || (n.kind() == "identifier" && self.file.text(n) == "undefined")
+        {
+            return Some(m::Expr::Undefined);
+        }
         self.structured_expr_at(n, depth)
     }
     fn structured_expr(&self, node: Ast<'_>) -> Option<m::Expr> {
@@ -2564,7 +2571,7 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "in" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                "&&" | "||" | "??" | "in" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),
@@ -2850,6 +2857,12 @@ impl Context<'_> {
         }
         if let Some(chain) = self.table_chain(n) {
             return chain;
+        }
+        if let Some(slot) = crate::module_state::call_slot(self.slots, self.file, n) {
+            return m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            };
         }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
