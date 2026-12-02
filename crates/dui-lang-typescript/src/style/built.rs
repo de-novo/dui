@@ -241,7 +241,10 @@ fn affected(name: &str) -> Vec<P> {
     }
     match name {
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
-        "background-size" => return vec![P::TileWidth, P::TileHeight],
+        "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
+        "background-position" | "background-repeat" | "background-origin" | "background-clip" => {
+            return vec![P::FillLayers];
+        }
         "box-shadow" => {
             return vec![P::BoxShadow];
         }
@@ -2320,7 +2323,15 @@ impl<'a> Sheet<'a> {
                                 when: when.clone(),
                                 name: prop,
                                 value,
-                                fill_context: if prop == "background-image" {
+                                fill_context: if matches!(
+                                    prop,
+                                    "background-image"
+                                        | "background-size"
+                                        | "background-position"
+                                        | "background-repeat"
+                                        | "background-origin"
+                                        | "background-clip"
+                                ) {
                                     sibling_fill_context(f, node)
                                 } else {
                                     None
@@ -3495,7 +3506,15 @@ impl<'a> Sheet<'a> {
                 return super::fill::parse_shorthand(raw.as_ref())
                     .map(|layers| V::FillLayers { layers });
             }
-            if rule.name == "background-image" {
+            if matches!(
+                rule.name,
+                "background-image"
+                    | "background-size"
+                    | "background-position"
+                    | "background-repeat"
+                    | "background-origin"
+                    | "background-clip"
+            ) {
                 let raw = rule.fill_context.as_deref().unwrap_or(rule.value);
                 let raw = if raw.contains("var(") {
                     std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
