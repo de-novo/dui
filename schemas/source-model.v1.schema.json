@@ -925,6 +925,9 @@
             },
             "role": {
               "$ref": "#/$defs/elementRole"
+            },
+            "classEvidence": {
+              "$ref": "#/$defs/elementClassEvidence"
             }
           }
         },
@@ -3045,6 +3048,70 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/builtCssCascadeIncompleteness"
+          }
+        }
+      }
+    },
+    "callerClassSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "prop",
+        "location"
+      ],
+      "properties": {
+        "instance": {
+          "type": "string"
+        },
+        "prop": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "elementClassFact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "presence"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "presence": {
+          "enum": [
+            "present",
+            "maybe"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/callerClassSource"
+          }
+        }
+      }
+    },
+    "elementClassEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "closed"
+      ],
+      "properties": {
+        "closed": {
+          "type": "boolean"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/elementClassFact"
           }
         }
       }

@@ -651,6 +651,7 @@ impl Build<'_> {
             module: None,
             package: None,
             props,
+            class_evidence: None,
             style,
             unresolved_style,
             children,
