@@ -86,6 +86,9 @@
       "items": {
         "$ref": "#/$defs/motion"
       }
+    },
+    "builtCssCascade": {
+      "$ref": "#/$defs/builtCssCascade"
     }
   },
   "$defs": {
@@ -2008,6 +2011,9 @@
         },
         "from": {
           "$ref": "#/$defs/styleSource"
+        },
+        "cascade": {
+          "$ref": "#/$defs/builtCssCascadeReference"
         }
       }
     },
@@ -2639,6 +2645,400 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "cssCombinator": {
+      "enum": [
+        "descendant",
+        "child",
+        "adjacent-sibling",
+        "general-sibling"
+      ]
+    },
+    "cssAttributeOperator": {
+      "enum": [
+        "equals",
+        "includes",
+        "dash-match",
+        "prefix",
+        "suffix",
+        "substring"
+      ]
+    },
+    "cssAttributeSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "operator": {
+          "$ref": "#/$defs/cssAttributeOperator"
+        },
+        "value": {
+          "type": "string"
+        },
+        "caseInsensitive": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cssPseudoClass": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "argument": {
+          "type": "string"
+        },
+        "element": {
+          "type": "boolean"
+        },
+        "selectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssSelectorAst"
+          }
+        }
+      }
+    },
+    "cssSelectorCompound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "universal": {
+          "type": "boolean"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssAttributeSelector"
+          }
+        },
+        "pseudoClasses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssPseudoClass"
+          }
+        }
+      }
+    },
+    "cssSelectorAst": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compounds"
+      ],
+      "properties": {
+        "compounds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssSelectorCompound"
+          }
+        },
+        "combinators": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssCombinator"
+          }
+        },
+        "parseError": {
+          "type": "boolean"
+        }
+      }
+    },
+    "builtCssMediaCondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "minWidth": {
+          "$ref": "#/$defs/length"
+        },
+        "maxWidth": {
+          "$ref": "#/$defs/length"
+        },
+        "colorScheme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "unsupported": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "builtCssLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "order"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "builtCssLonghand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cssProperty",
+        "value"
+      ],
+      "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "value": {
+          "$ref": "#/$defs/styleValue"
+        }
+      }
+    },
+    "builtCssDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cssProperty",
+        "important",
+        "longhands",
+        "from"
+      ],
+      "properties": {
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "important": {
+          "type": "boolean"
+        },
+        "longhands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssLonghand"
+          }
+        },
+        "omittedLonghandResets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssLonghand"
+          }
+        },
+        "from": {
+          "$ref": "#/$defs/styleSource"
+        }
+      }
+    },
+    "builtCssRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "selector",
+        "selectorAst",
+        "specificity",
+        "sourceOrder",
+        "important",
+        "declarations"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "selector": {
+          "type": "string",
+          "minLength": 1
+        },
+        "selectorAst": {
+          "$ref": "#/$defs/cssSelectorAst"
+        },
+        "specificity": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ],
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "layer": {
+          "$ref": "#/$defs/text"
+        },
+        "sourceOrder": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "important": {
+          "type": "boolean"
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssMediaCondition"
+          }
+        },
+        "matchLimits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
+        }
+      }
+    },
+    "builtCssCandidateSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ruleIds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "ruleIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "builtCssCascade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssLayer"
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssRule"
+          }
+        },
+        "candidateSets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssCandidateSet"
+          }
+        },
+        "matchLimits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "builtCssCascadeProof": {
+      "enum": [
+        "definition-local-incomplete"
+      ]
+    },
+    "builtCssCascadeIncompleteness": {
+      "enum": [
+        "outer-ancestor",
+        "caller-classes",
+        "conditional-classes",
+        "media",
+        "unsupported-selector",
+        "unsupported-media",
+        "custom-properties"
+      ]
+    },
+    "builtCssCascadeReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidateSetId",
+        "cssProperty",
+        "proof"
+      ],
+      "properties": {
+        "candidateSetId": {
+          "$ref": "#/$defs/text"
+        },
+        "cssProperty": {
+          "$ref": "#/$defs/text"
+        },
+        "proof": {
+          "$ref": "#/$defs/builtCssCascadeProof"
+        },
+        "incompleteness": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssCascadeIncompleteness"
+          }
         }
       }
     }

@@ -1,6 +1,7 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
 use dui_core::source_model::{
-    Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot, Token,
+    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot,
+    Token,
 };
 use sha2::{Digest, Sha256};
 use std::{
@@ -1033,6 +1034,9 @@ pub(crate) struct RenderedPart {
     pub components: Vec<Component>,
     pub edges: Vec<Edge>,
     pub diagnostics: Vec<Diagnostic>,
+    /// Scratch interned sets referenced by `components`. Final ids are assigned only after
+    /// the whole model is assembled, so cached parts must carry their rule-id evidence.
+    pub cascade_candidate_sets: Vec<BuiltCssCandidateSet>,
     pub catalog: crate::catalog_preview::CatalogDependency,
 }
 

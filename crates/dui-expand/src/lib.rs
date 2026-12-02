@@ -3710,6 +3710,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
             when,
+            cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
                 text: format!("font-size:{value}px"),
@@ -3731,6 +3732,7 @@ mod tests {
                 value: value.into(),
             },
             when,
+            cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
                 text: format!("color-scheme:{value}"),

@@ -140,6 +140,7 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                                     value: value.into(),
                                 },
                                 when: when.clone(),
+                                cascade: None,
                                 from: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
                                     text: file.text(d).into(),

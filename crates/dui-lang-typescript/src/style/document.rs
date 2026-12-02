@@ -443,6 +443,7 @@ fn style_declaration(
             expr: None,
             equals: None,
         }),
+        cascade: None,
         from: m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
