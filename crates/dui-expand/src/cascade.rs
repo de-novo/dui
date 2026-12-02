@@ -1278,6 +1278,9 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
+        "place-items" => matches!(css_property, "align-items" | "justify-items"),
+        "place-content" => matches!(css_property, "align-content" | "justify-content"),
+        "place-self" => matches!(css_property, "align-self" | "justify-self"),
         "border-inline" | "border-block" => {
             let logical = shorthand == "border-inline";
             css_property.starts_with(if logical {

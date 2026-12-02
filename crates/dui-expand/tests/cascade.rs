@@ -913,6 +913,49 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
 }
 
 #[test]
+fn place_items_shorthand_participates_in_the_align_items_cascade() {
+    let place_items = rule(
+        "r-place-items",
+        ".place-items-center",
+        json!({"compounds":[class(&["place-items-center"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "place-items",
+        vec![],
+        json!({"kind":"keyword","value":"center"}),
+    );
+    let style = vec![
+        direct_declaration(
+            "display",
+            json!({"kind":"keyword","value":"grid"}),
+            "display:grid",
+        ),
+        direct_declaration(
+            "alignItems",
+            json!({"kind":"unresolved","text":"place-items:center","reason":"Cannot determine style value from built CSS"}),
+            "place-items:center",
+        ),
+    ];
+    let target_node = element("target@0", "main", "place-items-center", vec![], style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![place_items], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let align_items = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::AlignItems)
+        .expect("place-items must not be proved absent when it matches");
+    assert!(
+        matches!(&align_items.value, sm::StyleValue::Keyword { value } if value == "center"),
+        "{target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_winner, 1);
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 0);
+}
+
+#[test]
 fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
     let style = vec![
         direct_declaration(
