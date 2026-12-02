@@ -1,8 +1,8 @@
 {
   "obora-login": {
     "compared": 21,
-    "within2px": 7,
-    "differing": 14,
+    "within2px": 6,
+    "differing": 15,
     "missingInAndroid": 1,
     "androidOnly": 12,
     "systematicCauses": [
@@ -16,7 +16,7 @@
     "within2px": 0,
     "differing": 68,
     "missingInAndroid": 30,
-    "androidOnly": 14,
+    "androidOnly": 16,
     "systematicCauses": [
       "The demo web reference lays out a wide desktop-style grid wider than the 390 px viewport; Compose clips/fills that structure to the device width instead of reproducing CSS grid overflow exactly.",
       "CSS grid placement and large auto tracks are bounded approximations in Compose, causing systematic x/width differences in the sidebar and detail columns.",

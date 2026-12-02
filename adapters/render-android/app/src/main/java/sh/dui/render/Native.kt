@@ -396,8 +396,9 @@ private class NativeRenderer(
         val margin = logicalEdges(style, "margin", fontSize, placement.containerWidth)
         val widthPercentIsFill = ((style.values["width"] as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.value?.value == 100f)
         val containerFillWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) != null || widthPercentIsFill ||
-            style.keyword("width", "") == "fill" || placement.fillWidthProposal || placement.stretchHorizontal ||
-            effectiveDisplay(style, tag) in setOf("block", "flex", "grid")
+            style.keyword("width", "") == "fill" || placement.fillWidthProposal ||
+            (style.keyword("width", "") != "fit" && placement.stretchHorizontal) ||
+            (style.keyword("width", "") != "fit" && effectiveDisplay(style, tag) in setOf("block", "flex", "grid"))
         val containerFillHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) != null ||
             style.keyword("height", "") == "fill" || placement.fillHeightProposal || placement.stretchVertical
         val content: @Composable () -> Unit = {
@@ -520,10 +521,14 @@ private class NativeRenderer(
         height?.let {
             modifier = modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(it.dp)
         }
+        if (widthKeyword == "fit" && width == null) modifier = modifier.wrapContentWidth(align = Alignment.Start)
+        if (heightKeyword == "fit" && height == null) modifier = modifier.wrapContentHeight(align = Alignment.Top)
+        if (width == null && !fillWidth && !placement.stretchHorizontal && effectiveDisplay(style, tag).startsWith("inline")) modifier = modifier.wrapContentWidth(align = Alignment.Start, unbounded = true)
+        if (height == null && !fillHeight && !placement.stretchVertical) modifier = modifier.wrapContentHeight(align = Alignment.Top, unbounded = true)
         if (fillWidth && width == null) modifier = modifier.fillMaxWidth()
         if (fillHeight && height == null) modifier = modifier.fillMaxHeight()
-        if (placement.stretchHorizontal && width == null) modifier = modifier.fillMaxWidth()
-        if (placement.stretchVertical && height == null) modifier = modifier.fillMaxHeight()
+        if (placement.stretchHorizontal && width == null && widthKeyword != "fit") modifier = modifier.fillMaxWidth()
+        if (placement.stretchVertical && height == null && heightKeyword != "fit") modifier = modifier.fillMaxHeight()
         if (style.has("opacity")) modifier = modifier.alpha(style.number("opacity", 1f).coerceIn(0f, 1f))
         modifier = modifier.duiBoxPaint(visual)
         if (clipsOverflow(style)) modifier = modifier.clipToBounds()
@@ -607,6 +612,16 @@ private class NativeRenderer(
                         verticalArrangement = Arrangement.spacedBy(rowGap.dp),
                     ) {
                         ordered.forEach { child -> child.content() }
+                    }
+                } else if (columnGap > 0f && ordered.none { pureGrowStyle(it.style) }) {
+                    Box(modifier = containerModifier) {
+                        Row(modifier = Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = arrangement, verticalAlignment = alignment) {
+                            ordered.forEach { child ->
+                                val grow = child.style.number("grow", 0f)
+                                val pureGrow = pureGrowStyle(child.style)
+                                if (pureGrow) Box(modifier = Modifier.weight(grow)) { child.content() } else child.content()
+                            }
+                        }
                     }
                 } else Row(modifier = containerModifier, horizontalArrangement = arrangement, verticalAlignment = alignment) {
                     ordered.forEach { child ->
