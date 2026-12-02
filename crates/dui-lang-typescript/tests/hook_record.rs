@@ -111,3 +111,57 @@ fn an_unproven_hook_does_not_decide_a_branch() {
         assert!(!matches!(initial(&model), Some(Expr::Record { .. })));
     }
 }
+
+#[test]
+fn destructured_hook_state_and_empty_object_values_first_render_are_proven() {
+    let root = tempfile::tempdir().expect("fixture");
+    fs::write(
+        root.path().join("events.ts"),
+        r#"import {useEffect,useRef,useState} from "react";
+export function useStream() {
+  const [progress] = useState({});
+  const [live] = useState(null);
+  return {progress, link: live};
+}
+export function useSettled(input) {
+  const [shown] = useState(null);
+  const ref = useRef(shown);
+  ref.current = shown;
+  useEffect(() => {}, [input]);
+  return shown;
+}"#,
+    )
+    .expect("hook");
+    fs::write(
+        root.path().join("page.tsx"),
+        r#"import {useSettled,useStream} from "./events";
+export function Page() {
+  const {progress, link: live} = useStream();
+  const link = useSettled(live);
+  const items = Object.values(progress).slice(0, 3);
+  if (items.length === 0 && link === null) return null;
+  return <div>{items.length}</div>;
+}"#,
+    )
+    .expect("page");
+    let model = extract(root.path(), Path::new("page.tsx")).expect("model");
+    let page = model
+        .components
+        .iter()
+        .find(|c| c.name == "Page")
+        .expect("Page");
+    let initial = |name| {
+        page.slots
+            .iter()
+            .find(|s| s.name == name)
+            .and_then(|s| s.initial.as_ref())
+            .cloned()
+    };
+    assert_eq!(
+        initial("progress"),
+        Some(Expr::Literal { value: json!({}) })
+    );
+    assert_eq!(initial("live"), Some(Expr::Literal { value: json!(null) }));
+    assert_eq!(initial("link"), Some(Expr::Literal { value: json!(null) }));
+    assert_eq!(initial("items"), Some(Expr::Literal { value: json!([]) }));
+}
