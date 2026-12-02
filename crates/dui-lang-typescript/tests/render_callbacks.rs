@@ -195,3 +195,33 @@ export default function App({bag}: {bag: {siteKey: string | null}}) {
         assert!(matches!(node.as_ref(), Node::Element(_)));
     }
 }
+
+#[test]
+fn const_object_destructuring_reads_the_source_object_field() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Notice({error}: {error: string | null}) { return error ? <p>{error}</p> : null }
+export default function App({bag}: {bag: {error: string | null}}) {
+  const { error } = bag;
+  return <Notice error={error} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid destructured prop read");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(notice) = &app.root else {
+        panic!("Notice instance")
+    };
+    assert!(matches!(
+        &notice.props["error"],
+        Expr::Slot { slot, path } if slot.ends_with(".bag") && path == &["error"]
+    ));
+}
