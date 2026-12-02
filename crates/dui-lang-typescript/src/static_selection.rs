@@ -473,24 +473,15 @@ fn link_props(
     linked
 }
 
-fn tree_has(file: &File, node: Ast<'_>, string: &str, ident: &str) -> (bool, bool) {
+fn tree_uses_ident(file: &File, node: Ast<'_>, ident: &str) -> bool {
     let mut pending = vec![node];
-    let mut has_string = false;
-    let mut has_ident = false;
     while let Some(node) = pending.pop() {
-        if literal(file, node)
-            .and_then(|value| value.as_str().map(str::to_owned))
-            .as_deref()
-            == Some(string)
-        {
-            has_string = true;
-        }
         if node.kind() == "identifier" && file.text(node) == ident {
-            has_ident = true;
+            return true;
         }
         pending.extend(children(node));
     }
-    (has_string, has_ident)
+    false
 }
 
 fn tree_has_texts(file: &File, node: Ast<'_>, first_text: &str, second_text: &str) -> (bool, bool) {
@@ -954,8 +945,9 @@ fn static_archive_expr(
         }
         let ident = idents.iter().next()?;
         let binding = bindings.get(ident)?;
-        let (has_graph, has_run) = tree_has(file, binding.value, "graph.json", run_binding);
-        (has_graph && has_run).then(|| (prop.clone(), ident.clone(), binding))
+        (tree_uses_ident(file, binding.value, run_binding)
+            && fetched_url_in_expression(files, file, binding.value, 0).is_some())
+        .then(|| (prop.clone(), ident.clone(), binding))
     })?;
     let run_props = props_for.iter().find_map(|(prop, idents)| {
         (idents.len() == 1 && idents.contains(run_binding)).then_some(prop.clone())
