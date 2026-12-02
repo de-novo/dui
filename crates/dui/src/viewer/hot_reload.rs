@@ -1019,6 +1019,7 @@ mod tests {
             tokens: vec![],
             edges: vec![],
             diagnostics: vec![],
+            mock_values: vec![],
         }
     }
 

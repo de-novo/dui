@@ -54,6 +54,22 @@ pub struct SourceModel {
     pub edges: Vec<Edge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub diagnostics: Vec<Diagnostic>,
+    /// Input values selected from type-derived mocks by expansion. Source extraction never
+    /// writes this field; it exists only in expanded artifacts so renderers can label them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mock_values: Vec<MockValue>,
+}
+
+/// One JSON input value whose provenance is a type-derived mock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MockValue {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<String>,
+    pub value: Value,
+    pub provenance: String,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

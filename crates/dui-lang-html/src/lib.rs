@@ -1056,6 +1056,7 @@ pub fn extract_with_assets_in_root(
         edges,
         diagnostics,
         built_css_cascade: None,
+        mock_values: Vec::new(),
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors

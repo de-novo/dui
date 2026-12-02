@@ -75,6 +75,12 @@
         "$ref": "#/$defs/diagnostic"
       }
     },
+    "mockValues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mockValue"
+      }
+    },
     "motion": {
       "type": "array",
       "items": {
@@ -2221,6 +2227,28 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "mockValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "provenance"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "#/$defs/id"
+        },
+        "expression": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {},
+        "provenance": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },

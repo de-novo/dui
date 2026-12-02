@@ -23,6 +23,8 @@ pub struct Viewport {
 pub struct InputValues {
     pub slots: BTreeMap<String, Value>,
     pub expressions: BTreeMap<String, Value>,
+    pub slot_provenance: BTreeMap<String, String>,
+    pub expression_provenance: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug)]
@@ -87,7 +89,9 @@ fn error(message: impl Into<String>) -> ExpandError {
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
 /// The reserved `default` state is the first-visit layer: it is applied underneath the
 /// declared default state and is also the expansion state when no project default exists.
-/// Other named states remain exact. Without a state name the declared default is used;
+/// Other named states remain exact, except additive `mock:` states, which layer over the
+/// same default base so they cannot drop structure visible in the default expansion.
+/// Without a state name the declared default is used;
 /// without a default the first sorted state is used, keeping the operation deterministic.
 pub fn input_values(
     source_inputs: &Value,
@@ -117,7 +121,8 @@ pub fn input_values(
         .and_then(Value::as_object)
         .ok_or_else(|| error(format!("sourceInputs state {selected:?} does not exist")))?;
     let default_layer = states.get("default").and_then(Value::as_object);
-    let use_default_layer = declared_default == Some(selected.as_str());
+    let use_default_layer =
+        declared_default == Some(selected.as_str()) || selected.starts_with("mock:");
     let read = |entry: &Map<String, Value>,
                 name: &str,
                 out: &mut BTreeMap<String, Value>|
@@ -134,15 +139,63 @@ pub fn input_values(
         }
         Ok(())
     };
+    let read_provenance = |entry: &Map<String, Value>,
+                           name: &str,
+                           out: &mut BTreeMap<String, String>|
+     -> Result<(), ExpandError> {
+        if let Some(raw) = entry
+            .get("provenance")
+            .and_then(Value::as_object)
+            .and_then(|p| p.get(name))
+        {
+            let object = raw.as_object().ok_or_else(|| {
+                error(format!(
+                    "sourceInputs state {selected:?}.provenance.{name} must be an object"
+                ))
+            })?;
+            for (key, value) in object {
+                if let Some(value) = value.as_str() {
+                    out.insert(key.clone(), value.to_owned());
+                }
+            }
+        }
+        Ok(())
+    };
     let mut slots = BTreeMap::new();
     let mut expressions = BTreeMap::new();
+    let mut slot_provenance = BTreeMap::new();
+    let mut expression_provenance = BTreeMap::new();
+    let mock_state = selected.starts_with("mock:");
     if use_default_layer && let Some(layer) = default_layer {
         read(layer, "slots", &mut slots)?;
         read(layer, "expressions", &mut expressions)?;
+        read_provenance(layer, "slots", &mut slot_provenance)?;
+        read_provenance(layer, "expressions", &mut expression_provenance)?;
+    }
+    // Mock states are additive investigations of the expansion default, not isolated
+    // exact states: the declared default stays underneath them so mock expansion cannot
+    // drop structure that the default state shows.
+    if mock_state && declared_default.is_some_and(|name| name != selected && name != "default") {
+        if let Some(base) = declared_default
+            .and_then(|name| states.get(name))
+            .and_then(Value::as_object)
+        {
+            read(base, "slots", &mut slots)?;
+            read(base, "expressions", &mut expressions)?;
+            read_provenance(base, "slots", &mut slot_provenance)?;
+            read_provenance(base, "expressions", &mut expression_provenance)?;
+        }
     }
     read(entry, "slots", &mut slots)?;
     read(entry, "expressions", &mut expressions)?;
-    Ok(InputValues { slots, expressions })
+    read_provenance(entry, "slots", &mut slot_provenance)?;
+    read_provenance(entry, "expressions", &mut expression_provenance)?;
+    Ok(InputValues {
+        slots,
+        expressions,
+        slot_provenance,
+        expression_provenance,
+    })
 }
 
 #[derive(Clone, Debug)]
@@ -3096,6 +3149,35 @@ pub fn expand_model(
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
     expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
+    for (slot, value) in &options.values.slots {
+        if let Some(provenance) = options.values.slot_provenance.get(slot)
+            && provenance.starts_with("mock:")
+        {
+            output.mock_values.push(sm::MockValue {
+                slot: Some(slot.clone()),
+                expression: None,
+                value: value.clone(),
+                provenance: provenance.clone(),
+            });
+        }
+    }
+    for (expression, value) in &options.values.expressions {
+        if let Some(provenance) = options.values.expression_provenance.get(expression)
+            && provenance.starts_with("mock:")
+        {
+            output.mock_values.push(sm::MockValue {
+                slot: None,
+                expression: Some(expression.clone()),
+                value: value.clone(),
+                provenance: provenance.clone(),
+            });
+        }
+    }
+    output.mock_values.sort_by(|left, right| {
+        left.slot
+            .cmp(&right.slot)
+            .then(left.expression.cmp(&right.expression))
+    });
     dui_core::source_model::validate(&output).map_err(|errors| {
         error(
             errors
@@ -3184,7 +3266,7 @@ mod tests {
                 component: "root".to_owned(),
                 values: InputValues {
                     slots,
-                    expressions: BTreeMap::new(),
+                    ..InputValues::default()
                 },
                 viewport: None,
                 root_font_size: None,
