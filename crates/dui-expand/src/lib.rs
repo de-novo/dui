@@ -7,6 +7,7 @@
 //! expressions; the pass never invokes project code and never invents a value.
 
 mod cascade;
+mod class_expr;
 
 use dui_core::source_model as sm;
 use serde::Serialize;
@@ -262,6 +263,7 @@ struct Scope {
     unproven_slots: BTreeMap<String, String>,
     items: BTreeMap<String, RuntimeValue>,
     bindings: BTreeMap<String, RuntimeValue>,
+    class_slots: BTreeMap<String, class_expr::ClassText>,
     expressions: Rc<BTreeMap<String, Value>>,
     stack: Vec<String>,
 }
@@ -566,6 +568,7 @@ fn expr_label(expr: &sm::Expr) -> String {
 struct ComponentProps {
     values: BTreeMap<String, RuntimeValue>,
     unproven: BTreeMap<String, String>,
+    class_values: BTreeMap<String, class_expr::ClassText>,
 }
 
 struct ElementInput<'a> {
@@ -2007,6 +2010,7 @@ impl<'a> Expander<'a> {
             role: Some(sm::ElementRole::Container),
             module: None,
             props: BTreeMap::new(),
+            class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
             children,
@@ -2026,6 +2030,7 @@ impl<'a> Expander<'a> {
         let ComponentProps {
             values: props,
             unproven: prop_unproven,
+            class_values,
         } = props;
         let Some(component) = self.components.get(id).copied() else {
             return vec![sm::Node::Placeholder(sm::Placeholder {
@@ -2066,6 +2071,7 @@ impl<'a> Expander<'a> {
             unproven_slots: BTreeMap::new(),
             items: BTreeMap::new(),
             bindings: BTreeMap::new(),
+            class_slots: BTreeMap::new(),
             expressions: Rc::new(self.values.expressions.clone()),
             stack: stack.to_vec(),
         };
@@ -2100,6 +2106,19 @@ impl<'a> Expander<'a> {
                 scope.unproven_slots.insert(slot.id.clone(), detail);
             }
         }
+        for slot in &component.slots {
+            if let Some(class_value) = class_values.get(&slot.name) {
+                scope
+                    .class_slots
+                    .insert(slot.id.clone(), class_value.clone());
+            } else if class_expr::is_class_prop(&slot.name)
+                && let Some(RuntimeValue::String(text)) = scope.slots.get(&slot.id)
+            {
+                scope
+                    .class_slots
+                    .insert(slot.id.clone(), class_expr::ClassText::literal(text));
+            }
+        }
         let mut nested_stack = stack.to_vec();
         nested_stack.push(id.to_owned());
         self.expand_nodes(std::slice::from_ref(&component.root), &scope, &nested_stack)
@@ -2128,6 +2147,7 @@ impl<'a> Expander<'a> {
         let target = self.components.get(instance.component.as_str()).copied();
         let mut props: BTreeMap<String, RuntimeValue> = BTreeMap::new();
         let mut prop_unproven: BTreeMap<String, String> = BTreeMap::new();
+        let mut class_values: BTreeMap<String, class_expr::ClassText> = BTreeMap::new();
         let mut open_props = false;
         for source in &instance.prop_sources {
             let mut budget = 16_384;
@@ -2170,6 +2190,16 @@ impl<'a> Expander<'a> {
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if !value.known {
                 prop_unproven.insert(key.clone(), self.unproven_detail(expr, scope, 0));
+            }
+            if class_expr::is_class_prop(key) {
+                let mut class_budget = 1_024;
+                let mut class_value = self.eval_class_text(expr, scope, true, &mut class_budget);
+                class_value.add_source(sm::CallerClassSource {
+                    instance: instance.id.clone(),
+                    prop: key.clone(),
+                    location: instance.location.clone(),
+                });
+                class_values.insert(key.clone(), class_value);
             }
             props.insert(
                 key.clone(),
@@ -2220,6 +2250,7 @@ impl<'a> Expander<'a> {
             ComponentProps {
                 values: props,
                 unproven: prop_unproven,
+                class_values,
             },
             stack,
             scope.contexts.clone(),
@@ -2312,8 +2343,30 @@ impl<'a> Expander<'a> {
             children,
             location,
         } = input;
-        let (resolved, attrs_closed) = self.evaluate_element_props(props, &[], scope);
+        let (mut resolved, attrs_closed) = self.evaluate_element_props(props, &[], scope);
         self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
+        let mut class_text: Option<class_expr::ClassText> = None;
+        for name in ["className", "class"] {
+            if let Some(expr) = props.get(name) {
+                let mut budget = 1_024;
+                let value = self.eval_class_text(expr, scope, true, &mut budget);
+                class_text = Some(match class_text {
+                    None => value,
+                    Some(previous) => previous
+                        .concat(&class_expr::ClassText::literal(" "))
+                        .concat(&value),
+                });
+            }
+        }
+        if let Some(text) = &class_text
+            && let Some(exact) = text.exact()
+        {
+            resolved.insert("className".to_owned(), RuntimeValue::String(exact));
+        }
+        let class_evidence = class_text.as_ref().and_then(|text| {
+            let evidence = text.evidence();
+            (!evidence.closed || !evidence.classes.is_empty()).then_some(evidence)
+        });
         let children_prop = resolved.get("children").cloned();
         let expanded_children = if let Some(content) = &children_prop {
             match content {
@@ -2345,6 +2398,7 @@ impl<'a> Expander<'a> {
             role,
             module,
             props: Self::props_model(resolved),
+            class_evidence,
             style: self.rewrite_declarations(style, scope),
             unresolved_style: unresolved_style.to_vec(),
             children: expanded_children,
@@ -3182,6 +3236,7 @@ pub fn expand_model(
         ComponentProps {
             values: BTreeMap::new(),
             unproven: BTreeMap::new(),
+            class_values: BTreeMap::new(),
         },
         &[],
         None,
@@ -3202,6 +3257,7 @@ pub fn expand_model(
             role: Some(sm::ElementRole::Container),
             module: None,
             props: BTreeMap::new(),
+            class_evidence: None,
             style: Vec::new(),
             unresolved_style: Vec::new(),
             children: expanded,

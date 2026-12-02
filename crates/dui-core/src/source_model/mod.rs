@@ -380,6 +380,46 @@ pub struct Fragment {
     pub location: Location,
 }
 
+/// Expansion-time tri-state evidence for one class token. `maybe` means the token is
+/// present in some but not every finite interpretation of the source expression.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ElementClassPresence {
+    Present,
+    Maybe,
+}
+
+/// The component instance and prop that supplied a class token while expansion inlined
+/// the caller chain. The location is the instance's source location.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CallerClassSource {
+    pub instance: String,
+    pub prop: String,
+    pub location: Location,
+}
+
+/// One class token in expansion-time element class evidence.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementClassFact {
+    pub name: String,
+    pub presence: ElementClassPresence,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<CallerClassSource>,
+}
+
+/// Expansion-time evidence for an element's class set. When `closed` is false an opaque
+/// runtime string can add classes outside this list, so absence of a token is not a proof.
+/// When it is true, tokens not listed are absent; `maybe` tokens are the only uncertain ones.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementClassEvidence {
+    pub closed: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<ElementClassFact>,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -394,6 +434,11 @@ pub struct Element {
     pub module: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, Expr>,
+    /// Expansion-only tri-state class evidence and caller-class provenance. Source
+    /// extraction leaves this absent; `dui expand` writes it only when it adds evidence
+    /// beyond the literal class attribute.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_evidence: Option<ElementClassEvidence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub style: Vec<StyleDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

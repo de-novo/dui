@@ -361,3 +361,113 @@ fn opaque_background_shorthand_still_resets_background_color() {
             && matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == "Cannot decompose CSS shorthand locally")
     }));
 }
+
+fn class_case(class_expr: Value, ast: Value) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "", vec![], vec![target_decl]);
+    target_node["props"]["className"] = class_expr;
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule("r1", ast, 1, 42.0)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn finite_conditionals_concatenation_and_join_keep_tri_state_classes() {
+    let conditional = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"root.flag","path":[]},
+        "consequent":{"kind":"literal","value":"card active"},
+        "alternate":{"kind":"literal","value":"card"},
+    });
+    let (expanded, target) = class_case(conditional, json!({"compounds":[class(&["other"])]}));
+    assert!(
+        width(&target).is_none(),
+        "a class in neither finite arm is proven absent"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
+    let evidence = target.class_evidence.expect("class evidence");
+    assert!(evidence.closed);
+    let presence = |name: &str| {
+        evidence
+            .classes
+            .iter()
+            .find(|fact| fact.name == name)
+            .map(|fact| fact.presence)
+    };
+    assert_eq!(presence("card"), Some(sm::ElementClassPresence::Present));
+    assert_eq!(presence("active"), Some(sm::ElementClassPresence::Maybe));
+
+    let concatenation = json!({
+        "kind":"binary","operator":"+",
+        "left":{"kind":"literal","value":"card"},
+        "right":{"kind":"conditional","condition":{"kind":"literal","value":true},"consequent":{"kind":"literal","value":" active"},"alternate":{"kind":"literal","value":""}},
+    });
+    let (_, target) = class_case(concatenation, json!({"compounds":[class(&["active"])]}));
+    assert!(matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0));
+
+    let join = json!({
+        "kind":"opaque","text":"[\"card\", flag && \"active\"].join(\" \")",
+        "reads":[{"kind":"slot","slot":"root.flag","path":[]}]
+    });
+    let (_, target) = class_case(join, json!({"compounds":[class(&["card"])]}));
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn opaque_class_strings_keep_the_class_set_open() {
+    let opaque = json!({"kind":"opaque","text":"runtimeClassName","reads":[]});
+    let (expanded, target) = class_case(opaque, json!({"compounds":[class(&["other"])]}));
+    assert!(
+        width(&target).is_some(),
+        "opaque class evidence must not prove absence"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 0);
+    assert!(!target.class_evidence.expect("class evidence").closed);
+}
+
+#[test]
+fn caller_class_provenance_survives_component_inlining() {
+    let child_root = json!({
+        "kind":"element","id":"child@0","tag":"div",
+        "props":{"className":{"kind":"slot","slot":"child.className","path":[]}},
+        "style":[],"children":[],"location":location(),
+    });
+    let child = json!({"id":"child","name":"child","location":location(),"root":child_root,
+        "slots":[{"id":"child.className","name":"className","kind":"prop","optional":true,"type":{"kind":"unknown"},"source":"className","origin":"syntax","location":location()}]});
+    let instance = json!({"kind":"instance","id":"root@instance","component":"child",
+        "props":{"className":{"kind":"literal","value":"caller-class"}},"location":location()});
+    let root = json!({"kind":"element","id":"root@0","tag":"section","props":{},"style":[],"children":[instance],"location":location()});
+    let source: sm::SourceModel = serde_json::from_value(json!({
+        "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+        "components":[child,{"id":"root","name":"root","location":location(),"root":root}]
+    })).expect("model");
+    let expanded = expand(&source, None);
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("child")
+    };
+    let evidence = child
+        .class_evidence
+        .as_ref()
+        .expect("caller class evidence");
+    let fact = evidence
+        .classes
+        .iter()
+        .find(|fact| fact.name == "caller-class")
+        .expect("caller class");
+    assert_eq!(fact.presence, sm::ElementClassPresence::Present);
+    assert!(
+        fact.sources
+            .iter()
+            .any(|source| source.instance == "root@instance" && source.prop == "className"),
+        "{fact:#?}"
+    );
+}

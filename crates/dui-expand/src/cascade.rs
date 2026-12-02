@@ -68,6 +68,10 @@ impl Tri {
 enum ClassEvidence {
     Closed(BTreeSet<String>),
     PartiallyKnown(BTreeSet<String>),
+    Finite {
+        yes: BTreeSet<String>,
+        maybe: BTreeSet<String>,
+    },
 }
 
 impl ClassEvidence {
@@ -76,7 +80,10 @@ impl ClassEvidence {
             Self::Closed(classes) | Self::PartiallyKnown(classes) if classes.contains(class) => {
                 Tri::Yes
             }
+            Self::Finite { yes, .. } if yes.contains(class) => Tri::Yes,
+            Self::Finite { maybe, .. } if maybe.contains(class) => Tri::Maybe,
             Self::Closed(_) => Tri::No,
+            Self::Finite { .. } => Tri::No,
             Self::PartiallyKnown(_) => Tri::Maybe,
         }
     }
@@ -181,6 +188,10 @@ fn source_has_unknown_spread(source: Option<&sm::Node>) -> bool {
     element.props.keys().any(|key| key.starts_with("..."))
 }
 
+fn open_spread_for_source(source: Option<&sm::Node>) -> bool {
+    source_has_unknown_spread(source)
+}
+
 fn element_facts(
     element: &sm::Element,
     source: Option<&sm::Node>,
@@ -194,6 +205,81 @@ fn element_facts(
         Some(sm::Node::Element(source)) => Some(source),
         _ => None,
     };
+    if let Some(evidence) = &element.class_evidence {
+        let yes = evidence
+            .classes
+            .iter()
+            .filter(|fact| fact.presence == sm::ElementClassPresence::Present)
+            .map(|fact| fact.name.clone())
+            .collect::<BTreeSet<_>>();
+        let maybe = evidence
+            .classes
+            .iter()
+            .filter(|fact| fact.presence == sm::ElementClassPresence::Maybe)
+            .map(|fact| fact.name.clone())
+            .collect::<BTreeSet<_>>();
+        let class_evidence = if evidence.closed {
+            ClassEvidence::Finite {
+                yes,
+                maybe: maybe.clone(),
+            }
+        } else {
+            ClassEvidence::PartiallyKnown(yes)
+        };
+        let mut attrs = BTreeMap::new();
+        let mut unknown_attrs = BTreeSet::new();
+        if evidence.closed && maybe.is_empty() {
+            let known = match &class_evidence {
+                ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
+                    classes.clone()
+                }
+                ClassEvidence::Finite { yes, .. } => yes.clone(),
+            };
+            if !known.is_empty() {
+                attrs.insert(
+                    "class".into(),
+                    known.iter().cloned().collect::<Vec<_>>().join(" "),
+                );
+            }
+        } else {
+            unknown_attrs.insert("class".into());
+        }
+        for (name, expr) in &element.props {
+            if matches!(name.as_str(), "className" | "class") {
+                continue;
+            }
+            let Some(attr) = dom_attr_name(name) else {
+                continue;
+            };
+            match literal(expr).and_then(scalar_text) {
+                Some(value) => {
+                    attrs.insert(attr, value);
+                }
+                None => {
+                    unknown_attrs.insert(attr);
+                }
+            }
+        }
+        if let Some(source) = source_element {
+            for name in source.props.keys() {
+                if matches!(name.as_str(), "className" | "class") {
+                    continue;
+                }
+                let Some(attr) = dom_attr_name(name) else {
+                    continue;
+                };
+                if !attrs.contains_key(&attr) && !element.props.contains_key(name) {
+                    unknown_attrs.insert(attr);
+                }
+            }
+        }
+        return (
+            class_evidence,
+            attrs,
+            unknown_attrs,
+            open_spread_for_source(source),
+        );
+    }
     let open_spread = source_has_unknown_spread(source);
     let mut classes = BTreeSet::new();
     let mut class_prop_seen = false;
@@ -277,6 +363,7 @@ fn document_node_facts(
                         ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
                             classes.clone()
                         }
+                        ClassEvidence::Finite { yes, .. } => yes.clone(),
                     };
                     return (ClassEvidence::Closed(known), attrs, unknown_attrs, false);
                 }
@@ -357,6 +444,11 @@ fn build_tree(
                 classes.insert(class);
             }
         }
+        ClassEvidence::Finite { yes, .. } => {
+            for class in root_classes {
+                yes.insert(class);
+            }
+        }
     }
     elements[html].attrs = html_attrs;
     elements[html].unknown_attrs = html_unknown;
@@ -402,6 +494,7 @@ fn build_tree(
                         let known = match &classes {
                             ClassEvidence::Closed(classes)
                             | ClassEvidence::PartiallyKnown(classes) => classes.clone(),
+                            ClassEvidence::Finite { yes, .. } => yes.clone(),
                         };
                         classes = ClassEvidence::Closed(known);
                     }
@@ -1416,6 +1509,14 @@ fn decide_declaration(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
+    if reference.css_property.contains("-inline-")
+        || reference.css_property.contains("-block-")
+        || reference.css_property.starts_with("inset-inline")
+        || reference.css_property.starts_with("inset-block")
+    {
+        let reason = "logical and physical built-CSS property mapping is not available".to_owned();
+        return unresolved_decision(reason.clone(), vec![reason]);
+    }
     let Some(set) = table
         .candidate_sets
         .iter()

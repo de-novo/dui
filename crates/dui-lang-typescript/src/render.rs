@@ -3493,6 +3493,7 @@ impl Context<'_> {
                     .map(|(module, _)| module.clone())
             }),
             props: BTreeMap::new(),
+            class_evidence: None,
             style: vec![],
             unresolved_style: vec![],
             children: vec![],
