@@ -857,6 +857,13 @@ impl<'a> Check<'a> {
             if let Some(initial) = &slot.initial {
                 self.expr(&format!("{pointer}/slots/{index}/initial"), initial, &scope);
             }
+            if let Some(first_visit) = &slot.first_visit {
+                self.expr(
+                    &format!("{pointer}/slots/{index}/firstVisit"),
+                    first_visit,
+                    &scope,
+                );
+            }
         }
         self.node(&format!("{pointer}/root"), &component.root, &scope);
     }
@@ -1086,7 +1093,10 @@ impl<'a> Check<'a> {
                     self.error(pointer, "expected a finite viewport width bound");
                 }
             }
-            Expr::Literal { .. } => {}
+            Expr::ViewportMedia { query } => {
+                self.non_empty(format!("{pointer}/query"), query);
+            }
+            Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
             Expr::Context { context, path } => {
                 self.non_empty(format!("{pointer}/context"), context);
                 self.field_path(pointer, path);
@@ -1220,6 +1230,9 @@ impl<'a> Check<'a> {
                         }
                         Expr::Literal { .. }
                         | Expr::ViewportMatches { .. }
+                        | Expr::ViewportMedia { .. }
+                        | Expr::ViewportWidth
+                        | Expr::ViewportHeight
                         | Expr::Project { .. }
                         | Expr::Entries { .. }
                         | Expr::MapPairs { .. }
@@ -1680,6 +1693,12 @@ impl FeatureScan {
                 if let Some(initial) = &slot.initial {
                     self.expr(&format!("{pointer}/slots/{slot_index}/initial"), initial);
                 }
+                if let Some(first_visit) = &slot.first_visit {
+                    self.expr(
+                        &format!("{pointer}/slots/{slot_index}/firstVisit"),
+                        first_visit,
+                    );
+                }
             }
             self.node(&format!("{pointer}/root"), &component.root);
         }
@@ -1899,7 +1918,10 @@ impl FeatureScan {
                     }
                 }
             }
-            Expr::Context { .. }
+            Expr::ViewportMedia { .. }
+            | Expr::ViewportWidth
+            | Expr::ViewportHeight
+            | Expr::Context { .. }
             | Expr::Literal { .. }
             | Expr::Slot { .. }
             | Expr::Item { .. }

@@ -89,6 +89,12 @@
     },
     "builtCssCascade": {
       "$ref": "#/$defs/builtCssCascade"
+    },
+    "viewportValues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/mockValue"
+      }
     }
   },
   "$defs": {
@@ -294,6 +300,9 @@
         },
         "location": {
           "$ref": "#/$defs/location"
+        },
+        "firstVisit": {
+          "$ref": "#/$defs/expr"
         }
       }
     },
@@ -820,6 +829,47 @@
             },
             "maxWidth": {
               "$ref": "#/$defs/length"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "query"
+          ],
+          "properties": {
+            "kind": {
+              "const": "viewportMedia"
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "viewportWidth"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "viewportHeight"
             }
           }
         }

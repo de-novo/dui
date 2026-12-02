@@ -12,6 +12,7 @@ use tree_sitter::Node as Ast;
 
 pub struct Context<'a> {
     pub file: &'a File,
+    pub component: Option<Ast<'a>>,
     pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
     pub message_catalog: Option<&'a crate::message_namespace::Catalog>,
     pub files: &'a Files,
@@ -765,6 +766,9 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
         | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
         | m::Expr::Slot { .. }
         | m::Expr::Binding { .. }
         | m::Expr::Undefined => {}
@@ -929,6 +933,9 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             }
         }
         m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
         | m::Expr::Undefined => {}
@@ -2048,6 +2055,11 @@ impl Context<'_> {
         }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
+        }
+        if let Some(component) = self.component
+            && let Some(host) = crate::initial_media_query::host_expr(self.file, component, n)
+        {
+            return host;
         }
         if let Some(read) = self.binding(n) {
             return read;
