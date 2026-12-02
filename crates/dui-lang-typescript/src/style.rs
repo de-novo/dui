@@ -1218,6 +1218,7 @@ pub(crate) fn value_attribute(
                     property,
                     value: export_value(value.clone(), text),
                     when: None,
+                    provenance: None,
                     cascade: None,
                     from: m::StyleSource {
                         syntax,

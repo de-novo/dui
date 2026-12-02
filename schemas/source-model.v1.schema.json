@@ -3337,6 +3337,12 @@
         }
       }
     },
+    "styleDeclarationProvenance": {
+      "type": "string",
+      "enum": [
+        "viewport"
+      ]
+    },
     "fillLayersValue": {
       "type": "object",
       "additionalProperties": false,
@@ -3814,12 +3820,6 @@
           }
         }
       }
-    },
-    "styleDeclarationProvenance": {
-      "type": "string",
-      "enum": [
-        "viewport"
-      ]
     }
   }
 }

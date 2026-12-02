@@ -3358,6 +3358,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value,
                 when,
+                provenance: None,
                 cascade: None,
                 from: rule.source.clone(),
             });
@@ -3469,6 +3470,7 @@ impl<'a> Sheet<'a> {
                 expr: None,
                 equals: None,
             }),
+            provenance: None,
             cascade: None,
             from: rule.source.clone(),
         })
@@ -4417,6 +4419,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
+                    provenance: None,
                     cascade: None,
                     from: rule.source.clone(),
                 }
@@ -4439,6 +4442,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     },
                     when: None,
+                    provenance: None,
                     cascade: None,
                     from: first.source.clone(),
                 });
@@ -4476,6 +4480,7 @@ impl<'a> Sheet<'a> {
                     refinement: None,
                 },
                 when: None,
+                provenance: None,
                 cascade: None,
                 from: first.source.clone(),
             });
@@ -4506,6 +4511,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
+                    provenance: None,
                     cascade: None,
                     from: rule.source.clone(),
                 });
@@ -4599,6 +4605,7 @@ impl<'a> Sheet<'a> {
             property,
             value: base_value.clone(),
             when: base_when.clone(),
+            provenance: None,
             cascade,
             from: rule.source.clone(),
         });
@@ -4645,6 +4652,7 @@ impl<'a> Sheet<'a> {
                             refinement: None,
                         },
                         when: Some(when),
+                        provenance: None,
                         cascade: None,
                         from: themed_rule.source.clone(),
                     });
@@ -4663,6 +4671,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value: themed_value,
                 when: Some(when),
+                provenance: None,
                 cascade: None,
                 from: themed_rule.source.clone(),
             });
