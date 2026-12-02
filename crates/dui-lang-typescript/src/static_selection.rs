@@ -965,6 +965,13 @@ fn static_archive_expr(
     let mut archive_files = Vec::new();
     let mut no_source_model = true;
     let mut no_source_inputs = true;
+    let default_key = match &selection.default {
+        Default::IndexZero => rows
+            .first()
+            .and_then(|row| row.get(&selection.key_field))
+            .and_then(Value::as_str),
+        Default::Key(key) => Some(key.as_str()),
+    };
     for row in rows {
         let key = row.get(&selection.key_field).and_then(Value::as_str)?;
         if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
@@ -981,9 +988,16 @@ fn static_archive_expr(
         let relative = asset.path.clone();
         let raw = asset.value.clone();
         let bytes = asset.bytes.clone();
-        no_source_model &= raw.get("sourceModel").is_none();
-        no_source_inputs &= raw.get("sourceInputs").is_none();
-        let value = if bytes.len() <= 64 * 1024 {
+        let decoded = (Some(key) == default_key)
+            .then(|| super::static_archive::decode_overview(&raw))
+            .flatten();
+        let value = if let Some(decoded) = decoded {
+            no_source_model &= decoded.get("sourceModel").is_none();
+            no_source_inputs &= decoded.get("sourceInputs").is_none();
+            m::Expr::Literal { value: decoded }
+        } else if bytes.len() <= 64 * 1024 {
+            no_source_model &= raw.get("sourceModel").is_none();
+            no_source_inputs &= raw.get("sourceInputs").is_none();
             m::Expr::Literal { value: raw }
         } else {
             m::Expr::StaticAsset {

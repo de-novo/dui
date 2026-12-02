@@ -23,6 +23,7 @@ mod registry_package;
 mod render;
 mod root_classes;
 mod routes;
+mod static_archive;
 mod static_selection;
 mod style;
 mod syntax;
