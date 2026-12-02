@@ -174,6 +174,34 @@ fn unproven_lazy_chunk_order_keeps_a_conflicting_value_unresolved() {
 }
 
 #[test]
+fn vite_manifest_can_identify_lazy_chunk_css() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head><link rel="stylesheet" href="/assets/linked.css"></head><body></body></html>"#,
+    );
+    write(
+        dir.path(),
+        "dist/assets/linked.css",
+        ".card{color:#ff0000}\n",
+    );
+    write(dir.path(), "dist/assets/lazy.css", ".card{color:#0000ff}\n");
+    write(
+        dir.path(),
+        "dist/.vite/manifest.json",
+        r#"{"src/lazy.ts":{"file":"assets/lazy.js","css":["assets/lazy.css"],"isDynamicEntry":true}}"#,
+    );
+    let model = extract_fixture(dir.path());
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#0000ff".into()
+        }
+    );
+}
+
+#[test]
 fn html_link_order_beats_file_name_order() {
     let dir = tempfile::tempdir().expect("temp");
     write(

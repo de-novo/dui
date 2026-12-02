@@ -95,7 +95,7 @@ fn local_asset_candidates(
         };
         if let Some(normalized) = normalize_relative(relative)
             && project.join(&normalized).is_file()
-            && !out.iter().any(|existing| *existing == normalized)
+            && !out.contains(&normalized)
         {
             out.push(normalized);
         }
@@ -416,7 +416,7 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
                             }
                         }
                     }
-                    lazy_groups.append(&mut vec![unique_paths(&proved)]);
+                    lazy_groups.push(unique_paths(&proved));
                 }
             }
             for manifest_path in [
@@ -457,26 +457,27 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
     }
 
     let count = relative.len();
-    let mut reach = vec![vec![false; count]; count];
-    for (before, after) in &edges {
-        reach[*before][*after] = true;
-    }
-    for middle in 0..count {
-        for from in 0..count {
-            if !reach[from][middle] {
-                continue;
+    let reaches = |from: usize, to: usize| {
+        let mut pending = vec![from];
+        let mut seen = BTreeSet::from([from]);
+        while let Some(current) = pending.pop() {
+            if current == to {
+                return true;
             }
-            for to in 0..count {
-                reach[from][to] |= reach[middle][to];
+            for (_, after) in edges.iter().filter(|(before, _)| *before == current) {
+                if seen.insert(*after) {
+                    pending.push(*after);
+                }
             }
         }
-    }
+        false
+    };
     let mut union = UnionFind::new(count);
     for a in 0..count {
         for b in (a + 1)..count {
-            let cyclic = reach[a][b] && reach[b][a];
-            let unproven = !reach[a][b] && !reach[b][a];
-            if cyclic || unproven {
+            let forward = reaches(a, b);
+            let backward = reaches(b, a);
+            if forward == backward {
                 union.union(a, b);
             }
         }
@@ -533,8 +534,8 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         rank += 1;
     }
     if seen != group_keys.len() {
-        // Contradictory ordering evidence is no ordering evidence. Collapsing every file into
-        // one tied group is conservative and deterministic.
+        // A residual cycle is contradictory evidence. Keep every group at one rank so the
+        // cascade cannot use it to choose a winner.
         for key in group_keys {
             ranks.insert(key, 0);
         }

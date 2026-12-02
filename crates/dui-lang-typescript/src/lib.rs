@@ -3639,12 +3639,12 @@ fn extract_in_context_impl(
     let sheet_order = stylesheet_order(&files, &entry);
     let source_sheets: Vec<_> = sheet_order
         .iter()
-        .cloned()
         .filter(|path| {
             path.ends_with(".css")
                 && !path.ends_with(".module.css")
-                && !artifact.iter().any(|built| built == path)
+                && !artifact.iter().any(|built| built == *path)
         })
+        .cloned()
         .filter_map(|path| {
             let file = files.get(&path)?;
             match style::built::Sheet::source(file) {
@@ -4223,8 +4223,7 @@ fn extract_in_context_impl(
     record_phase("document_style_supplement", supplement_start, false);
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
-    let resources =
-        fonts::document_resources(project, artifact.first().map(|path| Path::new(path)));
+    let resources = fonts::document_resources(project, artifact.first().map(Path::new));
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
     let font_face_start = Instant::now();
     if let Some(html) = resources.html_file.clone()
