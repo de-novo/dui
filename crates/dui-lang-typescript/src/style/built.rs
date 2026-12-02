@@ -402,6 +402,7 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
+    cascade: super::cascade::CascadeTable,
     complete_bundle: bool,
     diagnostics: Vec<m::Diagnostic>,
     display_classes: Vec<m::ClassDisplay>,
@@ -2030,6 +2031,7 @@ impl<'a> Sheet<'a> {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
+            cascade: super::cascade::parse_file(f),
             complete_bundle: require_bundle,
             diagnostics: vec![],
             display_classes: if require_bundle {
@@ -3255,6 +3257,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value,
                 when,
+                cascade: None,
                 from: rule.source.clone(),
             });
         }
@@ -3365,6 +3368,7 @@ impl<'a> Sheet<'a> {
                 expr: None,
                 equals: None,
             }),
+            cascade: None,
             from: rule.source.clone(),
         })
     }
@@ -3920,6 +3924,137 @@ impl<'a> Sheet<'a> {
         }
     }
 
+    pub(crate) fn cascade_model(&self) -> m::BuiltCssCascade {
+        self.cascade.model.clone()
+    }
+
+    fn cascade_reference(
+        &self,
+        property: P,
+        internal_rules: &[Rule<'_>],
+        candidate_indexes: &[usize],
+        classes: Option<&str>,
+        el: &m::Element,
+        spread: bool,
+        ancestors_complete: bool,
+    ) -> Option<m::BuiltCssCascadeReference> {
+        let css_property = super::cascade::css_property(property)?;
+        if self.cascade.model.rules.is_empty() {
+            return None;
+        }
+        let mut candidates = Vec::new();
+        for index in candidate_indexes {
+            let rule = internal_rules.get(*index)?;
+            let key = (rule.source.location.start, rule.source.location.end);
+            if let Some(ids) = self.cascade.ids.get(&key) {
+                candidates.extend(ids.iter().cloned());
+            }
+        }
+        candidates.sort();
+        candidates.dedup();
+        if candidates.is_empty() {
+            return None;
+        }
+        use m::BuiltCssCascadeIncompleteness as I;
+        let mut incompleteness = BTreeSet::new();
+        let mut has_outer_selector = !ancestors_complete;
+        for id in &candidates {
+            let Some(rule) = self.cascade.model.rules.iter().find(|rule| &rule.id == id) else {
+                continue;
+            };
+            has_outer_selector |= rule.selector_ast.compounds.len() > 1;
+            if !rule.when.is_empty() {
+                incompleteness.insert(I::Media);
+            }
+            for limit in &rule.match_limits {
+                if limit.starts_with('@') || limit.starts_with("media-") {
+                    incompleteness.insert(I::UnsupportedMedia);
+                } else {
+                    incompleteness.insert(I::UnsupportedSelector);
+                }
+            }
+            if rule.when.iter().any(|when| !when.unsupported.is_empty()) {
+                incompleteness.insert(I::UnsupportedMedia);
+            }
+            if rule
+                .declarations
+                .iter()
+                .flat_map(|declaration| declaration.longhands.iter())
+                .any(|longhand| matches!(&longhand.value, V::Unresolved { text, .. } if text.contains("var(")))
+                || rule
+                    .declarations
+                    .iter()
+                    .any(|declaration| declaration.from.text.contains("var("))
+            {
+                incompleteness.insert(I::CustomProperties);
+            }
+        }
+        if has_outer_selector {
+            incompleteness.insert(I::OuterAncestor);
+        }
+        if spread || classes.is_none() {
+            let mut conditional = spread;
+            let mut caller = spread;
+            fn walk(expr: &m::Expr, conditional: &mut bool, caller: &mut bool) {
+                match expr {
+                    m::Expr::Conditional {
+                        consequent,
+                        alternate,
+                        ..
+                    } => {
+                        *conditional = true;
+                        walk(consequent, conditional, caller);
+                        walk(alternate, conditional, caller);
+                    }
+                    m::Expr::Slot { .. } | m::Expr::Context { .. } => *caller = true,
+                    m::Expr::Opaque { reads, .. } => {
+                        *caller = true;
+                        for read in reads {
+                            walk(read, conditional, caller);
+                        }
+                    }
+                    m::Expr::Binary { left, right, .. } => {
+                        walk(left, conditional, caller);
+                        walk(right, conditional, caller);
+                    }
+                    m::Expr::Unary { value, .. } => walk(value, conditional, caller),
+                    m::Expr::Array { items } => {
+                        for item in items {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Object { properties } => {
+                        for item in properties.values() {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+                        walk(object, conditional, caller);
+                        walk(key, conditional, caller);
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(expr) = el.props.get("className") {
+                walk(expr, &mut conditional, &mut caller);
+            } else {
+                caller = true;
+            }
+            if conditional {
+                incompleteness.insert(I::ConditionalClasses);
+            }
+            if caller {
+                incompleteness.insert(I::CallerClasses);
+            }
+        }
+        Some(m::BuiltCssCascadeReference {
+            candidate_rule_ids: candidates,
+            css_property: css_property.into(),
+            proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
+            incompleteness: incompleteness.into_iter().collect(),
+        })
+    }
+
     fn apply_property(
         &self,
         property: P,
@@ -3977,6 +4112,7 @@ impl<'a> Sheet<'a> {
             candidate_indexes.sort_unstable();
             candidate_indexes.dedup();
         }
+        let additive_candidate_indexes = candidate_indexes.clone();
         if std::env::var_os("DUI_HOT_STYLE_TRACE").is_some()
             && file.path.contains("features/errors")
         {
@@ -4146,6 +4282,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
+                    cascade: None,
                     from: rule.source.clone(),
                 }
             };
@@ -4167,6 +4304,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     },
                     when: None,
+                    cascade: None,
                     from: first.source.clone(),
                 });
             }
@@ -4203,6 +4341,7 @@ impl<'a> Sheet<'a> {
                     refinement: None,
                 },
                 when: None,
+                cascade: None,
                 from: first.source.clone(),
             });
             let opaque_inline = el
@@ -4232,6 +4371,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
+                    cascade: None,
                     from: rule.source.clone(),
                 });
             }
@@ -4303,10 +4443,27 @@ impl<'a> Sheet<'a> {
                 || condition.equals.is_some()
         });
         let base_value = super::export_value(value, &rule.source.text);
+        let cascade = matches!(
+            &base_value,
+            V::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade"
+        )
+        .then(|| {
+            self.cascade_reference(
+                property,
+                rules,
+                &additive_candidate_indexes,
+                classes,
+                el,
+                spread,
+                ancestors_complete,
+            )
+        })
+        .flatten();
         el.style.push(m::StyleDeclaration {
             property,
             value: base_value.clone(),
             when: base_when.clone(),
+            cascade,
             from: rule.source.clone(),
         });
         for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -4352,6 +4509,7 @@ impl<'a> Sheet<'a> {
                             refinement: None,
                         },
                         when: Some(when),
+                        cascade: None,
                         from: themed_rule.source.clone(),
                     });
                 }
@@ -4369,6 +4527,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value: themed_value,
                 when: Some(when),
+                cascade: None,
                 from: themed_rule.source.clone(),
             });
         }

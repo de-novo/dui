@@ -443,6 +443,10 @@ impl<'a> Check<'a> {
             self.location(&format!("{pointer}/location"), &screen.location);
         }
 
+        if let Some(cascade) = &model.built_css_cascade {
+            self.built_css_cascade(cascade);
+        }
+
         for (index, edge) in model.edges.iter().enumerate() {
             self.edge(&format!("/edges/{index}"), edge);
         }
@@ -647,6 +651,134 @@ impl<'a> Check<'a> {
                         "must be a finite number",
                     );
                 }
+            }
+        }
+    }
+
+    fn built_css_cascade(&mut self, cascade: &super::BuiltCssCascade) {
+        if cascade.version != 1 {
+            self.error(
+                "/builtCssCascade/version",
+                format!("unsupported built-CSS cascade version {}", cascade.version),
+            );
+        }
+        self.sorted("/builtCssCascade/rules", &cascade.rules, |rule| &rule.id);
+        let mut layer_names = BTreeSet::new();
+        for (index, layer) in cascade.layers.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/layers/{index}");
+            self.non_empty(format!("{pointer}/name"), &layer.name);
+            if !layer_names.insert(layer.name.as_str()) {
+                self.error(format!("{pointer}/name"), "duplicate cascade layer");
+            }
+        }
+        let mut all_limits = BTreeSet::new();
+        for (index, rule) in cascade.rules.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/rules/{index}");
+            self.non_empty(format!("{pointer}/id"), &rule.id);
+            self.non_empty(format!("{pointer}/selector"), &rule.selector);
+            if rule.selector_ast.compounds.is_empty() && !rule.selector_ast.parse_error {
+                self.error(
+                    format!("{pointer}/selectorAst/compounds"),
+                    "must contain at least one compound",
+                );
+            }
+            if !rule.selector_ast.compounds.is_empty()
+                && rule.selector_ast.combinators.len() + 1 != rule.selector_ast.compounds.len()
+            {
+                self.error(
+                    format!("{pointer}/selectorAst/combinators"),
+                    "must connect every pair of compounds",
+                );
+            }
+            if let Some(layer) = &rule.layer
+                && !layer_names.contains(layer.as_str())
+            {
+                self.error(
+                    format!("{pointer}/layer"),
+                    format!("unknown cascade layer {layer:?}"),
+                );
+            }
+            for (at, when) in rule.when.iter().enumerate() {
+                let when_pointer = format!("{pointer}/when/{at}");
+                self.non_empty(format!("{when_pointer}/query"), &when.query);
+                for (name, length) in [("minWidth", &when.min_width), ("maxWidth", &when.max_width)]
+                {
+                    if let Some(length) = length
+                        && (!length.value.is_finite() || length.value < 0.)
+                    {
+                        self.error(
+                            format!("{when_pointer}/{name}/value"),
+                            "must be a finite nonnegative number",
+                        );
+                    }
+                }
+                for (limit_at, limit) in when.unsupported.iter().enumerate() {
+                    self.non_empty(format!("{when_pointer}/unsupported/{limit_at}"), limit);
+                }
+            }
+            for (at, limit) in rule.match_limits.iter().enumerate() {
+                self.non_empty(format!("{pointer}/matchLimits/{at}"), limit);
+                all_limits.insert(limit.as_str());
+            }
+            if rule.declarations.is_empty() {
+                self.error(format!("{pointer}/declarations"), "must not be empty");
+            }
+            for (at, declaration) in rule.declarations.iter().enumerate() {
+                let declaration_pointer = format!("{pointer}/declarations/{at}");
+                self.non_empty(
+                    format!("{declaration_pointer}/cssProperty"),
+                    &declaration.css_property,
+                );
+                if declaration.important != rule.important {
+                    self.error(
+                        format!("{declaration_pointer}/important"),
+                        "must match the logical rule importance",
+                    );
+                }
+                if declaration.longhands.is_empty() {
+                    self.error(
+                        format!("{declaration_pointer}/longhands"),
+                        "must not be empty",
+                    );
+                }
+                for (kind, values) in [
+                    ("longhands", &declaration.longhands),
+                    (
+                        "omittedLonghandResets",
+                        &declaration.omitted_longhand_resets,
+                    ),
+                ] {
+                    for (longhand_at, longhand) in values.iter().enumerate() {
+                        let longhand_pointer =
+                            format!("{declaration_pointer}/{kind}/{longhand_at}");
+                        self.non_empty(
+                            format!("{longhand_pointer}/cssProperty"),
+                            &longhand.css_property,
+                        );
+                        self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
+                    }
+                }
+                self.non_empty(
+                    format!("{declaration_pointer}/from/text"),
+                    &declaration.from.text,
+                );
+                self.location(
+                    &format!("{declaration_pointer}/from/location"),
+                    &declaration.from.location,
+                );
+            }
+        }
+        let listed: BTreeSet<_> = cascade
+            .match_limits
+            .iter()
+            .map(|limit| limit.as_str())
+            .collect();
+        for limit in all_limits {
+            if !listed.contains(limit) {
+                self.error(
+                    "/builtCssCascade/matchLimits",
+                    format!("missing rule match limit {limit:?}"),
+                );
             }
         }
     }
@@ -1126,6 +1258,47 @@ impl<'a> Check<'a> {
         if let Some(condition) = &declaration.when {
             self.condition(&format!("{pointer}/when"), condition, scope);
         }
+        if let Some(cascade) = &declaration.cascade {
+            let cascade_pointer = format!("{pointer}/cascade");
+            self.non_empty(
+                format!("{cascade_pointer}/cssProperty"),
+                &cascade.css_property,
+            );
+            if cascade.candidate_rule_ids.is_empty() {
+                self.error(
+                    format!("{cascade_pointer}/candidateRuleIds"),
+                    "must list at least one candidate rule",
+                );
+            }
+            let table_rules = self
+                .model
+                .built_css_cascade
+                .as_ref()
+                .map(|table| {
+                    table
+                        .rules
+                        .iter()
+                        .map(|rule| rule.id.as_str())
+                        .collect::<BTreeSet<_>>()
+                })
+                .unwrap_or_default();
+            for (index, id) in cascade.candidate_rule_ids.iter().enumerate() {
+                self.non_empty(format!("{cascade_pointer}/candidateRuleIds/{index}"), id);
+                if !table_rules.contains(id.as_str()) {
+                    self.error(
+                        format!("{cascade_pointer}/candidateRuleIds/{index}"),
+                        format!("unknown built-CSS cascade rule {id:?}"),
+                    );
+                }
+            }
+            if !matches!(&declaration.value, StyleValue::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade")
+            {
+                self.error(
+                    &cascade_pointer,
+                    "is only valid on the incomplete winning built-CSS cascade proof",
+                );
+            }
+        }
         self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
         self.location(
             &format!("{pointer}/from/location"),
@@ -1461,6 +1634,9 @@ impl FeatureScan {
     }
 
     fn model(&mut self, model: &SourceModel) {
+        if model.built_css_cascade.is_some() {
+            self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
+        }
         for (index, component) in model.components.iter().enumerate() {
             let pointer = format!("/components/{index}");
             for (slot_index, slot) in component.slots.iter().enumerate() {
@@ -1507,6 +1683,12 @@ impl FeatureScan {
     }
 
     fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
+        if declaration.cascade.is_some() {
+            self.mark(
+                ReaderFeature::BuiltCssCascade,
+                &format!("{pointer}/cascade"),
+            );
+        }
         self.property(declaration.property, &format!("{pointer}/property"));
         self.style_value(&format!("{pointer}/value"), &declaration.value);
         if let Some(condition) = &declaration.when {

@@ -1,5 +1,6 @@
 //! Map static style syntax and retain the source of each unsupported declaration.
 pub(crate) mod built;
+pub(crate) mod cascade;
 pub(crate) mod directives;
 pub(crate) mod document;
 pub(crate) mod modules;
@@ -1020,6 +1021,7 @@ pub fn attribute(
                     property,
                     value: export_value(value.clone(), text),
                     when: None,
+                    cascade: None,
                     from: m::StyleSource {
                         syntax,
                         text: text.into(),

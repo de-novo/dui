@@ -38,6 +38,10 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Shared built-CSS cascade evidence used by expansion-time per-instance proofs.
+    /// Rules are stored once here and declarations reference them by id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built_css_cascade: Option<BuiltCssCascade>,
     /// Declared motion timelines and bindings. Playback inputs such as clocks and gesture
     /// velocity remain outside the source model.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -657,6 +661,198 @@ pub struct DocumentElementStyle {
     pub style: Vec<StyleDeclaration>,
 }
 
+/// Shared cascade evidence for one built stylesheet. The table is data only: evaluating
+/// it is a pure consumer decision and unsupported matching features stay explicit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCascade {
+    pub version: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<BuiltCssLayer>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<BuiltCssRule>,
+    /// Union of every unsupported selector, media or at-rule feature in the table.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_limits: Vec<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssLayer {
+    pub name: String,
+    pub order: u32,
+}
+
+/// One selector/importance participant in the built-CSS cascade. When a source rule has
+/// a selector list or mixed declaration importance, it is represented by one participant
+/// per alternative/importance group so the cascade fields remain exact.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssRule {
+    pub id: String,
+    /// Selector text exactly as written for this alternative.
+    pub selector: String,
+    pub selector_ast: CssSelectorAst,
+    /// CSS specificity as `(id, class, type)` counts.
+    pub specificity: [u32; 3],
+    /// Cascade layer name. Absent means unlayered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
+    pub source_order: u32,
+    pub important: bool,
+    /// Nested media/query conditions that all must hold.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<BuiltCssMediaCondition>,
+    /// Unsupported matching facts for this rule. Their absence can never mean certainty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_limits: Vec<String>,
+    pub declarations: Vec<BuiltCssDeclaration>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssMediaCondition {
+    /// Exact media query text after `@media`, preserved for provenance.
+    pub query: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_width: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_width: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<ColorScheme>,
+    /// Media logic/features that were recognized but are not compile-time proof input.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unsupported: Vec<String>,
+}
+
+/// A small data representation of one complex selector. Compounds are in source order;
+/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssSelectorAst {
+    pub compounds: Vec<CssSelectorCompound>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combinators: Vec<CssCombinator>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub parse_error: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CssCombinator {
+    Descendant,
+    Child,
+    AdjacentSibling,
+    GeneralSibling,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssSelectorCompound {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub universal: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<CssAttributeSelector>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pseudo_classes: Vec<CssPseudoClass>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssAttributeSelector {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operator: Option<CssAttributeOperator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub case_insensitive: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CssAttributeOperator {
+    Equals,
+    Includes,
+    DashMatch,
+    Prefix,
+    Suffix,
+    Substring,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssPseudoClass {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub argument: Option<String>,
+    /// Pseudo-elements do not style their originating element, but remain explicit data.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub element: bool,
+    /// Selector arguments for `is`, `where`, `not`, `has` and similar functional forms.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub selectors: Vec<CssSelectorAst>,
+}
+
+/// One source declaration with its longhand expansion. Values are typed where the
+/// extractor proves them locally; otherwise the raw text stays in an unresolved value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssDeclaration {
+    /// Declaration property as written in CSS, lowercase. This may be a shorthand.
+    pub css_property: String,
+    /// Important is repeated at declaration level because CSS importance is per declaration.
+    pub important: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub longhands: Vec<BuiltCssLonghand>,
+    /// Initial-value resets implied by a shorthand when a subvalue is omitted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omitted_longhand_resets: Vec<BuiltCssLonghand>,
+    pub from: StyleSource,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssLonghand {
+    pub css_property: String,
+    pub value: StyleValue,
+}
+
+/// References the shared rules that can participate in one unresolved declaration.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCascadeReference {
+    pub candidate_rule_ids: Vec<String>,
+    pub css_property: String,
+    pub proof: BuiltCssCascadeProof,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incompleteness: Vec<BuiltCssCascadeIncompleteness>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssCascadeProof {
+    DefinitionLocalIncomplete,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssCascadeIncompleteness {
+    OuterAncestor,
+    CallerClasses,
+    ConditionalClasses,
+    Media,
+    UnsupportedSelector,
+    UnsupportedMedia,
+    CustomProperties,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StyleDeclaration {
@@ -664,6 +860,9 @@ pub struct StyleDeclaration {
     pub value: StyleValue,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Condition>,
+    /// Candidate built-CSS rules for a definition-local cascade proof that stayed incomplete.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cascade: Option<BuiltCssCascadeReference>,
     pub from: StyleSource,
 }
 
@@ -984,6 +1183,7 @@ pub enum ReaderFeature {
     LayerNode,
     ElementRole,
     Motion,
+    BuiltCssCascade,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -1024,6 +1224,7 @@ impl ReaderCapabilities {
             ReaderFeature::LayerNode,
             ReaderFeature::ElementRole,
             ReaderFeature::Motion,
+            ReaderFeature::BuiltCssCascade,
         ] {
             capabilities.features.insert(feature);
         }
