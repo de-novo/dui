@@ -493,7 +493,9 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
         }),
         "the root must pass its selected run into the switch"
     );
-    let project_label = Expr::Binary {
+    // The fallback may be modelled as a slot path or as an index on the slot; both read
+    // `t.selectWorkspace`.
+    let label_with = |fallback: Expr| Expr::Binary {
         operator: "??".into(),
         left: Box::new(Expr::OptionalIndex {
             object: Box::new(Expr::Slot {
@@ -504,18 +506,31 @@ fn viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph() {
                 value: Value::from("project"),
             }),
         }),
-        right: Box::new(Expr::Slot {
-            slot: slot(&model, "WorkspaceRail", "t").id.clone(),
+        right: Box::new(fallback),
+    };
+    let t_slot = slot(&model, "WorkspaceRail", "t").id.clone();
+    let project_labels = [
+        label_with(Expr::Slot {
+            slot: t_slot.clone(),
             path: vec!["selectWorkspace".into()],
         }),
-    };
+        label_with(Expr::Index {
+            object: Box::new(Expr::Slot {
+                slot: t_slot,
+                path: vec![],
+            }),
+            key: Box::new(Expr::Literal {
+                value: Value::from("selectWorkspace"),
+            }),
+        }),
+    ];
     assert!(
         contains_node(&rail.root, &|node| {
             let Node::Element(element) = node else {
                 return false;
             };
             element.tag == "strong" && element.children.iter().any(|child| {
-            matches!(child, Node::Text(text) if text.parts.contains(&project_label))
+            matches!(child, Node::Text(text) if project_labels.iter().any(|label| text.parts.contains(label)))
         })
         }),
         "the switch label must read the selected project and its declared fallback"
