@@ -988,14 +988,18 @@ impl Context<'_> {
                                 && slot.location.start as usize == node.start_byte()
                         })
                     };
-                    if pattern.kind() != "object_pattern" {
-                        // A plain runtime declaration is the input slot's own binding, not a
-                        // destructive local shadow: `const bag = useLoaderData()` must still
-                        // read the external slot. Other plain/reassignable bindings do shadow.
-                        if pattern.kind() == "identifier" && slot_origin(pattern) {
+                    // Plain declarations can shadow a runtime input. Array destructuring is
+                    // the hook slot's own binding shape (`const [narrow] = useState(...)`),
+                    // so it is not a destructive object-property read and must fall through
+                    // to ordinary slot resolution.
+                    if pattern.kind() == "identifier" {
+                        if slot_origin(pattern) {
                             continue;
                         }
                         return Some(None);
+                    }
+                    if pattern.kind() != "object_pattern" {
+                        continue;
                     }
                     if self.file.name(statement, "kind") != Some("const")
                         || statement.end_byte() > usage.start_byte()
