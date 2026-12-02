@@ -720,6 +720,10 @@ pub struct CreateElement {
 pub struct Placeholder {
     pub id: String,
     pub reason: String,
+    /// Short renderer-facing label for the unresolved input or expression head.
+    /// The full reason remains the diagnostic text and is never re-parsed for display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
     pub location: Location,
 }
 
@@ -1380,6 +1384,7 @@ pub enum ReaderFeature {
     ElementRole,
     Motion,
     BuiltCssCascade,
+    PlaceholderSubject,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -1425,6 +1430,7 @@ impl ReaderCapabilities {
             ReaderFeature::ElementRole,
             ReaderFeature::Motion,
             ReaderFeature::BuiltCssCascade,
+            ReaderFeature::PlaceholderSubject,
         ] {
             capabilities.features.insert(feature);
         }

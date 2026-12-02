@@ -109,6 +109,7 @@ export type ModelNode = {
   component?: string;
   slot?: string;
   reason?: string;
+  subject?: string;
   props?: Record<string, Expr>;
   propSources?: Expr[];
   children?: Node[];
@@ -381,7 +382,7 @@ const compositeProperties = new Set([
 ]);
 
 const baseCss = `
-:host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
+:host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}.dui-placeholder-reason{visibility:hidden}.dui-placeholder-content{position:absolute;inset:1px 4px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
 `;
 
 type LengthEnvironment = {
@@ -1351,11 +1352,29 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     const note = (node: Node | undefined, text: string) => {
       unresolved.add((node ? node.id + " · " : "") + text);
     };
-    const placeholder = (reason: string) => {
+    const placeholder = (reason: string, subject = "placeholder") => {
       unresolved.add(reason);
       const mark = doc.createElement("small");
       mark.className = "dui-placeholder";
-      mark.textContent = "[" + reason + "]";
+      mark.title = reason;
+      mark.setAttribute("role", "note");
+      mark.setAttribute("aria-label", `Unknown placeholder: ${subject}`);
+      mark.setAttribute("aria-description", reason);
+      const hidden = doc.createElement("span");
+      hidden.className = "dui-placeholder-reason";
+      hidden.setAttribute("aria-hidden", "true");
+      hidden.textContent = "[" + reason + "]";
+      const content = doc.createElement("span");
+      content.className = "dui-placeholder-content";
+      content.setAttribute("aria-hidden", "true");
+      const glyph = doc.createElement("span");
+      glyph.className = "dui-placeholder-glyph";
+      glyph.textContent = "?";
+      const label = doc.createElement("span");
+      label.className = "dui-placeholder-subject";
+      label.textContent = subject;
+      content.append(glyph, label);
+      mark.append(hidden, content);
       return mark;
     };
 
@@ -1384,7 +1403,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       documentNote,
       colorScheme,
     );
-    const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px`;
+    const placeholderPalette =
+      colorScheme === "dark"
+        ? "--dui-placeholder-ink:#d4d4d4;--dui-placeholder-border:#707070;--dui-placeholder-fill:#242424;--dui-placeholder-hatch:rgba(255,255,255,.055)"
+        : "--dui-placeholder-ink:#525252;--dui-placeholder-border:#737373;--dui-placeholder-fill:#f5f5f5;--dui-placeholder-hatch:rgba(0,0,0,.045)";
+    const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px;${placeholderPalette}`;
     const fallbackCss = scheme.unproven ? "outline:1px dashed #d97706;outline-offset:-1px" : "";
     const documentCss = isolated
       ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
@@ -1767,13 +1790,16 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
             !value.known ||
             (typeof value.value === "object" && value.value !== null && value.value !== undefined)
           )
-            text.append(placeholder(exprLabel(expr)));
+            text.append(placeholder(exprLabel(expr), exprLabel(expr)));
         }
         return text;
       }
       if (n.kind === "branch") {
         const value = n.on ? resolveExpr(n.on, scope) : { known: false };
-        if (!value.known) return placeholder(exprLabel(n.on ?? { kind: "opaque", text: "branch" }));
+        if (!value.known) {
+          const subject = exprLabel(n.on ?? { kind: "opaque", text: "branch" });
+          return placeholder(subject, subject);
+        }
         const arm = (n.arms ?? []).find((arm) => {
           if (arm.when === "otherwise") return true;
           if ("equals" in arm.when) return sameJson(value.value, arm.when.equals);
@@ -1785,8 +1811,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       }
       if (n.kind === "list") {
         const value = n.source ? resolveExpr(n.source, scope, 200) : { known: false };
-        if (!value.known || !Array.isArray(value.value))
-          return placeholder(exprLabel(n.source ?? { kind: "opaque", text: "list" }));
+        if (!value.known || !Array.isArray(value.value)) {
+          const subject = exprLabel(n.source ?? { kind: "opaque", text: "list" });
+          return placeholder(subject, subject);
+        }
         const group = doc.createDocumentFragment();
         for (const item of value.value.slice(0, 200)) {
           const nested = copyScope(scope);
@@ -1807,11 +1835,14 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         );
         return group;
       }
-      if (n.kind === "renderFunction") return placeholder("render function value");
+      if (n.kind === "renderFunction") return placeholder("render function value", "render");
       if (n.kind === "invoke") {
         const value = n.callee ? resolveExpr(n.callee, scope) : { known: false };
         const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
-        if (!callable) return placeholder(exprLabel(n.callee!));
+        if (!callable) {
+          const subject = exprLabel(n.callee!);
+          return placeholder(subject, subject);
+        }
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
         const nested = {
           ...copyScope(callable.scope),
@@ -1840,15 +1871,17 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         const resolved = tagExpr ? resolveExpr(tagExpr, scope) : { known: false };
         const tag =
           resolved.known && typeof resolved.value === "string" ? resolved.value : undefined;
-        if (!tag || !tags.has(tag))
-          return placeholder(tagExpr ? exprLabel(tagExpr) : "createElement");
+        if (!tag || !tags.has(tag)) {
+          const subject = tagExpr ? exprLabel(tagExpr) : "createElement";
+          return placeholder(subject, subject);
+        }
         const el = doc.createElement(tag);
         el.dataset.modelNode = n.id;
         applyProps(el, n, scope);
         drawChildren(n.children, scope, stack, el);
         return el;
       }
-      if (n.kind !== "element") return placeholder(n.reason ?? n.kind);
+      if (n.kind !== "element") return placeholder(n.reason ?? n.kind, n.subject ?? "placeholder");
       if (n.tag === "script" || n.tag === "head") return doc.createDocumentFragment();
       if (n.tag === "html") {
         const group = doc.createDocumentFragment();
@@ -1863,7 +1896,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         if (n.children?.length) drawChildren(n.children, scope, stack, el);
         else {
           note(n, `${n.module} ${n.tag ?? "component"}`);
-          el.append(placeholder(n.tag ?? n.module));
+          el.append(placeholder(n.tag ?? n.module, n.tag ?? n.module));
         }
         return el;
       }
@@ -1894,7 +1927,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         }
         return el;
       }
-      if (!tags.has(n.tag!)) return placeholder(n.reason ?? n.tag ?? n.kind);
+      if (!tags.has(n.tag!))
+        return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
       const tag = n.tag === "html" || n.tag === "head" || n.tag === "body" ? "div" : n.tag!;
       const el = doc.createElement(tag);
       el.dataset.modelNode = n.id;
