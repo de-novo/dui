@@ -4250,7 +4250,13 @@ impl<'a> Sheet<'a> {
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
         let mut candidate_indexes = Vec::new();
-        if spread || classes.is_none() {
+        let attribute_inputs_open = el.props.iter().any(|(name, expr)| {
+            !matches!(name.as_str(), "children" | "style" | "className" | "class")
+                && !name.starts_with("on")
+                && (name.starts_with("...") || !matches!(expr, m::Expr::Literal { .. }))
+        });
+        let selector_inputs_open = spread || classes.is_none() || attribute_inputs_open;
+        if selector_inputs_open {
             candidate_indexes.extend(0..rules.len());
         } else {
             if let Some(general) = self.general_rules.get(&property) {
@@ -4362,7 +4368,8 @@ impl<'a> Sheet<'a> {
             });
             let can_challenge = rank.is_none_or(|winner| candidate >= winner);
             let keep = can_challenge
-                && (theme_class_match
+                && (selector_inputs_open
+                    || theme_class_match
                     || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
                     || ((contextual || document_scope)
                         && (candidate.0 || Some(candidate) >= rank))
@@ -4547,6 +4554,18 @@ impl<'a> Sheet<'a> {
             .iter()
             .max_by_key(|(rank, _)| *rank)
             .map(|(_, rule)| *rule);
+        let physical_inline_side = best_exact.is_some_and(|rule| {
+            matches!(
+                rule.name,
+                "padding-left" | "padding-right" | "margin-left" | "margin-right"
+            ) && matches!(
+                property,
+                P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd
+            )
+        });
+        if unknown.is_none() && physical_inline_side {
+            unknown = best_exact;
+        }
         let Some(rule) = unknown.or(best_exact) else {
             return;
         };
