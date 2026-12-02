@@ -5914,6 +5914,7 @@ mod tests {
             module: None,
             package: None,
             props: Default::default(),
+            prop_sources: vec![],
             class_evidence: None,
             style: vec![],
             unresolved_style: vec![],
