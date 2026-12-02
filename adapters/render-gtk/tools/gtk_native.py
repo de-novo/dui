@@ -412,9 +412,10 @@ class NativeCapture:
         return data
 
     def render_expanded_frame(self,model,width,height,inputs=None):
-        from gtk_expanded import ExpandedBuilder, ExpandedEnv, collect_bounds, composite_badges_png, resolve_document_color_scheme
+        from gtk_expanded import ExpandedBuilder, ExpandedEnv, apply_exact_content_heights, collect_bounds, collect_text_bounds, composite_badges_png, resolve_document_color_scheme, resolve_document_root_font_size
         inputs=inputs or {}
         color_scheme,color_scheme_unproven=resolve_document_color_scheme(model,inputs)
+        root_font_size,root_font_size_proven=resolve_document_root_font_size(model)
         env=ExpandedEnv(
             width=float(width), height=float(height),
             font_scale=float(inputs.get("fontScale",1.0)),
@@ -422,6 +423,8 @@ class NativeCapture:
             color_scheme_unproven=color_scheme_unproven,
             unresolved_labels=inputs.get("unresolvedLabels",True),
             inputs=inputs,
+            root_font_size=root_font_size,
+            root_font_size_proven=root_font_size_proven,
         )
         builder=ExpandedBuilder(model,env)
         canvas,_root,canvas_color=builder.build_canvas()
@@ -430,8 +433,10 @@ class NativeCapture:
         css=f"window {{ background: {canvas_color}; }} flowboxchild {{ background: transparent; }}\n"+"\n".join(builder.css)
         provider.load_from_string(css)
         Gtk.StyleContext.add_provider_for_display(self.display,provider,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        apply_exact_content_heights(builder)
         win.present(); self.pump()
         bounds=collect_bounds(canvas,builder)
+        text_bounds=collect_text_bounds(canvas)
         self.pump(2)
         paint=Gtk.WidgetPaintable.new(win); snap=Gtk.Snapshot.new(); paint.snapshot(snap,float(width),float(height)); node=snap.to_node()
         if node is None:
@@ -439,7 +444,7 @@ class NativeCapture:
             raise RuntimeError("GTK WidgetPaintable produced no GSK render node")
         tex=self.renderer.render_texture(node,None)
         blob=tex.save_to_png_bytes(); data=bytes(blob.unref_to_array() if hasattr(blob,"unref_to_array") else blob)
-        data=composite_badges_png(data,bounds,builder,env.unresolved_labels)
+        data=composite_badges_png(data,bounds,builder,env.unresolved_labels,text_bounds)
         report=builder.report()
         win.close(); self.pump(); Gtk.StyleContext.remove_provider_for_display(self.display,provider)
         return {"png":data,"bounds":bounds,"report":report}
