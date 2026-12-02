@@ -1020,6 +1020,7 @@ mod tests {
             edges: vec![],
             diagnostics: vec![],
             mock_values: vec![],
+            viewport_values: vec![],
         }
     }
 

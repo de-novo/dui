@@ -369,6 +369,7 @@ fn mock_candidates(model: &SourceModel) -> Vec<(String, String)> {
                     | SlotKind::Local
             );
             if !runtime_kind
+                || slot.first_visit.is_some()
                 || slot.name == "t"
                 || slot.name == "locale"
                 || slot.name.starts_with('$')
@@ -907,6 +908,20 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                     format!("default state: URL query empty → no {key:?} parameter at {at}"),
                 );
             }
+            if let Some(Expr::Literal { value }) = &slot.first_visit {
+                insert_state_value(
+                    &mut slots,
+                    &mut expressions,
+                    &mut slot_provenance,
+                    &mut expression_provenance,
+                    Some(&slot.id),
+                    None,
+                    value.clone(),
+                    format!(
+                        "default state: first client external-store snapshot proven from project source at {at}"
+                    ),
+                );
+            }
             if slot.name == "staticDemo"
                 && slot.source.as_deref() == Some("isStaticArchiveMode()")
                 && let Some(present) = static_archive
@@ -1230,6 +1245,78 @@ mod tests {
                 .any(|(name, value)| { name == "enabled=true" && value["enabled"] == json!(true) })
         );
         assert!(shape_variants(&json!({"kind":"unknown"}), "opaque", 0).is_empty());
+    }
+
+    #[test]
+    fn proven_first_visit_snapshots_enter_only_the_default_layer() {
+        let mut raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
+        let slot = raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .iter_mut()
+            .flat_map(|component| component["slots"].as_array_mut().expect("slots").iter_mut())
+            .find(|slot| slot["id"] == json!(slot_id))
+            .expect("slot");
+        slot["firstVisit"] = json!({"kind":"literal","value":false});
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root(dir.path(), dir.path(), &model)
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(inputs["states"]["default"]["slots"][slot_id], json!(false));
+        assert!(
+            inputs["states"]["default"]["provenance"]["slots"][slot_id]
+                .as_str()
+                .expect("provenance")
+                .starts_with("default state: first client external-store snapshot")
+        );
+        assert!(
+            inputs["states"]
+                .as_object()
+                .expect("states")
+                .keys()
+                .all(|state| {
+                    state == "default"
+                        || !state.starts_with("mock:src/routes/login.tsx#LoginPage.session")
+                })
+        );
+    }
+
+    #[test]
+    fn unproven_store_snapshots_keep_type_derived_mock_fallbacks() {
+        let model: SourceModel = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
+        let oracle = json!({"inputTypes":[{
+            "id":slot_id,
+            "type":"boolean",
+            "shape":{"kind":"boolean"}
+        }]});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let states = inputs["states"].as_object().expect("states");
+        assert_eq!(
+            states["mock:LoginPage.session-false"]["slots"][slot_id],
+            json!(false)
+        );
+        assert_eq!(
+            states["mock:LoginPage.session-true"]["slots"][slot_id],
+            json!(true)
+        );
+        assert!(
+            states["mock:LoginPage.session-false"]["provenance"]["slots"][slot_id]
+                .as_str()
+                .expect("provenance")
+                .starts_with("mock: type boolean at ")
+        );
     }
 
     #[test]

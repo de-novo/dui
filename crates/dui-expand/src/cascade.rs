@@ -4,6 +4,7 @@ use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
 use serde::Serialize;
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
@@ -772,7 +773,12 @@ fn match_pseudo(
     index: usize,
     depth: usize,
 ) -> Tri {
-    if pseudo.element {
+    if pseudo.element
+        || matches!(
+            pseudo.name.as_str(),
+            "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+        )
+    {
         return Tri::No;
     }
     let element = tree.element(index);
@@ -1234,9 +1240,78 @@ struct Contribution<'a> {
     important: bool,
 }
 
+fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
+    if shorthand == css_property {
+        return true;
+    }
+    match shorthand {
+        "padding" => matches!(
+            css_property,
+            "padding-top" | "padding-right" | "padding-bottom" | "padding-left"
+        ),
+        "padding-inline" => matches!(
+            css_property,
+            "padding-inline-start" | "padding-inline-end" | "padding-left" | "padding-right"
+        ),
+        "padding-block" => matches!(
+            css_property,
+            "padding-block-start" | "padding-block-end" | "padding-top" | "padding-bottom"
+        ),
+        "margin" => matches!(
+            css_property,
+            "margin-top" | "margin-right" | "margin-bottom" | "margin-left"
+        ),
+        "margin-inline" => matches!(
+            css_property,
+            "margin-inline-start" | "margin-inline-end" | "margin-left" | "margin-right"
+        ),
+        "margin-block" => matches!(
+            css_property,
+            "margin-block-start" | "margin-block-end" | "margin-top" | "margin-bottom"
+        ),
+        "inset" => matches!(css_property, "top" | "right" | "bottom" | "left"),
+        "inset-inline" => matches!(
+            css_property,
+            "inset-inline-start" | "inset-inline-end" | "left" | "right"
+        ),
+        "inset-block" => matches!(
+            css_property,
+            "inset-block-start" | "inset-block-end" | "top" | "bottom"
+        ),
+        "border-inline" | "border-block" => {
+            let logical = shorthand == "border-inline";
+            css_property.starts_with(if logical {
+                "border-inline-"
+            } else {
+                "border-block-"
+            }) || (logical
+                && matches!(
+                    css_property,
+                    "border-left-width"
+                        | "border-left-color"
+                        | "border-left-style"
+                        | "border-right-width"
+                        | "border-right-color"
+                        | "border-right-style"
+                ))
+                || (!logical
+                    && matches!(
+                        css_property,
+                        "border-top-width"
+                            | "border-top-color"
+                            | "border-top-style"
+                            | "border-bottom-width"
+                            | "border-bottom-color"
+                            | "border-bottom-style"
+                    ))
+        }
+        _ => false,
+    }
+}
+
 fn contribution<'a>(
     rule: &'a sm::BuiltCssRule,
-    css_property: &str,
+    css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
 ) -> Option<Contribution<'a>> {
     let mut best: Option<Contribution<'a>> = None;
@@ -1244,7 +1319,7 @@ fn contribution<'a>(
         let direct = declaration
             .longhands
             .iter()
-            .find(|longhand| longhand.css_property == css_property)
+            .find(|longhand| css_properties.contains(&longhand.css_property))
             .or_else(|| {
                 shorthand_alias.and_then(|alias| {
                     declaration
@@ -1256,7 +1331,7 @@ fn contribution<'a>(
         let reset = declaration
             .omitted_longhand_resets
             .iter()
-            .find(|longhand| longhand.css_property == css_property);
+            .find(|longhand| css_properties.contains(&longhand.css_property));
         let selected = match (direct, reset) {
             (Some(longhand), _) => Some(longhand.value.clone()),
             (None, Some(longhand)) => Some(longhand.value.clone()),
@@ -1266,7 +1341,9 @@ fn contribution<'a>(
         // shorthand cannot be decomposed locally. The opaque text remains unresolved:
         // it is evidence that the cascade participant exists, never a guessed color.
         let selected = selected.or_else(|| {
-            if declaration.css_property == "background" && css_property == "background-color" {
+            if declaration.css_property == "background"
+                && css_properties.contains("background-color")
+            {
                 declaration
                     .longhands
                     .iter()
@@ -1277,6 +1354,19 @@ fn contribution<'a>(
                         reason: "Cannot decompose CSS shorthand locally".into(),
                         refinement: None,
                     }))
+            } else if css_properties
+                .iter()
+                .any(|property| shorthand_covers(&declaration.css_property, property))
+                && declaration
+                    .longhands
+                    .iter()
+                    .any(|longhand| longhand.css_property == declaration.css_property)
+            {
+                declaration
+                    .longhands
+                    .iter()
+                    .find(|longhand| longhand.css_property == declaration.css_property)
+                    .map(|longhand| longhand.value.clone())
             } else {
                 None
             }
@@ -1393,21 +1483,22 @@ fn uniform_shorthand_parts(css_property: &str) -> Option<Vec<String>> {
     }
 }
 
+thread_local! {
+    static RULE_INDEX_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, usize>>> =
+        RefCell::new(BTreeMap::new());
+}
+
 fn decide_simple(
     table: &sm::BuiltCssCascade,
     set: &sm::BuiltCssCandidateSet,
-    css_property: &str,
+    css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
+    extra_rule_ids: Option<&BTreeSet<String>>,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let rules: BTreeMap<_, _> = table
-        .rules
-        .iter()
-        .map(|rule| (rule.id.as_str(), rule))
-        .collect();
     struct Candidate<'a> {
         state: Tri,
         reasons: Vec<String>,
@@ -1415,9 +1506,28 @@ fn decide_simple(
         rule_id: String,
         contribution: Contribution<'a>,
     }
+    let mut candidate_rule_ids: BTreeSet<&str> = set.rule_ids.iter().map(String::as_str).collect();
+    if let Some(extra) = extra_rule_ids {
+        candidate_rule_ids.extend(extra.iter().map(String::as_str));
+    }
     let mut candidates = Vec::new();
-    for rule_id in &set.rule_ids {
-        let Some(rule) = rules.get(rule_id.as_str()) else {
+    for rule_id in candidate_rule_ids {
+        let rule_index = RULE_INDEX_CACHE.with(|cache| {
+            cache
+                .borrow_mut()
+                .entry(table as *const _ as usize)
+                .or_insert_with(|| {
+                    table
+                        .rules
+                        .iter()
+                        .enumerate()
+                        .map(|(index, rule)| (rule.id.clone(), index))
+                        .collect()
+                })
+                .get(rule_id)
+                .copied()
+        });
+        let Some(rule) = rule_index.and_then(|index| table.rules.get(index)) else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
                 reasons: vec![format!(
@@ -1425,7 +1535,7 @@ fn decide_simple(
                 )],
             };
         };
-        let Some(contribution) = contribution(rule, css_property, shorthand_alias) else {
+        let Some(contribution) = contribution(rule, css_properties, shorthand_alias) else {
             continue;
         };
         let (state, reasons) = rule_state(rule, tree, element, viewport, color_scheme);
@@ -1496,12 +1606,847 @@ fn decide_simple(
     }
 }
 
+fn exact_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for rule in &table.rules {
+        if rule.declarations.iter().any(|declaration| {
+            declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+                .any(|longhand| longhand.css_property == css_property)
+                || shorthand_covers(&declaration.css_property, css_property)
+        }) {
+            out.insert(rule.id.clone());
+        }
+    }
+    out
+}
+
+fn singleton(css_property: &str) -> BTreeSet<String> {
+    BTreeSet::from([css_property.to_owned()])
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum InheritedKeyword {
+    Initial,
+    Value(String),
+    Unknown,
+}
+
+fn inherited_keyword(
+    table: &sm::BuiltCssCascade,
+    rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    element: usize,
+    property: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    depth: usize,
+) -> InheritedKeyword {
+    if depth > 32 {
+        return InheritedKeyword::Unknown;
+    }
+    let parent = tree.element(element).parent;
+    let inherited = || {
+        parent.map_or(InheritedKeyword::Initial, |parent| {
+            inherited_keyword(
+                table,
+                rule_ids.clone(),
+                tree,
+                parent,
+                property,
+                viewport,
+                color_scheme,
+                depth + 1,
+            )
+        })
+    };
+    let set = sm::BuiltCssCandidateSet {
+        id: "writing-mode-candidates".into(),
+        rule_ids: rule_ids.iter().cloned().collect(),
+    };
+    let properties = singleton(property);
+    match decide_simple(
+        table,
+        &set,
+        &properties,
+        None,
+        None,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    ) {
+        Decision::Absent => inherited(),
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => match value.as_str() {
+            "inherit" | "unset" => inherited(),
+            "initial" => InheritedKeyword::Initial,
+            "revert" | "revert-layer" => InheritedKeyword::Unknown,
+            value => InheritedKeyword::Value(value.to_owned()),
+        },
+        Decision::Winner { .. } | Decision::Unresolved { .. } => InheritedKeyword::Unknown,
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum WritingProof {
+    LtrHorizontal,
+    Unsupported,
+    Unknown,
+}
+
+fn dir_attribute_proof(tree: &ElementTree, element: usize) -> Option<WritingProof> {
+    let mut current = Some(element);
+    while let Some(index) = current {
+        let record = tree.element(index);
+        if record.unknown_attrs.contains("dir") {
+            return Some(WritingProof::Unknown);
+        }
+        if let Some(dir) = record.attrs.get("dir") {
+            return match dir.as_str() {
+                "ltr" => None,
+                "rtl" => Some(WritingProof::Unsupported),
+                _ => Some(WritingProof::Unknown),
+            };
+        }
+        current = record.parent;
+    }
+    None
+}
+
+fn writing_proof(
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> WritingProof {
+    if let Some(proof) = dir_attribute_proof(tree, element) {
+        return proof;
+    }
+    let direction = inherited_keyword(
+        table,
+        direction_rule_ids,
+        tree,
+        element,
+        "direction",
+        viewport,
+        color_scheme,
+        0,
+    );
+    let writing_mode = inherited_keyword(
+        table,
+        writing_mode_rule_ids,
+        tree,
+        element,
+        "writing-mode",
+        viewport,
+        color_scheme,
+        0,
+    );
+    let horizontal = match writing_mode {
+        InheritedKeyword::Initial => true,
+        InheritedKeyword::Value(value) if value == "horizontal-tb" => true,
+        InheritedKeyword::Value(_) => return WritingProof::Unsupported,
+        InheritedKeyword::Unknown => return WritingProof::Unknown,
+    };
+    if !horizontal {
+        return WritingProof::Unsupported;
+    }
+    match direction {
+        InheritedKeyword::Initial => WritingProof::LtrHorizontal,
+        InheritedKeyword::Value(value) if value == "ltr" => WritingProof::LtrHorizontal,
+        InheritedKeyword::Value(_) => WritingProof::Unsupported,
+        InheritedKeyword::Unknown => WritingProof::Unknown,
+    }
+}
+
+fn logical_competitors(css_property: &str) -> Option<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
+    let mut add = |values: &[&str]| {
+        out.extend(values.iter().map(|value| (*value).to_owned()));
+    };
+    let mut spacing = |prefix: &str, logical: &str, physical: &str| {
+        add(&[
+            css_property,
+            &format!("{prefix}-{logical}"),
+            &format!("{prefix}-{physical}"),
+            prefix,
+            &format!("{prefix}-inline"),
+            &format!("{prefix}-block"),
+        ]);
+    };
+    match css_property {
+        "padding-inline-start" | "padding-left" => spacing("padding", "inline-start", "left"),
+        "padding-inline-end" | "padding-right" => spacing("padding", "inline-end", "right"),
+        "padding-block-start" | "padding-top" => spacing("padding", "block-start", "top"),
+        "padding-block-end" | "padding-bottom" => spacing("padding", "block-end", "bottom"),
+        "margin-inline-start" | "margin-left" => spacing("margin", "inline-start", "left"),
+        "margin-inline-end" | "margin-right" => spacing("margin", "inline-end", "right"),
+        "margin-block-start" | "margin-top" => spacing("margin", "block-start", "top"),
+        "margin-block-end" | "margin-bottom" => spacing("margin", "block-end", "bottom"),
+        "inset-inline-start" | "left" => add(&[
+            css_property,
+            "inset-inline-start",
+            "left",
+            "inset",
+            "inset-inline",
+        ]),
+        "inset-inline-end" | "right" => add(&[
+            css_property,
+            "inset-inline-end",
+            "right",
+            "inset",
+            "inset-inline",
+        ]),
+        "inset-block-start" | "top" => add(&[
+            css_property,
+            "inset-block-start",
+            "top",
+            "inset",
+            "inset-block",
+        ]),
+        "inset-block-end" | "bottom" => add(&[
+            css_property,
+            "inset-block-end",
+            "bottom",
+            "inset",
+            "inset-block",
+        ]),
+        "width" | "inline-size" => add(&[css_property, "inline-size", "width"]),
+        "height" | "block-size" => add(&[css_property, "block-size", "height"]),
+        "min-width" | "min-inline-size" => add(&[css_property, "min-inline-size", "min-width"]),
+        "min-height" | "min-block-size" => add(&[css_property, "min-block-size", "min-height"]),
+        "max-width" | "max-inline-size" => add(&[css_property, "max-inline-size", "max-width"]),
+        "max-height" | "max-block-size" => add(&[css_property, "max-block-size", "max-height"]),
+        "overflow-x" | "overflow-inline" => {
+            add(&[css_property, "overflow-inline", "overflow-x", "overflow"])
+        }
+        "overflow-y" | "overflow-block" => {
+            add(&[css_property, "overflow-block", "overflow-y", "overflow"])
+        }
+        _ => {}
+    }
+    for (physical, logical) in [
+        ("left", "inline-start"),
+        ("right", "inline-end"),
+        ("top", "block-start"),
+        ("bottom", "block-end"),
+    ] {
+        for part in ["width", "color", "style"] {
+            if css_property == format!("border-{physical}-{part}")
+                || css_property == format!("border-{logical}-{part}")
+            {
+                add(&[
+                    css_property,
+                    &format!("border-{physical}-{part}"),
+                    &format!("border-{logical}-{part}"),
+                    &format!("border-{physical}"),
+                    &format!("border-{logical}"),
+                    if logical.starts_with("inline") {
+                        "border-inline"
+                    } else {
+                        "border-block"
+                    },
+                ]);
+            }
+        }
+    }
+    for (physical, logical) in [
+        ("top-left", "start-start"),
+        ("top-right", "start-end"),
+        ("bottom-left", "end-start"),
+        ("bottom-right", "end-end"),
+    ] {
+        if css_property == format!("border-{physical}-radius")
+            || css_property == format!("border-{logical}-radius")
+        {
+            add(&[
+                css_property,
+                &format!("border-{physical}-radius"),
+                &format!("border-{logical}-radius"),
+                "border-radius",
+            ]);
+        }
+    }
+    if out.len() > 1 { Some(out) } else { None }
+}
+
+#[derive(Clone, Debug)]
+enum CustomEnvironmentValue {
+    Missing,
+    Invalid,
+    Value { raw: String, typed: sm::StyleValue },
+    Unknown,
+}
+
+fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
+    match unit {
+        sm::LengthUnit::Vw => "vw",
+        sm::LengthUnit::Vh => "vh",
+        sm::LengthUnit::Svw => "svw",
+        sm::LengthUnit::Svh => "svh",
+        sm::LengthUnit::Lvw => "lvw",
+        sm::LengthUnit::Lvh => "lvh",
+        sm::LengthUnit::Dvw => "dvw",
+        sm::LengthUnit::Dvh => "dvh",
+        sm::LengthUnit::Vmin => "vmin",
+        sm::LengthUnit::Vmax => "vmax",
+        sm::LengthUnit::Px => "px",
+        sm::LengthUnit::Rem => "rem",
+        sm::LengthUnit::Em => "em",
+        sm::LengthUnit::Percent => "%",
+        sm::LengthUnit::Pt => "pt",
+        sm::LengthUnit::Dp => "dp",
+        sm::LengthUnit::Sp => "sp",
+    }
+}
+
+fn css_number(value: f64) -> String {
+    let mut out = format!("{value}");
+    if out.ends_with(".0") {
+        out.truncate(out.len() - 2);
+    }
+    out
+}
+
+fn css_length_text(length: &sm::Length) -> String {
+    format!(
+        "{}{}",
+        css_number(length.value),
+        length_unit_name(length.unit)
+    )
+}
+
+fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
+    match value {
+        sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
+            value: *value,
+            unit: *unit,
+        })),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => Some(format!(
+            "clamp({}, {}, {})",
+            css_length_text(min),
+            css_length_text(preferred),
+            css_length_text(max)
+        )),
+        sm::StyleValue::Color { value } => Some(value.clone()),
+        sm::StyleValue::Number { value } => Some(css_number(*value)),
+        sm::StyleValue::Keyword { value } => Some(value.clone()),
+        sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Token { .. } => None,
+    }
+}
+
+thread_local! {
+    static CUSTOM_VALUE_CACHE: RefCell<
+        BTreeMap<(usize, String, usize), CustomEnvironmentValue>,
+    > = RefCell::new(BTreeMap::new());
+}
+
+fn custom_property_value_uncached(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let mut chain = Vec::new();
+    let mut current = Some(element);
+    while let Some(index) = current {
+        chain.push(index);
+        current = tree.element(index).parent;
+    }
+    chain.reverse();
+    let rule_ids: Vec<String> = exact_rule_ids(table, name).into_iter().collect();
+    if rule_ids.is_empty() {
+        return CustomEnvironmentValue::Missing;
+    }
+    let set = sm::BuiltCssCandidateSet {
+        id: "custom-property-candidates".into(),
+        rule_ids,
+    };
+    let properties = singleton(name);
+    let mut state = CustomEnvironmentValue::Missing;
+    for index in chain {
+        let local_decision = decide_simple(
+            table,
+            &set,
+            &properties,
+            None,
+            None,
+            tree,
+            index,
+            viewport,
+            color_scheme,
+        );
+        match local_decision {
+            Decision::Absent => {}
+            Decision::Winner { value, .. } => {
+                if let sm::StyleValue::Keyword { value: keyword } = &value {
+                    match keyword.as_str() {
+                        "inherit" | "unset" => {}
+                        "initial" => state = CustomEnvironmentValue::Invalid,
+                        "revert" | "revert-layer" => state = CustomEnvironmentValue::Unknown,
+                        _ => {
+                            state = style_value_css_text(&value).map_or(
+                                CustomEnvironmentValue::Unknown,
+                                |raw| CustomEnvironmentValue::Value {
+                                    raw,
+                                    typed: value.clone(),
+                                },
+                            );
+                        }
+                    }
+                } else {
+                    state = style_value_css_text(&value).map_or(
+                        CustomEnvironmentValue::Unknown,
+                        |raw| CustomEnvironmentValue::Value {
+                            raw,
+                            typed: value.clone(),
+                        },
+                    );
+                }
+            }
+            Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
+        }
+    }
+    state
+}
+
+fn custom_property_value(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let key = (table as *const _ as usize, name.to_owned(), element);
+    if let Some(value) = CUSTOM_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return value;
+    }
+    let value = custom_property_value_uncached(table, tree, element, name, viewport, color_scheme);
+    CUSTOM_VALUE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, value.clone());
+    });
+    value
+}
+
+fn clear_custom_value_cache() {
+    CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
+    RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
+}
+
+fn split_var_content(content: &str) -> Option<(&str, Option<&str>)> {
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (index, character) in content.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                let name = content[..index].trim();
+                if name.is_empty() {
+                    return None;
+                }
+                return Some((name, Some(content[index + 1..].trim())));
+            }
+            _ => {}
+        }
+    }
+    let name = content.trim();
+    (!name.is_empty()).then_some((name, None))
+}
+
+enum Substitution {
+    Value {
+        text: String,
+        exact_typed: Option<sm::StyleValue>,
+    },
+    Invalid,
+    Unknown,
+}
+
+fn substitute_vars(
+    text: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    active: &mut BTreeSet<String>,
+    depth: usize,
+) -> Substitution {
+    if depth > 24 {
+        return Substitution::Unknown;
+    }
+    let whole_trimmed = text.trim();
+    let mut out = String::new();
+    let mut rest = text;
+    let mut exact_typed = None;
+    let mut first_replacement: Option<(String, String)> = None;
+    while let Some(start) = rest.find("var(") {
+        out.push_str(&rest[..start]);
+        let content_start = start + 4;
+        let mut depth_count = 1usize;
+        let mut quote = None;
+        let mut escaped = false;
+        let mut end = None;
+        for (offset, character) in rest[content_start..].char_indices() {
+            if escaped {
+                escaped = false;
+                continue;
+            }
+            if character == '\\' {
+                escaped = true;
+                continue;
+            }
+            if let Some(mark) = quote {
+                if character == mark {
+                    quote = None;
+                }
+                continue;
+            }
+            match character {
+                '"' | '\'' => quote = Some(character),
+                '(' => depth_count += 1,
+                ')' => {
+                    depth_count -= 1;
+                    if depth_count == 0 {
+                        end = Some(content_start + offset);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(end) = end else {
+            return Substitution::Unknown;
+        };
+        let content = &rest[content_start..end];
+        let Some((name, fallback)) = split_var_content(content) else {
+            return Substitution::Unknown;
+        };
+        if !name.starts_with("--") {
+            return Substitution::Unknown;
+        }
+        let environment = if active.contains(name) {
+            CustomEnvironmentValue::Invalid
+        } else {
+            custom_property_value(table, tree, element, name, viewport, color_scheme)
+        };
+        let replacement = match environment {
+            CustomEnvironmentValue::Value { raw, typed } => {
+                active.insert(name.to_owned());
+                let nested = if raw.contains("var(") {
+                    substitute_vars(
+                        &raw,
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                        active,
+                        depth + 1,
+                    )
+                } else {
+                    Substitution::Value {
+                        text: raw,
+                        exact_typed: Some(typed),
+                    }
+                };
+                active.remove(name);
+                if matches!(nested, Substitution::Invalid) {
+                    if let Some(fallback) = fallback {
+                        substitute_vars(
+                            fallback,
+                            table,
+                            tree,
+                            element,
+                            viewport,
+                            color_scheme,
+                            active,
+                            depth + 1,
+                        )
+                    } else {
+                        Substitution::Invalid
+                    }
+                } else {
+                    nested
+                }
+            }
+            CustomEnvironmentValue::Missing | CustomEnvironmentValue::Invalid => {
+                if let Some(fallback) = fallback {
+                    substitute_vars(
+                        fallback,
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                        active,
+                        depth + 1,
+                    )
+                } else {
+                    Substitution::Invalid
+                }
+            }
+            CustomEnvironmentValue::Unknown => Substitution::Unknown,
+        };
+        let (replacement_text, replacement_typed) = match replacement {
+            Substitution::Value { text, exact_typed } => (text, exact_typed),
+            Substitution::Invalid => return Substitution::Invalid,
+            Substitution::Unknown => return Substitution::Unknown,
+        };
+        if first_replacement.is_none() {
+            first_replacement = Some((replacement_text.clone(), name.to_owned()));
+            if whole_trimmed.starts_with("var(") {
+                exact_typed = replacement_typed;
+            }
+        }
+        out.push_str(&replacement_text);
+        rest = &rest[end + 1..];
+    }
+    out.push_str(rest);
+    if out.trim() == whole_trimmed && !whole_trimmed.starts_with("var(") {
+        exact_typed = None;
+    } else if let Some((replacement, _)) = first_replacement
+        && out.trim() != replacement
+    {
+        exact_typed = None;
+    }
+    Substitution::Value {
+        text: out,
+        exact_typed,
+    }
+}
+
+fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
+    let text = text.trim();
+    if text == "0" {
+        return Some(sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        });
+    }
+    for (suffix, unit) in [
+        ("svw", sm::LengthUnit::Svw),
+        ("svh", sm::LengthUnit::Svh),
+        ("lvw", sm::LengthUnit::Lvw),
+        ("lvh", sm::LengthUnit::Lvh),
+        ("dvw", sm::LengthUnit::Dvw),
+        ("dvh", sm::LengthUnit::Dvh),
+        ("vmin", sm::LengthUnit::Vmin),
+        ("vmax", sm::LengthUnit::Vmax),
+        ("rem", sm::LengthUnit::Rem),
+        ("em", sm::LengthUnit::Em),
+        ("px", sm::LengthUnit::Px),
+        ("pt", sm::LengthUnit::Pt),
+        ("dp", sm::LengthUnit::Dp),
+        ("sp", sm::LengthUnit::Sp),
+        ("vw", sm::LengthUnit::Vw),
+        ("vh", sm::LengthUnit::Vh),
+        ("%", sm::LengthUnit::Percent),
+    ] {
+        if let Some(number) = text.strip_suffix(suffix)
+            && let Ok(value) = number.parse::<f64>()
+            && value.is_finite()
+        {
+            return Some(sm::StyleValue::Length { value, unit });
+        }
+    }
+    None
+}
+
+fn parse_calc_length_text(text: &str) -> Option<sm::StyleValue> {
+    let inner = text.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
+    let (left, right) = inner.split_once('*')?;
+    let left = left.trim();
+    let right = right.trim();
+    let length_value = |value: &sm::StyleValue| match value {
+        sm::StyleValue::Length { value, unit } => Some((*value, *unit)),
+        _ => None,
+    };
+    let number = |text: &str| text.parse::<f64>().ok().filter(|value| value.is_finite());
+    if let Some(length) = parse_length_text(left)
+        && let Some((length, unit)) = length_value(&length)
+        && let Some(factor) = number(right)
+    {
+        return Some(sm::StyleValue::Length {
+            value: length * factor,
+            unit,
+        });
+    }
+    if let Some(length) = parse_length_text(right)
+        && let Some((length, unit)) = length_value(&length)
+        && let Some(factor) = number(left)
+    {
+        return Some(sm::StyleValue::Length {
+            value: length * factor,
+            unit,
+        });
+    }
+    None
+}
+
+fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
+    let text = text.trim();
+    let hex = text.strip_prefix('#')?;
+    if matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        let expanded = if hex.len() <= 4 {
+            hex.chars().flat_map(|c| [c, c]).collect::<String>()
+        } else {
+            hex.to_owned()
+        };
+        return Some(sm::StyleValue::Color {
+            value: expanded.to_ascii_lowercase(),
+        });
+    }
+    None
+}
+
+fn parse_substituted_value(text: &str) -> Option<sm::StyleValue> {
+    let text = text.trim();
+    if let Some(value) = parse_length_text(text) {
+        return Some(value);
+    }
+    if let Some(value) = parse_calc_length_text(text) {
+        return Some(value);
+    }
+    if let Some(value) = parse_color_text(text) {
+        return Some(value);
+    }
+    if let Ok(value) = text.parse::<f64>()
+        && value.is_finite()
+    {
+        return Some(sm::StyleValue::Number { value });
+    }
+    if !text.is_empty()
+        && text
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+    {
+        return Some(sm::StyleValue::Keyword {
+            value: text.to_owned(),
+        });
+    }
+    None
+}
+
+fn resolve_custom_properties(
+    decision: Decision,
+    property: sm::StyleProperty,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+    } = decision
+    else {
+        return decision;
+    };
+    let sm::StyleValue::Unresolved { text, .. } = &value else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+        };
+    };
+    if !text.contains("var(") {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+        };
+    }
+    let mut active = BTreeSet::new();
+    let substitution = substitute_vars(
+        text,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        &mut active,
+        0,
+    );
+    match substitution {
+        Substitution::Invalid => Decision::Absent,
+        Substitution::Unknown => Decision::Winner {
+            value,
+            from,
+            rule_id,
+        },
+        Substitution::Value { text, exact_typed } => {
+            let typed = exact_typed.or_else(|| parse_substituted_value(&text));
+            if let Some(typed) = typed {
+                if accepts_style_value(property, &typed) {
+                    Decision::Winner {
+                        value: typed,
+                        from,
+                        rule_id,
+                    }
+                } else {
+                    Decision::Absent
+                }
+            } else {
+                Decision::Winner {
+                    value: sm::StyleValue::Unresolved {
+                        text,
+                        reason: "CSS value after custom-property substitution requires unsupported evaluation".into(),
+                        refinement: None,
+                    },
+                    from,
+                    rule_id,
+                }
+            }
+        }
+    }
+}
+
 fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
     Decision::Unresolved { reason, reasons }
 }
 
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
     tree: &ElementTree,
@@ -1509,14 +2454,6 @@ fn decide_declaration(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    if reference.css_property.contains("-inline-")
-        || reference.css_property.contains("-block-")
-        || reference.css_property.starts_with("inset-inline")
-        || reference.css_property.starts_with("inset-block")
-    {
-        let reason = "logical and physical built-CSS property mapping is not available".to_owned();
-        return unresolved_decision(reason.clone(), vec![reason]);
-    }
     let Some(set) = table
         .candidate_sets
         .iter()
@@ -1527,14 +2464,41 @@ fn decide_declaration(
             vec!["candidate set is missing from the built-CSS cascade table".into()],
         );
     };
+    let mut properties = singleton(&reference.css_property);
+    let mut extra_rule_ids = None;
+    if let Some(competitors) = logical_competitors(&reference.css_property) {
+        match writing_proof(
+            table,
+            direction_rule_ids.clone(),
+            writing_mode_rule_ids.clone(),
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ) {
+            WritingProof::LtrHorizontal => {
+                properties = competitors;
+                extra_rule_ids = None;
+            }
+            WritingProof::Unsupported => {
+                let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
+                return unresolved_decision(reason.clone(), vec![reason]);
+            }
+            WritingProof::Unknown => {
+                let reason = "document writing mode or direction is unproven".to_owned();
+                return unresolved_decision(reason.clone(), vec![reason]);
+            }
+        }
+    }
     let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
         let mut outcomes = Vec::new();
         for part in &parts {
             outcomes.push(decide_simple(
                 table,
                 set,
-                part,
+                &singleton(part),
                 Some(&reference.css_property),
+                extra_rule_ids.as_ref(),
                 tree,
                 element,
                 viewport,
@@ -1583,14 +2547,24 @@ fn decide_declaration(
         decide_simple(
             table,
             set,
-            &reference.css_property,
+            &properties,
             None,
+            extra_rule_ids.as_ref(),
             tree,
             element,
             viewport,
             color_scheme,
         )
     };
+    let decision = resolve_custom_properties(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
@@ -1604,6 +2578,8 @@ fn decide_declaration(
 fn collect_decisions(
     node: &sm::Node,
     table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
@@ -1625,6 +2601,8 @@ fn collect_decisions(
                 }
                 let decision = decide_declaration(
                     table,
+                    direction_rule_ids.clone(),
+                    writing_mode_rule_ids.clone(),
                     declaration.property,
                     reference,
                     tree,
@@ -1671,6 +2649,8 @@ fn collect_decisions(
         collect_decisions(
             child,
             table,
+            direction_rule_ids.clone(),
+            writing_mode_rule_ids.clone(),
             tree,
             viewport,
             color_scheme,
@@ -1775,13 +2755,18 @@ pub(crate) fn decide_built_css_cascade(
         return report;
     };
     let source_index = index_source_nodes(source_model);
+    clear_custom_value_cache();
     let tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
     let mut residue = BTreeMap::new();
+    let direction_rule_ids = exact_rule_ids(table, "direction");
+    let writing_mode_rule_ids = exact_rule_ids(table, "writing-mode");
     collect_decisions(
         root,
         table,
+        direction_rule_ids,
+        writing_mode_rule_ids,
         &tree,
         viewport,
         color_scheme,

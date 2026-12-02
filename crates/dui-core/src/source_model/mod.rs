@@ -64,6 +64,10 @@ pub struct SourceModel {
     /// writes this field; it exists only in expanded artifacts so renderers can label them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mock_values: Vec<MockValue>,
+    /// Host viewport values selected by expansion. Source extraction never writes this field;
+    /// it exists only in expanded artifacts so renderers can label viewport-proven values.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub viewport_values: Vec<MockValue>,
 }
 
 /// One JSON input value whose provenance is a type-derived mock.
@@ -174,6 +178,10 @@ pub struct Slot {
     /// Initial value of local state, or the default of a prop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial: Option<Expr>,
+    /// Source-proven first-client-render value of an external-store snapshot. This is not
+    /// a universal initial: expansion input generation may place it only in the first-visit layer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_visit: Option<Expr>,
     /// Source text of the read for store, context, route, query and external slots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
@@ -304,6 +312,15 @@ pub enum Expr {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_width: Option<Length>,
     },
+    /// A literal media query evaluated by expansion against the logical viewport and
+    /// proven document colour scheme. Unsupported features remain unresolved.
+    ViewportMedia {
+        query: String,
+    },
+    /// The logical viewport width in CSS pixels, known only to expansion.
+    ViewportWidth,
+    /// The logical viewport height in CSS pixels, known only to expansion.
+    ViewportHeight,
     /// A read of a slot of the enclosing component, optionally a field path into it.
     Slot {
         slot: String,

@@ -30,6 +30,7 @@ pub(crate) fn initial_slot(
         ty: crate::unknown(),
         optional: false,
         initial: Some(m::Expr::Literal { value }),
+        first_visit: None,
         source: None,
         origin: m::Origin::Syntax,
         location,

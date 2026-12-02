@@ -367,11 +367,9 @@ pub(crate) fn hook(
     let args = children(field(call, "arguments")?);
     let [arg] = args.as_slice() else { return None };
     let value = super::literal(file, *arg)?;
-    let condition = super::style::built::width_condition(value.as_str()?)?;
-    Some(m::Expr::ViewportMatches {
-        min_width: condition.min_width,
-        max_width: condition.max_width,
-    })
+    Some(super::initial_media_query::media_expr_for_query(
+        value.as_str()?,
+    ))
 }
 
 pub(crate) fn class_join(files: &super::Files, module: &str, name: &str, depth: usize) -> bool {

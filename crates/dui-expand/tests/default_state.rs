@@ -24,6 +24,7 @@ fn expand_with(model: &sm::SourceModel, inputs: &Value, state: Option<&str>) -> 
                 width: 390.0,
                 height: Some(844.0),
                 initial_font_size: 16.0,
+                color_scheme: None,
             }),
             root_font_size: None,
         },
@@ -249,4 +250,82 @@ fn mock_state_shape_is_a_superset_of_the_default_shape() {
             "mock expansion dropped {key}: default has {count}, mock has {actual}"
         );
     }
+}
+
+#[test]
+fn viewport_media_and_size_reads_are_exact_or_unresolved() {
+    let mut raw = serde_json::to_value(fixture_model()).expect("model json");
+    let location = raw["components"][0]["slots"][0]["location"].clone();
+    raw["documentStyle"] = json!({
+        "root": {"style": [{
+            "property":"colorScheme",
+            "value":{"kind":"keyword","value":"dark"},
+            "from":{"syntax":"stylesheet","text":"color-scheme: dark","location":location}
+        }]}
+    });
+    let component = raw["components"]
+        .as_array_mut()
+        .expect("components")
+        .iter_mut()
+        .find(|component| component["id"] == json!(COMPONENT))
+        .expect("target");
+    let template = component["slots"][0].clone();
+    let cases = [
+        (
+            "maxWidth",
+            json!({"kind":"viewportMedia","query":"(max-width: 768px)"}),
+        ),
+        (
+            "minWidth",
+            json!({"kind":"viewportMedia","query":"(min-width: 768px)"}),
+        ),
+        (
+            "height",
+            json!({"kind":"viewportMedia","query":"(min-height: 800px)"}),
+        ),
+        (
+            "scheme",
+            json!({"kind":"viewportMedia","query":"(prefers-color-scheme: dark)"}),
+        ),
+        (
+            "unsupported",
+            json!({"kind":"viewportMedia","query":"(color-gamut: p3)"}),
+        ),
+        ("innerWidth", json!({"kind":"viewportWidth"})),
+        ("innerHeight", json!({"kind":"viewportHeight"})),
+    ];
+    for (name, initial) in cases {
+        let mut slot = template.clone();
+        slot["id"] = json!(format!("{COMPONENT}.{name}"));
+        slot["name"] = json!(name);
+        slot["initial"] = initial;
+        component["slots"].as_array_mut().expect("slots").push(slot);
+    }
+    let model: sm::SourceModel = serde_json::from_value(raw).expect("model");
+    let expanded = expand_with(&model, &fixture_inputs(), Some("default"));
+    let values = expanded
+        .model
+        .viewport_values
+        .iter()
+        .filter_map(|entry| {
+            Some((
+                entry.slot.as_ref()?.rsplit('.').next()?.to_owned(),
+                entry.value.clone(),
+            ))
+        })
+        .collect::<BTreeMap<_, _>>();
+    assert_eq!(values.get("maxWidth"), Some(&json!(true)));
+    assert_eq!(values.get("minWidth"), Some(&json!(false)));
+    assert_eq!(values.get("height"), Some(&json!(true)));
+    assert_eq!(values.get("scheme"), Some(&json!(true)));
+    assert_eq!(values.get("innerWidth"), Some(&json!(390.0)));
+    assert_eq!(values.get("innerHeight"), Some(&json!(844.0)));
+    assert!(!values.contains_key("unsupported"));
+    assert!(
+        expanded
+            .model
+            .viewport_values
+            .iter()
+            .all(|entry| entry.provenance.starts_with("viewport:"))
+    );
 }

@@ -25,6 +25,7 @@ fn main() {
                 width,
                 height: None,
                 initial_font_size: 16.0,
+                color_scheme: None,
             }),
             root_font_size: None,
         },

@@ -107,6 +107,7 @@ fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedM
                 width,
                 height: Some(844.0),
                 initial_font_size: 16.0,
+                color_scheme: None,
             }),
             root_font_size: None,
         },
@@ -492,4 +493,298 @@ fn caller_class_provenance_survives_component_inlining() {
             .any(|source| source.instance == "root@instance" && source.prop == "className"),
         "{fact:#?}"
     );
+}
+
+fn logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("paddingStart", "padding-inline-start");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        rules,
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn padding_start(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::PaddingStart)
+        .map(|declaration| &declaration.value)
+}
+
+fn logical_length_rule(
+    id: &str,
+    css_property: &str,
+    order: u32,
+    important: bool,
+    layer: Option<&str>,
+    width: f64,
+) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        layer,
+        order,
+        important,
+        css_property,
+        vec![
+            json!({"cssProperty":css_property,"value":{"kind":"length","value":width,"unit":"px"}}),
+        ],
+        json!(null),
+    )
+}
+
+#[test]
+fn logical_and_physical_padding_compete_in_one_ltr_cascade() {
+    let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
+    let logical = logical_length_rule("r2", "padding-inline-start", 2, false, None, 20.0);
+    let (_, target) = logical_case(vec![physical, logical]);
+    assert!(
+        matches!(padding_start(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 20.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn important_logical_layer_wins_in_reverse_layer_order() {
+    let important_base = logical_length_rule("r1", "padding-left", 1, true, Some("base"), 10.0);
+    let normal_utilities = logical_length_rule(
+        "r2",
+        "padding-inline-start",
+        2,
+        false,
+        Some("utilities"),
+        20.0,
+    );
+    let (_, target) = logical_case(vec![important_base, normal_utilities]);
+    assert!(
+        matches!(padding_start(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn rtl_and_unproven_direction_keep_logical_rows_residual() {
+    let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
+    let logical = logical_length_rule("r2", "padding-inline-start", 2, false, None, 20.0);
+    let mut rtl = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "direction",
+        vec![json!({"cssProperty":"direction","value":{"kind":"keyword","value":"rtl"}})],
+        json!(null),
+    );
+    let (expanded_rtl, target_rtl) =
+        logical_case(vec![physical.clone(), logical.clone(), rtl.clone()]);
+    assert!(matches!(
+        padding_start(&target_rtl),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert_eq!(expanded_rtl.report.built_css_cascade.still_unresolved, 1);
+
+    rtl["declarations"][0]["longhands"] = json!([{
+        "cssProperty":"direction",
+        "value":{"kind":"unresolved","text":"var(--direction)","reason":"unknown"}
+    }]);
+    let (expanded_unknown, target_unknown) = logical_case(vec![physical, logical, rtl]);
+    assert!(matches!(
+        padding_start(&target_unknown),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert_eq!(
+        expanded_unknown.report.built_css_cascade.still_unresolved,
+        1
+    );
+}
+
+fn custom_rule(
+    id: &str,
+    class_name: &str,
+    order: u32,
+    important: bool,
+    layer: Option<&str>,
+    name: &str,
+    value: Value,
+) -> Value {
+    let ast = if class_name == "shell" {
+        json!({"compounds":[{"tag":"html"}]})
+    } else {
+        json!({"compounds":[class(&[class_name])]})
+    };
+    rule(
+        id,
+        "test",
+        ast,
+        [0, 1, 0],
+        layer,
+        order,
+        important,
+        name,
+        vec![json!({"cssProperty":name,"value":value})],
+        json!(null),
+    )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "width",
+        vec![
+            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    )
+}
+
+fn custom_width_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        rules,
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn inherited_custom_property_resolves_var_width() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn important_custom_property_layer_order_is_reversed() {
+    let important = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        Some("base"),
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let normal = custom_rule(
+        "r2",
+        "card",
+        2,
+        false,
+        Some("utilities"),
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let (_, target) = custom_width_case(vec![important, normal, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn var_fallback_chains_and_cycles_are_resolved() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--missing, var(--x, 8px))");
+    let (_, target) = custom_width_case(vec![custom.clone(), width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+
+    let width_rule = var_width_rule("r2", 2, "var(--missing, var(--missing-too, 8px))");
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 8.0),
+        "{target:#?}"
+    );
+
+    let a = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--a",
+        json!({"kind":"unresolved","text":"var(--b)","reason":"CSS custom property depends on the element cascade environment"}),
+    );
+    let b = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--b",
+        json!({"kind":"unresolved","text":"var(--a)","reason":"CSS custom property depends on the element cascade environment"}),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--a, 9px)");
+    let (_, target) = custom_width_case(vec![a, b, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 9.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn invalid_at_computed_value_time_removes_the_declaration() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"keyword","value":"red"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (expanded, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(width(&target).is_none(), "{target:#?}");
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
 }
