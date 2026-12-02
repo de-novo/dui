@@ -4,6 +4,7 @@ use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
 use serde::Serialize;
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
@@ -1482,6 +1483,11 @@ fn uniform_shorthand_parts(css_property: &str) -> Option<Vec<String>> {
     }
 }
 
+thread_local! {
+    static RULE_INDEX_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, usize>>> =
+        RefCell::new(BTreeMap::new());
+}
+
 fn decide_simple(
     table: &sm::BuiltCssCascade,
     set: &sm::BuiltCssCandidateSet,
@@ -1493,11 +1499,6 @@ fn decide_simple(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let rules: BTreeMap<_, _> = table
-        .rules
-        .iter()
-        .map(|rule| (rule.id.as_str(), rule))
-        .collect();
     struct Candidate<'a> {
         state: Tri,
         reasons: Vec<String>,
@@ -1511,7 +1512,22 @@ fn decide_simple(
     }
     let mut candidates = Vec::new();
     for rule_id in candidate_rule_ids {
-        let Some(rule) = rules.get(rule_id) else {
+        let rule_index = RULE_INDEX_CACHE.with(|cache| {
+            cache
+                .borrow_mut()
+                .entry(table as *const _ as usize)
+                .or_insert_with(|| {
+                    table
+                        .rules
+                        .iter()
+                        .enumerate()
+                        .map(|(index, rule)| (rule.id.clone(), index))
+                        .collect()
+                })
+                .get(rule_id)
+                .copied()
+        });
+        let Some(rule) = rule_index.and_then(|index| table.rules.get(index)) else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
                 reasons: vec![format!(
@@ -1934,7 +1950,13 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     }
 }
 
-fn custom_property_value(
+thread_local! {
+    static CUSTOM_VALUE_CACHE: RefCell<
+        BTreeMap<(usize, String, usize), CustomEnvironmentValue>,
+    > = RefCell::new(BTreeMap::new());
+}
+
+fn custom_property_value_uncached(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
@@ -2003,6 +2025,30 @@ fn custom_property_value(
         }
     }
     state
+}
+
+fn custom_property_value(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    name: &str,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let key = (table as *const _ as usize, name.to_owned(), element);
+    if let Some(value) = CUSTOM_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return value;
+    }
+    let value = custom_property_value_uncached(table, tree, element, name, viewport, color_scheme);
+    CUSTOM_VALUE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, value.clone());
+    });
+    value
+}
+
+fn clear_custom_value_cache() {
+    CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
+    RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
 }
 
 fn split_var_content(content: &str) -> Option<(&str, Option<&str>)> {
@@ -2709,6 +2755,7 @@ pub(crate) fn decide_built_css_cascade(
         return report;
     };
     let source_index = index_source_nodes(source_model);
+    clear_custom_value_cache();
     let tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
