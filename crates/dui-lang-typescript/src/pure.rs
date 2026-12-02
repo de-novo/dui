@@ -390,6 +390,19 @@ impl<'a> Compiler<'a> {
         (!is_opaque(&expr)).then_some(expr)
     }
 
+    /// Compile a bounded non-call expression written in the component render scope.
+    /// Partially opaque results are rejected here so the ordinary opaque extractor keeps
+    /// the original source text and direct runtime reads instead of losing them inside a
+    /// partially modeled tree.
+    pub(super) fn compile_render_expression(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+    ) -> Option<m::Expr> {
+        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        (!has_opaque(&expr)).then_some(expr)
+    }
+
     fn host_value(&self, file: &File, name: &str, host_active: bool) -> Option<m::Expr> {
         if !host_active {
             return None;

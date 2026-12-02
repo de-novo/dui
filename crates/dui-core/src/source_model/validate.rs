@@ -926,6 +926,28 @@ impl<'a> Check<'a> {
                 );
             }
         }
+        for (index, registration) in cascade.registered_properties.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/registeredProperties/{index}");
+            if !registration.name.starts_with("--") || registration.name.len() <= 2 {
+                self.error(
+                    format!("{pointer}/name"),
+                    "must be a non-empty CSS custom property name",
+                );
+            }
+            self.non_empty(format!("{pointer}/syntax"), &registration.syntax);
+            self.location(&format!("{pointer}/location"), &registration.location);
+            if registration.syntax != "*"
+                && registration
+                    .initial_value
+                    .as_deref()
+                    .is_none_or(str::is_empty)
+            {
+                self.error(
+                    format!("{pointer}/initialValue"),
+                    "non-universal registrations require an initial value",
+                );
+            }
+        }
         let mut set_contents = BTreeSet::new();
         for (index, set) in cascade.candidate_sets.iter().enumerate() {
             let pointer = format!("/builtCssCascade/candidateSets/{index}");

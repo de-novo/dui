@@ -268,6 +268,7 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "background-color" => (vec![P::Background], color(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
             "flex-grow" => (vec![P::Grow], super::grow_factor(raw)),
+            "flex-shrink" => (vec![P::Shrink], super::grow_factor(raw)),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
