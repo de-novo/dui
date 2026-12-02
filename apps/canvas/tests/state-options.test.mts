@@ -145,11 +145,38 @@ test("a mock state carries compact marker provenance", () => {
   const choices = sourceStateOptions(model, inputs, "src/App.tsx#App");
   const active = activeSourceStateOption(choices, "mock:LoginPage.bag-error-value");
   assert.equal(active?.kind, "mock");
+  assert.equal(active?.measured, false);
   assert.deepEqual(active?.provenance, [
     {
       input: bag,
       inputLabel: "LoginPage.bag",
       text: "mock: type LoginBag at src/routes/login.tsx:12",
+    },
+  ]);
+});
+
+test("a measured state carries distinct marker metadata and provenance", () => {
+  const measuredInputs: SourceInputs = {
+    ...inputs,
+    states: {
+      ...inputs.states,
+      "mock:LoginPage.bag-mobile": {
+        slots: { [bag]: { width: "mobile" } },
+        provenance: {
+          slots: { [bag]: "measured: type PanelWidth at src/shell.tsx:10" },
+        },
+      },
+    },
+  };
+  const choices = sourceStateOptions(model, measuredInputs, "src/App.tsx#App");
+  const active = activeSourceStateOption(choices, "mock:LoginPage.bag-mobile");
+  assert.equal(active?.kind, "mock");
+  assert.equal(active?.measured, true);
+  assert.deepEqual(active?.provenance, [
+    {
+      input: bag,
+      inputLabel: "LoginPage.bag",
+      text: "measured: type PanelWidth at src/shell.tsx:10",
     },
   ]);
 });

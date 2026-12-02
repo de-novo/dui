@@ -1641,6 +1641,123 @@ mod tests {
     }
 
     #[test]
+    fn measured_finite_domains_generate_controls_defaults_and_combined_variants() {
+        let mut raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let location = json!({"file":"src/shell.tsx","line":10,"column":3,"start":100,"end":110});
+        raw["screens"] = json!([{"id":"route:/","name":"Login","route":"/","component":"src/routes/login.tsx#LoginPage","origin":"syntax","location":location.clone()}]);
+        let login = raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .iter_mut()
+            .find(|component| component["id"] == json!("src/routes/login.tsx#LoginPage"))
+            .expect("LoginPage");
+        let slots = login["slots"].as_array_mut().expect("slots");
+        let shell_px = "src/routes/login.tsx#LoginPage.shellPx";
+        let width = "src/routes/login.tsx#LoginPage.width";
+        let mobile = "src/routes/login.tsx#LoginPage.mobile";
+        slots.extend([
+            json!({
+                "id": shell_px,
+                "name": "shellPx",
+                "kind": "external",
+                "type": {"kind":"unknown"},
+                "measurement": {"kind":"element","firstRender":{"kind":"literal","value":null}},
+                "origin": "syntax",
+                "location": location.clone(),
+            }),
+            json!({
+                "id": width,
+                "name": "width",
+                "kind": "external",
+                "type": {"kind":"unknown"},
+                "measurement": {"kind":"element","dependsOn":[shell_px],"firstRender":{"kind":"literal","value":"wide"}},
+                "origin": "syntax",
+                "location": location.clone(),
+            }),
+            json!({
+                "id": mobile,
+                "name": "mobile",
+                "kind": "external",
+                "type": {"kind":"boolean"},
+                "measurement": {"kind":"element","dependsOn":[width],"firstRender":{"kind":"literal","value":false}},
+                "origin": "syntax",
+                "location": location.clone(),
+            }),
+        ]);
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let oracle = json!({"inputTypes":[
+            {"id":shell_px,"type":"number | null","shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},{"kind":"number"}
+            ]}},
+            {"id":width,"type":"PanelWidth","shape":{"kind":"union","members":[
+                {"kind":"literal","value":"wide"},
+                {"kind":"literal","value":"medium"},
+                {"kind":"literal","value":"narrow"},
+                {"kind":"literal","value":"mobile"}
+            ]}},
+            {"id":mobile,"type":"boolean","shape":{"kind":"boolean"}}
+        ]});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let states = inputs["states"].as_object().expect("states");
+        for variant in ["medium", "mobile", "narrow", "wide"] {
+            let name = format!("mock:LoginPage.width-{variant}");
+            assert_eq!(
+                states[name.as_str()]["slots"][width],
+                json!(variant),
+                "{name} must control the finite measured width"
+            );
+            assert!(
+                states[name.as_str()]["provenance"]["slots"][width]
+                    .as_str()
+                    .expect("provenance")
+                    .starts_with("measured: type PanelWidth at src/shell.tsx:10")
+            );
+        }
+        assert!(
+            states
+                .keys()
+                .all(|name| !name.starts_with("mock:LoginPage.shellPx-")),
+            "numeric element measurements must not gain invented control values"
+        );
+        assert!(
+            states
+                .keys()
+                .all(|name| !name.starts_with("mock:LoginPage.mobile-")),
+            "derived finite measurements must follow their controlling width input"
+        );
+        assert_eq!(inputs["states"]["default"]["slots"][width], json!("wide"));
+        assert!(
+            inputs["states"]["default"]["provenance"]["slots"][width]
+                .as_str()
+                .expect("default provenance")
+                .starts_with("default state: first-render measured value")
+        );
+        let combined = states
+            .get("mock:combined-Login-LoginPage.width-mobile")
+            .expect("combined measured mobile variant");
+        assert_eq!(combined["slots"][width], json!("mobile"));
+        assert!(
+            combined["provenance"]["slots"][width]
+                .as_str()
+                .expect("combined provenance")
+                .starts_with("measured: type PanelWidth")
+        );
+        let again = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(
+            inputs, again,
+            "measured input generation must be deterministic"
+        );
+    }
+
+    #[test]
     fn proven_first_visit_snapshots_enter_only_the_default_layer() {
         let mut raw: Value = serde_json::from_str(include_str!(
             "../../dui-expand/tests/fixtures/obora-shaped-model.json"

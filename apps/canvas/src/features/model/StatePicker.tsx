@@ -42,7 +42,9 @@ function StateMarker({ option }: { option: SourceStateOption | undefined }) {
             </span>
           ))
         ) : (
-          <span>{measured ? t.sourceStateMeasuredNoProvenance : t.sourceStateMockNoProvenance}</span>
+          <span>
+            {measured ? t.sourceStateMeasuredNoProvenance : t.sourceStateMockNoProvenance}
+          </span>
         )}
       </span>
     </span>
