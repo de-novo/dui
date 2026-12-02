@@ -1796,7 +1796,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       }
       if (n.kind === "branch") {
         const value = n.on ? resolveExpr(n.on, scope) : { known: false };
-        if (!value.known) { const subject = exprLabel(n.on ?? { kind: "opaque", text: "branch" }); return placeholder(subject, subject); }
+        if (!value.known) {
+          const subject = exprLabel(n.on ?? { kind: "opaque", text: "branch" });
+          return placeholder(subject, subject);
+        }
         const arm = (n.arms ?? []).find((arm) => {
           if (arm.when === "otherwise") return true;
           if ("equals" in arm.when) return sameJson(value.value, arm.when.equals);
@@ -1836,7 +1839,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (n.kind === "invoke") {
         const value = n.callee ? resolveExpr(n.callee, scope) : { known: false };
         const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
-        if (!callable) { const subject = exprLabel(n.callee!); return placeholder(subject, subject); }
+        if (!callable) {
+          const subject = exprLabel(n.callee!);
+          return placeholder(subject, subject);
+        }
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
         const nested = {
           ...copyScope(callable.scope),
@@ -1921,7 +1927,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         }
         return el;
       }
-      if (!tags.has(n.tag!)) return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
+      if (!tags.has(n.tag!))
+        return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
       const tag = n.tag === "html" || n.tag === "head" || n.tag === "body" ? "div" : n.tag!;
       const el = doc.createElement(tag);
       el.dataset.modelNode = n.id;

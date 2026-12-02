@@ -484,10 +484,7 @@ function reservePlaceholderTextFromBadges(rendered: RenderedElement[], root: Par
       const side = badge.left + badge.width / 2 < rect.left + rect.width / 2 ? "start" : "end";
       const property = `--dui-placeholder-badge-${side}`;
       const current = Number.parseFloat(placeholder.style.getPropertyValue(property)) || 0;
-      placeholder.style.setProperty(
-        property,
-        `${Math.max(current, Math.ceil(badge.width) + 4)}px`,
-      );
+      placeholder.style.setProperty(property, `${Math.max(current, Math.ceil(badge.width) + 4)}px`);
     }
   }
 }
