@@ -1603,14 +1603,11 @@ impl Context<'_> {
                 .into_iter()
                 .any(|child| uses_name(file, child, name))
         }
-        let mut reads = Vec::new();
-        for (_, expr) in substitutions
+        substitutions
             .iter()
             .filter(|(name, _)| uses_name(self.file, node, name))
-        {
-            push_direct_reads(expr, &mut reads);
-        }
-        reads
+            .map(|(_, expr)| expr.clone())
+            .collect()
     }
 
     /// Lower a bounded expression inside a single-return project function after replacing
