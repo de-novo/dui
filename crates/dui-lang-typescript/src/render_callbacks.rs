@@ -413,12 +413,40 @@ impl Context<'_> {
     }
 
     /// A directly authored JSX prop is an element value with the caller's lexical scope.
-    /// Functions supplied in the same position still follow the callback path.
+    /// Function-local immutable JSX constants resolve to the same value, including a
+    /// conditional const whose arms are JSX. Functions supplied in the same position still
+    /// follow the callback path.
     pub(crate) fn jsx_prop_template(&mut self, value: Ast<'_>, id: String) -> Option<m::Expr> {
         let value = unwrap_expr(value);
-        if !matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") {
+        if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") {
+            return self.node_value_expr(value, id);
+        }
+        if value.kind() != "identifier" {
             return None;
         }
+        if let Some((condition, consequent, alternate)) =
+            crate::jsx_locals::proven_conditional_jsx_at_use(self.file, value)
+        {
+            let condition = self.expr(condition);
+            let arm = |renderer: &mut Self, node, suffix: &str| match node {
+                Some(node) => renderer.node_value_expr(node, format!("{id}.{suffix}")),
+                None => Some(m::Expr::Literal {
+                    value: serde_json::Value::Null,
+                }),
+            };
+            return Some(m::Expr::Conditional {
+                condition: Box::new(condition),
+                consequent: Box::new(arm(self, consequent, "then")?),
+                alternate: Box::new(arm(self, alternate, "else")?),
+            });
+        }
+        if let Some(node) = crate::jsx_locals::proven_jsx_at_use(self.file, value) {
+            return self.node_value_expr(node, id);
+        }
+        None
+    }
+
+    fn node_value_expr(&mut self, value: Ast<'_>, id: String) -> Option<m::Expr> {
         let edge_count = self.model.edges.len();
         let screen_count = self.model.screens.len();
         let diagnostic_count = self.model.diagnostics.len();

@@ -150,3 +150,48 @@ export default function App() {
         matches!(node.as_ref(), Node::Instance(instance) if instance.component.ends_with("#Inner"))
     );
 }
+
+#[test]
+fn conditional_jsx_const_props_are_conditional_node_values() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Host({content}: {content: React.ReactNode}) { return <section>{content}</section> }
+export default function App({bag}: {bag: {siteKey: string | null}}) {
+  const captcha = bag.siteKey ? <strong>enabled</strong> : <em>missing</em>;
+  return <Host content={captcha} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid conditional JSX const prop");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    assert!(app.slots.iter().all(|slot| slot.name != "captcha"));
+    let Node::Instance(host) = &app.root else {
+        panic!("Host instance")
+    };
+    let Expr::Conditional {
+        condition,
+        consequent,
+        alternate,
+    } = &host.props["content"]
+    else {
+        panic!("conditional content prop: {:?}", host.props)
+    };
+    assert!(matches!(
+        condition.as_ref(),
+        Expr::Slot { slot, path } if slot.ends_with(".bag") && path == &["siteKey"]
+    ));
+    for arm in [consequent.as_ref(), alternate.as_ref()] {
+        let Expr::NodeValue { node } = arm else {
+            panic!("node value arm")
+        };
+        assert!(matches!(node.as_ref(), Node::Element(_)));
+    }
+}
