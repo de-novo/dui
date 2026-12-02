@@ -74,6 +74,7 @@ def main():
             job = {
                 "name": name,
                 "model": str(model_path),
+                "component": "component",
                 "png": str(png_path),
                 "frames": str(frames_path),
                 "unresolvedLabels": False,

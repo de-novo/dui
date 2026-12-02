@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -260,9 +261,9 @@ private class NativeRenderer(
         val start = scalar(style, "${prefix}Start", LengthAxis.Horizontal, fontSize, containerWidth = containerWidth) ?: 0f
         val end = scalar(style, "${prefix}End", LengthAxis.Horizontal, fontSize, containerWidth = containerWidth) ?: 0f
         return EdgeLengths(
-            top = scalar(style, "${prefix}Top", LengthAxis.Vertical, fontSize, containerWidth = containerWidth) ?: 0f,
+            top = scalar(style, "${prefix}Top", LengthAxis.Horizontal, fontSize, containerWidth = containerWidth) ?: 0f,
             right = if (rtl) start else end,
-            bottom = scalar(style, "${prefix}Bottom", LengthAxis.Vertical, fontSize, containerWidth = containerWidth) ?: 0f,
+            bottom = scalar(style, "${prefix}Bottom", LengthAxis.Horizontal, fontSize, containerWidth = containerWidth) ?: 0f,
             left = if (rtl) end else start,
         )
     }
@@ -363,16 +364,18 @@ private class NativeRenderer(
         val hasExplicitGridTracks = (style.values["gridTemplateColumns"] as? StyleValue.TracksVal)?.tracks?.isNotEmpty() == true &&
             (style.values["gridTemplateRows"] as? StyleValue.TracksVal)?.tracks?.isNotEmpty() == true
         val explicitGridStretch = hasExplicitGridTracks && style.keyword("alignItems", "stretch") == "stretch"
-        val stretchHorizontal = explicitGridStretch || (direction != "row" && style.keyword("alignItems", "stretch") == "stretch")
-        val stretchVertical = explicitGridStretch || (direction == "row" && style.keyword("alignItems", "stretch") == "stretch")
+        val definiteWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) != null || style.keyword("width", "") == "fill" || placement.fillWidthProposal || placement.stretchHorizontal
+        val definiteHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) != null || style.keyword("height", "") == "fill" || placement.fillHeightProposal || placement.stretchVertical
+        val stretchHorizontal = (explicitGridStretch || (direction != "row" && style.keyword("alignItems", "stretch") == "stretch")) && definiteWidth
+        val stretchVertical = (explicitGridStretch || (direction == "row" && style.keyword("alignItems", "stretch") == "stretch")) && definiteHeight
         val inlineFlow = direction == "block" && normalPairs.isNotEmpty() && normalPairs.all { isInlinePresentation(it.first, it.second) }
         val ownWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) ?: placement.containerWidth
         val ownHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) ?: placement.containerHeight
         val normalChildren = normalPairs.mapNotNull { (child, _) ->
             NodeView(child, childParent, PlacementContext(
                 suppressMargins = custom,
-                stretchHorizontal = stretchHorizontal,
-                stretchVertical = stretchVertical,
+                stretchHorizontal = if (inlineFlow) false else stretchHorizontal,
+                stretchVertical = if (inlineFlow) false else stretchVertical,
                 fillWidthProposal = direction == "row" && childHasPureGrow(child, childParent),
                 fillHeightProposal = direction == "column" && childHasPureGrow(child, childParent),
                 containerWidth = ownWidth,
@@ -391,8 +394,14 @@ private class NativeRenderer(
         val padding = logicalEdges(style, "padding", fontSize, placement.containerWidth)
         val border = borderInsets(visual)
         val margin = logicalEdges(style, "margin", fontSize, placement.containerWidth)
+        val widthPercentIsFill = ((style.values["width"] as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.value?.value == 100f)
+        val containerFillWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) != null || widthPercentIsFill ||
+            style.keyword("width", "") == "fill" || placement.fillWidthProposal || placement.stretchHorizontal ||
+            effectiveDisplay(style, tag) in setOf("block", "flex", "grid")
+        val containerFillHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) != null ||
+            style.keyword("height", "") == "fill" || placement.fillHeightProposal || placement.stretchVertical
         val content: @Composable () -> Unit = {
-            ContainerContent(direction, style, normalChildren, custom, inlineFlow, fontSize)
+            ContainerContent(direction, style, normalChildren, custom, inlineFlow, fontSize, containerFillWidth, containerFillHeight)
         }
         val nodeContent: @Composable () -> Unit = {
             IssueOverlay(style, unresolvedLabels) {
@@ -488,8 +497,8 @@ private class NativeRenderer(
         (style.values["height"] as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.let { length ->
             placement.containerHeight?.let { height = outerHeight(length.value.value * it / 100f) }
         }
-        if (width == null && placement.flexMainHorizontal == true) scalar(style, "flexBasis", LengthAxis.Horizontal, fontSize)?.let { width = outerWidth(it) }
-        if (height == null && placement.flexMainHorizontal == false) scalar(style, "flexBasis", LengthAxis.Vertical, fontSize)?.let { height = outerHeight(it) }
+        if (width == null && placement.flexMainHorizontal == true && !pureGrowStyle(style)) scalar(style, "flexBasis", LengthAxis.Horizontal, fontSize)?.let { width = outerWidth(it) }
+        if (height == null && placement.flexMainHorizontal == false && !pureGrowStyle(style)) scalar(style, "flexBasis", LengthAxis.Vertical, fontSize)?.let { height = outerHeight(it) }
         val minWidth = scalar(style, "minWidth", LengthAxis.Horizontal, fontSize)?.let(::outerWidth)
         val maxWidth = scalar(style, "maxWidth", LengthAxis.Horizontal, fontSize)?.let(::outerWidth)
         val minHeight = scalar(style, "minHeight", LengthAxis.Vertical, fontSize)?.let(::outerHeight)
@@ -497,7 +506,7 @@ private class NativeRenderer(
         val display = effectiveDisplay(style, tag)
         val widthKeyword = style.keyword("width", "")
         val heightKeyword = style.keyword("height", "")
-        val fillWidth = placement.fillWidthProposal || widthPercentIsFill || widthKeyword == "fill" || (width == null && display in setOf("block", "flex", "grid"))
+        val fillWidth = widthKeyword != "fit" && (placement.fillWidthProposal || widthPercentIsFill || widthKeyword == "fill" || (width == null && display in setOf("block", "flex", "grid")))
         val fillHeight = placement.fillHeightProposal || heightKeyword == "fill"
         if (minWidth != null && maxWidth != null) modifier = modifier.widthIn(min = minWidth.dp, max = maxWidth.dp)
         else if (minWidth != null) modifier = modifier.widthIn(min = minWidth.dp)
@@ -505,12 +514,17 @@ private class NativeRenderer(
         if (minHeight != null && maxHeight != null) modifier = modifier.heightIn(min = minHeight.dp, max = maxHeight.dp)
         else if (minHeight != null) modifier = modifier.heightIn(min = minHeight.dp)
         else if (maxHeight != null) modifier = modifier.heightIn(max = maxHeight.dp)
-        width?.let { modifier = modifier.width(it.dp) }
-        height?.let { modifier = modifier.height(it.dp) }
+        width?.let {
+            modifier = modifier.wrapContentWidth(align = Alignment.Start, unbounded = true).width(it.dp)
+        }
+        height?.let {
+            modifier = modifier.wrapContentHeight(align = Alignment.Top, unbounded = true).height(it.dp)
+        }
         if (fillWidth && width == null) modifier = modifier.fillMaxWidth()
         if (fillHeight && height == null) modifier = modifier.fillMaxHeight()
         if (placement.stretchHorizontal && width == null) modifier = modifier.fillMaxWidth()
         if (placement.stretchVertical && height == null) modifier = modifier.fillMaxHeight()
+        if (style.has("opacity")) modifier = modifier.alpha(style.number("opacity", 1f).coerceIn(0f, 1f))
         modifier = modifier.duiBoxPaint(visual)
         if (clipsOverflow(style)) modifier = modifier.clipToBounds()
         if (!placement.suppressPositionOffsets && style.keyword("position", "static") == "relative") {
@@ -518,7 +532,6 @@ private class NativeRenderer(
             val y = (scalar(style, "top", LengthAxis.Vertical, fontSize) ?: 0f) - (scalar(style, "bottom", LengthAxis.Vertical, fontSize) ?: 0f)
             if (x != 0f || y != 0f) modifier = modifier.offset(x = x.dp, y = y.dp)
         }
-        if (style.has("opacity")) modifier = modifier.alpha(style.number("opacity", 1f).coerceIn(0f, 1f))
         if (style.has("zIndex")) modifier = modifier.zIndex(style.number("zIndex", 0f))
         return modifier.then(frameReporter(id, density))
     }
@@ -555,7 +568,10 @@ private class NativeRenderer(
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun ContainerContent(direction: String, style: ResolvedStyle, children: List<RenderedNode>, custom: Boolean, inlineFlow: Boolean, fontSize: Float) {
+    private fun ContainerContent(direction: String, style: ResolvedStyle, children: List<RenderedNode>, custom: Boolean, inlineFlow: Boolean, fontSize: Float, fillWidth: Boolean, fillHeight: Boolean) {
+        var containerModifier: Modifier = Modifier
+        if (fillWidth) containerModifier = containerModifier.fillMaxWidth()
+        if (fillHeight) containerModifier = containerModifier.fillMaxHeight()
         val ordered = children.withIndex().sortedWith(compareBy<IndexedValue<RenderedNode>> { it.value.style.number("order", 0f) }.thenBy { it.index }).map { it.value }
         val rowGap = scalar(style, "rowGap", LengthAxis.Vertical, fontSize) ?: scalar(style, "gap", LengthAxis.Vertical, fontSize) ?: 0f
         val columnGap = scalar(style, "columnGap", LengthAxis.Horizontal, fontSize) ?: scalar(style, "gap", LengthAxis.Horizontal, fontSize) ?: 0f
@@ -571,7 +587,7 @@ private class NativeRenderer(
                 "end", "right" -> Arrangement.End
                 else -> Arrangement.Start
             }
-            FlowRow(horizontalArrangement = inlineArrangement, verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            FlowRow(modifier = containerModifier, horizontalArrangement = inlineArrangement, verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 ordered.forEach { child -> child.content() }
             }
             return
@@ -584,7 +600,15 @@ private class NativeRenderer(
                     "end" -> Alignment.Bottom
                     else -> Alignment.Top
                 }
-                Row(horizontalArrangement = arrangement, verticalAlignment = alignment) {
+                if (style.keyword("wrap", "nowrap") == "wrap") {
+                    FlowRow(
+                        modifier = containerModifier,
+                        horizontalArrangement = arrangement,
+                        verticalArrangement = Arrangement.spacedBy(rowGap.dp),
+                    ) {
+                        ordered.forEach { child -> child.content() }
+                    }
+                } else Row(modifier = containerModifier, horizontalArrangement = arrangement, verticalAlignment = alignment) {
                     ordered.forEach { child ->
                         val grow = child.style.number("grow", 0f)
                         val pureGrow = pureGrowStyle(child.style)
@@ -603,7 +627,7 @@ private class NativeRenderer(
                     "end" -> Alignment.End
                     else -> Alignment.Start
                 }
-                Column(verticalArrangement = arrangement, horizontalAlignment = alignment) {
+                Column(modifier = containerModifier, verticalArrangement = arrangement, horizontalAlignment = alignment) {
                     ordered.forEach { child ->
                         val grow = child.style.number("grow", 0f)
                         val pureGrow = pureGrowStyle(child.style)

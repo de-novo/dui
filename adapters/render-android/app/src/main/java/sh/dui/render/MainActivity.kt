@@ -3,6 +3,7 @@ package sh.dui.render
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
@@ -83,14 +84,25 @@ class MainActivity : ComponentActivity() {
     private fun loadFromIntent(intent: Intent?) {
         if (intent == null) return
         val path = intent.getStringExtra("modelPath") ?: intent.getStringExtra("model") ?: "/data/local/tmp/dui-render-cells.json"
-        val text = runCatching { File(path).readText() }.getOrNull()
-        modelState = text?.let { runCatching { DuiModel.parse(JSONObject(it)) }.getOrNull() }
+        val text = runCatching { File(path).readText() }.getOrElse { error ->
+            Log.e("DuiRender", "failed to read model $path", error)
+            File(filesDir, "render-debug").writeText("read-error: ${error.message}")
+            null
+        }
+        modelState = text?.let { source ->
+            runCatching { DuiModel.parse(JSONObject(source)) }.getOrElse { error ->
+                Log.e("DuiRender", "failed to parse model $path", error)
+                File(filesDir, "render-debug").writeText("parse-error: ${error.javaClass.simpleName}: ${error.message}")
+                null
+            }
+        }
+        if (modelState != null) File(filesDir, "render-debug").writeText("parsed")
         componentId = intent.getStringExtra("component")?.ifEmpty { null }
         val metrics = resources.displayMetrics
         val explicitScheme = intent.getStringExtra("colorScheme")?.takeIf { it == "light" || it == "dark" }
-        val width = floatExtra(intent, "viewportWidth", metrics.widthPixels / metrics.density)
-        val height = floatExtra(intent, "viewportHeight", metrics.heightPixels / metrics.density)
-        val fontScale = floatExtra(intent, "fontScale", 1f)
+        val width = floatExtra(intent, "viewportWidth", resources.configuration.screenWidthDp.toFloat())
+        val height = floatExtra(intent, "viewportHeight", resources.configuration.screenHeightDp.toFloat())
+        val fontScale = floatExtra(intent, "fontScale", resources.configuration.fontScale)
         val motionTimeMs = floatExtra(intent, "motionTimeMs", 0f)
         val gestureProgress = floatExtra(intent, "gestureProgress", 0f)
         val scrollProgress = floatExtra(intent, "scrollProgress", 0f)
@@ -130,7 +142,7 @@ class MainActivity : ComponentActivity() {
                     put("height", frame.height.toDouble())
                 })
             }
-            File(filesDir, "frames.json").writeText(JSONObject().put("frames", frames).toString())
+            File(filesDir, "frames.json").writeText(frames.toString())
         }
     }
 }

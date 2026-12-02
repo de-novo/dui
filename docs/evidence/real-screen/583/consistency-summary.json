@@ -1,0 +1,28 @@
+{
+  "obora-login": {
+    "compared": 21,
+    "within2px": 7,
+    "differing": 14,
+    "missingInAndroid": 1,
+    "androidOnly": 12,
+    "systematicCauses": [
+      "Compose text line boxes round differently from Chrome; this shifts later content vertically while inline ordering and x geometry remain within a few pixels.",
+      "SVG/icon nodes are unrenderable placeholders rather than path-rendered artwork, so their exported boxes differ from Chrome SVG geometry.",
+      "The closed select uses the expanded selected option text but its intrinsic width is Compose text layout rather than the web control width."
+    ]
+  },
+  "demo-viewer": {
+    "compared": 68,
+    "within2px": 0,
+    "differing": 68,
+    "missingInAndroid": 30,
+    "androidOnly": 14,
+    "systematicCauses": [
+      "The demo web reference lays out a wide desktop-style grid wider than the 390 px viewport; Compose clips/fills that structure to the device width instead of reproducing CSS grid overflow exactly.",
+      "CSS grid placement and large auto tracks are bounded approximations in Compose, causing systematic x/width differences in the sidebar and detail columns.",
+      "Many expanded nodes are placeholders or unrenderable SVG/icon nodes; their evidence boxes intentionally represent placeholder layout rather than invented control artwork.",
+      "Compose text measurement and line-height rounding differ from Chrome, producing smaller local y/height deltas."
+    ]
+  },
+  "method": "per-node bounds by data-dui-node id compared with adapters/render-macos/scripts/compare-bounds.mjs at tolerance 2 px; this is not a pixel diff"
+}

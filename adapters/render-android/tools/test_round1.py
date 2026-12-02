@@ -19,6 +19,8 @@ def close(actual, expected, tolerance, label):
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "docs/evidence/real-screen/583"
     frames = json.loads((root / "obora-login-390x844-android.frames.json").read_text())
+    if isinstance(frames, dict):
+        frames = frames["frames"]
     main_box = box(frames, "0")
     form = box(frames, "1")
     long_placeholder = box(frames, "15")

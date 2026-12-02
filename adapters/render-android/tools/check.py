@@ -849,6 +849,8 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                     "--es", "component", item["component"],
                     "--ez", "triggerActive", "true",
                     "--es", "unresolvedLabels", "false",
+                    "--es", "viewportWidth", str(width),
+                    "--es", "viewportHeight", str(height),
                     "--ef", "motionTimeMs", "200",
                     "--ef", "motionProgress", "0.5",
                 ]
@@ -856,6 +858,7 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                     launch.extend(["--es", "interaction", "pressed"])
                 if item["cell"] == "when.colorScheme":
                     launch.extend(["--es", "colorScheme", "dark"])
+                adb(serial, "shell", "run-as", "sh.dui.render", "rm", "-f", "files/render-ready", "files/render-ready.json")
                 started = adb(serial, "shell", *launch)
                 if started.returncode != 0:
                     capture_records.append({"capture": capture, "error": started.stderr.decode(errors="replace")[-1000:]})

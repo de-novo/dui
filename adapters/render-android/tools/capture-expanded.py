@@ -38,7 +38,7 @@ def device_serial():
 
 def render_jobs(jobs):
     serial = device_serial()
-    apk = pathlib.Path(__file__).resolve().parents[1] / "app/build/outputs/apk/debug/app-debug.apk"
+    apk = pathlib.Path(__file__).resolve().parents[1] / "app/build/outputs/apk/debug/dui-render-android-debug.apk"
     if not apk.exists():
         raise RuntimeError(f"debug APK missing: {apk}; run gradle --no-daemon assembleDebug first")
     installed = subprocess.run(["adb", "-s", serial, "install", "-r", str(apk)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)

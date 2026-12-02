@@ -209,7 +209,8 @@ class StyleResolver(
     }
 
     fun resolveLength(length: LengthValue, axis: LengthAxis, fontSize: Float, containerWidth: Float, containerHeight: Float): Float = when (length.unit) {
-        "px", "pt", "dp" -> length.value
+        "px", "dp" -> length.value
+        "pt" -> length.value * 96f / 72f
         "sp" -> length.value * environment.fontScale
         "rem" -> length.value * rootFontSize
         "em" -> length.value * fontSize
