@@ -1086,7 +1086,10 @@ impl<'a> Check<'a> {
                     self.error(pointer, "expected a finite viewport width bound");
                 }
             }
-            Expr::Literal { .. } => {}
+            Expr::ViewportMedia { query } => {
+                self.non_empty(format!("{pointer}/query"), query);
+            }
+            Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
             Expr::Context { context, path } => {
                 self.non_empty(format!("{pointer}/context"), context);
                 self.field_path(pointer, path);
@@ -1220,6 +1223,9 @@ impl<'a> Check<'a> {
                         }
                         Expr::Literal { .. }
                         | Expr::ViewportMatches { .. }
+                        | Expr::ViewportMedia { .. }
+                        | Expr::ViewportWidth
+                        | Expr::ViewportHeight
                         | Expr::Project { .. }
                         | Expr::Entries { .. }
                         | Expr::MapPairs { .. }
@@ -1899,7 +1905,10 @@ impl FeatureScan {
                     }
                 }
             }
-            Expr::Context { .. }
+            Expr::ViewportMedia { .. }
+            | Expr::ViewportWidth
+            | Expr::ViewportHeight
+            | Expr::Context { .. }
             | Expr::Literal { .. }
             | Expr::Slot { .. }
             | Expr::Item { .. }

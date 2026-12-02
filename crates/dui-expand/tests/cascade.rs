@@ -107,6 +107,7 @@ fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedM
                 width,
                 height: Some(844.0),
                 initial_font_size: 16.0,
+                color_scheme: None,
             }),
             root_font_size: None,
         },

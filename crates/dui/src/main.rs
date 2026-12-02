@@ -358,6 +358,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         width,
         height,
         initial_font_size: font_size.unwrap_or(16.0),
+        color_scheme: None,
     });
     let expanded = dui_expand::expand_model(
         &model,

@@ -20,6 +20,9 @@ pub struct Viewport {
     pub width: f64,
     pub height: Option<f64>,
     pub initial_font_size: f64,
+    /// Document colour scheme proven from source before expansion. Viewport media
+    /// evaluation treats its absence as unproven rather than assuming light or dark.
+    pub color_scheme: Option<sm::ColorScheme>,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -489,7 +492,10 @@ fn source_excerpt(text: &str, limit: usize) -> String {
 fn expr_label(expr: &sm::Expr) -> String {
     match expr {
         sm::Expr::Literal { value } => Value::clone(value).to_string(),
-        sm::Expr::ViewportMatches { .. } => "viewport width".to_owned(),
+        sm::Expr::ViewportMatches { .. } | sm::Expr::ViewportMedia { .. } => {
+            "viewport media query".to_owned()
+        }
+        sm::Expr::ViewportWidth | sm::Expr::ViewportHeight => "viewport size".to_owned(),
         sm::Expr::Template { .. } => "render function".to_owned(),
         sm::Expr::NodeValue { .. } => "element".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
@@ -565,6 +571,205 @@ fn expr_label(expr: &sm::Expr) -> String {
     }
 }
 
+fn media_length_px(text: &str, initial_font_size: f64) -> Option<f64> {
+    let text = text.trim().to_ascii_lowercase();
+    if text == "0" {
+        return Some(0.0);
+    }
+    for (suffix, scale) in [
+        ("px", 1.0),
+        ("rem", initial_font_size),
+        ("em", initial_font_size),
+    ] {
+        if let Some(number) = text.strip_suffix(suffix) {
+            let value = number.trim().parse::<f64>().ok()?;
+            return value.is_finite().then_some(value * scale);
+        }
+    }
+    None
+}
+
+fn media_range_feature(feature: &str, viewport: Viewport) -> Option<bool> {
+    let parts = feature.split_whitespace().collect::<Vec<_>>();
+    let length = |text: &str| media_length_px(text, viewport.initial_font_size);
+    let dimension = |name: &str| match name {
+        "width" => Some(viewport.width),
+        "height" => viewport.height,
+        _ => None,
+    };
+    let compare = |actual: f64, op: &str, bound: f64| match op {
+        "<" => actual < bound,
+        "<=" => actual <= bound,
+        ">" => actual > bound,
+        ">=" => actual >= bound,
+        _ => false,
+    };
+    match parts.as_slice() {
+        [name, op, bound] if matches!(*op, "<" | "<=" | ">" | ">=") => {
+            Some(compare(dimension(name)?, op, length(bound)?))
+        }
+        [bound, op, name] if matches!(*op, "<" | "<=" | ">" | ">=") => {
+            // In range syntax the operator faces the dimension: 400px <= width means width >= 400px.
+            let reversed = match *op {
+                "<" => ">",
+                "<=" => ">=",
+                ">" => "<",
+                _ => "<=",
+            };
+            Some(compare(dimension(name)?, reversed, length(bound)?))
+        }
+        [lower, lower_op, name, upper_op, upper]
+            if matches!(*lower_op, "<" | "<=") && matches!(*upper_op, "<" | "<=") =>
+        {
+            let actual = dimension(name)?;
+            let lower = length(lower)?;
+            let upper = length(upper)?;
+            let lower_ok = if *lower_op == "<" {
+                actual > lower
+            } else {
+                actual >= lower
+            };
+            let upper_ok = if *upper_op == "<" {
+                actual < upper
+            } else {
+                actual <= upper
+            };
+            Some(lower_ok && upper_ok)
+        }
+        _ => None,
+    }
+}
+
+fn media_feature_matches(feature: &str, viewport: Viewport) -> Option<bool> {
+    let feature = feature.trim().to_ascii_lowercase();
+    if let Some((name, raw_value)) = feature.split_once(':') {
+        let name = name.trim();
+        let value = raw_value.trim();
+        if name == "prefers-color-scheme" {
+            let wanted = match value {
+                "light" => sm::ColorScheme::Light,
+                "dark" => sm::ColorScheme::Dark,
+                _ => return None,
+            };
+            return viewport.color_scheme.map(|actual| actual == wanted);
+        }
+        let length = media_length_px(value, viewport.initial_font_size)?;
+        let actual = if name.ends_with("width") || name == "width" {
+            viewport.width
+        } else if name.ends_with("height") || name == "height" {
+            viewport.height?
+        } else {
+            return None;
+        };
+        return Some(match name {
+            "min-width" | "min-height" => actual >= length,
+            "max-width" | "max-height" => actual <= length,
+            "width" | "height" => actual == length,
+            _ => return None,
+        });
+    }
+    media_range_feature(&feature, viewport)
+}
+
+/// Evaluate a bounded media-query subset exactly. Any unknown logic or feature makes the
+/// whole query unresolved unless another comma alternative is already true.
+fn media_query_matches(query: &str, viewport: Viewport) -> Option<bool> {
+    let query = query.trim().to_ascii_lowercase();
+    if query.is_empty() {
+        return None;
+    }
+    let mut all_false = true;
+    for alternative in query.split(',') {
+        let mut alternative = alternative.trim();
+        if alternative.is_empty() || alternative.starts_with("not ") {
+            all_false = false;
+            continue;
+        }
+        if let Some(rest) = alternative.strip_prefix("only ") {
+            alternative = rest.trim();
+        }
+        for prefix in ["all and ", "screen and "] {
+            if let Some(rest) = alternative.strip_prefix(prefix) {
+                alternative = rest.trim();
+            }
+        }
+        if matches!(alternative, "all" | "screen") {
+            return Some(true);
+        }
+        let mut known = true;
+        let mut matched = true;
+        for term in alternative.split(" and ") {
+            let term = term.trim();
+            if term.is_empty() {
+                known = false;
+                break;
+            }
+            let Some(inner) = term
+                .strip_prefix('(')
+                .and_then(|term| term.strip_suffix(')'))
+            else {
+                known = false;
+                break;
+            };
+            let Some(feature) = media_feature_matches(inner, viewport) else {
+                known = false;
+                break;
+            };
+            matched &= feature;
+        }
+        if known {
+            if matched {
+                return Some(true);
+            }
+        } else {
+            all_false = false;
+        }
+    }
+    all_false.then_some(false)
+}
+
+fn expr_has_viewport_read(expr: &sm::Expr) -> bool {
+    match expr {
+        sm::Expr::ViewportMatches { .. }
+        | sm::Expr::ViewportMedia { .. }
+        | sm::Expr::ViewportWidth
+        | sm::Expr::ViewportHeight => true,
+        sm::Expr::Array { items } => items.iter().any(expr_has_viewport_read),
+        sm::Expr::Object { properties } => properties.values().any(expr_has_viewport_read),
+        sm::Expr::Index { object, key } | sm::Expr::OptionalIndex { object, key } => {
+            expr_has_viewport_read(object) || expr_has_viewport_read(key)
+        }
+        sm::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            expr_has_viewport_read(condition)
+                || expr_has_viewport_read(consequent)
+                || expr_has_viewport_read(alternate)
+        }
+        sm::Expr::Unary { value, .. } => expr_has_viewport_read(value),
+        sm::Expr::Binary { left, right, .. } => {
+            expr_has_viewport_read(left) || expr_has_viewport_read(right)
+        }
+        sm::Expr::Opaque { reads, .. } => reads.iter().any(expr_has_viewport_read),
+        sm::Expr::Record { base, fields } => {
+            base.as_deref().is_some_and(expr_has_viewport_read)
+                || fields.values().any(expr_has_viewport_read)
+        }
+        sm::Expr::Project { source, body, .. } => {
+            expr_has_viewport_read(source) || expr_has_viewport_read(body)
+        }
+        sm::Expr::SelectRows { source, equals, .. } => {
+            expr_has_viewport_read(source) || expr_has_viewport_read(equals)
+        }
+        sm::Expr::Entries { source } | sm::Expr::MapPairs { source } => {
+            expr_has_viewport_read(source)
+        }
+        _ => false,
+    }
+}
+
 struct ComponentProps {
     values: BTreeMap<String, RuntimeValue>,
     unproven: BTreeMap<String, String>,
@@ -589,6 +794,7 @@ struct Expander<'a> {
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
     values: &'a InputValues,
     report: ExpandReport,
+    viewport_values: Vec<sm::MockValue>,
     dom_attrs_closed: BTreeMap<String, bool>,
 }
 
@@ -618,6 +824,7 @@ impl<'a> Expander<'a> {
                 })
                 .collect(),
             values: &options.values,
+            viewport_values: Vec::new(),
             dom_attrs_closed: BTreeMap::new(),
             report: ExpandReport {
                 component: options.component.clone(),
@@ -671,6 +878,20 @@ impl<'a> Expander<'a> {
                 }
                 Eval::known(RuntimeValue::Bool(true))
             }
+            sm::Expr::ViewportWidth => scope
+                .viewport
+                .map(|viewport| Eval::known(RuntimeValue::Number(viewport.width)))
+                .unwrap_or_else(Eval::unknown),
+            sm::Expr::ViewportHeight => scope
+                .viewport
+                .and_then(|viewport| viewport.height)
+                .map(|height| Eval::known(RuntimeValue::Number(height)))
+                .unwrap_or_else(Eval::unknown),
+            sm::Expr::ViewportMedia { query } => scope
+                .viewport
+                .and_then(|viewport| media_query_matches(query, viewport))
+                .map(|matches| Eval::known(RuntimeValue::Bool(matches)))
+                .unwrap_or_else(Eval::unknown),
             sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
             sm::Expr::SelectRows {
                 source,
@@ -1721,8 +1942,11 @@ impl<'a> Expander<'a> {
                 "its source is unproven ({})",
                 self.unproven_detail(source, scope, depth + 1)
             ),
-            sm::Expr::ViewportMatches { .. } => {
-                "the viewport or width bound is not proven".to_owned()
+            sm::Expr::ViewportMatches { .. } | sm::Expr::ViewportMedia { .. } => {
+                "the viewport, colour scheme, or media feature is not proven".to_owned()
+            }
+            sm::Expr::ViewportWidth | sm::Expr::ViewportHeight => {
+                "the viewport size is not proven".to_owned()
             }
             _ => "the expression cannot be proven from the extracted facts".to_owned(),
         }
@@ -2097,7 +2321,34 @@ impl<'a> Expander<'a> {
                 Eval::known(json_runtime(value))
             } else if let Some(initial) = &slot.initial {
                 let mut budget = 16_384;
-                self.eval_expr(initial, &scope, None, &mut budget)
+                let evaluated = self.eval_expr(initial, &scope, None, &mut budget);
+                if evaluated.known
+                    && expr_has_viewport_read(initial)
+                    && let Some(value) = runtime_json(&evaluated.value)
+                {
+                    let size = scope.viewport.map(|viewport| {
+                        format!(
+                            "{}x{}",
+                            viewport.width,
+                            viewport
+                                .height
+                                .map(|height| height.to_string())
+                                .unwrap_or_else(|| "unproven-height".into())
+                        )
+                    });
+                    self.viewport_values.push(sm::MockValue {
+                        slot: Some(slot.id.clone()),
+                        expression: None,
+                        value,
+                        provenance: format!(
+                            "viewport: exact expansion viewport{} at {}:{}",
+                            size.map(|size| format!(" {size}")).unwrap_or_default(),
+                            slot.location.file,
+                            slot.location.line
+                        ),
+                    });
+                }
+                evaluated
             } else {
                 Eval {
                     known: !stack.is_empty()
@@ -3239,10 +3490,11 @@ pub fn expand_model(
     let proven_color_scheme =
         proven_document_color_scheme(model, options.viewport, base_initial_font_size);
     let selected_root_font_size = options.root_font_size.or(proven_root_font_size);
-    if let Some(root_font_size) = selected_root_font_size
-        && let Some(viewport) = &mut options.viewport
-    {
-        viewport.initial_font_size = root_font_size;
+    if let Some(viewport) = &mut options.viewport {
+        viewport.color_scheme = proven_color_scheme;
+        if let Some(root_font_size) = selected_root_font_size {
+            viewport.initial_font_size = root_font_size;
+        }
     }
     let options = &options;
     let Some(target) = model
@@ -3402,6 +3654,7 @@ pub fn expand_model(
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
     expander.report.unresolved_style_entries_by_reason = unresolved_style_entries;
+    output.viewport_values = expander.viewport_values.clone();
     for (slot, value) in &options.values.slots {
         if let Some(provenance) = options.values.slot_provenance.get(slot)
             && provenance.starts_with("mock:")
@@ -4096,6 +4349,7 @@ mod tests {
                     width,
                     height: Some(844.0),
                     initial_font_size: 16.0,
+                    color_scheme: None,
                 }),
                 root_font_size: override_size,
             },

@@ -531,6 +531,7 @@ impl Preview {
             ty: m::TypeRef::String,
             optional: true,
             initial: Some(m::Expr::Literal { value: self.default.clone().into() }),
+            first_visit: None,
             source: Some("Static preview locale from i18n.json#/locale/source; supply the request locale to override.".into()),
             origin: m::Origin::Inferred,
             location: file.loc(f),

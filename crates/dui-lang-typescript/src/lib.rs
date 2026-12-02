@@ -6,6 +6,7 @@ mod class_view;
 mod compiled_display;
 mod message_namespace;
 pub use compiled_display::attach as attach_next_display_styles;
+mod external_store;
 mod fonts;
 mod hash_routes;
 mod hook_record;
@@ -1062,6 +1063,7 @@ fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut
                 ty: m::TypeRef::String,
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
+                first_visit: None,
                 source: Some(param),
                 origin: m::Origin::Syntax,
                 location: file.loc(body),
@@ -1110,6 +1112,7 @@ fn slots(
                     },
                     optional: true,
                     initial: None,
+                    first_visit: None,
                     source: None,
                     origin: m::Origin::Syntax,
                     location: file.loc(rest),
@@ -1122,6 +1125,7 @@ fn slots(
                         ty: m::TypeRef::Node,
                         optional: true,
                         initial: None,
+                        first_visit: None,
                         source: None,
                         origin: m::Origin::Syntax,
                         location: file.loc(rest),
@@ -1180,6 +1184,7 @@ fn slots(
                 ty,
                 optional: prop.is_some_and(|p| p.optional) || default.is_some(),
                 initial: default.map(|n| default_expr(file, &out, props_object, n)),
+                first_visit: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(name_node),
@@ -1205,6 +1210,7 @@ fn slots(
                 ty,
                 optional: prop.optional,
                 initial: None,
+                first_visit: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(pattern),
@@ -1246,6 +1252,7 @@ fn slots(
                             ty: unknown(),
                             optional: initial.is_some(),
                             initial: initial.clone(),
+                            first_visit: None,
                             source: None,
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1262,6 +1269,7 @@ fn slots(
                                 slot: prop_id,
                                 path: vec![],
                             }),
+                            first_visit: None,
                             source: Some(file.text(bind).into()),
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1291,6 +1299,7 @@ fn slots(
                     ty: unknown(),
                     optional: true,
                     initial: derived_expr(file, &out, props_object, value, 0),
+                    first_visit: None,
                     source: Some(file.text(value).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(var),
@@ -1366,6 +1375,7 @@ fn slots(
                     ty: unknown(),
                     optional: false,
                     initial: context_initials.get(name).cloned(),
+                    first_visit: None,
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(name_node),
@@ -1383,6 +1393,9 @@ fn slots(
         let Some(bind) = binding else { continue };
         let name = file.text(bind);
         let arg = field(call, "arguments").and_then(first);
+        let first_visit = (!local)
+            .then(|| external_store::first_visit_expr(files, file, call))
+            .flatten();
         let initial = if local {
             arg.map(|n| {
                 if let Some(callee_node) = function_node
@@ -1493,6 +1506,7 @@ fn slots(
             ty,
             optional: false,
             initial,
+            first_visit,
             source: (!local).then(|| file.text(call).into()),
             origin,
             location: file.loc(var),
@@ -2851,6 +2865,9 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
         | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
         | m::Expr::Slot { .. }
         | m::Expr::Item { .. }
         | m::Expr::Binding { .. }
@@ -3023,6 +3040,9 @@ fn for_each_expr_cascade_reference_mut(
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
         | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
         | m::Expr::Slot { .. }
         | m::Expr::Item { .. }
         | m::Expr::Binding { .. }
@@ -3463,6 +3483,7 @@ fn extract_in_context_impl(
         edges: vec![],
         diagnostics,
         mock_values: Vec::new(),
+        viewport_values: Vec::new(),
     };
     if let Some(sheet) = built {
         model

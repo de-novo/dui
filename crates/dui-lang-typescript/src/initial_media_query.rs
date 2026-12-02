@@ -5,6 +5,18 @@ use crate::m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
+pub(super) fn media_expr_for_query(query: &str) -> m::Expr {
+    if let Some(condition) = super::style::built::width_condition(query) {
+        return m::Expr::ViewportMatches {
+            min_width: condition.min_width,
+            max_width: condition.max_width,
+        };
+    }
+    m::Expr::ViewportMedia {
+        query: query.to_owned(),
+    }
+}
+
 /// Lower `useState(() => matchMedia("(max-width: 720px)").matches)` when the
 /// callee is the unshadowed React binding and the query is a literal width.
 pub(crate) fn lazy_initializer(
@@ -21,11 +33,7 @@ pub(crate) fn lazy_initializer(
     }
     let body = field(initializer, "body")?;
     let expr = returned_expression(body)?;
-    let condition = media_matches(file, component, expr)?;
-    Some(m::Expr::ViewportMatches {
-        min_width: condition.min_width,
-        max_width: condition.max_width,
-    })
+    media_expr(file, component, expr)
 }
 
 /// Lower a parameterless lazy initializer while preserving runtime reads as opaque
@@ -62,10 +70,22 @@ fn lower_expression(
     depth: usize,
 ) -> m::Expr {
     let node = unwrap_expr(node);
-    if let Some(condition) = media_matches(file, component, node) {
-        return m::Expr::ViewportMatches {
-            min_width: condition.min_width,
-            max_width: condition.max_width,
+    if let Some(media) = media_expr(file, component, node) {
+        return media;
+    }
+    if let Some(size) = viewport_size(file, component, node) {
+        return size;
+    }
+    if node.kind() == "unary_expression"
+        && file.name(node, "operator") == Some("typeof")
+        && field(node, "argument").is_some_and(|argument| {
+            argument.kind() == "identifier"
+                && matches!(file.text(argument), "window" | "globalThis")
+                && !global_hidden(file, component, argument, file.text(argument))
+        })
+    {
+        return m::Expr::Literal {
+            value: "object".into(),
         };
     }
     if node.kind() == "ternary_expression"
@@ -182,11 +202,7 @@ pub(super) fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
     first(*statement).map(unwrap_expr)
 }
 
-pub(super) fn media_matches(
-    file: &File,
-    component: Ast<'_>,
-    expr: Ast<'_>,
-) -> Option<m::Condition> {
+pub(super) fn media_expr(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
     let expr = unwrap_expr(expr);
     if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
         return None;
@@ -207,7 +223,28 @@ pub(super) fn media_matches(
         return None;
     };
     let text = literal(file, *query)?.as_str()?.to_owned();
-    super::style::built::width_condition(&text)
+    Some(media_expr_for_query(&text))
+}
+
+fn viewport_size(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
+    let expr = unwrap_expr(expr);
+    if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
+        return None;
+    }
+    let property = file.name(expr, "property")?;
+    let object = field(expr, "object")?;
+    if object.kind() != "identifier" {
+        return None;
+    }
+    let name = file.text(object);
+    if !matches!(name, "window" | "globalThis") || global_hidden(file, component, object, name) {
+        return None;
+    }
+    match property {
+        "innerWidth" => Some(m::Expr::ViewportWidth),
+        "innerHeight" => Some(m::Expr::ViewportHeight),
+        _ => None,
+    }
 }
 
 fn unshadowed_match_media(file: &File, component: Ast<'_>, function: Ast<'_>) -> bool {
