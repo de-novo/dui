@@ -1,10 +1,14 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { SourceCardBody } from "../../components/NativeSourceEvidence";
 import { Button } from "../../components/ui/button";
 import { MapCardGuides } from "./MapCardGuides";
 import { isNotCaptured, type Cell, type Screen } from "../../data/overview";
 import { useI18n } from "../../i18n/LocaleContext";
-import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
+import {
+  ApproximateModelFrame,
+  HideUnresolvedMarkersContext,
+  useApproximateModelRender,
+} from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import { SourceStatePicker } from "../model/StatePicker";
@@ -106,6 +110,7 @@ export function CaptureCard({
   onSelectSourceState?: (state: string) => void;
 }) {
   const { t } = useI18n();
+  const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
   const modelRender = useApproximateModelRender(
     modelRenderer,
     sourceModel,
@@ -369,7 +374,10 @@ export function CaptureCard({
         )}
         {modelCard && <small>{t.approximateModel}</small>}
         {modelCard && modelCard.unresolved.length > 0 && (
-          <small title={modelCard.unresolved.join("\n")}>
+          <small
+            title={modelCard.unresolved.join("\n")}
+            style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
+          >
             {t.unresolvedModelParts(modelCard.unresolved.length)}
           </small>
         )}

@@ -1234,7 +1234,12 @@ function expandedColorScheme(model: Json): "light" | "dark" | undefined {
   return scheme === "light" || scheme === "dark" ? scheme : undefined;
 }
 
-function setDocumentFallbackMarker(property: string, message: string, active: boolean): void {
+function setDocumentFallbackMarker(
+  property: string,
+  message: string,
+  active: boolean,
+  showMarker: boolean,
+): void {
   const root = document.documentElement;
   const parts = (root.dataset.duiUnresolved ?? "")
     .split(" | ")
@@ -1242,7 +1247,7 @@ function setDocumentFallbackMarker(property: string, message: string, active: bo
   if (active) parts.push(message);
   if (parts.length) root.dataset.duiUnresolved = parts.join(" | ");
   else delete root.dataset.duiUnresolved;
-  root.classList.toggle("dui-unresolved", parts.length > 0);
+  root.classList.toggle("dui-unresolved", showMarker && parts.length > 0);
 }
 
 function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): void {
@@ -1262,6 +1267,7 @@ function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): vo
     "colorScheme",
     "colorScheme: document color scheme is unproven; using the visible light fallback",
     !explicit && proven === undefined,
+    input.unresolvedLabels,
   );
 }
 
@@ -1273,6 +1279,7 @@ function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): v
     "rootFontSize",
     "rootFontSize: document root font size is unproven; using the visible 16px fallback",
     proven === undefined,
+    input.unresolvedLabels,
   );
 }
 
@@ -1324,7 +1331,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
       );
       entry.element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
-      entry.element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
+      entry.element.classList.toggle(
+        "dui-unresolved",
+        input.unresolvedLabels && computed.unresolved.length > 0,
+      );
       updateUnresolvedLabel(entry.label, computed.unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
     }
@@ -1370,7 +1380,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
     element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
-    element.classList.toggle("dui-unresolved", computed.unresolved.length > 0);
+    element.classList.toggle(
+      "dui-unresolved",
+      input.unresolvedLabels && computed.unresolved.length > 0,
+    );
     for (const child of node.children ?? []) element.append(renderNode(child, childValues));
     updateUnresolvedLabel(label, computed.unresolved, input.unresolvedLabels);
     labelLayer.append(label);
