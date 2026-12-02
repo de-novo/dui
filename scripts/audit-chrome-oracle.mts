@@ -148,6 +148,7 @@ const propertyMap: Record<string, string> = {
   marginEnd: "marginRight",
 };
 const usedValueOnly = new Set([
+  "display",
   "width",
   "height",
   "minWidth",
@@ -262,6 +263,33 @@ function comparableValue(
       unresolved: false,
       comparable: false,
       note: "inherit without a proven parent value",
+    };
+  }
+  if (declaration.property === "lineHeight" && value.kind === "number") {
+    const font = styles.get("fontSize")?.value;
+    const fontPx = font ? pxLength(font, rootFontSize) : null;
+    if (fontPx !== null) {
+      return { value: `${value.value * fontPx}px`, unresolved: false, comparable: true };
+    }
+    return {
+      value: null,
+      unresolved: false,
+      comparable: false,
+      note: "unitless line-height without font size",
+    };
+  }
+  if (
+    declaration.property.startsWith("border") &&
+    declaration.property.endsWith("Radius") &&
+    value.kind === "length" &&
+    pxLength(value, rootFontSize) !== null &&
+    (pxLength(value, rootFontSize) ?? 0) > 1000000
+  ) {
+    return {
+      value: null,
+      unresolved: false,
+      comparable: false,
+      note: "browser-clamped circular radius",
     };
   }
   return { value: valueText(value, rootFontSize), unresolved: false, comparable: true };
