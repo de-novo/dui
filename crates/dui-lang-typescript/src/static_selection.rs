@@ -118,6 +118,14 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
             record_source_file(model, &file.path, &manifests[id]);
         }
     }
+    if let Some(rows) = manifests
+        .iter()
+        .find(|manifest| manifest.path == "archive/runs.json")
+        .and_then(|manifest| manifest.value.as_array())
+        .cloned()
+    {
+        rewrite_mobile_archive_cards(project, files, model, &rows);
+    }
     model.files.sort_by(|a, b| a.path.cmp(&b.path));
 }
 
@@ -595,6 +603,356 @@ fn static_archive_expr(
         alternate: Box::new(m::Expr::Undefined),
     };
     Some((archive_prop, expr, files, no_source_model, no_source_inputs))
+}
+
+// The static demo passes one URL closure into the deck. When the closure implementation,
+// every caller, the finite archive cells and the URL alphabet are all proven, lower the
+// deck's local capture-image derivation into model expressions. Any failed proof leaves
+// the original opaque expressions unchanged.
+fn compact_source(text: &str) -> String {
+    text.chars().filter(|ch| !ch.is_whitespace()).collect()
+}
+
+fn archive_url_implementation_proven(files: &Files) -> bool {
+    let compact = files
+        .values()
+        .map(|file| compact_source(&file.src))
+        .collect::<String>();
+    [
+        "exportfunctionarchiveFileUrl(name:string,runKey:string):string{constbase=staticArchiveBase();if(base){return`${base}/${encodeURIComponent(runKey)}/${encodeURIComponent(name)}`;}return`/archive/${encodeURIComponent(name)}?run=${encodeURIComponent(runKey)}`;}",
+        "functionarchiveUrl(name:string,run:Run){returnarchiveFileUrl(name,run.key);}",
+        "functionimageUrlFor(run:Run){leturl=imageUrls.get(run);if(!url){url=(name:string)=>archiveUrl(name,run);imageUrls.set(run,url);}returnurl;}",
+    ]
+    .into_iter()
+    .all(|needle| compact.contains(needle))
+}
+
+fn uri_identity(text: &str) -> bool {
+    !text.is_empty()
+        && text.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || matches!(
+                    byte,
+                    b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+                )
+        })
+}
+
+fn archive_cells_shape_proven(project: &Path, rows: &[Value]) -> bool {
+    for row in rows {
+        let Some(key) = row.get("key").and_then(Value::as_str) else {
+            return false;
+        };
+        if !uri_identity(key) {
+            return false;
+        }
+        let Ok(text) = fs::read_to_string(project.join(format!("archive/{key}/graph.json"))) else {
+            return false;
+        };
+        let Ok(raw) = serde_json::from_str::<Value>(&text) else {
+            return false;
+        };
+        let Some(archive) = super::static_archive::decode_overview(&raw) else {
+            return false;
+        };
+        let Some(screens) = archive.get("screens").and_then(Value::as_array) else {
+            return false;
+        };
+        for screen in screens {
+            let Some(cells) = screen.get("cells").and_then(Value::as_array) else {
+                return false;
+            };
+            let first_has_image = cells
+                .first()
+                .and_then(|cell| cell.get("image"))
+                .and_then(Value::as_str)
+                .is_some_and(uri_identity);
+            let later_has_image = cells.iter().skip(1).any(|cell| {
+                cell.get("image")
+                    .and_then(Value::as_str)
+                    .is_some_and(|image| !image.is_empty())
+            });
+            // `cells[0]` is a sound reduction of `find(image) ?? cells[0]` except
+            // in this one ordering case; leave that archive opaque instead of inventing it.
+            if !first_has_image && later_has_image {
+                return false;
+            }
+            let mut widths = BTreeSet::new();
+            for cell in cells {
+                let Some(width) = cell.get("width").and_then(Value::as_i64) else {
+                    return false;
+                };
+                if !widths.insert(width) {
+                    return false;
+                }
+                if let Some(image) = cell.get("image").and_then(Value::as_str)
+                    && !uri_identity(image)
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+fn jl(value: impl Into<Value>) -> Value {
+    serde_json::json!({"kind":"literal","value":value.into()})
+}
+fn js(component: &str, name: &str, path: &[&str]) -> Value {
+    serde_json::json!({"kind":"slot","slot":format!("{component}.{name}"),"path":path})
+}
+fn ji(list: &str, path: &[&str]) -> Value {
+    serde_json::json!({"kind":"item","list":list,"path":path})
+}
+fn jx(object: Value, key: Value) -> Value {
+    serde_json::json!({"kind":"index","object":object,"key":key})
+}
+fn jo(object: Value, key: &str) -> Value {
+    serde_json::json!({"kind":"optionalIndex","object":object,"key":jl(key)})
+}
+fn jb(operator: &str, left: Value, right: Value) -> Value {
+    serde_json::json!({"kind":"binary","operator":operator,"left":left,"right":right})
+}
+fn jn(value: Value) -> Value {
+    serde_json::json!({"kind":"unary","operator":"!","value":value})
+}
+fn jc(condition: Value, consequent: Value, alternate: Value) -> Value {
+    serde_json::json!({"kind":"conditional","condition":condition,"consequent":consequent,"alternate":alternate})
+}
+
+fn mobile_screen_diff(component: &str, list: &str) -> Value {
+    jc(
+        js(component, "diffActive", &[]),
+        jx(js(component, "diffsByPath", &[]), ji(list, &["path"])),
+        serde_json::json!({"kind":"undefined"}),
+    )
+}
+
+fn mobile_card_exprs(component: &str, list: &str, base: &str) -> Value {
+    let exact = serde_json::json!({
+        "kind":"selectRows",
+        "source":ji(list,&["cells"]),
+        "field":"width",
+        "equals":js(component,"width",&[]),
+        "first":true
+    });
+    let exact_ok = jb(
+        "&&",
+        jb(
+            "!==",
+            js(component, "width", &[]),
+            serde_json::json!({"kind":"undefined"}),
+        ),
+        jb("&&", exact.clone(), jx(exact.clone(), jl("image"))),
+    );
+    let cell = jc(exact_ok, exact, jx(ji(list, &["cells"]), jl("0")));
+    let url = jb(
+        "+",
+        jb(
+            "+",
+            jb("+", jl(base), jl("/")),
+            js(component, "afterRunKey", &[]),
+        ),
+        jb("+", jl("/"), jx(cell.clone(), jl("image"))),
+    );
+    let fallback = jc(
+        jo(cell.clone(), "image"),
+        url,
+        serde_json::json!({"kind":"undefined"}),
+    );
+    let diff = mobile_screen_diff(component, list);
+    let diff_url = serde_json::json!({"kind":"opaque","text":"resolveCardDiffImageUrl(diffVisualMode, screenDiff, beforeRunKey, afterRunKey, fallbackSrc)"});
+    serde_json::json!({"cell":cell,"src":jc(diff,diff_url,fallback)})
+}
+
+fn opaque_key(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn opaque_replacement(text: &str, exprs: &Value, component: &str, list: &str) -> Option<Value> {
+    let src = exprs.get("src")?.clone();
+    let cell = exprs.get("cell")?.clone();
+    match opaque_key(text).as_str() {
+        "src" => Some(src),
+        "cell?.width" => Some(jo(cell, "width")),
+        "cell.width" => Some(jx(cell, jl("width"))),
+        "!src && sourceModel && screen.component" => Some(jb(
+            "&&",
+            jb("&&", jn(src), js(component, "sourceModel", &[])),
+            ji(list, &["component"]),
+        )),
+        "screen.nativeSource && !cell && !src && !screen.component" => Some(jb(
+            "&&",
+            jb(
+                "&&",
+                jb("&&", ji(list, &["nativeSource"]), jn(cell)),
+                jn(src),
+            ),
+            jn(ji(list, &["component"])),
+        )),
+        "!src && !screenDiff && liveRun" => Some(jb(
+            "&&",
+            jb("&&", jn(src), jn(mobile_screen_diff(component, list))),
+            js(component, "liveRun", &[]),
+        )),
+        _ => None,
+    }
+}
+
+fn rewrite_json_exprs(value: &mut Value, exprs: &Value, component: &str, list: &str) {
+    match value {
+        Value::Object(object) => {
+            let replacement = if object.get("kind").and_then(Value::as_str) == Some("opaque") {
+                object
+                    .get("text")
+                    .and_then(Value::as_str)
+                    .and_then(|text| opaque_replacement(text, exprs, component, list))
+            } else {
+                None
+            };
+            if let Some(replacement) = replacement {
+                *value = replacement;
+                return;
+            }
+            for child in object.values_mut() {
+                rewrite_json_exprs(child, exprs, component, list);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                rewrite_json_exprs(child, exprs, component, list);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn find_screen_list(value: &Value, archive_slot: &str) -> Option<String> {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("list")
+                && object.get("item").and_then(Value::as_str) == Some("screen")
+                && object
+                    .get("source")
+                    .and_then(|s| s.get("slot"))
+                    .and_then(Value::as_str)
+                    == Some(archive_slot)
+                && object.get("source").and_then(|s| s.get("path"))
+                    == Some(&serde_json::json!(["screens"]))
+            {
+                return object.get("id").and_then(Value::as_str).map(str::to_owned);
+            }
+            object
+                .values()
+                .find_map(|child| find_screen_list(child, archive_slot))
+        }
+        Value::Array(items) => items
+            .iter()
+            .find_map(|child| find_screen_list(child, archive_slot)),
+        _ => None,
+    }
+}
+
+fn json_instances<'a>(value: &'a Value, out: &mut Vec<&'a Value>) {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("instance") {
+                out.push(value);
+            }
+            for child in object.values() {
+                json_instances(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                json_instances(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn mobile_deck_callers_proven(model: &m::SourceModel, deck: &str) -> bool {
+    let mut saw = false;
+    for caller in &model.components {
+        let Ok(root) = serde_json::to_value(&caller.root) else {
+            return false;
+        };
+        let mut instances = Vec::new();
+        json_instances(&root, &mut instances);
+        for instance in instances {
+            if instance.get("component").and_then(Value::as_str) != Some(deck) {
+                continue;
+            }
+            saw = true;
+            let props = instance.get("props").and_then(Value::as_object);
+            let image_slot = props
+                .and_then(|p| p.get("imageUrl"))
+                .and_then(|e| e.get("slot"))
+                .and_then(Value::as_str);
+            let after = props.and_then(|p| p.get("afterRunKey"));
+            let after_slot = after.and_then(|e| e.get("slot")).and_then(Value::as_str);
+            let (Some(image_slot), Some(after_slot)) = (image_slot, after_slot) else {
+                return false;
+            };
+            if after.and_then(|e| e.get("path")).cloned() != Some(serde_json::json!(["key"]))
+                || !after_slot.ends_with(".run")
+                || image_slot.strip_suffix(".imageUrl") != after_slot.strip_suffix(".run")
+            {
+                return false;
+            }
+            let Some(slot) = caller.slots.iter().find(|slot| slot.id == image_slot) else {
+                return false;
+            };
+            if slot.source.as_deref().map(str::trim) != Some("imageUrlFor(run)") {
+                return false;
+            }
+        }
+    }
+    saw
+}
+
+fn rewrite_mobile_archive_cards(
+    project: &Path,
+    files: &Files,
+    model: &mut m::SourceModel,
+    rows: &[Value],
+) {
+    let html = fs::read_to_string(project.join("index.html")).unwrap_or_default();
+    let MetaRead::Value(base) = html_meta(&html, "dui-static-archive") else {
+        return;
+    };
+    let base = base.trim().trim_end_matches('/');
+    if base.is_empty()
+        || !archive_url_implementation_proven(files)
+        || !archive_cells_shape_proven(project, rows)
+    {
+        return;
+    }
+    let Some(index) = model
+        .components
+        .iter()
+        .position(|c| c.id.ends_with("#MobileScreenDeck"))
+    else {
+        return;
+    };
+    let deck = model.components[index].id.clone();
+    if !mobile_deck_callers_proven(model, &deck) {
+        return;
+    }
+    let archive_slot = format!("{deck}.archive");
+    let Ok(mut root) = serde_json::to_value(&model.components[index].root) else {
+        return;
+    };
+    let Some(list) = find_screen_list(&root, &archive_slot) else {
+        return;
+    };
+    let exprs = mobile_card_exprs(&deck, &list, base);
+    rewrite_json_exprs(&mut root, &exprs, &deck, &list);
+    if let Ok(root) = serde_json::from_value::<m::Node>(root) {
+        model.components[index].root = root;
+    }
 }
 
 fn describe_default(selection: &Selection) -> String {

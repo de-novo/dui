@@ -903,6 +903,72 @@ fn static_asset_payload(
     serde_json::to_vec(&payload).map_err(|e| e.to_string())
 }
 
+fn copy_archive_images(
+    project: &Path,
+    out: &Path,
+    asset_path: &str,
+    payload: &Value,
+) -> Result<(), (u8, Value)> {
+    if asset_path != "archive/shadcn-admin/graph.json"
+        && !(asset_path.starts_with("archive/") && asset_path.ends_with("/graph.json"))
+    {
+        return Ok(());
+    }
+    let Some(dir) = Path::new(asset_path).parent() else {
+        return Ok(());
+    };
+    let mut total = 0u64;
+    let mut names = BTreeSet::new();
+    if let Some(screens) = payload.get("screens").and_then(Value::as_array) {
+        for screen in screens {
+            if let Some(cells) = screen.get("cells").and_then(Value::as_array) {
+                for cell in cells {
+                    for key in ["image", "thumbnail"] {
+                        if let Some(name) = cell.get(key).and_then(Value::as_str) {
+                            names.insert(name.to_owned());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for name in names {
+        let safe = !name.is_empty()
+            && !name.starts_with('/')
+            && !name.contains('\\')
+            && !name
+                .split('/')
+                .any(|part| part.is_empty() || part == "." || part == "..")
+            && name
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+        if !safe {
+            return Err(failure(2, &format!("unsafe archive image name {name}")));
+        }
+        let relative = dir.join(&name);
+        let source = project.join(&relative);
+        let data =
+            fs::read(&source).map_err(|e| failure(2, &format!("{}: {e}", relative.display())))?;
+        let png = data.starts_with(b"\x89PNG\r\n\x1a\n");
+        if !name.ends_with(".png") || !png {
+            return Err(failure(
+                2,
+                &format!("archive image is not a bounded PNG: {}", relative.display()),
+            ));
+        }
+        total = total.saturating_add(data.len() as u64);
+        if total > 32 * 1024 * 1024 {
+            return Err(failure(2, "archive images exceed the bounded archive size"));
+        }
+        let target = out.join(&relative);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+        }
+        fs::write(&target, &data).map_err(|e| failure(3, &e.to_string()))?;
+    }
+    Ok(())
+}
+
 /// Copy content-addressed static expansion payloads into the immutable run archive. The
 /// source-input document keeps only their hashes and provenance, so large shipped JSON is not
 /// inlined into state values.
@@ -953,6 +1019,11 @@ pub(crate) fn write_static_assets(
             ));
         }
         fs::write(out.join(name), &payload).map_err(|e| failure(3, &e.to_string()))?;
+        if asset.projection.as_deref() == Some("dui-archive-overview-v1")
+            && let Ok(payload_json) = serde_json::from_slice::<Value>(&payload)
+        {
+            copy_archive_images(project, out, &asset.path, &payload_json)?;
+        }
     }
     Ok(())
 }
@@ -1137,6 +1208,8 @@ fn add_static_asset_states(inputs: &mut Value, model: &SourceModel, project: &Pa
                         Some(json!({}))
                     } else if source == "isStaticArchiveMode()" {
                         Some(json!(true))
+                    } else if source == "Boolean(compareBeforeKey && activeDiff)" {
+                        Some(json!(false))
                     } else if source.starts_with("useMemo(") && slot.name == "otherRuns" {
                         Some(Value::Array(other_runs.clone()))
                     } else if source.starts_with("commentsFor(") {
