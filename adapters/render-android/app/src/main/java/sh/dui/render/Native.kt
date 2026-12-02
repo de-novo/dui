@@ -48,7 +48,7 @@ import androidx.compose.ui.zIndex
 import kotlin.math.max
 import kotlin.math.min
 
-data class FrameBox(val id: String, val x: Float, val y: Float, val width: Float, val height: Float)
+data class FrameBox(val id: String, val x: Float, val y: Float, val width: Float, val height: Float, val issueCount: Int = 0)
 
 class FrameStore {
     private val frames = linkedMapOf<String, FrameBox>()
@@ -201,7 +201,7 @@ private class NativeRenderer(
     private fun placeholderNode(id: String, reason: String, style: ResolvedStyle, density: Float): RenderedNode {
         return RenderedNode(id, style, true) {
             IssueOverlay(style, unresolvedLabels) {
-                PlaceholderBox(reason, modifier = frameReporter(id, density))
+                PlaceholderBox(reason, modifier = frameReporter(id, density, style.issues.size))
             }
         }
     }
@@ -538,7 +538,7 @@ private class NativeRenderer(
             if (x != 0f || y != 0f) modifier = modifier.offset(x = x.dp, y = y.dp)
         }
         if (style.has("zIndex")) modifier = modifier.zIndex(style.number("zIndex", 0f))
-        return modifier.then(frameReporter(id, density))
+        return modifier.then(frameReporter(id, density, style.issues.size))
     }
 
     private fun scrollsHorizontally(style: ResolvedStyle) = style.keyword("overflowX", "visible") in setOf("scroll", "auto")
@@ -782,7 +782,7 @@ private class NativeRenderer(
         IssueOverlay(style, unresolvedLabels) {
             Text(
                 joined,
-                modifier = frameReporter(node.id, density),
+                modifier = frameReporter(node.id, density, style.issues.size),
                 color = foreground,
                 fontSize = fontSize.sp,
                 fontFamily = family,
@@ -825,10 +825,10 @@ private class NativeRenderer(
         return input
     }
 
-    private fun frameReporter(id: String, density: Float): Modifier = Modifier.onGloballyPositioned { coordinates ->
+    private fun frameReporter(id: String, density: Float, issueCount: Int = 0): Modifier = Modifier.onGloballyPositioned { coordinates ->
         val store = frameStore ?: return@onGloballyPositioned
         val position = coordinates.positionInRoot()
-        store.update(id, FrameBox(id, position.x / density, position.y / density, coordinates.size.width / density, coordinates.size.height / density))
+        store.update(id, FrameBox(id, position.x / density, position.y / density, coordinates.size.width / density, coordinates.size.height / density, issueCount))
     }
 
     @Composable

@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity() {
                     put("y", frame.y.toDouble())
                     put("width", frame.width.toDouble())
                     put("height", frame.height.toDouble())
+                    put("issueCount", frame.issueCount)
                 })
             }
             File(filesDir, "frames.json").writeText(frames.toString())
