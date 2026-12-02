@@ -2,6 +2,7 @@
 use super::{P, V, modules, shorthand, spacing, uniform_gap};
 use crate::syntax::{File, children, first};
 use dui_core::source_model as m;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
@@ -402,6 +403,7 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
+    cascade: super::cascade::CascadeTable,
     complete_bundle: bool,
     diagnostics: Vec<m::Diagnostic>,
     display_classes: Vec<m::ClassDisplay>,
@@ -2002,6 +2004,45 @@ fn remote_import(url: &str) -> bool {
             .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
 }
 
+/// Content-addressed scratch id used while rendering. Extraction canonicalizes these to
+/// compact sequential ids in a stable model traversal before validation and output.
+pub(crate) fn temporary_candidate_set_id(rule_ids: &[String]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"dui-built-css-candidate-set-v1");
+    for id in rule_ids {
+        hasher.update((id.len() as u64).to_be_bytes());
+        hasher.update(id.as_bytes());
+    }
+    format!("x{:x}", hasher.finalize())
+}
+
+pub(crate) fn intern_candidate_set(
+    table: &mut m::BuiltCssCascade,
+    rule_ids: Vec<String>,
+) -> String {
+    let base = temporary_candidate_set_id(&rule_ids);
+    let mut collision = 0usize;
+    loop {
+        let id = if collision == 0 {
+            base.clone()
+        } else {
+            format!("{base}-{collision}")
+        };
+        if let Some(existing) = table.candidate_sets.iter().find(|set| set.id == id) {
+            if existing.rule_ids == rule_ids {
+                return id;
+            }
+            collision += 1;
+            continue;
+        }
+        table.candidate_sets.push(m::BuiltCssCandidateSet {
+            id: id.clone(),
+            rule_ids,
+        });
+        return id;
+    }
+}
+
 impl<'a> Sheet<'a> {
     pub(crate) fn new(
         f: &'a File,
@@ -2030,6 +2071,7 @@ impl<'a> Sheet<'a> {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
+            cascade: super::cascade::parse_file(f),
             complete_bundle: require_bundle,
             diagnostics: vec![],
             display_classes: if require_bundle {
@@ -3255,6 +3297,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value,
                 when,
+                cascade: None,
                 from: rule.source.clone(),
             });
         }
@@ -3365,6 +3408,7 @@ impl<'a> Sheet<'a> {
                 expr: None,
                 equals: None,
             }),
+            cascade: None,
             from: rule.source.clone(),
         })
     }
@@ -3819,6 +3863,7 @@ impl<'a> Sheet<'a> {
         open: Ast<'_>,
         el: &mut m::Element,
         classes: Option<&str>,
+        mut cascade_model: Option<&mut m::BuiltCssCascade>,
     ) {
         let mut tag = open;
         let document_scope = loop {
@@ -3861,6 +3906,7 @@ impl<'a> Sheet<'a> {
         let properties_started = std::time::Instant::now();
         for &(_, property) in DIRECT {
             self.apply_property(
+                cascade_model.as_deref_mut(),
                 property,
                 classes,
                 el,
@@ -3920,8 +3966,143 @@ impl<'a> Sheet<'a> {
         }
     }
 
+    pub(crate) fn cascade_model(&self) -> m::BuiltCssCascade {
+        self.cascade.model.clone()
+    }
+
+    fn cascade_reference(
+        &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
+        property: P,
+        internal_rules: &[Rule<'_>],
+        candidate_indexes: &[usize],
+        classes: Option<&str>,
+        el: &m::Element,
+        spread: bool,
+        ancestors_complete: bool,
+    ) -> Option<m::BuiltCssCascadeReference> {
+        let css_property = super::cascade::css_property(property)?;
+        let cascade_model = cascade_model?;
+        if self.cascade.model.rules.is_empty() {
+            return None;
+        }
+        let mut candidates = Vec::new();
+        for index in candidate_indexes {
+            let rule = internal_rules.get(*index)?;
+            let key = (rule.source.location.start, rule.source.location.end);
+            if let Some(ids) = self.cascade.ids.get(&key) {
+                candidates.extend(ids.iter().cloned());
+            }
+        }
+        candidates.sort();
+        candidates.dedup();
+        if candidates.is_empty() {
+            return None;
+        }
+        use m::BuiltCssCascadeIncompleteness as I;
+        let mut incompleteness = BTreeSet::new();
+        let mut has_outer_selector = !ancestors_complete;
+        for id in &candidates {
+            let Some(rule) = self.cascade.model.rules.iter().find(|rule| &rule.id == id) else {
+                continue;
+            };
+            has_outer_selector |= rule.selector_ast.compounds.len() > 1;
+            if !rule.when.is_empty() {
+                incompleteness.insert(I::Media);
+            }
+            for limit in &rule.match_limits {
+                if limit.starts_with('@') || limit.starts_with("media-") {
+                    incompleteness.insert(I::UnsupportedMedia);
+                } else {
+                    incompleteness.insert(I::UnsupportedSelector);
+                }
+            }
+            if rule.when.iter().any(|when| !when.unsupported.is_empty()) {
+                incompleteness.insert(I::UnsupportedMedia);
+            }
+            if rule
+                .declarations
+                .iter()
+                .flat_map(|declaration| declaration.longhands.iter())
+                .any(|longhand| matches!(&longhand.value, V::Unresolved { text, .. } if text.contains("var(")))
+                || rule
+                    .declarations
+                    .iter()
+                    .any(|declaration| declaration.from.text.contains("var("))
+            {
+                incompleteness.insert(I::CustomProperties);
+            }
+        }
+        if has_outer_selector {
+            incompleteness.insert(I::OuterAncestor);
+        }
+        if spread || classes.is_none() {
+            let mut conditional = spread;
+            let mut caller = spread;
+            fn walk(expr: &m::Expr, conditional: &mut bool, caller: &mut bool) {
+                match expr {
+                    m::Expr::Conditional {
+                        consequent,
+                        alternate,
+                        ..
+                    } => {
+                        *conditional = true;
+                        walk(consequent, conditional, caller);
+                        walk(alternate, conditional, caller);
+                    }
+                    m::Expr::Slot { .. } | m::Expr::Context { .. } => *caller = true,
+                    m::Expr::Opaque { reads, .. } => {
+                        *caller = true;
+                        for read in reads {
+                            walk(read, conditional, caller);
+                        }
+                    }
+                    m::Expr::Binary { left, right, .. } => {
+                        walk(left, conditional, caller);
+                        walk(right, conditional, caller);
+                    }
+                    m::Expr::Unary { value, .. } => walk(value, conditional, caller),
+                    m::Expr::Array { items } => {
+                        for item in items {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Object { properties } => {
+                        for item in properties.values() {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+                        walk(object, conditional, caller);
+                        walk(key, conditional, caller);
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(expr) = el.props.get("className") {
+                walk(expr, &mut conditional, &mut caller);
+            } else {
+                caller = true;
+            }
+            if conditional {
+                incompleteness.insert(I::ConditionalClasses);
+            }
+            if caller {
+                incompleteness.insert(I::CallerClasses);
+            }
+        }
+        let candidate_set_id = intern_candidate_set(cascade_model, candidates);
+        Some(m::BuiltCssCascadeReference {
+            candidate_set_id,
+            css_property: css_property.into(),
+            proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
+            incompleteness: incompleteness.into_iter().collect(),
+        })
+    }
+
     fn apply_property(
         &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
         classes: Option<&str>,
         el: &mut m::Element,
@@ -3977,6 +4158,7 @@ impl<'a> Sheet<'a> {
             candidate_indexes.sort_unstable();
             candidate_indexes.dedup();
         }
+        let additive_candidate_indexes = candidate_indexes.clone();
         if std::env::var_os("DUI_HOT_STYLE_TRACE").is_some()
             && file.path.contains("features/errors")
         {
@@ -4146,6 +4328,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
+                    cascade: None,
                     from: rule.source.clone(),
                 }
             };
@@ -4167,6 +4350,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     },
                     when: None,
+                    cascade: None,
                     from: first.source.clone(),
                 });
             }
@@ -4203,6 +4387,7 @@ impl<'a> Sheet<'a> {
                     refinement: None,
                 },
                 when: None,
+                cascade: None,
                 from: first.source.clone(),
             });
             let opaque_inline = el
@@ -4232,6 +4417,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
+                    cascade: None,
                     from: rule.source.clone(),
                 });
             }
@@ -4303,10 +4489,28 @@ impl<'a> Sheet<'a> {
                 || condition.equals.is_some()
         });
         let base_value = super::export_value(value, &rule.source.text);
+        let cascade = matches!(
+            &base_value,
+            V::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade"
+        )
+        .then(|| {
+            self.cascade_reference(
+                cascade_model,
+                property,
+                rules,
+                &additive_candidate_indexes,
+                classes,
+                el,
+                spread,
+                ancestors_complete,
+            )
+        })
+        .flatten();
         el.style.push(m::StyleDeclaration {
             property,
             value: base_value.clone(),
             when: base_when.clone(),
+            cascade,
             from: rule.source.clone(),
         });
         for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -4352,6 +4556,7 @@ impl<'a> Sheet<'a> {
                             refinement: None,
                         },
                         when: Some(when),
+                        cascade: None,
                         from: themed_rule.source.clone(),
                     });
                 }
@@ -4369,6 +4574,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value: themed_value,
                 when: Some(when),
+                cascade: None,
                 from: themed_rule.source.clone(),
             });
         }
@@ -5909,7 +6115,7 @@ mod tests {
         let file = parse_tsx(tsx);
         let open = find_open(&file, file.tree.root_node(), tag).expect("tag");
         let mut el = bare_element(tag);
-        sheet.apply_classes(&file, open, &mut el, classes);
+        sheet.apply_classes(&file, open, &mut el, classes, None);
         el
     }
 

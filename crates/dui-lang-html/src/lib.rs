@@ -539,6 +539,7 @@ impl Build<'_> {
                         property,
                         value,
                         when: rule.condition.clone(),
+                        cascade: None,
                         from: m::StyleSource {
                             syntax: m::StyleSyntax::Stylesheet,
                             text: format!("{} {{{name}: {raw};}}", rule.selector),
@@ -628,6 +629,7 @@ impl Build<'_> {
                             property,
                             value,
                             when: None,
+                            cascade: None,
                             from: m::StyleSource {
                                 syntax: m::StyleSyntax::Inline,
                                 text: format!("{name}: {raw};"),
@@ -1053,6 +1055,7 @@ pub fn extract_with_assets_in_root(
         tokens: vec![],
         edges,
         diagnostics,
+        built_css_cascade: None,
         mock_values: Vec::new(),
     };
     if let Err(errors) = m::validate(&model) {
