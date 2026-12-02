@@ -344,6 +344,63 @@ fn document_root_dark_class_and_colour_scheme_media_participate() {
 }
 
 #[test]
+fn document_scheme_class_resolves_inherited_custom_properties() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let custom = |id: &str, ast: Value, layer: Option<&str>, order: u32, color: f64| {
+        rule(
+            id,
+            "test",
+            ast,
+            [0, 1, 0],
+            layer,
+            order,
+            false,
+            "--x",
+            vec![json!({"cssProperty":"--x","value":{"kind":"length","value":color,"unit":"px"}})],
+            json!(null),
+        )
+    };
+    let rules = vec![
+        custom(
+            "r1",
+            json!({"compounds":[{"pseudoClasses":[{"name":"root","element":false}]}]}),
+            Some("theme"),
+            1,
+            12.0,
+        ),
+        custom("r2", json!({"compounds":[class(&["dark"])]}), None, 2, 12.0),
+        custom("r3", json!({"compounds":[class(&["light"])]}), None, 3, 6.0),
+        var_width_rule("r4", 4, "var(--x)"),
+    ];
+    let mut source = model(root, rules, vec![json!({"name":"theme","order":0})]);
+    source.document_style = serde_json::from_value(json!({
+        "root":{"style":[{
+            "property":"colorScheme","value":{"kind":"keyword","value":"dark"},
+            "from":{"syntax":"stylesheet","text":"color-scheme:dark","location":location()}
+        }]}
+    }))
+    .expect("document style");
+    let mut body_node = element("body@0", "body", "", vec![], vec![]);
+    body_node["location"] = json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
+    let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+    html_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":10,"end":40});
+    let document: sm::Component = serde_json::from_value(json!({
+        "id":"document","name":"document","location":location(),
+        "root":html_node,
+    }))
+    .expect("document component");
+    source.components.push(document);
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "document scheme evidence must complete the inherited custom-property environment: {:#?}",
+        target(&expanded.model)
+    );
+}
+
+#[test]
 fn opaque_background_shorthand_still_resets_background_color() {
     let target_decl = declaration("background", "background-color");
     let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
@@ -657,11 +714,14 @@ fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
     )
 }
 
-fn custom_width_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+fn custom_width_case_with_registrations(
+    rules: Vec<Value>,
+    registrations: Vec<sm::BuiltCssRegisteredProperty>,
+) -> (dui_expand::ExpandedModel, sm::Element) {
     let target_decl = declaration("width", "width");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
-    let source = model(
+    let mut source = model(
         root,
         rules,
         vec![
@@ -669,9 +729,56 @@ fn custom_width_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Eleme
             json!({"name":"utilities","order":1}),
         ],
     );
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = registrations;
     let expanded = expand(&source, Some(800.0));
     let target = target(&expanded.model);
     (expanded, target)
+}
+
+fn custom_width_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    custom_width_case_with_registrations(rules, vec![])
+}
+
+fn registered_property(
+    name: &str,
+    syntax: &str,
+    inherits: bool,
+    initial_value: Option<&str>,
+) -> sm::BuiltCssRegisteredProperty {
+    sm::BuiltCssRegisteredProperty {
+        name: name.into(),
+        syntax: syntax.into(),
+        inherits,
+        initial_value: initial_value.map(str::to_owned),
+        location: sm::Location {
+            file: "src/test.tsx".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        },
+    }
+}
+
+fn uncertain_universal_custom_rule(id: &str, order: u32, name: &str, value: Value) -> Value {
+    let mut rule = rule(
+        id,
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        order,
+        false,
+        name,
+        vec![json!({"cssProperty":name,"value":value})],
+        json!(null),
+    );
+    rule["matchLimits"] = json!(["supports"]);
+    rule
 }
 
 #[test]
@@ -768,6 +875,125 @@ fn var_fallback_chains_and_cycles_are_resolved() {
     let (_, target) = custom_width_case(vec![a, b, width_rule]);
     assert!(
         matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 9.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn registered_custom_property_initial_does_not_inherit() {
+    let root_value = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![root_value, width_rule],
+        vec![registered_property("--x", "*", false, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+
+    let root_value = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![root_value, width_rule],
+        vec![registered_property("--x", "*", true, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn uncertain_reset_equal_to_registration_initial_collapses() {
+    let reset = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--x",
+        json!({"kind":"keyword","value":"initial"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![reset, width_rule],
+        vec![registered_property("--x", "*", false, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn uncertain_universal_reset_without_initial_uses_the_fallback() {
+    let reset = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--x",
+        json!({"kind":"keyword","value":"initial"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x, 8px)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![reset, width_rule],
+        vec![registered_property("--x", "*", false, None)],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 8.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
+    let target_decl = declaration("boxShadow", "box-shadow");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let shadow_rule = rule(
+        "r-shadow",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "box-shadow",
+        vec![
+            json!({"cssProperty":"box-shadow","value":{"kind":"unresolved","text":"var(--shadow-a), var(--shadow-b)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let mut source = model(root, vec![shadow_rule], vec![]);
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = vec![
+        registered_property("--shadow-a", "*", false, Some("0 0 #0000")),
+        registered_property("--shadow-b", "*", false, Some("1px 2px 3px 4px #336699")),
+    ];
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let shadow = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
+    assert!(
+        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "rgba(0,0,0,0) 0px 0px 0px 0px,rgb(51,102,153) 1px 2px 3px 4px"),
         "{target:#?}"
     );
 }
