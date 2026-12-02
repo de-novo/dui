@@ -2202,6 +2202,9 @@
         },
         "cascade": {
           "$ref": "#/$defs/builtCssCascadeReference"
+        },
+        "provenance": {
+          "$ref": "#/$defs/styleDeclarationProvenance"
         }
       }
     },
@@ -3293,6 +3296,12 @@
           }
         }
       }
+    },
+    "styleDeclarationProvenance": {
+      "type": "string",
+      "enum": [
+        "viewport"
+      ]
     }
   }
 }

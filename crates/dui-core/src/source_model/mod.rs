@@ -1028,10 +1028,21 @@ pub struct StyleDeclaration {
     pub value: StyleValue,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Condition>,
+    /// Expansion-only evidence for a value evaluated exactly from the expansion
+    /// environment. Source extraction leaves this absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<StyleDeclarationProvenance>,
     /// Candidate built-CSS rules for a definition-local cascade proof that stayed incomplete.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cascade: Option<BuiltCssCascadeReference>,
     pub from: StyleSource,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StyleDeclarationProvenance {
+    /// The value was evaluated exactly from the expansion viewport and proven root font size.
+    Viewport,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

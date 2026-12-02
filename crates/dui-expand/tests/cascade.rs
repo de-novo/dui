@@ -788,3 +788,190 @@ fn invalid_at_computed_value_time_removes_the_declaration() {
     assert!(width(&target).is_none(), "{target:#?}");
     assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
 }
+
+fn direct_declaration(property: &str, value: Value, text: &str) -> Value {
+    json!({
+        "property":property,
+        "value":value,
+        "from":{"syntax":"stylesheet","text":text,"location":location()},
+    })
+}
+
+#[test]
+fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
+    let border_custom = custom_rule(
+        "r-border",
+        "shell",
+        1,
+        false,
+        None,
+        "--border",
+        json!({"kind":"color","value":"#ffffff17"}),
+    );
+    let foreground_custom = custom_rule(
+        "r-foreground",
+        "shell",
+        2,
+        false,
+        None,
+        "--foreground",
+        json!({"kind":"color","value":"#eeeef0"}),
+    );
+    let mut base_button = rule(
+        "r-base",
+        "test",
+        json!({"compounds":[{"tag":"button"}]}),
+        [0, 0, 1],
+        Some("base"),
+        3,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"keyword","value":"inherit"}})],
+        json!(null),
+    );
+    base_button["selector"] = json!("button");
+    let mut utility_color = rule(
+        "r-color",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        4,
+        false,
+        "color",
+        vec![
+            json!({"cssProperty":"color","value":{"kind":"unresolved","text":"var(--foreground)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    utility_color["selector"] = json!(".card");
+    let mut utility_border = rule(
+        "r-border-use",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        5,
+        false,
+        "border-color",
+        vec![
+            json!({"cssProperty":"border-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-top-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-right-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-bottom-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-left-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    utility_border["selector"] = json!(".card");
+    let style = vec![
+        direct_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        ),
+        direct_declaration(
+            "borderTopColor",
+            json!({"kind":"unresolved","text":"var(--border)","reason":"Cannot determine style value from built CSS"}),
+            "border-color:var(--border);",
+        ),
+    ];
+    let target_node = element("target@0", "button", "card", vec![], style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            base_button,
+            border_custom,
+            utility_border,
+            utility_color,
+            foreground_custom,
+        ],
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|d| d.property == sm::StyleProperty::Color);
+    let border = target
+        .style
+        .iter()
+        .find(|d| d.property == sm::StyleProperty::BorderTopColor);
+    assert!(
+        matches!(color.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#eeeef0"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#ffffff17"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
+    let style = vec![
+        direct_declaration(
+            "minHeight",
+            json!({"kind":"unresolved","text":"min-height:100dvh","reason":"Viewport or clamp length is only available as a typed refinement","refinement":{"kind":"length","value":100.0,"unit":"dvh"}}),
+            "min-height:100dvh",
+        ),
+        direct_declaration(
+            "height",
+            json!({"kind":"unresolved","text":"height:min(60dvh,520px)","reason":"Cannot determine style value from built CSS"}),
+            "height:min(60dvh,520px)",
+        ),
+    ];
+    let make = || {
+        let target_node = element("target@0", "div", "card", vec![], style.clone());
+        element("root@0", "section", "shell", vec![target_node], vec![])
+    };
+    let source = model(
+        make(),
+        vec![width_rule(
+            "r-unused",
+            json!({"compounds":[class(&["other"])]}),
+            1,
+            1.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let expanded_target = target(&expanded.model);
+    for (property, expected) in [
+        (sm::StyleProperty::MinHeight, 844.0),
+        (sm::StyleProperty::Height, 506.4),
+    ] {
+        let declaration = expanded_target
+            .style
+            .iter()
+            .find(|d| d.property == property)
+            .expect("declaration");
+        assert!(
+            matches!(&declaration.value, sm::StyleValue::Length { value, unit } if (*value - expected).abs() < 0.001 && *unit == sm::LengthUnit::Px),
+            "{declaration:#?}"
+        );
+        assert_eq!(
+            declaration.provenance,
+            Some(sm::StyleDeclarationProvenance::Viewport)
+        );
+    }
+    let repeat = expand(&source, Some(800.0));
+    assert_eq!(
+        serde_json::to_value(&expanded.model).expect("model json"),
+        serde_json::to_value(&repeat.model).expect("model json")
+    );
+
+    let without_viewport = expand(&source, None);
+    let unexpanded_target = target(&without_viewport.model);
+    assert!(
+        unexpanded_target
+            .style
+            .iter()
+            .all(|d| matches!(d.value, sm::StyleValue::Unresolved { .. }))
+    );
+}

@@ -173,6 +173,7 @@ fn rules(
                             property,
                             value: super::export_value(value, &from.text),
                             when: when.cloned(),
+                            provenance: None,
                             cascade: None,
                             from: from.clone(),
                         });
