@@ -211,7 +211,7 @@ fn rule_set(
             location: file.loc(child),
         };
         let value = if name.starts_with("--") && value.is_empty() {
-            " "
+            "/**/"
         } else {
             value
         };
