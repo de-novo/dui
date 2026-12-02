@@ -187,7 +187,7 @@ fn absence_removes_the_declaration_and_is_deterministic() {
 fn match_limits_make_otherwise_matching_rules_uncertain() {
     let ast = json!({"compounds":[class(&["card"])]});
     let mut candidate = width_rule("r1", ast, 1, 42.0);
-    candidate["matchLimits"] = json!([":has()"]);
+    candidate["matchLimits"] = json!(["@supports"]);
     let target_decl = declaration("width", "width");
     let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
@@ -199,6 +199,59 @@ fn match_limits_make_otherwise_matching_rules_uncertain() {
         Some(sm::StyleValue::Unresolved { .. })
     ));
     assert_eq!(expanded.report.built_css_cascade.still_unresolved, 1);
+}
+
+#[test]
+fn supported_has_selectors_are_evaluated_against_the_finite_subtree() {
+    let has_hit = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["hit"])]}]}]}]});
+    let target_decl = declaration("width", "width");
+    let child = element("child@0", "span", "hit", vec![], vec![]);
+    let target_node = element("target@0", "div", "card", vec![child], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule("r1", has_hit, 1, 42.0)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0)
+    );
+
+    let missing_decl = declaration("width", "width");
+    let missing_child = element("child@0", "span", "other", vec![], vec![]);
+    let missing_target = element(
+        "target@0",
+        "div",
+        "card",
+        vec![missing_child],
+        vec![missing_decl],
+    );
+    let missing_root = element("root@0", "section", "shell", vec![missing_target], vec![]);
+    let missing = model(
+        missing_root,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["hit"])]}]}]}]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&missing, Some(800.0));
+    assert!(width(&target(&expanded.model)).is_none());
+}
+
+#[test]
+fn uncertain_has_subtree_keeps_the_rule_uncertain() {
+    let ast = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["hit"])]}]}]}]});
+    let target_decl = declaration("width", "width");
+    let mut child = element("child@0", "span", "hit", vec![], vec![]);
+    child["props"]["className"] = json!({"kind":"opaque","text":"runtimeClass","reads":[]});
+    let target_node = element("target@0", "div", "card", vec![child], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule("r1", ast, 1, 42.0)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    assert!(matches!(
+        width(&target(&expanded.model)),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
 }
 
 #[test]

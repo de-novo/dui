@@ -132,6 +132,38 @@ export default function App({ tone, className }: any) {
 }
 
 #[test]
+fn class_helper_arguments_compile_module_constant_indexing() {
+    let model = extract_source(
+        &[("cn", "0.5.2")],
+        r#"import { cn } from "cn";
+const tones = { warn: "text-warn", error: "text-error" };
+export default function App({ tone }: { tone: "warn" | "error" }) {
+  return <span className={cn("inline-flex", tones[tone])} />;
+}
+"#,
+    );
+    let classes = registry_classes(&model);
+    let cn = classes
+        .iter()
+        .find(|class| class.helper == m::RegistryClassHelper::Cn)
+        .expect("cn registry expression");
+    let Some(m::Expr::Index { object, key }) = cn.arguments.get(1) else {
+        panic!("module constant index must be structured: {cn:#?}")
+    };
+    let m::Expr::Literal { value } = object.as_ref() else {
+        panic!("module constant must lower to a closed object literal: {cn:#?}")
+    };
+    assert_eq!(
+        value.get("warn").and_then(|v| v.as_str()),
+        Some("text-warn")
+    );
+    assert!(
+        matches!(key.as_ref(), m::Expr::Slot { path, .. } if path.is_empty()),
+        "the index key must stay prop evidence: {cn:#?}"
+    );
+}
+
+#[test]
 fn missing_or_out_of_range_packages_keep_legacy_uncertainty() {
     let source = r#"import clsx from "clsx";
 export default function App({ className }: any) {

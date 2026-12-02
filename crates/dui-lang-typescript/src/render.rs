@@ -3083,11 +3083,12 @@ impl Context<'_> {
     }
 
     fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
-        if n.kind() != "call_expression" {
-            return None;
-        }
         let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
-        compiler.compile_render_call(self.file, n)
+        if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler.compile_render_expression(self.file, n)
+        }
     }
 
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
