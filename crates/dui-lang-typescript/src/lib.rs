@@ -1070,6 +1070,7 @@ fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
                 first_visit: None,
+                static_asset: None,
                 source: Some(param),
                 origin: m::Origin::Syntax,
                 location: file.loc(body),
@@ -1120,6 +1121,7 @@ fn slots(
                     optional: true,
                     initial: None,
                     first_visit: None,
+                    static_asset: None,
                     source: None,
                     origin: m::Origin::Syntax,
                     location: file.loc(rest),
@@ -1133,6 +1135,7 @@ fn slots(
                         optional: true,
                         initial: None,
                         first_visit: None,
+                        static_asset: None,
                         source: None,
                         origin: m::Origin::Syntax,
                         location: file.loc(rest),
@@ -1192,6 +1195,7 @@ fn slots(
                 optional: prop.is_some_and(|p| p.optional) || default.is_some(),
                 initial: default.map(|n| default_expr(file, &out, props_object, n)),
                 first_visit: None,
+                static_asset: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(name_node),
@@ -1218,6 +1222,7 @@ fn slots(
                 optional: prop.optional,
                 initial: None,
                 first_visit: None,
+                static_asset: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(pattern),
@@ -1260,6 +1265,7 @@ fn slots(
                             optional: initial.is_some(),
                             initial: initial.clone(),
                             first_visit: None,
+                            static_asset: None,
                             source: None,
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1277,6 +1283,7 @@ fn slots(
                                 path: vec![],
                             }),
                             first_visit: None,
+                            static_asset: None,
                             source: Some(file.text(bind).into()),
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -1307,6 +1314,7 @@ fn slots(
                     optional: true,
                     initial: derived_expr(file, &out, props_object, value, 0),
                     first_visit: None,
+                    static_asset: None,
                     source: Some(file.text(value).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(var),
@@ -1383,6 +1391,7 @@ fn slots(
                     optional: false,
                     initial: context_initials.get(name).cloned(),
                     first_visit: None,
+                    static_asset: None,
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(name_node),
@@ -1526,6 +1535,7 @@ fn slots(
             optional: false,
             initial,
             first_visit,
+            static_asset: None,
             source: (!local).then(|| file.text(call).into()),
             origin,
             location: file.loc(var),
@@ -4126,4 +4136,11 @@ fn extract_in_context_impl(
     log_extract_phase("validate_model", validate_start);
     log_extract_phase("extract_total", extract_start);
     Ok((model, stats))
+}
+
+/// Decode the documented viewer archive graph projection used by static-asset inputs.
+/// This pure projection is shared by extraction and the CLI input-materialization boundary;
+/// it does not execute project code.
+pub fn decode_static_archive_overview(raw: &serde_json::Value) -> Option<serde_json::Value> {
+    static_archive::decode_overview(raw)
 }

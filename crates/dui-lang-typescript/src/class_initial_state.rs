@@ -31,6 +31,7 @@ pub(crate) fn initial_slot(
         optional: false,
         initial: Some(m::Expr::Literal { value }),
         first_visit: None,
+        static_asset: None,
         source: None,
         origin: m::Origin::Syntax,
         location,

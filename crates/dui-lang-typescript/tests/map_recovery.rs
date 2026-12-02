@@ -306,37 +306,46 @@ document.getElementById("root").render(<Viewer initialRuns={rows} run={run} arch
         .iter()
         .find(|slot| slot.name == "archive")
         .expect("archive slot");
-    let Some(Expr::Conditional { consequent, .. }) = &slot.initial else {
+    let asset = slot.static_asset.as_ref().unwrap_or_else(|| {
         panic!(
-            "archive conditional: slot {:?}, diagnostics {:?}, slots {:?}",
-            slot.initial,
-            model.diagnostics,
-            component(&model, "Viewer")
-                .slots
-                .iter()
-                .map(|s| (s.name.as_str(), s.initial.is_some()))
-                .collect::<Vec<_>>()
+            "archive static asset missing: diagnostics {:?}",
+            model.diagnostics
         )
-    };
-    let Expr::Index { object, .. } = consequent.as_ref() else {
-        panic!("indexed archive")
-    };
-    let Expr::Entries { source } = object.as_ref() else {
-        panic!("archive entries")
-    };
-    let text = serde_json::to_string(source).expect("serialize entries");
+    });
+    assert_eq!(asset.path, "archive/a/graph.json");
+    assert_eq!(asset.projection.as_deref(), Some("dui-archive-overview-v1"));
     assert!(
-        text.contains("\"path\":\"/\""),
-        "decoded archive missing screen: {text}"
+        asset.payload_sha256.is_some(),
+        "large archive is content-addressed"
     );
     assert!(
-        text.contains("\"text\":\"hello\""),
-        "decoded preview missing"
+        asset.payload_bytes.is_some(),
+        "archive payload is bounded and hashed"
     );
     assert!(
-        text.contains("\"color\":\"red\""),
-        "decoded render tree missing"
+        slot.initial.is_none(),
+        "settled archive is input state, not a source initial"
     );
+    for name in ["initialRuns", "run"] {
+        let slot = component(&model, "Viewer")
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .unwrap_or_else(|| panic!("missing {name} slot"));
+        let asset = slot
+            .static_asset
+            .as_ref()
+            .unwrap_or_else(|| panic!("{name} asset"));
+        assert_eq!(asset.path, "archive/runs.json");
+        assert!(
+            asset.value.is_some(),
+            "small manifest payload is bounded inline evidence"
+        );
+        assert!(
+            slot.initial.is_none(),
+            "{name} is input state, not a source initial"
+        );
+    }
     assert!(
         model
             .files

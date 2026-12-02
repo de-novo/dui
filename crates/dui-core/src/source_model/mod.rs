@@ -185,8 +185,40 @@ pub struct Slot {
     /// Source text of the read for store, context, route, query and external slots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
+    /// Exact project JSON asset evidence for a settled static read. The payload is input
+    /// evidence rather than executable behavior; large payloads are content-addressed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub static_asset: Option<StaticAsset>,
     pub origin: Origin,
     pub location: Location,
+}
+
+/// A JSON asset inside the selected project that proves one settled input value.
+/// `sha256` and `bytes` describe the source file. When a source-declared decoder projects
+/// that file before use, `payloadSha256` and `payloadBytes` describe the deterministic JSON
+/// payload supplied to expansion; otherwise they describe the canonical JSON file payload.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct StaticAsset {
+    /// Project-relative path of the JSON file.
+    pub path: String,
+    /// Lowercase hex SHA-256 of the source file bytes.
+    pub sha256: String,
+    /// Source file byte length.
+    pub bytes: u64,
+    /// Source-declared projection applied before the value is used, when any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projection: Option<String>,
+    /// Lowercase hex SHA-256 of the canonical expansion JSON payload.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payload_sha256: Option<String>,
+    /// Canonical expansion payload byte length.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payload_bytes: Option<u64>,
+    /// Bounded payload copied into source inputs. Large payloads omit this field and are
+    /// content-addressed instead.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<Value>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]

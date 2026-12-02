@@ -851,6 +851,39 @@ impl<'a> Check<'a> {
             }
             self.type_ref(&format!("{slot_pointer}/type"), &slot.ty);
             self.location(&format!("{slot_pointer}/location"), &slot.location);
+            if let Some(asset) = &slot.static_asset {
+                let asset_pointer = format!("{slot_pointer}/staticAsset");
+                if !is_relative_path(&asset.path) {
+                    self.error(
+                        format!("{asset_pointer}/path"),
+                        "must be a project-relative path",
+                    );
+                }
+                if !is_sha256(&asset.sha256) {
+                    self.error(
+                        format!("{asset_pointer}/sha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+                if let Some(payload) = &asset.payload_sha256
+                    && !is_sha256(payload)
+                {
+                    self.error(
+                        format!("{asset_pointer}/payloadSha256"),
+                        "must be lowercase hex SHA-256",
+                    );
+                }
+                if asset
+                    .projection
+                    .as_deref()
+                    .is_some_and(|projection| projection != "dui-archive-overview-v1")
+                {
+                    self.error(
+                        format!("{asset_pointer}/projection"),
+                        "unsupported static asset projection",
+                    );
+                }
+            }
             scope.slots.insert(slot.id.as_str(), slot);
         }
         for (index, slot) in component.slots.iter().enumerate() {

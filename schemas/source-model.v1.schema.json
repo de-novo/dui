@@ -295,6 +295,9 @@
         "source": {
           "$ref": "#/$defs/text"
         },
+        "staticAsset": {
+          "$ref": "#/$defs/staticAsset"
+        },
         "origin": {
           "$ref": "#/$defs/origin"
         },
@@ -304,6 +307,40 @@
         "firstVisit": {
           "$ref": "#/$defs/expr"
         }
+      }
+    },
+    "staticAsset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "projection": {
+          "const": "dui-archive-overview-v1"
+        },
+        "payloadSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "payloadBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": true
       }
     },
     "type": {

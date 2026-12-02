@@ -1989,6 +1989,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         fs::create_dir_all(out).map_err(io)?;
         fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
         if let Some(inputs) = &source_inputs {
+            crate::source_inputs::write_static_assets(&source_root, inputs, out)?;
             analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), inputs)?;
         }
         copy_font_assets(&source_root, out, &model).map_err(|e| failure(2, &e))?;

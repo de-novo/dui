@@ -37,6 +37,7 @@ mod vue;
 pub(crate) use dui_app::{compiler_oracle, graph_view, inspect};
 pub(crate) use dui_ports::{self as ports, Reply, failure};
 pub(crate) use dui_storage as sqlite_store;
+use sha2::{Digest, Sha256};
 
 /// Composition-root adapters wiring `dui_storage::SqliteStore` into `dui_app` use cases.
 mod audit {
@@ -269,6 +270,85 @@ fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
     serde_json::from_str(&stdout).map_err(|e| failure(3, &format!("invalid desktop output: {e}")))
 }
 
+/// Resolve content-addressed static JSON payload references immediately inside the CLI
+/// inputs boundary. `dui-expand` itself remains pure: it receives ordinary JSON values only.
+fn resolve_static_input_assets(path: &Path, inputs: &mut Value) -> Result<(), (u8, Value)> {
+    let Some(assets) = inputs
+        .get("staticAssets")
+        .and_then(Value::as_object)
+        .cloned()
+    else {
+        return Ok(());
+    };
+    let directory = path
+        .parent()
+        .ok_or_else(|| failure(2, "inputs path has no parent directory"))?;
+    let mut cache = std::collections::BTreeMap::<String, Value>::new();
+    fn substitute(
+        value: &mut Value,
+        directory: &Path,
+        assets: &serde_json::Map<String, Value>,
+        cache: &mut std::collections::BTreeMap<String, Value>,
+    ) -> Result<(), (u8, Value)> {
+        match value {
+            Value::Array(items) => {
+                for item in items {
+                    substitute(item, directory, assets, cache)?;
+                }
+            }
+            Value::Object(fields) => {
+                if fields.len() == 1
+                    && let Some(hash) = fields
+                        .get(crate::source_inputs::STATIC_ASSET_REF)
+                        .and_then(Value::as_str)
+                {
+                    if !cache.contains_key(hash) {
+                        let asset = assets.get(hash).ok_or_else(|| {
+                            failure(
+                                2,
+                                &format!("static asset input is missing metadata for {hash}"),
+                            )
+                        })?;
+                        let file = asset.get("file").and_then(Value::as_str).ok_or_else(|| {
+                            failure(
+                                2,
+                                &format!("static asset input is missing a payload file for {hash}"),
+                            )
+                        })?;
+                        let expected = format!(
+                            "{}{hash}.json",
+                            crate::source_inputs::STATIC_ASSET_FILE_PREFIX
+                        );
+                        if file != expected {
+                            return Err(failure(
+                                2,
+                                "static asset payload file does not match its hash",
+                            ));
+                        }
+                        let bytes = fs::read(directory.join(file))
+                            .map_err(|e| failure(2, &e.to_string()))?;
+                        if format!("{:x}", Sha256::digest(&bytes)) != hash {
+                            return Err(failure(2, "static asset payload hash mismatch"));
+                        }
+                        let payload: Value = serde_json::from_slice(&bytes).map_err(|e| {
+                            failure(2, &format!("invalid static asset payload: {e}"))
+                        })?;
+                        cache.insert(hash.to_owned(), payload);
+                    }
+                    *value = cache[hash].clone();
+                    return Ok(());
+                }
+                for child in fields.values_mut() {
+                    substitute(child, directory, assets, cache)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    substitute(inputs, directory, &assets, &mut cache)
+}
+
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut model_path: Option<&Path> = None;
     let mut component: Option<String> = None;
@@ -347,8 +427,9 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
     let values = if let Some(inputs_path) = inputs_path {
         let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
-        let inputs: Value =
+        let mut inputs: Value =
             serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+        resolve_static_input_assets(inputs_path, &mut inputs)?;
         dui_expand::input_values(&inputs, state.as_deref())
             .map_err(|e| failure(2, &e.to_string()))?
     } else {

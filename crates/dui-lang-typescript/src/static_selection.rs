@@ -165,6 +165,68 @@ fn remember(
     Some(id)
 }
 
+fn static_asset(
+    path: &str,
+    sha256: &str,
+    bytes: u64,
+    projection: Option<&str>,
+    value: Value,
+) -> Option<m::StaticAsset> {
+    let payload_bytes = serde_json::to_vec(&value).ok()?;
+    let payload_sha256 = format!("{:x}", Sha256::digest(&payload_bytes));
+    let inline = (payload_bytes.len() as u64 <= MAX_BYTES).then_some(value);
+    Some(m::StaticAsset {
+        path: path.into(),
+        sha256: sha256.into(),
+        bytes,
+        projection: projection.map(str::to_owned),
+        payload_sha256: Some(payload_sha256),
+        payload_bytes: Some(payload_bytes.len() as u64),
+        value: inline,
+    })
+}
+
+fn default_archive_asset(
+    project: &Path,
+    rows: &[Value],
+    selection: &Selection,
+    manifest: &Manifest,
+) -> Option<m::StaticAsset> {
+    let row = match &selection.default {
+        Default::IndexZero => rows.first()?,
+        Default::Key(default) => rows
+            .iter()
+            .find(|row| row.get(&selection.key_field).and_then(Value::as_str) == Some(default))?,
+    };
+    let key = row.get(&selection.key_field).and_then(Value::as_str)?;
+    if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
+        return None;
+    }
+    let archive_dir = Path::new(&manifest.path)
+        .parent()?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let relative = format!("{archive_dir}/{key}/graph.json");
+    let root = project.canonicalize().ok()?;
+    let full = root.join(&relative).canonicalize().ok()?;
+    if !full.starts_with(&root) {
+        return None;
+    }
+    let bytes = fs::read(&full).ok()?;
+    if bytes.len() > 4 * 1024 * 1024 {
+        return None;
+    }
+    let raw: Value = serde_json::from_slice(&bytes).ok()?;
+    let decoded = super::static_archive::decode_overview(&raw)?;
+    static_asset(
+        &relative,
+        &format!("{:x}", Sha256::digest(&bytes)),
+        bytes.len() as u64,
+        Some("dui-archive-overview-v1"),
+        decoded,
+    )
+}
+
 fn link_props(
     project: &Path,
     model: &mut m::SourceModel,
@@ -252,8 +314,24 @@ fn link_props(
                 && let Some(slot) = component.slots.iter_mut().find(|slot| slot.name == prop)
                 && slot.initial.is_none()
             {
-                slot.initial = Some(expr);
-                linked = true;
+                // A settled asynchronous read is input evidence, not a source-model initial.
+                // Only the proven first-visit key is materialized; unproven query keys stay absent.
+                let value = if variable == binding_name {
+                    default_row.clone()
+                } else {
+                    Some(Value::Array(array.to_vec()))
+                };
+                if let Some(value) = value {
+                    slot.static_asset = static_asset(
+                        &manifest.path,
+                        &manifest.sha256,
+                        manifest.bytes.len() as u64,
+                        None,
+                        value,
+                    );
+                    linked = slot.static_asset.is_some();
+                }
+                let _ = expr;
             }
         }
         // A static archive graph is a finite local JSON input keyed by the same manifest rows.
@@ -280,10 +358,12 @@ fn link_props(
                 .slots
                 .iter_mut()
                 .find(|slot| slot.name == archive_prop && slot.initial.is_none())
+                && let Some(asset) = default_archive_asset(project, array, selection, manifest)
             {
-                slot.initial = Some(archive_expr);
+                slot.static_asset = Some(asset);
                 linked = true;
             }
+            let _ = archive_expr;
             archive_files_to_record.extend(archive_files);
             for (missing_prop, absent) in [
                 ("sourceModel", no_source_model),
@@ -318,6 +398,7 @@ fn link_props(
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
                 first_visit: None,
+                static_asset: None,
                 source: Some(selection.query.clone()),
                 origin: m::Origin::Syntax,
                 location,

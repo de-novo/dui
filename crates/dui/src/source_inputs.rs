@@ -4,6 +4,7 @@
 use crate::failure;
 use dui_core::source_model::{Expr, SlotKind, SourceModel};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeSet,
     fs,
@@ -798,6 +799,357 @@ fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<String> {
     seen
 }
 
+pub(crate) const STATIC_ASSET_REF: &str = "$duiStaticAsset";
+pub(crate) const STATIC_ASSET_FILE_PREFIX: &str = "static-asset-";
+
+/// Create the deterministic expansion payload for one evidenced static asset. Raw JSON is
+/// canonicalized; a source-declared viewer-archive projection uses the same pure decoder as
+/// extraction. No project code runs here.
+fn static_asset_payload(
+    project: &Path,
+    asset: &dui_core::source_model::StaticAsset,
+) -> Result<Vec<u8>, String> {
+    let root = project.canonicalize().map_err(|e| e.to_string())?;
+    let full = root
+        .join(&asset.path)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !full.starts_with(&root) || !full.is_file() {
+        return Err(format!(
+            "static asset path escapes the project: {}",
+            asset.path
+        ));
+    }
+    let bytes = fs::read(&full).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 != asset.bytes || format!("{:x}", Sha256::digest(&bytes)) != asset.sha256
+    {
+        return Err(format!(
+            "static asset does not match source evidence: {}",
+            asset.path
+        ));
+    }
+    let raw: Value = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+    let payload = match asset.projection.as_deref() {
+        None => raw,
+        Some("dui-archive-overview-v1") => {
+            dui_lang_typescript::decode_static_archive_overview(&raw)
+                .ok_or_else(|| format!("static archive projection cannot decode {}", asset.path))?
+        }
+        Some(projection) => {
+            return Err(format!("unsupported static asset projection {projection}"));
+        }
+    };
+    serde_json::to_vec(&payload).map_err(|e| e.to_string())
+}
+
+/// Copy content-addressed static expansion payloads into the immutable run archive. The
+/// source-input document keeps only their hashes and provenance, so large shipped JSON is not
+/// inlined into state values.
+pub(crate) fn write_static_assets(
+    project: &Path,
+    inputs: &Value,
+    out: &Path,
+) -> Result<(), (u8, Value)> {
+    let Some(assets) = inputs.get("staticAssets").and_then(Value::as_object) else {
+        return Ok(());
+    };
+    for (hash, raw) in assets {
+        let path = raw.get("path").and_then(Value::as_str).unwrap_or("");
+        let sha256 = raw.get("sha256").and_then(Value::as_str).unwrap_or("");
+        let bytes = raw.get("bytes").and_then(Value::as_u64).unwrap_or(0);
+        let projection = raw
+            .get("projection")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
+        let asset = dui_core::source_model::StaticAsset {
+            path: path.to_owned(),
+            sha256: sha256.to_owned(),
+            bytes,
+            projection,
+            payload_sha256: Some(hash.clone()),
+            payload_bytes: raw.get("payloadBytes").and_then(Value::as_u64),
+            value: None,
+        };
+        let payload = static_asset_payload(project, &asset).map_err(|e| failure(2, &e))?;
+        if format!("{:x}", Sha256::digest(&payload)) != *hash
+            || asset
+                .payload_bytes
+                .is_some_and(|expected| expected != payload.len() as u64)
+        {
+            return Err(failure(
+                2,
+                &format!("static asset payload hash mismatch for {path}"),
+            ));
+        }
+        let name = raw
+            .get("file")
+            .and_then(Value::as_str)
+            .ok_or_else(|| failure(2, "static asset input is missing file"))?;
+        if name != format!("{STATIC_ASSET_FILE_PREFIX}{hash}.json") {
+            return Err(failure(
+                2,
+                "static asset file name does not match its payload hash",
+            ));
+        }
+        fs::write(out.join(name), &payload).map_err(|e| failure(3, &e.to_string()))?;
+    }
+    Ok(())
+}
+
+fn static_asset_reference(hash: &str) -> Value {
+    json!({ STATIC_ASSET_REF: hash })
+}
+
+/// Add settled values proven by shipped static JSON. Small canonical payloads are inline;
+/// larger payloads are references resolved by the caller through the inputs boundary. The
+/// loading and error branches remain explicit exact states rather than being silently filled.
+fn add_static_asset_states(inputs: &mut Value, model: &SourceModel, project: &Path) {
+    let mut default_slots = Map::new();
+    let mut default_provenance = Map::new();
+    let mut assets = Map::new();
+    let mut count = 0usize;
+    for component in &model.components {
+        for slot in &component.slots {
+            let Some(asset) = &slot.static_asset else {
+                continue;
+            };
+            count += 1;
+            let at = location_label(&slot.location);
+            let provenance = format!(
+                "static-asset: {} sha256 {} settled response at {}",
+                asset.path, asset.sha256, at
+            );
+            if let Some(value) = &asset.value {
+                default_slots.insert(slot.id.clone(), value.clone());
+            } else if let (Some(hash), Some(bytes)) = (&asset.payload_sha256, asset.payload_bytes) {
+                default_slots.insert(slot.id.clone(), static_asset_reference(hash));
+                let mut entry = json!({
+                    "file": format!("{STATIC_ASSET_FILE_PREFIX}{hash}.json"),
+                    "path": asset.path,
+                    "sha256": asset.sha256,
+                    "bytes": asset.bytes,
+                    "payloadSha256": hash,
+                    "payloadBytes": bytes,
+                });
+                if let Some(projection) = &asset.projection {
+                    entry["projection"] = json!(projection);
+                }
+                assets.insert(hash.clone(), entry);
+            } else {
+                continue;
+            }
+            default_provenance.insert(slot.id.clone(), json!(provenance));
+        }
+    }
+    if count == 0 {
+        return;
+    }
+    {
+        let states = inputs
+            .get_mut("states")
+            .and_then(Value::as_object_mut)
+            .expect("generated inputs states");
+        let default = states
+            .entry("default".to_owned())
+            .or_insert_with(|| json!({"slots":{},"provenance":{"slots":{}}}));
+        let default_object = default.as_object_mut().expect("default state object");
+        let slots = default_object
+            .entry("slots".to_owned())
+            .or_insert_with(|| Value::Object(Map::new()))
+            .as_object_mut()
+            .expect("default slots");
+        for (key, value) in default_slots {
+            slots.entry(key).or_insert(value);
+        }
+        // First-render derivations of the documented static archive viewer. These are not type
+        // mocks: each key is present only when the exact source declaration is visible, and the
+        // values are pure functions of the settled archive plus the empty first-visit query.
+        let mut archive_asset = None;
+        let mut rows_value = None;
+        let mut run_value = None;
+        for component in &model.components {
+            for slot in &component.slots {
+                if slot.name == "archive" && slot.static_asset.is_some() {
+                    archive_asset = slot.static_asset.clone();
+                } else if slot.name == "initialRuns" {
+                    rows_value = slot.static_asset.as_ref().and_then(|a| a.value.clone());
+                } else if slot.name == "run" {
+                    run_value = slot.static_asset.as_ref().and_then(|a| a.value.clone());
+                }
+            }
+        }
+        if let (Some(asset), Some(Value::Array(rows)), Some(run)) =
+            (archive_asset, rows_value, run_value)
+            && let Ok(payload_bytes) = static_asset_payload(project, &asset)
+            && let Ok(archive) = serde_json::from_slice::<Value>(&payload_bytes)
+        {
+            let screens = archive
+                .get("screens")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            let mut widths = screens
+                .iter()
+                .flat_map(|screen| {
+                    screen
+                        .get("cells")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .filter_map(|cell| cell.get("width").and_then(Value::as_u64))
+                .collect::<Vec<_>>();
+            widths.sort_unstable_by(|a, b| b.cmp(a));
+            widths.dedup();
+            let mut locales = screens
+                .iter()
+                .flat_map(|screen| {
+                    screen
+                        .get("cells")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default()
+                })
+                .filter_map(|cell| {
+                    cell.get("locale")
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                })
+                .collect::<Vec<_>>();
+            locales.sort();
+            locales.dedup();
+            let selection = json!({
+                "screen": null, "state": null,
+                "width": widths.first().copied().unwrap_or(0), "height": null,
+                "widths": widths, "locale": null, "locales": locales,
+                "view": "overview", "links": "overview", "edges": "element"
+            });
+            let other_runs = if rows
+                .iter()
+                .any(|row| row.get("diffWith").is_some_and(|v| v.is_array()))
+            {
+                let allowed = run
+                    .get("diffWith")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let run_key = run.get("key").and_then(Value::as_str).unwrap_or("");
+                rows.iter()
+                    .filter(|candidate| {
+                        candidate
+                            .get("key")
+                            .and_then(Value::as_str)
+                            .is_some_and(|key| key != run_key)
+                            && allowed.iter().any(|allowed| {
+                                allowed.as_str() == candidate.get("key").and_then(Value::as_str)
+                            })
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>()
+            } else {
+                let run_key = run.get("key").and_then(Value::as_str).unwrap_or("");
+                let project_id = run.get("projectId").and_then(Value::as_str).unwrap_or("");
+                rows.iter()
+                    .filter(|candidate| {
+                        candidate
+                            .get("key")
+                            .and_then(Value::as_str)
+                            .is_some_and(|key| key != run_key)
+                            && candidate.get("projectId").and_then(Value::as_str)
+                                == Some(project_id)
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>()
+            };
+            let archive_ref = asset
+                .payload_sha256
+                .as_ref()
+                .map(|hash| static_asset_reference(hash));
+            for component in &model.components {
+                for slot in &component.slots {
+                    let source = slot.source.as_deref().unwrap_or("");
+                    let value = if source == "parseSelection(search, archive)" {
+                        Some(selection.clone())
+                    } else if source.starts_with("diffViewFor(") && slot.name == "visibleArchive" {
+                        archive_ref.clone()
+                    } else if source.starts_with("diffViewFor(") && slot.name == "diffsByPath" {
+                        Some(json!({}))
+                    } else if source == "isStaticArchiveMode()" {
+                        Some(json!(true))
+                    } else if source.starts_with("useMemo(") && slot.name == "otherRuns" {
+                        Some(Value::Array(other_runs.clone()))
+                    } else if source.starts_with("commentsFor(") {
+                        Some(json!({}))
+                    } else if slot.name == "search" {
+                        Some(json!(""))
+                    } else if slot.name == "hot" && source.starts_with("useSourceModelHotReload(") {
+                        archive_ref
+                            .clone()
+                            .map(|archive| json!({"archive": archive}))
+                    } else {
+                        None
+                    };
+                    if let Some(value) = value {
+                        slots
+                            .entry(slot.id.clone())
+                            .or_insert_with(|| value.clone());
+                    }
+                }
+            }
+        }
+
+        let provenance = default_object
+            .entry("provenance".to_owned())
+            .or_insert_with(|| json!({"slots":{}}))
+            .as_object_mut()
+            .expect("default provenance")
+            .entry("slots".to_owned())
+            .or_insert_with(|| Value::Object(Map::new()))
+            .as_object_mut()
+            .expect("default slot provenance");
+        for (key, value) in default_provenance {
+            provenance.entry(key).or_insert(value);
+        }
+
+        // Exact negative states are deliberately empty of data: expansion does not fall through
+        // to the settled default for a non-mock named state, so the asynchronous read remains
+        // absent instead of being filled. Provenance records why the state exists.
+        for (state, phase) in [("static:loading", "loading"), ("static:error", "error")] {
+            if !states.contains_key(state) {
+                let mut slot_notes = Map::new();
+                for component in &model.components {
+                    for slot in &component.slots {
+                        if let Some(asset) = &slot.static_asset {
+                            slot_notes.insert(
+                            slot.id.clone(),
+                            json!(format!(
+                                "static-asset: {} sha256 {} selectable {phase} state; no settled payload is supplied",
+                                asset.path, asset.sha256
+                            )),
+                        );
+                        }
+                    }
+                }
+                states.insert(state.to_owned(), json!({"provenance":{"slots":slot_notes}}));
+            }
+        }
+    }
+    if !assets.is_empty() {
+        match inputs.get_mut("staticAssets") {
+            Some(existing) if existing.is_object() => {
+                let existing = existing.as_object_mut().expect("staticAssets object");
+                for (key, value) in assets {
+                    existing.insert(key, value);
+                }
+            }
+            None => {
+                inputs["staticAssets"] = Value::Object(assets);
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Add deterministic type-derived mock states. They are separate explicit states: the
 /// project default and the first-visit layer are never rewritten. `dui-expand` layers a
 /// `mock:` state over the same default base so a mock cannot drop default structure.
@@ -1325,6 +1677,7 @@ pub(crate) fn configured_with_root_and_oracle(
     let Ok(manifest_bytes) = fs::read(&manifest_path) else {
         let mut merged = with_generated_default(None, generated);
         if let Some(inputs) = merged.as_mut() {
+            add_static_asset_states(inputs, model, project);
             add_mock_states(inputs, model, oracle);
             validate_references(model, inputs)?;
         }
@@ -1335,6 +1688,7 @@ pub(crate) fn configured_with_root_and_oracle(
     let Some(configured) = manifest.get("sourceInputs") else {
         let mut merged = with_generated_default(None, generated);
         if let Some(inputs) = merged.as_mut() {
+            add_static_asset_states(inputs, model, project);
             add_mock_states(inputs, model, oracle);
             validate_references(model, inputs)?;
         }
@@ -1384,6 +1738,7 @@ pub(crate) fn configured_with_root_and_oracle(
     validate_references(model, &normalized)?;
     let mut merged = with_generated_default(Some(normalized), generated);
     if let Some(inputs) = merged.as_mut() {
+        add_static_asset_states(inputs, model, project);
         add_mock_states(inputs, model, oracle);
         validate_references(model, inputs)?;
     }
