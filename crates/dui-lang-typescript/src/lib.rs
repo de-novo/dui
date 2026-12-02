@@ -2992,6 +2992,7 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
         }
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
         | m::Expr::ViewportMedia { .. }
         | m::Expr::ViewportWidth
@@ -3184,6 +3185,7 @@ fn for_each_expr_cascade_reference_mut(
         }
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
         | m::Expr::ViewportMedia { .. }
         | m::Expr::ViewportWidth

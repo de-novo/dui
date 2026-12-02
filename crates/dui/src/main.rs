@@ -347,8 +347,9 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
     let values = if let Some(inputs_path) = inputs_path {
         let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
-        let inputs: Value =
+        let mut inputs: Value =
             serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+        crate::source_inputs::hydrate_archive_assets(Path::new(inputs_path), &mut inputs)?;
         dui_expand::input_values(&inputs, state.as_deref())
             .map_err(|e| failure(2, &e.to_string()))?
     } else {
