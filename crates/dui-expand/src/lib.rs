@@ -6,6 +6,8 @@
 //! flattened. Values that cannot be proven remain explicit placeholder nodes or opaque
 //! expressions; the pass never invokes project code and never invents a value.
 
+mod cascade;
+
 use dui_core::source_model as sm;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -57,6 +59,8 @@ pub struct ExpandReport {
     pub unresolved_declarations_by_reason: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
+    /// Per-instance built-CSS cascade decisions made for this expansion.
+    pub built_css_cascade: cascade::BuiltCssCascadeReport,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
 }
@@ -581,6 +585,7 @@ struct Expander<'a> {
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
     values: &'a InputValues,
     report: ExpandReport,
+    dom_attrs_closed: BTreeMap<String, bool>,
 }
 
 struct TableRuntime {
@@ -609,6 +614,7 @@ impl<'a> Expander<'a> {
                 })
                 .collect(),
             values: &options.values,
+            dom_attrs_closed: BTreeMap::new(),
             report: ExpandReport {
                 component: options.component.clone(),
                 ..ExpandReport::default()
@@ -1798,8 +1804,9 @@ impl<'a> Expander<'a> {
         props: &BTreeMap<String, sm::Expr>,
         prop_sources: &[sm::Expr],
         scope: &Scope,
-    ) -> BTreeMap<String, RuntimeValue> {
+    ) -> (BTreeMap<String, RuntimeValue>, bool) {
         let mut out: BTreeMap<String, RuntimeValue> = BTreeMap::new();
+        let mut attrs_closed = true;
         for source in prop_sources {
             let mut budget = 16_384;
             let value = self.eval_expr(source, scope, None, &mut budget);
@@ -1818,16 +1825,23 @@ impl<'a> Expander<'a> {
                 continue;
             }
             if name.starts_with("...") {
-                if let Some(entries) = Self::object_entries(&value.value) {
-                    for (key, value) in entries {
-                        out.insert(key, value);
+                if !value.known {
+                    attrs_closed = false;
+                } else if let RuntimeValue::Object(object) = &value.value {
+                    if !object.closed {
+                        attrs_closed = false;
                     }
+                    for (key, value) in object.fields.iter() {
+                        out.insert(key.clone(), value.clone());
+                    }
+                } else {
+                    attrs_closed = false;
                 }
             } else {
                 out.insert(name.clone(), value.value);
             }
         }
-        out
+        (out, attrs_closed)
     }
 
     fn props_model(values: BTreeMap<String, RuntimeValue>) -> BTreeMap<String, sm::Expr> {
@@ -2176,7 +2190,8 @@ impl<'a> Expander<'a> {
             children,
             location,
         } = input;
-        let resolved = self.evaluate_element_props(props, &[], scope);
+        let (resolved, attrs_closed) = self.evaluate_element_props(props, &[], scope);
+        self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
         let children_prop = resolved.get("children").cloned();
         let expanded_children = if let Some(content) = &children_prop {
             match content {
@@ -3074,6 +3089,18 @@ pub fn expand_model(
         return Err(error("target component disappeared while expanding"));
     };
     component.root = root;
+    let dom_attrs_closed = expander
+        .dom_attrs_closed
+        .iter()
+        .filter_map(|(old, closed)| id_map.get(old).map(|new| (new.clone(), *closed)))
+        .collect();
+    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
+        &mut component.root,
+        model,
+        options.viewport,
+        proven_color_scheme,
+        &dom_attrs_closed,
+    );
     // Renderer inputs are target-specific. Keeping the source component library would
     // make first-component native hosts render the wrong tree and would force expanded
     // node identifiers to compete with their uninlined sources. The expanded artifact
