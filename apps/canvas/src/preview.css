@@ -592,11 +592,11 @@ h2 {
   transform-origin: 0 0;
 }
 .denovo-canvas-minimap {
-  display: none;
+  display: none !important;
   z-index: 4;
 }
 .map-flow-host[data-minimap] .denovo-canvas-minimap {
-  display: block;
+  display: block !important;
 }
 .denovo-html-node {
   pointer-events: none;
