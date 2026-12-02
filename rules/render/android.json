@@ -991,7 +991,7 @@
     {
       "cell": "style.columnGap=length:vh",
       "status": "unsupported",
-      "reason": "not-implemented",
+      "reason": "assertion-failed",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1005,7 +1005,7 @@
     {
       "cell": "style.columnGap=length:svh",
       "status": "unsupported",
-      "reason": "not-implemented",
+      "reason": "assertion-failed",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1019,7 +1019,7 @@
     {
       "cell": "style.columnGap=length:lvh",
       "status": "unsupported",
-      "reason": "not-implemented",
+      "reason": "assertion-failed",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1033,7 +1033,7 @@
     {
       "cell": "style.columnGap=length:dvh",
       "status": "unsupported",
-      "reason": "not-implemented",
+      "reason": "assertion-failed",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -1047,7 +1047,7 @@
     {
       "cell": "style.columnGap=length:vmax",
       "status": "unsupported",
-      "reason": "not-implemented",
+      "reason": "assertion-failed",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2440,161 +2440,161 @@
     {
       "cell": "style.width=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:percent",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:svw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:svh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:lvw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:lvh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dvw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:dvh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vmin",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:vmax",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=auto",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=fill",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=fit",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=inherit",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.width=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -2608,161 +2608,161 @@
     {
       "cell": "style.height=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:percent",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:svw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:svh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:lvw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:lvh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dvw",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:dvh",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vmin",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:vmax",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=auto",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=fill",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=fit",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=inherit",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.height=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering",
+      "mapping": "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -3504,7 +3504,7 @@
     {
       "cell": "style.borderColor=color",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -3518,7 +3518,7 @@
     {
       "cell": "style.borderColor=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7018,7 +7018,7 @@
     {
       "cell": "style.borderStyle=solid",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7081,21 +7081,21 @@
     {
       "cell": "style.borderTopWidth=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7109,14 +7109,14 @@
     {
       "cell": "style.borderTopWidth=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7193,14 +7193,14 @@
     {
       "cell": "style.borderTopWidth=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderTopWidth=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7214,7 +7214,7 @@
     {
       "cell": "style.borderTopWidth=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7228,7 +7228,7 @@
     {
       "cell": "style.borderTopColor=color",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7242,7 +7242,7 @@
     {
       "cell": "style.borderTopColor=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7284,7 +7284,7 @@
     {
       "cell": "style.borderTopStyle=solid",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7347,21 +7347,21 @@
     {
       "cell": "style.borderRightWidth=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7375,14 +7375,14 @@
     {
       "cell": "style.borderRightWidth=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7459,14 +7459,14 @@
     {
       "cell": "style.borderRightWidth=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderRightWidth=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7480,7 +7480,7 @@
     {
       "cell": "style.borderRightWidth=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7494,7 +7494,7 @@
     {
       "cell": "style.borderRightColor=color",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7508,7 +7508,7 @@
     {
       "cell": "style.borderRightColor=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7550,7 +7550,7 @@
     {
       "cell": "style.borderRightStyle=solid",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7613,21 +7613,21 @@
     {
       "cell": "style.borderBottomWidth=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7641,14 +7641,14 @@
     {
       "cell": "style.borderBottomWidth=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7725,14 +7725,14 @@
     {
       "cell": "style.borderBottomWidth=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderBottomWidth=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7746,7 +7746,7 @@
     {
       "cell": "style.borderBottomWidth=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7760,7 +7760,7 @@
     {
       "cell": "style.borderBottomColor=color",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7774,7 +7774,7 @@
     {
       "cell": "style.borderBottomColor=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7816,7 +7816,7 @@
     {
       "cell": "style.borderBottomStyle=solid",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7879,21 +7879,21 @@
     {
       "cell": "style.borderLeftWidth=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7907,14 +7907,14 @@
     {
       "cell": "style.borderLeftWidth=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -7991,14 +7991,14 @@
     {
       "cell": "style.borderLeftWidth=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderLeftWidth=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8012,7 +8012,7 @@
     {
       "cell": "style.borderLeftWidth=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8026,7 +8026,7 @@
     {
       "cell": "style.borderLeftColor=color",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8040,7 +8040,7 @@
     {
       "cell": "style.borderLeftColor=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8082,7 +8082,7 @@
     {
       "cell": "style.borderLeftStyle=solid",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8292,21 +8292,21 @@
     {
       "cell": "style.borderWidth=length:px",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:rem",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:em",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8320,14 +8320,14 @@
     {
       "cell": "style.borderWidth=length:pt",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=length:dp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8404,14 +8404,14 @@
     {
       "cell": "style.borderWidth=length:sp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
       "cell": "style.borderWidth=clamp",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -8425,7 +8425,7 @@
     {
       "cell": "style.borderWidth=token",
       "status": "supported",
-      "mapping": "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint",
+      "mapping": "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint",
       "fixture": "adapters/render-android/fixtures/cells.json",
       "check": "python3 adapters/render-android/tools/check.py"
     },
@@ -9502,6 +9502,48 @@
     },
     {
       "cell": "style.lineSpacing=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=normal",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=light",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=dark",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=token",
+      "status": "unsupported",
+      "reason": "not-implemented",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.colorScheme=unresolved",
       "status": "unsupported",
       "reason": "not-implemented",
       "fixture": "adapters/render-android/fixtures/cells.json",

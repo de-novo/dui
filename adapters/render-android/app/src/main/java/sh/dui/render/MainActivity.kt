@@ -1,248 +1,148 @@
 package sh.dui.render
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
-import java.io.File
+import androidx.compose.runtime.withFrameNanos
 import org.json.JSONObject
+import java.io.File
 
 class MainActivity : ComponentActivity() {
-    private var requestedComponentId by mutableStateOf<String?>(null)
-    private var requestedEnvironment by mutableStateOf<RenderEnvironment?>(null)
+    private var reloadTrigger by mutableIntStateOf(0)
+    private var modelState by mutableStateOf<DuiModel?>(null)
+    private var renderEnvironment by mutableStateOf(RenderEnvironment(390f, 844f))
+    private var componentId by mutableStateOf<String?>(null)
+    private var unresolvedLabels by mutableStateOf(true)
+    private var exportFrames by mutableStateOf(false)
+    private val frameStore = FrameStore()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            hide(WindowInsetsCompat.Type.systemBars())
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        }
-        val modelPath = intent.getStringExtra("model") ?: "/data/local/tmp/dui-render-cells.json"
-        requestedComponentId = intent.getStringExtra("component")
-        val modelText = File(modelPath).readText()
-        val model = DuiModel.parse(JSONObject(modelText))
-        requestedEnvironment = environmentFrom(intent)
+        actionBar?.hide()
+        hideSystemBars()
+        loadFromIntent(intent)
         setContent {
-            requestedEnvironment?.let { environment ->
-                DuiScene(model, requestedComponentId, environment)
+            val ignored = reloadTrigger
+            val model = modelState
+            val environment = renderEnvironment
+            if (model != null) {
+                val selected = model.components.firstOrNull { it.id == componentId || it.name == componentId } ?: model.components.firstOrNull()
+                val selectedModel = if (selected != null && selected !== model.components.firstOrNull()) {
+                    DuiModel(listOf(selected), model.tokens, model.motion, model.documentStyle)
+                } else model
+                DuiExpandedScene(selectedModel, environment, unresolvedLabels, if (exportFrames) frameStore else null)
+            }
+            LaunchedEffect(modelState, reloadTrigger) {
+                repeat(2) { withFrameNanos { } }
+                writeRenderArtifacts()
             }
         }
     }
 
-    private fun environmentFrom(intent: Intent): RenderEnvironment = RenderEnvironment(
-        density = resources.displayMetrics.density,
-        fontScale = resources.configuration.fontScale,
-        interaction = intent.getStringExtra("interaction"),
-        colorScheme = intent.getStringExtra("colorScheme") ?: "light",
-        triggerActive = intent.getBooleanExtra("triggerActive", true),
-        motionTimeMs = intent.getFloatExtra("motionTimeMs", 0f),
-        motionProgress = intent.getFloatExtra("motionProgress", 1f),
-        scrollOffset = intent.getFloatExtra("scrollOffset", 0f),
-    )
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedComponentId = intent.getStringExtra("component")
-        requestedEnvironment = environmentFrom(intent)
-    }
-}
-
-@Composable
-fun DuiScene(model: DuiModel, componentId: String?, environment: RenderEnvironment) {
-    val context = LocalContext.current
-    SideEffect {
-        File(context.filesDir, "render-ready").writeText(componentId.orEmpty())
-    }
-    val component = model.components.firstOrNull { it.id == componentId } ?: model.components.first()
-    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
-        NativeDuiNode(component.root, model, environment, null, 320f, 180f)
-    }
-}
-
-private fun keywordOf(style: ComputedStyle, property: String): String? =
-    (style.values[property] as? StyleValue.KeywordVal)?.value
-
-private fun colorOf(style: ComputedStyle, property: String): Color? {
-    val value = (style.values[property] as? StyleValue.ColorVal)?.value ?: return null
-    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrNull()
-}
-
-private fun numberOf(style: ComputedStyle, property: String): Float? =
-    (style.values[property] as? StyleValue.NumberVal)?.value
-
-private fun lengthPx(value: StyleValue?, horizontalBase: Float, verticalBase: Float, width: Float, height: Float, environment: RenderEnvironment, property: String): Float? {
-    if (value is StyleValue.ClampVal) {
-        fun part(length: LengthValue) = lengthPx(StyleValue.LengthVal(length), horizontalBase, verticalBase, width, height, environment, property) ?: 0f
-        val preferred = part(value.value.preferred)
-        return preferred.coerceIn(part(value.value.min), part(value.value.max))
-    }
-    val length = (value as? StyleValue.LengthVal)?.value ?: return null
-    return when (length.unit) {
-        "px", "dp" -> length.value * environment.density
-        "sp" -> length.value * environment.density * environment.fontScale
-        "pt" -> length.value * 96f / 72f
-        "rem", "em" -> length.value * 16f
-        "percent" -> (if (property == "height") verticalBase else horizontalBase) * length.value / 100f
-        "vw", "svw", "lvw", "dvw" -> width * length.value / 100f
-        "vh", "svh", "lvh", "dvh" -> height * length.value / 100f
-        "vmin" -> minOf(width, height) * length.value / 100f
-        "vmax" -> maxOf(width, height) * length.value / 100f
-        else -> null
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun NativeDuiNode(node: DuiNode, model: DuiModel, environment: RenderEnvironment, parentStyle: ComputedStyle?, horizontalBase: Float, verticalBase: Float) {
-    val windowInfo = LocalWindowInfo.current
-    val viewportWidth = windowInfo.containerSize.width.toFloat()
-    val viewportHeight = windowInfo.containerSize.height.toFloat()
-    val style = DuiLayoutEngine(model, environment, viewportWidth, viewportHeight).computedStyle(node, parentStyle ?: ComputedStyle(emptyMap(), emptyList()))
-    if (keywordOf(style, "display") == "none") return
-    fun dimension(property: String): Float? {
-        val value = style.values[property]
-        return lengthPx(value, horizontalBase, verticalBase, viewportWidth, viewportHeight, environment, property)
-    }
-    var modifier: Modifier = Modifier
-    val marginLeft = dimension("marginStart") ?: 0f
-    val marginRight = dimension("marginEnd") ?: 0f
-    val marginTop = dimension("marginTop") ?: 0f
-    val marginBottom = dimension("marginBottom") ?: 0f
-    if (marginLeft + marginRight + marginTop + marginBottom > 0f) {
-        modifier = modifier.padding(start = marginLeft.dp, end = marginRight.dp, top = marginTop.dp, bottom = marginBottom.dp)
-    }
-    val width = dimension("width") ?: when (keywordOf(style, "width")) {
-        "fill", "auto" -> horizontalBase
-        "fit" -> 0f
-        else -> null
-    }
-    val height = dimension("height") ?: when (keywordOf(style, "height")) {
-        "fill" -> verticalBase
-        "fit" -> 0f
-        else -> null
-    }
-    fun borderWidth(edge: String): Float = dimension(edge) ?: dimension("borderWidth") ?: 0f
-    val borderLeft = borderWidth("borderLeftWidth")
-    val borderRight = borderWidth("borderRightWidth")
-    val borderTop = borderWidth("borderTopWidth")
-    val borderBottom = borderWidth("borderBottomWidth")
-    val paddingLeft = dimension("paddingStart") ?: 0f
-    val paddingRight = dimension("paddingEnd") ?: 0f
-    val paddingTop = dimension("paddingTop") ?: 0f
-    val paddingBottom = dimension("paddingBottom") ?: 0f
-    val opacity = (numberOf(style, "opacity") ?: 1f).coerceIn(0f, 1f)
-    if (width != null) modifier = modifier.requiredWidth((width + borderLeft + borderRight + paddingLeft + paddingRight).dp)
-    if (height != null) modifier = modifier.requiredHeight((height + borderTop + borderBottom + paddingTop + paddingBottom).dp)
-    val totalWidth = width?.plus(borderLeft + borderRight + paddingLeft + paddingRight + marginLeft + marginRight)
-    val totalHeight = height?.plus(borderTop + borderBottom + paddingTop + paddingBottom + marginTop + marginBottom)
-    val overflowX = if (totalWidth != null && totalWidth > horizontalBase) kotlin.math.floor((totalWidth - horizontalBase) / 2f) else 0f
-    val overflowY = if (totalHeight != null && totalHeight > verticalBase) kotlin.math.floor((totalHeight - verticalBase) / 2f) else 0f
-    if (overflowX != 0f || overflowY != 0f) modifier = modifier.offset(x = overflowX.dp, y = overflowY.dp)
-    colorOf(style, "background")?.let { modifier = modifier.background(it.copy(alpha = it.alpha * opacity)) }
-    if (borderLeft + borderRight + borderTop + borderBottom > 0f) {
-        fun edgeColor(edge: String, fallback: String) = colorOf(style, edge) ?: colorOf(style, fallback) ?: Color.Black
-        modifier = modifier.drawBehind {
-            if (borderTop > 0f) drawRect(edgeColor("borderTopColor", "borderColor"), Offset.Zero, Size(size.width, borderTop))
-            if (borderBottom > 0f) drawRect(edgeColor("borderBottomColor", "borderColor"), Offset(0f, size.height - borderBottom), Size(size.width, borderBottom))
-            if (borderLeft > 0f) drawRect(edgeColor("borderLeftColor", "borderColor"), Offset(0f, borderTop), Size(borderLeft, (size.height - borderTop - borderBottom).coerceAtLeast(0f)))
-            if (borderRight > 0f) drawRect(edgeColor("borderRightColor", "borderColor"), Offset(size.width - borderRight, borderTop), Size(borderRight, (size.height - borderTop - borderBottom).coerceAtLeast(0f)))
-        }
-        modifier = modifier.padding(start = borderLeft.dp, end = borderRight.dp, top = borderTop.dp, bottom = borderBottom.dp)
-    }
-    if (paddingLeft + paddingRight + paddingTop + paddingBottom > 0f) {
-        modifier = modifier.padding(start = paddingLeft.dp, end = paddingRight.dp, top = paddingTop.dp, bottom = paddingBottom.dp)
+        setIntent(intent)
+        frameStore.clear()
+        loadFromIntent(intent)
+        reloadTrigger += 1
     }
 
-    if (node.kind == "text") {
-        Text(node.text.orEmpty(), modifier = modifier, color = colorOf(style, "color") ?: Color.Black, fontSize = 16.sp)
-        return
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
-    val direction = keywordOf(style, "direction") ?: "column"
-    val justify = keywordOf(style, "justifyContent") ?: "start"
-    val align = keywordOf(style, "alignItems") ?: "start"
-    fun gapDimension(property: String, base: Float): Float? {
-        val raw = style.values[property] ?: style.values["gap"] ?: return null
-        if (raw is StyleValue.LengthVal && raw.value.unit == "percent") return base * raw.value.value / 100f
-        return lengthPx(raw, horizontalBase, verticalBase, viewportWidth, viewportHeight, environment, property)
-    }
-    val columnGap = gapDimension("columnGap", width ?: horizontalBase) ?: 0f
-    val rowGap = gapDimension("rowGap", height ?: verticalBase) ?: 0f
-    val horizontalArrangement = when (justify) {
-        "center" -> Arrangement.Center
-        "end" -> Arrangement.End
-        "spaceBetween" -> Arrangement.SpaceBetween
-        "spaceAround" -> Arrangement.SpaceAround
-        "spaceEvenly" -> Arrangement.SpaceEvenly
-        else -> if (columnGap > 0f) Arrangement.spacedBy(columnGap.dp) else Arrangement.Start
-    }
-    val verticalArrangement = when (justify) {
-        "center" -> Arrangement.Center
-        "end" -> Arrangement.Bottom
-        "spaceBetween" -> Arrangement.SpaceBetween
-        "spaceAround" -> Arrangement.SpaceAround
-        "spaceEvenly" -> Arrangement.SpaceEvenly
-        else -> if (rowGap > 0f) Arrangement.spacedBy(rowGap.dp) else Arrangement.Top
-    }
-    val horizontalAlignment = when (align) {
-        "center" -> Alignment.CenterHorizontally
-        "end" -> Alignment.End
-        else -> Alignment.Start
-    }
-    val verticalAlignment = when (align) {
-        "center" -> Alignment.CenterVertically
-        "end" -> Alignment.Bottom
-        else -> Alignment.Top
-    }
-    val content: @Composable () -> Unit = {
-        for (child in node.children) {
-            NativeDuiNode(child, model, environment, style, width ?: horizontalBase, height ?: verticalBase)
+    private fun hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let {
+                it.hide(WindowInsets.Type.systemBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
         }
     }
-    when {
-        direction == "overlay" -> Box(modifier = modifier) { content() }
-        direction == "row" && keywordOf(style, "wrap") == "wrap" -> FlowRow(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalArrangement = Arrangement.spacedBy(rowGap.dp)) { content() }
-        direction == "row" && columnGap > 0f -> Box(modifier = modifier) {
-            Row(modifier = Modifier.fillMaxHeight().wrapContentWidth(Alignment.Start, unbounded = true), horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
+
+    private fun floatExtra(intent: Intent, name: String, fallback: Float): Float = when (val value = intent.extras?.get(name)) {
+        is Float -> value
+        is Double -> value.toFloat()
+        is Int -> value.toFloat()
+        is String -> value.toFloatOrNull() ?: fallback
+        else -> fallback
+    }
+
+    private fun loadFromIntent(intent: Intent?) {
+        if (intent == null) return
+        val path = intent.getStringExtra("modelPath") ?: intent.getStringExtra("model") ?: "/data/local/tmp/dui-render-cells.json"
+        val text = runCatching { File(path).readText() }.getOrElse { error ->
+            Log.e("DuiRender", "failed to read model $path", error)
+            File(filesDir, "render-debug").writeText("read-error: ${error.message}")
+            null
         }
-        direction == "row" -> Row(modifier = modifier, horizontalArrangement = horizontalArrangement, verticalAlignment = verticalAlignment) { content() }
-        else -> Column(modifier = modifier, verticalArrangement = verticalArrangement, horizontalAlignment = horizontalAlignment) { content() }
+        modelState = text?.let { source ->
+            runCatching { DuiModel.parse(JSONObject(source)) }.getOrElse { error ->
+                Log.e("DuiRender", "failed to parse model $path", error)
+                File(filesDir, "render-debug").writeText("parse-error: ${error.javaClass.simpleName}: ${error.message}")
+                null
+            }
+        }
+        if (modelState != null) File(filesDir, "render-debug").writeText("parsed")
+        componentId = intent.getStringExtra("component")?.ifEmpty { null }
+        val metrics = resources.displayMetrics
+        val explicitScheme = intent.getStringExtra("colorScheme")?.takeIf { it == "light" || it == "dark" }
+        val width = floatExtra(intent, "viewportWidth", resources.configuration.screenWidthDp.toFloat())
+        val height = floatExtra(intent, "viewportHeight", resources.configuration.screenHeightDp.toFloat())
+        val fontScale = floatExtra(intent, "fontScale", resources.configuration.fontScale)
+        val motionTimeMs = floatExtra(intent, "motionTimeMs", 0f)
+        val gestureProgress = floatExtra(intent, "gestureProgress", 0f)
+        val scrollProgress = floatExtra(intent, "scrollProgress", 0f)
+        val interaction = intent.getStringExtra("interaction")?.ifEmpty { null }
+        val proven = modelState?.let { resolvedDocumentColorScheme(it, explicitScheme, width, height) } ?: ("light" to true)
+        renderEnvironment = RenderEnvironment(
+            viewportWidth = width,
+            viewportHeight = height,
+            fontScale = fontScale,
+            colorScheme = proven.first,
+            colorSchemeUnproven = proven.second && explicitScheme == null,
+            interaction = interaction,
+            motionTimeMs = motionTimeMs,
+            gestureProgress = gestureProgress,
+            scrollProgress = scrollProgress,
+        )
+        unresolvedLabels = intent.getStringExtra("unresolvedLabels")?.let { it == "true" || it == "1" } ?: true
+        exportFrames = intent.getStringExtra("frameExport")?.let { it == "true" || it == "1" } ?: false
+    }
+
+    private fun writeRenderArtifacts() {
+        val payload = JSONObject()
+        payload.put("component", componentId)
+        payload.put("viewportWidth", renderEnvironment.viewportWidth.toDouble())
+        payload.put("viewportHeight", renderEnvironment.viewportHeight.toDouble())
+        payload.put("colorScheme", renderEnvironment.colorScheme)
+        File(filesDir, "render-ready").writeText(componentId.orEmpty())
+        File(filesDir, "render-ready.json").writeText(payload.toString())
+        if (exportFrames) {
+            val frames = org.json.JSONArray()
+            frameStore.snapshot().forEach { frame ->
+                frames.put(JSONObject().apply {
+                    put("id", frame.id)
+                    put("x", frame.x.toDouble())
+                    put("y", frame.y.toDouble())
+                    put("width", frame.width.toDouble())
+                    put("height", frame.height.toDouble())
+                    put("issueCount", frame.issueCount)
+                })
+            }
+            File(filesDir, "frames.json").writeText(frames.toString())
+        }
     }
 }

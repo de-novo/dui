@@ -102,8 +102,8 @@ def validate_column_shape(column: dict) -> list[str]:
 def structural_check(root: Path) -> list[str]:
     errors: list[str] = []
     cells = derive_cells(root)
-    if len(cells) != 1382:
-        errors.append(f"expected 1382 derived cells for this schema revision, got {len(cells)}")
+    if len(cells) != 1388:
+        errors.append(f"expected 1388 derived cells for this schema revision, got {len(cells)}")
     column_path = root / "rules/render/android.json"
     if not column_path.exists():
         errors.append("missing rules/render/android.json")
@@ -848,6 +848,9 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                     "--es", "model", remote_model,
                     "--es", "component", item["component"],
                     "--ez", "triggerActive", "true",
+                    "--es", "unresolvedLabels", "false",
+                    "--es", "viewportWidth", str(width),
+                    "--es", "viewportHeight", str(height),
                     "--ef", "motionTimeMs", "200",
                     "--ef", "motionProgress", "0.5",
                 ]
@@ -855,6 +858,7 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                     launch.extend(["--es", "interaction", "pressed"])
                 if item["cell"] == "when.colorScheme":
                     launch.extend(["--es", "colorScheme", "dark"])
+                adb(serial, "shell", "run-as", "sh.dui.render", "rm", "-f", "files/render-ready", "files/render-ready.json")
                 started = adb(serial, "shell", *launch)
                 if started.returncode != 0:
                     capture_records.append({"capture": capture, "error": started.stderr.decode(errors="replace")[-1000:]})

@@ -25,7 +25,7 @@ ENVIRONMENT = (
 
 def mapping_for(cell: str) -> str:
     if cell.startswith("style.width=") or cell.startswith("style.height="):
-        return "Compose Modifier.requiredWidth/requiredHeight with adapter-resolved units; Modifier.offset compensates native overflow centering"
+        return "Compose Modifier.width/height and widthIn/heightIn with adapter-resolved units"
     if cell.startswith("style.background="):
         return "Compose Modifier.background with the resolved sRGB color"
     if cell.startswith("style.direction="):
@@ -47,7 +47,7 @@ def mapping_for(cell: str) -> str:
     if cell.startswith("style.display="):
         return "Compose conditional composition for display:none"
     if cell.startswith("style.border"):
-        return "Compose Modifier.requiredWidth/requiredHeight/padding for border-box geometry plus drawBehind per-edge border paint"
+        return "Compose Modifier.width/height plus padding for border-box geometry and drawBehind per-edge border paint"
     if cell.startswith("style.opacity="):
         return "Compose Color alpha compositing through framework painting"
     if cell.startswith("style.color="):
