@@ -111,6 +111,8 @@ class ExpandedEnv:
     color_scheme_unproven: bool = False
     unresolved_labels: bool = True
     inputs: dict[str, Any] = field(default_factory=dict)
+    root_font_size: float = 16.0
+    root_font_size_proven: bool = False
 
 @dataclass
 class Computed:
@@ -210,7 +212,7 @@ def length_px(value, env, font_size=16.0, percent_base=0.0):
     if unit in ("px", "dp"): return n
     if unit == "pt": return n * 96 / 72
     if unit == "sp": return n * env.font_scale
-    if unit == "rem": return n * 16
+    if unit == "rem": return n * env.root_font_size
     if unit == "em": return n * font_size
     if unit == "percent": return percent_base * n / 100
     if unit in ("vw", "svw", "lvw", "dvw"): return env.width * n / 100
@@ -266,7 +268,7 @@ def condition_applies(cond, env, scope=None):
 def compute_style(node, parent_values, tokens, env, scope=None):
     values = {k: v for k, v in parent_values.items() if k in INHERITED}
     issues=[]; declared=set()
-    parent_font = length_px(parent_values.get("fontSize"), env, percent_base=env.width) or 16.0
+    parent_font = length_px(parent_values.get("fontSize"), env, percent_base=env.width) or env.root_font_size
     for decl in node.get("style", []) or []:
         if not condition_applies(decl.get("when"), env, scope): continue
         prop = str(decl.get("property", ""))
@@ -352,7 +354,19 @@ def edge_width(values, edge, env, font_size, percent_base):
     return length_px(v, env, font_size, percent_base) or 0
 
 def font_size(values, env):
-    return length_px(values.get("fontSize"), env, percent_base=env.width) or 16.0
+    return length_px(values.get("fontSize"), env, percent_base=env.width) or env.root_font_size
+
+def pango_rgb(value):
+    if not isinstance(value,str) or not value.startswith("#"): return None
+    h=value[1:]
+    try:
+        if len(h)==3:
+            r,g,b=[int(ch*2,16) for ch in h]; a=255
+        elif len(h)>=6:
+            r,g,b=int(h[0:2],16),int(h[2:4],16),int(h[4:6],16); a=int(h[6:8],16) if len(h)>=8 else 255
+        else: return None
+    except ValueError: return None
+    return r*257,g*257,b*257,a*257
 
 def first_family(value):
     if not isinstance(value, dict): return None
@@ -375,7 +389,10 @@ class ExactBinLayoutManager(Gtk.LayoutManager):
         if exact is not None:
             v=int(math.ceil(exact)); return v,v,-1,-1
         child=widget.get_first_child()
-        if child is not None: return child.measure(orientation,for_size)
+        if child is not None:
+            if orientation==Gtk.Orientation.VERTICAL and self.exact_width is not None and (for_size is None or for_size<0):
+                for_size=int(math.ceil(self.exact_width))
+            return child.measure(orientation,for_size)
         return 0,0,-1,-1
     def do_allocate(self,widget,width,height,baseline):
         child=widget.get_first_child()
@@ -389,6 +406,15 @@ def resolve_document_color_scheme(model, inputs):
     if proven in ("light","dark"):
         return proven, False
     return "light", True
+
+def resolve_document_root_font_size(model):
+    value=((model.get("documentStyle") or {}).get("rootFontSize"))
+    if isinstance(value,dict) and value.get("unit")=="px":
+        try:
+            size=float(value.get("value",0))
+            if math.isfinite(size) and size>0: return size, True
+        except Exception: pass
+    return 16.0, False
 
 class ExpandedBuilder:
     def __init__(self, model, env):
@@ -635,6 +661,15 @@ class ExpandedBuilder:
             elif align in ("right","end"): label.set_justify(Gtk.Justification.RIGHT); label.set_xalign(1.0)
             else: label.set_justify(Gtk.Justification.LEFT)
         except Exception: pass
+        color=col(values,"color")
+        rgb=pango_rgb(color.get("value") if isinstance(color,dict) else color)
+        if rgb is not None and Pango is not None:
+            try:
+                attrs=Pango.AttrList()
+                attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
+                if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
+                label.set_attributes(attrs)
+            except Exception: pass
         cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
         return label
     def create_placeholder(self,reason,node):
@@ -742,7 +777,7 @@ class ExpandedBuilder:
         parent=parent or {}; background=None
         for decl in decls or []:
             if decl.get("property")!="background" or not condition_applies(decl.get("when"),self.env,self.scope): continue
-            value,err=resolve_value(decl.get("value"),"background",parent,self.tokens,self.env,16,self.env.width)
+            value,err=resolve_value(decl.get("value"),"background",parent,self.tokens,self.env,self.env.root_font_size,self.env.width)
             if err is None and isinstance(value,dict) and value.get("kind")=="color" and not transparent(value.get("value")):
                 background=value.get("value")
         return background
@@ -772,6 +807,11 @@ class ExpandedBuilder:
                 "property":"colorScheme",
                 "value":{"kind":"unresolved","text":"document color scheme","reason":"Document color scheme is unproven; using the visible light fallback"},
             })
+        if not self.env.root_font_size_proven:
+            rootnode.setdefault("style",[]).append({
+                "property":"rootFontSize",
+                "value":{"kind":"unresolved","text":"document root font size","reason":"Document root font size is unproven; using the visible 16px fallback"},
+            })
         initial=self.document_values()
         root=self.build(rootnode,initial,False)
         root.set_valign(Gtk.Align.START); root.set_vexpand(False)
@@ -793,6 +833,36 @@ def natural_size(widget,horizontal=True):
     except Exception:
         return 14 if horizontal else 12
 
+def apply_exact_content_heights(builder):
+    """Ask GTK for content height at the exact width used by a max constraint."""
+    for rec in builder.records:
+        outer=rec.get("widget")
+        if outer is None: continue
+        try: manager=outer.get_layout_manager()
+        except Exception: continue
+        if not isinstance(manager,ExactBinLayoutManager): continue
+        child=outer.get_first_child()
+        reqw,reqh=outer.get_size_request()
+        if child is None or reqw<=0 or reqh>0 or manager.exact_height is not None: continue
+        measured=child.measure(Gtk.Orientation.VERTICAL,int(math.ceil(reqw)))
+        outer.set_size_request(int(math.ceil(reqw)),int(math.ceil(measured[1])))
+
+def collect_text_bounds(canvas):
+    out=[]
+    def walk(widget):
+        if isinstance(widget,Gtk.Label) and widget.get_visible():
+            try:
+                ok,rect=widget.compute_bounds(canvas)
+                if ok:
+                    r=rect_tuple(rect)
+                    if r[2]>0 and r[3]>0 and (widget.get_text() or ""): out.append(r)
+            except Exception: pass
+        child=widget.get_first_child()
+        while child is not None:
+            walk(child); child=child.get_next_sibling()
+    walk(canvas)
+    return out
+
 def collect_bounds(canvas,builder):
     ctx=GLib.MainContext.default()
     for _ in range(8):
@@ -807,7 +877,7 @@ def collect_bounds(canvas,builder):
     boxes.sort(key=lambda b:b["id"])
     return boxes
 
-def composite_badges_png(data,bounds,builder,enabled=True):
+def composite_badges_png(data,bounds,builder,enabled=True,text_bounds=None):
     """Composite diagnostic count badges after layout.
 
     Badges are deliberately post-paint compositing: unlike even a native overlay
@@ -839,6 +909,24 @@ def composite_badges_png(data,bounds,builder,enabled=True):
             draw.line((x0,y,x0,min(y+3,y1)),fill=color,width=1); y+=5
             draw.line((x1,y,x1,min(y+3,y1)),fill=color,width=1); y+=5
     vw,vh=img.size; gap=2
+    text_bounds=text_bounds or []
+    def overlaps(a,b):
+        return a[0]<b[0]+b[2] and a[2]>b[0] and a[1]<b[1]+b[3] and a[3]>b[1]
+    def glyph_free(rect):
+        return not any(overlaps(rect,tb) for tb in text_bounds)
+    def ink_in(rect):
+        x0,y0,x1,y1=[int(round(v)) for v in rect]
+        if x1<=x0 or y1<=y0: return 10**9
+        crop=img.crop((x0,y0,x1,y1))
+        colors=crop.getcolors(maxcolors=max(4096,(x1-x0)*(y1-y0)+1)) or []
+        if len(colors)<=1: return 0
+        dominant=max(colors)[1]
+        total=0
+        for count,color in colors:
+            if max(abs(color[i]-dominant[i]) for i in range(3))>18: total+=count
+        return total
+    def inside(cx,cy,bw,bh):
+        return cx>=0 and cy>=0 and cx+bw<=vw and cy+bh<=vh
     for box in bounds:
         count=counts.get(box.get("id"),0)
         if not count: continue
@@ -848,14 +936,36 @@ def composite_badges_png(data,bounds,builder,enabled=True):
             bb=draw.textbbox((0,0),text,font=font); tw,th=bb[2]-bb[0],bb[3]-bb[1]
         except Exception: tw,th=7*len(text),9
         bw,bh=tw+5,max(13,th+4)
-        candidates=[(x+w+gap,y),(x,y-bh-gap),(x,y+h+gap),(x+w-bw-gap,y+gap)]
-        pos=None
+        candidates=[
+            (x+w+gap,y),(x+w+gap,y+h-bh),(x-bw-gap,y),(x-bw-gap,y+h-bh),
+            (x,y-bh-gap),(x+w-bw,y-bh-gap),(x,y+h+gap),(x+w-bw,y+h+gap),
+            (x+w-bw-gap,y+gap),(x+gap,y+gap),(x+w-bw-gap,y+h-bh-gap),(x+gap,y+h-bh-gap),
+        ]
+        candidates=[(min(max(cx,0),max(0,vw-bw)),min(max(cy,0),max(0,vh-bh))) for cx,cy in candidates if inside(cx,cy,bw,bh)]
+        glyphfree=[]
         for cx,cy in candidates:
-            if cx>=0 and cy>=0 and cx+bw<=vw and cy+bh<=vh:
-                pos=(cx,cy); break
-        if pos is None:
-            cx,cy=candidates[-1]; pos=(min(max(cx,0),max(0,vw-bw)),min(max(cy,0),max(0,vh-bh)))
-        cx,cy=pos
+            rect=(cx,cy,cx+bw,cy+bh)
+            if glyph_free(rect): glyphfree.append((cx,cy))
+        if glyphfree:
+            cx,cy=glyphfree[0]
+        else:
+            # Diagnostics may never hide glyphs. If every adjacent position is
+            # occupied by a label, use the nearest glyph-free viewport position.
+            targetx,targety=x+w+gap,y
+            nearby=[]
+            step=4
+            for cy in range(0,max(1,vh-bh+1),step):
+                for cx in range(0,max(1,vw-bw+1),step):
+                    rect=(cx,cy,cx+bw,cy+bh)
+                    if glyph_free(rect): nearby.append(((cx-targetx)**2+(cy-targety)**2,cx,cy))
+            if nearby:
+                _dist,cx,cy=min(nearby)
+            else:
+                scored=[]
+                for cx,cy in candidates:
+                    ink=ink_in((cx,cy,cx+bw,cy+bh)); scored.append((ink,cx,cy))
+                if scored: _ink,cx,cy=min(scored,key=lambda item:(item[0],item[2],item[1]))
+                else: cx,cy=min(max(x+w+gap,0),max(0,vw-bw)),min(max(y,0),max(0,vh-bh))
         draw.rounded_rectangle((cx,cy,cx+bw,cy+bh),radius=2,fill=(255,247,237,235))
         dashed_rect((cx,cy,cx+bw,cy+bh),(217,119,6,255))
         draw.text((cx+2.5,cy+1.5),text,fill=(154,52,18,255),font=font)
