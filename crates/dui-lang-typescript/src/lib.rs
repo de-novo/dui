@@ -1417,8 +1417,8 @@ fn slots(
                     kind: m::SlotKind::External,
                     ty: unknown(),
                     optional: true,
-                    initial: pure_slot_expression(files, file, &out, value)
-                        .or_else(|| derived_expr(file, &out, props_object, value, 0)),
+                    initial: derived_expr(file, &out, props_object, value, 0)
+                        .or_else(|| pure_slot_expression(files, file, &out, value)),
                     first_visit: None,
                     measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
@@ -1607,8 +1607,8 @@ fn slots(
                 if body.kind() == "statement_block" {
                     pure_zero_arg_initializer(files, file, &out, callback)
                 } else {
-                    pure_slot_expression(files, file, &out, body)
-                        .or_else(|| derived_expr(file, &out, props_object, body, 0))
+                    derived_expr(file, &out, props_object, body, 0)
+                        .or_else(|| pure_slot_expression(files, file, &out, body))
                 }
             })
         } else {
