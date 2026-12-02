@@ -638,3 +638,71 @@ export default function App({className}: {className?: string}) {
         "{text}"
     );
 }
+
+#[test]
+fn local_mutation_programs_compile_for_layout_like_grid() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+type Item = { id: string; width: number };
+function grid(items: Item[], measured: ReadonlyMap<string, number> = new Map()) {
+  const heights = new Map(items.map((item) => [item.id, measured.get(item.id) ?? item.width]));
+  const children = new Map<string, string[]>();
+  const seen = new Set<string>();
+  const queue = [{ id: items[0].id }];
+  const forest: string[] = [];
+  for (const item of queue) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    children.set(item.id, []);
+    for (const next of items) {
+      if (next.id === item.id || seen.has(next.id)) continue;
+      seen.add(next.id);
+      forest.push(next.id);
+      children.get(item.id)!.push(next.id);
+      queue.push({ id: next.id });
+    }
+  }
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const { id } of [...queue].reverse()) {
+    const branches = children.get(id)!;
+    const width = branches.reduce((sum, child) => sum + (heights.get(child) ?? 0), 0);
+    positions.set(id, { x: width, y: (heights.get(id) ?? 0) + width });
+  }
+  const nodes = queue.map(({ id }) => {
+    const position = positions.get(id)!;
+    for (const child of children.get(id)!) {
+      const local = positions.get(child)!;
+      positions.set(child, { x: position.x + local.x, y: position.y + local.y });
+    }
+    return { id, position };
+  });
+  let x = 0, y = 0;
+  for (const node of nodes) {
+    x += node.position.x;
+    y += node.position.y;
+  }
+  return { nodes, x, y, total: items.length };
+}
+export default function App({items}: {items: Item[]}) {
+  return <main>{grid(items, new Map()).total}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"kind\":\"program\"",
+        "\"kind\":\"forOf\"",
+        "\"kind\":\"push\"",
+        "\"kind\":\"setAdd\"",
+        "\"kind\":\"mapSet\"",
+        "\"kind\":\"array\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    assert!(!text.contains("grid(items"), "{text}");
+}

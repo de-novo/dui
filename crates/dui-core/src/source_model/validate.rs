@@ -1244,6 +1244,37 @@ impl<'a> Check<'a> {
                                 inner.bindings.insert(name.as_str());
                             }
                         }
+                        super::BindingPattern::Array { items, rest } => {
+                            if items.is_empty() && rest.is_none() {
+                                self.error(
+                                    format!("{parameter_pointer}/items"),
+                                    "array pattern must bind at least one name",
+                                );
+                            }
+                            for (item_index, name) in items.iter().enumerate() {
+                                self.non_empty(
+                                    format!("{parameter_pointer}/items/{item_index}"),
+                                    name,
+                                );
+                                if !bound.insert(name.as_str()) {
+                                    self.error(
+                                        format!("{parameter_pointer}/items/{item_index}"),
+                                        format!("duplicate binding {name:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(name.as_str());
+                            }
+                            if let Some(rest) = rest {
+                                self.non_empty(format!("{parameter_pointer}/rest"), rest);
+                                if !bound.insert(rest.as_str()) {
+                                    self.error(
+                                        format!("{parameter_pointer}/rest"),
+                                        format!("duplicate binding {rest:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(rest.as_str());
+                            }
+                        }
                     }
                 }
                 if function.children.is_empty() {
@@ -1391,6 +1422,11 @@ impl<'a> Check<'a> {
                             }
                             properties.values().map(String::as_str).collect()
                         }
+                        super::BindingPattern::Array { items, rest } => items
+                            .iter()
+                            .map(String::as_str)
+                            .chain(rest.iter().map(String::as_str))
+                            .collect(),
                     };
                     for name in names {
                         self.non_empty(&parameter_pointer, name);
@@ -1446,6 +1482,9 @@ impl<'a> Check<'a> {
                         | "includes"
                         | "at"
                         | "join"
+                        | "reverse"
+                        | "keys"
+                        | "size"
                         | "math.round"
                         | "round"
                         | "math.abs"
@@ -1567,6 +1606,9 @@ impl<'a> Check<'a> {
                     ),
                 }
             }
+            Expr::Program { statements } => {
+                self.program_statements(&format!("{pointer}/statements"), statements, scope);
+            }
             Expr::Undefined => {}
             Expr::Opaque { text, reads } => {
                 self.non_empty(format!("{pointer}/text"), text);
@@ -1601,11 +1643,109 @@ impl<'a> Check<'a> {
                         | Expr::RegistryClass { .. }
                         | Expr::Function { .. }
                         | Expr::Call { .. }
+                        | Expr::Program { .. }
                         | Expr::Builtin { .. }
                         | Expr::Undefined => {
                             self.error(read_pointer, "must be a slot or item read");
                         }
                     }
+                }
+            }
+        }
+    }
+
+    fn program_statements(
+        &mut self,
+        pointer: &str,
+        statements: &'a [super::ProgramStatement],
+        scope: &Scope<'a>,
+    ) {
+        let mut inner = scope.clone();
+        for (index, statement) in statements.iter().enumerate() {
+            let statement_pointer = format!("{pointer}/{index}");
+            match statement {
+                super::ProgramStatement::Declare {
+                    pattern,
+                    value,
+                    mutable: _,
+                } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                    }
+                    for name in binding_names(pattern) {
+                        self.non_empty(&statement_pointer, name);
+                        inner.bindings.insert(name);
+                    }
+                }
+                super::ProgramStatement::Assign { name, value } => {
+                    self.non_empty(format!("{statement_pointer}/name"), name);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                }
+                super::ProgramStatement::Evaluate { expression } => {
+                    self.expr(
+                        &format!("{statement_pointer}/expression"),
+                        expression,
+                        &inner,
+                    );
+                }
+                super::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    self.expr(&format!("{statement_pointer}/condition"), condition, &inner);
+                    self.program_statements(
+                        &format!("{statement_pointer}/consequent"),
+                        consequent,
+                        &inner,
+                    );
+                    self.program_statements(
+                        &format!("{statement_pointer}/alternate"),
+                        alternate,
+                        &inner,
+                    );
+                }
+                super::ProgramStatement::ForOf {
+                    pattern,
+                    source,
+                    body,
+                } => {
+                    self.expr(&format!("{statement_pointer}/source"), source, &inner);
+                    let mut loop_scope = inner.clone();
+                    for name in binding_names(pattern) {
+                        self.non_empty(&statement_pointer, name);
+                        loop_scope.bindings.insert(name);
+                    }
+                    self.program_statements(
+                        &format!("{statement_pointer}/body"),
+                        body,
+                        &loop_scope,
+                    );
+                }
+                super::ProgramStatement::Continue | super::ProgramStatement::Break => {}
+                super::ProgramStatement::Return { value } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                    }
+                }
+                super::ProgramStatement::Push { target, values } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    for (value_index, value) in values.iter().enumerate() {
+                        self.expr(
+                            &format!("{statement_pointer}/values/{value_index}"),
+                            value,
+                            &inner,
+                        );
+                    }
+                }
+                super::ProgramStatement::SetAdd { target, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                }
+                super::ProgramStatement::MapSet { target, key, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    self.expr(&format!("{statement_pointer}/key"), key, &inner);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
                 }
             }
         }
@@ -2339,6 +2479,9 @@ impl FeatureScan {
                     self.expr(&format!("{pointer}/arguments/{index}"), argument);
                 }
             }
+            Expr::Program { statements } => {
+                self.program(&format!("{pointer}/statements"), statements);
+            }
             Expr::Builtin { arguments, .. } => {
                 for (index, argument) in arguments.iter().enumerate() {
                     self.expr(&format!("{pointer}/arguments/{index}"), argument);
@@ -2378,6 +2521,59 @@ impl FeatureScan {
             Expr::Opaque { reads, .. } => {
                 for (index, read) in reads.iter().enumerate() {
                     self.expr(&format!("{pointer}/reads/{index}"), read);
+                }
+            }
+        }
+    }
+
+    fn program(&mut self, pointer: &str, statements: &[super::ProgramStatement]) {
+        for (index, statement) in statements.iter().enumerate() {
+            let statement_pointer = format!("{pointer}/{index}");
+            match statement {
+                super::ProgramStatement::Declare { value, .. } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value);
+                    }
+                }
+                super::ProgramStatement::Assign { value, .. } => {
+                    self.expr(&format!("{statement_pointer}/value"), value)
+                }
+                super::ProgramStatement::Evaluate { expression } => {
+                    self.expr(&format!("{statement_pointer}/expression"), expression)
+                }
+                super::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    self.expr(&format!("{statement_pointer}/condition"), condition);
+                    self.program(&format!("{statement_pointer}/consequent"), consequent);
+                    self.program(&format!("{statement_pointer}/alternate"), alternate);
+                }
+                super::ProgramStatement::ForOf { source, body, .. } => {
+                    self.expr(&format!("{statement_pointer}/source"), source);
+                    self.program(&format!("{statement_pointer}/body"), body);
+                }
+                super::ProgramStatement::Continue | super::ProgramStatement::Break => {}
+                super::ProgramStatement::Return { value } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value);
+                    }
+                }
+                super::ProgramStatement::Push { target, values } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    for (value_index, value) in values.iter().enumerate() {
+                        self.expr(&format!("{statement_pointer}/values/{value_index}"), value);
+                    }
+                }
+                super::ProgramStatement::SetAdd { target, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    self.expr(&format!("{statement_pointer}/value"), value);
+                }
+                super::ProgramStatement::MapSet { target, key, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    self.expr(&format!("{statement_pointer}/key"), key);
+                    self.expr(&format!("{statement_pointer}/value"), value);
                 }
             }
         }
@@ -2720,4 +2916,18 @@ fn is_hex_color(value: &str) -> bool {
                 .bytes()
                 .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
     })
+}
+
+fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
+    match pattern {
+        super::BindingPattern::Identifier { name } => vec![name.as_str()],
+        super::BindingPattern::Object { properties } => {
+            properties.values().map(String::as_str).collect()
+        }
+        super::BindingPattern::Array { items, rest } => items
+            .iter()
+            .map(String::as_str)
+            .chain(rest.iter().map(String::as_str))
+            .collect(),
+    }
 }

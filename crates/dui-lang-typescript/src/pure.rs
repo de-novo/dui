@@ -130,9 +130,9 @@ fn same_syntax(file: &File, left: Ast<'_>, right: Ast<'_>) -> bool {
 fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec<String>)> {
     let mut pattern = node;
     if matches!(node.kind(), "required_parameter" | "optional_parameter") {
-        if field(node, "value").is_some() {
-            return None;
-        }
+        // Default and optional parameter syntax is accepted only with the function's full
+        // positional arity at every compiled call; the call compiler already rejects fewer
+        // arguments, so ignoring the default here cannot produce a wrong value.
         pattern = field(node, "pattern").or_else(|| {
             children(node).into_iter().find(|child| {
                 matches!(
@@ -151,6 +151,35 @@ fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec
             m::BindingPattern::Identifier { name: name.clone() },
             vec![name],
         ));
+    }
+    if pattern.kind() == "array_pattern" {
+        let mut items = Vec::new();
+        let mut rest = None;
+        for child in children(pattern) {
+            match child.kind() {
+                "identifier" => items.push(file.text(child).to_owned()),
+                "assignment_pattern" => {
+                    let left = unwrap_expr(field(child, "left")?);
+                    if left.kind() != "identifier" {
+                        return None;
+                    }
+                    items.push(file.text(left).to_owned());
+                }
+                "rest_pattern" => {
+                    let value = unwrap_expr(first(child)?);
+                    if value.kind() != "identifier" {
+                        return None;
+                    }
+                    rest = Some(file.text(value).to_owned());
+                }
+                _ => return None,
+            }
+        }
+        let mut names = items.clone();
+        if let Some(rest_name) = &rest {
+            names.push(rest_name.clone());
+        }
+        return Some((m::BindingPattern::Array { items, rest }, names));
     }
     if pattern.kind() != "object_pattern" {
         return None;
@@ -372,12 +401,42 @@ fn fixed_regex_literal(pattern: &str) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+fn program_statement_has_opaque(statement: &m::ProgramStatement) -> bool {
+    match statement {
+        m::ProgramStatement::Declare { value, .. } => value.as_ref().is_some_and(has_opaque),
+        m::ProgramStatement::Assign { value, .. } => has_opaque(value),
+        m::ProgramStatement::Evaluate { expression } => has_opaque(expression),
+        m::ProgramStatement::If {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            has_opaque(condition)
+                || consequent.iter().any(program_statement_has_opaque)
+                || alternate.iter().any(program_statement_has_opaque)
+        }
+        m::ProgramStatement::ForOf { source, body, .. } => {
+            has_opaque(source) || body.iter().any(program_statement_has_opaque)
+        }
+        m::ProgramStatement::Continue | m::ProgramStatement::Break => false,
+        m::ProgramStatement::Return { value } => value.as_ref().is_some_and(has_opaque),
+        m::ProgramStatement::Push { target, values } => {
+            has_opaque(target) || values.iter().any(has_opaque)
+        }
+        m::ProgramStatement::SetAdd { target, value } => has_opaque(target) || has_opaque(value),
+        m::ProgramStatement::MapSet { target, key, value } => {
+            has_opaque(target) || has_opaque(key) || has_opaque(value)
+        }
+    }
+}
+
 fn has_opaque(expr: &m::Expr) -> bool {
     if is_opaque(expr) {
         return true;
     }
     match expr {
         m::Expr::Function { body, .. } => has_opaque(body),
+        m::Expr::Program { statements } => statements.iter().any(program_statement_has_opaque),
         m::Expr::Call { callee, arguments } => {
             has_opaque(callee) || arguments.iter().any(has_opaque)
         }
@@ -404,6 +463,7 @@ fn opaque_allowed_in_lazy_arm(expr: &m::Expr, active: &BTreeSet<String>) -> bool
     }
     match expr {
         m::Expr::Function { body, .. } => opaque_allowed_in_lazy_arm(body, active),
+        m::Expr::Program { .. } => true,
         m::Expr::Call { callee, arguments } => {
             opaque_allowed_in_lazy_arm(callee, active)
                 && arguments
@@ -449,6 +509,7 @@ fn opaque_allowed_as_recursion(expr: &m::Expr, active: &BTreeSet<String>) -> boo
     }
     match expr {
         m::Expr::Function { body, .. } => opaque_allowed_as_recursion(body, active),
+        m::Expr::Program { .. } => true,
         m::Expr::Call { callee, arguments } => {
             opaque_allowed_as_recursion(callee, active)
                 && arguments
@@ -817,7 +878,8 @@ impl<'a> Compiler<'a> {
             self.memo_body(file, body, &inner, host_active, depth + 1)
                 .or_else(|| {
                     self.statements_expression(file, children(body), &inner, host_active, depth + 1)
-                })?
+                })
+                .or_else(|| self.program_body(file, body, &inner, host_active, depth + 1))?
         } else {
             self.expression(file, body, &inner, host_active, depth + 1)
         };
@@ -1468,6 +1530,23 @@ impl<'a> Compiler<'a> {
                         arguments: all,
                     });
                 }
+                "reverse" if argument_nodes.is_empty() => {
+                    // `reverse` mutates its receiver in JavaScript. Only a fresh array literal
+                    // (the idiom is `[...items].reverse()`) can be lowered as a pure copy.
+                    if unwrap_expr(receiver_node).kind() != "array" {
+                        return None;
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "reverse".into(),
+                        arguments: vec![receiver],
+                    });
+                }
+                "keys" if argument_nodes.is_empty() => {
+                    return Some(m::Expr::Builtin {
+                        name: "keys".into(),
+                        arguments: vec![receiver],
+                    });
+                }
                 "includes" | "at" | "join" if argument_nodes.len() == 1 => {
                     let mut all = vec![receiver];
                     all.extend(arguments(self));
@@ -1508,6 +1587,290 @@ impl<'a> Compiler<'a> {
             callee: Box::new(callee),
             arguments,
         })
+    }
+
+    fn program_body(
+        &mut self,
+        file: &File,
+        body: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= MAX_DEPTH || body.kind() != "statement_block" || !self.spend() {
+            return None;
+        }
+        let statements = self.program_statements(
+            file,
+            children(body),
+            lexical.clone(),
+            host_active,
+            depth + 1,
+        )?;
+        let program = m::Expr::Program { statements };
+        (!has_opaque(&program)).then_some(program)
+    }
+
+    fn program_statements(
+        &mut self,
+        file: &File,
+        statements: Vec<Ast<'_>>,
+        mut lexical: Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<Vec<m::ProgramStatement>> {
+        if depth >= MAX_DEPTH || statements.len() > MAX_STATEMENTS || !self.spend() {
+            return None;
+        }
+        let mut out = Vec::new();
+        for statement in statements {
+            match statement.kind() {
+                "return_statement" => {
+                    out.push(m::ProgramStatement::Return {
+                        value: first(statement).map(|value| {
+                            self.expression(file, value, &lexical, host_active, depth + 1)
+                        }),
+                    });
+                }
+                "lexical_declaration" | "variable_declaration"
+                    if statement
+                        .child(0)
+                        .is_some_and(|token| matches!(file.text(token), "const" | "let")) =>
+                {
+                    let mutable = statement
+                        .child(0)
+                        .is_some_and(|token| file.text(token) == "let");
+                    for declarator in children(statement) {
+                        if declarator.kind() != "variable_declarator" {
+                            return None;
+                        }
+                        let pattern_node = field(declarator, "name")?;
+                        let (pattern, names) = binding_pattern(file, pattern_node)?;
+                        let value_node = field(declarator, "value").map(unwrap_expr);
+                        let value = value_node.map(|value| {
+                            self.expression(file, value, &lexical, host_active, depth + 1)
+                        });
+                        out.push(m::ProgramStatement::Declare {
+                            pattern,
+                            value,
+                            mutable,
+                        });
+                        for name in &names {
+                            lexical = value_node.map_or_else(
+                                || lexical.with(name),
+                                |value| lexical_after_value(file, &lexical, name, value),
+                            );
+                        }
+                    }
+                }
+                "if_statement" => {
+                    let condition = self.expression(
+                        file,
+                        field(statement, "condition")?,
+                        &lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    fn block<'n>(statement: Ast<'n>) -> Vec<Ast<'n>> {
+                        if statement.kind() == "statement_block" {
+                            children(statement)
+                        } else {
+                            vec![statement]
+                        }
+                    }
+                    let consequent = self.program_statements(
+                        file,
+                        block(field(statement, "consequence")?),
+                        lexical.clone(),
+                        host_active,
+                        depth + 1,
+                    )?;
+                    let alternate_nodes = field(statement, "alternative")
+                        .and_then(|else_clause| first(else_clause))
+                        .map(block)
+                        .unwrap_or_default();
+                    let alternate = if alternate_nodes.is_empty() {
+                        Vec::new()
+                    } else {
+                        self.program_statements(
+                            file,
+                            alternate_nodes,
+                            lexical.clone(),
+                            host_active,
+                            depth + 1,
+                        )?
+                    };
+                    out.push(m::ProgramStatement::If {
+                        condition,
+                        consequent,
+                        alternate,
+                    });
+                }
+                "for_in_statement"
+                    if field(statement, "operator")
+                        .is_some_and(|operator| file.text(operator) == "of") =>
+                {
+                    let left = field(statement, "left")?;
+                    let pattern_node =
+                        if matches!(left.kind(), "lexical_declaration" | "variable_declaration") {
+                            let declarator = children(left)
+                                .into_iter()
+                                .find(|child| child.kind() == "variable_declarator")?;
+                            field(declarator, "name")?
+                        } else {
+                            left
+                        };
+                    let (pattern, names) = binding_pattern(file, pattern_node)?;
+                    let source = self.expression(
+                        file,
+                        field(statement, "right")?,
+                        &lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    let mut loop_lexical = lexical.clone();
+                    for name in names {
+                        loop_lexical = loop_lexical.with(&name);
+                    }
+                    let body_node = field(statement, "body")?;
+                    let body_nodes = if body_node.kind() == "statement_block" {
+                        children(body_node)
+                    } else {
+                        vec![body_node]
+                    };
+                    let body = self.program_statements(
+                        file,
+                        body_nodes,
+                        loop_lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    out.push(m::ProgramStatement::ForOf {
+                        pattern,
+                        source,
+                        body,
+                    });
+                }
+                "continue_statement" => out.push(m::ProgramStatement::Continue),
+                "break_statement" => out.push(m::ProgramStatement::Break),
+                "expression_statement" => {
+                    let expression = first(statement).map(unwrap_expr)?;
+                    out.push(self.program_expression_statement(
+                        file,
+                        expression,
+                        &lexical,
+                        host_active,
+                        depth + 1,
+                    )?);
+                }
+                _ => return None,
+            }
+        }
+        Some(out)
+    }
+
+    fn program_expression_statement(
+        &mut self,
+        file: &File,
+        expression: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::ProgramStatement> {
+        if depth >= MAX_DEPTH || !self.spend() {
+            return None;
+        }
+        if expression.kind() == "call_expression"
+            && let Some(function) = field(expression, "function")
+            && function.kind() == "member_expression"
+            && let Some(property) = file.name(function, "property")
+            && let Some(receiver_node) = field(function, "object")
+            && let Some(arguments_node) = field(expression, "arguments")
+        {
+            let argument_nodes = children(arguments_node);
+            let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
+            let compile_arguments = |compiler: &mut Self| {
+                argument_nodes
+                    .iter()
+                    .map(|argument| {
+                        compiler.expression(file, *argument, lexical, host_active, depth + 1)
+                    })
+                    .collect::<Vec<_>>()
+            };
+            match (property, argument_nodes.len()) {
+                ("push", 1..) => {
+                    return Some(m::ProgramStatement::Push {
+                        target: receiver,
+                        values: compile_arguments(self),
+                    });
+                }
+                ("add", 1) => {
+                    let mut values = compile_arguments(self);
+                    return Some(m::ProgramStatement::SetAdd {
+                        target: receiver,
+                        value: values.pop()?,
+                    });
+                }
+                ("set", 2) => {
+                    let mut values = compile_arguments(self);
+                    let value = values.pop()?;
+                    let key = values.pop()?;
+                    return Some(m::ProgramStatement::MapSet {
+                        target: receiver,
+                        key,
+                        value,
+                    });
+                }
+                _ => {}
+            }
+        }
+        if matches!(
+            expression.kind(),
+            "assignment_expression" | "augmented_assignment_expression"
+        ) {
+            let left = unwrap_expr(field(expression, "left")?);
+            if left.kind() != "identifier" {
+                return None;
+            }
+            let name = file.text(left).to_owned();
+            let right = self.expression(
+                file,
+                field(expression, "right")?,
+                lexical,
+                host_active,
+                depth + 1,
+            );
+            let value = if expression.kind() == "augmented_assignment_expression" {
+                let operator = file
+                    .name(expression, "operator")
+                    .or_else(|| {
+                        children(expression)
+                            .iter()
+                            .map(|child| file.text(*child))
+                            .find(|text| text.ends_with('=') && text.len() > 1)
+                    })?
+                    .trim_end_matches('=')
+                    .to_owned();
+                if !matches!(operator.as_str(), "+" | "-" | "*" | "/" | "%") {
+                    return None;
+                }
+                m::Expr::Binary {
+                    operator,
+                    left: Box::new(m::Expr::Binding {
+                        name: name.clone(),
+                        path: vec![],
+                    }),
+                    right: Box::new(right),
+                }
+            } else {
+                right
+            };
+            return Some(m::ProgramStatement::Assign { name, value });
+        }
+        // Expression statements outside the explicit mutation forms are not part of the
+        // bounded subset: even if their value is unused, rejecting them keeps host calls
+        // and unknown side effects unproven rather than silently skipped.
+        None
     }
 
     fn const_chain(

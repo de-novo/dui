@@ -3133,6 +3133,56 @@ fn built_sheet_key(
     format!("{:x}", hasher.finalize())
 }
 
+fn collect_program_cascade_set_ids(statements: &[m::ProgramStatement], ids: &mut BTreeSet<String>) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => collect_expr_cascade_set_ids(value, ids),
+            m::ProgramStatement::Evaluate { expression } => {
+                collect_expr_cascade_set_ids(expression, ids)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                collect_expr_cascade_set_ids(condition, ids);
+                collect_program_cascade_set_ids(consequent, ids);
+                collect_program_cascade_set_ids(alternate, ids);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                collect_expr_cascade_set_ids(source, ids);
+                collect_program_cascade_set_ids(body, ids);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                collect_expr_cascade_set_ids(target, ids);
+                for value in values {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                collect_expr_cascade_set_ids(target, ids);
+                collect_expr_cascade_set_ids(value, ids);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                collect_expr_cascade_set_ids(target, ids);
+                collect_expr_cascade_set_ids(key, ids);
+                collect_expr_cascade_set_ids(value, ids);
+            }
+        }
+    }
+}
+
 fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
     match expr {
         m::Expr::Record { base, fields } => {
@@ -3160,6 +3210,7 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
             collect_expr_cascade_set_ids(source, ids);
         }
         m::Expr::Function { body, .. } => collect_expr_cascade_set_ids(body, ids),
+        m::Expr::Program { statements } => collect_program_cascade_set_ids(statements, ids),
         m::Expr::Call { callee, arguments } => {
             collect_expr_cascade_set_ids(callee, ids);
             for argument in arguments {
@@ -3323,6 +3374,61 @@ fn cascade_candidate_sets_for(
         .unwrap_or_default()
 }
 
+fn for_each_program_cascade_reference_mut(
+    statements: &mut [m::ProgramStatement],
+    visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
+) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                for_each_expr_cascade_reference_mut(value, visit)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                for_each_expr_cascade_reference_mut(expression, visit)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                for_each_expr_cascade_reference_mut(condition, visit);
+                for_each_program_cascade_reference_mut(consequent, visit);
+                for_each_program_cascade_reference_mut(alternate, visit);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                for_each_expr_cascade_reference_mut(source, visit);
+                for_each_program_cascade_reference_mut(body, visit);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for value in values {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for_each_expr_cascade_reference_mut(key, visit);
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+        }
+    }
+}
+
 fn for_each_expr_cascade_reference_mut(
     expr: &mut m::Expr,
     visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
@@ -3353,6 +3459,9 @@ fn for_each_expr_cascade_reference_mut(
             for_each_expr_cascade_reference_mut(source, visit);
         }
         m::Expr::Function { body, .. } => for_each_expr_cascade_reference_mut(body, visit),
+        m::Expr::Program { statements } => {
+            for_each_program_cascade_reference_mut(statements, visit)
+        }
         m::Expr::Call { callee, arguments } => {
             for_each_expr_cascade_reference_mut(callee, visit);
             for argument in arguments {

@@ -455,6 +455,11 @@ pub enum Expr {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         arguments: Vec<Expr>,
     },
+    /// A bounded function body with lexical locals, loops and mutation confined to values
+    /// created inside that evaluation. Evaluation is deterministic and step-bounded.
+    Program {
+        statements: Vec<ProgramStatement>,
+    },
     /// A documented pure built-in operation. `name` is a closed adapter-written operation id,
     /// never arbitrary source text.
     Builtin {
@@ -690,6 +695,56 @@ pub struct Outlet {
     pub location: Location,
 }
 
+/// One statement in a bounded local function body. Mutation statements are explicit so
+/// evaluation can reject writes to values not created by the current function-body evaluation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ProgramStatement {
+    Declare {
+        pattern: BindingPattern,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Expr>,
+        mutable: bool,
+    },
+    Assign {
+        name: String,
+        value: Expr,
+    },
+    Evaluate {
+        expression: Expr,
+    },
+    If {
+        condition: Expr,
+        consequent: Vec<ProgramStatement>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        alternate: Vec<ProgramStatement>,
+    },
+    ForOf {
+        pattern: BindingPattern,
+        source: Expr,
+        body: Vec<ProgramStatement>,
+    },
+    Continue,
+    Break,
+    Return {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Expr>,
+    },
+    Push {
+        target: Expr,
+        values: Vec<Expr>,
+    },
+    SetAdd {
+        target: Expr,
+        value: Expr,
+    },
+    MapSet {
+        target: Expr,
+        key: Expr,
+        value: Expr,
+    },
+}
+
 /// A positional render-function parameter. Object patterns are bounded to one level of
 /// `key: localName` destructuring; anything else stays a placeholder in the adapter.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -700,6 +755,13 @@ pub enum BindingPattern {
     },
     Object {
         properties: BTreeMap<String, String>,
+    },
+    /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives
+    /// the remaining elements as a new array.
+    Array {
+        items: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rest: Option<String>,
     },
 }
 
@@ -1616,6 +1678,7 @@ pub enum ReaderFeature {
     BuiltCssCascade,
     PlaceholderSubject,
     ElementPropSources,
+    LocalProgram,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -1664,6 +1727,7 @@ impl ReaderCapabilities {
             ReaderFeature::BuiltCssCascade,
             ReaderFeature::PlaceholderSubject,
             ReaderFeature::ElementPropSources,
+            ReaderFeature::LocalProgram,
         ] {
             capabilities.features.insert(feature);
         }
