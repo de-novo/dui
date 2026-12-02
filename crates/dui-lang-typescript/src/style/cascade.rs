@@ -1209,7 +1209,14 @@ fn expand_declaration(
             if let Some(token) = color_token {
                 longhands.push(longhand("background-color", token));
             }
-            for (property, initial) in [("background-image", "none"), ("background-size", "auto")] {
+            for (property, initial) in [
+                ("background-image", "none"),
+                ("background-size", "auto"),
+                ("background-position", "0% 0%"),
+                ("background-repeat", "repeat"),
+                ("background-origin", "padding-box"),
+                ("background-clip", "border-box"),
+            ] {
                 resets.push(m::BuiltCssLonghand {
                     css_property: property.into(),
                     value: typed_value(property, initial),
