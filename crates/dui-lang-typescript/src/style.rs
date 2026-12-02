@@ -3,6 +3,7 @@ pub(crate) mod built;
 pub(crate) mod cascade;
 pub(crate) mod directives;
 pub(crate) mod document;
+mod fill;
 pub(crate) mod modules;
 use crate::syntax::{File, children, field, first, unwrap_expr};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
@@ -182,6 +183,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::Keyword { .. }
         | V::Tracks { .. }
         | V::Transforms { .. }
+        | V::FillLayers { .. }
         | V::Token { .. }
         | V::Unresolved { .. } => false,
     }
@@ -399,6 +401,7 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::Keyword { .. }
                     | V::Tracks { .. }
                     | V::Transforms { .. }
+                    | V::FillLayers { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
                 });
@@ -566,7 +569,8 @@ fn token_value(token: &m::Token) -> V {
             | V::Number { .. }
             | V::Keyword { .. }
             | V::Tracks { .. }
-            | V::Transforms { .. }) => Some(Box::new(value.clone())),
+            | V::Transforms { .. }
+            | V::FillLayers { .. }) => Some(Box::new(value.clone())),
         },
     }
 }

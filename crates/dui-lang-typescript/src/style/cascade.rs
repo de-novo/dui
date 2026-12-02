@@ -1319,7 +1319,7 @@ pub(crate) fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::ShadowBlur
         | P::ShadowSpread
         | P::ShadowColor => "box-shadow",
-        P::DotRadius | P::DotColor => "background-image",
+        P::FillLayers | P::DotRadius | P::DotColor => "background-image",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::WritingDirection => "direction",

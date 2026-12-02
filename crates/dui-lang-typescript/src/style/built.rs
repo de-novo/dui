@@ -34,6 +34,7 @@ const DIRECT: &[(&str, P)] = &[
     ("bottom", P::Bottom),
     ("left", P::Left),
     ("z-index", P::ZIndex),
+    ("background-image", P::FillLayers),
     ("background-image", P::DotRadius),
     ("background-image", P::DotColor),
     ("background-size", P::TileWidth),
@@ -239,7 +240,7 @@ fn affected(name: &str) -> Vec<P> {
         _ => {}
     }
     match name {
-        "background-image" => return vec![P::DotColor, P::DotRadius],
+        "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::TileWidth, P::TileHeight],
         "box-shadow" => {
             return vec![P::BoxShadow];
@@ -277,6 +278,7 @@ fn affected(name: &str) -> Vec<P> {
         "overflow" => vec![P::OverflowX],
         "background" => vec![
             P::Background,
+            P::FillLayers,
             P::DotRadius,
             P::DotColor,
             P::TileWidth,
@@ -318,6 +320,7 @@ struct Rule<'a> {
     name: &'a str,
     important: bool,
     value: &'a str,
+    fill_context: Option<String>,
     theme_sensitive: bool,
     source: m::StyleSource,
 }
@@ -2048,6 +2051,51 @@ pub(crate) fn intern_candidate_set(
     }
 }
 
+fn sibling_fill_context(f: &File, declaration: Ast<'_>) -> Option<String> {
+    let block = declaration.parent()?;
+    let mut fields: BTreeMap<&str, String> = BTreeMap::new();
+    for node in children(block) {
+        if node.kind() != "declaration" {
+            continue;
+        }
+        let parts = children(node);
+        let Some(name) = parts.first().map(|n| f.text(*n)) else {
+            continue;
+        };
+        let key = match name {
+            "background-image" => "image",
+            "background-size" => "size",
+            "background-position" => "position",
+            "background-repeat" => "repeat",
+            "background-origin" => "origin",
+            "background-clip" => "clip",
+            _ => continue,
+        };
+        let Some((_, raw)) = f.text(node).split_once(':') else {
+            continue;
+        };
+        let raw = raw.trim_end_matches(';').trim();
+        let raw = raw
+            .strip_suffix("!important")
+            .map(str::trim_end)
+            .unwrap_or(raw);
+        fields.insert(key, raw.replace(['\x1e', '\x1f'], " "));
+    }
+    if !fields.contains_key("image") {
+        return None;
+    }
+    let mut out = String::new();
+    for (name, value) in fields {
+        if !out.is_empty() {
+            out.push('\x1e');
+        }
+        out.push_str(name);
+        out.push('\x1f');
+        out.push_str(&value);
+    }
+    Some(out)
+}
+
 impl<'a> Sheet<'a> {
     pub(crate) fn new(
         f: &'a File,
@@ -2194,6 +2242,7 @@ impl<'a> Sheet<'a> {
                             important,
                             name: prop,
                             value,
+                            fill_context: None,
                             theme_sensitive: false,
                             source: m::StyleSource {
                                 syntax: m::StyleSyntax::Stylesheet,
@@ -2271,6 +2320,11 @@ impl<'a> Sheet<'a> {
                                 when: when.clone(),
                                 name: prop,
                                 value,
+                                fill_context: if prop == "background-image" {
+                                    sibling_fill_context(f, node)
+                                } else {
+                                    None
+                                },
                                 theme_sensitive: false,
                                 source: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
@@ -3428,6 +3482,28 @@ impl<'a> Sheet<'a> {
     ) -> Option<V> {
         if property == P::FontFamily && rule.name != "font" {
             return font_family_value(rule.value, vars);
+        }
+        if property == P::FillLayers {
+            if rule.name == "background" {
+                let raw = if rule.value.contains("var(") {
+                    std::borrow::Cow::Owned(resolve_embedded_vars(rule.value, vars, 0)?)
+                } else {
+                    std::borrow::Cow::Borrowed(rule.value)
+                };
+                return super::fill::parse_shorthand(raw.as_ref())
+                    .map(|layers| V::FillLayers { layers });
+            }
+            if rule.name == "background-image" {
+                let raw = rule.fill_context.as_deref().unwrap_or(rule.value);
+                let raw = if raw.contains("var(") {
+                    std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
+                } else {
+                    std::borrow::Cow::Borrowed(raw)
+                };
+                return super::fill::parse_context(raw.as_ref())
+                    .map(|layers| V::FillLayers { layers });
+            }
+            return None;
         }
         if rule.name == "box-shadow" && property == P::BoxShadow {
             return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
