@@ -2558,7 +2558,7 @@ impl<'a> Expander<'a> {
                 if !rows.known {
                     return rows;
                 }
-                let RuntimeValue::Array(rows) = &rows.value else {
+                let Some(rows) = array_items(&rows.value) else {
                     return Eval::unknown();
                 };
                 if rows.len() > 2048 {
@@ -2569,7 +2569,7 @@ impl<'a> Expander<'a> {
                     return Eval::unknown();
                 }
                 let mut matches = Vec::new();
-                for row in rows {
+                for row in &rows {
                     let actual = lookup_path(row, std::slice::from_ref(field));
                     if !actual.known || !is_scalar(&actual.value) {
                         return Eval::unknown();
@@ -2593,7 +2593,7 @@ impl<'a> Expander<'a> {
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2601,7 +2601,7 @@ impl<'a> Expander<'a> {
                 }
                 let mut pairs: Vec<(String, RuntimeValue)> = Vec::new();
                 for entry in items {
-                    let RuntimeValue::Array(pair) = entry else {
+                    let Some(pair) = array_items(&entry) else {
                         return Eval::unknown();
                     };
                     if pair.len() != 2 {
@@ -2635,7 +2635,7 @@ impl<'a> Expander<'a> {
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2658,7 +2658,7 @@ impl<'a> Expander<'a> {
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2666,7 +2666,7 @@ impl<'a> Expander<'a> {
                 }
                 let mut fields = BTreeMap::new();
                 for entry in items {
-                    let RuntimeValue::Array(pair) = entry else {
+                    let Some(pair) = array_items(&entry) else {
                         return Eval::unknown();
                     };
                     if pair.len() != 2 {
@@ -3096,17 +3096,33 @@ impl<'a> Expander<'a> {
                         }))
                     }
                     ">" | ">=" | "<" | "<=" => {
-                        let (Some(a), Some(b)) = (
-                            runtime_number(&left_value.value),
-                            runtime_number(&right_value.value),
-                        ) else {
-                            return Eval::unknown();
-                        };
-                        let value = match operator.as_str() {
-                            ">" => a > b,
-                            ">=" => a >= b,
-                            "<" => a < b,
-                            _ => a <= b,
+                        let value = if let (RuntimeValue::String(a), RuntimeValue::String(b)) =
+                            (&left_value.value, &right_value.value)
+                        {
+                            let a = a.encode_utf16().collect::<Vec<_>>();
+                            let b = b.encode_utf16().collect::<Vec<_>>();
+                            match operator.as_str() {
+                                ">" => a > b,
+                                ">=" => a >= b,
+                                "<" => a < b,
+                                _ => a <= b,
+                            }
+                        } else {
+                            let (Some(a), Some(b)) =
+                                (js_number(&left_value.value), js_number(&right_value.value))
+                            else {
+                                return Eval::unknown();
+                            };
+                            if a.is_nan() || b.is_nan() {
+                                false
+                            } else {
+                                match operator.as_str() {
+                                    ">" => a > b,
+                                    ">=" => a >= b,
+                                    "<" => a < b,
+                                    _ => a <= b,
+                                }
+                            }
                         };
                         Eval::known(RuntimeValue::Bool(value))
                     }
@@ -4563,21 +4579,17 @@ impl<'a> Expander<'a> {
                 self.report.expanded_lists += 1;
                 let mut budget = 16_384;
                 let value = self.eval_expr(&list.source, scope, Some(200), &mut budget);
-                let RuntimeValue::Array(items) = &value.value else {
-                    let reason = if value.known {
-                        format!(
-                            "{} - not expandable as a list: evaluates to a non-array value",
-                            expr_label(&list.source)
-                        )
-                    } else {
-                        self.unproven_expr_reason(&list.source, scope)
-                    };
-                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
-                };
                 if !value.known {
                     let reason = self.unproven_expr_reason(&list.source, scope);
                     return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
                 }
+                let Some(items) = array_items(&value.value) else {
+                    let reason = format!(
+                        "{} - not expandable as a list: evaluates to a non-array value",
+                        expr_label(&list.source)
+                    );
+                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
+                };
                 let mut out = Vec::new();
                 for item in items.iter().take(200) {
                     let mut nested = scope.clone();

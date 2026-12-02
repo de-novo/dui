@@ -1140,13 +1140,67 @@ impl<'a> Compiler<'a> {
                 }
             }
             "member_expression" => {
-                let object = self.expression(
-                    file,
-                    field(node, "object").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                );
+                let object_node = field(node, "object").unwrap_or(node);
+                // tree-sitter-typescript currently gives a postfix non-null assertion on the
+                // right operand of a binary expression wider scope than TypeScript does:
+                // `a - b!.x` is shaped as `(a - b)!.x`. Reassociate only the direct,
+                // unparenthesized binary shape; a parenthesized `(a - b)!.x` keeps the
+                // non-null expression node below the member object and follows the generic path.
+                if field(node, "optional_chain").is_none()
+                    && object_node.kind() == "non_null_expression"
+                    && let Some(binary) = first(object_node)
+                    && binary.kind() == "binary_expression"
+                {
+                    let operator = file.name(binary, "operator").unwrap_or("?");
+                    if !matches!(
+                        operator,
+                        "+" | "-"
+                            | "*"
+                            | "/"
+                            | "%"
+                            | "&&"
+                            | "||"
+                            | "??"
+                            | "in"
+                            | "==="
+                            | "!=="
+                            | "=="
+                            | "!="
+                            | ">"
+                            | ">="
+                            | "<"
+                            | "<="
+                    ) {
+                        return self.opaque_expr(file, node, lexical, host_active, depth);
+                    }
+                    let Some(property) = file.name(node, "property") else {
+                        return self.opaque_expr(file, node, lexical, host_active, depth);
+                    };
+                    let right_object = self.expression(
+                        file,
+                        field(binary, "right").unwrap_or(binary),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    return m::Expr::Binary {
+                        operator: operator.into(),
+                        left: Box::new(self.expression(
+                            file,
+                            field(binary, "left").unwrap_or(binary),
+                            lexical,
+                            host_active,
+                            depth + 1,
+                        )),
+                        right: Box::new(m::Expr::Index {
+                            object: Box::new(right_object),
+                            key: Box::new(m::Expr::Literal {
+                                value: property.into(),
+                            }),
+                        }),
+                    };
+                }
+                let object = self.expression(file, object_node, lexical, host_active, depth + 1);
                 if is_opaque(&object) {
                     return self.opaque_expr(file, node, lexical, host_active, depth);
                 }

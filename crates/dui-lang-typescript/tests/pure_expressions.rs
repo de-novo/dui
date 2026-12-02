@@ -706,3 +706,30 @@ export default function App({items}: {items: Item[]}) {
     }
     assert!(!text.contains("grid(items"), "{text}");
 }
+
+#[test]
+fn empty_map_state_initializer_compiles_in_render_scope() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+import { Map as MapIcon } from "lucide-react";
+export default function App() {
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  return <main>{heights.size}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "heights")
+        .expect("heights slot");
+    let text = serde_json::to_string(&slot.initial).expect("json");
+    assert!(text.contains("\"name\":\"map.create\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+}
