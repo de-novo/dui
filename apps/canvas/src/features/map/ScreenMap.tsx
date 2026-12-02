@@ -1,12 +1,15 @@
 import {
   Fragment,
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 
@@ -32,7 +35,7 @@ import {
   type DenovoCanvas2DRuntime,
 } from "@de-novo/canvas/2d";
 import "@de-novo/canvas/styles.css";
-import type { Screen, ScreenMap as Archive } from "../../data/overview";
+import type { Cell, Screen, ScreenMap as Archive } from "../../data/overview";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import type { CanvasDiffVisualMode, ScreenCanvasDiff } from "../../model/canvasDiff";
@@ -335,12 +338,32 @@ function LinkAnchors({ anchors, selected }: { anchors: CardAnchor[]; selected: b
   );
 }
 
-function MeasuredCard({
+function wantsSnapshotFrame(
+  cell: Cell | undefined,
+  screenDiff: ScreenCanvasDiff | undefined,
+  camera: Camera | null,
+  cardWidth: number,
+  position: Point,
+  height: number,
+): boolean {
+  if (snapshotUsable(cell?.snapshot).show !== "snapshot" || screenDiff || !camera) return false;
+  const { view } = camera;
+  const zoom = view.zoom;
+  return Boolean(
+    cardWidth * zoom >= SNAPSHOT_MIN_SCREEN_WIDTH &&
+    position.x * zoom + view.offset[0] < camera.width &&
+    (position.x + cardWidth) * zoom + view.offset[0] > 0 &&
+    position.y * zoom + view.offset[1] < camera.height &&
+    (position.y + height) * zoom + view.offset[1] > 0,
+  );
+}
+
+const MeasuredCard = memo(function MeasuredCard({
   id,
   cardWidth,
-  camera,
-  position,
-  height,
+  cell,
+  snapshotWanted,
+  small,
   selected,
   related,
   anchors,
@@ -366,9 +389,9 @@ function MeasuredCard({
 }: {
   id: string;
   cardWidth: number;
-  camera: Camera | null;
-  position: Point;
-  height: number;
+  cell?: Cell;
+  snapshotWanted: boolean;
+  small: boolean;
   selected: boolean;
   related: boolean;
   anchors?: CardAnchor[];
@@ -393,22 +416,7 @@ function MeasuredCard({
   onHeight: (id: string, height: number) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const cell = cardCell(screen, width);
-  const usable = snapshotUsable(cell?.snapshot).show === "snapshot" && !screenDiff;
-  const zoom = camera?.view.zoom ?? 1;
-  const view = camera?.view;
-  const wanted = Boolean(
-    usable &&
-    view &&
-    camera &&
-    cardWidth * zoom >= SNAPSHOT_MIN_SCREEN_WIDTH &&
-    position.x * zoom + view.offset[0] < camera.width &&
-    (position.x + cardWidth) * zoom + view.offset[0] > 0 &&
-    position.y * zoom + view.offset[1] < camera.height &&
-    (position.y + height) * zoom + view.offset[1] > 0,
-  );
-  const granted = useSnapshotFrame(id, wanted);
-  const small = cardWidth * zoom * devicePixelRatio <= THUMBNAIL_WIDTH;
+  const granted = useSnapshotFrame(id, snapshotWanted);
   const live = liveRun && !screenDiff ? liveCell(screen, cell, width) : undefined;
   const [requested, setRequested] = useState(false);
   const liveFrame = useLiveFrame(liveRun, live, requested);
@@ -428,7 +436,7 @@ function MeasuredCard({
       const liveZoom = Number.parseFloat(
         getComputedStyle(element).getPropertyValue("--dc-html-zoom"),
       );
-      const scale = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : zoom;
+      const scale = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : 1;
       const next = element.getBoundingClientRect().height / Math.max(0.0001, scale);
       if (Number.isFinite(next) && next > 0) onHeight(id, next);
     };
@@ -436,19 +444,10 @@ function MeasuredCard({
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, [id, onHeight, zoom]);
+  }, [id, onHeight]);
 
   return (
-    <div
-      ref={root}
-      className="denovo-html-scaler"
-      style={
-        {
-          width: cardWidth,
-          "--map-guide-unit": `${1 / Math.max(zoom, minMapZoom)}px`,
-        } as CSSProperties
-      }
-    >
+    <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
       <CaptureCard
         screen={screen}
         cell={cell}
@@ -478,7 +477,7 @@ function MeasuredCard({
       />
     </div>
   );
-}
+});
 
 function viewportOf(runtime: DenovoCanvas2DRuntime): { width: number; height: number } {
   const rect = runtime.canvas.getBoundingClientRect();
@@ -627,6 +626,7 @@ export function ScreenMap({
   const strokeWidth = Math.max(2, Math.round(cardWidth / 320));
   const labelFontSize = Math.max(12, Math.round(cardWidth / 48));
   const activeFocusId = hoveredId ?? (focusActive ? selectedId : null);
+  const cameraZoom = camera?.view.zoom ?? 1;
   const dimming = Boolean(focusActive && selectedId);
   const edgeFocusActive = Boolean(activeFocusId);
 
@@ -641,6 +641,10 @@ export function ScreenMap({
     if (cardContentRef.current) {
       cardContentRef.current.style.transform = cssTransform;
       cardContentRef.current.style.setProperty("--dc-html-zoom", String(view.zoom));
+      cardContentRef.current.style.setProperty(
+        "--map-guide-unit",
+        `${1 / Math.max(view.zoom, minMapZoom)}px`,
+      );
     }
   }, []);
 
@@ -665,6 +669,26 @@ export function ScreenMap({
       next.set(id, rounded);
       return next;
     });
+  }, []);
+
+  const onCardClick = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const id = event.currentTarget.dataset.id;
+    if (id) selectRef.current(id, event.currentTarget);
+  }, []);
+  const onCardKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.currentTarget !== event.target || (event.key !== "Enter" && event.key !== " "))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = event.currentTarget.dataset.id;
+    if (id) selectRef.current(id, event.currentTarget);
+  }, []);
+  const onCardPointerEnter = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    setHoveredId(event.currentTarget.dataset.id ?? null);
+  }, []);
+  const onCardPointerLeave = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const id = event.currentTarget.dataset.id;
+    setHoveredId((current) => (current === id ? null : current));
   }, []);
 
   useEffect(() => {
@@ -1320,6 +1344,7 @@ export function ScreenMap({
               );
               const screenDiff = diffsByPath?.[placed.screen.path];
               const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+              const cell = cardCell(placed.screen, width);
               return (
                 <div
                   key={placed.screen.id}
@@ -1330,21 +1355,10 @@ export function ScreenMap({
                   role="button"
                   tabIndex={0}
                   aria-label={placed.screen.id}
-                  onClick={(event) => selectRef.current(placed.screen.id, event.currentTarget)}
-                  onKeyDown={(event) => {
-                    if (
-                      event.currentTarget !== event.target ||
-                      (event.key !== "Enter" && event.key !== " ")
-                    )
-                      return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    selectRef.current(placed.screen.id, event.currentTarget);
-                  }}
-                  onPointerEnter={() => setHoveredId(placed.screen.id)}
-                  onPointerLeave={() =>
-                    setHoveredId((current) => (current === placed.screen.id ? null : current))
-                  }
+                  onClick={onCardClick}
+                  onKeyDown={onCardKeyDown}
+                  onPointerEnter={onCardPointerEnter}
+                  onPointerLeave={onCardPointerLeave}
                   style={{
                     width: cardWidth,
                     height,
@@ -1354,9 +1368,16 @@ export function ScreenMap({
                   <MeasuredCard
                     id={placed.screen.id}
                     cardWidth={cardWidth}
-                    camera={camera}
-                    position={placed.position}
-                    height={height}
+                    cell={cell}
+                    snapshotWanted={wantsSnapshotFrame(
+                      cell,
+                      screenDiff,
+                      camera,
+                      cardWidth,
+                      placed.position,
+                      height,
+                    )}
+                    small={cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH}
                     selected={isSelected}
                     related={isRelated}
                     anchors={anchors.get(placed.screen.id)}
