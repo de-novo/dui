@@ -89,7 +89,9 @@ fn error(message: impl Into<String>) -> ExpandError {
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
 /// The reserved `default` state is the first-visit layer: it is applied underneath the
 /// declared default state and is also the expansion state when no project default exists.
-/// Other named states remain exact. Without a state name the declared default is used;
+/// Other named states remain exact, except additive `mock:` states, which layer over the
+/// same default base so they cannot drop structure visible in the default expansion.
+/// Without a state name the declared default is used;
 /// without a default the first sorted state is used, keeping the operation deterministic.
 pub fn input_values(
     source_inputs: &Value,

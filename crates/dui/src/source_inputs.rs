@@ -1200,6 +1200,44 @@ mod tests {
     use super::*;
 
     #[test]
+    fn type_shape_variants_cover_scalars_unions_arrays_and_object_alternates() {
+        let nullable = json!({"kind":"union","members":[
+            {"kind":"literal","value":null},
+            {"kind":"string"}
+        ]});
+        let variants = shape_variants(&nullable, "session", 0);
+        assert_eq!(
+            variants,
+            vec![
+                ("null".to_owned(), Value::Null),
+                ("value".to_owned(), json!("mock session")),
+            ]
+        );
+
+        let list = json!({"kind":"array","item":{"kind":"string"}});
+        let variants = shape_variants(&list, "screens", 0);
+        assert_eq!(variants[0], ("empty".to_owned(), json!([])));
+        assert_eq!(variants[1].1.as_array().map(Vec::len), Some(1));
+        assert_eq!(variants[2].1.as_array().map(Vec::len), Some(3));
+
+        let object = json!({"kind":"object","fields":[
+            {"name":"error","shape":{"kind":"union","members":[{"kind":"literal","value":null},{"kind":"string"}]}},
+            {"name":"enabled","shape":{"kind":"boolean"}}
+        ]});
+        let variants = shape_variants(&object, "bag", 0);
+        assert!(variants.iter().any(|(name, _)| name == "object"));
+        assert!(variants.iter().any(|(name, value)| {
+            name == "error=value" && value["error"] == json!("mock error")
+        }));
+        assert!(
+            variants
+                .iter()
+                .any(|(name, value)| { name == "enabled=true" && value["enabled"] == json!(true) })
+        );
+        assert!(shape_variants(&json!({"kind":"unknown"}), "opaque", 0).is_empty());
+    }
+
+    #[test]
     fn normalization_rejects_typos_and_bad_default_states() {
         assert!(normalized(&json!({"states":{"populated":{"slots":{"a":1}}}})).is_ok());
         assert!(normalized(&json!({"states":{"populated":{"slot":{"a":1}}}})).is_err());

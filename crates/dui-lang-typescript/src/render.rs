@@ -981,13 +981,29 @@ impl Context<'_> {
                     if !pattern_binds_name(self.file, pattern, name) {
                         continue;
                     }
+                    let slot_origin = |node: Ast<'_>| {
+                        self.slots.iter().any(|slot| {
+                            slot.name == name
+                                && slot.location.file == self.file.path
+                                && slot.location.start as usize == node.start_byte()
+                        })
+                    };
+                    if pattern.kind() != "object_pattern" {
+                        // A plain runtime declaration is the input slot's own binding, not a
+                        // destructive local shadow: `const bag = useLoaderData()` must still
+                        // read the external slot. Other plain/reassignable bindings do shadow.
+                        if pattern.kind() == "identifier" && slot_origin(pattern) {
+                            continue;
+                        }
+                        return Some(None);
+                    }
                     if self.file.name(statement, "kind") != Some("const")
                         || statement.end_byte() > usage.start_byte()
-                        || pattern.kind() != "object_pattern"
                     {
                         return Some(None);
                     }
                     let mut key = None;
+                    let mut binding_node = None;
                     let mut unsupported = false;
                     for binding in children(pattern) {
                         match binding.kind() {
@@ -995,6 +1011,7 @@ impl Context<'_> {
                                 if self.file.text(binding) == name =>
                             {
                                 key = Some(name.to_owned());
+                                binding_node = Some(binding);
                             }
                             "pair_pattern" => {
                                 let value = field(binding, "value").unwrap_or(binding);
@@ -1005,6 +1022,7 @@ impl Context<'_> {
                                 {
                                     key = field(binding, "key")
                                         .and_then(|key| object_key(self.file, key));
+                                    binding_node = Some(value);
                                 }
                             }
                             "object_assignment_pattern" | "assignment_pattern"
@@ -1017,6 +1035,9 @@ impl Context<'_> {
                             }
                             _ => {}
                         }
+                    }
+                    if binding_node.is_some_and(slot_origin) {
+                        continue;
                     }
                     if unsupported {
                         return Some(None);
