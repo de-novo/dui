@@ -5052,17 +5052,29 @@ mod tests {
 
     #[test]
     fn node_value_props_keep_a_nonempty_lexical_stack_for_closed_instances() {
-        let mut leaf_element = element("leaf@0", "span", vec![]);
-        leaf_element["props"] = json!({
-            "className":{"kind":"array","items":[
-                {"kind":"literal","value":"base"},
+        let tones = json!({"kind":"object","properties":{
+            "calm":{"kind":"literal","value":"text-green-500"},
+            "alert":{"kind":"literal","value":"text-blue-500"},
+        }});
+        let class_name = registry_class(
+            "cn",
+            vec![
+                json!({"kind":"literal","value":"inline-flex"}),
+                json!({"kind":"index","object":tones,"key":slot_expr("leaf","tone")}),
+                json!({"kind":"binary","operator":"&&","left":{"kind":"literal","value":false},"right":{"kind":"literal","value":"pulse"}}),
                 slot_expr("leaf", "className"),
-            ]}
-        });
+            ],
+            Value::Null,
+        );
+        let mut leaf_element = element("leaf@0", "span", vec![]);
+        leaf_element["props"] = json!({"className":class_name});
         let leaf = component(
             "leaf",
             leaf_element,
-            vec![slot("leaf", "className", "prop")],
+            vec![
+                slot("leaf", "className", "prop"),
+                slot("leaf", "tone", "prop"),
+            ],
         );
         let outlet = json!({
             "kind":"outlet",
@@ -5079,7 +5091,7 @@ mod tests {
             "kind":"instance",
             "id":"root@leaf",
             "component":"leaf",
-            "props":{},
+            "props":{"tone":{"kind":"literal","value":"alert"}},
             "location":location(),
         });
         let instance = json!({
@@ -5103,9 +5115,17 @@ mod tests {
         };
         let evidence = leaf.class_evidence.as_ref().expect("class evidence");
         assert!(evidence.closed, "{evidence:#?}");
-        assert!(evidence.classes.iter().any(
-            |class| class.name == "base" && class.presence == sm::ElementClassPresence::Present
-        ));
+        for name in ["inline-flex", "text-blue-500"] {
+            assert!(
+                evidence.classes.iter().any(|class| class.name == name
+                    && class.presence == sm::ElementClassPresence::Present),
+                "{name} must be proven present: {evidence:#?}"
+            );
+        }
+        assert!(
+            !evidence.classes.iter().any(|class| class.name == "pulse"),
+            "the proven-false && input contributes no pulse class: {evidence:#?}"
+        );
     }
 
     #[test]

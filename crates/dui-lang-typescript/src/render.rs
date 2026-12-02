@@ -2739,10 +2739,8 @@ impl Context<'_> {
                     return None;
                 }
                 let mut out = String::new();
-                let mut open = false;
                 for argument in children(field(n, "arguments")?) {
                     let Some(value) = self.static_value(argument) else {
-                        open = true;
                         continue;
                     };
                     let mut push = |text: String| {
@@ -2773,7 +2771,7 @@ impl Context<'_> {
                         _ => {}
                     }
                 }
-                if open { None } else { Some(out.into()) }
+                Some(out.into())
             }
             _ => None,
         }
