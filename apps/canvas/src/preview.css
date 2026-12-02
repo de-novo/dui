@@ -3223,6 +3223,11 @@ h2 {
   display: inline-flex;
   border-radius: 999px;
 }
+.source-mock-marker > button[data-measured],
+.source-state-item-mock[data-measured] {
+  border-color: color-mix(in srgb, var(--warning, #a16207) 68%, var(--border));
+  background: color-mix(in srgb, var(--warning, #a16207) 13%, var(--card));
+}
 .source-mock-marker > button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;

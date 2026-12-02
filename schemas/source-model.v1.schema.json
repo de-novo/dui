@@ -303,6 +303,30 @@
         },
         "firstVisit": {
           "$ref": "#/$defs/expr"
+        },
+        "measurement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "element"
+              ]
+            },
+            "dependsOn": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/id"
+              },
+              "uniqueItems": true
+            },
+            "firstRender": {
+              "$ref": "#/$defs/expr"
+            }
+          }
         }
       }
     },
@@ -583,6 +607,8 @@
                 "in",
                 "===",
                 "!==",
+                "==",
+                "!=",
                 ">",
                 ">=",
                 "<",
@@ -1355,6 +1381,9 @@
             "reason": {
               "$ref": "#/$defs/text"
             },
+            "subject": {
+              "$ref": "#/$defs/text"
+            },
             "location": {
               "$ref": "#/$defs/location"
             }
@@ -1544,7 +1573,11 @@
         "isolation",
         "fontOpticalSize",
         "lineSpacing",
-        "colorScheme"
+        "colorScheme",
+        "justifyItems",
+        "justifySelf",
+        "alignSelf",
+        "alignContent"
       ]
     },
     "length": {

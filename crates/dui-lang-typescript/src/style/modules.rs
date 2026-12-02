@@ -158,6 +158,9 @@ fn rules(
                 };
                 if let Some(sides) = parts.first().and_then(|name| {
                     let value = f.text(decl).split_once(':')?.1.trim_end_matches(';').trim();
+                    if let Some(sides) = super::alignment_shorthand(f.text(*name), value) {
+                        return Some(sides);
+                    }
                     if let Some(sides) = super::shorthand(f.text(*name), value) {
                         return Some(sides);
                     }

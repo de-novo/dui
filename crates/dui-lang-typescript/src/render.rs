@@ -130,6 +130,17 @@ fn tag(n: Ast<'_>) -> Ast<'_> {
     field(n, "open_tag").unwrap_or(n)
 }
 
+fn mentions_identifier(file: &File, node: Ast<'_>, name: &str) -> bool {
+    if matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+        && file.text(node) == name
+    {
+        return true;
+    }
+    children(node)
+        .into_iter()
+        .any(|child| mentions_identifier(file, child, name))
+}
+
 fn pattern_binds_name(file: &File, node: Ast<'_>, name: &str) -> bool {
     match node.kind() {
         "identifier" | "shorthand_property_identifier_pattern" => file.text(node) == name,
@@ -575,6 +586,87 @@ fn project_function_parts<'a>(
         body
     };
     Some((parameters, unwrap_expr(expression)))
+}
+
+struct SwitchFunctionParts<'a> {
+    parameters: Vec<(String, bool, bool)>,
+    discriminant: Ast<'a>,
+    cases: Vec<(serde_json::Value, Ast<'a>)>,
+    default: Option<Ast<'a>>,
+}
+
+fn single_return_expression(statement: Ast<'_>) -> Option<Ast<'_>> {
+    if statement.kind() == "return_statement" {
+        return first(statement).map(unwrap_expr);
+    }
+    if statement.kind() == "statement_block" {
+        let statements = children(statement);
+        let [statement] = statements.as_slice() else {
+            return None;
+        };
+        return single_return_expression(*statement);
+    }
+    None
+}
+
+/// A function whose whole body is one exhaustive-by-source switch of single-return
+/// cases. This is still a substitution boundary: no loops, mutation, or fallthrough.
+fn project_switch_function_parts<'a>(
+    file: &'a File,
+    name: &str,
+) -> Option<SwitchFunctionParts<'a>> {
+    let function = file.declarations().into_iter().find_map(|declaration| {
+        if file.name(declaration, "name") != Some(name) {
+            return None;
+        }
+        match declaration.kind() {
+            "function_declaration" | "function_expression" | "arrow_function" => Some(declaration),
+            "variable_declarator" => {
+                let value = unwrap_expr(field(declaration, "value")?);
+                matches!(value.kind(), "arrow_function" | "function_expression").then_some(value)
+            }
+            _ => None,
+        }
+    })?;
+    let parameters = children(field(function, "parameters")?)
+        .into_iter()
+        .map(|parameter| parameter_binding(file, parameter))
+        .collect::<Option<Vec<_>>>()?;
+    let body = children(field(function, "body")?);
+    let [statement] = body.as_slice() else {
+        return None;
+    };
+    if statement.kind() != "switch_statement" {
+        return None;
+    }
+    let discriminant = field(*statement, "value").map(unwrap_expr)?;
+    let mut cases = Vec::new();
+    let mut default = None;
+    for clause in children(field(*statement, "body")?) {
+        match clause.kind() {
+            "switch_case" => {
+                let value = literal(file, field(clause, "value")?)?;
+                let returned = single_return_expression(field(clause, "body")?)?;
+                cases.push((value, returned));
+            }
+            "switch_default" => {
+                if default.is_some() {
+                    return None;
+                }
+                default = Some(single_return_expression(field(clause, "body")?)?);
+            }
+            _ => return None,
+        }
+    }
+    if cases.is_empty() {
+        return None;
+    }
+    Some(SwitchFunctionParts {
+        parameters,
+        discriminant,
+        cases,
+        default,
+    })
 }
 
 fn is_rest_input_reference(file: &File, node: Ast<'_>, input: &str) -> bool {
@@ -1625,6 +1717,57 @@ impl Context<'_> {
         }
     }
 
+    fn project_switch_call(&self, node: Ast<'_>, depth: usize) -> Option<m::Expr> {
+        if depth >= 5 || node.kind() != "call_expression" {
+            return None;
+        }
+        let function = field(node, "function")?;
+        if function.kind() != "identifier"
+            || self.file.bindings.get(self.file.text(function)).is_some()
+        {
+            return None;
+        }
+        let parts = project_switch_function_parts(self.file, self.file.text(function))?;
+        if parts.parameters.iter().any(|(_, rest, _)| *rest) {
+            return None;
+        }
+        let supplied = children(field(node, "arguments")?);
+        if supplied.len() > parts.parameters.len()
+            || parts
+                .parameters
+                .iter()
+                .skip(supplied.len())
+                .any(|(_, _, optional)| !optional)
+        {
+            return None;
+        }
+        let mut substitutions = BTreeMap::new();
+        for (index, (name, _, _)) in parts.parameters.iter().enumerate() {
+            let value = supplied
+                .get(index)
+                .map_or(m::Expr::Undefined, |argument| self.expr(*argument));
+            substitutions.insert(name.clone(), value);
+        }
+        let discriminant = self.expr_substituted(parts.discriminant, &substitutions, depth + 1);
+        let mut out = parts.default.map_or(m::Expr::Undefined, |default| {
+            self.expr_substituted(default, &substitutions, depth + 1)
+        });
+        for (case, returned) in parts.cases.iter().rev() {
+            out = m::Expr::Conditional {
+                condition: Box::new(m::Expr::Binary {
+                    operator: "===".into(),
+                    left: Box::new(discriminant.clone()),
+                    right: Box::new(m::Expr::Literal {
+                        value: case.clone(),
+                    }),
+                }),
+                consequent: Box::new(self.expr_substituted(*returned, &substitutions, depth + 1)),
+                alternate: Box::new(out),
+            };
+        }
+        Some(out)
+    }
+
     fn argument_class_expr(
         &self,
         node: Ast<'_>,
@@ -2074,6 +2217,20 @@ impl Context<'_> {
                         if slot_origin(pattern) {
                             continue;
                         }
+                        // A prior immutable local shadows a prop or external input of the same
+                        // name. When its initializer is inside the structured expression
+                        // subset, inline that exact value instead of falling back to the
+                        // shadowed slot. Mutable or unsupported bindings stay opaque.
+                        if statement
+                            .child(0)
+                            .is_some_and(|token| token.kind() == "const")
+                            && statement.end_byte() <= usage.start_byte()
+                            && let Some(value) = field(declarator, "value").map(unwrap_expr)
+                            && !mentions_identifier(self.file, value, name)
+                            && let Some(expr) = self.structured_operand_at(value, 0)
+                        {
+                            return Some(Some(expr));
+                        }
                         return Some(None);
                     }
                     if pattern.kind() != "object_pattern" {
@@ -2504,14 +2661,31 @@ impl Context<'_> {
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
+        if let Some(catalog) = self.message_catalog
+            && let Some(expr) = crate::message_namespace::resolve_message_parent(
+                catalog, self.files, self.file, n, self.slots,
+            )
+        {
+            return Some(expr);
+        }
         if let Some(read) = self.table_chain(n) {
             return Some(read);
         }
         if let Some(read) = self.binding_at(n, depth) {
             return Some(read);
         }
+        if let Some(expr) = self.project_switch_call(n, depth) {
+            return Some(expr);
+        }
         if let Some(value) = self.static_value(n) {
             return Some(m::Expr::Literal { value });
+        }
+        // Tree-sitter records the `undefined` keyword as its own node. A slot or
+        // lexical binding named `undefined` has already won above; otherwise the
+        // identifier is the language's known undefined value.
+        if n.kind() == "undefined" || (n.kind() == "identifier" && self.file.text(n) == "undefined")
+        {
+            return Some(m::Expr::Undefined);
         }
         self.structured_expr_at(n, depth)
     }
@@ -2564,7 +2738,7 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "in" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                "&&" | "||" | "??" | "in" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),
@@ -2851,6 +3025,12 @@ impl Context<'_> {
         if let Some(chain) = self.table_chain(n) {
             return chain;
         }
+        if let Some(slot) = crate::module_state::call_slot(self.slots, self.file, n) {
+            return m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            };
+        }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
         }
@@ -2867,6 +3047,9 @@ impl Context<'_> {
         }
         if let Some(config) = super::provider::config(self.files, self.file, n) {
             return config;
+        }
+        if let Some(expr) = self.project_switch_call(n, 0) {
+            return expr;
         }
         if let Some(structured) = self.structured_expr(n) {
             return structured;
@@ -3743,6 +3926,7 @@ impl Context<'_> {
         m::Node::Placeholder(m::Placeholder {
             id,
             reason: reason.into(),
+            subject: None,
             location: self.file.loc(n),
         })
     }
@@ -3779,6 +3963,32 @@ impl Context<'_> {
                     m::Arm {
                         when: m::Match::Otherwise,
                         children: vec![],
+                    },
+                ],
+                id,
+                location: loc,
+            });
+        }
+        if n.kind() == "identifier"
+            && let Some((condition, consequent, alternate)) =
+                crate::jsx_locals::proven_conditional_jsx_at_use(self.file, n)
+        {
+            let on = self.expr(condition);
+            let arm_children = |renderer: &mut Self, node: Option<Ast<'_>>, suffix: &str| {
+                node.map(|node| renderer.node(node, format!("{id}.{suffix}")))
+                    .into_iter()
+                    .collect()
+            };
+            return m::Node::Branch(m::Branch {
+                on,
+                arms: vec![
+                    m::Arm {
+                        when: m::Match::Truthy(true),
+                        children: arm_children(self, consequent, "0.0"),
+                    },
+                    m::Arm {
+                        when: m::Match::Otherwise,
+                        children: arm_children(self, alternate, "1.0"),
                     },
                 ],
                 id,

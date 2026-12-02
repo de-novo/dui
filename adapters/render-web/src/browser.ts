@@ -43,7 +43,12 @@ type MotionRecord = {
 const RENDERER_CSS = `
 .dui-overlay{display:grid}
 .dui-overlay>*{grid-area:1/1}
-.dui-placeholder{display:inline-block;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed #737373;border-radius:3px;color:#404040;background:#f5f5f5;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
+.dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
+.dui-placeholder-reason{visibility:hidden}
+.dui-placeholder-content{position:absolute;inset:1px calc(4px + var(--dui-placeholder-badge-end)) 1px calc(4px + var(--dui-placeholder-badge-start));display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}
+.dui-placeholder-region .dui-placeholder-content{justify-content:center}
+.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}
+.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dui-unresolved{outline:1px dashed #d97706;outline-offset:1px}
 .dui-unresolved-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}
 .dui-unresolved-label{position:absolute;display:block;box-sizing:border-box;min-width:12px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;text-align:center;white-space:nowrap;pointer-events:none}
@@ -456,7 +461,56 @@ function updateUnresolvedLabel(
     .join("\n");
 }
 
-function positionUnresolvedLabels(rendered: RenderedElement[], layer: HTMLElement): void {
+function clearPlaceholderBadgeReserves(root: ParentNode): void {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+    placeholder.style.setProperty("--dui-placeholder-badge-start", "0px");
+    placeholder.style.setProperty("--dui-placeholder-badge-end", "0px");
+  }
+}
+
+function overlaps(left: DOMRect, right: DOMRect): boolean {
+  return (
+    left.left < right.right &&
+    left.right > right.left &&
+    left.top < right.bottom &&
+    left.bottom > right.top
+  );
+}
+
+function reservePlaceholderTextFromBadges(rendered: RenderedElement[], root: ParentNode): void {
+  clearPlaceholderBadgeReserves(root);
+  const placeholders = [...root.querySelectorAll<HTMLElement>(".dui-placeholder")];
+  if (!placeholders.length) return;
+  for (const entry of rendered) {
+    if (entry.label.hidden) continue;
+    const badge = entry.label.getBoundingClientRect();
+    if (!badge.width || !badge.height) continue;
+    for (const placeholder of placeholders) {
+      const rect = placeholder.getBoundingClientRect();
+      if (!overlaps(badge, rect)) continue;
+      const side = badge.left + badge.width / 2 < rect.left + rect.width / 2 ? "start" : "end";
+      const property = `--dui-placeholder-badge-${side}`;
+      const current = Number.parseFloat(placeholder.style.getPropertyValue(property)) || 0;
+      placeholder.style.setProperty(property, `${Math.max(current, Math.ceil(badge.width) + 4)}px`);
+    }
+  }
+}
+
+function markRegionPlaceholders(root: ParentNode): void {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+    const rect = placeholder.getBoundingClientRect();
+    const parent = placeholder.parentElement?.getBoundingClientRect();
+    const fillsWidth = parent !== undefined && parent.width > 0 && rect.width >= parent.width - 2;
+    const region = rect.width >= 120 && rect.height >= 24 && (fillsWidth || rect.height >= 48);
+    placeholder.classList.toggle("dui-placeholder-region", region);
+  }
+}
+
+function positionUnresolvedLabels(
+  rendered: RenderedElement[],
+  layer: HTMLElement,
+  root: ParentNode,
+): void {
   const layerRect = layer.getBoundingClientRect();
   const viewportLeft = window.scrollX;
   const viewportTop = window.scrollY;
@@ -505,6 +559,7 @@ function positionUnresolvedLabels(rendered: RenderedElement[], layer: HTMLElemen
     label.style.left = `${position.x - (layerRect.left + window.scrollX)}px`;
     label.style.top = `${position.y - (layerRect.top + window.scrollY)}px`;
   }
+  reservePlaceholderTextFromBadges(rendered, root);
 }
 
 function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
@@ -623,6 +678,23 @@ function applyResolvedStyle(
       .replace(/([a-z])([A-Z])/g, "$1-$2")
       .toLowerCase();
     style.justifyContent = css;
+  }
+  const alignmentCss = (property: string, flexEdges: boolean): string | undefined => {
+    const keyword = keywordCss(values[property]);
+    if (!keyword) return undefined;
+    const edges = flexEdges
+      ? keyword.replace(/^start$/, "flex-start").replace(/^end$/, "flex-end")
+      : keyword;
+    return edges.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  };
+  for (const [cssProperty, property, flexEdges] of [
+    ["justify-items", "justifyItems", false],
+    ["justify-self", "justifySelf", false],
+    ["align-self", "alignSelf", true],
+    ["align-content", "alignContent", true],
+  ] as const) {
+    const css = alignmentCss(property, flexEdges);
+    if (css) style.setProperty(cssProperty, css);
   }
   setKeyword("flex-wrap", "wrap");
   setNumber("flex-grow", "grow");
@@ -795,11 +867,31 @@ function applyResolvedStyle(
   setKeyword("isolation", "isolation");
 }
 
-function placeholder(reason: string, locationText: string): HTMLElement {
+function placeholder(reason: string, locationText: string, subject = "placeholder"): HTMLElement {
   const element = document.createElement("div");
   element.className = "dui-placeholder";
-  element.textContent = reason;
   element.dataset.location = locationText;
+  element.title = reason;
+  element.setAttribute("role", "note");
+  element.setAttribute("aria-label", `Unknown placeholder: ${subject}`);
+  element.setAttribute("aria-description", reason);
+
+  const reasonText = document.createElement("span");
+  reasonText.className = "dui-placeholder-reason";
+  reasonText.setAttribute("aria-hidden", "true");
+  reasonText.textContent = reason;
+
+  const content = document.createElement("span");
+  content.className = "dui-placeholder-content";
+  content.setAttribute("aria-hidden", "true");
+  const glyph = document.createElement("span");
+  glyph.className = "dui-placeholder-glyph";
+  glyph.textContent = "?";
+  const label = document.createElement("span");
+  label.className = "dui-placeholder-subject";
+  label.textContent = subject;
+  content.append(glyph, label);
+  element.append(reasonText, content);
   return element;
 }
 
@@ -1046,6 +1138,15 @@ function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): vo
   const explicit = input.colorScheme === "light" || input.colorScheme === "dark";
   const proven = expandedColorScheme(model);
   input.colorScheme = explicit ? input.colorScheme : (proven ?? "light");
+  const dark = input.colorScheme === "dark";
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--dui-placeholder-ink", dark ? "#d4d4d4" : "#525252");
+  rootStyle.setProperty("--dui-placeholder-border", dark ? "#707070" : "#737373");
+  rootStyle.setProperty("--dui-placeholder-fill", dark ? "#242424" : "#f5f5f5");
+  rootStyle.setProperty(
+    "--dui-placeholder-hatch",
+    dark ? "rgba(255,255,255,.055)" : "rgba(0,0,0,.045)",
+  );
   setDocumentFallbackMarker(
     "colorScheme",
     "colorScheme: document color scheme is unproven; using the visible light fallback",
@@ -1082,7 +1183,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     : model.components?.[0];
   mount.textContent = "";
   if (!component) {
-    mount.append(placeholder("missing component", ""));
+    mount.append(placeholder("missing component", "", "component"));
     return;
   }
   const tokens = new Map<string, Json>(
@@ -1116,7 +1217,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       updateUnresolvedLabel(entry.label, computed.unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
     }
-    positionUnresolvedLabels(rendered, labelLayer);
+    markRegionPlaceholders(mount);
+    positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
     for (const record of motions) {
       const updater = stateMotionUpdaters.get(record);
@@ -1134,7 +1236,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return document.createTextNode(text);
     }
     if (node.kind === "placeholder")
-      return placeholder(String(node.reason ?? "placeholder"), String(node.location?.file ?? ""));
+      return placeholder(
+        String(node.reason ?? "placeholder"),
+        String(node.location?.file ?? ""),
+        typeof node.subject === "string" && node.subject ? node.subject : "placeholder",
+      );
     if (node.kind === "fragment") {
       const fragment = document.createDocumentFragment();
       for (const child of node.children ?? []) fragment.append(renderNode(child, parentValues));

@@ -77,6 +77,10 @@ const DIRECT: &[(&str, P)] = &[
     ("max-height", P::MaxHeight),
     ("flex-direction", P::Direction),
     ("align-items", P::AlignItems),
+    ("justify-items", P::JustifyItems),
+    ("justify-self", P::JustifySelf),
+    ("align-self", P::AlignSelf),
+    ("align-content", P::AlignContent),
     ("justify-content", P::JustifyContent),
     ("flex-wrap", P::Wrap),
     ("flex-grow", P::Grow),
@@ -284,8 +288,9 @@ fn affected(name: &str) -> Vec<P> {
         "font" => vec![P::FontSize, P::LineHeight, P::FontFamily, P::FontWeight],
         "flex" => vec![P::Grow, P::Shrink, P::FlexBasis],
         "flex-flow" => vec![P::Direction, P::Wrap],
-        "place-items" => vec![P::AlignItems],
-        "place-content" => vec![P::JustifyContent],
+        "place-items" => vec![P::AlignItems, P::JustifyItems],
+        "place-self" => vec![P::AlignSelf, P::JustifySelf],
+        "place-content" => vec![P::AlignContent, P::JustifyContent],
         "padding-block" | "padding-block-start" | "padding-block-end" => {
             vec![P::PaddingTop, P::PaddingBottom]
         }
@@ -3805,6 +3810,12 @@ impl<'a> Sheet<'a> {
         };
         if property == P::BorderRadius && rule.name != "border-radius" {
             return None;
+        }
+        if let Some(sides) = super::alignment_shorthand(name, raw) {
+            return sides
+                .into_iter()
+                .find(|(p, _)| *p == property)
+                .map(|(_, v)| v);
         }
         if let Some(sides) = shorthand(name, raw) {
             return sides
