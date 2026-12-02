@@ -291,10 +291,27 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `fontOpticalSize` | length or clamp, or keyword `auto` | The font optical-size axis; `auto` follows the font size |
 | `lineSpacing` | length or clamp | Extra spacing added between lines, separate from the `lineHeight` line-box height |
 | `colorScheme` | keyword: `normal`, `light`, `dark` | The document or element color scheme proven from source |
+| `justifyItems` | keyword: `start`, `center`, `end`, `stretch`, `baseline` | The default inline-axis placement of children inside their layout areas |
+| `justifySelf` | keyword: `auto`, `start`, `center`, `end`, `stretch`, `baseline` | A child's inline-axis placement inside its layout area; `auto` follows the container's `justifyItems` |
+| `alignSelf` | keyword: `auto`, `start`, `center`, `end`, `stretch`, `baseline` | A child's cross-axis placement inside its line or layout area; `auto` follows the container's `alignItems` |
+| `alignContent` | keyword: `start`, `center`, `end`, `stretch`, `baseline`, `spaceBetween`, `spaceAround`, `spaceEvenly` | How extra cross-axis space is distributed among lines or tracks when there is more than one |
 
 `direction` remains the layout axis (`row`, `column`, `overlay`) and does not carry writing direction. `fontFamily` remains its source fallback-list text: families are tried in order, generic names use the platform default font, and a missing font is diagnostic evidence rather than a schema type change. `order` affects only visible placement, not reading order. When `boxShadow` is present it wins; the five `shadow*` properties describe one shadow only when `boxShadow` is absent.
 
 `Start` and `end` are the leading and trailing sides in the writing direction.
+
+### Platform mapping for secondary alignment
+
+These four properties are platform-neutral placements, not copies of CSS property names. `start` and `end` follow the writing direction; inline means the horizontal axis in horizontal writing. Platform mappings are:
+
+| Property | Web/CSS | SwiftUI / AppKit | Compose | GTK | GPUI | WinUI |
+| --- | --- | --- | --- | --- | --- | --- |
+| `justifyItems` | `justify-items`; `place-items` contributes this longhand | No general container child-alignment property. Compose with container alignment parameters, per-child frames/cell alignment, or `NSStackView`/constraints; otherwise unsupported marker | Grid-like layouts place each cell explicitly or apply the same child modifier; no general one-to-one container property | Compose by assigning the container-wide horizontal default to each child (`halign` in horizontal writing); otherwise custom layout/marker | Not exposed by the public GPUI style in the current fixture target, even though Taffy has the concept internally; unsupported marker | Compose with child `HorizontalAlignment`, cell placement, or control content alignment; otherwise marker |
+| `justifySelf` | `justify-self`; `place-self` contributes this longhand | Per-child `.frame(alignment:)`, grid cell alignment, or constraints; no universal property | Per-child placement/modifier in a custom or grid-like layout; not a universal `Modifier` | Child `halign` in horizontal writing | Not exposed by the public GPUI style; unsupported marker | Child `HorizontalAlignment` |
+| `alignSelf` | `align-self`; `place-self` contributes this longhand | Per-child `.frame(alignment:)`, stack alignment composition, or constraints | `Modifier.align` inside `RowScope`/`ColumnScope`; custom layout placement in dui's flex composition | Child `valign` | Taffy/GPUI `align_self`; `auto` means no override | Child `VerticalAlignment` |
+| `alignContent` | `align-content`; `place-content` contributes this longhand | No direct multi-line distribution property in a simple stack. Compose nested spacers/alignment or a custom `Layout`; otherwise unsupported marker | Line distribution in the custom flex layout; otherwise a custom layout/marker for layouts without a line model | No direct property. Compose with expanding spacers or custom layout; otherwise unsupported marker | Taffy/GPUI `align_content` | No direct core panel property. Compose rows/spacers or use a layout panel with equivalent distribution; otherwise marker |
+
+When a platform cannot express a value, the renderer must not substitute a visually different value silently. It leaves the property unrendered and reports the property with its source text as the platform fallback marker. Values outside the neutral vocabulary (for example CSS `normal`, physical `left`/`right`, `self-start`/`self-end`, safe/unsafe overflow alignment, and first/last baseline distinctions) remain `unresolved` in extraction rather than being coerced.
 
 | Value `kind` | Fields |
 | --- | --- |
@@ -357,6 +374,13 @@ The JSON Schema checks shapes, enums, patterns and required fields. The Rust rea
 `npm run check:source-model` validates the reference against the schema, checks that bad shapes are rejected, and runs the reader's tests. Those tests also check that every reference location points at the fixture source and that the file digests match.
 
 Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` is equivalent to `from_json_with_capabilities` with `ReaderCapabilities::current()`. A reader declares additive features in `ReaderCapabilities`; `ReaderCapabilities::base()` declares none, and validation reports `unsupported additive feature` errors rather than silently ignoring fields. `SourceModel::required_features()` reports the additive features a document uses. This is reader negotiation only. Platform capability and loss data stay outside the schema in shared rule-pack JSON records that point at v1 field paths.
+
+### Schema evolution
+
+The maintainer-approved rules for schema v1 are:
+
+1. **Additive only.** A new optional field, a new style property, a new enum value or a new node kind that older readers can ignore stays in version 1. Removing or renaming a field, enum value or kind, making an optional field required, or changing what an existing value means creates `schemaVersion` 2 with a new schema file; the version 1 file and reader then stop changing.
+2. **Platform-neutral extensions.** Every new property or node kind is defined by its on-screen meaning rather than a source-framework spelling. Its documentation includes a per-platform mapping for web/CSS, SwiftUI/AppKit, Compose, GTK, GPUI and WinUI, including the composition or fallback marker used when a platform cannot express it.
 
 Version 1 changes only by addition. A new optional field, a new style property, a new enum value or a new node kind that older readers can ignore stays in version 1. Removing or renaming a field, enum value or kind, making an optional field required, or changing what an existing value means creates `schemaVersion` 2 with a new schema file; the version 1 file and reader then stop changing. `npm run check:source-model-additive` compares the version 1 schema with the pull request's base and fails on any removal or rename. Readers reject versions they do not know.
 

@@ -210,6 +210,20 @@ export function referenceCssFor(
       push(css, "justify-content", mapped);
       break;
     }
+    case "justifyItems":
+    case "justifySelf":
+    case "alignSelf":
+    case "alignContent": {
+      const flexEdges = property === "alignSelf" || property === "alignContent";
+      const mapped = keywordValue
+        ?.replace(/^start$/, flexEdges ? "flex-start" : "start")
+        .replace(/^end$/, flexEdges ? "flex-end" : "end")
+        .replace(/([a-z])([A-Z])/g, "$1-$2")
+        .toLowerCase();
+      const cssProperty = property.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+      push(css, cssProperty, mapped);
+      break;
+    }
     case "wrap":
       push(css, "flex-wrap", scalar);
       break;
