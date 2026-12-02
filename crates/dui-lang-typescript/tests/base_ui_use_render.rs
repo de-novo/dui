@@ -172,6 +172,35 @@ export function Button({render, className, children}: any) {
 }
 
 #[test]
+fn obora_button_shape_has_unique_node_ids() {
+    let dir = fixture(
+        Some("1.9.0"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+function buttonClass(className: string | undefined) {
+  return ['obora-button', className].filter(Boolean).join(' ');
+}
+function ButtonLabel({children}: any) {
+  return <span className="label">{children}</span>;
+}
+export function Button({render, className, children, ...rest}: any) {
+  return useRender({
+    defaultTagName: 'button',
+    render,
+    props: {
+      ...rest,
+      className: buttonClass(className),
+      children: <ButtonLabel>{children}</ButtonLabel>,
+    },
+  });
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("Button.tsx")).expect("extract");
+    dui_core::source_model::validate(&model).expect("source model validator");
+}
+
+#[test]
 fn pnpm_symlinked_package_is_accepted_inside_the_project_installation() {
     let dir = tempfile::tempdir().expect("temporary fixture");
     let root = dir.path();
