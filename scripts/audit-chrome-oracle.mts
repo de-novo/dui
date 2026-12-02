@@ -78,7 +78,7 @@ function hexColor(text: string): number[] | null {
 function rgbColor(text: string): number[] | null {
   const match = /^rgba?\(([^)]*)\)$/i.exec(text.trim());
   if (!match) return null;
-  const parts = match[1].split(/[\s,\/]+/).filter(Boolean);
+  const parts = match[1].split(/[\s,/]+/).filter(Boolean);
   if (parts.length < 3) return null;
   const channel = (part: string, scale: number) => {
     const value = part.endsWith("%") ? (parseFloat(part) * scale) / 100 : parseFloat(part);
