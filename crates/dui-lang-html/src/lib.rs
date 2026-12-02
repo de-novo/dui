@@ -539,6 +539,7 @@ impl Build<'_> {
                         property,
                         value,
                         when: rule.condition.clone(),
+                        provenance: None,
                         cascade: None,
                         from: m::StyleSource {
                             syntax: m::StyleSyntax::Stylesheet,
@@ -629,6 +630,7 @@ impl Build<'_> {
                             property,
                             value,
                             when: None,
+                            provenance: None,
                             cascade: None,
                             from: m::StyleSource {
                                 syntax: m::StyleSyntax::Inline,

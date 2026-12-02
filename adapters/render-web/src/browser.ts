@@ -385,8 +385,14 @@ function resolveStyleValue(
   }
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
-    if (!inherited) return { unresolved: { ...value, reason: "no inherited value" } };
-    return { value: inherited };
+    if (inherited) return { value: inherited };
+    return {
+      value,
+      unresolved: {
+        ...value,
+        reason: "no proven inherited value; using the parent's used fallback",
+      },
+    };
   }
   return { value };
 }
@@ -417,9 +423,10 @@ function computeStyleValues(
         text: String(resolved.unresolved.text ?? declaration.property),
         reason: String(resolved.unresolved.reason ?? "unresolved"),
       });
-      continue;
+      if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property))
+        delete values[declaration.property];
     }
-    values[declaration.property] = resolved.value;
+    if (resolved.value) values[declaration.property] = resolved.value;
   }
   for (const entry of node.unresolvedStyle ?? []) {
     unresolved.push({
@@ -628,6 +635,8 @@ function applyResolvedStyle(
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
     if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+    else if (value?.kind === "keyword" && value.value === "inherit")
+      style.setProperty(cssProperty, "inherit");
   };
   const setKeyword = (cssProperty: string, property: string) => {
     const keyword = keywordCss(values[property]);
@@ -1156,6 +1165,14 @@ function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): v
   );
 }
 
+function htmlStyleForInheritance(model: Json): Json[] {
+  return (model.documentStyle?.root?.style as Json[] | undefined) ?? [];
+}
+
+function bodyStyleForInheritance(model: Json): Json[] {
+  return (model.documentStyle?.body?.style as Json[] | undefined) ?? [];
+}
+
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
   const input = normalizeInput(rawInput);
@@ -1249,7 +1266,17 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     return element;
   };
 
-  const renderedRoot = renderNode(component.root, {});
+  const documentValues: StyleValues = {};
+  const tokensForDocument = tokens;
+  for (const declarations of [htmlStyleForInheritance(model), bodyStyleForInheritance(model)]) {
+    for (const declaration of declarations) {
+      if (declaration.property !== "color") continue;
+      if (!conditionActive(declaration.when, document.body, scope)) continue;
+      const resolved = resolveStyleValue(declaration.value, "color", {}, tokensForDocument);
+      if (resolved.value) documentValues.color = resolved.value;
+    }
+  }
+  const renderedRoot = renderNode(component.root, documentValues);
   mount.append(renderedRoot, labelLayer);
   rootElement = mount.firstElementChild;
   reapply();

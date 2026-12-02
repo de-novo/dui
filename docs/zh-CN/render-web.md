@@ -4,6 +4,8 @@
 
 `adapters/render-web` 是 `web` 平台的 dui 0.4 G3 适配器。它读取 schema-v1 源模型并把模型绘制成 DOM 和 CSS。它不从 Web 源代码提取模型，也不使用 v0.3 近似渲染器、`--built-css`、`apps/canvas` 或 #502 测量路径。
 
+当模型没有已证明的父级颜色时，`color: inherit` 会保留为真实的 CSS 继承声明。因此被渲染的子元素使用父元素实际采用的回退颜色，而不是链接或按钮颜色等 UA 覆盖；由于缺失的父级声明仍然未知，子元素仍标记为 unresolved。已证明的文档 `color` 声明会初始化这条继承链。
+
 ## 渲染器
 
 此平台列的官方渲染器是 Google Chrome。检查装置会在 `rules/render/web.json` 中记录准确的 Chrome 版本和机器环境。夹具在设备缩放因子 1 的无头 390×844 和 1440×920 视口中捕获。这里使用 Chrome 是因为它是 Web 平台渲染器；此路径与 #502 比较路径分离。
