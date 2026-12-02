@@ -1132,6 +1132,12 @@
             },
             "classEvidence": {
               "$ref": "#/$defs/elementClassEvidence"
+            },
+            "propSources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
             }
           }
         },

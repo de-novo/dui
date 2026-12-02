@@ -3004,6 +3004,7 @@ impl<'a> Sheet<'a> {
                 } else {
                     let ancestor = &ancestors[position - 1];
                     let ancestor_element = m::Element {
+                        prop_sources: vec![],
                         id: String::new(),
                         tag: ancestor.tag.clone(),
                         role: None,

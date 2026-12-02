@@ -530,6 +530,10 @@ pub struct ElementClassEvidence {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Element {
+    /// Records applied in source order before the trailing named props and children.
+    /// Spread records use the same merge semantics as component-instance `propSources`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prop_sources: Vec<Expr>,
     pub id: String,
     pub tag: String,
     /// Platform-neutral element kind. `tag` remains the source spelling.
@@ -1385,6 +1389,7 @@ pub enum ReaderFeature {
     Motion,
     BuiltCssCascade,
     PlaceholderSubject,
+    ElementPropSources,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -1431,6 +1436,7 @@ impl ReaderCapabilities {
             ReaderFeature::Motion,
             ReaderFeature::BuiltCssCascade,
             ReaderFeature::PlaceholderSubject,
+            ReaderFeature::ElementPropSources,
         ] {
             capabilities.features.insert(feature);
         }

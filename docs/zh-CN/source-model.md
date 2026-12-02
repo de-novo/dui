@@ -1,5 +1,7 @@
 # dui 源码模型
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
+
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
 > 本文是[英文原文](../en/source-model.md)的简体中文翻译。如有出入，以英文为准。

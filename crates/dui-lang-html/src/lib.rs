@@ -645,6 +645,7 @@ impl Build<'_> {
             .filter_map(|child| self.convert(child))
             .collect();
         Some(m::Node::Element(m::Element {
+            prop_sources: vec![],
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,
