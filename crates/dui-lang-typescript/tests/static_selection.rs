@@ -920,3 +920,86 @@ fn only_decoded_response_bytes_can_initialize_the_collection() {
         }
     }
 }
+
+#[test]
+fn large_json_is_referenced_by_digest_and_expands_through_inputs() {
+    let project = tempfile::tempdir().expect("fixture");
+    let mut rows = Vec::new();
+    for index in 0..90 {
+        rows.push(serde_json::json!({
+            "key": format!("row-{index}"),
+            "name": format!("Row {index}"),
+            "color": "#226644",
+            "width": 240,
+            "padding": "x".repeat(900),
+        }));
+    }
+    write(
+        &project.path().join("public/data/rows.json"),
+        serde_json::to_string(&rows).expect("rows"),
+    );
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Picker.tsx"),
+        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
+            .replace("\"/archive/runs.json\"", "\"/data/rows.json\"")
+            .replace("`${base}/runs.json`", "`${base}/data/rows.json`"),
+    );
+    let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
+    assert_eq!(
+        model,
+        extract(project.path(), Path::new("Picker.tsx")).expect("repeat")
+    );
+    let bytes = fs::read(project.path().join("public/data/rows.json")).expect("bytes");
+    let sha = format!("{:x}", Sha256::digest(&bytes));
+    let items = slot(&model, "Picker", "items");
+    assert!(matches!(
+        items.initial.as_ref(),
+        Some(Expr::StaticAsset { path, sha256 }) if path == "public/data/rows.json" && sha256 == &sha
+    ));
+    let selected = slot(&model, "Picker", "selected");
+    let json = serde_json::to_value(selected.initial.as_ref().expect("selected")).expect("json");
+    assert!(
+        json.to_string().contains("staticAsset"),
+        "large selected data must reference the asset: {json}"
+    );
+    assert!(
+        !model
+            .to_json()
+            .expect("model json")
+            .contains("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"),
+        "large payload must not be inlined"
+    );
+}
+
+#[test]
+fn direct_json_fetch_initializes_a_component_prop() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(
+        &project.path().join("public/settings.json"),
+        r#"{"title":"Settings","count":2}"#,
+    );
+    write(&project.path().join("index.html"), "<!doctype html>");
+    write(
+        &project.path().join("Viewer.tsx"),
+        r#"
+async function json(url: string) {
+  const response = await fetch(url);
+  return response.json();
+}
+function Viewer({ settings }: { settings?: { title: string; count: number } }) {
+  return <h1>{settings.title}</h1>;
+}
+const settings = await json("/settings.json");
+document.getElementById("root").render(<Viewer settings={settings} />);
+"#,
+    );
+    let model = extract(project.path(), Path::new("Viewer.tsx")).expect("extract");
+    let settings = slot(&model, "Viewer", "settings");
+    assert_eq!(
+        settings.initial,
+        Some(Expr::Literal {
+            value: serde_json::json!({"title":"Settings","count":2})
+        })
+    );
+}

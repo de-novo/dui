@@ -158,7 +158,9 @@ fn remember_json_asset(
     let path = input_file(root, relative)?;
     let bytes = fs::read(&path).map_err(|e| invalid(format!("{relative}: {e}")))?;
     if bytes.is_empty() {
-        return Err(invalid(format!("{relative}: empty files are not JSON assets")));
+        return Err(invalid(format!(
+            "{relative}: empty files are not JSON assets"
+        )));
     }
     if bytes.len() as u64 > MAX_STATIC_ASSET_BYTES {
         return Err(invalid(format!(
@@ -299,7 +301,9 @@ fn rewrite_declared_file_assets(project: &Path, inputs: &mut Value) -> Result<()
                 .or_insert_with(|| json!({}))
                 .as_object_mut()
                 .ok_or_else(|| {
-                    invalid(format!("state {state_name} provenance.{field} must be an object"))
+                    invalid(format!(
+                        "state {state_name} provenance.{field} must be an object"
+                    ))
                 })?;
             provenance_values
                 .entry(key)
@@ -422,8 +426,11 @@ pub(crate) fn hydrate_archive_assets(path: &Path, inputs: &mut Value) -> Result<
                 "asset {sha256} has neither an inline value nor an archive file"
             )));
         };
-        if file.starts_with('/') || file.contains('\\') || file.split('/').any(|part| part == "..") {
-            return Err(invalid(format!("asset {sha256} file must stay inside the archive")));
+        if file.starts_with('/') || file.contains('\\') || file.split('/').any(|part| part == "..")
+        {
+            return Err(invalid(format!(
+                "asset {sha256} file must stay inside the archive"
+            )));
         }
         let bytes = fs::read(base.join(file)).map_err(|e| invalid(format!("{file}: {e}")))?;
         let value: Value = serde_json::from_slice(&bytes)
@@ -1574,6 +1581,18 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                     None,
                     Value::Null,
                     format!("default state: URL query empty → no {key:?} parameter at {at}"),
+                );
+            }
+            if let Some(Expr::StaticAsset { sha256, path }) = &slot.initial {
+                insert_state_value(
+                    &mut slots,
+                    &mut expressions,
+                    &mut slot_provenance,
+                    &mut expression_provenance,
+                    Some(&slot.id),
+                    None,
+                    json!({"$asset":sha256}),
+                    format!("static-asset: {path}"),
                 );
             }
             if let Some(Expr::Literal { value }) = &slot.first_visit {

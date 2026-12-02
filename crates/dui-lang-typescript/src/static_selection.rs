@@ -29,6 +29,9 @@ struct Manifest {
     sha256: String,
     /// True when the binding is a JSON import. A folded fetch is a source file, not an import.
     imported: bool,
+    /// Small bounded JSON can remain a literal in the model. Larger or deeper JSON is
+    /// referenced by digest and hydrated through source inputs instead of inlined.
+    inline: bool,
 }
 
 enum Default {
@@ -104,6 +107,8 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                 project,
                 model,
                 file,
+                files,
+                &html,
                 &bindings,
                 name,
                 selection,
@@ -114,11 +119,87 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                 linked_ids.insert(id);
             }
         }
+        for (name, id) in &collections {
+            if link_direct_props(model, file, name, &manifests[*id]) {
+                linked_ids.insert(*id);
+            }
+        }
         for id in linked_ids {
             record_source_file(model, &file.path, &manifests[id]);
         }
     }
     model.files.sort_by(|a, b| a.path.cmp(&b.path));
+}
+
+fn manifest_expr(manifest: &Manifest) -> m::Expr {
+    if manifest.inline {
+        m::Expr::Literal {
+            value: manifest.value.clone(),
+        }
+    } else {
+        m::Expr::StaticAsset {
+            path: manifest.path.clone(),
+            sha256: manifest.sha256.clone(),
+        }
+    }
+}
+
+/// Link a JSON value passed directly to a component prop. This is the unselected form of
+/// the same evidence: the source proved one project file and the component asked for the
+/// decoded JSON value. Small values stay literals; large values are digest references.
+fn link_direct_props(
+    model: &mut m::SourceModel,
+    file: &File,
+    binding_name: &str,
+    manifest: &Manifest,
+) -> bool {
+    let passes = program_jsx_passes(file);
+    let mut props_for: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
+    for (tag, prop, ident) in &passes {
+        if ident != binding_name {
+            continue;
+        }
+        let Some(component) = component_id(file, &tag) else {
+            continue;
+        };
+        props_for
+            .entry(prop.clone())
+            .or_default()
+            .insert((component, tag.clone()));
+    }
+    let mut linked = false;
+    for (_prop, uses) in props_for {
+        if uses.len() != 1 {
+            continue;
+        }
+        let (target_id, _) = uses.into_iter().next().expect("one use");
+        let Some(component) = model
+            .components
+            .iter_mut()
+            .find(|component| component.id == target_id)
+        else {
+            continue;
+        };
+        let prop = passes
+            .iter()
+            .find(|(tag, _, ident)| {
+                ident == binding_name
+                    && component_id(file, tag).as_deref() == Some(component.id.as_str())
+            })
+            .map(|(_, prop, _)| prop.clone());
+        let Some(prop) = prop else {
+            continue;
+        };
+        if let Some(slot) = component
+            .slots
+            .iter_mut()
+            .find(|slot| slot.name == prop && slot.initial.is_none())
+        {
+            slot.initial = Some(manifest_expr(manifest));
+            linked = true;
+        }
+    }
+    linked
 }
 
 /// The linked manifest is an ordinary source file. Its hash is the bytes embedded in the
@@ -169,6 +250,8 @@ fn link_props(
     project: &Path,
     model: &mut m::SourceModel,
     file: &File,
+    files: &Files,
+    html: &str,
     bindings: &BTreeMap<String, Binding<'_>>,
     binding_name: &str,
     selection: &Selection,
@@ -212,11 +295,16 @@ fn link_props(
             .get(binding_name)
             .map(|binding| binding.file.loc(binding.value))
             .unwrap_or_else(|| component.location.clone());
-        let selected_expr =
-            selected_expr(&query_id, &selection.key_field, array, default_row.clone());
-        let collection_expr = m::Expr::Literal {
-            value: Value::Array(array.to_vec()),
-        };
+        let collection_expr = manifest_expr(manifest);
+        let selected_expr = selected_expr(
+            &query_id,
+            &selection.key_field,
+            array,
+            default_row.clone(),
+            &collection_expr,
+            manifest.inline,
+            matches!(selection.default, Default::IndexZero),
+        );
         let mut linked = false;
         let mut props_for: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
         for (tag, prop, ident) in &passes {
@@ -268,6 +356,8 @@ fn link_props(
         )) = static_archive_expr(
             project,
             file,
+            files,
+            html,
             bindings,
             binding_name,
             &props_for,
@@ -336,6 +426,7 @@ fn link_props(
                 value: Value::Null,
                 sha256,
                 imported: false,
+                inline: false,
             },
         );
     }
@@ -420,9 +511,435 @@ fn tree_has_texts(file: &File, node: Ast<'_>, first_text: &str, second_text: &st
     (first, second)
 }
 
+#[derive(Clone, Debug, PartialEq)]
+enum StaticValue {
+    Undefined,
+    Null,
+    Bool(bool),
+    Number(f64),
+    Str(String),
+    Object(BTreeMap<String, StaticValue>),
+    Array(Vec<StaticValue>),
+}
+
+fn static_json(value: &Value) -> StaticValue {
+    match value {
+        Value::Null => StaticValue::Null,
+        Value::Bool(value) => StaticValue::Bool(*value),
+        Value::Number(value) => StaticValue::Number(value.as_f64().unwrap_or(f64::NAN)),
+        Value::String(value) => StaticValue::Str(value.clone()),
+        Value::Array(items) => StaticValue::Array(items.iter().map(static_json).collect()),
+        Value::Object(fields) => StaticValue::Object(
+            fields
+                .iter()
+                .map(|(key, value)| (key.clone(), static_json(value)))
+                .collect(),
+        ),
+    }
+}
+
+fn static_truthy(value: &StaticValue) -> bool {
+    match value {
+        StaticValue::Undefined | StaticValue::Null => false,
+        StaticValue::Bool(value) => *value,
+        StaticValue::Number(value) => *value != 0.0 && !value.is_nan(),
+        StaticValue::Str(value) => !value.is_empty(),
+        StaticValue::Object(_) | StaticValue::Array(_) => true,
+    }
+}
+
+fn static_text(value: &StaticValue) -> Option<String> {
+    match value {
+        StaticValue::Null => Some("null".into()),
+        StaticValue::Undefined => Some("undefined".into()),
+        StaticValue::Bool(value) => Some(value.to_string()),
+        StaticValue::Number(value) if value.is_finite() => {
+            if value.fract() == 0.0 {
+                Some(format!("{}", *value as i64))
+            } else {
+                Some(value.to_string())
+            }
+        }
+        StaticValue::Str(value) => Some(value.clone()),
+        _ => None,
+    }
+}
+
+fn static_same(left: &StaticValue, right: &StaticValue) -> bool {
+    left == right
+}
+
+fn encode_uri_component(value: &str) -> String {
+    let mut out = String::new();
+    for byte in value.as_bytes() {
+        let c = *byte as char;
+        if c.is_ascii_alphanumeric()
+            || matches!(c, '-' | '_' | '.' | '!' | '~' | '*' | '\'' | '(' | ')')
+        {
+            out.push(c);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+enum Flow {
+    End,
+    Return(StaticValue),
+    Fail,
+}
+
+fn parameter_names<'a>(file: &'a File, function: Ast<'a>) -> Option<Vec<&'a str>> {
+    let parameters = field(function, "parameters")?;
+    let mut out = Vec::new();
+    for parameter in children(parameters) {
+        let name = match parameter.kind() {
+            "identifier" => Some(file.text(parameter)),
+            "required_parameter" | "optional_parameter" => file
+                .name(parameter, "pattern")
+                .or_else(|| file.name(parameter, "name")),
+            _ => None,
+        }?;
+        out.push(name);
+    }
+    Some(out)
+}
+
+fn eval_static_statements(
+    files: &Files,
+    file: &File,
+    statements: &[Ast<'_>],
+    env: &mut BTreeMap<String, StaticValue>,
+    html: &str,
+    depth: usize,
+) -> Flow {
+    if statements.len() > 40 || depth > 10 {
+        return Flow::Fail;
+    }
+    for statement in statements {
+        match statement.kind() {
+            "lexical_declaration" | "variable_declaration" => {
+                for declarator in children(*statement) {
+                    if declarator.kind() != "variable_declarator" {
+                        return Flow::Fail;
+                    }
+                    let Some(name) = file.name(declarator, "name") else {
+                        return Flow::Fail;
+                    };
+                    let Some(value) = field(declarator, "value") else {
+                        return Flow::Fail;
+                    };
+                    let Some(value) = eval_static_value(files, file, value, env, html, depth + 1)
+                    else {
+                        return Flow::Fail;
+                    };
+                    env.insert(name.to_owned(), value);
+                }
+            }
+            "if_statement" => {
+                let Some(condition) = field(*statement, "condition").and_then(|condition| {
+                    eval_static_value(files, file, condition, env, html, depth + 1)
+                }) else {
+                    return Flow::Fail;
+                };
+                let branch = if static_truthy(&condition) {
+                    field(*statement, "consequence")
+                } else {
+                    field(*statement, "alternative").and_then(|clause| first(clause))
+                };
+                if let Some(branch) = branch {
+                    let nested = if branch.kind() == "statement_block" {
+                        children(branch)
+                    } else {
+                        vec![branch]
+                    };
+                    match eval_static_statements(files, file, &nested, env, html, depth + 1) {
+                        Flow::End => {}
+                        flow => return flow,
+                    }
+                }
+            }
+            "return_statement" => {
+                return first(*statement)
+                    .and_then(|value| eval_static_value(files, file, value, env, html, depth + 1))
+                    .map(Flow::Return)
+                    .unwrap_or(Flow::Return(StaticValue::Undefined));
+            }
+            "throw_statement" => return Flow::Fail,
+            "expression_statement" | "type_alias_declaration" | "interface_declaration" => {}
+            _ => return Flow::Fail,
+        }
+    }
+    Flow::End
+}
+
+fn eval_static_function(
+    files: &Files,
+    file: &File,
+    function: Ast<'_>,
+    arguments: Vec<StaticValue>,
+    html: &str,
+    depth: usize,
+) -> Option<StaticValue> {
+    if depth > 10 {
+        return None;
+    }
+    if let Some(meta) = meta_content(file, function, html) {
+        return Some(match meta {
+            Fold::Str(value) => StaticValue::Str(value),
+            Fold::Null => StaticValue::Null,
+        });
+    }
+    let names = parameter_names(file, function)?;
+    if arguments.len() > names.len() {
+        return None;
+    }
+    let mut env = BTreeMap::new();
+    for (index, name) in names.iter().enumerate() {
+        env.insert(
+            (*name).to_owned(),
+            arguments
+                .get(index)
+                .cloned()
+                .unwrap_or(StaticValue::Undefined),
+        );
+    }
+    let body = field(function, "body")?;
+    if body.kind() != "statement_block" {
+        return eval_static_value(files, file, body, &mut env, html, depth + 1);
+    }
+    match eval_static_statements(files, file, &children(body), &mut env, html, depth + 1) {
+        Flow::Return(value) => Some(value),
+        _ => None,
+    }
+}
+
+fn eval_static_value(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    env: &BTreeMap<String, StaticValue>,
+    html: &str,
+    depth: usize,
+) -> Option<StaticValue> {
+    if depth > 16 {
+        return None;
+    }
+    let node = unwrap_await(node);
+    if let Some(value) = literal(file, node) {
+        return Some(static_json(&value));
+    }
+    match node.kind() {
+        "undefined" => Some(StaticValue::Undefined),
+        "identifier" | "shorthand_property_identifier" => env.get(file.text(node)).cloned(),
+        "template_string" => {
+            let mut out = String::new();
+            for child in children(node) {
+                match child.kind() {
+                    "string_fragment" | "template_chars" => out.push_str(file.text(child)),
+                    "template_substitution" | "substitution" => {
+                        let value = first(child).and_then(|value| {
+                            eval_static_value(files, file, value, env, html, depth + 1)
+                        })?;
+                        out.push_str(&static_text(&value)?);
+                    }
+                    _ => {}
+                }
+            }
+            Some(StaticValue::Str(out))
+        }
+        "member_expression" | "subscript_expression" => {
+            let object = field(node, "object")
+                .and_then(|object| eval_static_value(files, file, object, env, html, depth + 1))?;
+            let key = if node.kind() == "member_expression" {
+                file.name(node, "property")?.to_owned()
+            } else {
+                let key = field(node, "index")
+                    .and_then(|key| eval_static_value(files, file, key, env, html, depth + 1))?;
+                static_text(&key)?
+            };
+            match object {
+                StaticValue::Object(fields) => {
+                    fields.get(&key).cloned().or(Some(StaticValue::Undefined))
+                }
+                StaticValue::Array(items) => key
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|index| items.get(index).cloned())
+                    .or(Some(StaticValue::Undefined)),
+                StaticValue::Null | StaticValue::Undefined
+                    if field(node, "optional_chain").is_some() =>
+                {
+                    Some(StaticValue::Undefined)
+                }
+                _ => None,
+            }
+        }
+        "ternary_expression" => {
+            let condition = field(node, "condition").and_then(|condition| {
+                eval_static_value(files, file, condition, env, html, depth + 1)
+            })?;
+            eval_static_value(
+                files,
+                file,
+                field(
+                    node,
+                    if static_truthy(&condition) {
+                        "consequence"
+                    } else {
+                        "alternative"
+                    },
+                )?,
+                env,
+                html,
+                depth + 1,
+            )
+        }
+        "unary_expression" if file.name(node, "operator") == Some("!") => {
+            let value = field(node, "argument")
+                .or_else(|| first(node))
+                .and_then(|value| eval_static_value(files, file, value, env, html, depth + 1))?;
+            Some(StaticValue::Bool(!static_truthy(&value)))
+        }
+        "binary_expression" => {
+            let operator = file.name(node, "operator")?;
+            let left_node = field(node, "left")?;
+            let right_node = field(node, "right")?;
+            let left = eval_static_value(files, file, left_node, env, html, depth + 1)?;
+            match operator {
+                "&&" => {
+                    if static_truthy(&left) {
+                        eval_static_value(files, file, right_node, env, html, depth + 1)
+                    } else {
+                        Some(left)
+                    }
+                }
+                "||" => {
+                    if static_truthy(&left) {
+                        Some(left)
+                    } else {
+                        eval_static_value(files, file, right_node, env, html, depth + 1)
+                    }
+                }
+                "??" => {
+                    if matches!(left, StaticValue::Null | StaticValue::Undefined) {
+                        eval_static_value(files, file, right_node, env, html, depth + 1)
+                    } else {
+                        Some(left)
+                    }
+                }
+                "===" => {
+                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
+                    Some(StaticValue::Bool(static_same(&left, &right)))
+                }
+                "!==" => {
+                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
+                    Some(StaticValue::Bool(!static_same(&left, &right)))
+                }
+                "+" => {
+                    let right = eval_static_value(files, file, right_node, env, html, depth + 1)?;
+                    if matches!(left, StaticValue::Str(_)) || matches!(right, StaticValue::Str(_)) {
+                        Some(StaticValue::Str(format!(
+                            "{}{}",
+                            static_text(&left)?,
+                            static_text(&right)?
+                        )))
+                    } else if let (StaticValue::Number(a), StaticValue::Number(b)) = (&left, &right)
+                    {
+                        Some(StaticValue::Number(a + b))
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            }
+        }
+        "call_expression" => {
+            let function = field(node, "function")?;
+            let argument_nodes = children(field(node, "arguments")?);
+            let mut arguments = Vec::new();
+            for argument in &argument_nodes {
+                arguments.push(eval_static_value(
+                    files,
+                    file,
+                    *argument,
+                    env,
+                    html,
+                    depth + 1,
+                )?);
+            }
+            if function.kind() == "member_expression" {
+                let property = file.name(function, "property")?;
+                let receiver = field(function, "object").and_then(|object| {
+                    eval_static_value(files, file, object, env, html, depth + 1)
+                })?;
+                return match (property, receiver, arguments.len()) {
+                    ("trim", StaticValue::Str(value), 0) => {
+                        Some(StaticValue::Str(value.trim().into()))
+                    }
+                    _ => None,
+                };
+            }
+            if function.kind() != "identifier" {
+                return None;
+            }
+            let name = file.text(function);
+            if name == "encodeURIComponent" && arguments.len() == 1 {
+                return Some(StaticValue::Str(encode_uri_component(&static_text(
+                    &arguments[0],
+                )?)));
+            }
+            if name == "String" && arguments.len() == 1 {
+                return Some(StaticValue::Str(static_text(&arguments[0])?));
+            }
+            let (target, export) = symbol(files, file, name)?;
+            let declaration = function_decl(target, export)?;
+            eval_static_function(files, target, declaration, arguments, html, depth + 1)
+        }
+        _ => None,
+    }
+}
+
+fn fetched_url_in_expression<'a>(
+    files: &Files,
+    file: &'a File,
+    node: Ast<'a>,
+    depth: usize,
+) -> Option<Ast<'a>> {
+    if depth > 24 {
+        return None;
+    }
+    let node = unwrap_expr(node);
+    if node.kind() == "call_expression" {
+        if let Some(name) = callee_name(file, node)
+            && json_wrapper(files, file, name)
+        {
+            return sole_argument(node);
+        }
+        if let Some(receiver) = json_receiver(file, node) {
+            return fetched_argument(file, receiver);
+        }
+    }
+    for child in children(node) {
+        if matches!(
+            child.kind(),
+            "arrow_function" | "function_expression" | "function_declaration"
+        ) {
+            continue;
+        }
+        if let Some(found) = fetched_url_in_expression(files, file, child, depth + 1) {
+            return Some(found);
+        }
+    }
+    None
+}
+
 fn static_archive_expr(
     project: &Path,
     file: &File,
+    files: &Files,
+    html: &str,
     bindings: &BTreeMap<String, Binding<'_>>,
     run_binding: &str,
     props_for: &BTreeMap<String, BTreeSet<String>>,
@@ -431,7 +948,7 @@ fn static_archive_expr(
     component_id: &str,
     manifest: &Manifest,
 ) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
-    let (archive_prop, archive_ident, _binding) = props_for.iter().find_map(|(prop, idents)| {
+    let (archive_prop, archive_ident, binding) = props_for.iter().find_map(|(prop, idents)| {
         if idents.len() != 1 {
             return None;
         }
@@ -443,12 +960,9 @@ fn static_archive_expr(
     let run_props = props_for.iter().find_map(|(prop, idents)| {
         (idents.len() == 1 && idents.contains(run_binding)).then_some(prop.clone())
     })?;
-    let archive_dir = Path::new(&manifest.path)
-        .parent()?
-        .to_string_lossy()
-        .replace('\\', "/");
+    let url_argument = fetched_url_in_expression(files, file, binding.value, 0)?;
     let mut pairs = Vec::new();
-    let mut files = Vec::new();
+    let mut archive_files = Vec::new();
     let mut no_source_model = true;
     let mut no_source_inputs = true;
     for row in rows {
@@ -456,18 +970,33 @@ fn static_archive_expr(
         if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
             return None;
         }
-        let relative = format!("{archive_dir}/{key}/graph.json");
-        let path = project.join(&relative);
-        let bytes = fs::read(&path).ok()?;
-        if bytes.len() > 4 * 1024 * 1024 {
+        let mut environment = BTreeMap::new();
+        environment.insert(run_binding.to_owned(), static_json(row));
+        let StaticValue::Str(url) =
+            eval_static_value(files, file, url_argument, &environment, html, 0)?
+        else {
             return None;
-        }
-        let raw: Value = serde_json::from_slice(&bytes).ok()?;
-        let decoded = super::static_archive::decode_overview(&raw)?;
-        no_source_model &= decoded.get("sourceModel").is_none();
-        no_source_inputs &= decoded.get("sourceInputs").is_none();
-        files.push((relative, format!("{:x}", Sha256::digest(&bytes))));
-        pairs.push(Value::Array(vec![key.into(), decoded]));
+        };
+        let asset = load_url(project, &url)?;
+        let relative = asset.path.clone();
+        let raw = asset.value.clone();
+        let bytes = asset.bytes.clone();
+        let value = if bytes.len() <= 4 * 1024 * 1024
+            && let Some(decoded) = super::static_archive::decode_overview(&raw)
+        {
+            no_source_model &= decoded.get("sourceModel").is_none();
+            no_source_inputs &= decoded.get("sourceInputs").is_none();
+            m::Expr::Literal { value: decoded }
+        } else {
+            m::Expr::StaticAsset {
+                path: asset.path.clone(),
+                sha256: asset.sha256.clone(),
+            }
+        };
+        archive_files.push((relative, asset.sha256.clone()));
+        pairs.push(m::Expr::Array {
+            items: vec![m::Expr::Literal { value: key.into() }, value],
+        });
     }
     for (prop, absent) in [
         ("sourceModel", &mut no_source_model),
@@ -502,9 +1031,7 @@ fn static_archive_expr(
     };
     let indexed = m::Expr::Index {
         object: Box::new(m::Expr::Entries {
-            source: Box::new(m::Expr::Literal {
-                value: Value::Array(pairs),
-            }),
+            source: Box::new(m::Expr::Array { items: pairs }),
         }),
         key: Box::new(selected_key),
     };
@@ -513,7 +1040,13 @@ fn static_archive_expr(
         consequent: Box::new(indexed),
         alternate: Box::new(m::Expr::Undefined),
     };
-    Some((archive_prop, expr, files, no_source_model, no_source_inputs))
+    Some((
+        archive_prop,
+        expr,
+        archive_files,
+        no_source_model,
+        no_source_inputs,
+    ))
 }
 
 fn describe_default(selection: &Selection) -> String {
@@ -528,34 +1061,76 @@ fn selected_expr(
     key_field: &str,
     rows: &[Value],
     default_row: Option<Value>,
+    collection_expr: &m::Expr,
+    inline: bool,
+    default_is_index_zero: bool,
 ) -> m::Expr {
     let query = m::Expr::Slot {
         slot: query_id.into(),
         path: vec![],
     };
-    let consequent = match default_row {
-        Some(row) => m::Expr::Literal { value: row },
-        None => m::Expr::Index {
-            object: Box::new(m::Expr::Object {
-                properties: BTreeMap::new(),
-            }),
-            key: Box::new(m::Expr::Literal {
-                value: "missing".into(),
-            }),
-        },
+    let consequent = if inline {
+        match default_row {
+            Some(row) => m::Expr::Literal { value: row },
+            None => m::Expr::Index {
+                object: Box::new(m::Expr::Object {
+                    properties: BTreeMap::new(),
+                }),
+                key: Box::new(m::Expr::Literal {
+                    value: "missing".into(),
+                }),
+            },
+        }
+    } else {
+        match default_row {
+            Some(row) if default_is_index_zero => m::Expr::Index {
+                object: Box::new(collection_expr.clone()),
+                key: Box::new(m::Expr::Literal { value: 0.into() }),
+            },
+            Some(row) => row
+                .get(key_field)
+                .cloned()
+                .map(|key| m::Expr::SelectRows {
+                    source: Box::new(collection_expr.clone()),
+                    field: key_field.into(),
+                    equals: Box::new(m::Expr::Literal { value: key }),
+                    first: true,
+                })
+                .unwrap_or_else(|| m::Expr::Index {
+                    object: Box::new(m::Expr::Object {
+                        properties: BTreeMap::new(),
+                    }),
+                    key: Box::new(m::Expr::Literal {
+                        value: "missing".into(),
+                    }),
+                }),
+            None => m::Expr::Index {
+                object: Box::new(m::Expr::Object {
+                    properties: BTreeMap::new(),
+                }),
+                key: Box::new(m::Expr::Literal {
+                    value: "missing".into(),
+                }),
+            },
+        }
     };
     let keys_are_strings = rows.iter().all(|row| {
         row.get(key_field)
             .and_then(Value::as_str)
             .is_some_and(|key| !key.is_empty())
     });
+    let source = if inline {
+        m::Expr::Literal {
+            value: Value::Array(rows.to_vec()),
+        }
+    } else {
+        collection_expr.clone()
+    };
     let alternate = if keys_are_strings {
         m::Expr::Index {
             object: Box::new(m::Expr::Entries {
                 source: Box::new(m::Expr::Project {
-                    source: Box::new(m::Expr::Literal {
-                        value: Value::Array(rows.to_vec()),
-                    }),
+                    source: Box::new(source),
                     parameter: "row".into(),
                     body: Box::new(m::Expr::Array {
                         items: vec![
@@ -1693,11 +2268,14 @@ fn load_url(project: &Path, url: &str) -> Option<Manifest> {
     {
         return None;
     }
+    let absolute = path.starts_with('/');
     let relative = path
         .strip_prefix('/')
         .unwrap_or(path)
         .trim_start_matches("./");
-    load_local_manifest(project, relative)
+    load_local_manifest(project, relative).or_else(|| {
+        absolute.then(|| load_local_manifest(project, &format!("public/{relative}")))?
+    })
 }
 
 fn load_local_manifest(project: &Path, relative: &str) -> Option<Manifest> {
@@ -1716,16 +2294,12 @@ fn load_local_manifest(project: &Path, relative: &str) -> Option<Manifest> {
         return None;
     }
     let bytes = fs::read(&canonical).ok()?;
-    if bytes.is_empty() || bytes.len() as u64 > MAX_BYTES {
+    const MAX_ASSET_BYTES: u64 = 16 * 1024 * 1024;
+    if bytes.is_empty() || bytes.len() as u64 > MAX_ASSET_BYTES {
         return None;
     }
     let value: Value = serde_json::from_slice(&bytes).ok()?;
-    let Value::Array(items) = &value else {
-        return None;
-    };
-    if items.len() > 64 || !bounded(&value, 0, &mut 0) {
-        return None;
-    }
+    let inline = bytes.len() as u64 <= MAX_BYTES && bounded(&value, 0, &mut 0);
     let sha256 = format!("{:x}", Sha256::digest(&bytes));
     Some(Manifest {
         path: relative.to_owned(),
@@ -1733,6 +2307,7 @@ fn load_local_manifest(project: &Path, relative: &str) -> Option<Manifest> {
         bytes,
         value,
         imported: false,
+        inline,
     })
 }
 

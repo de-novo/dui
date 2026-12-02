@@ -1281,11 +1281,22 @@ impl<'a> Check<'a> {
             Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
             Expr::StaticAsset { path, sha256 } => {
                 self.non_empty(format!("{pointer}/path"), path);
-                if path.starts_with('/') || path.contains('\\') || path.split('/').any(|part| part.is_empty() || part == "." || part == "..") {
-                    self.error(format!("{pointer}/path"), "expected a project-relative asset path");
+                if path.starts_with('/')
+                    || path.contains('\\')
+                    || path
+                        .split('/')
+                        .any(|part| part.is_empty() || part == "." || part == "..")
+                {
+                    self.error(
+                        format!("{pointer}/path"),
+                        "expected a project-relative asset path",
+                    );
                 }
                 if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) {
-                    self.error(format!("{pointer}/sha256"), "expected a lowercase sha256 hex digest");
+                    self.error(
+                        format!("{pointer}/sha256"),
+                        "expected a lowercase sha256 hex digest",
+                    );
                 }
             }
             Expr::Context { context, path } => {

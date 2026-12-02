@@ -116,9 +116,9 @@ fn input_assets(root: &Map<String, Value>) -> Result<BTreeMap<String, Value>, Ex
                 "sourceInputs.assets key {sha256:?} is not a lowercase sha256 digest"
             )));
         }
-        let entry = entry.as_object().ok_or_else(|| {
-            error(format!("sourceInputs.assets.{sha256} must be an object"))
-        })?;
+        let entry = entry
+            .as_object()
+            .ok_or_else(|| error(format!("sourceInputs.assets.{sha256} must be an object")))?;
         if entry
             .get("sha256")
             .and_then(Value::as_str)
@@ -153,7 +153,9 @@ fn resolve_asset_refs(
     depth: usize,
 ) -> Result<Value, ExpandError> {
     if depth > 64 {
-        return Err(error("sourceInputs asset references exceed the depth bound"));
+        return Err(error(
+            "sourceInputs asset references exceed the depth bound",
+        ));
     }
     match value {
         Value::Object(object) => {
@@ -172,10 +174,7 @@ fn resolve_asset_refs(
             }
             let mut out = Map::new();
             for (key, value) in object {
-                out.insert(
-                    key.clone(),
-                    resolve_asset_refs(value, assets, depth + 1)?,
-                );
+                out.insert(key.clone(), resolve_asset_refs(value, assets, depth + 1)?);
             }
             Ok(Value::Object(out))
         }
@@ -196,9 +195,7 @@ fn resolve_asset_map(
 ) -> Result<BTreeMap<String, Value>, ExpandError> {
     values
         .into_iter()
-        .map(|(key, value)| {
-            resolve_asset_refs(&value, assets, 0).map(|value| (key, value))
-        })
+        .map(|(key, value)| resolve_asset_refs(&value, assets, 0).map(|value| (key, value)))
         .collect()
 }
 
