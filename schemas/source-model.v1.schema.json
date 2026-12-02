@@ -589,6 +589,134 @@
           }
         },
         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "registryClass"
+          ],
+          "properties": {
+            "kind": {
+              "const": "registryClass"
+            },
+            "registryClass": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rule",
+                "package",
+                "helper"
+              ],
+              "properties": {
+                "rule": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "package": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "helper": {
+                  "enum": [
+                    "clsx",
+                    "cva",
+                    "tailwindMerge",
+                    "cn"
+                  ]
+                },
+                "arguments": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/expr"
+                  }
+                },
+                "config": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "cva"
+                        },
+                        "base": {
+                          "type": "string"
+                        },
+                        "variants": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "defaultVariants": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "compoundVariants": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "variants"
+                            ],
+                            "properties": {
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "classes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "const": "tailwindMerge"
+                        },
+                        "theme": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
           "additionalProperties": false,
           "required": [
             "text"

@@ -757,6 +757,11 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
             reidentify_expr(left, old_prefix, new_prefix);
             reidentify_expr(right, old_prefix, new_prefix);
         }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &mut registry_class.arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
         m::Expr::Opaque { reads, .. } => {
             for read in reads {
                 reidentify_expr(read, old_prefix, new_prefix);
@@ -921,6 +926,11 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
                 push_direct_reads(value, reads);
             }
         }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &registry_class.arguments {
+                push_direct_reads(argument, reads);
+            }
+        }
         m::Expr::Opaque {
             reads: recorded, ..
         } => {
@@ -950,6 +960,201 @@ fn expr_has_bounded_object(expr: &m::Expr) -> bool {
 #[path = "render_callbacks.rs"]
 mod callbacks;
 
+/// Resolve a re-export chain to the registry module that supplies a class helper.
+/// Only static `export { x } from "module"` re-exports are followed; local function
+/// implementations are not treated as registry re-exports.
+fn registry_export_target(
+    files: &Files,
+    module: &str,
+    name: &str,
+    depth: usize,
+) -> Option<(String, String)> {
+    if depth > 8 {
+        return None;
+    }
+    if !files.contains_key(module) {
+        return Some((module.to_owned(), name.to_owned()));
+    }
+    let file = files.get(module)?;
+    for statement in children(file.tree.root_node()) {
+        if statement.kind() != "export_statement" {
+            continue;
+        }
+        let Some(source) = field(statement, "source") else {
+            continue;
+        };
+        let target = crate::export_text(file.text(source));
+        let next = file.reexports.get(target).map_or(target, String::as_str);
+        let Some(clause) = children(statement)
+            .into_iter()
+            .find(|n| n.kind() == "export_clause")
+        else {
+            continue;
+        };
+        for part in children(clause) {
+            let Some(local) = file.name(part, "name") else {
+                continue;
+            };
+            if file.name(part, "alias").unwrap_or(local) == name
+                && let Some(target) = registry_export_target(files, next, local, depth + 1)
+            {
+                return Some(target);
+            }
+        }
+    }
+    None
+}
+
+fn registry_helper_kind(helper: &str) -> Option<m::RegistryClassHelper> {
+    match helper {
+        "clsx" => Some(m::RegistryClassHelper::Clsx),
+        "cva" => Some(m::RegistryClassHelper::Cva),
+        "tailwindMerge" => Some(m::RegistryClassHelper::TailwindMerge),
+        "cn" => Some(m::RegistryClassHelper::Cn),
+        _ => None,
+    }
+}
+
+fn class_value_text(value: &serde_json::Value) -> Option<String> {
+    let mut parts = Vec::new();
+    fn append(value: &serde_json::Value, parts: &mut Vec<String>) -> Option<()> {
+        match value {
+            serde_json::Value::String(text) => parts.push(text.clone()),
+            serde_json::Value::Number(number) => parts.push(number.to_string()),
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    append(item, parts)?;
+                }
+            }
+            serde_json::Value::Object(entries) => {
+                for (key, enabled) in entries {
+                    if truthy_json(enabled) {
+                        parts.push(key.clone());
+                    }
+                }
+            }
+            serde_json::Value::Null | serde_json::Value::Bool(_) => {}
+        }
+        Some(())
+    }
+    append(value, &mut parts)?;
+    Some(join_classes(parts))
+}
+
+fn scalar_choice(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Bool(value) => Some(value.to_string()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
+}
+
+fn registry_cva_config(
+    files: &Files,
+    file: &File,
+    local: &str,
+) -> Option<(m::RegistryClassConfig, String, String)> {
+    if file.bindings.get(local).is_some() {
+        return None;
+    }
+    let factory = find_declarator(file, file.tree.root_node(), local)
+        .and_then(|node| field(node, "value"))
+        .map(unwrap_expr)
+        .filter(|value| value.kind() == "call_expression")?;
+    let callee = field(factory, "function").filter(|node| node.kind() == "identifier")?;
+    let (module, export) = file.bindings.get(file.text(callee))?;
+    let (module, export) = registry_export_target(files, module, export, 0)?;
+    if module != "class-variance-authority" || export != "cva" {
+        return None;
+    }
+    let arguments = field(factory, "arguments")?;
+    let base = match first(arguments) {
+        Some(value) => Some(class_value_text(&static_literal(file, value)?)?),
+        None => None,
+    };
+    let config_node = children(arguments).get(1).copied();
+    if config_node.is_some_and(|node| node.kind() != "object") {
+        return None;
+    }
+    let mut variants = BTreeMap::new();
+    let mut default_variants = BTreeMap::new();
+    let mut compound_variants = Vec::new();
+    if let Some(config_node) = config_node.filter(|node| node.kind() == "object") {
+        if object_pair(file, config_node, "variants").is_some_and(|node| node.kind() != "object")
+            || object_pair(file, config_node, "defaultVariants")
+                .is_some_and(|node| node.kind() != "object")
+            || object_pair(file, config_node, "compoundVariants")
+                .is_some_and(|node| node.kind() != "array")
+        {
+            return None;
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "variants").filter(|v| v.kind() == "object")
+        {
+            for (group, choices_node) in pair_entries(file, node) {
+                if choices_node.kind() != "object" {
+                    return None;
+                }
+                let mut choices = BTreeMap::new();
+                for (choice, value_node) in pair_entries(file, choices_node) {
+                    let value = static_literal(file, value_node)?;
+                    choices.insert(choice, class_value_text(&value)?);
+                }
+                variants.insert(group, choices);
+            }
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "defaultVariants").filter(|v| v.kind() == "object")
+        {
+            for (group, value_node) in pair_entries(file, node) {
+                let value = static_literal(file, value_node)?;
+                default_variants.insert(group, scalar_choice(&value)?);
+            }
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "compoundVariants").filter(|v| v.kind() == "array")
+        {
+            for entry in children(node) {
+                if entry.kind() != "object" {
+                    return None;
+                }
+                let mut when = BTreeMap::new();
+                let mut classes = Vec::new();
+                for (key, value_node) in pair_entries(file, entry) {
+                    let value = static_literal(file, value_node)?;
+                    if key == "class" || key == "className" {
+                        classes.push(class_value_text(&value)?);
+                        continue;
+                    }
+                    let values = match &value {
+                        serde_json::Value::Array(items) => items
+                            .iter()
+                            .map(scalar_choice)
+                            .collect::<Option<Vec<_>>>()?,
+                        _ => vec![scalar_choice(&value)?],
+                    };
+                    when.insert(key, values);
+                }
+                compound_variants.push(m::RegistryCvaCompoundVariant {
+                    variants: when,
+                    classes,
+                });
+            }
+        }
+    }
+    Some((
+        m::RegistryClassConfig::Cva {
+            base,
+            variants,
+            default_variants,
+            compound_variants,
+        },
+        module,
+        export,
+    ))
+}
+
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
         if let Some((file, export)) = symbol(self.files, self.file, name) {
@@ -969,13 +1174,58 @@ impl Context<'_> {
         if node.kind() == "call_expression"
             && let Some(function) = field(node, "function")
             && function.kind() == "identifier"
-            && let Some((module, export)) = self.file.bindings.get(self.file.text(function))
-            && super::compiled_display::class_join(self.files, module, export, 0)
             && let Some(args) = field(node, "arguments")
         {
-            return m::Expr::Array {
-                items: children(args).into_iter().map(|n| self.expr(n)).collect(),
-            };
+            let local = self.file.text(function);
+            if let Some((module, export)) = self.file.bindings.get(local)
+                && let Some((module, export)) =
+                    registry_export_target(self.files, module, export, 0)
+                && let Some(registry) = self.registry
+                && let Some((rule, package)) =
+                    registry.class_helper_rule(&self.file.path, &module, &export)
+                && let Some(helper) = registry_helper_kind(&rule.helper)
+                && !matches!(helper, m::RegistryClassHelper::Cva)
+            {
+                return m::Expr::RegistryClass {
+                    registry_class: Box::new(m::RegistryClass {
+                        rule: rule.id.clone(),
+                        package,
+                        helper,
+                        arguments: children(args)
+                            .into_iter()
+                            .map(|n| self.class_input(n))
+                            .collect(),
+                        config: None,
+                    }),
+                };
+            }
+            if self.file.bindings.get(local).is_none()
+                && let Some((config, module, export)) =
+                    registry_cva_config(self.files, self.file, local)
+                && let Some(registry) = self.registry
+                && let Some((rule, package)) =
+                    registry.class_helper_rule(&self.file.path, &module, &export)
+            {
+                return m::Expr::RegistryClass {
+                    registry_class: Box::new(m::RegistryClass {
+                        rule: rule.id.clone(),
+                        package,
+                        helper: m::RegistryClassHelper::Cva,
+                        arguments: children(args)
+                            .into_iter()
+                            .map(|n| self.class_input(n))
+                            .collect(),
+                        config: Some(config),
+                    }),
+                };
+            }
+            if let Some((module, export)) = self.file.bindings.get(local)
+                && super::compiled_display::class_join(self.files, module, export, 0)
+            {
+                return m::Expr::Array {
+                    items: children(args).into_iter().map(|n| self.expr(n)).collect(),
+                };
+            }
         }
         self.expr(node)
     }

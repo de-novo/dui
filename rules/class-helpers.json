@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dui.dev/rules/class-helpers.json",
+  "title": "dui registry class-helper rules",
+  "version": 1,
+  "classHelperRules": [
+    {
+      "id": "clsx-2",
+      "package": "clsx",
+      "module": "clsx",
+      "symbol": "default",
+      "helper": "clsx",
+      "versions": { "minimum": "2.0.0", "maximumMajor": 3 }
+    },
+    {
+      "id": "clsx-2",
+      "package": "clsx",
+      "module": "clsx",
+      "symbol": "clsx",
+      "helper": "clsx",
+      "versions": { "minimum": "2.0.0", "maximumMajor": 3 }
+    },
+    {
+      "id": "cva-0",
+      "package": "class-variance-authority",
+      "module": "class-variance-authority",
+      "symbol": "cva",
+      "helper": "cva",
+      "versions": { "minimum": "0.7.0", "maximumMajor": 1 }
+    },
+    {
+      "id": "tailwind-merge-3",
+      "package": "tailwind-merge",
+      "module": "tailwind-merge",
+      "symbol": "twMerge",
+      "helper": "tailwindMerge",
+      "versions": { "minimum": "3.0.0", "maximumMajor": 4 }
+    },
+    {
+      "id": "cn-0",
+      "package": "cn",
+      "module": "cn",
+      "symbol": "cn",
+      "helper": "cn",
+      "versions": { "minimum": "0.5.0", "maximumMajor": 1 }
+    }
+  ]
+}

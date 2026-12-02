@@ -491,6 +491,9 @@ fn expr_label(expr: &sm::Expr) -> String {
         sm::Expr::Literal { value } => Value::clone(value).to_string(),
         sm::Expr::ViewportMatches { .. } => "viewport width".to_owned(),
         sm::Expr::Template { .. } => "render function".to_owned(),
+        sm::Expr::RegistryClass { registry_class } => {
+            format!("{} class helper", registry_class.package)
+        }
         sm::Expr::NodeValue { .. } => "element".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
         sm::Expr::Entries { source } | sm::Expr::MapPairs { source } => expr_label(source),
@@ -672,6 +675,7 @@ impl<'a> Expander<'a> {
                 Eval::known(RuntimeValue::Bool(true))
             }
             sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
+            sm::Expr::RegistryClass { .. } => Eval::unknown(),
             sm::Expr::SelectRows {
                 source,
                 field,

@@ -1209,6 +1209,29 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/left"), left, scope);
                 self.expr(&format!("{pointer}/right"), right, scope);
             }
+            Expr::RegistryClass { registry_class } => {
+                self.non_empty(format!("{pointer}/rule"), &registry_class.rule);
+                self.non_empty(format!("{pointer}/package"), &registry_class.package);
+                for (index, argument) in registry_class.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+                match (&registry_class.helper, &registry_class.config) {
+                    (
+                        super::RegistryClassHelper::Cva,
+                        Some(super::RegistryClassConfig::Cva { .. }),
+                    )
+                    | (super::RegistryClassHelper::Cva, None)
+                    | (
+                        super::RegistryClassHelper::TailwindMerge | super::RegistryClassHelper::Cn,
+                        Some(super::RegistryClassConfig::TailwindMerge { .. }) | None,
+                    )
+                    | (super::RegistryClassHelper::Clsx, None) => {}
+                    _ => self.error(
+                        format!("{pointer}/config"),
+                        "does not match the registry class helper",
+                    ),
+                }
+            }
             Expr::Undefined => {}
             Expr::Opaque { text, reads } => {
                 self.non_empty(format!("{pointer}/text"), text);
@@ -1236,6 +1259,7 @@ impl<'a> Check<'a> {
                         | Expr::Conditional { .. }
                         | Expr::Unary { .. }
                         | Expr::Binary { .. }
+                        | Expr::RegistryClass { .. }
                         | Expr::Undefined => {
                             self.error(read_pointer, "must be a slot or item read");
                         }
@@ -1954,6 +1978,11 @@ impl FeatureScan {
             Expr::Binary { left, right, .. } => {
                 self.expr(&format!("{pointer}/left"), left);
                 self.expr(&format!("{pointer}/right"), right);
+            }
+            Expr::RegistryClass { registry_class } => {
+                for (index, argument) in registry_class.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
             }
             Expr::Opaque { reads, .. } => {
                 for (index, read) in reads.iter().enumerate() {

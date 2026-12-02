@@ -219,6 +219,65 @@ pub enum TypeRef {
     },
 }
 
+/// A documented registry class-helper rule applied because the package is installed in the
+/// selected project. `rule` and `package` carry versioned provenance, for example
+/// `clsx-2` and `clsx@2.1.1`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegistryClass {
+    pub rule: String,
+    pub package: String,
+    pub helper: RegistryClassHelper,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub arguments: Vec<Expr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<RegistryClassConfig>,
+}
+
+/// Documented registry class helpers with versioned clean-room semantics.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RegistryClassHelper {
+    Clsx,
+    Cva,
+    #[serde(rename = "tailwindMerge")]
+    TailwindMerge,
+    Cn,
+}
+
+/// Static helper configuration extracted from project source. Values are limited to
+/// documented string shapes; unsupported dynamic configuration leaves the call opaque.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum RegistryClassConfig {
+    #[serde(rename_all = "camelCase")]
+    Cva {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        base: Option<String>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        variants: BTreeMap<String, BTreeMap<String, String>>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        default_variants: BTreeMap<String, String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        compound_variants: Vec<RegistryCvaCompoundVariant>,
+    },
+    #[serde(rename_all = "camelCase")]
+    TailwindMerge {
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        theme: BTreeMap<String, Vec<String>>,
+    },
+}
+
+/// A documented cva compound variant. Every variant value is a finite set because cva
+/// accepts one value or an array of values for each compound condition.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegistryCvaCompoundVariant {
+    pub variants: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Expr {
@@ -329,6 +388,12 @@ pub enum Expr {
         operator: String,
         left: Box<Expr>,
         right: Box<Expr>,
+    },
+    /// A versioned registry class-helper invocation recorded only when the installed
+    /// package version is inside the documented rule range.
+    #[serde(rename_all = "camelCase")]
+    RegistryClass {
+        registry_class: Box<RegistryClass>,
     },
     /// The source keyword `undefined`. This is a known undefined value.
     /// An opaque expression whose text is the same word stays unresolved.

@@ -4,7 +4,7 @@
 use crate::{Eval, Expander, RuntimeValue, Scope, runtime_string, same_json, truthy};
 use dui_core::source_model as sm;
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_ALTERNATIVES: usize = 96;
 
@@ -340,10 +340,314 @@ impl<'a> Expander<'a> {
                 }
                 ClassText::unknown()
             }
+            sm::Expr::RegistryClass { registry_class } => {
+                self.eval_registry_class(registry_class, scope, budget)
+            }
             _ => {
                 let value = self.eval_expr(expr, scope, None, budget);
                 self.class_from_eval(value, item_use)
             }
+        }
+    }
+
+    fn eval_clsx_input(&mut self, expr: &sm::Expr, scope: &Scope, budget: &mut usize) -> ClassText {
+        match expr {
+            sm::Expr::Literal { value } => self.clsx_json(value, scope, budget),
+            sm::Expr::Array { items } => {
+                let mut out = ClassText::empty();
+                for item in items {
+                    out = out.join_classes(&self.eval_clsx_input(item, scope, budget));
+                }
+                out
+            }
+            sm::Expr::Object { properties } => {
+                let mut out = ClassText::empty();
+                for (class, condition) in properties {
+                    let value = self.eval_expr(condition, scope, None, budget);
+                    if value.known {
+                        if truthy(&value.value) {
+                            out = out.join_classes(&ClassText::literal(class.clone()));
+                        }
+                    } else {
+                        out = out.join_classes(
+                            &ClassText::empty().union(&ClassText::literal(class.clone())),
+                        );
+                    }
+                }
+                out
+            }
+            sm::Expr::Conditional { .. } | sm::Expr::Binary { .. } | sm::Expr::Unary { .. } => {
+                self.eval_class_text(expr, scope, true, budget)
+            }
+            _ => {
+                let value = self.eval_expr(expr, scope, None, budget);
+                if !value.known {
+                    return self.eval_class_text(expr, scope, true, budget);
+                }
+                self.clsx_runtime(&value.value, scope, budget)
+            }
+        }
+    }
+
+    fn clsx_json(&mut self, value: &Value, scope: &Scope, budget: &mut usize) -> ClassText {
+        match value {
+            Value::String(text) => {
+                if text.is_empty() {
+                    ClassText::empty()
+                } else {
+                    ClassText::literal(text.clone())
+                }
+            }
+            Value::Number(number) => {
+                if number.as_f64().is_some_and(|value| value != 0.0) {
+                    ClassText::literal(number.to_string())
+                } else {
+                    ClassText::empty()
+                }
+            }
+            Value::Array(items) => {
+                let mut out = ClassText::empty();
+                for item in items {
+                    out = out.join_classes(&self.clsx_json(item, scope, budget));
+                }
+                out
+            }
+            Value::Object(entries) => {
+                let mut out = ClassText::empty();
+                for (class, enabled) in entries {
+                    if truthy(&crate::json_runtime(enabled)) {
+                        out = out.join_classes(&ClassText::literal(class.clone()));
+                    }
+                }
+                out
+            }
+            Value::Null | Value::Bool(_) => ClassText::empty(),
+        }
+    }
+
+    fn clsx_runtime(
+        &mut self,
+        value: &RuntimeValue,
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> ClassText {
+        match value {
+            RuntimeValue::String(text) => {
+                if text.is_empty() {
+                    ClassText::empty()
+                } else {
+                    ClassText::literal(text.clone())
+                }
+            }
+            RuntimeValue::Number(number) => {
+                if *number != 0.0 && number.is_finite() {
+                    ClassText::literal(number.to_string())
+                } else {
+                    ClassText::empty()
+                }
+            }
+            RuntimeValue::Array(items) => {
+                let mut out = ClassText::empty();
+                for item in items.clone() {
+                    out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+                }
+                out
+            }
+            RuntimeValue::Object(object) => {
+                let mut out = ClassText::empty();
+                for (class, enabled) in object.fields.clone() {
+                    if matches!(enabled, RuntimeValue::Unknown) {
+                        out = out.join_classes(
+                            &ClassText::empty().union(&ClassText::literal(class.clone())),
+                        );
+                    } else if truthy(&enabled) {
+                        out = out.join_classes(&ClassText::literal(class));
+                    }
+                }
+                if !object.closed {
+                    out.open = true;
+                }
+                out
+            }
+            RuntimeValue::Unknown
+            | RuntimeValue::Undefined
+            | RuntimeValue::Null
+            | RuntimeValue::Bool(_)
+            | RuntimeValue::NodeContent(_)
+            | RuntimeValue::FunctionContent(_) => ClassText::empty(),
+        }
+    }
+
+    fn variant_key(value: &RuntimeValue) -> Option<String> {
+        match value {
+            RuntimeValue::String(value) => Some(value.clone()),
+            RuntimeValue::Bool(value) => Some(value.to_string()),
+            RuntimeValue::Number(_) => runtime_string(value),
+            _ => None,
+        }
+    }
+
+    fn eval_cva_class(
+        &mut self,
+        registry_class: &sm::RegistryClass,
+        config: &sm::RegistryClassConfig,
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> ClassText {
+        let sm::RegistryClassConfig::Cva {
+            base,
+            variants,
+            default_variants,
+            compound_variants,
+        } = config
+        else {
+            return ClassText::unknown();
+        };
+        let Some(input) = registry_class.arguments.first() else {
+            return ClassText::unknown();
+        };
+        let object_value = self.eval_expr(input, scope, None, budget);
+        if !object_value.known {
+            return ClassText::unknown();
+        }
+        let RuntimeValue::Object(object) = &object_value.value else {
+            return ClassText::unknown();
+        };
+        let mut out = base
+            .as_ref()
+            .map_or_else(ClassText::empty, |base| ClassText::literal(base.clone()));
+        let mut chosen: BTreeMap<String, Option<String>> = BTreeMap::new();
+        for (group, choices) in variants {
+            let raw = object.fields.get(group);
+            let missing = matches!(raw, None | Some(RuntimeValue::Undefined));
+            let selected = if missing {
+                default_variants.get(group).cloned()
+            } else {
+                raw.and_then(Self::variant_key)
+            };
+            chosen.insert(group.clone(), selected.clone());
+            if let Some(selected) = selected {
+                if let Some(classes) = choices.get(&selected) {
+                    out = out.join_classes(&ClassText::literal(classes.clone()));
+                }
+            } else {
+                let mut any = ClassText::empty();
+                for classes in choices.values() {
+                    any = any.union(&ClassText::literal(classes.clone()));
+                }
+                out = out.join_classes(&any);
+            }
+        }
+        for compound in compound_variants {
+            let mut certain = true;
+            let mut matches = true;
+            for (group, accepted) in &compound.variants {
+                match chosen.get(group).cloned().flatten() {
+                    Some(value) if accepted.contains(&value) => {}
+                    Some(_) => matches = false,
+                    None => certain = false,
+                }
+            }
+            if matches && certain {
+                for classes in &compound.classes {
+                    out = out.join_classes(&ClassText::literal(classes.clone()));
+                }
+            } else if matches && !certain {
+                let mut optional = ClassText::empty();
+                for classes in &compound.classes {
+                    optional = optional.join_classes(&ClassText::literal(classes.clone()));
+                }
+                out = out.join_classes(&ClassText::empty().union(&optional));
+            }
+        }
+        if let sm::Expr::Object { properties } = input {
+            for key in ["class", "className"] {
+                if let Some(value) = properties.get(key) {
+                    out = out.join_classes(&self.eval_clsx_input(value, scope, budget));
+                }
+            }
+        } else {
+            for key in ["class", "className"] {
+                if let Some(value) = object.fields.get(key) {
+                    out = out.join_classes(&self.clsx_runtime(value, scope, budget));
+                }
+            }
+        }
+        if !object.closed {
+            out.open = true;
+        }
+        out
+    }
+
+    fn eval_registry_class(
+        &mut self,
+        registry_class: &sm::RegistryClass,
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> ClassText {
+        match registry_class.helper {
+            sm::RegistryClassHelper::Clsx => {
+                let mut out = ClassText::empty();
+                for argument in &registry_class.arguments {
+                    out = out.join_classes(&self.eval_clsx_input(argument, scope, budget));
+                }
+                out
+            }
+            sm::RegistryClassHelper::Cva => {
+                let Some(config) = &registry_class.config else {
+                    return ClassText::unknown();
+                };
+                self.eval_cva_class(registry_class, config, scope, budget)
+            }
+            sm::RegistryClassHelper::TailwindMerge | sm::RegistryClassHelper::Cn => {
+                let mut merged_input = if registry_class.helper == sm::RegistryClassHelper::Cn {
+                    ClassText::empty()
+                } else {
+                    ClassText::unknown()
+                };
+                if registry_class.helper == sm::RegistryClassHelper::Cn {
+                    for argument in &registry_class.arguments {
+                        merged_input = merged_input
+                            .join_classes(&self.eval_clsx_input(argument, scope, budget));
+                    }
+                } else {
+                    merged_input = ClassText::empty();
+                    for argument in &registry_class.arguments {
+                        merged_input = merged_input
+                            .join_classes(&self.eval_class_text(argument, scope, true, budget));
+                    }
+                }
+                self.merge_tailwind_classes(&merged_input, registry_class.config.as_ref())
+            }
+        }
+    }
+
+    fn merge_tailwind_classes(
+        &mut self,
+        input: &ClassText,
+        config: Option<&sm::RegistryClassConfig>,
+    ) -> ClassText {
+        let theme = match config {
+            Some(sm::RegistryClassConfig::TailwindMerge { theme }) => Some(theme),
+            _ => None,
+        };
+        let mut alternatives = BTreeSet::new();
+        for alternative in &input.alternatives {
+            for merged in merge_tailwind_alternative(alternative, theme) {
+                alternatives.insert(merged);
+                if alternatives.len() > MAX_ALTERNATIVES {
+                    return ClassText {
+                        alternatives: BTreeSet::new(),
+                        open: true,
+                        sources: input.sources.clone(),
+                    };
+                }
+            }
+        }
+        ClassText {
+            alternatives,
+            open: input.open,
+            sources: input.sources.clone(),
         }
     }
 
@@ -579,6 +883,533 @@ impl<'a> Expander<'a> {
             _ => Eval::unknown(),
         }
     }
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum UtilityCertainty {
+    Exact,
+    Uncertain,
+    NonConflicting,
+}
+
+fn last_modifier_colon(token: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut last = None;
+    for (index, character) in token.char_indices() {
+        match character {
+            '[' | '(' => depth += 1,
+            ']' | ')' => depth = depth.saturating_sub(1),
+            ':' if depth == 0 => last = Some(index),
+            _ => {}
+        }
+    }
+    last
+}
+
+fn split_class_modifiers(token: &str) -> &str {
+    last_modifier_colon(token).map_or(token, |index| &token[index + 1..])
+}
+
+fn class_modifiers(token: &str) -> &str {
+    last_modifier_colon(token).map_or("", |index| &token[..index])
+}
+
+fn utility_group(
+    token: &str,
+    theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
+) -> (&'static str, UtilityCertainty) {
+    let base = split_class_modifiers(token)
+        .trim_start_matches('!')
+        .trim_end_matches('!')
+        .trim_start_matches('-');
+    if base.is_empty() {
+        return ("unknown", UtilityCertainty::NonConflicting);
+    }
+    if base.starts_with('[') {
+        return ("arbitrary-property", UtilityCertainty::NonConflicting);
+    }
+    let exact = |group: &'static str| (group, UtilityCertainty::Exact);
+    if matches!(
+        base,
+        "block"
+            | "inline-block"
+            | "inline"
+            | "flex"
+            | "inline-flex"
+            | "grid"
+            | "inline-grid"
+            | "hidden"
+            | "table"
+            | "contents"
+            | "flow-root"
+            | "list-item"
+    ) {
+        return exact("display");
+    }
+    if matches!(
+        base,
+        "static" | "fixed" | "absolute" | "relative" | "sticky"
+    ) {
+        return exact("position");
+    }
+    if matches!(base, "visible" | "invisible" | "collapse") {
+        return exact("visibility");
+    }
+    if base.starts_with("z-") {
+        return exact("z");
+    }
+    if base.starts_with("order-") {
+        return exact("order");
+    }
+    if base.starts_with("col-") {
+        return exact("grid-column");
+    }
+    if base.starts_with("row-") {
+        return exact("grid-row");
+    }
+    if matches!(
+        base,
+        "flex-row" | "flex-row-reverse" | "flex-col" | "flex-col-reverse"
+    ) {
+        return exact("flex-direction");
+    }
+    if matches!(base, "flex-wrap" | "flex-wrap-reverse" | "flex-nowrap") {
+        return exact("flex-wrap");
+    }
+    if base.starts_with("grow") {
+        return exact("grow");
+    }
+    if base.starts_with("shrink") {
+        return exact("shrink");
+    }
+    if base.starts_with("basis-") {
+        return exact("basis");
+    }
+    if matches!(base, "flex-1" | "flex-auto" | "flex-initial" | "flex-none") {
+        return exact("flex");
+    }
+    for (prefix, group) in [
+        ("justify-items-", "justify-items"),
+        ("justify-self-", "justify-self"),
+        ("items-", "align-items"),
+        ("content-", "align-content"),
+        ("self-", "align-self"),
+        ("justify-", "justify-content"),
+        ("place-content-", "place-content"),
+        ("place-items-", "place-items"),
+        ("place-self-", "place-self"),
+    ] {
+        if base.starts_with(prefix) {
+            return exact(group);
+        }
+    }
+    if base.starts_with("gap-x-") {
+        return exact("column-gap");
+    }
+    if base.starts_with("gap-y-") {
+        return exact("row-gap");
+    }
+    if base.starts_with("gap-") {
+        return exact("gap");
+    }
+    for (prefix, group) in [
+        ("size-", "size"),
+        ("min-w-", "min-width"),
+        ("max-w-", "max-width"),
+        ("min-h-", "min-height"),
+        ("max-h-", "max-height"),
+        ("w-", "width"),
+        ("h-", "height"),
+    ] {
+        if base.starts_with(prefix) {
+            return exact(group);
+        }
+    }
+    for (prefix, group) in [
+        ("m-", "margin"),
+        ("mx-", "margin-x"),
+        ("my-", "margin-y"),
+        ("ms-", "margin-inline-start"),
+        ("me-", "margin-inline-end"),
+        ("mt-", "margin-top"),
+        ("mr-", "margin-right"),
+        ("mb-", "margin-bottom"),
+        ("ml-", "margin-left"),
+        ("p-", "padding"),
+        ("px-", "padding-x"),
+        ("py-", "padding-y"),
+        ("ps-", "padding-inline-start"),
+        ("pe-", "padding-inline-end"),
+        ("pt-", "padding-top"),
+        ("pr-", "padding-right"),
+        ("pb-", "padding-bottom"),
+        ("pl-", "padding-left"),
+    ] {
+        if base.starts_with(prefix) {
+            return exact(group);
+        }
+    }
+    for (prefix, group) in [
+        ("inset-x-", "inset-x"),
+        ("inset-y-", "inset-y"),
+        ("inset-", "inset"),
+        ("top-", "top"),
+        ("right-", "right"),
+        ("bottom-", "bottom"),
+        ("left-", "left"),
+        ("start-", "inset-inline-start"),
+        ("end-", "inset-inline-end"),
+    ] {
+        if base.starts_with(prefix) {
+            return exact(group);
+        }
+    }
+    if base == "border" || base.starts_with("border-") {
+        if base.starts_with("border-spacing-") {
+            return exact("border-spacing");
+        }
+        if base.starts_with("border-collapse") || base == "border-separate" {
+            return exact("border-collapse");
+        }
+        if matches!(
+            base,
+            "border-solid"
+                | "border-dashed"
+                | "border-dotted"
+                | "border-double"
+                | "border-hidden"
+                | "border-none"
+        ) {
+            return exact("border-style");
+        }
+        if base.starts_with("border-t") && !base.starts_with("border-transparent") {
+            return ("border-top", UtilityCertainty::Uncertain);
+        }
+        if base.starts_with("border-r") {
+            return ("border-right", UtilityCertainty::Uncertain);
+        }
+        if base.starts_with("border-b") {
+            return ("border-bottom", UtilityCertainty::Uncertain);
+        }
+        if base.starts_with("border-l") {
+            return ("border-left", UtilityCertainty::Uncertain);
+        }
+        if base.starts_with("border-x-") {
+            return exact("border-x-width");
+        }
+        if base.starts_with("border-y-") {
+            return exact("border-y-width");
+        }
+        if matches!(base, "border-0" | "border-2" | "border-4" | "border-8")
+            || base.starts_with("border-[")
+        {
+            return exact("border-width");
+        }
+        return exact("border-color");
+    }
+    if base.starts_with("rounded-") || base == "rounded" {
+        return exact("border-radius");
+    }
+    if base.starts_with("outline-") {
+        return exact("outline");
+    }
+    if base.starts_with("ring-") || base == "ring" {
+        return exact("ring");
+    }
+    if base.starts_with("bg-") {
+        if base.starts_with("bg-clip-") {
+            return exact("background-clip");
+        }
+        if base.starts_with("bg-origin-") {
+            return exact("background-origin");
+        }
+        if base.starts_with("bg-fixed")
+            || base.starts_with("bg-local")
+            || base.starts_with("bg-scroll")
+        {
+            return exact("background-attachment");
+        }
+        if base.starts_with("bg-gradient")
+            || base.starts_with("bg-radial")
+            || base.starts_with("bg-conic")
+            || base.starts_with("bg-[image:")
+        {
+            return exact("background-image");
+        }
+        if base.starts_with("bg-cover")
+            || base.starts_with("bg-contain")
+            || base.starts_with("bg-[size:")
+            || base.starts_with("bg-[length:")
+        {
+            return exact("background-size");
+        }
+        if base.starts_with("bg-center")
+            || base.starts_with("bg-top")
+            || base.starts_with("bg-bottom")
+            || base.starts_with("bg-left")
+            || base.starts_with("bg-right")
+            || base.starts_with("bg-[position:")
+        {
+            return exact("background-position");
+        }
+        if base.starts_with("bg-repeat") || base.starts_with("bg-no-repeat") {
+            return exact("background-repeat");
+        }
+        if base.starts_with("bg-[") && !base.starts_with("bg-[color:") {
+            return ("background-arbitrary", UtilityCertainty::NonConflicting);
+        }
+        return exact("background-color");
+    }
+    if base.starts_with("text-") {
+        if matches!(
+            base,
+            "text-left" | "text-center" | "text-right" | "text-justify" | "text-start" | "text-end"
+        ) {
+            return exact("text-align");
+        }
+        if base.starts_with("text-[length:") || base.starts_with("text-[size:") {
+            return exact("font-size");
+        }
+        if base.starts_with("text-[color:") {
+            return exact("text-color");
+        }
+        if let Some(theme) = theme {
+            let suffix = &base[5..];
+            if theme
+                .get("text")
+                .is_some_and(|keys| keys.iter().any(|key| key == suffix))
+            {
+                return exact("font-size");
+            }
+            if theme
+                .get("color")
+                .is_some_and(|keys| keys.iter().any(|key| key == suffix))
+            {
+                return exact("text-color");
+            }
+        }
+        if matches!(
+            base,
+            "text-xs"
+                | "text-sm"
+                | "text-base"
+                | "text-lg"
+                | "text-xl"
+                | "text-2xl"
+                | "text-3xl"
+                | "text-4xl"
+                | "text-5xl"
+                | "text-6xl"
+                | "text-7xl"
+                | "text-8xl"
+                | "text-9xl"
+        ) {
+            return exact("font-size");
+        }
+        if base.starts_with("text-[") {
+            return ("text-arbitrary", UtilityCertainty::Uncertain);
+        }
+        return exact("text-color");
+    }
+    if base.starts_with("font-") {
+        if matches!(
+            base,
+            "font-thin"
+                | "font-extralight"
+                | "font-light"
+                | "font-normal"
+                | "font-medium"
+                | "font-semibold"
+                | "font-bold"
+                | "font-extrabold"
+                | "font-black"
+        ) {
+            return exact("font-weight");
+        }
+        return exact("font-family");
+    }
+    if base.starts_with("leading-") {
+        return exact("line-height");
+    }
+    if base.starts_with("tracking-") {
+        return exact("letter-spacing");
+    }
+    if base.starts_with("whitespace-") {
+        return exact("white-space");
+    }
+    if base == "truncate" || base.starts_with("text-ellipsis") || base.starts_with("text-clip") {
+        return exact("text-overflow");
+    }
+    if base.starts_with("underline-offset-") {
+        return exact("text-underline-offset");
+    }
+    if matches!(
+        base,
+        "underline" | "overline" | "line-through" | "no-underline"
+    ) {
+        return exact("text-decoration-line");
+    }
+    if base.starts_with("decoration-") {
+        return exact("text-decoration");
+    }
+    if base.starts_with("opacity-") {
+        return exact("opacity");
+    }
+    if base.starts_with("shadow-") || base == "shadow" {
+        return exact("shadow");
+    }
+    if base.starts_with("transition") {
+        return exact("transition");
+    }
+    if base.starts_with("duration-") {
+        return exact("transition-duration");
+    }
+    if base.starts_with("ease-") {
+        return exact("transition-timing");
+    }
+    if base.starts_with("delay-") {
+        return exact("transition-delay");
+    }
+    if base.starts_with("animate-") {
+        return exact("animation");
+    }
+    if matches!(
+        base,
+        "select-none" | "select-text" | "select-all" | "select-auto"
+    ) {
+        return exact("user-select");
+    }
+    if base.starts_with("pointer-events-") {
+        return exact("pointer-events");
+    }
+    if base.starts_with("cursor-") {
+        return exact("cursor");
+    }
+    if base.starts_with("overflow-x-") {
+        return exact("overflow-x");
+    }
+    if base.starts_with("overflow-y-") {
+        return exact("overflow-y");
+    }
+    if base.starts_with("overflow-") {
+        return exact("overflow");
+    }
+    if base.starts_with("translate-x-") {
+        return exact("translate-x");
+    }
+    if base.starts_with("translate-y-") {
+        return exact("translate-y");
+    }
+    if base.starts_with("translate-") {
+        return exact("translate");
+    }
+    if base.starts_with("rotate-") {
+        return exact("rotate");
+    }
+    if base.starts_with("scale-x-") {
+        return exact("scale-x");
+    }
+    if base.starts_with("scale-y-") {
+        return exact("scale-y");
+    }
+    if base.starts_with("scale-") {
+        return exact("scale");
+    }
+    if base.starts_with("transform") {
+        return exact("transform");
+    }
+    if base.starts_with("sr-only") || base.starts_with("not-sr-only") {
+        return exact("sr");
+    }
+    if base.starts_with("isolate") || base.starts_with("isolation-") {
+        return exact("isolation");
+    }
+    if base.contains('/') && !base.contains('[') {
+        return ("named-group", UtilityCertainty::NonConflicting);
+    }
+    ("unknown", UtilityCertainty::Uncertain)
+}
+
+fn same_conflict_group(left: &str, right: &str) -> bool {
+    left == right
+}
+
+fn possible_conflict_group(left: &str, right: &str) -> bool {
+    if same_conflict_group(left, right) {
+        return true;
+    }
+    let spacing = |group: &str| group.starts_with("margin") || group.starts_with("padding");
+    let sizing = |group: &str| {
+        matches!(
+            group,
+            "size" | "width" | "height" | "min-width" | "max-width" | "min-height" | "max-height"
+        )
+    };
+    let border = |group: &str| group.starts_with("border");
+    let background = |group: &str| group.starts_with("background");
+    let text = |group: &str| matches!(group, "text-color" | "font-size" | "text-arbitrary");
+    (spacing(left) && spacing(right))
+        || (sizing(left) && sizing(right))
+        || (border(left) && border(right))
+        || (background(left) && background(right))
+        || (text(left) && text(right))
+        || left == "unknown"
+        || right == "unknown"
+}
+
+fn merge_tailwind_alternative(
+    alternative: &str,
+    theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
+) -> BTreeSet<String> {
+    let tokens: Vec<&str> = alternative.split_ascii_whitespace().collect();
+    if tokens.len() < 2 {
+        return BTreeSet::from([alternative.to_owned()]);
+    }
+    let classified: Vec<_> = tokens
+        .iter()
+        .map(|token| (class_modifiers(token), utility_group(token, theme)))
+        .collect();
+    let mut definite = vec![false; tokens.len()];
+    let mut possible = vec![false; tokens.len()];
+    for earlier in 0..tokens.len() {
+        for later in earlier + 1..tokens.len() {
+            let (left_modifiers, (left_group, left_certainty)) = classified[earlier];
+            let (right_modifiers, (right_group, right_certainty)) = classified[later];
+            if left_modifiers != right_modifiers
+                || left_certainty == UtilityCertainty::NonConflicting
+                || right_certainty == UtilityCertainty::NonConflicting
+            {
+                continue;
+            }
+            if left_certainty == UtilityCertainty::Exact
+                && right_certainty == UtilityCertainty::Exact
+                && same_conflict_group(left_group, right_group)
+            {
+                definite[earlier] = true;
+            } else if left_certainty != UtilityCertainty::Exact
+                || right_certainty != UtilityCertainty::Exact
+                || possible_conflict_group(left_group, right_group)
+            {
+                possible[earlier] = true;
+            }
+        }
+    }
+    let join = |drop_possible: bool| {
+        tokens
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !definite[*index] && !(drop_possible && possible[*index]))
+            .map(|(_, token)| *token)
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let kept = join(false);
+    let dropped = join(true);
+    let mut out = BTreeSet::from([kept.clone()]);
+    if dropped != kept {
+        out.insert(dropped);
+    }
+    out
 }
 
 #[derive(Clone, Debug)]
