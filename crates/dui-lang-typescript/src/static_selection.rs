@@ -946,7 +946,7 @@ fn static_archive_expr(
     rows: &[Value],
     selection: &Selection,
     component_id: &str,
-    manifest: &Manifest,
+    _manifest: &Manifest,
 ) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
     let (archive_prop, archive_ident, binding) = props_for.iter().find_map(|(prop, idents)| {
         if idents.len() != 1 {
@@ -981,12 +981,10 @@ fn static_archive_expr(
         let relative = asset.path.clone();
         let raw = asset.value.clone();
         let bytes = asset.bytes.clone();
-        let value = if bytes.len() <= 4 * 1024 * 1024
-            && let Some(decoded) = super::static_archive::decode_overview(&raw)
-        {
-            no_source_model &= decoded.get("sourceModel").is_none();
-            no_source_inputs &= decoded.get("sourceInputs").is_none();
-            m::Expr::Literal { value: decoded }
+        no_source_model &= raw.get("sourceModel").is_none();
+        no_source_inputs &= raw.get("sourceInputs").is_none();
+        let value = if bytes.len() <= 64 * 1024 {
+            m::Expr::Literal { value: raw }
         } else {
             m::Expr::StaticAsset {
                 path: asset.path.clone(),

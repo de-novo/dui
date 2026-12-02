@@ -131,7 +131,11 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
     if let Some(assets) = root.get("assets") {
         let assets = object(assets, "sourceInputs.assets")?;
         for key in assets.keys() {
-            if key.len() != 64 || !key.chars().all(|c| c.is_ascii_hexdigit()) {
+            if key.len() != 64
+                || !key
+                    .chars()
+                    .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
+            {
                 return Err(invalid(format!(
                     "asset key {key} is not a lowercase sha256 digest"
                 )));
@@ -143,7 +147,10 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
 }
 
 fn valid_sha256(text: &str) -> bool {
-    text.len() == 64 && text.chars().all(|c| c.is_ascii_hexdigit())
+    text.len() == 64
+        && text
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
 }
 
 const MAX_STATIC_ASSET_BYTES: u64 = 16 * 1024 * 1024;
@@ -2236,5 +2243,48 @@ mod tests {
             normalized(&json!({"defaultState":"missing","states":{"populated":{"slots":{"a":1}}}}))
                 .is_err()
         );
+    }
+    #[test]
+    fn file_backed_declared_state_uses_a_content_addressed_json_asset() {
+        let raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let slot_id = "src/routes/login.tsx#LoginPage.bag";
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let dir = tempfile::tempdir().expect("project");
+        std::fs::write(
+            dir.path().join("sample.json"),
+            r#"{"session":"ready","attempts":2}"#,
+        )
+        .expect("sample");
+        std::fs::write(
+            dir.path().join("dui.json"),
+            json!({
+                "sourceInputs":{
+                    "states":{"populated":{"slots":{slot_id:{"$file":"sample.json"}}}}
+                }
+            })
+            .to_string(),
+        )
+        .expect("dui.json");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, None)
+            .expect("inputs")
+            .expect("generated");
+        let value = inputs["states"]["populated"]["slots"][slot_id].clone();
+        let sha = value["$asset"].as_str().expect("asset reference");
+        assert_eq!(sha.len(), 64);
+        assert_eq!(inputs["assets"][sha]["path"], json!("sample.json"));
+        assert_eq!(inputs["assets"][sha]["value"]["session"], json!("ready"));
+        assert_eq!(
+            inputs["states"]["populated"]["provenance"]["slots"][slot_id],
+            json!("static-asset")
+        );
+        let values = dui_expand::input_values(&inputs, Some("populated")).expect("expand inputs");
+        assert_eq!(values.slots[slot_id]["attempts"], json!(2));
+        let again = configured_with_root_and_oracle(dir.path(), dir.path(), &model, None)
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(inputs, again);
     }
 }

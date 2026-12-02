@@ -99,7 +99,10 @@ fn error(message: impl Into<String>) -> ExpandError {
 }
 
 fn hex_sha256(text: &str) -> bool {
-    text.len() == 64 && text.chars().all(|c| c.is_ascii_hexdigit())
+    text.len() == 64
+        && text
+            .chars()
+            .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
 }
 
 fn input_assets(root: &Map<String, Value>) -> Result<BTreeMap<String, Value>, ExpandError> {
@@ -5449,6 +5452,80 @@ mod tests {
                 .and_then(|document| document.color_scheme),
             Some(sm::ColorScheme::Dark)
         );
+    }
+
+    #[test]
+    fn static_assets_are_inputs_and_asset_references_are_resolved() {
+        let sha = "a".repeat(64);
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{"default":{
+                "slots":{"row":{"$asset":sha}},
+                "expressions":{"nested":{"items":[{"$asset":sha}]}},
+            }},
+            "assets":{sha.clone():{
+                "path":"public/data/row.json",
+                "sha256":sha,
+                "encoding":"json",
+                "value":{"name":"proven","items":[1,2]}
+            }}
+        });
+        let values = input_values(&inputs, Some("default")).expect("inputs");
+        assert_eq!(values.slots["row"]["name"], json!("proven"));
+        assert_eq!(
+            values.expressions["nested"]["items"][0]["items"],
+            json!([1, 2])
+        );
+        assert_eq!(values.assets[&sha]["name"], json!("proven"));
+
+        let missing = json!({
+            "states":{"default":{"slots":{"row":{"$asset":"b".repeat(64)}}}}
+        });
+        assert!(input_values(&missing, Some("default")).is_err());
+    }
+
+    #[test]
+    fn static_asset_slot_initial_expands_from_hydrated_inputs() {
+        let sha = "b".repeat(64);
+        let mut data = slot("root", "data", "external");
+        data["initial"] = json!({
+            "kind":"staticAsset",
+            "path":"public/data/row.json",
+            "sha256":sha,
+        });
+        let root = component(
+            "root",
+            element(
+                "root@0",
+                "div",
+                vec![text(
+                    "root@1",
+                    vec![
+                        json!({"kind":"index","object":slot_expr("root","data"),"key":{"kind":"literal","value":"name"}}),
+                    ],
+                )],
+            ),
+            vec![data],
+        );
+        let source = model(vec![root]);
+        let mut values = InputValues::default();
+        values
+            .assets
+            .insert(sha, json!({"name":"proven static row","items":[1,2]}));
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values,
+                viewport: None,
+                root_font_size: None,
+            },
+        )
+        .expect("expansion");
+        let json = serde_json::to_value(&expanded.model)
+            .expect("json")
+            .to_string();
+        assert!(json.contains("proven static row"));
     }
 
     #[test]

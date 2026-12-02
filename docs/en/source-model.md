@@ -164,6 +164,7 @@ An **expression** says where a value comes from.
 | `project` | A bounded array projection over one lexical parameter. |
 | `entries` | A string-keyed lookup built from an array of pairs. |
 | `literal` | A JSON `value` written in the source |
+| `staticAsset` | JSON bytes shipped in the project, identified by project-relative `path` and lowercase `sha256`. The model stores provenance only; the bytes or decoded JSON are inputs, not model payload. |
 | `undefined` | The source keyword `undefined`, a known undefined value. An opaque expression is not this value. |
 | `slot` | A read of a slot of the same component, with an optional field `path` such as `["length"]` |
 | `item` | A read of the current item of an enclosing `list` node, with a field `path`. These are the field-to-UI bindings |
@@ -210,6 +211,12 @@ A source model remains a record of source facts. Runtime fixture values are supp
   }
 }
 ```
+
+Static JSON reads are additive evidence. When bounded source analysis proves that a `fetch`/`json` URL names a JSON file shipped with the project — including a document `<meta name="dui-static-archive">` base or a Vite-style `public/` file exposed at its root URL — the adapter records either a small literal or a `staticAsset` expression. Requests whose URL contains an unproven selection or query input do not guess a fallback: only proven keys receive values. Each referenced file is also recorded in `files` with its sha256.
+
+Large static JSON is hydrated through the top-level `assets` object of `source-inputs.json`, keyed by the lowercase sha256 digest. Each asset record carries its project-relative `path`, matching `sha256`, `encoding: "json"`, and the decoded immutable `value`. Slots and expression values may contain exactly `{ "$asset": "<sha256>" }` as a reference. Expansion performs no file or network I/O: it reads only this hydrated input object, so hashing and reading bytes happen only in the CLI adapter shell. Bounded input generation normalizes, deduplicates, and caps static assets rather than copying one large payload into every state.
+
+A project-declared state may point a slot or expression value at a project JSON file with `{ "$file": "fixtures/orders.json" }`. During input generation the file is read once, stored in `assets` by content hash, and the state value is rewritten to the corresponding `$asset` reference. The reference is a value-level indirection, not a template or interpolation language; sibling fields are invalid. Generated settled values use `static-asset` provenance. Loading and error states remain ordinary explicit states, and missing files, invalid JSON, absent asset values, oversized inputs, escaped project paths, or references with siblings make the exact input invalid rather than producing a substitute.
 
 Slot keys are the exact stable slot ids in the extracted model; expression keys are the exact `text` of opaque expressions. `dui map PROJECT --entry ENTRY.tsx` validates every supplied key against the extraction and fails rather than guessing or ignoring an unknown key. Valid values are copied verbatim into the immutable run archive as `source-inputs.json`, and the viewer graph references it as `sourceInputs`. The archive values are explicit review evidence, not secrets.
 
