@@ -1025,7 +1025,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
 
 pub struct Sources {
     pub entry: String,
-    pub artifact: Option<String>,
+    pub artifact: Vec<String>,
     pub files: BTreeMap<String, Arc<File>>,
 }
 
@@ -1130,7 +1130,7 @@ impl ParseCache {
 pub fn load_cached(
     root: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     cache: &mut ParseCache,
     refresh_imports: bool,
@@ -1148,7 +1148,7 @@ pub fn load_cached(
 fn load_inner(
     root: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     mut cache: Option<&mut ParseCache>,
     refresh_imports: bool,
@@ -1158,23 +1158,28 @@ fn load_inner(
     let mut packages = crate::workspace_package::WorkspacePackages::default();
     let member = cache.as_ref().and_then(|cache| cache.member.as_deref());
     packages.member_only = member.is_some();
-    let built_css = built_css.filter(|p| {
-        member.is_none_or(|app| {
-            root.join(p)
-                .canonicalize()
-                .is_ok_and(|css| css.starts_with(app))
+    let built_css: Vec<&Path> = built_css
+        .iter()
+        .map(|path| path.as_path())
+        .filter(|p| {
+            member.is_none_or(|app| {
+                root.join(p)
+                    .canonicalize()
+                    .is_ok_and(|css| css.starts_with(app))
+            })
         })
-    });
+        .collect();
     let entry = relative(&root, &root.join(entry))
         .filter(|p| p.ends_with(".tsx"))
         .ok_or("expected a TSX entry file inside PROJECT")?;
-    let built_css = built_css
+    let built_css: Vec<String> = built_css
+        .iter()
         .map(|path| {
             relative(&root, &root.join(path))
                 .filter(|p| p.ends_with(".css"))
-                .ok_or("expected a built .css file inside PROJECT")
+                .ok_or("expected a built .css file inside PROJECT".to_owned())
         })
-        .transpose()?;
+        .collect::<Result<_, String>>()?;
     let mut pending = vec![entry.clone()];
     pending.extend(built_css.iter().cloned());
     let mut files = BTreeMap::new();
@@ -1187,7 +1192,7 @@ fn load_inner(
         let metadata = fs::metadata(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
         let len = metadata.len();
         let modified = metadata.modified().ok();
-        let is_built = built_css.as_deref() == Some(path.as_str());
+        let is_built = built_css.iter().any(|built| built == &path);
         let metadata_hit = cache
             .as_ref()
             .and_then(|cache| cache.files.get(&path))

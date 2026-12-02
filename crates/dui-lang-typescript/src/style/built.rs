@@ -329,6 +329,7 @@ struct Rule<'a> {
     fill_context: Option<String>,
     theme_sensitive: bool,
     source: m::StyleSource,
+    cascade_order: usize,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -346,7 +347,7 @@ enum CustomOutcome<'a> {
 
 type CascadeRank = (bool, usize, u32, usize);
 
-fn cascade_rank(rule: &Rule<'_>, specificity: u32, order: usize) -> CascadeRank {
+fn cascade_rank(rule: &Rule<'_>, specificity: u32) -> CascadeRank {
     // Cascade layers reverse their order for important declarations. Unlayered important
     // declarations are consequently below every layered important declaration, while
     // unlayered normal declarations remain above every layered normal declaration.
@@ -355,7 +356,35 @@ fn cascade_rank(rule: &Rule<'_>, specificity: u32, order: usize) -> CascadeRank 
     } else {
         rule.layer
     };
-    (rule.important, layer, specificity, order)
+    (rule.important, layer, specificity, rule.cascade_order)
+}
+
+fn tied_best_value_conflict<T: Copy + PartialEq>(items: &[(CascadeRank, T)]) -> bool {
+    let Some(best) = items.iter().map(|(rank, _)| *rank).max() else {
+        return false;
+    };
+    let mut tied = items
+        .iter()
+        .filter(|(rank, _)| *rank == best)
+        .map(|(_, value)| *value);
+    let Some(first) = tied.next() else {
+        return false;
+    };
+    tied.any(|value| value != first)
+}
+
+fn tied_best_rule_conflict(items: &[(CascadeRank, &Rule<'_>)]) -> bool {
+    let Some(best) = items.iter().map(|(rank, _)| *rank).max() else {
+        return false;
+    };
+    let mut tied = items
+        .iter()
+        .filter(|(rank, _)| *rank == best)
+        .map(|(_, rule)| rule.value);
+    let Some(first) = tied.next() else {
+        return false;
+    };
+    tied.any(|value| value != first)
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -2450,6 +2479,7 @@ impl<'a> Sheet<'a> {
                                 text: f.text(node).into(),
                                 location: f.loc(node),
                             },
+                            cascade_order: usize::MAX,
                         });
                         let root = selector.split(',').map(str::trim).any(|s| s == ":root")
                             && selector
@@ -2540,6 +2570,7 @@ impl<'a> Sheet<'a> {
                                     text: f.text(node).into(),
                                     location: f.loc(node),
                                 },
+                                cascade_order: usize::MAX,
                             });
                         }
                     }
@@ -2646,6 +2677,15 @@ impl<'a> Sheet<'a> {
                             .map(|p| (p, selector, layer, unknown, when.clone())),
                     );
                 }
+            }
+        }
+        for rules in sheet
+            .rules
+            .values_mut()
+            .chain(sheet.custom_rules.values_mut())
+        {
+            for (index, rule) in rules.iter_mut().enumerate() {
+                rule.cascade_order = index;
             }
         }
         for (property, rules) in &sheet.rules {
@@ -2921,7 +2961,7 @@ impl<'a> Sheet<'a> {
         };
         let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
         let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
-        for (order, rule) in rules.iter().enumerate() {
+        for rule in rules.iter() {
             let condition = self.custom_condition(rule.when.as_ref(), scheme);
             if condition == ConditionState::No {
                 continue;
@@ -2953,15 +2993,18 @@ impl<'a> Sheet<'a> {
                 }
             }
             if let Some(weight) = yes_weight {
-                let rank = cascade_rank(rule, weight, order);
+                let rank = cascade_rank(rule, weight);
                 if condition == ConditionState::Yes && !rule.uncertain {
                     exact.push((rank, rule.value));
                 } else {
                     possible.push((rank, rule.value));
                 }
             } else if let Some(weight) = maybe_weight {
-                possible.push((cascade_rank(rule, weight, order), rule.value));
+                possible.push((cascade_rank(rule, weight), rule.value));
             }
+        }
+        if tied_best_value_conflict(&exact) {
+            return CustomOutcome::Unknown;
         }
         let best_exact = exact
             .iter()
@@ -3057,7 +3100,7 @@ impl<'a> Sheet<'a> {
         let root_attribute = self.root_key.as_deref().zip(self.root_value.as_deref());
         let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
         let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
-        for (order, rule) in rules.iter().enumerate() {
+        for rule in rules.iter() {
             let condition = self.custom_condition(rule.when.as_ref(), scheme);
             if condition == ConditionState::No {
                 continue;
@@ -3103,14 +3146,14 @@ impl<'a> Sheet<'a> {
                 }
             }
             if let Some(weight) = yes_weight {
-                let rank = cascade_rank(rule, weight, order);
+                let rank = cascade_rank(rule, weight);
                 if condition == ConditionState::Yes && !rule.uncertain {
                     exact.push((rank, rule.value));
                 } else {
                     possible.push((rank, rule.value));
                 }
             } else if let Some(weight) = maybe_weight {
-                possible.push((cascade_rank(rule, weight, order), rule.value));
+                possible.push((cascade_rank(rule, weight), rule.value));
             }
         }
         let best_exact = exact
@@ -3339,6 +3382,135 @@ impl<'a> Sheet<'a> {
         vars
     }
 
+    /// Assign cross-file cascade order and restore per-file source locations after parsing a
+    /// concatenated built stylesheet. Files whose relative order is unproven share one source-order
+    /// position. That deliberately loses even proven order inside that tied group; it is
+    /// conservative, deterministic, and never invents a winner.
+    pub(crate) fn finish_concatenated_files(
+        &mut self,
+        segments: &[crate::built_css::BuiltCssSegment],
+        line_maps: &[BTreeMap<usize, (u32, u32)>],
+    ) {
+        fn finish_rules<'a>(
+            rules: &mut Vec<Rule<'a>>,
+            segments: &[crate::built_css::BuiltCssSegment],
+        ) {
+            let groups: Vec<Option<(usize, bool, u32)>> = rules
+                .iter()
+                .map(|rule| {
+                    crate::built_css::segment_for(segments, rule.source.location.start).map(
+                        |index| {
+                            let segment = &segments[index];
+                            (index, segment.order_tied, segment.order_group)
+                        },
+                    )
+                })
+                .collect();
+            let mut tied_first = BTreeMap::new();
+            for (index, group) in groups.iter().enumerate() {
+                if let Some((_, true, order_group)) = group {
+                    tied_first.entry(*order_group).or_insert(index);
+                }
+            }
+            for (index, rule) in rules.iter_mut().enumerate() {
+                rule.cascade_order = match groups.get(index).copied().flatten() {
+                    Some((_, true, order_group)) => {
+                        tied_first.get(&order_group).copied().unwrap_or(index)
+                    }
+                    _ => index,
+                };
+            }
+        }
+        for rules in self.rules.values_mut() {
+            finish_rules(rules, segments);
+        }
+        for rules in self.custom_rules.values_mut() {
+            finish_rules(rules, segments);
+        }
+
+        let remap = |location: &mut m::Location| {
+            crate::built_css::remap_location(segments, location, line_maps);
+        };
+        for rules in self
+            .rules
+            .values_mut()
+            .chain(self.custom_rules.values_mut())
+        {
+            for rule in rules {
+                remap(&mut rule.source.location);
+            }
+        }
+        for diagnostic in &mut self.diagnostics {
+            if let Some(location) = &mut diagnostic.location {
+                remap(location);
+            }
+        }
+        for display in &mut self.display_classes {
+            remap(&mut display.declaration.from.location);
+        }
+
+        let groups: Vec<Option<(bool, u32)>> = self
+            .cascade
+            .model
+            .rules
+            .iter()
+            .map(|rule| {
+                rule.declarations
+                    .first()
+                    .and_then(|declaration| {
+                        crate::built_css::segment_for(segments, declaration.from.location.start)
+                    })
+                    .map(|index| {
+                        let segment = &segments[index];
+                        (segment.order_tied, segment.order_group)
+                    })
+            })
+            .collect();
+        let mut tied_first = BTreeMap::new();
+        for (index, group) in groups.iter().enumerate() {
+            if let Some((true, order_group)) = group {
+                let order = self.cascade.model.rules[index].source_order;
+                tied_first
+                    .entry(*order_group)
+                    .or_insert_with(Vec::new)
+                    .push(order);
+            }
+        }
+        let tied_order: BTreeMap<u32, u32> = tied_first
+            .into_iter()
+            .map(|(group, orders)| (group, orders.into_iter().min().unwrap_or_default()))
+            .collect();
+        for (index, rule) in self.cascade.model.rules.iter_mut().enumerate() {
+            if let Some((true, order_group)) = groups.get(index).copied().flatten() {
+                rule.source_order = tied_order
+                    .get(&order_group)
+                    .copied()
+                    .unwrap_or(rule.source_order);
+            }
+            for declaration in &mut rule.declarations {
+                remap(&mut declaration.from.location);
+            }
+        }
+        for registration in &mut self.cascade.model.registered_properties {
+            remap(&mut registration.location);
+        }
+        let mut ids = BTreeMap::new();
+        for ((file, start, end), rule_ids) in std::mem::take(&mut self.cascade.ids) {
+            let mut location = m::Location {
+                file,
+                line: 1,
+                column: 1,
+                start,
+                end,
+            };
+            remap(&mut location);
+            ids.entry((location.file, location.start, location.end))
+                .or_insert_with(Vec::new)
+                .extend(rule_ids);
+        }
+        self.cascade.ids = ids;
+    }
+
     pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
         &self.diagnostics
     }
@@ -3490,7 +3662,7 @@ impl<'a> Sheet<'a> {
         let mut unconditional = Vec::new();
         let mut conditional = Vec::new();
         let mut possible = Vec::new();
-        for (order, rule) in rules.iter().enumerate() {
+        for rule in rules.iter() {
             let mut exact = None;
             let mut maybe = None;
             for selector in &self.selectors[rule.selectors] {
@@ -3511,7 +3683,7 @@ impl<'a> Sheet<'a> {
             }
             let width_dependent = rule.when.as_ref().is_some_and(width_condition);
             if let Some(specificity) = exact {
-                let ranked = (cascade_rank(rule, specificity, order), rule);
+                let ranked = (cascade_rank(rule, specificity), rule);
                 if !rule.uncertain && width_dependent {
                     conditional.push(ranked);
                 } else if !rule.uncertain && rule.when.is_none() {
@@ -3528,7 +3700,7 @@ impl<'a> Sheet<'a> {
             if let Some(specificity) = potential
                 && uncertain_match
             {
-                possible.push((cascade_rank(rule, specificity, order), rule));
+                possible.push((cascade_rank(rule, specificity), rule));
             }
         }
         if conditional.is_empty() {
@@ -3586,17 +3758,17 @@ impl<'a> Sheet<'a> {
     ) -> Option<m::StyleDeclaration> {
         let rules = self.rules.get(&property)?;
         type Rank = (bool, usize, u32, usize);
-        fn rank(rule: &Rule<'_>, specificity: u32, order: usize) -> Rank {
+        fn rank(rule: &Rule<'_>, specificity: u32) -> Rank {
             let layer = if rule.important {
                 usize::MAX.saturating_sub(rule.layer.saturating_add(1))
             } else {
                 rule.layer
             };
-            (rule.important, layer, specificity, order)
+            (rule.important, layer, specificity, rule.cascade_order)
         }
         let mut certain = Vec::new();
         let mut possible = Vec::new();
-        for (order, rule) in rules.iter().enumerate() {
+        for rule in rules.iter() {
             let mut exact = None;
             let mut maybe = None;
             for selector in &self.selectors[rule.selectors] {
@@ -3619,7 +3791,7 @@ impl<'a> Sheet<'a> {
             if let Some(specificity) = exact
                 && !conditional
             {
-                certain.push((rank(rule, specificity, order), rule));
+                certain.push((rank(rule, specificity), rule));
             }
             let potential = match (exact, maybe) {
                 (Some(exact), Some(maybe)) => Some(exact.max(maybe)),
@@ -3629,8 +3801,11 @@ impl<'a> Sheet<'a> {
             if let Some(specificity) = potential
                 && (conditional || maybe.is_some())
             {
-                possible.push((rank(rule, specificity, order), rule));
+                possible.push((rank(rule, specificity), rule));
             }
+        }
+        if tied_best_rule_conflict(&certain) {
+            return None;
         }
         let best = certain.into_iter().max_by_key(|(rank, _)| *rank);
         let challenge = possible
@@ -4306,7 +4481,11 @@ impl<'a> Sheet<'a> {
         let mut candidates = Vec::new();
         for index in candidate_indexes {
             let rule = internal_rules.get(*index)?;
-            let key = (rule.source.location.start, rule.source.location.end);
+            let key = (
+                rule.source.location.file.clone(),
+                rule.source.location.start,
+                rule.source.location.end,
+            );
             if let Some(ids) = self.cascade.ids.get(&key) {
                 candidates.extend(ids.iter().cloned());
             }
@@ -4500,7 +4679,7 @@ impl<'a> Sheet<'a> {
             );
         }
         for index in candidate_indexes {
-            let (order, rule) = (index, &rules[index]);
+            let rule = &rules[index];
             let mut rule_exact: Option<CascadeRank> = None;
             let mut rule_unknown = None;
             for selector in &self.selectors[rule.selectors] {
@@ -4528,7 +4707,7 @@ impl<'a> Sheet<'a> {
                 ) {
                     Some(None) => {}
                     Some(Some(s)) if !rule.uncertain => {
-                        let candidate = cascade_rank(rule, s, order);
+                        let candidate = cascade_rank(rule, s);
                         rule_exact = Some(rule_exact.map_or(candidate, |old| old.max(candidate)));
                     }
                     outcome => {
@@ -4536,7 +4715,7 @@ impl<'a> Sheet<'a> {
                             .flatten()
                             .or_else(|| simple_selector_weight(selector.text))
                             .unwrap_or(u32::MAX);
-                        let candidate = cascade_rank(rule, weight, order);
+                        let candidate = cascade_rank(rule, weight);
                         if rule_unknown.is_none_or(|r| candidate >= r) {
                             rule_unknown = Some(candidate);
                         }
@@ -4579,6 +4758,12 @@ impl<'a> Sheet<'a> {
                 unknown_rank = Some(candidate);
                 unknown = Some(rule);
             }
+        }
+        if tied_best_rule_conflict(&exact) && unknown.is_none() {
+            unknown = exact
+                .iter()
+                .max_by_key(|(rank, _)| *rank)
+                .map(|(_, rule)| *rule);
         }
         // Recomputing a stylesheet cascade may replace an earlier stylesheet fact (for
         // example when a caller-selected class is evaluated separately), but it must not

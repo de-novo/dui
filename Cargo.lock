@@ -269,6 +269,7 @@ dependencies = [
  "tempfile",
  "tree-sitter",
  "tree-sitter-css",
+ "tree-sitter-html",
  "tree-sitter-typescript",
  "ureq",
 ]

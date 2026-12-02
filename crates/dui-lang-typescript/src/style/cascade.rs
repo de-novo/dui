@@ -8,8 +8,8 @@ use tree_sitter::Node as Ast;
 
 pub(crate) struct CascadeTable {
     pub model: m::BuiltCssCascade,
-    /// Declaration byte range -> every logical rule participant containing that declaration.
-    pub ids: BTreeMap<(u32, u32), Vec<String>>,
+    /// Declaration file and byte range -> every logical rule participant containing that declaration.
+    pub ids: BTreeMap<(String, u32, u32), Vec<String>>,
 }
 
 #[derive(Clone, Default)]
@@ -241,7 +241,10 @@ fn rule_set(
             *serial += 1;
             let id = format!("r{serial:06}");
             for ((start, end), _) in &selected {
-                out.ids.entry((*start, *end)).or_default().push(id.clone());
+                out.ids
+                    .entry((file.path.clone(), *start, *end))
+                    .or_default()
+                    .push(id.clone());
             }
             let mut limits = context.limits.clone();
             limits.append(&mut selector_limits);
