@@ -186,11 +186,15 @@ fn type_ref(files: &Files, file: &File, node: Option<Ast<'_>>) -> m::TypeRef {
 fn fields(files: &Files, file: &File, body: Ast<'_>) -> Vec<m::Field> {
     children(body)
         .into_iter()
-        .filter(|c| c.kind() == "property_signature")
+        .filter(|c| matches!(c.kind(), "property_signature" | "method_signature"))
         .filter_map(|c| {
             Some(m::Field {
                 name: file.name(c, "name")?.into(),
-                ty: type_ref(files, file, field(c, "type")),
+                ty: if c.kind() == "method_signature" {
+                    m::TypeRef::Function
+                } else {
+                    type_ref(files, file, field(c, "type"))
+                },
                 optional: c.children(&mut c.walk()).any(|n| n.kind() == "?"),
             })
         })
