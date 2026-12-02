@@ -18,19 +18,19 @@ def close(actual, expected, tolerance, label):
 
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "docs/evidence/real-screen/583"
-    frames = json.loads((root / "obora-login-390x844-android.frames.json").read_text())
+    frames = json.loads((root / "obora-login-390x844-android-labels-on.frames.json").read_text())
     if isinstance(frames, dict):
         frames = frames["frames"]
     main_box = box(frames, "0")
     form = box(frames, "1")
-    long_placeholder = box(frames, "15")
+    long_placeholder = box(frames, "6")
     divider = box(frames, "8")
     input_box = box(frames, "14")
-    terms = box(frames, "19")
-    separator = box(frames, "21")
-    privacy = box(frames, "23")
-    select = box(frames, "28")
-    selected_text = box(frames, "30")
+    terms = box(frames, "18")
+    separator = box(frames, "20")
+    privacy = box(frames, "22")
+    select = box(frames, "26")
+    selected_text = box(frames, "28")
 
     close(main_box["width"], 390, 0.5, "mobile viewport width")
     if main_box["height"] >= 700:

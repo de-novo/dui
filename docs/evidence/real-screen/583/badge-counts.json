@@ -1,0 +1,498 @@
+{
+  "obora-login": {
+    "androidNodesWithBadges": 18,
+    "webNodesWithBadges": 19,
+    "matchingNodes": 3,
+    "differingNodes": 18,
+    "rows": [
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+        "android": 8,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+        "android": 4,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+        "android": 3,
+        "web": 9,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+        "android": 3,
+        "web": 3,
+        "same": true
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+        "android": 5,
+        "web": 6,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+        "android": 8,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/16",
+        "android": 2,
+        "web": 6,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+        "android": 5,
+        "web": 2,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+        "android": 0,
+        "web": 3,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+        "android": 5,
+        "web": 5,
+        "same": true
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+        "android": 5,
+        "web": 4,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+        "android": 3,
+        "web": 4,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/25",
+        "android": 3,
+        "web": 9,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+        "android": 8,
+        "web": 7,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/27",
+        "android": 4,
+        "web": 3,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/29",
+        "android": null,
+        "web": 4,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+        "android": 2,
+        "web": 3,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/31",
+        "android": 1,
+        "web": 8,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+        "android": 0,
+        "web": 3,
+        "same": false
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+        "android": 3,
+        "web": 3,
+        "same": true
+      },
+      {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/8",
+        "android": 3,
+        "web": 5,
+        "same": false
+      }
+    ]
+  },
+  "demo-viewer": {
+    "androidNodesWithBadges": 38,
+    "webNodesWithBadges": 54,
+    "matchingNodes": 2,
+    "differingNodes": 57,
+    "rows": [
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/0",
+        "android": 8,
+        "web": 11,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/1",
+        "android": 73,
+        "web": 19,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/100",
+        "android": null,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/105",
+        "android": null,
+        "web": 8,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/11",
+        "android": 9,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/13",
+        "android": 1,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/14",
+        "android": 35,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/15",
+        "android": 1,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/16",
+        "android": 47,
+        "web": 50,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/17",
+        "android": 12,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/19",
+        "android": null,
+        "web": 35,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/2",
+        "android": 18,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/21",
+        "android": null,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/23",
+        "android": 1,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/24",
+        "android": 35,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/26",
+        "android": 47,
+        "web": 50,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/27",
+        "android": 12,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/29",
+        "android": null,
+        "web": 35,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/33",
+        "android": 1,
+        "web": 13,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/34",
+        "android": 46,
+        "web": 49,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/35",
+        "android": 1,
+        "web": 73,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/36",
+        "android": 13,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/38",
+        "android": 73,
+        "web": 10,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/39",
+        "android": 9,
+        "web": 73,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/4",
+        "android": 11,
+        "web": 16,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/40",
+        "android": 19,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/41",
+        "android": 28,
+        "web": 10,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/42",
+        "android": 39,
+        "web": 73,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/43",
+        "android": 70,
+        "web": 39,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/44",
+        "android": 1,
+        "web": 0,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/45",
+        "android": 10,
+        "web": 53,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/47",
+        "android": 70,
+        "web": 26,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/48",
+        "android": 1,
+        "web": 11,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/49",
+        "android": 10,
+        "web": 19,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/51",
+        "android": 52,
+        "web": 9,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/52",
+        "android": 1,
+        "web": 1,
+        "same": true
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/54",
+        "android": 11,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/6",
+        "android": 49,
+        "web": 9,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/60",
+        "android": 1,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/61",
+        "android": null,
+        "web": 50,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/62",
+        "android": null,
+        "web": 15,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/63",
+        "android": null,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/64",
+        "android": null,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/67",
+        "android": null,
+        "web": 11,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/69",
+        "android": null,
+        "web": 50,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/7",
+        "android": 1,
+        "web": 13,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/70",
+        "android": null,
+        "web": 15,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/73",
+        "android": null,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/75",
+        "android": null,
+        "web": 12,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/76",
+        "android": null,
+        "web": 50,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/78",
+        "android": null,
+        "web": 15,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/8",
+        "android": 13,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/82",
+        "android": null,
+        "web": 11,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/85",
+        "android": null,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/9",
+        "android": 16,
+        "web": 52,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/93",
+        "android": null,
+        "web": 73,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/94",
+        "android": null,
+        "web": 1,
+        "same": false
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/96",
+        "android": 1,
+        "web": 1,
+        "same": true
+      },
+      {
+        "id": "dui-expand/src/preview.tsx#Viewer/98",
+        "android": null,
+        "web": 11,
+        "same": false
+      }
+    ]
+  }
+}
