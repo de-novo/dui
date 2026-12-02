@@ -641,16 +641,21 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         }
     }
 
+    let mut rank_counts = BTreeMap::<u32, usize>::new();
+    for order_group in ranks.values() {
+        *rank_counts.entry(*order_group).or_default() += 1;
+    }
     let mut files: Vec<OrderedBuiltCss> = relative
         .iter()
         .enumerate()
         .map(|(index, path)| {
             let key = group_of[&index];
+            let order_group = ranks.get(&key).copied().unwrap_or(0);
             let tied = groups.get(&key).is_some_and(|members| members.len() > 1)
-                || ranks.values().copied().collect::<BTreeSet<_>>().len() == 1;
+                || rank_counts.get(&order_group).copied().unwrap_or(0) > 1;
             OrderedBuiltCss {
                 path: path.clone(),
-                order_group: ranks.get(&key).copied().unwrap_or(0),
+                order_group,
                 order_tied: tied,
             }
         })

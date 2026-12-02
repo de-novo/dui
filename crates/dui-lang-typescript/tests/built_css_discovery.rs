@@ -241,6 +241,49 @@ fn html_link_order_beats_file_name_order() {
 }
 
 #[test]
+fn incomparable_lazy_groups_keep_cross_group_conflicts_unresolved() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/.vite/manifest.json",
+        r#"{
+          "a.js": {"css": ["assets/a.css", "assets/b.css"]},
+          "c.js": {"css": ["assets/c.css", "assets/d.css"]}
+        }"#,
+    );
+    write(dir.path(), "dist/assets/a.css", ".x{color:red}");
+    write(dir.path(), "dist/assets/b.css", ".a{opacity:1}");
+    write(dir.path(), "dist/assets/c.css", ".x{color:blue}");
+    write(dir.path(), "dist/assets/d.css", ".b{opacity:1}");
+    write(
+        dir.path(),
+        "src/index.tsx",
+        r#"export const App = () => <div className="x" />;"#,
+    );
+
+    let model = extract(dir.path(), Path::new("src/index.tsx")).expect("extract");
+    let rule_orders: Vec<_> = model
+        .built_css_cascade
+        .as_ref()
+        .expect("cascade")
+        .rules
+        .iter()
+        .filter(|rule| rule.selector == ".x")
+        .map(|rule| {
+            (
+                rule.declarations[0].from.location.file.as_str(),
+                rule.source_order,
+            )
+        })
+        .collect();
+    assert_eq!(rule_orders.len(), 2, "rules: {rule_orders:?}");
+    assert_eq!(
+        rule_orders[0].1, rule_orders[1].1,
+        "incomparable groups must share source order: {rule_orders:?}"
+    );
+}
+
+#[test]
 fn discovery_and_extraction_are_deterministic() {
     let dir = tempfile::tempdir().expect("temp");
     write(
