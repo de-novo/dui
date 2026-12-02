@@ -1,4 +1,5 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
+mod built_css;
 mod catalog;
 mod catalog_preview;
 mod class_initial_state;
@@ -2627,46 +2628,28 @@ fn materialize_tanstack_tables(
     }
 }
 
-fn discover_built_css(project: &Path) -> Option<std::path::PathBuf> {
-    for directory in ["dist", "build"] {
-        let root = project.join(directory);
-        if !root.is_dir() {
-            continue;
-        }
-        let mut pending = vec![root];
-        let mut found = Vec::new();
-        while let Some(dir) = pending.pop() {
-            let Ok(entries) = std::fs::read_dir(dir) else {
-                continue;
-            };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    pending.push(path);
-                } else if path.extension().is_some_and(|ext| ext == "css") {
-                    found.push(path);
-                }
-            }
-        }
-        found.sort();
-        if let [path] = found.as_slice() {
-            return path.strip_prefix(project).ok().map(|p| p.to_path_buf());
-        }
-    }
-    None
+fn discover_built_css(project: &Path) -> Option<built_css::BuiltCssInput> {
+    built_css::discover(project)
 }
 
-fn discover_built_css_for_cache(project: &Path, cache: &ParseCache) -> Option<std::path::PathBuf> {
+fn discover_built_css_for_cache(
+    project: &Path,
+    cache: &ParseCache,
+) -> Option<built_css::BuiltCssInput> {
     if let Some(member) = cache.member() {
         let member = member.strip_prefix(project).ok()?;
-        return discover_built_css(&project.join(member)).map(|path| member.join(path));
+        let mut discovered = discover_built_css(&project.join(member))?;
+        for file in &mut discovered.files {
+            file.path = member.join(&file.path);
+        }
+        return Some(discovered);
     }
     discover_built_css(project)
 }
 
 pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
     let built = discover_built_css(project);
-    extract_with_css(project, entry, built.as_deref())
+    extract_with_css_input(project, entry, built.as_ref())
 }
 
 pub fn extract_with_css(
@@ -2675,6 +2658,14 @@ pub fn extract_with_css(
     built_css: Option<&Path>,
 ) -> Result<m::SourceModel, String> {
     extract_at_width(project, entry, built_css, None)
+}
+
+fn extract_with_css_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
+) -> Result<m::SourceModel, String> {
+    extract_at_width_input(project, entry, built_css, None)
 }
 
 pub fn extract_at_width(
@@ -2686,10 +2677,30 @@ pub fn extract_at_width(
     extract_in_context(project, entry, built_css, width, None)
 }
 
+fn extract_at_width_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
+    width: Option<u32>,
+) -> Result<m::SourceModel, String> {
+    extract_in_context_input(project, entry, built_css, width, None)
+}
+
 pub fn extract_in_context(
     project: &Path,
     entry: &Path,
     built_css: Option<&Path>,
+    width: Option<u32>,
+    root_attribute: Option<(&str, &str)>,
+) -> Result<m::SourceModel, String> {
+    let input = built_css.map(built_css::BuiltCssInput::single);
+    extract_in_context_input(project, entry, input.as_ref(), width, root_attribute)
+}
+
+fn extract_in_context_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
 ) -> Result<m::SourceModel, String> {
@@ -2715,7 +2726,7 @@ pub fn extract_incremental(
     cache: &mut ParseCache,
 ) -> Result<(m::SourceModel, LoadStats), String> {
     let built = discover_built_css_for_cache(project, cache);
-    extract_in_context_impl(project, entry, built.as_deref(), None, None, cache, true)
+    extract_in_context_impl(project, entry, built.as_ref(), None, None, cache, true)
 }
 
 /// Extract through a watcher that can prove whether module-resolution structure changed.
@@ -2733,7 +2744,7 @@ pub fn extract_incremental_watched(
     extract_in_context_impl(
         project,
         entry,
-        built.as_deref(),
+        built.as_ref(),
         None,
         None,
         cache,
@@ -2905,7 +2916,7 @@ fn semantic_fingerprint(
     files: &Files,
     dependency_hash: &str,
     entry: &str,
-    artifact: Option<&str>,
+    artifact: &[String],
     sheet_order: &[String],
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
@@ -2922,7 +2933,10 @@ fn semantic_fingerprint(
     // The source keyword `undefined` is a proven value, distinct from opaque text.
     hash_part(&mut hasher, "source-proven-undefined");
     hash_part(&mut hasher, entry);
-    hash_part(&mut hasher, artifact.unwrap_or(""));
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for path in artifact {
+        hash_part(&mut hasher, path);
+    }
     hash_part(
         &mut hasher,
         &width.map_or(String::new(), |width| width.to_string()),
@@ -2953,12 +2967,15 @@ fn semantic_fingerprint(
 
 fn font_intake_key(
     files: &Files,
-    artifact: Option<&str>,
+    artifact: &[String],
     resources: &fonts::DocumentResources,
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "font-intake-v1");
-    hash_part(&mut hasher, artifact.unwrap_or(""));
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for path in artifact {
+        hash_part(&mut hasher, path);
+    }
     for file in files.values().filter(|file| file.path.ends_with(".css")) {
         hash_part(&mut hasher, &file.path);
         hash_part(&mut hasher, &file.sha256);
@@ -2996,16 +3013,22 @@ fn cached_font_inputs_current(project: &Path, intake: &fonts::FontIntake) -> boo
 fn document_supplement_key(
     files: &Files,
     order: &[String],
-    artifact: Option<&str>,
+    artifact: &[String],
     bundle: bool,
     base: Option<&m::DocumentStyle>,
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "document-supplement-v1");
     hash_part(&mut hasher, if bundle { "bundle" } else { "source" });
-    hash_part(&mut hasher, artifact.unwrap_or(""));
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for artifact_path in artifact {
+        hash_part(&mut hasher, artifact_path);
+    }
     for path in order {
-        if artifact == Some(path) || !path.ends_with(".css") || path.ends_with(".module.css") {
+        if artifact.iter().any(|built| built == path)
+            || !path.ends_with(".css")
+            || path.ends_with(".module.css")
+        {
             continue;
         }
         let Some(file) = files.get(path) else {
@@ -3023,13 +3046,26 @@ fn document_supplement_key(
 
 fn built_sheet_key(
     file: &File,
+    input: &built_css::BuiltCssInput,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     theme_classes: style::built::ThemeClasses,
 ) -> String {
     let mut hasher = Sha256::new();
-    hash_part(&mut hasher, "built-sheet-v1");
+    hash_part(&mut hasher, "built-sheet-v2");
     hash_part(&mut hasher, &file.sha256);
+    for ordered in &input.files {
+        hash_part(&mut hasher, &ordered.path.to_string_lossy());
+        hash_part(&mut hasher, &ordered.order_group.to_string());
+        hash_part(
+            &mut hasher,
+            if ordered.order_tied {
+                "tied"
+            } else {
+                "ordered"
+            },
+        );
+    }
     hash_part(
         &mut hasher,
         &width.map_or(String::new(), |width| width.to_string()),
@@ -3592,7 +3628,7 @@ pub fn extract_entries_watched(
                 let (model, next) = extract_in_context_impl(
                     project,
                     entry,
-                    built.as_deref(),
+                    built.as_ref(),
                     None,
                     None,
                     cache,
@@ -3635,7 +3671,7 @@ pub fn extract_entries(project: &Path, entries: &[PathBuf]) -> Result<m::SourceM
 fn extract_in_context_impl(
     project: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: Option<&built_css::BuiltCssInput>,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     cache: &mut ParseCache,
@@ -3661,6 +3697,10 @@ fn extract_in_context_impl(
     }
     let extract_start = Instant::now();
     let mut diagnostics = Vec::new();
+    if let Some(input) = built_css {
+        diagnostics.extend(input.diagnostics.iter().cloned());
+    }
+    let built_paths = built_css.map_or_else(Vec::new, |input| input.paths());
     let load_cached_start = Instant::now();
     let (
         syntax::Sources {
@@ -3672,7 +3712,7 @@ fn extract_in_context_impl(
     ) = syntax::load_cached(
         project,
         entry,
-        built_css,
+        &built_paths,
         &mut diagnostics,
         cache,
         refresh_imports,
@@ -3683,11 +3723,19 @@ fn extract_in_context_impl(
         dark: true,
         light: true,
     };
-    let built_sheet = artifact
+    let built_bundle = if artifact.is_empty() {
+        None
+    } else {
+        built_css
+            .map(|input| built_css::concatenate(&files, input))
+            .transpose()?
+    };
+    let built_sheet = built_bundle
         .as_ref()
-        .map(|path| {
-            let file = files[path].clone();
-            let key = built_sheet_key(&file, width, root_attribute, theme_classes);
+        .zip(built_css)
+        .map(|(bundle, input)| {
+            let file = bundle.file.clone();
+            let key = built_sheet_key(&file, input, width, root_attribute, theme_classes);
             if let Some(cached) = cache
                 .built_sheet
                 .as_ref()
@@ -3698,7 +3746,10 @@ fn extract_in_context_impl(
             let sheet = syntax::CachedSheetTryBuilder {
                 file,
                 sheet_builder: |file| {
-                    style::built::Sheet::new(file, width, root_attribute, theme_classes)
+                    let mut sheet =
+                        style::built::Sheet::new(file, width, root_attribute, theme_classes)?;
+                    sheet.finish_concatenated_files(&bundle.segments, &bundle.line_maps);
+                    Ok::<_, String>(sheet)
                 },
             }
             .try_build()
@@ -3717,12 +3768,12 @@ fn extract_in_context_impl(
     let sheet_order = stylesheet_order(&files, &entry);
     let source_sheets: Vec<_> = sheet_order
         .iter()
-        .cloned()
         .filter(|path| {
             path.ends_with(".css")
                 && !path.ends_with(".module.css")
-                && artifact.as_ref() != Some(path)
+                && !artifact.iter().any(|built| built == *path)
         })
+        .cloned()
         .filter_map(|path| {
             let file = files.get(&path)?;
             match style::built::Sheet::source(file) {
@@ -3992,7 +4043,7 @@ fn extract_in_context_impl(
             &files,
             &dependency_hash,
             &entry,
-            artifact.as_deref(),
+            &artifact,
             &sheet_order,
             width,
             root_attribute,
@@ -4274,7 +4325,7 @@ fn extract_in_context_impl(
     let supplement_key = document_supplement_key(
         &files,
         &sheet_order,
-        artifact.as_deref(),
+        &artifact,
         built.is_some(),
         model.document_style.as_ref(),
     );
@@ -4290,7 +4341,7 @@ fn extract_in_context_impl(
             model.document_style,
             &files,
             &sheet_order,
-            artifact.as_deref(),
+            &artifact,
             built.is_some(),
         );
         cache.document_supplement = Some(syntax::CachedDocumentSupplement {
@@ -4301,7 +4352,7 @@ fn extract_in_context_impl(
     record_phase("document_style_supplement", supplement_start, false);
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
-    let resources = fonts::document_resources(project, artifact.as_deref().map(Path::new));
+    let resources = fonts::document_resources(project, artifact.first().map(Path::new));
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
     let font_face_start = Instant::now();
     if let Some(html) = resources.html_file.clone()
@@ -4309,7 +4360,7 @@ fn extract_in_context_impl(
     {
         model.files.push(html);
     }
-    let font_key = font_intake_key(&files, artifact.as_deref(), &resources);
+    let font_key = font_intake_key(&files, &artifact, &resources);
     let intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
         cached.key == font_key && cached_font_inputs_current(project, &cached.intake)
     }) {
@@ -4319,7 +4370,7 @@ fn extract_in_context_impl(
         let intake = fonts::font_faces(
             project,
             &files,
-            artifact.as_deref(),
+            &artifact,
             &resources,
             &mut model.diagnostics,
         );

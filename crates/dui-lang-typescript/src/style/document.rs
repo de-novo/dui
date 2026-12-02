@@ -115,7 +115,7 @@ pub(crate) fn supplement(
     base: Option<m::DocumentStyle>,
     files: &BTreeMap<String, Arc<File>>,
     order: &[String],
-    artifact: Option<&str>,
+    artifact: &[String],
     bundle: bool,
 ) -> Option<m::DocumentStyle> {
     let mut collected = Collected {
@@ -126,7 +126,10 @@ pub(crate) fn supplement(
         utility_bindings: BTreeMap::new(),
     };
     for path in order {
-        if artifact == Some(path) || !path.ends_with(".css") || path.ends_with(".module.css") {
+        if artifact.iter().any(|built| built == path)
+            || !path.ends_with(".css")
+            || path.ends_with(".module.css")
+        {
             continue;
         }
         let Some(file) = files.get(path) else {
