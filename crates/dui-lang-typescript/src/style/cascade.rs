@@ -1433,6 +1433,7 @@ pub(crate) fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::FillLayers | P::DotRadius | P::DotColor => "background-image",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
+        P::Appearance => "appearance",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",

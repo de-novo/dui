@@ -444,6 +444,31 @@ fn empty_object_values_slice(file: &File, slots: &[m::Slot], node: Ast<'_>) -> O
     })
 }
 
+fn pure_slot_expr(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let mut names = BTreeMap::new();
+    for slot in slots {
+        names.insert(
+            slot.name.clone(),
+            m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            },
+        );
+    }
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    if node.kind() == "call_expression" {
+        compiler.compile_render_call(file, node)
+    } else {
+        compiler.compile_expression(file, node)
+    }
+}
+
 fn derived_expr(
     file: &File,
     slots: &[m::Slot],
@@ -1418,7 +1443,7 @@ fn slots(
                     ty: unknown(),
                     optional: true,
                     initial: derived_expr(file, &out, props_object, value, 0)
-                        .or_else(|| pure_slot_expression(files, file, &out, value)),
+                        .or_else(|| pure_slot_expr(files, file, &out, value)),
                     first_visit: None,
                     measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
@@ -1467,7 +1492,7 @@ fn slots(
                 .collect::<Vec<_>>();
             let context_initials = context_object_initial(files, file, call, id, &destructured);
             let record_initial = hook_record::initial(files, file, f, call);
-            let pure_initial = pure_slot_expression(files, file, &out, call);
+            let pure_initial = pure_slot_expr(files, file, &out, call);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -1608,13 +1633,13 @@ fn slots(
                     pure_zero_arg_initializer(files, file, &out, callback)
                 } else {
                     derived_expr(file, &out, props_object, body, 0)
-                        .or_else(|| pure_slot_expression(files, file, &out, body))
+                        .or_else(|| pure_slot_expr(files, file, &out, body))
                 }
             })
         } else {
             first_visit_hook_expression(files, file, &out, call)
                 .or_else(|| empty_object_values_slice(file, &out, call))
-                .or_else(|| pure_slot_expression(files, file, &out, call))
+                .or_else(|| pure_slot_expr(files, file, &out, call))
                 .or_else(|| compiled_display::hook(files, file, call))
                 .or_else(|| {
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
@@ -1779,34 +1804,6 @@ fn pure_zero_arg_initializer(
         callee: Box::new(function),
         arguments: vec![],
     })
-}
-
-fn pure_slot_expression(
-    files: &Files,
-    file: &File,
-    slots: &[m::Slot],
-    node: Ast<'_>,
-) -> Option<m::Expr> {
-    let names = slots
-        .iter()
-        .map(|slot| {
-            (
-                slot.name.clone(),
-                m::Expr::Slot {
-                    slot: slot.id.clone(),
-                    path: vec![],
-                },
-            )
-        })
-        .collect();
-    let mut compiler = pure::Compiler::new(
-        files,
-        Some(pure::HostScope {
-            path: file.path.clone(),
-            names,
-        }),
-    );
-    compiler.compile_expression(file, node)
 }
 
 fn props_object_name<'a>(file: &'a File, f: Ast<'_>) -> Option<&'a str> {

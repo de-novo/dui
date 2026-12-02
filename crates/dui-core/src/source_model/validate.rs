@@ -1416,6 +1416,7 @@ impl<'a> Check<'a> {
                     name.as_str(),
                     "encodeURIComponent"
                         | "replace"
+                        | "regexTest"
                         | "trim"
                         | "slice"
                         | "find"
@@ -1446,6 +1447,7 @@ impl<'a> Check<'a> {
                         | "at"
                         | "join"
                         | "math.round"
+                        | "round"
                         | "math.abs"
                         | "math.ceil"
                         | "math.floor"
@@ -2478,6 +2480,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             Some(&["auto", "scroll", "hidden", "clip", "visible"]),
+        ),
+        P::Appearance => (
+            false,
+            false,
+            false,
+            Some(&["none", "auto", "textfield", "menulist", "button"]),
         ),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::Position => (

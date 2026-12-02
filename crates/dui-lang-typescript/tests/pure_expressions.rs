@@ -566,3 +566,75 @@ export default function App() {
         assert!(text.contains(needle), "missing {needle}: {text}");
     }
 }
+
+#[test]
+fn inlined_local_initializers_keep_callback_parameters_out_of_outer_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({items}: {items: {id: string}[]}) {
+  const ids = items.map((item) => item.id);
+  const label = (value: string) => value.trim();
+  return <button onClick={() => { console.log(ids, label("x")); }}>open</button>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(button) = &app.root else {
+        panic!("button root: {:?}", app.root);
+    };
+    let Some(m::Expr::Opaque { reads, .. }) = button.props.get("onClick") else {
+        panic!("opaque click handler: {:?}", button.props);
+    };
+    assert!(
+        reads
+            .iter()
+            .any(|read| matches!(read, m::Expr::Slot { .. })),
+        "the outer items read must remain evidence: {reads:#?}"
+    );
+    for escaped in ["item", "value"] {
+        assert!(
+            !reads
+                .iter()
+                .any(|read| matches!(read, m::Expr::Binding { name, .. } if name == escaped)),
+            "callback parameter {escaped} escaped into the outer reads: {reads:#?}"
+        );
+    }
+}
+
+#[test]
+fn regexp_test_uses_the_bounded_regular_only_subset() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({className}: {className?: string}) {
+  const wide = /(^|\s)w-auto(\s|$)/.test(className ?? "");
+  const grouped = /^(?:sm|md)-[a-z]+$/.test(className ?? "");
+  const unsupported = /(?=x)x/.test(className ?? "");
+  return <main data-inline={/(^|\s)w-auto(\s|$)/.test(className ?? "")} data-wide={wide} data-grouped={grouped}>{unsupported ? "yes" : "no"}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    assert_eq!(text.matches("\"name\":\"regexTest\"").count(), 5, "{text}");
+    assert!(
+        text.contains("(?=x)x"),
+        "unsupported regexp must stay opaque: {text}"
+    );
+    assert!(
+        !text.contains("\\\"name\\\":\\\"regexTest\\\".*(?=x)x"),
+        "{text}"
+    );
+}

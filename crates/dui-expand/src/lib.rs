@@ -749,6 +749,32 @@ fn replace_pure(input: &str, pattern: &RuntimeValue, replacement: &str) -> Optio
     }
 }
 
+fn regex_test_pure(regex: &RuntimeValue, input: &str) -> Option<bool> {
+    let RuntimeValue::Object(object) = regex else {
+        return None;
+    };
+    if !matches!(
+        object.fields.get("$duiPureRegex"),
+        Some(RuntimeValue::Bool(true))
+    ) {
+        return None;
+    }
+    let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern") else {
+        return None;
+    };
+    // JavaScript regular expressions operate on UTF-16 text, while Rust strings are
+    // Unicode scalar values. Restricting the proof to ASCII without line terminators
+    // makes the accepted subset mean exactly the same existence test in both engines:
+    // `\w`, `\d`, `\s` and `.` have no wider Unicode or line-terminator cases there,
+    // and no capture or replacement semantics are interpreted.
+    if !input.is_ascii() || input.bytes().any(|byte| matches!(byte, b'\n' | b'\r')) {
+        return None;
+    }
+    regex::Regex::new(pattern)
+        .ok()
+        .map(|regex| regex.is_match(input))
+}
+
 fn string_slice_utf16(input: &str, start: isize, end: Option<isize>) -> Option<String> {
     let units: Vec<u16> = input.encode_utf16().collect();
     let len = units.len() as isize;
@@ -1385,6 +1411,14 @@ impl<'a> Expander<'a> {
                 }
                 replace_pure(&input, &pattern, &replacement)
                     .map(|value| Eval::known(RuntimeValue::String(value)))
+                    .unwrap_or_else(Eval::unknown)
+            }
+            "regexTest" => {
+                let (Some(regex), Some(input)) = (values.first().cloned(), string_arg(1)) else {
+                    return Eval::unknown();
+                };
+                regex_test_pure(&regex, &input)
+                    .map(|value| Eval::known(RuntimeValue::Bool(value)))
                     .unwrap_or_else(Eval::unknown)
             }
             "round" | "math.round" => match values.first() {
@@ -5123,6 +5157,11 @@ mod tests {
             "pattern":{"kind":"literal","value":"a"},
             "global":{"kind":"literal","value":true}
         }});
+        let regex_test = json!({"kind":"object","properties":{
+            "$duiPureRegex":{"kind":"literal","value":true},
+            "pattern":{"kind":"literal","value":"(^|\\s)w-auto(\\s|$)"},
+            "global":{"kind":"literal","value":false}
+        }});
         let mut root_element = element("root@0", "div", vec![]);
         root_element["props"] = json!({
             "data-closure": closure,
@@ -5147,6 +5186,10 @@ mod tests {
             "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
             "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
+        root_element["props"]["data-regex-test"] = json!({"kind":"builtin","name":"regexTest","arguments":[
+            regex_test,
+            {"kind":"literal","value":"relative w-full"}
+        ]});
         let root = component("root", root_element, vec![]);
         let source = model(vec![root]);
         let expanded = expand(&source, BTreeMap::new()).expect("expansion");
@@ -5157,6 +5200,7 @@ mod tests {
             ("data-closure", json!("pre-value")),
             ("data-encode", json!("a%20b%23")),
             ("data-replace", json!("x b x")),
+            ("data-regex-test", json!(false)),
             ("data-trim", json!("ok")),
             ("data-slice", json!("bc")),
             ("data-map", json!([2.0, 3.0])),
