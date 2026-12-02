@@ -650,6 +650,7 @@ impl Build<'_> {
             role: None,
             module: None,
             props,
+            class_evidence: None,
             style,
             unresolved_style,
             children,
