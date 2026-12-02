@@ -3266,7 +3266,7 @@ mod tests {
                 component: "root".to_owned(),
                 values: InputValues {
                     slots,
-                    expressions: BTreeMap::new(),
+                    ..InputValues::default()
                 },
                 viewport: None,
                 root_font_size: None,

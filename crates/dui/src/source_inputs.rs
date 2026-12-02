@@ -536,11 +536,6 @@ fn representative_budget(
     }
 }
 
-fn representative(shape: &Value, name: &str, depth: usize) -> Option<Value> {
-    let mut budget = 512usize;
-    representative_budget(shape, name, depth, &mut budget)
-}
-
 fn shape_variants(shape: &Value, name: &str, depth: usize) -> Vec<(String, Value)> {
     let mut budget = 512usize;
     shape_variants_budget(shape, name, depth, &mut budget)
