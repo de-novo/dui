@@ -4370,7 +4370,7 @@ impl<'a> Sheet<'a> {
             let keep = can_challenge
                 && (selector_inputs_open
                     || theme_class_match
-                    || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
+                    || rule.uncertain
                     || ((contextual || document_scope)
                         && (candidate.0 || Some(candidate) >= rank))
                     || (classes.is_none() && (candidate.0 || rank.is_none())));
