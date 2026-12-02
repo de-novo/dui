@@ -143,6 +143,19 @@ export default function App() {
     let Node::Instance(host) = &app.root else {
         panic!("Host instance")
     };
+    let host_component = model
+        .components
+        .iter()
+        .find(|c| c.name == "Host")
+        .expect("Host component");
+    assert_eq!(
+        host_component
+            .slots
+            .iter()
+            .find(|slot| slot.name == "content")
+            .map(|slot| &slot.ty),
+        Some(&m::TypeRef::Node)
+    );
     let Expr::NodeValue { node } = &host.props["content"] else {
         panic!("content node value")
     };

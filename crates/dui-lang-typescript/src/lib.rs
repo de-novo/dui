@@ -159,6 +159,7 @@ fn type_ref(files: &Files, file: &File, node: Option<Ast<'_>>) -> m::TypeRef {
                 text: Some(text.into()),
             }
         }
+        (_, "ReactNode" | "React.ReactNode" | "JSX.Element") => m::TypeRef::Node,
         ("type_identifier", _) => {
             if let Some((f, name)) = symbol(files, file, text)
                 && f.declarations().iter().any(|d| {
