@@ -196,14 +196,24 @@ fn rule_set(
             .strip_suffix("!important")
             .map(str::trim_end)
             .unwrap_or(value);
-        let name = name.trim().to_ascii_lowercase();
-        if name.is_empty() || name.starts_with("--") {
+        let raw_name = name.trim();
+        let name = if raw_name.starts_with("--") {
+            raw_name.to_owned()
+        } else {
+            raw_name.to_ascii_lowercase()
+        };
+        if name.is_empty() {
             continue;
         }
         let from = m::StyleSource {
             syntax: m::StyleSyntax::Stylesheet,
             text: text.into(),
             location: file.loc(child),
+        };
+        let value = if name.starts_with("--") && value.is_empty() {
+            " "
+        } else {
+            value
         };
         declarations.push((
             (from.location.start, from.location.end),
@@ -973,17 +983,22 @@ fn expand_declaration(
                 push_shorthand_failure(&mut longhands, &properties);
             }
         }
-        "padding-inline" | "margin-inline" | "padding-block" | "margin-block" => {
+        "padding-inline" | "margin-inline" | "padding-block" | "margin-block" | "inset-inline"
+        | "inset-block" => {
             let words = css_words(value);
             let logical = if name.contains("inline") {
                 ["inline-start", "inline-end"]
+            } else if name.starts_with("inset") {
+                ["block-start", "block-end"]
             } else {
                 ["top", "bottom"]
             };
             let base = if name.starts_with("padding") {
                 "padding"
-            } else {
+            } else if name.starts_with("margin") {
                 "margin"
+            } else {
+                "inset"
             };
             for (index, part) in logical.iter().enumerate() {
                 let property = if name.contains("inline") {
