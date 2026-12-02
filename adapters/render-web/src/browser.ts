@@ -584,6 +584,112 @@ function trackCss(track: Json | string, input: Required<RenderInput>): string {
   return lengthCss(track, input);
 }
 
+function fillAxisCss(axis: Json | undefined, input: Required<RenderInput>): string {
+  const alignment = Number(axis?.alignment ?? 0) * 100;
+  const offset = axis?.offset ? lengthCss(axis.offset, input) : undefined;
+  if (!offset) return `${alignment}%`;
+  if (alignment === 0) return offset;
+  if (alignment === 100 && offset.startsWith("-")) return `calc(100% - ${offset.slice(1)})`;
+  return `calc(${alignment}% + ${offset})`;
+}
+
+function fillPositionCss(position: Json | undefined, input: Required<RenderInput>): string {
+  return `${fillAxisCss(position?.x, input)} ${fillAxisCss(position?.y, input)}`;
+}
+
+function fillStopCss(stop: Json, input: Required<RenderInput>): string {
+  const positions = [stop.start, stop.end]
+    .filter(Boolean)
+    .map((position) => lengthCss(position as Json, input));
+  return [String(stop.color), ...positions].join(" ");
+}
+
+function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undefined {
+  const stops = (paint.stops ?? []).map((stop: Json) => fillStopCss(stop, input)).join(", ");
+  switch (paint.kind) {
+    case "solid":
+      return `linear-gradient(${paint.color}, ${paint.color})`;
+    case "linearGradient":
+      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle}deg, ${stops})`;
+    case "radialGradient": {
+      const center = fillPositionCss(paint.center, input);
+      const shape = String(paint.shape ?? "ellipse");
+      const extent = String(paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (c) => `-${c.toLowerCase()}`,
+      );
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
+    }
+    case "conicGradient": {
+      const center = fillPositionCss(paint.center, input);
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
+    }
+    case "image": {
+      const reference = paint.reference;
+      if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
+      // Project and archive references are intentionally not fetched from source paths here.
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function fillRepeatCss(repeat: Json | undefined): string {
+  const mode = (value: string | undefined) =>
+    String(value ?? "repeat").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  if (!repeat) return "repeat";
+  return `${mode(repeat.x)} ${mode(repeat.y)}`;
+}
+
+function fillSizeCss(size: Json | undefined, input: Required<RenderInput>): string {
+  if (!size) return "auto";
+  switch (size.kind) {
+    case "cover":
+    case "contain":
+      return size.kind;
+    case "explicit": {
+      const width = size.width ? lengthCss(size.width, input) : "auto";
+      const height = size.height ? lengthCss(size.height, input) : "auto";
+      return `${width} ${height}`;
+    }
+    default:
+      return "auto";
+  }
+}
+
+function fillBoxCss(box: Json | string | undefined, fallback: string): string {
+  return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
+function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Required<RenderInput>) {
+  if (value?.kind !== "fillLayers") return;
+  // CSS uses front-most first; the neutral value is painter order (back to front).
+  const layers = [...(value.layers ?? [])].reverse();
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  const repeats: string[] = [];
+  const origins: string[] = [];
+  const clips: string[] = [];
+  for (const layer of layers) {
+    const image = fillPaintCss(layer.paint, input);
+    if (!image) continue;
+    images.push(image);
+    sizes.push(fillSizeCss(layer.size, input));
+    positions.push(fillPositionCss(layer.position, input));
+    repeats.push(fillRepeatCss(layer.repeat));
+    origins.push(fillBoxCss(layer.origin, "padding-box"));
+    clips.push(fillBoxCss(layer.clip, "border-box"));
+  }
+  style.backgroundImage = images.length ? images.join(", ") : "none";
+  style.backgroundSize = sizes.join(", ") || "auto";
+  style.backgroundPosition = positions.join(", ") || "0% 0%";
+  style.backgroundRepeat = repeats.join(", ") || "repeat";
+  style.backgroundOrigin = origins.join(", ") || "padding-box";
+  style.backgroundClip = clips.join(", ") || "border-box";
+}
+
 function transformCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
   if (!value || value.kind !== "transforms") return undefined;
   const operations = [...(value.operations ?? [])].reverse().map((operation: Json) => {
@@ -809,11 +915,16 @@ function applyResolvedStyle(
   setColor("border-bottom-color", "borderBottomColor");
   setColor("border-left-color", "borderLeftColor");
 
+  if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+
   const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
   const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };
   const tileWidth = values.tileWidth ?? { kind: "length", value: 8, unit: "px" };
   const tileHeight = values.tileHeight ?? { kind: "length", value: 8, unit: "px" };
-  if (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight) {
+  if (
+    !values.fillLayers &&
+    (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight)
+  ) {
     const radiusCss = scalarCss(dotRadius, input) ?? "1px";
     const colorCss = scalarCss(dotColor, input) ?? "#000000";
     style.backgroundImage = `radial-gradient(circle at center, ${colorCss} 0, ${colorCss} ${radiusCss}, transparent ${radiusCss}, transparent 100%)`;

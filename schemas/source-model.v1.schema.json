@@ -1583,7 +1583,8 @@
         "justifyItems",
         "justifySelf",
         "alignSelf",
-        "alignContent"
+        "alignContent",
+        "fillLayers"
       ]
     },
     "length": {
@@ -1783,6 +1784,9 @@
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/fillLayersValue"
         }
       ]
     },
@@ -1954,6 +1958,9 @@
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/fillLayersValue"
         }
       ]
     },
@@ -3341,6 +3348,484 @@
       "enum": [
         "viewport"
       ]
+    },
+    "fillLayersValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "layers"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fillLayers"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "paint"
+            ],
+            "properties": {
+              "paint": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "color"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "solid"
+                      },
+                      "color": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "angle",
+                      "stops"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "linearGradient"
+                      },
+                      "angle": {
+                        "type": "number"
+                      },
+                      "stops": {
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "color"
+                          ],
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                            },
+                            "start": {
+                              "$ref": "#/$defs/length"
+                            },
+                            "end": {
+                              "$ref": "#/$defs/length"
+                            }
+                          }
+                        }
+                      },
+                      "repeating": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "shape",
+                      "extent",
+                      "center",
+                      "stops"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "radialGradient"
+                      },
+                      "shape": {
+                        "enum": [
+                          "circle",
+                          "ellipse"
+                        ]
+                      },
+                      "extent": {
+                        "enum": [
+                          "closestSide",
+                          "farthestSide",
+                          "closestCorner",
+                          "farthestCorner"
+                        ]
+                      },
+                      "center": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/length"
+                              }
+                            }
+                          },
+                          "y": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/length"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "stops": {
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "color"
+                          ],
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                            },
+                            "start": {
+                              "$ref": "#/$defs/length"
+                            },
+                            "end": {
+                              "$ref": "#/$defs/length"
+                            }
+                          }
+                        }
+                      },
+                      "repeating": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "fromAngle",
+                      "center",
+                      "stops"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "conicGradient"
+                      },
+                      "fromAngle": {
+                        "type": "number"
+                      },
+                      "center": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/length"
+                              }
+                            }
+                          },
+                          "y": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "alignment"
+                            ],
+                            "properties": {
+                              "alignment": {
+                                "type": "number"
+                              },
+                              "offset": {
+                                "$ref": "#/$defs/length"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "stops": {
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "color"
+                          ],
+                          "properties": {
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                            },
+                            "start": {
+                              "$ref": "#/$defs/length"
+                            },
+                            "end": {
+                              "$ref": "#/$defs/length"
+                            }
+                          }
+                        }
+                      },
+                      "repeating": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "reference"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "image"
+                      },
+                      "reference": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "path"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "project"
+                              },
+                              "path": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "asset",
+                              "sha256",
+                              "bytes"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "asset"
+                              },
+                              "asset": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[0-9a-f]{64}$"
+                              },
+                              "bytes": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 8388608
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "kind",
+                              "url"
+                            ],
+                            "properties": {
+                              "kind": {
+                                "const": "external"
+                              },
+                              "url": {
+                                "type": "string",
+                                "pattern": "^https?://"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              "size": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "auto",
+                          "cover",
+                          "contain"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "const": "explicit"
+                      },
+                      "width": {
+                        "$ref": "#/$defs/length"
+                      },
+                      "height": {
+                        "$ref": "#/$defs/length"
+                      }
+                    },
+                    "anyOf": [
+                      {
+                        "required": [
+                          "width"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "height"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "position": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "alignment"
+                    ],
+                    "properties": {
+                      "alignment": {
+                        "type": "number"
+                      },
+                      "offset": {
+                        "$ref": "#/$defs/length"
+                      }
+                    }
+                  },
+                  "y": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "alignment"
+                    ],
+                    "properties": {
+                      "alignment": {
+                        "type": "number"
+                      },
+                      "offset": {
+                        "$ref": "#/$defs/length"
+                      }
+                    }
+                  }
+                }
+              },
+              "repeat": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "properties": {
+                  "x": {
+                    "enum": [
+                      "repeat",
+                      "noRepeat",
+                      "space",
+                      "round"
+                    ]
+                  },
+                  "y": {
+                    "enum": [
+                      "repeat",
+                      "noRepeat",
+                      "space",
+                      "round"
+                    ]
+                  }
+                }
+              },
+              "clip": {
+                "enum": [
+                  "borderBox",
+                  "paddingBox",
+                  "contentBox"
+                ]
+              },
+              "origin": {
+                "enum": [
+                  "borderBox",
+                  "paddingBox",
+                  "contentBox"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

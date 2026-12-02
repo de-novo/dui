@@ -388,6 +388,22 @@ The JSON Schema checks shapes, enums, patterns and required fields. The Rust rea
 
 Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` is equivalent to `from_json_with_capabilities` with `ReaderCapabilities::current()`. A reader declares additive features in `ReaderCapabilities`; `ReaderCapabilities::base()` declares none, and validation reports `unsupported additive feature` errors rather than silently ignoring fields. `SourceModel::required_features()` reports the additive features a document uses. This is reader negotiation only. Platform capability and loss data stay outside the schema in shared rule-pack JSON records that point at v1 field paths.
 
+
+### Platform mapping for layered fills
+
+`fillLayers` is defined by painter order and visible tiling geometry, not by CSS property spelling. The existing `background` remains the bottom solid background colour. CSS extraction therefore does not duplicate `background-color` as a solid layer; the solid `paint` variant exists for platforms and adapters whose compositional background model needs one. The legacy `dotRadius`, `dotColor`, `tileWidth` and `tileHeight` properties remain valid for older readers. When both representations are present, a renderer that understands `fillLayers` uses the layered value and must not draw the legacy dot tile a second time.
+
+| Platform | Mapping | Fallback or unsupported marker |
+| --- | --- | --- |
+| Web/CSS | CSS background layers, written front-most first. Solid paints can be represented as a uniform linear gradient; linear/radial/conic gradients and `url()` map directly. Tile size, position, repeat, origin and clip map to the corresponding `background-*` longhands | Grammar outside the bounded neutral shapes stays `unresolved`; project or remote image bytes are not fetched on the offline rendering path |
+| SwiftUI/AppKit | Compose a bottom-to-top stack of `Color`, `LinearGradient`, `RadialGradient`, `AngularGradient` or `Image` backgrounds. Geometry is applied per layer; arbitrary tiling generally needs a canvas or tiled image composition | No single multi-layer background object. Repeat/round/space modes or exact CSS position semantics that cannot be composed are left unrendered with the property marker |
+| Compose | Compose bottom-to-top `Box` backgrounds or `drawBehind`/`Canvas` paint operations with `Brush.linearGradient`, `Brush.radialGradient`, `Brush.sweepGradient`, `SolidColor` or `ImageBitmap` | No direct general tile/repeat brush for every paint. Unsupported geometry or missing image bytes stay unrendered with the property marker |
+| GTK | GTK CSS supports layered backgrounds, linear/radial/conic gradients and image resources where its CSS subset accepts them; otherwise use custom snapshot/drawing composition | Platform CSS differences, missing image resources and unsupported repeat/origin combinations stay unrendered with the property marker |
+| GPUI | Solid fills and the platform gradient/image primitives that exist are applied in layer order; missing primitive kinds require manual layer composition | No complete platform-neutral tiled multi-fill primitive. Unsupported paint kinds, positions or repeat modes stay unrendered with the property marker |
+| WinUI | Compose layered panels or brushes: `SolidColorBrush`, `LinearGradientBrush`, `RadialGradientBrush` and `ImageBrush`, with per-layer alignment and stretch where available | Conic gradients and exact repeat/origin/clip combinations are not universal; they stay unrendered with the property marker |
+
+CSS extraction maps `background-image`, layer-aligned `background-size`, `background-position`, `background-repeat`, `background-origin`, `background-clip`, and the bounded `background` shorthand into this value. CSS writes the front-most layer first; extraction reverses it into painter order. Unknown cascade winners, unsupported color-stop grammar, `calc()` positions, `image-set()`, `element()`, `paint()`, blend modes, attachments and malformed URLs remain `unresolved`; extraction never drops one layer while keeping the rest.
+
 ### Schema evolution
 
 The maintainer-approved rules for schema v1 are:

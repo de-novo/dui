@@ -572,6 +572,11 @@ impl<'a> Check<'a> {
                     self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
                 }
             }
+            StyleValue::FillLayers { layers } => {
+                for (index, layer) in layers.iter().enumerate() {
+                    self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -600,6 +605,152 @@ impl<'a> Check<'a> {
                         self.style_value(&format!("{pointer}/refinement"), refinement);
                     }
                 }
+            }
+        }
+    }
+
+    fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
+        use super::{FillImageReference, FillPaint, FillSize};
+        let paint_pointer = format!("{pointer}/paint");
+        let validate_stops = |check: &mut Self, pointer: String, stops: &[super::FillColorStop]| {
+            if stops.len() < 2 {
+                check.error(
+                    format!("{pointer}/stops"),
+                    "must list at least two colour stops",
+                );
+            }
+            for (index, stop) in stops.iter().enumerate() {
+                let stop_pointer = format!("{pointer}/stops/{index}");
+                if !is_hex_color(&stop.color) {
+                    check.error(
+                        format!("{stop_pointer}/color"),
+                        "must be #rrggbb or #rrggbbaa",
+                    );
+                }
+                for (name, length) in [("start", &stop.start), ("end", &stop.end)] {
+                    if let Some(length) = length {
+                        if !length.value.is_finite() {
+                            check.error(
+                                format!("{stop_pointer}/{name}/value"),
+                                "must be a finite number",
+                            );
+                        }
+                    }
+                }
+            }
+        };
+        match &layer.paint {
+            FillPaint::Solid { color } => {
+                if !is_hex_color(color) {
+                    self.error(
+                        format!("{paint_pointer}/color"),
+                        "must be #rrggbb or #rrggbbaa",
+                    );
+                }
+            }
+            FillPaint::LinearGradient { angle, stops, .. } => {
+                if !angle.is_finite() {
+                    self.error(format!("{paint_pointer}/angle"), "must be a finite number");
+                }
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::RadialGradient { center, stops, .. } => {
+                self.fill_position(&format!("{paint_pointer}/center"), center);
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::ConicGradient {
+                from_angle,
+                center,
+                stops,
+                ..
+            } => {
+                if !from_angle.is_finite() {
+                    self.error(
+                        format!("{paint_pointer}/fromAngle"),
+                        "must be a finite number",
+                    );
+                }
+                self.fill_position(&format!("{paint_pointer}/center"), center);
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::Image { reference } => match reference {
+                FillImageReference::Project { path } => {
+                    if !is_relative_path(path) {
+                        self.error(
+                            format!("{paint_pointer}/reference/path"),
+                            "must be a project-relative path",
+                        );
+                    }
+                }
+                FillImageReference::Asset {
+                    asset,
+                    sha256,
+                    bytes,
+                } => {
+                    if !is_sha256(sha256) {
+                        self.error(
+                            format!("{paint_pointer}/reference/sha256"),
+                            "must be lowercase hex SHA-256",
+                        );
+                    }
+                    let expected = format!("asset-{sha256}");
+                    if !asset.starts_with(&expected) || *bytes == 0 || *bytes > 8 * 1024 * 1024 {
+                        self.error(
+                            format!("{paint_pointer}/reference/asset"),
+                            "must be the bounded content-addressed image asset",
+                        );
+                    }
+                }
+                FillImageReference::External { url } => {
+                    if !(url.starts_with("https://") || url.starts_with("http://")) {
+                        self.error(
+                            format!("{paint_pointer}/reference/url"),
+                            "must be an HTTP URL",
+                        );
+                    }
+                }
+            },
+        }
+        if let Some(size) = &layer.size {
+            if let FillSize::Explicit { width, height } = size {
+                if width.is_none() && height.is_none() {
+                    self.error(
+                        format!("{pointer}/size"),
+                        "explicit size needs at least one axis",
+                    );
+                }
+                for (name, length) in [("width", width), ("height", height)] {
+                    if let Some(length) = length {
+                        if !length.value.is_finite() || length.value < 0.0 {
+                            self.error(
+                                format!("{pointer}/size/{name}/value"),
+                                "must be a finite non-negative number",
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(position) = &layer.position {
+            self.fill_position(&format!("{pointer}/position"), position);
+        }
+    }
+
+    fn fill_position(&mut self, pointer: &str, position: &super::FillPosition) {
+        for (axis, value) in [("x", &position.x), ("y", &position.y)] {
+            if !value.alignment.is_finite() {
+                self.error(
+                    format!("{pointer}/{axis}/alignment"),
+                    "must be a finite number",
+                );
+            }
+            if let Some(offset) = &value.offset
+                && !offset.value.is_finite()
+            {
+                self.error(
+                    format!("{pointer}/{axis}/offset/value"),
+                    "must be a finite number",
+                );
             }
         }
     }
@@ -1352,6 +1503,7 @@ impl<'a> Check<'a> {
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1444,6 +1596,7 @@ impl<'a> Check<'a> {
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1544,6 +1697,7 @@ impl<'a> Check<'a> {
             | StyleValue::Keyword { .. }
             | StyleValue::Tracks { .. }
             | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1851,6 +2005,7 @@ impl FeatureScan {
                     self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
                 }
             }
+            StyleValue::FillLayers { .. } => {}
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     self.style_value(&format!("{pointer}/resolved"), resolved);
@@ -2108,6 +2263,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Transforms { .. } | StyleValue::Unresolved { .. }
             );
         }
+        P::FillLayers => {
+            return matches!(
+                value,
+                StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
+            );
+        }
         P::GridColumnStart | P::GridRowStart => {
             return match value {
                 StyleValue::Number { value } => {
@@ -2120,6 +2281,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -2135,6 +2297,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
                 | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
                 | StyleValue::Token { .. } => false,
             };
         }
@@ -2355,7 +2518,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridColumnSpan
         | P::GridRowStart
         | P::GridRowSpan
-        | P::Transform => unreachable!("grid and transform values return before the scalar table"),
+        | P::Transform
+        | P::FillLayers => {
+            unreachable!("grid, transform and fill values return before the scalar table")
+        }
     };
     match value {
         StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
@@ -2367,9 +2533,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             value == "inherit" || keywords.is_none_or(|allowed| allowed.contains(&value.as_str()))
         }
         StyleValue::Unresolved { .. } => true,
-        StyleValue::Tracks { .. } | StyleValue::Transforms { .. } | StyleValue::Token { .. } => {
-            false
-        }
+        StyleValue::Tracks { .. }
+        | StyleValue::Transforms { .. }
+        | StyleValue::FillLayers { .. }
+        | StyleValue::Token { .. } => false,
     }
 }
 
