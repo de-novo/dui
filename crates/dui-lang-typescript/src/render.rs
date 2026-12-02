@@ -1232,44 +1232,90 @@ fn reidentify_values(values: &mut BTreeMap<String, m::Expr>, old_prefix: &str, n
 }
 
 pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
+    let bound = std::collections::BTreeSet::new();
+    push_direct_reads_in_scope(expr, &bound, reads);
+}
+
+fn push_binding_pattern_names(
+    pattern: &m::BindingPattern,
+    bound: &mut std::collections::BTreeSet<String>,
+) {
+    match pattern {
+        m::BindingPattern::Identifier { name } => {
+            bound.insert(name.clone());
+        }
+        m::BindingPattern::Object { properties } => {
+            bound.extend(properties.values().cloned());
+        }
+    }
+}
+
+/// Collect reads visible in the enclosing render scope. Parameters of a pure callback are
+/// lexical inputs to that callback, not reads at the place where the callback value is used.
+fn push_direct_reads_in_scope(
+    expr: &m::Expr,
+    bound: &std::collections::BTreeSet<String>,
+    reads: &mut Vec<m::Expr>,
+) {
     match expr {
-        m::Expr::Slot { .. } | m::Expr::Item { .. } | m::Expr::Binding { .. } => {
+        m::Expr::Slot { .. } | m::Expr::Item { .. } => {
             if !reads.contains(expr) {
                 reads.push(expr.clone());
             }
         }
-        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
-            push_direct_reads(object, reads);
-            push_direct_reads(key, reads);
+        m::Expr::Binding { name, .. } => {
+            if !bound.contains(name) && !reads.contains(expr) {
+                reads.push(expr.clone());
+            }
         }
-        m::Expr::Project { source, .. }
-        | m::Expr::Entries { source }
-        | m::Expr::MapPairs { source } => push_direct_reads(source, reads),
-        m::Expr::Function { body, .. } => push_direct_reads(body, reads),
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            push_direct_reads_in_scope(object, bound, reads);
+            push_direct_reads_in_scope(key, bound, reads);
+        }
+        m::Expr::Project {
+            source,
+            parameter,
+            body,
+        } => {
+            push_direct_reads_in_scope(source, bound, reads);
+            let mut inner = bound.clone();
+            inner.insert(parameter.clone());
+            push_direct_reads_in_scope(body, &inner, reads);
+        }
+        m::Expr::Entries { source } | m::Expr::MapPairs { source } => {
+            push_direct_reads_in_scope(source, bound, reads);
+        }
+        m::Expr::Function { parameters, body } => {
+            let mut inner = bound.clone();
+            for parameter in parameters {
+                push_binding_pattern_names(parameter, &mut inner);
+            }
+            push_direct_reads_in_scope(body, &inner, reads);
+        }
         m::Expr::Call { callee, arguments } => {
-            push_direct_reads(callee, reads);
+            push_direct_reads_in_scope(callee, bound, reads);
             for argument in arguments {
-                push_direct_reads(argument, reads);
+                push_direct_reads_in_scope(argument, bound, reads);
             }
         }
         m::Expr::Builtin { arguments, .. } => {
             for argument in arguments {
-                push_direct_reads(argument, reads);
+                push_direct_reads_in_scope(argument, bound, reads);
             }
         }
         m::Expr::SelectRows { source, equals, .. } => {
-            push_direct_reads(source, reads);
-            push_direct_reads(equals, reads);
+            push_direct_reads_in_scope(source, bound, reads);
+            push_direct_reads_in_scope(equals, bound, reads);
         }
         m::Expr::Array { items } => {
             for item in items {
-                push_direct_reads(item, reads);
+                push_direct_reads_in_scope(item, bound, reads);
             }
         }
         m::Expr::Template { .. } | m::Expr::NodeValue { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
-                push_direct_reads(value, reads);
+                push_direct_reads_in_scope(value, bound, reads);
             }
         }
         m::Expr::Conditional {
@@ -1277,33 +1323,33 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             consequent,
             alternate,
         } => {
-            push_direct_reads(condition, reads);
-            push_direct_reads(consequent, reads);
-            push_direct_reads(alternate, reads);
+            push_direct_reads_in_scope(condition, bound, reads);
+            push_direct_reads_in_scope(consequent, bound, reads);
+            push_direct_reads_in_scope(alternate, bound, reads);
         }
-        m::Expr::Unary { value, .. } => push_direct_reads(value, reads),
+        m::Expr::Unary { value, .. } => push_direct_reads_in_scope(value, bound, reads),
         m::Expr::Binary { left, right, .. } => {
-            push_direct_reads(left, reads);
-            push_direct_reads(right, reads);
+            push_direct_reads_in_scope(left, bound, reads);
+            push_direct_reads_in_scope(right, bound, reads);
         }
         m::Expr::Record { base, fields } => {
             if let Some(base) = base {
-                push_direct_reads(base, reads);
+                push_direct_reads_in_scope(base, bound, reads);
             }
             for value in fields.values() {
-                push_direct_reads(value, reads);
+                push_direct_reads_in_scope(value, bound, reads);
             }
         }
         m::Expr::RegistryClass { registry_class } => {
             for argument in &registry_class.arguments {
-                push_direct_reads(argument, reads);
+                push_direct_reads_in_scope(argument, bound, reads);
             }
         }
         m::Expr::Opaque {
             reads: recorded, ..
         } => {
             for read in recorded {
-                push_direct_reads(read, reads);
+                push_direct_reads_in_scope(read, bound, reads);
             }
         }
         m::Expr::ViewportMatches { .. }
@@ -2216,6 +2262,26 @@ impl Context<'_> {
         self.binding_at(n, 0)
     }
 
+    /// An initializer may be inlined only when every free slot, item, or render-function
+    /// binding in the lowered expression is still in scope at the use site. Callback-local
+    /// parameters are not free reads; `push_direct_reads` keeps them inside their function.
+    fn inlined_reads_in_scope(&self, expr: &m::Expr) -> bool {
+        let mut reads = Vec::new();
+        push_direct_reads(expr, &mut reads);
+        reads.iter().all(|read| {
+            if matches!(read, m::Expr::Slot { .. }) {
+                return true;
+            }
+            if let m::Expr::Item { list, .. } = read {
+                return self.items.iter().any(|(_, item_list, _)| item_list == list);
+            }
+            if let m::Expr::Binding { name, .. } = read {
+                return self.bindings.iter().rev().any(|scope| scope.contains(name));
+            }
+            false
+        })
+    }
+
     /// Resolve a constant object destructuring visible at an identifier, such as
     /// `const { error } = bag`. The outer `Option` records whether the identifier is
     /// locally bound; the inner one is `None` when that binding is not source-proven.
@@ -2273,22 +2339,26 @@ impl Context<'_> {
                     // so it is not a destructive object-property read and must fall through
                     // to ordinary slot resolution.
                     if pattern.kind() == "identifier" {
-                        if slot_origin(pattern) {
-                            continue;
-                        }
                         // A prior immutable local shadows a prop or external input of the same
-                        // name. When its initializer is inside the structured expression
+                        // name. When its initializer is inside the structured or bounded-pure
                         // subset, inline that exact value instead of falling back to the
-                        // shadowed slot. Mutable or unsupported bindings stay opaque.
+                        // shadowed slot. Mutable or unsupported bindings stay opaque, except
+                        // hook-owned slots which keep their ordinary slot meaning.
                         if statement
                             .child(0)
                             .is_some_and(|token| token.kind() == "const")
                             && statement.end_byte() <= usage.start_byte()
                             && let Some(value) = field(declarator, "value").map(unwrap_expr)
                             && !mentions_identifier(self.file, value, name)
-                            && let Some(expr) = self.structured_operand_at(value, 0)
+                            && let Some(expr) = self
+                                .structured_operand_at(value, 0)
+                                .or_else(|| self.pure_expression(value))
+                                .filter(|expr| self.inlined_reads_in_scope(expr))
                         {
                             return Some(Some(expr));
+                        }
+                        if slot_origin(pattern) {
+                            continue;
                         }
                         return Some(None);
                     }
@@ -5380,6 +5450,9 @@ impl Context<'_> {
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
         let authored_children = self.child_nodes(n, &id);
         if let Some(icon) = lucide_icon {
+            if name.starts_with(char::is_uppercase) {
+                self.apply_sheet_classes(open, &mut el, class_text.as_deref());
+            }
             self.apply_lucide_props(
                 &mut el,
                 icon.size,

@@ -489,6 +489,39 @@ fn opaque_class_strings_keep_the_class_set_open() {
 }
 
 #[test]
+fn cascade_incomplete_declarations_recheck_expanded_class_matches() {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "", vec![], vec![target_decl]);
+    target_node["props"]["className"] = json!({
+        "kind":"conditional",
+        "condition":{"kind":"literal","value":true},
+        "consequent":{"kind":"literal","value":"card"},
+        "alternate":{"kind":"literal","value":""},
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0),
+            width_rule("r2", json!({"compounds":[class(&["other"])]}), 2, 7.0),
+        ],
+        vec![],
+    );
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .candidate_sets[0]
+        .rule_ids = vec!["r2".into()];
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "expansion must reconsider rules omitted by the source-local candidate proof: {:#?}",
+        target(&expanded.model)
+    );
+}
+
+#[test]
 fn lucide_package_class_array_stays_open_with_static_evidence() {
     let array = json!({
         "kind":"array",
@@ -501,8 +534,9 @@ fn lucide_package_class_array_stays_open_with_static_evidence() {
     let evidence = target.class_evidence.expect("lucide class evidence");
     assert!(!evidence.closed, "package-controlled classes stay open");
     assert!(
-        evidence.classes.iter().any(|fact| fact.name == "lucide"),
-        "the documented static lucide class stays visible: {evidence:#?}"
+        evidence.classes.iter().any(|fact| fact.name == "lucide"
+            && fact.presence == sm::ElementClassPresence::Present),
+        "the documented static lucide class is a proven array item: {evidence:#?}"
     );
     assert_eq!(
         expanded.report.built_css_cascade.decided_absent, 0,

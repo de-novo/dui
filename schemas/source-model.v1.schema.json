@@ -806,6 +806,7 @@
               "enum": [
                 "encodeURIComponent",
                 "replace",
+                "regexTest",
                 "trim",
                 "slice",
                 "find",
@@ -1681,7 +1682,8 @@
         "justifySelf",
         "alignSelf",
         "alignContent",
-        "fillLayers"
+        "fillLayers",
+        "appearance"
       ]
     },
     "length": {

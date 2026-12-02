@@ -604,6 +604,10 @@ fn demo_picker_initial_media_query_is_the_768_pixel_max_width() {
         .iter()
         .find(|branch| {
             matches!(&branch.on, Expr::Slot { slot, path } if slot == &deck.id && path.is_empty())
+                || deck
+                    .initial
+                    .as_ref()
+                    .is_some_and(|initial| &branch.on == initial)
         })
         .expect("showMobileDeck branch");
     for width in [390., 768., 769., 1440.] {

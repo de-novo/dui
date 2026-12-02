@@ -202,6 +202,63 @@ pub(crate) fn export_value(value: V, text: &str) -> V {
     }
 }
 
+/// Split a CSS component value on whitespace, keeping parenthesized calc()/var() contents intact.
+pub(super) fn css_components(raw: &str) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    for (index, c) in raw.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                if depth == 0 {
+                    return None;
+                }
+                depth -= 1;
+            }
+            c if c.is_whitespace() && depth == 0 => {
+                if let Some(first) = start.take() {
+                    parts.push(&raw[first..index]);
+                }
+            }
+            _ => {
+                if start.is_none() {
+                    start = Some(index);
+                }
+            }
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    if let Some(first) = start {
+        parts.push(&raw[first..]);
+    }
+    Some(parts)
+}
+
+/// Parse the bounded two-dimensional CSS `translate` property into the model transform value.
+pub(super) fn translate_value(
+    raw: &str,
+    parse_length: impl Fn(&str) -> Option<m::Length>,
+) -> Option<V> {
+    let parts = css_components(raw.trim())?;
+    let zero = || m::Length {
+        value: 0.,
+        unit: m::LengthUnit::Px,
+    };
+    let (x, y) = match parts.as_slice() {
+        [x] => (parse_length(x)?, zero()),
+        [x, y] => (parse_length(x)?, parse_length(y)?),
+        _ => return None,
+    };
+    Some(V::Transforms {
+        operations: vec![m::TransformOperation::Translate(m::TranslateOperation {
+            translate: m::TranslateAxes { x, y },
+        })],
+    })
+}
+
 pub(crate) fn nonnegative_length(value: &V) -> bool {
     match value {
         V::Length { value, .. } => *value >= 0.,

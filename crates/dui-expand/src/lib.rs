@@ -736,6 +736,32 @@ fn replace_pure(input: &str, pattern: &RuntimeValue, replacement: &str) -> Optio
     }
 }
 
+fn regex_test_pure(regex: &RuntimeValue, input: &str) -> Option<bool> {
+    let RuntimeValue::Object(object) = regex else {
+        return None;
+    };
+    if !matches!(
+        object.fields.get("$duiPureRegex"),
+        Some(RuntimeValue::Bool(true))
+    ) {
+        return None;
+    }
+    let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern") else {
+        return None;
+    };
+    // JavaScript regular expressions operate on UTF-16 text, while Rust strings are
+    // Unicode scalar values. Restricting the proof to ASCII without line terminators
+    // makes the accepted subset mean exactly the same existence test in both engines:
+    // `\w`, `\d`, `\s` and `.` have no wider Unicode or line-terminator cases there,
+    // and no capture or replacement semantics are interpreted.
+    if !input.is_ascii() || input.bytes().any(|byte| matches!(byte, b'\n' | b'\r')) {
+        return None;
+    }
+    regex::Regex::new(pattern)
+        .ok()
+        .map(|regex| regex.is_match(input))
+}
+
 fn string_slice_utf16(input: &str, start: isize, end: Option<isize>) -> Option<String> {
     let units: Vec<u16> = input.encode_utf16().collect();
     let len = units.len() as isize;
@@ -1241,6 +1267,14 @@ impl<'a> Expander<'a> {
                 }
                 replace_pure(&input, &pattern, &replacement)
                     .map(|value| Eval::known(RuntimeValue::String(value)))
+                    .unwrap_or_else(Eval::unknown)
+            }
+            "regexTest" => {
+                let (Some(regex), Some(input)) = (values.first().cloned(), string_arg(1)) else {
+                    return Eval::unknown();
+                };
+                regex_test_pure(&regex, &input)
+                    .map(|value| Eval::known(RuntimeValue::Bool(value)))
                     .unwrap_or_else(Eval::unknown)
             }
             "round" => match values.first() {
@@ -4544,6 +4578,14 @@ mod tests {
             "data-closure": closure,
             "data-encode": {"kind":"builtin","name":"encodeURIComponent","arguments":[{"kind":"literal","value":"a b#"}]},
             "data-replace": {"kind":"builtin","name":"replace","arguments":[{"kind":"literal","value":"a b a"},regex,{"kind":"literal","value":"x"}]},
+            "data-regex-test": {"kind":"builtin","name":"regexTest","arguments":[
+                {"kind":"object","properties":{
+                    "$duiPureRegex":{"kind":"literal","value":true},
+                    "pattern":{"kind":"literal","value":"(^|\\s)w-auto(\\s|$)"},
+                    "global":{"kind":"literal","value":false}
+                }},
+                {"kind":"literal","value":"relative w-full"}
+            ]},
             "data-trim": {"kind":"builtin","name":"trim","arguments":[{"kind":"literal","value":"  ok  "}]},
             "data-slice": {"kind":"builtin","name":"slice","arguments":[{"kind":"literal","value":"abcdef"},{"kind":"literal","value":1},{"kind":"literal","value":3}]},
             "data-map": map,
@@ -4562,6 +4604,7 @@ mod tests {
             ("data-closure", json!("pre-value")),
             ("data-encode", json!("a%20b%23")),
             ("data-replace", json!("x b x")),
+            ("data-regex-test", json!(false)),
             ("data-trim", json!("ok")),
             ("data-slice", json!("bc")),
             ("data-map", json!([2.0, 3.0])),

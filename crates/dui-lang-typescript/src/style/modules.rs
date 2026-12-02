@@ -269,6 +269,15 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "border-color" => (vec![P::BorderColor], color(raw)),
             "flex-grow" => (vec![P::Grow], super::grow_factor(raw)),
             "flex-shrink" => (vec![P::Shrink], super::grow_factor(raw)),
+            "translate" => (
+                vec![P::Transform],
+                super::translate_value(raw, super::numeric_length),
+            ),
+            "appearance" => (
+                vec![P::Appearance],
+                matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
+                    .then(|| V::Keyword { value: raw.into() }),
+            ),
             "opacity" => (
                 vec![P::Opacity],
                 raw.parse::<f64>()
