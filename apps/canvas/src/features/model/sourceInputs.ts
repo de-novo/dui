@@ -3,6 +3,10 @@ export type Json = string | number | boolean | null | Json[] | { [key: string]: 
 export type SourceInputState = {
   slots?: Record<string, Json>;
   expressions?: Record<string, Json>;
+  provenance?: {
+    slots?: Record<string, string>;
+    expressions?: Record<string, string>;
+  };
 };
 
 export type SourceInputs = {
@@ -28,15 +32,37 @@ function jsonValues(value: unknown, context: string): Record<string, Json> | und
   return value as Record<string, Json>;
 }
 
+function provenanceValues(value: unknown, context: string): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (!record(value)) throw Error(`Invalid source input provenance ${context}`);
+  for (const [key, text] of Object.entries(value)) {
+    if (!key) throw Error(`Invalid empty source input provenance ${context} key`);
+    if (typeof text !== "string" || !text)
+      throw Error(`Invalid source input provenance ${context} value`);
+  }
+  return value as Record<string, string>;
+}
+
 /** Decode the immutable reviewer-supplied input archive. Unknown or malformed input is not repaired. */
 export function decodeSourceInputs(raw: unknown): SourceInputs {
   if (!record(raw) || !record(raw.states)) throw Error("Invalid source inputs");
   const states: Record<string, SourceInputState> = {};
   for (const [state, entry] of Object.entries(raw.states)) {
     if (!state || !record(entry)) throw Error("Invalid source input state");
+    if (entry.provenance !== undefined && !record(entry.provenance))
+      throw Error("Invalid source input provenance");
+    const provenance = entry.provenance;
     states[state] = {
       slots: jsonValues(entry.slots, "slot"),
       expressions: jsonValues(entry.expressions, "expression"),
+      ...(provenance
+        ? {
+            provenance: {
+              slots: provenanceValues(provenance.slots, "slot"),
+              expressions: provenanceValues(provenance.expressions, "expression"),
+            },
+          }
+        : {}),
     };
   }
   const defaultState = typeof raw.defaultState === "string" ? raw.defaultState : undefined;

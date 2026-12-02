@@ -136,6 +136,17 @@ export type Messages = {
   noImage: string;
   imageUnavailable: string;
   stateUnavailable: string;
+  sourceStateLabel: string;
+  sourceStateSearchLabel: string;
+  sourceStateSearchPlaceholder: string;
+  sourceStateNoMatches: string;
+  sourceStateDeclaredGroup: string;
+  sourceStateCombinedGroup: string;
+  sourceStateDeclaredDefault: string;
+  sourceStateFirstVisit: string;
+  sourceStateDeclaredState: string;
+  sourceStateMockProvenance: string;
+  sourceStateMockNoProvenance: string;
   noCaptureAtWidth: string;
   verified: string;
   unverified: string;
@@ -359,6 +370,17 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "No image",
     imageUnavailable: "Image unavailable",
     stateUnavailable: "State unavailable",
+    sourceStateLabel: "State",
+    sourceStateSearchLabel: "Search states",
+    sourceStateSearchPlaceholder: "Search states or inputs…",
+    sourceStateNoMatches: "No states match.",
+    sourceStateDeclaredGroup: "Declared",
+    sourceStateCombinedGroup: "Combined mock inputs",
+    sourceStateDeclaredDefault: "Declared default · includes first-visit values",
+    sourceStateFirstVisit: "First-visit default",
+    sourceStateDeclaredState: "Declared state",
+    sourceStateMockProvenance: "Type-derived mock provenance",
+    sourceStateMockNoProvenance: "Mock state; no provenance was recorded.",
     noCaptureAtWidth: "No capture at this width",
     verified: "Verified",
     unverified: "Unverified",
@@ -589,6 +611,17 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "无图像",
     imageUnavailable: "图像不可用",
     stateUnavailable: "状态不可用",
+    sourceStateLabel: "状态",
+    sourceStateSearchLabel: "搜索状态",
+    sourceStateSearchPlaceholder: "搜索状态或输入…",
+    sourceStateNoMatches: "没有匹配的状态。",
+    sourceStateDeclaredGroup: "已声明",
+    sourceStateCombinedGroup: "组合模拟输入",
+    sourceStateDeclaredDefault: "声明的默认值 · 包含首次访问值",
+    sourceStateFirstVisit: "首次访问默认值",
+    sourceStateDeclaredState: "已声明状态",
+    sourceStateMockProvenance: "类型派生模拟值的来源",
+    sourceStateMockNoProvenance: "模拟状态；未记录来源。",
     noCaptureAtWidth: "此宽度暂无截图",
     verified: "已验证",
     unverified: "未验证",
@@ -815,6 +848,17 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "이미지 없음",
     imageUnavailable: "이미지 없음",
     stateUnavailable: "상태 없음",
+    sourceStateLabel: "상태",
+    sourceStateSearchLabel: "상태 검색",
+    sourceStateSearchPlaceholder: "상태 또는 입력 검색…",
+    sourceStateNoMatches: "일치하는 상태가 없습니다.",
+    sourceStateDeclaredGroup: "선언됨",
+    sourceStateCombinedGroup: "결합된 모의 입력",
+    sourceStateDeclaredDefault: "선언된 기본값 · 첫 방문 값 포함",
+    sourceStateFirstVisit: "첫 방문 기본값",
+    sourceStateDeclaredState: "선언된 상태",
+    sourceStateMockProvenance: "타입 유도 모의 값 출처",
+    sourceStateMockNoProvenance: "모의 상태이지만 출처가 기록되지 않았습니다.",
     noCaptureAtWidth: "이 폭의 캡처가 없습니다",
     verified: "검증됨",
     unverified: "미검증",

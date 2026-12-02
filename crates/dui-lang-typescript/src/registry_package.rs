@@ -9,6 +9,61 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tree_sitter::Parser;
 
+const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
+
+#[derive(Clone, Debug)]
+pub(crate) struct RenderDelegationRule {
+    pub(crate) id: String,
+    pub(crate) package: String,
+    pub(crate) module: String,
+    pub(crate) symbol: String,
+    pub(crate) minimum: [u64; 3],
+    pub(crate) maximum_major: u64,
+}
+
+pub(crate) fn render_delegation_rules() -> Vec<RenderDelegationRule> {
+    let Ok(pack) = serde_json::from_str::<Value>(RENDER_DELEGATION_PACK) else {
+        return Vec::new();
+    };
+    pack.get("renderDelegationRules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|rule| {
+            let version = |index: usize| {
+                rule.get("versions")?
+                    .get("minimum")?
+                    .as_str()?
+                    .split('.')
+                    .nth(index)?
+                    .parse::<u64>()
+                    .ok()
+            };
+            Some(RenderDelegationRule {
+                id: rule.get("id")?.as_str()?.to_owned(),
+                package: rule.get("package")?.as_str()?.to_owned(),
+                module: rule.get("module")?.as_str()?.to_owned(),
+                symbol: rule.get("symbol")?.as_str()?.to_owned(),
+                minimum: [version(0)?, version(1)?, version(2)?],
+                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
+            })
+        })
+        .collect()
+}
+
+fn semver(version: &str) -> Option<[u64; 3]> {
+    let mut parts = version.split('.');
+    Some([
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+        parts.next()?.parse().ok()?,
+    ])
+}
+
+fn in_range(version: [u64; 3], rule: &RenderDelegationRule) -> bool {
+    version >= rule.minimum && version[0] < rule.maximum_major
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct IconNode {
     pub(crate) tag: String,
@@ -26,6 +81,8 @@ pub(crate) struct LucideIcon {
 pub(crate) struct RegistryPackages {
     lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
     installed: BTreeMap<String, BTreeMap<String, String>>,
+    render_rules: BTreeMap<String, String>,
+    lucide_provider: bool,
 }
 
 fn package_name(module: &str) -> Option<&str> {
@@ -42,7 +99,7 @@ fn package_name(module: &str) -> Option<&str> {
     }
 }
 
-fn installed_package(importer: &Path, package: &str) -> Option<(PathBuf, String)> {
+fn installed_package(root: &Path, importer: &Path, package: &str) -> Option<(PathBuf, String)> {
     for ancestor in importer.ancestors() {
         let directory = ancestor.join("node_modules").join(package);
         let Ok(metadata) = fs::symlink_metadata(&directory) else {
@@ -52,11 +109,15 @@ fn installed_package(importer: &Path, package: &str) -> Option<(PathBuf, String)
             let Ok(canonical) = fs::canonicalize(&directory) else {
                 continue;
             };
-            let node_modules = ancestor.join("node_modules");
-            let Ok(node_modules) = fs::canonicalize(node_modules) else {
+            let Ok(canonical_root) = fs::canonicalize(root) else {
                 continue;
             };
-            if !canonical.starts_with(node_modules) {
+            if !canonical.starts_with(&canonical_root)
+                || !canonical.strip_prefix(&canonical_root).is_ok_and(|rest| {
+                    rest.components()
+                        .any(|part| part.as_os_str() == "node_modules")
+                })
+            {
                 continue;
             }
             canonical
@@ -219,7 +280,7 @@ fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
     let mut out = BTreeMap::new();
     let importer = root.join(&file.path).parent().map(Path::to_owned);
     let Some(importer) = importer else { return out };
-    let Some((package, version)) = installed_package(&importer, "lucide-react") else {
+    let Some((package, version)) = installed_package(root, &importer, "lucide-react") else {
         return out;
     };
     let Ok(index) = fs::read_to_string(package.join("dist/esm/lucide-react.mjs")) else {
@@ -251,8 +312,15 @@ fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
 
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
+        let rules = render_delegation_rules();
         let mut lucide = BTreeMap::new();
         let mut installed = BTreeMap::new();
+        let mut render_rules = BTreeMap::new();
+        let lucide_provider = files.values().any(|file| {
+            file.bindings
+                .values()
+                .any(|(module, export)| module == "lucide-react" && export == "LucideProvider")
+        });
         for file in files.values() {
             if file
                 .bindings
@@ -270,14 +338,34 @@ impl RegistryPackages {
                     continue;
                 }
                 if let Some(importer) = root.join(&file.path).parent()
-                    && let Some((_, version)) = installed_package(importer, package)
+                    && let Some((_, version)) = installed_package(root, importer, package)
                 {
                     packages.insert(package.to_owned(), version);
                 }
             }
             installed.insert(file.path.clone(), packages);
         }
-        Self { lucide, installed }
+        for file in files.values() {
+            for (module, symbol) in file.bindings.values() {
+                for rule in &rules {
+                    if module == &rule.module
+                        && symbol == &rule.symbol
+                        && let Some(version) = installed
+                            .get(&file.path)
+                            .and_then(|packages| packages.get(rule.package.as_str()))
+                        && semver(version).is_some_and(|version| in_range(version, rule))
+                    {
+                        render_rules.insert(file.path.clone(), rule.id.clone());
+                    }
+                }
+            }
+        }
+        Self {
+            lucide,
+            installed,
+            render_rules,
+            lucide_provider,
+        }
     }
 
     pub(crate) fn lucide_icon(&self, path: &str, export: &str) -> Option<&LucideIcon> {
@@ -290,8 +378,22 @@ impl RegistryPackages {
             .is_some_and(|packages| packages.contains_key(package))
     }
 
+    pub(crate) fn lucide_provider_used(&self) -> bool {
+        self.lucide_provider
+    }
+
+    pub(crate) fn render_rule(&self, path: &str) -> Option<(&str, String)> {
+        self.render_rules
+            .get(path)
+            .map(|rule| (rule.as_str(), format!("render-delegation:{rule}")))
+    }
+
     pub(crate) fn fingerprint(&self, path: &str) -> String {
         let mut out = String::new();
+        if let Some((_, provenance)) = self.render_rule(path) {
+            out.push_str(&provenance);
+            out.push(';');
+        }
         if let Some(icons) = self.lucide.get(path) {
             for (export, icon) in icons {
                 out.push_str(&format!(

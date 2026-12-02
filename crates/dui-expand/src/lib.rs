@@ -6,6 +6,8 @@
 //! flattened. Values that cannot be proven remain explicit placeholder nodes or opaque
 //! expressions; the pass never invokes project code and never invents a value.
 
+mod cascade;
+
 use dui_core::source_model as sm;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -57,6 +59,8 @@ pub struct ExpandReport {
     pub unresolved_declarations_by_reason: BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
+    /// Per-instance built-CSS cascade decisions made for this expansion.
+    pub built_css_cascade: cascade::BuiltCssCascadeReport,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
 }
@@ -582,6 +586,7 @@ struct Expander<'a> {
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
     values: &'a InputValues,
     report: ExpandReport,
+    dom_attrs_closed: BTreeMap<String, bool>,
 }
 
 struct TableRuntime {
@@ -610,6 +615,7 @@ impl<'a> Expander<'a> {
                 })
                 .collect(),
             values: &options.values,
+            dom_attrs_closed: BTreeMap::new(),
             report: ExpandReport {
                 component: options.component.clone(),
                 ..ExpandReport::default()
@@ -1799,8 +1805,9 @@ impl<'a> Expander<'a> {
         props: &BTreeMap<String, sm::Expr>,
         prop_sources: &[sm::Expr],
         scope: &Scope,
-    ) -> BTreeMap<String, RuntimeValue> {
+    ) -> (BTreeMap<String, RuntimeValue>, bool) {
         let mut out: BTreeMap<String, RuntimeValue> = BTreeMap::new();
+        let mut attrs_closed = true;
         for source in prop_sources {
             let mut budget = 16_384;
             let value = self.eval_expr(source, scope, None, &mut budget);
@@ -1819,16 +1826,145 @@ impl<'a> Expander<'a> {
                 continue;
             }
             if name.starts_with("...") {
-                if let Some(entries) = Self::object_entries(&value.value) {
-                    for (key, value) in entries {
-                        out.insert(key, value);
+                if !value.known {
+                    attrs_closed = false;
+                } else if let RuntimeValue::Object(object) = &value.value {
+                    if !object.closed {
+                        attrs_closed = false;
                     }
+                    for (key, value) in object.fields.iter() {
+                        out.insert(key.clone(), value.clone());
+                    }
+                } else {
+                    attrs_closed = false;
                 }
             } else {
                 out.insert(name.clone(), value.value);
             }
         }
-        out
+        (out, attrs_closed)
+    }
+
+    fn expr_runtime(expr: &sm::Expr) -> Option<RuntimeValue> {
+        match expr {
+            sm::Expr::Literal { value } => Some(json_runtime(value)),
+            _ => None,
+        }
+    }
+
+    fn merge_delegated_node(
+        &mut self,
+        node: sm::Node,
+        delegated: &BTreeMap<String, RuntimeValue>,
+        contexts: &Option<Rc<BTreeMap<String, Eval>>>,
+    ) -> sm::Node {
+        match node {
+            sm::Node::Element(mut element) => {
+                let render_class = element.props.get("className").and_then(Self::expr_runtime);
+                if let Some(internal_class) = delegated.get("className") {
+                    let merged = match (render_class, internal_class.clone()) {
+                        (Some(render), internal) => RuntimeValue::Array(vec![render, internal]),
+                        (None, internal) => internal,
+                    };
+                    if let Some(expr) = Self::literal_expr(&merged) {
+                        element.props.insert("className".into(), expr);
+                    }
+                    if element.module.is_none() {
+                        element.unresolved_style.push(sm::UnresolvedStyle {
+                            syntax: sm::StyleSyntax::Class,
+                            text: "useRender merged className".into(),
+                            reason: "Delegated classes were not part of the source element cascade"
+                                .into(),
+                            location: element.location.clone(),
+                        });
+                    }
+                }
+                match (delegated.get("style"), element.props.get("style").cloned()) {
+                    (Some(internal), Some(render_expr)) => {
+                        let render = Self::expr_runtime(&render_expr);
+                        let merged = match (internal, render) {
+                            (
+                                RuntimeValue::Object(internal),
+                                Some(RuntimeValue::Object(render)),
+                            ) => {
+                                let mut fields = internal.fields.clone();
+                                fields.extend(render.fields.clone());
+                                RuntimeValue::Object(Rc::new(RuntimeObject {
+                                    fields,
+                                    closed: internal.closed && render.closed,
+                                }))
+                            }
+                            (internal, _) => internal.clone(),
+                        };
+                        if let Some(expr) = Self::literal_expr(&merged) {
+                            element.props.insert("style".into(), expr);
+                        }
+                    }
+                    (Some(internal), None) => {
+                        if let Some(expr) = Self::literal_expr(internal) {
+                            element.props.insert("style".into(), expr);
+                        }
+                    }
+                    _ => {}
+                }
+                for (key, value) in delegated {
+                    if matches!(key.as_str(), "className" | "style" | "children" | "ref")
+                        || key.starts_with("...")
+                        || (key.starts_with("on")
+                            && key.chars().nth(2).is_some_and(|c| c.is_uppercase()))
+                    {
+                        continue;
+                    }
+                    if element.props.contains_key(key) {
+                        continue;
+                    }
+                    if let Some(expr) = Self::literal_expr(value) {
+                        element.props.insert(key.clone(), expr);
+                    }
+                }
+                if element.children.is_empty()
+                    && let Some(children) = delegated.get("children")
+                {
+                    match children {
+                        RuntimeValue::NodeContent(content) => {
+                            element.children = self.expand_content(content, contexts);
+                        }
+                        RuntimeValue::String(text) => {
+                            element.children = vec![sm::Node::Text(sm::Text {
+                                id: format!("{}/children", element.id),
+                                parts: vec![sm::Expr::Literal {
+                                    value: Value::String(text.clone()),
+                                }],
+                                location: element.location.clone(),
+                            })];
+                        }
+                        RuntimeValue::Number(number) => {
+                            element.children = vec![sm::Node::Text(sm::Text {
+                                id: format!("{}/children", element.id),
+                                parts: vec![sm::Expr::Literal {
+                                    value: Value::String(
+                                        runtime_string(&RuntimeValue::Number(*number))
+                                            .unwrap_or_default(),
+                                    ),
+                                }],
+                                location: element.location.clone(),
+                            })];
+                        }
+                        _ => {}
+                    }
+                }
+                sm::Node::Element(element)
+            }
+            sm::Node::Fragment(mut fragment) => {
+                fragment.children = fragment
+                    .children
+                    .into_iter()
+                    .map(|child| self.merge_delegated_node(child, delegated, contexts))
+                    .collect();
+                sm::Node::Fragment(fragment)
+            }
+            other => other,
+        }
     }
 
     fn props_model(values: BTreeMap<String, RuntimeValue>) -> BTreeMap<String, sm::Expr> {
@@ -2179,7 +2315,8 @@ impl<'a> Expander<'a> {
             children,
             location,
         } = input;
-        let resolved = self.evaluate_element_props(props, &[], scope);
+        let (resolved, attrs_closed) = self.evaluate_element_props(props, &[], scope);
+        self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
         let children_prop = resolved.get("children").cloned();
         let expanded_children = if let Some(content) = &children_prop {
             match content {
@@ -2384,6 +2521,27 @@ impl<'a> Expander<'a> {
             sm::Node::CreateElement(create) => {
                 let mut budget = 16_384;
                 let tag_value = self.eval_expr(&create.tag, scope, None, &mut budget);
+                if create.render_delegate {
+                    if tag_value.known
+                        && let RuntimeValue::NodeContent(content) = &tag_value.value
+                    {
+                        let (delegated, _) = self.evaluate_element_props(&create.props, &[], scope);
+                        let content = content.clone();
+                        return self
+                            .expand_content(&content, &scope.contexts)
+                            .into_iter()
+                            .map(|node| {
+                                self.merge_delegated_node(node, &delegated, &scope.contexts)
+                            })
+                            .collect();
+                    }
+                    let reason = if tag_value.known {
+                        "useRender render value does not evaluate to an element".to_owned()
+                    } else {
+                        self.unproven_expr_reason(&create.tag, scope)
+                    };
+                    return vec![self.placeholder(reason, &create.location)];
+                }
                 let tag = if tag_value.known {
                     runtime_string(&tag_value.value)
                 } else {
@@ -3081,6 +3239,18 @@ pub fn expand_model(
         return Err(error("target component disappeared while expanding"));
     };
     component.root = root;
+    let dom_attrs_closed = expander
+        .dom_attrs_closed
+        .iter()
+        .filter_map(|(old, closed)| id_map.get(old).map(|new| (new.clone(), *closed)))
+        .collect();
+    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
+        &mut component.root,
+        model,
+        options.viewport,
+        proven_color_scheme,
+        &dom_attrs_closed,
+    );
     // Renderer inputs are target-specific. Keeping the source component library would
     // make first-component native hosts render the wrong tree and would force expanded
     // node identifiers to compete with their uninlined sources. The expanded artifact

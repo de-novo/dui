@@ -6,7 +6,8 @@ import { isNotCaptured, type Cell, type Screen } from "../../data/overview";
 import { useI18n } from "../../i18n/LocaleContext";
 import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { SourceStatePicker } from "../model/StatePicker";
 import { defaultModelViewportHeight } from "../../model/selection";
 import {
   resolveCardDiffImageUrl,
@@ -59,6 +60,9 @@ export function CaptureCard({
   modelRenderer,
   modelHeight,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
 }: {
   screen: Screen;
   cell?: Cell;
@@ -96,6 +100,10 @@ export function CaptureCard({
   modelHeight?: number;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable source-input states and the URL state they are browsed through. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
 }) {
   const { t } = useI18n();
   const modelRender = useApproximateModelRender(
@@ -108,6 +116,9 @@ export function CaptureCard({
     modelInput,
   );
   const modelCard = !screenDiff && modelRender ? modelRender : undefined;
+  const showStatePicker = Boolean(
+    sourceModel && screen.component && sourceInputs && onSelectSourceState,
+  );
   const [loadedSize, setLoadedSize] = useState<{ src: string; w: number; h: number } | null>(null);
   const { notCaptured, unverifiedAfterCapture, unavailable } = captureBadgeCounts(screen.cells);
   const logicalCardWidth = modelWidth ?? cardWidth;
@@ -343,6 +354,18 @@ export function CaptureCard({
             {screen.sourceLocation.file}
             {screen.sourceLocation.line === undefined ? "" : ":" + screen.sourceLocation.line}
           </small>
+        )}
+        {showStatePicker && (
+          <span className="card-state-control nodrag nopan">
+            <SourceStatePicker
+              model={sourceModel}
+              inputs={sourceInputs}
+              component={screen.component}
+              requestedState={requestedState ?? null}
+              screenName={screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}
+              onSelect={onSelectSourceState!}
+            />
+          </span>
         )}
         {modelCard && <small>{t.approximateModel}</small>}
         {modelCard && modelCard.unresolved.length > 0 && (
