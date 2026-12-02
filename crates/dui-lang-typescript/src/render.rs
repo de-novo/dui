@@ -29,6 +29,7 @@ pub struct Context<'a> {
     /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
     pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
+    pub use_render_rule: Option<String>,
 }
 /// Follow module-scope constants only. A module element records the external boundary
 /// and authored children without attributing React context semantics to an opaque export.
@@ -96,6 +97,24 @@ fn external_wrapper(
     }
     Some((module, export))
 }
+
+fn object_property<'a>(file: &File, object: Ast<'a>, wanted: &str) -> Option<Ast<'a>> {
+    for child in children(object) {
+        match child.kind() {
+            "pair" => {
+                if object_key(file, field(child, "key")?).as_deref() == Some(wanted)
+                    && let Some(value) = field(child, "value")
+                {
+                    return Some(value);
+                }
+            }
+            "shorthand_property_identifier" if file.text(child) == wanted => return Some(child),
+            _ => {}
+        }
+    }
+    None
+}
+
 fn attr<'a>(f: &File, tag: Ast<'a>, key: &str) -> Option<Ast<'a>> {
     children(tag)
         .into_iter()
@@ -595,6 +614,257 @@ struct VariantClasses {
     base: String,
     on: m::Expr,
     cases: Vec<(String, String)>,
+}
+
+#[derive(Default)]
+struct UseRenderProps<'tree> {
+    values: BTreeMap<String, m::Expr>,
+    class_name: Option<(Ast<'tree>, m::Expr)>,
+    style: Option<(Ast<'tree>, m::Expr)>,
+    children: Option<m::Expr>,
+    open_class: bool,
+}
+
+fn object_merge_expr(base: &m::Expr, overlay: &m::Expr) -> m::Expr {
+    match (base, overlay) {
+        (
+            m::Expr::Object {
+                properties: base_properties,
+            },
+            m::Expr::Object {
+                properties: overlay_properties,
+            },
+        ) => {
+            let mut properties = base_properties.clone();
+            properties.extend(overlay_properties.clone());
+            m::Expr::Object { properties }
+        }
+        _ => m::Expr::Opaque {
+            text: "useRender merged style".into(),
+            reads: vec![base.clone(), overlay.clone()],
+        },
+    }
+}
+
+fn event_merge_expr(render: &m::Expr, internal: &m::Expr) -> m::Expr {
+    m::Expr::Opaque {
+        text: "useRender merged event handler".into(),
+        reads: vec![render.clone(), internal.clone()],
+    }
+}
+
+fn joined_class_expr(render: Option<m::Expr>, internal: Option<m::Expr>) -> Option<m::Expr> {
+    match (render, internal) {
+        (Some(render), Some(internal)) => Some(m::Expr::Array {
+            items: vec![render, internal],
+        }),
+        (Some(render), None) => Some(render),
+        (None, Some(internal)) => Some(internal),
+        (None, None) => None,
+    }
+}
+
+fn static_class_text(expr: &m::Expr) -> Option<String> {
+    match expr {
+        m::Expr::Literal { value } => value.as_str().map(str::to_owned),
+        m::Expr::Array { items } => {
+            let mut out = Vec::new();
+            for item in items {
+                match item {
+                    m::Expr::Literal { value }
+                        if value.is_null() || value.as_bool() == Some(false) => {}
+                    m::Expr::Literal { value } => {
+                        out.push(value.as_str()?.to_owned());
+                    }
+                    m::Expr::Undefined => {}
+                    m::Expr::Array { .. } => out.push(static_class_text(item)?),
+                    _ => return None,
+                }
+            }
+            Some(out.join(" "))
+        }
+        _ => None,
+    }
+}
+
+/// Copying a delegated children template into another branch arm must copy its identifier
+/// namespace too. Node values are templates rather than shared model nodes, and the validator
+/// requires every materialized node id to be unique even when branch arms are exclusive.
+fn reidentify_id(id: &mut String, old_prefix: &str, new_prefix: &str) {
+    let matches_prefix = id == old_prefix
+        || id
+            .strip_prefix(old_prefix)
+            .is_some_and(|rest| rest.starts_with('.'));
+    if matches_prefix {
+        let suffix = id[old_prefix.len()..].to_owned();
+        *id = format!("{new_prefix}{suffix}");
+    }
+}
+
+fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
+    match expr {
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                reidentify_expr(base, old_prefix, new_prefix);
+            }
+            for value in fields.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Item { list, .. } => reidentify_id(list, old_prefix, new_prefix),
+        m::Expr::Array { items } => {
+            for item in items {
+                reidentify_expr(item, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Project { source, body, .. } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+            reidentify_expr(body, old_prefix, new_prefix);
+        }
+        m::Expr::SelectRows { source, equals, .. } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+            reidentify_expr(equals, old_prefix, new_prefix);
+        }
+        m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+        }
+        m::Expr::Template { node } | m::Expr::NodeValue { node } => {
+            reidentify_node(node, old_prefix, new_prefix);
+        }
+        m::Expr::Object { properties } => {
+            for value in properties.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            reidentify_expr(object, old_prefix, new_prefix);
+            reidentify_expr(key, old_prefix, new_prefix);
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            reidentify_expr(condition, old_prefix, new_prefix);
+            reidentify_expr(consequent, old_prefix, new_prefix);
+            reidentify_expr(alternate, old_prefix, new_prefix);
+        }
+        m::Expr::Unary { value, .. } => reidentify_expr(value, old_prefix, new_prefix),
+        m::Expr::Binary { left, right, .. } => {
+            reidentify_expr(left, old_prefix, new_prefix);
+            reidentify_expr(right, old_prefix, new_prefix);
+        }
+        m::Expr::Opaque { reads, .. } => {
+            for read in reads {
+                reidentify_expr(read, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Context { .. }
+        | m::Expr::Literal { .. }
+        | m::Expr::ViewportMatches { .. }
+        | m::Expr::Slot { .. }
+        | m::Expr::Binding { .. }
+        | m::Expr::Undefined => {}
+    }
+}
+
+fn reidentify_node(node: &mut m::Node, old_prefix: &str, new_prefix: &str) {
+    match node {
+        m::Node::Fragment(fragment) => {
+            reidentify_id(&mut fragment.id, old_prefix, new_prefix);
+            if let Some(provides) = &mut fragment.provides {
+                reidentify_expr(&mut provides.value, old_prefix, new_prefix);
+            }
+            for child in &mut fragment.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Element(element) => {
+            reidentify_id(&mut element.id, old_prefix, new_prefix);
+            for value in element.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut element.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Layer(layer) => {
+            reidentify_id(&mut layer.id, old_prefix, new_prefix);
+            for child in &mut layer.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Instance(instance) => {
+            reidentify_id(&mut instance.id, old_prefix, new_prefix);
+            for source in &mut instance.prop_sources {
+                reidentify_expr(source, old_prefix, new_prefix);
+            }
+            for value in instance.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut instance.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Text(text) => {
+            reidentify_id(&mut text.id, old_prefix, new_prefix);
+            for part in &mut text.parts {
+                reidentify_expr(part, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Branch(branch) => {
+            reidentify_id(&mut branch.id, old_prefix, new_prefix);
+            reidentify_expr(&mut branch.on, old_prefix, new_prefix);
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    reidentify_node(child, old_prefix, new_prefix);
+                }
+            }
+        }
+        m::Node::List(list) => {
+            reidentify_id(&mut list.id, old_prefix, new_prefix);
+            reidentify_expr(&mut list.source, old_prefix, new_prefix);
+            if let Some(key) = &mut list.key {
+                reidentify_expr(key, old_prefix, new_prefix);
+            }
+            for child in &mut list.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Outlet(outlet) => reidentify_id(&mut outlet.id, old_prefix, new_prefix),
+        m::Node::RenderFunction(function) => {
+            reidentify_id(&mut function.id, old_prefix, new_prefix);
+            for child in &mut function.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Invoke(invoke) => {
+            reidentify_id(&mut invoke.id, old_prefix, new_prefix);
+            reidentify_expr(&mut invoke.callee, old_prefix, new_prefix);
+            for argument in &mut invoke.arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Node::CreateElement(create) => {
+            reidentify_id(&mut create.id, old_prefix, new_prefix);
+            reidentify_expr(&mut create.tag, old_prefix, new_prefix);
+            for value in create.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut create.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Placeholder(placeholder) => {
+            reidentify_id(&mut placeholder.id, old_prefix, new_prefix);
+        }
+    }
+}
+
+fn reidentify_values(values: &mut BTreeMap<String, m::Expr>, old_prefix: &str, new_prefix: &str) {
+    for value in values.values_mut() {
+        reidentify_expr(value, old_prefix, new_prefix);
+    }
 }
 
 pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
@@ -2032,6 +2302,470 @@ impl Context<'_> {
             other => Ok(other),
         }
     }
+
+    fn use_render_props<'tree>(
+        &mut self,
+        input: Option<Ast<'tree>>,
+        id: &str,
+    ) -> Result<UseRenderProps<'tree>, ()> {
+        let mut out = UseRenderProps::default();
+        let Some(input) = input else {
+            return Ok(out);
+        };
+        if input.kind() != "object" {
+            return Err(());
+        }
+        let mut spreads = 0usize;
+        for member in children(input) {
+            match member.kind() {
+                "pair" => {
+                    let Some(key) = field(member, "key").and_then(|key| object_key(self.file, key))
+                    else {
+                        return Err(());
+                    };
+                    let Some(value) = field(member, "value") else {
+                        return Err(());
+                    };
+                    let value = unwrap_expr(value);
+                    let expr = if key == "children" {
+                        self.jsx_prop_template(value, format!("{id}.prop.children"))
+                            .unwrap_or_else(|| self.expr(value))
+                    } else if key == "className" {
+                        self.class_input(value)
+                    } else {
+                        self.expr(value)
+                    };
+                    if key == "className" {
+                        out.class_name = Some((value, expr.clone()));
+                    } else if key == "style" {
+                        out.style = Some((value, expr.clone()));
+                    } else if key == "children" {
+                        out.children = Some(expr.clone());
+                    }
+                    out.values.insert(key, expr);
+                }
+                "shorthand_property_identifier" => {
+                    let key = self.file.text(member).to_owned();
+                    let expr = if key == "className" {
+                        self.class_input(member)
+                    } else {
+                        self.expr(member)
+                    };
+                    if key == "className" {
+                        out.class_name = Some((member, expr.clone()));
+                    } else if key == "style" {
+                        out.style = Some((member, expr.clone()));
+                    } else if key == "children" {
+                        out.children = Some(expr.clone());
+                    }
+                    out.values.insert(key, expr);
+                }
+                "spread_element" => {
+                    out.open_class = true;
+                    if let Some(value) = first(member) {
+                        out.values.insert(format!("...{spreads}"), self.expr(value));
+                        spreads += 1;
+                    }
+                }
+                _ => return Err(()),
+            }
+        }
+        Ok(out)
+    }
+
+    fn apply_sheet_classes(&mut self, open: Ast<'_>, el: &mut m::Element, classes: Option<&str>) {
+        let sheets: Vec<&style::built::Sheet<'_>> = if let Some(sheet) = self.built {
+            vec![sheet]
+        } else {
+            self.sources.iter().collect()
+        };
+        for sheet in sheets {
+            sheet.apply_classes(
+                self.file,
+                open,
+                el,
+                classes,
+                self.model.built_css_cascade.as_mut(),
+            );
+        }
+    }
+
+    fn ensure_unresolved_class(&self, el: &mut m::Element, text: &str, location: m::Location) {
+        if el
+            .unresolved_style
+            .iter()
+            .any(|item| item.syntax == m::StyleSyntax::Class)
+        {
+            return;
+        }
+        el.unresolved_style.push(m::UnresolvedStyle {
+            syntax: m::StyleSyntax::Class,
+            text: text.into(),
+            reason: "Unsupported style syntax".into(),
+            location,
+        });
+    }
+
+    fn default_render_element(
+        &mut self,
+        open: Ast<'_>,
+        id: String,
+        tag: String,
+        values: BTreeMap<String, m::Expr>,
+        hook: &UseRenderProps<'_>,
+        location: &m::Location,
+    ) -> m::Node {
+        let mut el = m::Element {
+            id,
+            tag,
+            role: None,
+            module: None,
+            class_evidence: None,
+            props: values,
+            style: vec![],
+            unresolved_style: vec![],
+            children: vec![],
+            location: location.clone(),
+        };
+        if let Some((value, _)) = &hook.style {
+            style::value_attribute(
+                self.file,
+                false,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        if let Some((value, _)) = &hook.class_name {
+            style::value_attribute(
+                self.file,
+                true,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        let class_text = if hook.open_class {
+            None
+        } else {
+            match &hook.class_name {
+                None => Some(String::new()),
+                Some((_, expr)) => static_class_text(expr),
+            }
+        };
+        if class_text.is_none() {
+            let (text, location) = hook.class_name.as_ref().map_or_else(
+                || ("useRender props className".to_owned(), location.clone()),
+                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
+            );
+            self.ensure_unresolved_class(&mut el, &text, location);
+        }
+        self.apply_sheet_classes(open, &mut el, class_text.as_deref());
+        if class_text.is_some() {
+            el.unresolved_style
+                .retain(|item| item.syntax != m::StyleSyntax::Class);
+        }
+        el.style
+            .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
+        m::Node::Element(el)
+    }
+
+    fn reapply_intrinsic_merge_styles(
+        &mut self,
+        source: Ast<'_>,
+        mut el: &mut m::Element,
+        hook: &UseRenderProps<'_>,
+    ) {
+        el.style.clear();
+        el.unresolved_style.clear();
+        let open = tag(source);
+        if let Some((value, _)) = &hook.style {
+            style::value_attribute(
+                self.file,
+                false,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+            if attribute.kind() != "jsx_attribute" {
+                continue;
+            }
+            let Some(key) = first(attribute).map(|key| self.file.text(key)) else {
+                continue;
+            };
+            if key == "style" || key == "className" {
+                style::attribute(self.file, attribute, &self.model.tokens, self.tailwind, el);
+            }
+        }
+        if let Some((value, _)) = &hook.class_name {
+            style::value_attribute(
+                self.file,
+                true,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        let class_text = if hook.open_class {
+            None
+        } else {
+            match el.props.get("className") {
+                None => Some(String::new()),
+                Some(expr) => static_class_text(expr),
+            }
+        };
+        if class_text.is_none() {
+            let (text, location) = hook.class_name.as_ref().map_or_else(
+                || ("useRender merged className".to_owned(), el.location.clone()),
+                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
+            );
+            self.ensure_unresolved_class(&mut el, &text, location);
+        }
+        self.apply_sheet_classes(open, el, class_text.as_deref());
+        if class_text.is_some() {
+            el.unresolved_style
+                .retain(|item| item.syntax != m::StyleSyntax::Class);
+        }
+        el.style
+            .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
+    }
+
+    fn merge_rendered_node(
+        &mut self,
+        source: Ast<'_>,
+        node: m::Node,
+        hook: &UseRenderProps<'_>,
+    ) -> m::Node {
+        match node {
+            m::Node::Element(mut el) => {
+                let render_class = el.props.get("className").cloned();
+                let render_style = el.props.get("style").cloned();
+                let render_has_children =
+                    !el.children.is_empty() || el.props.contains_key("children");
+                for (key, value) in &hook.values {
+                    if key == "className" {
+                        continue;
+                    }
+                    if key == "style" {
+                        continue;
+                    }
+                    if key == "children" {
+                        if !render_has_children {
+                            el.props.entry(key.clone()).or_insert_with(|| value.clone());
+                        }
+                        continue;
+                    }
+                    if key == "ref" {
+                        let merged = m::Expr::Opaque {
+                            text: "useRender ref merging is unresolved".into(),
+                            reads: vec![value.clone()],
+                        };
+                        el.props.insert(key.clone(), merged);
+                        continue;
+                    }
+                    if key.starts_with("on")
+                        && key.chars().nth(2).is_some_and(|c| c.is_uppercase())
+                        && el.props.contains_key(key)
+                    {
+                        let render = el.props.get(key).cloned().unwrap_or_else(|| value.clone());
+                        el.props
+                            .insert(key.clone(), event_merge_expr(&render, value));
+                        continue;
+                    }
+                    el.props.entry(key.clone()).or_insert_with(|| value.clone());
+                }
+                if let Some(class_name) =
+                    joined_class_expr(render_class, hook.values.get("className").cloned())
+                {
+                    el.props.insert("className".into(), class_name);
+                }
+                match (hook.values.get("style"), render_style) {
+                    (Some(internal), Some(render)) => {
+                        el.props
+                            .insert("style".into(), object_merge_expr(internal, &render));
+                    }
+                    (Some(internal), None) => {
+                        el.props.insert("style".into(), internal.clone());
+                    }
+                    _ => {}
+                }
+                if el.module.is_none() && el.tag.starts_with(char::is_lowercase) {
+                    self.reapply_intrinsic_merge_styles(source, &mut el, hook);
+                }
+                m::Node::Element(el)
+            }
+            m::Node::Instance(mut instance) => {
+                let render_has_children =
+                    !instance.children.is_empty() || instance.props.contains_key("children");
+                for (key, value) in &hook.values {
+                    if key == "children" {
+                        if !render_has_children {
+                            instance
+                                .props
+                                .entry(key.clone())
+                                .or_insert_with(|| value.clone());
+                        }
+                    } else if key == "className" {
+                        let render = instance.props.get(key).cloned();
+                        if let Some(class_name) = joined_class_expr(render, Some(value.clone())) {
+                            instance.props.insert(key.clone(), class_name);
+                        }
+                    } else if key == "style" {
+                        if let Some(render) = instance.props.get(key).cloned() {
+                            instance
+                                .props
+                                .insert(key.clone(), object_merge_expr(value, &render));
+                        } else {
+                            instance.props.insert(key.clone(), value.clone());
+                        }
+                    } else {
+                        instance
+                            .props
+                            .entry(key.clone())
+                            .or_insert_with(|| value.clone());
+                    }
+                }
+                m::Node::Instance(instance)
+            }
+            other => other,
+        }
+    }
+
+    /// Lower the documented Base UI render-delegation hook without running it. The rule
+    /// covers element selection and the element-prop merge fixed by the public documentation:
+    /// <https://base-ui.com/react/utils/use-render> and
+    /// <https://base-ui.com/react/handbook/composition>. Callback renders, ref merging and
+    /// conversion of state to data attributes stay outside this syntax-only rule.
+    fn use_render(&mut self, n: Ast<'_>, id: String) -> Option<m::Node> {
+        self.use_render_rule.as_ref()?;
+        let function = field(n, "function")?;
+        if function.kind() != "identifier" {
+            return None;
+        }
+        let (module, symbol) = self.file.bindings.get(self.file.text(function))?;
+        if module != "@base-ui/react/use-render" || symbol != "useRender" {
+            return None;
+        }
+        let arguments = field(n, "arguments")?;
+        let config = first(arguments).map(unwrap_expr)?;
+        if config.kind() != "object" {
+            return None;
+        }
+        let location = self.file.loc(n);
+        if object_property(self.file, config, "enabled")
+            .and_then(|value| literal(self.file, value))
+            .is_some_and(|value| value == false)
+        {
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: None,
+                id,
+                children: vec![],
+                location,
+            }));
+        }
+        let hook = match self.use_render_props(object_property(self.file, config, "props"), &id) {
+            Ok(props) => props,
+            Err(()) => {
+                return Some(self.placeholder(n, id, "useRender props are unresolved"));
+            }
+        };
+        let render_value = object_property(self.file, config, "render");
+        let on = render_value
+            .map(|value| self.expr(value))
+            .unwrap_or(m::Expr::Undefined);
+        let default_tag = object_property(self.file, config, "defaultTagName")
+            .and_then(|value| literal(self.file, value))
+            .and_then(|value| value.as_str().map(str::to_owned));
+        let mut default_values = hook.values.clone();
+        reidentify_values(
+            &mut default_values,
+            &format!("{id}.prop.children"),
+            &format!("{id}.default.prop.children"),
+        );
+        let default_element = if let Some(default_tag) = default_tag {
+            self.default_render_element(
+                n,
+                format!("{id}.default"),
+                default_tag,
+                default_values,
+                &hook,
+                &location,
+            )
+        } else {
+            m::Node::CreateElement(m::CreateElement {
+                id: format!("{id}.default"),
+                render_delegate: false,
+                tag: object_property(self.file, config, "defaultTagName")
+                    .map(|value| self.expr(value))
+                    .unwrap_or(m::Expr::Undefined),
+                props: default_values,
+                children: vec![],
+                location: location.clone(),
+            })
+        };
+        let rendered = match render_value.map(unwrap_expr) {
+            Some(value) if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") => {
+                let lowered = self.node(value, format!("{id}.rendered"));
+                self.merge_rendered_node(value, lowered, &hook)
+            }
+            Some(value) => {
+                let expr = self.expr(value);
+                if let m::Expr::Slot { path, .. } = &expr
+                    && path.is_empty()
+                {
+                    m::Node::CreateElement(m::CreateElement {
+                        id: format!("{id}.rendered"),
+                        render_delegate: true,
+                        tag: expr,
+                        props: hook.values.clone(),
+                        children: vec![],
+                        location: location.clone(),
+                    })
+                } else {
+                    self.placeholder(
+                        value,
+                        format!("{id}.rendered"),
+                        "useRender render value is unresolved",
+                    )
+                }
+            }
+            None => self.placeholder(
+                n,
+                format!("{id}.rendered"),
+                "useRender render value is unresolved",
+            ),
+        };
+        Some(m::Node::Branch(m::Branch {
+            id,
+            on,
+            arms: vec![
+                m::Arm {
+                    when: m::Match::Truthy(true),
+                    children: vec![rendered],
+                },
+                m::Arm {
+                    when: m::Match::Otherwise,
+                    children: vec![default_element],
+                },
+            ],
+            location,
+        }))
+    }
+
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
@@ -2089,6 +2823,14 @@ impl Context<'_> {
                 return lowered;
             }
         }
+        if n.kind() == "identifier"
+            && let Some(initial) = Self::unique_declarator(self.file, self.file.text(n))
+                .and_then(|declarator| field(declarator, "value"))
+                .filter(|value| value.id() != n.id())
+            && let Some(lowered) = self.use_render(unwrap_expr(initial), id.clone())
+        {
+            return lowered;
+        }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
             && let Some(slot) = self
@@ -2101,6 +2843,11 @@ impl Context<'_> {
                 slot: slot.id.clone(),
                 location: loc,
             });
+        }
+        if n.kind() == "call_expression"
+            && let Some(rendered) = self.use_render(n, id.clone())
+        {
+            return rendered;
         }
         if n.kind() == "call_expression"
             && let Some(invoke) = self.flex_render(n, &id)
@@ -2512,6 +3259,7 @@ impl Context<'_> {
             .collect();
         m::Node::CreateElement(m::CreateElement {
             id,
+            render_delegate: false,
             tag: self.expr(*tag),
             props,
             children,
