@@ -14,6 +14,7 @@ mod jsx_locals;
 mod provider;
 mod query_samples;
 mod query_views;
+mod registry_package;
 mod render;
 mod root_classes;
 mod routes;
@@ -1091,7 +1092,7 @@ fn slots(
     {
         let props = field(param, "type")
             .map(unwrap_expr)
-            .map(|n| fields(files, file, n))
+            .map(|n| object_type_fields(files, file, n))
             .unwrap_or_default();
         for bind in children(pat) {
             if bind.kind() == "rest_pattern"
@@ -2013,6 +2014,7 @@ fn lower_table_template(
         constants: BTreeMap::new(),
         jsx_const_uses: Vec::new(),
         model,
+        use_render_rule: None,
     };
     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
 }
@@ -2150,6 +2152,7 @@ fn materialize_tanstack_tables(
                 constants: constant_env(file, component_function, local_slots),
                 jsx_const_uses: Vec::new(),
                 model,
+                use_render_rule: None,
             };
             let data = owner.expr(data_node);
             let unknown_data = matches!(data, m::Expr::Opaque { .. });
@@ -3662,6 +3665,7 @@ fn extract_in_context_impl(
             });
         }
     }
+    let registry_packages = registry_package::RegistryPackages::load(project, &files);
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;
@@ -3724,6 +3728,9 @@ fn extract_in_context_impl(
                 owner.imports.sort();
                 owner.imports.dedup();
             }
+        }
+        if let Some((_, evidence)) = registry_packages.render_rule(&file.path) {
+            fingerprint.push_str(&evidence);
         }
         let mut parts = Vec::new();
         let mut saw_screen = false;
@@ -3820,6 +3827,9 @@ fn extract_in_context_impl(
                 constants: constant_env(file, f, slot),
                 jsx_const_uses: Vec::new(),
                 model: &mut model,
+                use_render_rule: registry_packages
+                    .render_rule(&file.path)
+                    .map(|(rule, _)| rule.to_owned()),
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
             let mut initials = cx.collection_initials(f);

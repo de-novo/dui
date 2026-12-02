@@ -29,6 +29,7 @@ pub struct Context<'a> {
     /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
     pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
+    pub use_render_rule: Option<String>,
 }
 /// Follow module-scope constants only. A module element records the external boundary
 /// and authored children without attributing React context semantics to an opaque export.
@@ -96,6 +97,24 @@ fn external_wrapper(
     }
     Some((module, export))
 }
+
+fn object_property<'a>(file: &File, object: Ast<'a>, wanted: &str) -> Option<Ast<'a>> {
+    for child in children(object) {
+        match child.kind() {
+            "pair" => {
+                if object_key(file, field(child, "key")?).as_deref() == Some(wanted)
+                    && let Some(value) = field(child, "value")
+                {
+                    return Some(value);
+                }
+            }
+            "shorthand_property_identifier" if file.text(child) == wanted => return Some(child),
+            _ => {}
+        }
+    }
+    None
+}
+
 fn attr<'a>(f: &File, tag: Ast<'a>, key: &str) -> Option<Ast<'a>> {
     children(tag)
         .into_iter()
@@ -2032,6 +2051,148 @@ impl Context<'_> {
             other => Ok(other),
         }
     }
+
+    /// Lower the documented Base UI render-delegation hook without running it. The rule
+    /// covers element selection only: a supplied render value is used when truthy, otherwise
+    /// the intrinsic default receives the declared props. Callback renders, ref merging and
+    /// conversion of state to data attributes stay outside this syntax-only rule.
+    fn use_render(&mut self, n: Ast<'_>, id: String) -> Option<m::Node> {
+        self.use_render_rule.as_ref()?;
+        let function = field(n, "function")?;
+        if function.kind() != "identifier" {
+            return None;
+        }
+        let (module, symbol) = self.file.bindings.get(self.file.text(function))?;
+        if module != "@base-ui/react/use-render" || symbol != "useRender" {
+            return None;
+        }
+        let arguments = field(n, "arguments")?;
+        let config = first(arguments).map(unwrap_expr)?;
+        if config.kind() != "object" {
+            return None;
+        }
+        let location = self.file.loc(n);
+        if object_property(self.file, config, "enabled")
+            .and_then(|value| literal(self.file, value))
+            .is_some_and(|value| value == false)
+        {
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: None,
+                id,
+                children: vec![],
+                location,
+            }));
+        }
+        let render_value = object_property(self.file, config, "render");
+        let on = render_value
+            .map(|value| self.expr(value))
+            .unwrap_or(m::Expr::Undefined);
+        let default_tag = object_property(self.file, config, "defaultTagName")
+            .and_then(|value| literal(self.file, value))
+            .and_then(|value| value.as_str().map(str::to_owned))
+            .unwrap_or_else(|| "div".into());
+        let mut props = BTreeMap::new();
+        if let Some(input) = object_property(self.file, config, "props").map(unwrap_expr)
+            && input.kind() == "object"
+        {
+            let mut spreads = 0;
+            for member in children(input) {
+                match member.kind() {
+                    "pair" => {
+                        let Some(key) =
+                            field(member, "key").and_then(|key| object_key(self.file, key))
+                        else {
+                            continue;
+                        };
+                        let Some(value) = field(member, "value") else {
+                            continue;
+                        };
+                        let value = unwrap_expr(value);
+                        let expr = if key == "children" {
+                            self.jsx_prop_template(value, format!("{id}.prop.children"))
+                                .unwrap_or_else(|| self.expr(value))
+                        } else if key == "className" {
+                            self.class_input(value)
+                        } else {
+                            self.expr(value)
+                        };
+                        props.insert(key, expr);
+                    }
+                    "shorthand_property_identifier" => {
+                        let key = self.file.text(member).to_owned();
+                        let expr = self.expr(member);
+                        props.insert(key, expr);
+                    }
+                    "spread_element" => {
+                        if let Some(value) = first(member) {
+                            props.insert(format!("...{spreads}"), self.expr(value));
+                            spreads += 1;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let default_element = m::Node::CreateElement(m::CreateElement {
+            id: format!("{id}.default"),
+            tag: m::Expr::Literal {
+                value: default_tag.into(),
+            },
+            props,
+            children: vec![],
+            location: location.clone(),
+        });
+        let rendered = match render_value.map(unwrap_expr) {
+            Some(value) if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") => {
+                self.node(value, format!("{id}.rendered"))
+            }
+            Some(value) => {
+                let expr = self.expr(value);
+                if let m::Expr::Slot { slot, path } = &expr
+                    && path.is_empty()
+                {
+                    // A supplied element reaches expansion as node content. Text interpolation
+                    // already splices node content there, while an Outlet would require the
+                    // often-untyped render prop to be declared as TypeRef::Node.
+                    m::Node::Text(m::Text {
+                        id: format!("{id}.rendered"),
+                        parts: vec![m::Expr::Slot {
+                            slot: slot.clone(),
+                            path: vec![],
+                        }],
+                        location: location.clone(),
+                    })
+                } else {
+                    self.placeholder(
+                        value,
+                        format!("{id}.rendered"),
+                        "useRender render value is unresolved",
+                    )
+                }
+            }
+            None => self.placeholder(
+                n,
+                format!("{id}.rendered"),
+                "useRender render value is unresolved",
+            ),
+        };
+        Some(m::Node::Branch(m::Branch {
+            id,
+            on,
+            arms: vec![
+                m::Arm {
+                    when: m::Match::Truthy(true),
+                    children: vec![rendered],
+                },
+                m::Arm {
+                    when: m::Match::Otherwise,
+                    children: vec![default_element],
+                },
+            ],
+            location,
+        }))
+    }
+
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
@@ -2089,6 +2250,14 @@ impl Context<'_> {
                 return lowered;
             }
         }
+        if n.kind() == "identifier"
+            && let Some(initial) = Self::unique_declarator(self.file, self.file.text(n))
+                .and_then(|declarator| field(declarator, "value"))
+                .filter(|value| value.id() != n.id())
+            && let Some(lowered) = self.use_render(unwrap_expr(initial), id.clone())
+        {
+            return lowered;
+        }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
             && let Some(slot) = self
@@ -2101,6 +2270,11 @@ impl Context<'_> {
                 slot: slot.id.clone(),
                 location: loc,
             });
+        }
+        if n.kind() == "call_expression"
+            && let Some(rendered) = self.use_render(n, id.clone())
+        {
+            return rendered;
         }
         if n.kind() == "call_expression"
             && let Some(invoke) = self.flex_render(n, &id)
