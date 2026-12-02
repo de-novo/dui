@@ -796,7 +796,10 @@ impl<'a> Compiler<'a> {
                 _ => {}
             }
         }
-        if matches!(function.kind(), "member_expression" | "subscript_expression") {
+        if matches!(
+            function.kind(),
+            "member_expression" | "subscript_expression"
+        ) {
             return None;
         }
         let callee = self.expression(file, function, lexical, host_active, depth + 1);
