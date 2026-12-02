@@ -267,7 +267,12 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
   );
   const inputTypes: Record<string, unknown>[] = [];
   const inputDiagnostics: Record<string, unknown>[] = [];
-  const describeInput = (checker: unknown, t: Type | undefined, depth: number, at: unknown): Shape => {
+  const describeInput = (
+    checker: unknown,
+    t: Type | undefined,
+    depth: number,
+    at: unknown,
+  ): Shape => {
     const c = checker as {
       typeToString(type: Type): string;
       isArrayType(type: Type): boolean;
@@ -323,7 +328,6 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
       }
       const fields = [];
       for (const prop of props) {
-        const declaration = compiler.declaration(prop.declarations?.[0]);
         const propType = c.getTypeOfSymbolAtLocation(prop, at);
         fields.push({
           name: prop.name,

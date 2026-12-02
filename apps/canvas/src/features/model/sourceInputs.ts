@@ -70,8 +70,7 @@ export function sourceInputContext(
   if (hit) return hit;
   const selected = inputs.states[state];
   const mockState = state.startsWith("mock:");
-  const layer =
-    inputs.defaultState === state || mockState ? inputs.states.default : undefined;
+  const layer = inputs.defaultState === state || mockState ? inputs.states.default : undefined;
   const declaredDefault =
     mockState && inputs.defaultState && inputs.defaultState !== "default"
       ? inputs.states[inputs.defaultState]
