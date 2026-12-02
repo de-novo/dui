@@ -1179,6 +1179,12 @@ fn expand_declaration(
         }
         _ => longhands.push(longhand(name, value)),
     }
+    if longhands.is_empty() {
+        longhands.push(m::BuiltCssLonghand {
+            css_property: name.into(),
+            value: raw_unresolved(value, "Cannot decompose CSS shorthand locally"),
+        });
+    }
     m::BuiltCssDeclaration {
         css_property: name.into(),
         important,
