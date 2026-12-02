@@ -84,7 +84,7 @@ flowchart LR
     V[Verifier]
   end
   S[(Snapshot store<br/>.dui/)]
-  C[Canvas app<br/>React Flow]
+  C[Canvas app<br/>`@de-novo/canvas`]
   F[Figma export]
 
   Code[Target codebase] --> G --> A
@@ -285,17 +285,17 @@ Layout: **rows = screen×state, columns = widths (and theme / locale axes), edge
 
 ### Web viewer
 
-**v0.0.2 uses React 19 and TypeScript 7 for the viewer, TanStack Start for routing and the application build, shadcn/ui for controls, Tailwind CSS for layout and theme tokens, and React Flow for the screen map.** Use Start’s SPA mode to build the static shell. The Rust binary serves the shell, its assets and local capture data. Direct navigation to a viewer route must load the shell; a missing capture or asset must return its own error. The existing standalone HTML gallery remains readable. [SPA mode](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
+**v0.0.2 uses React 19 and TypeScript 7 for the viewer, TanStack Start for routing and the application build, shadcn/ui for controls, Tailwind CSS for layout and theme tokens, and `@de-novo/canvas` for the screen map.** Use Start’s SPA mode to build the static shell. The Rust binary serves the shell, its assets and local capture data. Direct navigation to a viewer route must load the shell; a missing capture or asset must return its own error. The existing standalone HTML gallery remains readable. [SPA mode](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
 
 A selection identifies the project, run, screen, state and capture width. Preserve it across the overview, inspector, browser Back and reload using validated route parameters. Offer keyboard navigation through both the map and a screen list. Display the report’s verification status and reason next to the capture. [Router search parameters](https://tanstack.com/router/latest/docs/framework/react/guide/search-params) · [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
-**Maintenance boundaries.** Rust owns capture evidence, verification and coverage. The viewer decodes saved report and graph data at one boundary into typed values shared by the map, list and inspector. Handle older optional fields there. An unknown status or invalid required field produces a readable data error. The router owns the selected cell. React Flow owns map layout and pan/zoom. Components own temporary interaction state such as an open menu.
+**Maintenance boundaries.** Rust owns capture evidence, verification and coverage. The viewer decodes saved report and graph data at one boundary into typed values shared by the map, list and inspector. Handle older optional fields there. An unknown status or invalid required field produces a readable data error. The router owns the selected cell. `@de-novo/canvas` owns map layout and pan/zoom. Components own temporary interaction state such as an open menu.
 
 [Web viewer architecture](web-viewer.md)
 
 | Candidate | License (checked 2026-11-19) | Decision |
 |---|---|---|
-| React Flow (`xyflow/xyflow`) | MIT, ★39,087 | **First choice**. Image or iframe inside nodes (live DOM for web) |
+| `@de-novo/canvas` (`de-novo/canvas`) | Apache-2.0 | **First choice**. Image or iframe inside nodes (live DOM for web) |
 | tldraw (`tldraw/tldraw`) | Custom license (GitHub shows NOASSERTION). LICENSE.md: free in development environments only; **production use requires a separate commercial or trial license key**; license key and watermark are enforced; usage data may be sent | **Excluded from v0**. Its production terms would pass on to users and companies who use dui commercially, so not used until cost and terms are checked |
 | Figma export | Figma plugin / REST API (pricing and limits `unconfirmed`) | Secondary output. Same layout as image nodes |
 
@@ -321,11 +321,11 @@ dui does **not** embed Whiteboard: it vendors Code-OSS (heavy to bundle) and sen
 | Dependency | License | Status |
 |---|---|---|
 | Graphify | Apache-2.0 | Allowed (reference only, not a dependency) |
-| CodeGraph | MIT | Allowed (reference only, not a dependency) |
-| React Flow | MIT | Allowed |
+| CodeGraph | Apache-2.0 | Allowed (reference only, not a dependency) |
+| `@de-novo/canvas` | Apache-2.0 | Allowed |
 | rmcp (official Rust MCP SDK) | Apache-2.0 | Allowed |
-| oxc | MIT | Allowed |
-| tree-sitter | MIT | Allowed |
+| oxc | Apache-2.0 | Allowed |
+| tree-sitter | Apache-2.0 | Allowed |
 | chromiumoxide | MIT OR Apache-2.0 | Allowed |
 | syn, `ra_ap_*` | MIT OR Apache-2.0 | Allowed |
 | GPUI (crate) | Apache-2.0 | Allowed |
@@ -334,7 +334,7 @@ dui does **not** embed Whiteboard: it vendors Code-OSS (heavy to bundle) and sen
 
 ## 13. MVP scope and milestones
 
-**MVP**: lay out 3 obora-web screens (review, export, settings) × auto-discovered states × 3 widths on a React Flow canvas and show a coverage number per screen. Native comes after the MVP.
+**MVP**: lay out 3 obora-web screens (review, export, settings) × auto-discovered states × 3 widths on a `@de-novo/canvas` canvas and show a coverage number per screen. Native comes after the MVP.
 
 | Milestone | Content | Done when |
 |---|---|---|
@@ -342,7 +342,7 @@ dui does **not** embed Whiteboard: it vendors Code-OSS (heavy to bundle) and sen
 | **M1 automatic states** | Analyzer + mock generator + planner. Auto-enumerate data shapes and code branches, measure coverage, fill-in loop | [Architecture §7](architecture.md#7-m0-and-m1-gates) M1 gates (branch and cell coverage in JSON, unverified list, same results from CLI and MCP) |
 | **M2 GPUI spike** | One pippip screen. Check offscreen rendering, prototype the `#[dui::state]` macro | State file → one image |
 | **M3 sequence states** | Extract event → state-change rules, expand, verify by CDP replay, mark edges `verified` | Sequence states such as "after approving the last page" on the review screen generated and verified automatically |
-| **M4 canvas** | React Flow canvas (rows = states, columns = widths, edges = transitions, unverified and unrenderable marks); the AI agent opens it via CLI / MCP (`dui open`), humans only view it | All 3 obora screens laid out |
+| **M4 canvas** | `@de-novo/canvas` canvas (rows = states, columns = widths, edges = transitions, unverified and unrenderable marks); the AI agent opens it via CLI / MCP (`dui open`), humans only view it | All 3 obora screens laid out |
 | **M5 obora 99% attempt** | 99% target for the 3 screens, apply the explicit-state rule, Figma export | Coverage report per screen |
 | M6 and later | All of pippip, Electron (obora-desktop), then additional compiler and platform integrations as prioritized in the [roadmap](roadmap.md) | — |
 
@@ -406,7 +406,7 @@ Principle:
 | Web rendering | `chromiumoxide` 0.9.1 (released 2026-02-25), Chromium over CDP, one viewport per width | MIT OR Apache-2.0 | Last release 2026-02-25 → watch maintenance |
 | Network interception | CDP Fetch domain (`Fetch.pdl` and `examples/interception.rs` in chromiumoxide) | — | No MSW |
 | GPUI rendering | Later, in the same Rust process (`gpui-pre`) | Apache-2.0 | See §9.2 |
-| Canvas UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, React Flow | Per-package review (§12) | TypeScript 7 build, static assets served by Rust |
+| Canvas UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, `@de-novo/canvas` | Per-package review (§12) | TypeScript 7 build, static assets served by Rust |
 
 **TypeScript compiler status** (official sources):
 - TS 7.0 is the Go-native compiler. Stable `typescript` 7.0.2 on npm on 2026-07-08. From 7.0 RC on, the command is `tsc` (the preview name `tsgo` is gone) ([typescript-go README](https://github.com/microsoft/typescript-go), now archived; development moved to microsoft/TypeScript). TS 7 provides an LSP language server ([TS 7.0 announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).

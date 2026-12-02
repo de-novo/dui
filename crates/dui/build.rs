@@ -161,7 +161,7 @@ fn main() {
         .expect("could not run TypeScript");
     assert!(status.success(), "TypeScript adapter build failed");
 
-    // Build and embed the React + React Flow viewer (`apps/canvas`).
+    // Build and embed the React + @de-novo/canvas viewer (`apps/canvas`).
     let canvas_dir = root.join("apps/canvas");
     let vite_bin = canvas_dir.join("node_modules/vite/bin/vite.js");
     assert!(

@@ -544,6 +544,60 @@ h2 {
   position: static;
   margin: 0;
 }
+.denovo-map-stage {
+  position: relative;
+  grid-row: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.denovo-map-stage canvas {
+  outline: none;
+}
+.denovo-html-node {
+  pointer-events: none;
+}
+.denovo-html-node :is(button, select, input, textarea, a, [role="combobox"]) {
+  pointer-events: auto;
+}
+.denovo-html-scaler {
+  flex: none;
+}
+.map .react-flow__controls {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+.map .react-flow__controls.vertical {
+  flex-direction: column;
+}
+.map .react-flow__controls.horizontal {
+  flex-direction: row;
+}
+.map .react-flow__controls-button {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+}
+.map .react-flow__controls-button svg {
+  width: 14px;
+  height: 14px;
+}
+.map .react-flow__controls-button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
 .map .react-flow__attribution {
   position: static;
   grid-row: 3;
