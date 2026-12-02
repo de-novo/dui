@@ -370,7 +370,6 @@ async function main(): Promise<void> {
     assert.match(String(unprovenSchemeDiagnostics.marker), /color scheme is unproven/);
     await cdp.closePage(unprovenScheme.page);
 
-
     for (const scheme of ["dark", "light"] as const) {
       const inheritModel = fixtureModel(resolvedBackground);
       inheritModel.documentStyle.body.style.push(
@@ -417,7 +416,11 @@ async function main(): Promise<void> {
           };
         })()`,
       )) as Json;
-      assert.notEqual(inherited.inline, "", "color:inherit is not dropped for a missing model parent value");
+      assert.notEqual(
+        inherited.inline,
+        "",
+        "color:inherit is not dropped for a missing model parent value",
+      );
       assert.equal(
         inherited.computed,
         scheme === "dark" ? "rgb(238, 238, 240)" : "rgb(22, 22, 24)",
@@ -426,7 +429,6 @@ async function main(): Promise<void> {
       assert.match(String(inherited.marked), /color/);
       await cdp.closePage(inheritPage.page);
     }
-
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });

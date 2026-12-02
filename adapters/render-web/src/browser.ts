@@ -418,7 +418,8 @@ function computeStyleValues(
         text: String(resolved.unresolved.text ?? declaration.property),
         reason: String(resolved.unresolved.reason ?? "unresolved"),
       });
-      if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property)) delete values[declaration.property];
+      if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property))
+        delete values[declaration.property];
     }
     if (resolved.value) values[declaration.property] = resolved.value;
   }
@@ -579,7 +580,8 @@ function applyResolvedStyle(
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
     if (value?.kind === "color") style.setProperty(cssProperty, value.value);
-    else if (value?.kind === "keyword" && value.value === "inherit") style.setProperty(cssProperty, "inherit");
+    else if (value?.kind === "keyword" && value.value === "inherit")
+      style.setProperty(cssProperty, "inherit");
   };
   const setKeyword = (cssProperty: string, property: string) => {
     const keyword = keywordCss(values[property]);
