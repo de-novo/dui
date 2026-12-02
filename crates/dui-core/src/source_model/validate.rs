@@ -1401,7 +1401,20 @@ impl<'a> Check<'a> {
                         | "filter"
                         | "some"
                         | "every"
-                        | "round"
+                        | "flatMap"
+                        | "reduce"
+                        | "toSorted"
+                        | "includes"
+                        | "at"
+                        | "join"
+                        | "math.round"
+                        | "math.abs"
+                        | "math.ceil"
+                        | "math.floor"
+                        | "math.sqrt"
+                        | "math.min"
+                        | "math.max"
+                        | "math.hypot"
                         | "boolean"
                         | "string"
                 ) {
@@ -1457,7 +1470,7 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/alternate"), alternate, scope);
             }
             Expr::Unary { operator, value } => {
-                if operator != "!" {
+                if !matches!(operator.as_str(), "!" | "-") {
                     self.error(format!("{pointer}/operator"), "unsupported unary operator");
                 }
                 self.expr(&format!("{pointer}/value"), value, scope);
@@ -1469,7 +1482,11 @@ impl<'a> Check<'a> {
             } => {
                 if !matches!(
                     operator.as_str(),
-                    "+" | "&&"
+                    "+" | "-"
+                        | "*"
+                        | "/"
+                        | "%"
+                        | "&&"
                         | "||"
                         | "??"
                         | "in"

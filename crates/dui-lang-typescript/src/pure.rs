@@ -296,6 +296,12 @@ impl<'a> Compiler<'a> {
         self.call_expression(file, node, &Lexical::default(), true, 0)
     }
 
+    /// Compile one expression written in the component render scope.
+    pub(super) fn compile_expression(&mut self, file: &File, node: Ast<'_>) -> Option<m::Expr> {
+        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        (!is_opaque(&expr)).then_some(expr)
+    }
+
     fn host_value(&self, file: &File, name: &str, host_active: bool) -> Option<m::Expr> {
         if !host_active {
             return None;
@@ -548,8 +554,10 @@ impl<'a> Compiler<'a> {
                     depth + 1,
                 )),
             },
-            "unary_expression" if file.name(node, "operator") == Some("!") => m::Expr::Unary {
-                operator: "!".into(),
+            "unary_expression"
+                if matches!(file.name(node, "operator"), Some("!" | "-")) =>
+            m::Expr::Unary {
+                operator: file.name(node, "operator").unwrap_or("!").into(),
                 value: Box::new(self.expression(
                     file,
                     field(node, "argument").unwrap_or(node),
@@ -562,7 +570,11 @@ impl<'a> Compiler<'a> {
                 let operator = file.name(node, "operator").unwrap_or("?");
                 if !matches!(
                     operator,
-                    "+" | "&&"
+                    "+" | "-"
+                        | "*"
+                        | "/"
+                        | "%"
+                        | "&&"
                         | "||"
                         | "??"
                         | "in"
@@ -740,16 +752,23 @@ impl<'a> Compiler<'a> {
         if function.kind() == "member_expression" {
             let property = file.name(function, "property")?;
             let receiver_node = field(function, "object")?;
-            if property == "round"
-                && unwrap_expr(receiver_node).kind() == "identifier"
+            if unwrap_expr(receiver_node).kind() == "identifier"
                 && file.text(unwrap_expr(receiver_node)) == "Math"
                 && self.global(file, "Math", lexical, host_active)
-                && argument_nodes.len() == 1
             {
-                return Some(m::Expr::Builtin {
-                    name: "round".into(),
-                    arguments: arguments(self),
-                });
+                let arity = match property {
+                    "round" | "abs" | "ceil" | "floor" | "sqrt" => Some(1),
+                    "min" | "max" | "hypot" => Some(usize::MAX),
+                    _ => None,
+                };
+                if let Some(arity) = arity
+                    && (arity == usize::MAX || argument_nodes.len() == arity)
+                {
+                    return Some(m::Expr::Builtin {
+                        name: format!("math.{property}"),
+                        arguments: arguments(self),
+                    });
+                }
             }
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
             match property {
@@ -782,7 +801,9 @@ impl<'a> Compiler<'a> {
                         arguments: all,
                     });
                 }
-                "find" | "map" | "filter" | "some" | "every" if argument_nodes.len() == 1 => {
+                "find" | "map" | "filter" | "some" | "every" | "flatMap"
+                    if argument_nodes.len() == 1 =>
+                {
                     let callback =
                         self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
                     if is_opaque(&callback) {
@@ -791,6 +812,56 @@ impl<'a> Compiler<'a> {
                     return Some(m::Expr::Builtin {
                         name: property.into(),
                         arguments: vec![receiver, callback],
+                    });
+                }
+                "reduce" if matches!(argument_nodes.len(), 1 | 2) => {
+                    let callback =
+                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    if is_opaque(&callback) {
+                        return None;
+                    }
+                    let mut all = vec![receiver, callback];
+                    if argument_nodes.len() == 2 {
+                        all.push(self.expression(
+                            file,
+                            argument_nodes[1],
+                            lexical,
+                            host_active,
+                            depth + 1,
+                        ));
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "reduce".into(),
+                        arguments: all,
+                    });
+                }
+                "toSorted" if argument_nodes.len() <= 1 => {
+                    let mut all = vec![receiver];
+                    if let Some(compare) = argument_nodes.first() {
+                        let compare =
+                            self.expression(file, *compare, lexical, host_active, depth + 1);
+                        if is_opaque(&compare) {
+                            return None;
+                        }
+                        all.push(compare);
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "toSorted".into(),
+                        arguments: all,
+                    });
+                }
+                "includes" | "at" | "join" if argument_nodes.len() == 1 => {
+                    let mut all = vec![receiver];
+                    all.extend(arguments(self));
+                    return Some(m::Expr::Builtin {
+                        name: property.into(),
+                        arguments: all,
+                    });
+                }
+                "join" if argument_nodes.is_empty() => {
+                    return Some(m::Expr::Builtin {
+                        name: "join".into(),
+                        arguments: vec![receiver],
                     });
                 }
                 _ => {}

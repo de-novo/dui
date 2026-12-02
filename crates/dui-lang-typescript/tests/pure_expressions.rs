@@ -158,3 +158,41 @@ export default function App({name}: {name: string}) {
     assert!(text.contains("identity(name, missing())"), "{text}");
     assert!(!text.contains("\"name\":\"normalize\""), "{text}");
 }
+
+#[test]
+fn pure_math_arrays_and_sorting_compile() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({factor}: {factor: number}) {
+  return <main>
+    {Math.max(2, Math.min(9, 4))}{Math.hypot(3, 4)}
+    {[3,1,2].toSorted((a,b) => a - b).join("-")}
+    {[1,2,3].reduce((sum,n) => sum + n, 0)}
+    {[1,2].flatMap((n) => [n,n]).includes(2)}
+    {"abc".at(-1)}{[factor].map((n) => n - 4 * 2).join(",")}{-3}
+  </main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"math.max\"",
+        "\"name\":\"math.min\"",
+        "\"name\":\"math.hypot\"",
+        "\"name\":\"toSorted\"",
+        "\"name\":\"join\"",
+        "\"name\":\"reduce\"",
+        "\"name\":\"flatMap\"",
+        "\"name\":\"includes\"",
+        "\"name\":\"at\"",
+        "\"operator\":\"-\"",
+        "\"operator\":\"*\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+}

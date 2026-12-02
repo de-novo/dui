@@ -1537,9 +1537,13 @@ fn slots(
             })
             .and_then(|callback| field(callback, "body"))
             .filter(|body| body.kind() != "statement_block")
-            .and_then(|body| derived_expr(file, &out, props_object, body, 0))
+            .and_then(|body| {
+                pure_slot_expression(files, file, &out, body)
+                    .or_else(|| derived_expr(file, &out, props_object, body, 0))
+            })
         } else {
-            compiled_display::hook(files, file, call)
+            pure_slot_expression(files, file, &out, call)
+                .or_else(|| compiled_display::hook(files, file, call))
                 .or_else(|| {
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
                 })
@@ -1622,6 +1626,29 @@ fn slots(
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|slot| seen.insert((slot.id.clone(), slot.name.clone())));
     out
+}
+
+fn pure_slot_expression(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let names = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            )
+        })
+        .collect();
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    compiler.compile_expression(file, node)
 }
 
 fn props_object_name<'a>(file: &'a File, f: Ast<'_>) -> Option<&'a str> {
