@@ -790,134 +790,6 @@ fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tr
     state
 }
 
-fn is_proper_descendant(tree: &ElementTree, index: usize, ancestor: usize) -> bool {
-    let mut current = tree.element(index).parent;
-    while let Some(parent) = current {
-        if parent == ancestor {
-            return true;
-        }
-        current = tree.element(parent).parent;
-    }
-    false
-}
-
-fn proper_descendants(tree: &ElementTree, root: usize) -> (Vec<usize>, bool) {
-    const LIMIT: usize = 512;
-    let mut out = Vec::new();
-    let mut stack: Vec<_> = tree.element(root).children.iter().rev().copied().collect();
-    let mut truncated = false;
-    while let Some(index) = stack.pop() {
-        if out.len() >= LIMIT {
-            truncated = true;
-            break;
-        }
-        out.push(index);
-        stack.extend(tree.element(index).children.iter().rev().copied());
-    }
-    (out, truncated)
-}
-
-/// Evaluate the useful finite subset of a relative selector: descendant and child
-/// combinators anchored below the `:has()` element. Sibling-leading relative selectors
-/// and unsupported nested evidence stay uncertain rather than being guessed absent.
-fn match_has_relative(
-    selector: &sm::CssSelectorAst,
-    tree: &ElementTree,
-    scope: usize,
-    depth: usize,
-) -> Tri {
-    fn rec(
-        selector: &sm::CssSelectorAst,
-        tree: &ElementTree,
-        compound_index: usize,
-        element_index: usize,
-        scope: usize,
-        depth: usize,
-    ) -> Tri {
-        if depth > 24 {
-            return Tri::Maybe;
-        }
-        let own = match_compound(
-            &selector.compounds[compound_index],
-            tree,
-            element_index,
-            depth + 1,
-        );
-        if own == Tri::No {
-            return Tri::No;
-        }
-        if compound_index == 0 {
-            return own;
-        }
-        let rest = match selector.combinators[compound_index - 1] {
-            sm::CssCombinator::Child => tree
-                .element(element_index)
-                .parent
-                .filter(|parent| is_proper_descendant(tree, *parent, scope))
-                .map(|parent| rec(selector, tree, compound_index - 1, parent, scope, depth + 1))
-                .unwrap_or(Tri::No),
-            sm::CssCombinator::Descendant => {
-                let mut out = Tri::No;
-                for ancestor in tree.ancestors(element_index) {
-                    if !is_proper_descendant(tree, ancestor, scope) {
-                        break;
-                    }
-                    out = out.or(rec(
-                        selector,
-                        tree,
-                        compound_index - 1,
-                        ancestor,
-                        scope,
-                        depth + 1,
-                    ));
-                    if out == Tri::Yes {
-                        break;
-                    }
-                }
-                out
-            }
-            sm::CssCombinator::AdjacentSibling | sm::CssCombinator::GeneralSibling => Tri::Maybe,
-        };
-        own.and(rest)
-    }
-    if depth > 20
-        || selector.parse_error
-        || selector.compounds.is_empty()
-        || selector.combinators.len() + 1 != selector.compounds.len()
-    {
-        return Tri::Maybe;
-    }
-    let (candidates, truncated) = proper_descendants(tree, scope);
-    let mut out = Tri::No;
-    for candidate in candidates {
-        out = out.or(rec(
-            selector,
-            tree,
-            selector.compounds.len() - 1,
-            candidate,
-            scope,
-            depth + 1,
-        ));
-        if out == Tri::Yes {
-            break;
-        }
-    }
-    if truncated && out != Tri::Yes {
-        Tri::Maybe
-    } else {
-        out
-    }
-}
-
-fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, depth: usize) -> Tri {
-    if pseudo.selectors.is_empty() {
-        return Tri::Maybe;
-    }
-    pseudo.selectors.iter().fold(Tri::No, |state, selector| {
-        state.or(match_has_relative(selector, tree, index, depth + 1))
-    })
-}
-
 fn match_pseudo(
     pseudo: &sm::CssPseudoClass,
     tree: &ElementTree,
@@ -1024,7 +896,7 @@ fn match_pseudo(
                 state.or(match_complex(selector, tree, index, depth + 1))
             })
             .not(),
-        "has" => match_has(pseudo, tree, index, depth + 1),
+        "has" => Tri::Maybe,
         _ => Tri::Maybe,
     }
 }
@@ -1578,7 +1450,7 @@ fn rule_state(
     let unsupported_limits: Vec<_> = rule
         .match_limits
         .iter()
-        .filter(|limit| !limit.starts_with("pseudo-element:") && *limit != ":has()")
+        .filter(|limit| !limit.starts_with("pseudo-element:"))
         .cloned()
         .collect();
     if !unsupported_limits.is_empty() {
