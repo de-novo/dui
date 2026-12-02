@@ -673,6 +673,23 @@ function applyResolvedStyle(
       .toLowerCase();
     style.justifyContent = css;
   }
+  const alignmentCss = (property: string, flexEdges: boolean): string | undefined => {
+    const keyword = keywordCss(values[property]);
+    if (!keyword) return undefined;
+    const edges = flexEdges
+      ? keyword.replace(/^start$/, "flex-start").replace(/^end$/, "flex-end")
+      : keyword;
+    return edges.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  };
+  for (const [cssProperty, property, flexEdges] of [
+    ["justify-items", "justifyItems", false],
+    ["justify-self", "justifySelf", false],
+    ["align-self", "alignSelf", true],
+    ["align-content", "alignContent", true],
+  ] as const) {
+    const css = alignmentCss(property, flexEdges);
+    if (css) style.setProperty(cssProperty, css);
+  }
   setKeyword("flex-wrap", "wrap");
   setNumber("flex-grow", "grow");
   setNumber("flex-shrink", "shrink");

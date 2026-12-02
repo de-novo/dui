@@ -614,7 +614,92 @@ fn utility_length(key: &str, tokens: &[m::Token]) -> Option<V> {
     Some(scaled_spacing(key, step as u16, tokens))
 }
 
+fn tailwind_alignment(s: &str) -> Option<(Vec<P>, V)> {
+    let keyword = |value: &str| V::Keyword {
+        value: value.into(),
+    };
+    let one = |property, value| Some((vec![property], keyword(value)));
+    let two = |a, b, value| Some((vec![a, b], keyword(value)));
+    let part = s.strip_prefix("items-");
+    if let Some(key) = part {
+        return match key {
+            "start" | "end" | "center" | "stretch" | "baseline" => one(P::AlignItems, key),
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("justify-items-") {
+        return match key {
+            "start" | "end" | "center" | "stretch" | "baseline" => one(P::JustifyItems, key),
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("justify-self-") {
+        return match key {
+            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => {
+                one(P::JustifySelf, key)
+            }
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("self-") {
+        return match key {
+            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => one(P::AlignSelf, key),
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("content-") {
+        let value = match key {
+            "start" | "end" | "center" | "stretch" | "baseline" => key,
+            "between" => "spaceBetween",
+            "around" => "spaceAround",
+            "evenly" => "spaceEvenly",
+            _ => return None,
+        };
+        return one(P::AlignContent, value);
+    }
+    if let Some(key) = s.strip_prefix("place-items-") {
+        return match key {
+            "start" | "end" | "center" | "stretch" | "baseline" => {
+                two(P::AlignItems, P::JustifyItems, key)
+            }
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("place-self-") {
+        return match key {
+            "auto" | "start" | "end" | "center" | "stretch" | "baseline" => {
+                two(P::AlignSelf, P::JustifySelf, key)
+            }
+            _ => None,
+        };
+    }
+    if let Some(key) = s.strip_prefix("place-content-") {
+        let value = match key {
+            "start" | "end" | "center" | "stretch" | "baseline" => key,
+            "between" => "spaceBetween",
+            "around" => "spaceAround",
+            "evenly" => "spaceEvenly",
+            _ => return None,
+        };
+        return two(P::AlignContent, P::JustifyContent, value);
+    }
+    if let Some(key) = s.strip_prefix("justify-") {
+        let value = match key {
+            "start" | "end" | "center" => key,
+            "between" => "spaceBetween",
+            "around" => "spaceAround",
+            "evenly" => "spaceEvenly",
+            _ => return None,
+        };
+        return one(P::JustifyContent, value);
+    }
+    None
+}
+
 fn classes(s: &str, tokens: &[m::Token]) -> Option<(Vec<P>, V)> {
+    if let Some(mapped) = tailwind_alignment(s) {
+        return Some(mapped);
+    }
     match s {
         "flex" | "flex-row" => {
             return Some((
@@ -793,26 +878,60 @@ fn classes(s: &str, tokens: &[m::Token]) -> Option<(Vec<P>, V)> {
     }
     None
 }
+pub(crate) fn alignment_keyword(name: &str, value: &str) -> Option<&'static str> {
+    match (name, value) {
+        (
+            "align-items" | "justify-items" | "align-self" | "justify-self",
+            "start" | "flex-start",
+        ) => Some("start"),
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "end" | "flex-end") => {
+            Some("end")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "center") => {
+            Some("center")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "stretch") => {
+            Some("stretch")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "baseline") => {
+            Some("baseline")
+        }
+        ("align-self" | "justify-self", "auto") => Some("auto"),
+        ("justify-content" | "align-content", "start" | "flex-start") => Some("start"),
+        ("justify-content" | "align-content", "end" | "flex-end") => Some("end"),
+        ("justify-content" | "align-content", "center") => Some("center"),
+        ("align-content", "stretch") => Some("stretch"),
+        ("align-content", "baseline") => Some("baseline"),
+        ("justify-content" | "align-content", "space-between") => Some("spaceBetween"),
+        ("justify-content" | "align-content", "space-around") => Some("spaceAround"),
+        ("justify-content" | "align-content", "space-evenly") => Some("spaceEvenly"),
+        _ => None,
+    }
+}
+
 fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(Vec<P>, V)> {
     let property = match name {
         "align-items" => P::AlignItems,
+        "justify-items" => P::JustifyItems,
+        "justify-self" => P::JustifySelf,
+        "align-self" => P::AlignSelf,
+        "align-content" => P::AlignContent,
         "justify-content" => P::JustifyContent,
         "flex-direction" => P::Direction,
         "flex-wrap" => P::Wrap,
         _ => return None,
     };
     let value = literal.map(str::trim).map(str::to_ascii_lowercase);
-    let keyword = match (name, value.as_deref()) {
-        ("align-items" | "justify-content", Some("start" | "flex-start")) => Some("start"),
-        ("align-items" | "justify-content", Some("end" | "flex-end")) => Some("end"),
-        ("align-items" | "justify-content", Some("center")) => Some("center"),
-        ("align-items", Some(v @ ("stretch" | "baseline"))) => Some(v),
-        ("justify-content", Some("space-between")) => Some("spaceBetween"),
-        ("justify-content", Some("space-around")) => Some("spaceAround"),
-        ("justify-content", Some("space-evenly")) => Some("spaceEvenly"),
-        ("flex-direction", Some(v @ ("row" | "column"))) => Some(v),
-        ("flex-wrap", Some(v @ ("wrap" | "nowrap"))) => Some(v),
-        _ => None,
+    let keyword = match name {
+        "flex-direction" => match value.as_deref() {
+            Some(v @ ("row" | "column")) => Some(v),
+            _ => None,
+        },
+        "flex-wrap" => match value.as_deref() {
+            Some(v @ ("wrap" | "nowrap")) => Some(v),
+            _ => None,
+        },
+        _ => value.as_deref().and_then(|v| alignment_keyword(name, v)),
     };
     let value = match keyword {
         Some(v) => V::Keyword { value: v.into() },
@@ -823,6 +942,63 @@ fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(Vec<
         },
     };
     Some((vec![property], value))
+}
+
+fn unresolved_alignment(raw: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: "Unsupported alignment shorthand value".into(),
+        refinement: None,
+    }
+}
+
+/// Decompose the CSS place-* shorthands. A missing second value repeats the first.
+/// Values outside the simple keyword subset stay unresolved on both longhands rather
+/// than guessing how multi-keyword baseline or overflow-position grammar splits.
+pub(crate) fn alignment_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    let (first, second) = match name {
+        "place-items" => (P::AlignItems, P::JustifyItems),
+        "place-self" => (P::AlignSelf, P::JustifySelf),
+        "place-content" => (P::AlignContent, P::JustifyContent),
+        _ => return None,
+    };
+    let first_css = match name {
+        "place-items" => "align-items",
+        "place-self" => "align-self",
+        _ => "align-content",
+    };
+    let second_css = match name {
+        "place-items" => "justify-items",
+        "place-self" => "justify-self",
+        _ => "justify-content",
+    };
+    let words: Vec<_> = raw.split_ascii_whitespace().collect();
+    let parsed = match words.as_slice() {
+        [one] => Some((*one, *one)),
+        [first_value, second_value] => Some((*first_value, *second_value)),
+        _ => None,
+    }
+    .filter(|(a, b)| {
+        alignment_keyword(first_css, a).is_some() && alignment_keyword(second_css, b).is_some()
+    });
+    if let Some((a, b)) = parsed {
+        return Some(vec![
+            (
+                first,
+                V::Keyword {
+                    value: alignment_keyword(first_css, a)?.into(),
+                },
+            ),
+            (
+                second,
+                V::Keyword {
+                    value: alignment_keyword(second_css, b)?.into(),
+                },
+            ),
+        ]);
+    }
+    let unresolved = unresolved_alignment(raw);
+    Some(vec![(first, unresolved.clone()), (second, unresolved)])
 }
 
 fn css_property_name(name: &str) -> String {
@@ -893,6 +1069,19 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
                 refinement: None,
             });
         return Some((vec![property], value));
+    }
+    if let Some(parts) = alignment_shorthand(
+        &css_name,
+        literal.as_ref().and_then(|v| v.as_str()).unwrap_or(""),
+    ) {
+        return Some((parts.iter().map(|(p, _)| *p).collect(), {
+            let first = parts[0].1.clone();
+            if parts.iter().all(|(_, value)| *value == first) {
+                first
+            } else {
+                unresolved_alignment(f.text(raw))
+            }
+        }));
     }
     if let Some(mapped) = flex_keyword(
         &css_name,

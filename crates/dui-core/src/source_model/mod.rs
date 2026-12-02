@@ -163,6 +163,27 @@ pub struct Component {
     pub root: Node,
 }
 
+/// The runtime measurement family recorded for a slot. Element measurements are values
+/// observed from laid-out elements rather than from the logical viewport.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MeasurementKind {
+    Element,
+}
+
+/// Additive evidence that a slot is read from, or deterministically derived from, a runtime
+/// measurement. `depends_on` names the measured slots read by the derivation. `first_render`
+/// is present only when bounded source projection proves the first client render value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Measurement {
+    pub kind: MeasurementKind,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_render: Option<Expr>,
+}
+
 /// A value the component reads that a reviewer may set: a prop, declared local state,
 /// or data from a store, context, route, query or other external call.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -182,6 +203,9 @@ pub struct Slot {
     /// a universal initial: expansion input generation may place it only in the first-visit layer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub first_visit: Option<Expr>,
+    /// Runtime-measurement evidence for element-measured reads and finite derivations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measurement: Option<Measurement>,
     /// Source text of the read for store, context, route, query and external slots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
@@ -1181,6 +1205,10 @@ pub enum StyleProperty {
     FontOpticalSize,
     LineSpacing,
     ColorScheme,
+    JustifyItems,
+    JustifySelf,
+    AlignSelf,
+    AlignContent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1391,6 +1419,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
             ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
             ReaderFeature::StyleProperty(StyleProperty::ColorScheme),
+            ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
+            ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::SpLength,
             ReaderFeature::TracksValue,
             ReaderFeature::TransformsValue,

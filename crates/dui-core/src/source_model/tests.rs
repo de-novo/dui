@@ -120,6 +120,16 @@ fn additive_v1_document() -> Value {
             json!({"kind": "keyword", "value": "auto"}),
         ),
         declaration("lineSpacing", length(1.5, "sp")),
+        declaration(
+            "justifyItems",
+            json!({"kind": "keyword", "value": "center"}),
+        ),
+        declaration("justifySelf", json!({"kind": "keyword", "value": "auto"})),
+        declaration("alignSelf", json!({"kind": "keyword", "value": "end"})),
+        declaration(
+            "alignContent",
+            json!({"kind": "keyword", "value": "spaceBetween"}),
+        ),
     ];
     document["components"][0]["root"]["style"]
         .as_array_mut()
@@ -196,6 +206,10 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
         ReaderFeature::StyleProperty(StyleProperty::Transform),
         ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+        ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
+        ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
+        ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
+        ReaderFeature::StyleProperty(StyleProperty::AlignContent),
         ReaderFeature::SpLength,
         ReaderFeature::TracksValue,
         ReaderFeature::TransformsValue,
@@ -245,6 +259,10 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::Isolation),
         ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
         ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+        ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
+        ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
+        ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
+        ReaderFeature::StyleProperty(StyleProperty::AlignContent),
         ReaderFeature::SpLength,
         ReaderFeature::TracksValue,
         ReaderFeature::TransformsValue,
@@ -286,6 +304,20 @@ fn reader_rejects_invalid_additive_values_and_references() {
                 {
                     if style["property"] == "gridColumnStart" {
                         style["value"] = json!({"kind": "number", "value": 1.5});
+                    }
+                }
+            }),
+        ),
+        (
+            "invalid self alignment",
+            "not a value for",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "alignSelf" {
+                        style["value"] = json!({"kind": "keyword", "value": "spaceBetween"});
                     }
                 }
             }),

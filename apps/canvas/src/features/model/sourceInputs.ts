@@ -101,16 +101,29 @@ export function sourceInputContext(
     mockState && inputs.defaultState && inputs.defaultState !== "default"
       ? inputs.states[inputs.defaultState]
       : undefined;
+  const measuredSlots = new Set(
+    Object.entries(selected.provenance?.slots ?? {})
+      .filter(([, provenance]) => provenance.startsWith("measured:"))
+      .map(([slot]) => slot),
+  );
+  const layeredSlots = () => {
+    if (!((layer && layer !== selected) || declaredDefault)) return selected.slots;
+    if (!mockState) return { ...layer?.slots, ...selected.slots };
+    const values: Record<string, Json> = { ...selected.slots };
+    for (const [slot, value] of Object.entries(layer?.slots ?? {})) {
+      if (!measuredSlots.has(slot)) values[slot] = value;
+    }
+    return { ...values, ...declaredDefault?.slots };
+  };
+  const layeredExpressions = () => {
+    if (!((layer && layer !== selected) || declaredDefault)) return selected.expressions;
+    if (!mockState) return { ...layer?.expressions, ...selected.expressions };
+    return { ...selected.expressions, ...layer?.expressions, ...declaredDefault?.expressions };
+  };
   const context = {
     state,
-    slotValues:
-      (layer && layer !== selected) || declaredDefault
-        ? { ...layer?.slots, ...declaredDefault?.slots, ...selected.slots }
-        : selected.slots,
-    expressionValues:
-      (layer && layer !== selected) || declaredDefault
-        ? { ...layer?.expressions, ...declaredDefault?.expressions, ...selected.expressions }
-        : selected.expressions,
+    slotValues: layeredSlots(),
+    expressionValues: layeredExpressions(),
   };
   if (cached) cached.set(state, context);
   else contextCache.set(inputs, new Map([[state, context]]));

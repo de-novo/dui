@@ -864,6 +864,31 @@ impl<'a> Check<'a> {
                     &scope,
                 );
             }
+            if let Some(measurement) = &slot.measurement {
+                let measurement_pointer = format!("{pointer}/slots/{index}/measurement");
+                let mut dependencies = BTreeSet::new();
+                for dependency in &measurement.depends_on {
+                    if !scope.slots.contains_key(dependency.as_str()) {
+                        self.error(
+                            format!("{measurement_pointer}/dependsOn"),
+                            format!("missing measured dependency slot {dependency:?}"),
+                        );
+                    }
+                    if !dependencies.insert(dependency.as_str()) {
+                        self.error(
+                            format!("{measurement_pointer}/dependsOn"),
+                            format!("duplicate measured dependency slot {dependency:?}"),
+                        );
+                    }
+                }
+                if let Some(first_render) = &measurement.first_render {
+                    self.expr(
+                        &format!("{measurement_pointer}/firstRender"),
+                        first_render,
+                        &scope,
+                    );
+                }
+            }
         }
         self.node(&format!("{pointer}/root"), &component.root, &scope);
     }
@@ -1710,6 +1735,10 @@ impl FeatureScan {
                 | P::FontOpticalSize
                 | P::LineSpacing
                 | P::ColorScheme
+                | P::JustifyItems
+                | P::JustifySelf
+                | P::AlignSelf
+                | P::AlignContent
         ) {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
@@ -2163,6 +2192,33 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "start",
                 "center",
                 "end",
+                "spaceBetween",
+                "spaceAround",
+                "spaceEvenly",
+            ]),
+        ),
+        P::JustifyItems => (
+            false,
+            false,
+            false,
+            Some(&["start", "center", "end", "stretch", "baseline"]),
+        ),
+        P::JustifySelf | P::AlignSelf => (
+            false,
+            false,
+            false,
+            Some(&["auto", "start", "center", "end", "stretch", "baseline"]),
+        ),
+        P::AlignContent => (
+            false,
+            false,
+            false,
+            Some(&[
+                "start",
+                "center",
+                "end",
+                "stretch",
+                "baseline",
                 "spaceBetween",
                 "spaceAround",
                 "spaceEvenly",
