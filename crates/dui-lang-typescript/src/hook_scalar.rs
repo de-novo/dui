@@ -1,10 +1,11 @@
 //! Bounded scalar custom hooks whose first client value is one React `useState` initial.
-//! The projection is intentionally narrow: a parameterless hook, one returned state binding,
+//! The projection is intentionally narrow: one returned state binding whose initial value does not read inputs,
 //! and no control flow. Effects are not executed; they cannot change the already created
 //! first-render state value in this model.
 use super::{
     Ast, File, Files, children, field, first, initial_media_query, m, symbol, unwrap_expr,
 };
+use std::collections::BTreeSet;
 
 fn react_use_state<'a>(file: &'a File, call: Ast<'a>) -> Option<Ast<'a>> {
     if call.kind() != "call_expression" {
@@ -86,16 +87,27 @@ fn neutral_declaration(file: &File, statement: Ast<'_>) -> bool {
     })
 }
 
-fn neutral_statement(file: &File, statement: Ast<'_>) -> bool {
+fn ref_current_write(file: &File, node: Ast<'_>, refs: &BTreeSet<String>) -> bool {
+    if node.kind() != "assignment_expression" {
+        return false;
+    }
+    let Some(left) = field(node, "left").map(unwrap_expr) else {
+        return false;
+    };
+    left.kind() == "member_expression"
+        && file.name(left, "property") == Some("current")
+        && field(left, "object")
+            .is_some_and(|object| object.kind() == "identifier" && refs.contains(file.text(object)))
+}
+
+fn neutral_statement(file: &File, statement: Ast<'_>, refs: &BTreeSet<String>) -> bool {
     match statement.kind() {
         "lexical_declaration" | "variable_declaration" => neutral_declaration(file, statement),
         "function_declaration" | "return_statement" => true,
         "expression_statement" => first(statement).is_some_and(|expression| {
-            react_call(
-                file,
-                unwrap_expr(expression),
-                &["useEffect", "useLayoutEffect"],
-            )
+            let expression = unwrap_expr(expression);
+            react_call(file, expression, &["useEffect", "useLayoutEffect"])
+                || ref_current_write(file, expression, refs)
         }),
         _ => false,
     }
@@ -107,9 +119,32 @@ fn hook_body_return<'a>(file: &'a File, body: Ast<'a>) -> Option<Ast<'a>> {
         return Some(body);
     }
     let statements = children(body);
+    let mut refs = BTreeSet::new();
+    for statement in &statements {
+        if !matches!(
+            statement.kind(),
+            "lexical_declaration" | "variable_declaration"
+        ) {
+            continue;
+        }
+        for declaration in children(*statement) {
+            if declaration.kind() != "variable_declarator" {
+                continue;
+            }
+            let Some(pattern) = field(declaration, "name") else {
+                continue;
+            };
+            let Some(value) = field(declaration, "value").map(unwrap_expr) else {
+                continue;
+            };
+            if pattern.kind() == "identifier" && react_call(file, value, &["useRef"]) {
+                refs.insert(file.text(pattern).to_owned());
+            }
+        }
+    }
     if statements
         .iter()
-        .any(|statement| !neutral_statement(file, *statement))
+        .any(|statement| !neutral_statement(file, *statement, &refs))
         || statements
             .iter()
             .filter(|statement| statement.kind() == "return_statement")
@@ -135,8 +170,7 @@ fn hook_parameterless(function: Ast<'_>) -> bool {
     {
         return false;
     }
-    field(function, "parameter").is_none()
-        && field(function, "parameters").is_none_or(|list| children(list).is_empty())
+    true
 }
 
 fn scalar_from_function(
@@ -179,7 +213,11 @@ fn scalar_from_function(
             let call = unwrap_expr(field(declaration, "value")?);
             let callee = react_use_state(file, call)?;
             let initializer = field(call, "arguments").and_then(first)?;
-            return initial_media_query::lazy_initializer(file, function, callee, initializer)
+            return super::render::static_literal(file, initializer)
+                .map(|value| m::Expr::Literal { value })
+                .or_else(|| {
+                    initial_media_query::lazy_initializer(file, function, callee, initializer)
+                })
                 .or_else(|| {
                     initial_media_query::initializer_expression(
                         file,
@@ -191,8 +229,9 @@ fn scalar_from_function(
                     )
                 })
                 .filter(|expr| {
-                    serde_json::to_string(expr)
-                        .is_ok_and(|text| text.contains("\"kind\":\"viewport"))
+                    matches!(expr, m::Expr::Literal { .. })
+                        || serde_json::to_string(expr)
+                            .is_ok_and(|text| text.contains("\"kind\":\"viewport"))
                 });
         }
     }

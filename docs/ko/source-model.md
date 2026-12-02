@@ -1,5 +1,7 @@
 # dui 소스 모델
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
+
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
 > 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.
