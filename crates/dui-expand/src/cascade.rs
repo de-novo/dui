@@ -285,10 +285,10 @@ fn document_node_facts(
         }
     }
     (
-        ClassEvidence::Closed(BTreeSet::new()),
+        ClassEvidence::PartiallyKnown(BTreeSet::new()),
         BTreeMap::new(),
         BTreeSet::new(),
-        false,
+        true,
     )
 }
 
@@ -351,9 +351,11 @@ fn build_tree(
     let (html_classes, html_attrs, html_unknown, html_open) =
         document_node_facts(source_index, "html");
     elements[html].classes = html_classes;
-    if let ClassEvidence::Closed(classes) = &mut elements[html].classes {
-        for class in root_classes {
-            classes.insert(class);
+    match &mut elements[html].classes {
+        ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
+            for class in root_classes {
+                classes.insert(class);
+            }
         }
     }
     elements[html].attrs = html_attrs;
@@ -1133,7 +1135,7 @@ type Rank = (bool, i64, [u32; 3], u32, usize);
 
 #[derive(Clone)]
 struct Contribution<'a> {
-    value: &'a sm::StyleValue,
+    value: sm::StyleValue,
     from: &'a sm::StyleSource,
     declaration_index: usize,
     important: bool,
@@ -1163,13 +1165,25 @@ fn contribution<'a>(
             .iter()
             .find(|longhand| longhand.css_property == css_property);
         let selected = match (direct, reset) {
-            (Some(longhand), _) => Some(longhand),
-            (None, Some(longhand)) => Some(longhand),
+            (Some(longhand), _) => Some(longhand.value.clone()),
+            (None, Some(longhand)) => Some(longhand.value.clone()),
             (None, None) => None,
         };
-        if let Some(longhand) = selected {
+        // CSS's background shorthand resets background-color even when the shorthand's
+        // positional grammar cannot be decomposed locally. This uses only the shorthand's
+        // identity and initial-value semantics; it does not interpret the opaque raw text.
+        let selected = selected.or_else(|| {
+            if declaration.css_property == "background" && css_property == "background-color" {
+                Some(sm::StyleValue::Color {
+                    value: "#00000000".into(),
+                })
+            } else {
+                None
+            }
+        });
+        if let Some(value) = selected {
             let candidate = Contribution {
-                value: &longhand.value,
+                value,
                 from: &declaration.from,
                 declaration_index,
                 important: declaration.important,

@@ -314,3 +314,50 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
             && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "none")
     }));
 }
+
+#[test]
+fn document_root_dark_class_and_colour_scheme_media_participate() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut dark_rule = width_rule(
+        "r1",
+        json!({"compounds":[class(&["dark"]),class(&["card"])],"combinators":["descendant"]}),
+        1,
+        44.0,
+    );
+    dark_rule["when"] = json!([{"query":"(prefers-color-scheme: dark)","colorScheme":"dark"}]);
+    let mut source = model(root, vec![dark_rule], vec![]);
+    source.document_style = serde_json::from_value(json!({
+        "root":{"style":[{
+            "property":"colorScheme","value":{"kind":"keyword","value":"dark"},
+            "from":{"syntax":"stylesheet","text":"color-scheme:dark","location":location()}
+        }]}
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 44.0),
+        "proven document dark evidence must complete the html ancestor and media condition"
+    );
+}
+
+#[test]
+fn opaque_background_shorthand_still_resets_background_color() {
+    let target_decl = declaration("background", "background-color");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut background_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    background_rule["declarations"] = json!([{
+        "cssProperty":"background","important":false,
+        "longhands":[{"cssProperty":"background","value":{"kind":"unresolved","text":"0 0","reason":"Cannot decompose CSS shorthand locally"}}],
+        "omittedLonghandResets":[],
+        "from":{"syntax":"stylesheet","text":"background:0 0","location":location()}
+    }]);
+    let expanded = expand(&model(root, vec![background_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(target.style.iter().any(|declaration| {
+        declaration.property == sm::StyleProperty::Background
+            && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#00000000")
+    }));
+}
