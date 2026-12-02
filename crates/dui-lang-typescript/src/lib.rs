@@ -6,6 +6,7 @@ mod class_view;
 mod compiled_display;
 mod measurement;
 mod message_namespace;
+mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
 mod external_store;
 mod fonts;
@@ -492,7 +493,10 @@ fn derived_expr(
                 )),
             });
         }
-        if matches!(operator, "+" | "===" | "!==" | ">" | ">=" | "<" | "<=") {
+        if matches!(
+            operator,
+            "+" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
+        ) {
             return Some(m::Expr::Binary {
                 operator: operator.into(),
                 left: Box::new(derived_or_unresolved(
@@ -1541,6 +1545,7 @@ fn slots(
             location: file.loc(var),
         });
     }
+    out.extend(module_state::render_call_slots(files, file, f, id));
     apply_url_query_comparisons(file, body, id, &mut out);
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|slot| seen.insert((slot.id.clone(), slot.name.clone())));
