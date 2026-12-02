@@ -313,3 +313,39 @@ fn discovery_and_extraction_are_deterministic() {
         serde_json::to_value(&second).expect("second json")
     );
 }
+
+#[test]
+fn registered_properties_in_a_lazy_chunk_point_at_their_own_file() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "dist/index.html",
+        r#"<!doctype html><html><head>
+<script type="module" src="/assets/index.js"></script>
+<link rel="stylesheet" href="/assets/linked.css">
+</head><body></body></html>"#,
+    );
+    write(
+        dir.path(),
+        "dist/assets/linked.css",
+        ".card{color:#ff0000}\n",
+    );
+    write(
+        dir.path(),
+        "dist/assets/lazy.css",
+        "@property --tone{syntax:\"*\";inherits:false;initial-value:#0000ff}\n.card{color:var(--tone)}\n",
+    );
+    write(
+        dir.path(),
+        "dist/assets/index.js",
+        &vite_js(&[&[0]], &["assets/lazy.css"]),
+    );
+    let model = extract_fixture(dir.path());
+    let cascade = model.built_css_cascade.as_ref().expect("cascade");
+    assert_eq!(cascade.registered_properties.len(), 1);
+    assert_eq!(
+        cascade.registered_properties[0].location.file,
+        "dist/assets/lazy.css"
+    );
+    m::validate(&model).expect("a combined built CSS model stays valid");
+}

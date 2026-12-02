@@ -3294,6 +3294,9 @@ impl<'a> Sheet<'a> {
                 remap(&mut declaration.from.location);
             }
         }
+        for registration in &mut self.cascade.model.registered_properties {
+            remap(&mut registration.location);
+        }
         let mut ids = BTreeMap::new();
         for ((file, start, end), rule_ids) in std::mem::take(&mut self.cascade.ids) {
             let mut location = m::Location {
