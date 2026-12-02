@@ -2242,6 +2242,37 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     None
 }
 
+fn parse_calc_length_text(text: &str) -> Option<sm::StyleValue> {
+    let inner = text.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
+    let (left, right) = inner.split_once('*')?;
+    let left = left.trim();
+    let right = right.trim();
+    let length_value = |value: &sm::StyleValue| match value {
+        sm::StyleValue::Length { value, unit } => Some((*value, *unit)),
+        _ => None,
+    };
+    let number = |text: &str| text.parse::<f64>().ok().filter(|value| value.is_finite());
+    if let Some(length) = parse_length_text(left)
+        && let Some((length, unit)) = length_value(&length)
+        && let Some(factor) = number(right)
+    {
+        return Some(sm::StyleValue::Length {
+            value: length * factor,
+            unit,
+        });
+    }
+    if let Some(length) = parse_length_text(right)
+        && let Some((length, unit)) = length_value(&length)
+        && let Some(factor) = number(left)
+    {
+        return Some(sm::StyleValue::Length {
+            value: length * factor,
+            unit,
+        });
+    }
+    None
+}
+
 fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
     let hex = text.strip_prefix('#')?;
@@ -2261,6 +2292,9 @@ fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
 fn parse_substituted_value(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
+        return Some(value);
+    }
+    if let Some(value) = parse_calc_length_text(text) {
         return Some(value);
     }
     if let Some(value) = parse_color_text(text) {
