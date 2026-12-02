@@ -70,23 +70,8 @@ fn lower_expression(
     depth: usize,
 ) -> m::Expr {
     let node = unwrap_expr(node);
-    if let Some(media) = media_expr(file, component, node) {
-        return media;
-    }
-    if let Some(size) = viewport_size(file, component, node) {
-        return size;
-    }
-    if node.kind() == "unary_expression"
-        && file.name(node, "operator") == Some("typeof")
-        && field(node, "argument").is_some_and(|argument| {
-            argument.kind() == "identifier"
-                && matches!(file.text(argument), "window" | "globalThis")
-                && !global_hidden(file, component, argument, file.text(argument))
-        })
-    {
-        return m::Expr::Literal {
-            value: "object".into(),
-        };
+    if let Some(host) = host_expr(file, component, node) {
+        return host;
     }
     if node.kind() == "ternary_expression"
         && let (Some(condition), Some(consequence), Some(alternative)) = (
@@ -224,6 +209,29 @@ pub(super) fn media_expr(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Opti
     };
     let text = literal(file, *query)?.as_str()?.to_owned();
     Some(media_expr_for_query(&text))
+}
+
+pub(super) fn host_expr(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
+    if let Some(media) = media_expr(file, component, expr) {
+        return Some(media);
+    }
+    if let Some(size) = viewport_size(file, component, expr) {
+        return Some(size);
+    }
+    let expr = unwrap_expr(expr);
+    if expr.kind() == "unary_expression"
+        && file.name(expr, "operator") == Some("typeof")
+        && field(expr, "argument").is_some_and(|argument| {
+            argument.kind() == "identifier"
+                && matches!(file.text(argument), "window" | "globalThis")
+                && !global_hidden(file, component, argument, file.text(argument))
+        })
+    {
+        return Some(m::Expr::Literal {
+            value: "object".into(),
+        });
+    }
+    None
 }
 
 fn viewport_size(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {

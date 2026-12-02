@@ -93,7 +93,14 @@ fn snapshot_function_value(
     }
     let node = unwrap_expr(node);
     if matches!(node.kind(), "arrow_function" | "function_expression") {
-        return value_of(files, file, function_return(file, node)?, 0);
+        let returned = function_return(file, node)?;
+        // React requires getSnapshot to return a cached value while the store is unchanged.
+        // A fresh object or array literal is therefore not a valid snapshot proof; objects must
+        // come through a module binding or another stable project value.
+        if matches!(returned.kind(), "object" | "array") {
+            return None;
+        }
+        return value_of(files, file, returned, 0);
     }
     if node.kind() != "identifier" {
         return None;
@@ -105,6 +112,9 @@ fn snapshot_function_value(
         .find(|node| target.name(*node, "name") == Some(export))?;
     if declaration.kind() == "function_declaration" {
         let returned = super::returned(declaration)?;
+        if matches!(returned.kind(), "object" | "array") {
+            return None;
+        }
         return value_of(files, target, returned, 0);
     }
     if declaration.kind() == "variable_declarator" {

@@ -857,6 +857,13 @@ impl<'a> Check<'a> {
             if let Some(initial) = &slot.initial {
                 self.expr(&format!("{pointer}/slots/{index}/initial"), initial, &scope);
             }
+            if let Some(first_visit) = &slot.first_visit {
+                self.expr(
+                    &format!("{pointer}/slots/{index}/firstVisit"),
+                    first_visit,
+                    &scope,
+                );
+            }
         }
         self.node(&format!("{pointer}/root"), &component.root, &scope);
     }
@@ -1685,6 +1692,12 @@ impl FeatureScan {
             for (slot_index, slot) in component.slots.iter().enumerate() {
                 if let Some(initial) = &slot.initial {
                     self.expr(&format!("{pointer}/slots/{slot_index}/initial"), initial);
+                }
+                if let Some(first_visit) = &slot.first_visit {
+                    self.expr(
+                        &format!("{pointer}/slots/{slot_index}/firstVisit"),
+                        first_visit,
+                    );
                 }
             }
             self.node(&format!("{pointer}/root"), &component.root);

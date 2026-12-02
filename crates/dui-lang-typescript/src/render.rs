@@ -12,6 +12,7 @@ use tree_sitter::Node as Ast;
 
 pub struct Context<'a> {
     pub file: &'a File,
+    pub component: Option<Ast<'a>>,
     pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
     pub message_catalog: Option<&'a crate::message_namespace::Catalog>,
     pub files: &'a Files,
@@ -2054,6 +2055,11 @@ impl Context<'_> {
         }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
+        }
+        if let Some(component) = self.component
+            && let Some(host) = crate::initial_media_query::host_expr(self.file, component, n)
+        {
+            return host;
         }
         if let Some(read) = self.binding(n) {
             return read;

@@ -10,6 +10,7 @@ mod external_store;
 mod fonts;
 mod hash_routes;
 mod hook_record;
+mod hook_scalar;
 mod initial_media_query;
 mod jsx_locals;
 mod provider;
@@ -1448,6 +1449,7 @@ fn slots(
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
             compiled_display::hook(files, file, call)
+                .or_else(|| hook_scalar::initial(files, file, call, 0))
                 .or_else(|| hook_record::initial(files, file, f, call))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
@@ -1474,8 +1476,16 @@ fn slots(
         if local {
             ty = if let Some(t) = field(call, "type_arguments").and_then(first) {
                 type_ref(files, file, Some(t))
-            } else if matches!(initial, Some(m::Expr::ViewportMatches { .. })) {
+            } else if matches!(
+                initial,
+                Some(m::Expr::ViewportMatches { .. } | m::Expr::ViewportMedia { .. })
+            ) {
                 m::TypeRef::Boolean
+            } else if matches!(
+                initial,
+                Some(m::Expr::ViewportWidth | m::Expr::ViewportHeight)
+            ) {
+                m::TypeRef::Number
             } else {
                 match arg.and_then(|n| literal(file, n)) {
                     Some(Value::Bool(_)) => m::TypeRef::Boolean,
@@ -2012,6 +2022,7 @@ fn lower_table_template(
         catalog_preview: None,
         message_catalog: None,
         file,
+        component: Some(function),
         files,
         slots: &[],
         props_object: None,
@@ -2151,6 +2162,7 @@ fn materialize_tanstack_tables(
                 catalog_preview: None,
                 message_catalog: None,
                 file,
+                component: Some(component_function),
                 files,
                 slots: local_slots,
                 props_object: props_object_name(file, component_function),
@@ -3832,6 +3844,7 @@ fn extract_in_context_impl(
                 catalog_preview: preview,
                 message_catalog: messages,
                 file,
+                component: Some(f),
                 files: &files,
                 slots: slot,
                 props_object: props_object_name(file, f),

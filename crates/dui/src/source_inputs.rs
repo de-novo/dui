@@ -1253,7 +1253,7 @@ mod tests {
             "../../dui-expand/tests/fixtures/obora-shaped-model.json"
         ))
         .expect("fixture");
-        let slot_id = "src/routes/login.tsx#LoginCard.consent";
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
         let slot = raw["components"]
             .as_array_mut()
             .expect("components")
@@ -1281,8 +1281,41 @@ mod tests {
                 .keys()
                 .all(|state| {
                     state == "default"
-                        || !state.starts_with("mock:src/routes/login.tsx#LoginCard.consent")
+                        || !state.starts_with("mock:src/routes/login.tsx#LoginPage.session")
                 })
+        );
+    }
+
+    #[test]
+    fn unproven_store_snapshots_keep_type_derived_mock_fallbacks() {
+        let model: SourceModel = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
+        let oracle = json!({"inputTypes":[{
+            "id":slot_id,
+            "type":"boolean",
+            "shape":{"kind":"boolean"}
+        }]});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let states = inputs["states"].as_object().expect("states");
+        assert_eq!(
+            states["mock:LoginPage.session-false"]["slots"][slot_id],
+            json!(false)
+        );
+        assert_eq!(
+            states["mock:LoginPage.session-true"]["slots"][slot_id],
+            json!(true)
+        );
+        assert!(
+            states["mock:LoginPage.session-false"]["provenance"]["slots"][slot_id]
+                .as_str()
+                .expect("provenance")
+                .starts_with("mock: type boolean at ")
         );
     }
 

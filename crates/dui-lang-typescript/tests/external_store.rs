@@ -74,7 +74,8 @@ declare function subscribe(listener:()=>void):()=>void;
 declare function dynamic(): boolean;
 export default function App(){
  const serverOnly=useSyncExternalStore(subscribe, dynamic, () => false);
- return <main>{String(serverOnly)}</main>
+ const fresh=useSyncExternalStore(subscribe, () => ({"rows": []}), () => null);
+ return <main>{String(serverOnly)}{JSON.stringify(fresh)}</main>
 }
 "#,
     )
