@@ -619,6 +619,26 @@ pub(crate) fn concatenate(
     let mut src = String::new();
     let mut segments = Vec::new();
     let mut line_maps = Vec::new();
+    if let [ordered] = input.files.as_slice() {
+        let path = project_path(&ordered.path);
+        let file = files
+            .get(&path)
+            .ok_or_else(|| format!("built CSS file was not loaded: {path}"))?
+            .clone();
+        let end = file.src.len() as u32;
+        line_maps.push(line_starts(&file.src));
+        return Ok(ConcatenatedBuiltCss {
+            file,
+            segments: vec![BuiltCssSegment {
+                path,
+                start: 0,
+                end,
+                order_tied: ordered.order_tied,
+                order_group: ordered.order_group,
+            }],
+            line_maps,
+        });
+    }
     for ordered in &input.files {
         let path = project_path(&ordered.path);
         let file = files

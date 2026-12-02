@@ -2482,6 +2482,15 @@ impl<'a> Sheet<'a> {
                 }
             }
         }
+        for rules in sheet
+            .rules
+            .values_mut()
+            .chain(sheet.custom_rules.values_mut())
+        {
+            for (index, rule) in rules.iter_mut().enumerate() {
+                rule.cascade_order = index;
+            }
+        }
         for (property, rules) in &sheet.rules {
             for (index, rule) in rules.iter().enumerate() {
                 let selectors = &sheet.selectors[rule.selectors];
@@ -2796,9 +2805,6 @@ impl<'a> Sheet<'a> {
             } else if let Some(weight) = maybe_weight {
                 possible.push((cascade_rank(rule, weight), rule.value));
             }
-        }
-        if tied_best_value_conflict(&exact) {
-            return CustomOutcome::Unknown;
         }
         if tied_best_value_conflict(&exact) {
             return CustomOutcome::Unknown;

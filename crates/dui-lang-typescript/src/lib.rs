@@ -2919,13 +2919,26 @@ fn document_supplement_key(
 
 fn built_sheet_key(
     file: &File,
+    input: &built_css::BuiltCssInput,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     theme_classes: style::built::ThemeClasses,
 ) -> String {
     let mut hasher = Sha256::new();
-    hash_part(&mut hasher, "built-sheet-v1");
+    hash_part(&mut hasher, "built-sheet-v2");
     hash_part(&mut hasher, &file.sha256);
+    for ordered in &input.files {
+        hash_part(&mut hasher, &ordered.path.to_string_lossy());
+        hash_part(&mut hasher, &ordered.order_group.to_string());
+        hash_part(
+            &mut hasher,
+            if ordered.order_tied {
+                "tied"
+            } else {
+                "ordered"
+            },
+        );
+    }
     hash_part(
         &mut hasher,
         &width.map_or(String::new(), |width| width.to_string()),
@@ -3590,9 +3603,10 @@ fn extract_in_context_impl(
     };
     let built_sheet = built_bundle
         .as_ref()
-        .map(|bundle| {
+        .zip(built_css)
+        .map(|(bundle, input)| {
             let file = bundle.file.clone();
-            let key = built_sheet_key(&file, width, root_attribute, theme_classes);
+            let key = built_sheet_key(&file, input, width, root_attribute, theme_classes);
             if let Some(cached) = cache
                 .built_sheet
                 .as_ref()
