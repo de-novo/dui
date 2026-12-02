@@ -653,8 +653,6 @@ fn opaque_subject(text: &str) -> String {
         source_excerpt(&trimmed[..end], 42)
     } else if trimmed.starts_with(['\'', '"', '`']) {
         "text".to_owned()
-    } else if trimmed.chars().next().is_some_and(|ch| ch.is_ascii_digit()) {
-        "number".to_owned()
     } else {
         "expression".to_owned()
     }
