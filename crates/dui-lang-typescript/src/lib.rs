@@ -3039,6 +3039,7 @@ fn extract_in_context_impl(
         tokens: vec![],
         edges: vec![],
         diagnostics,
+        mock_values: Vec::new(),
     };
     if let Some(sheet) = built {
         model

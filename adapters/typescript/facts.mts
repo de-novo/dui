@@ -253,6 +253,147 @@ async function openCompiler() {
 const compiler = await openCompiler();
 const { SymbolFlags, TypeFlags, SignatureKind } = compiler.enums;
 const { SyntaxKind: K, NodeFlags } = compiler.ast;
+
+// Browserless source-input type queries. This mode still uses only the project's official
+// TypeScript compiler; it never falls back to a reimplemented checker.
+if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
+  type Query = { id: string; file: string; start: number; end: number };
+  const queries = ((spec as { typeQueries?: Query[] }).typeQueries ?? []).filter(
+    (q) =>
+      typeof q?.id === "string" &&
+      typeof q.file === "string" &&
+      Number.isFinite(q.start) &&
+      Number.isFinite(q.end),
+  );
+  const inputTypes: Record<string, unknown>[] = [];
+  const inputDiagnostics: Record<string, unknown>[] = [];
+  const describeInput = (checker: unknown, t: Type | undefined, depth: number, at: unknown): Shape => {
+    const c = checker as {
+      typeToString(type: Type): string;
+      isArrayType(type: Type): boolean;
+      isTupleType?: (type: Type) => boolean;
+      getTypeArguments(type: Type): Type[];
+      getPropertiesOfType(type: Type): {
+        name: string;
+        flags: number;
+        declarations?: Declaration[];
+      }[];
+      getTypeOfSymbolAtLocation(sym: unknown, node: unknown): Type;
+      getIndexInfosOfType(type: Type): unknown[];
+      getSignaturesOfType(type: Type, kind: unknown): unknown[];
+    };
+    if (!t || depth > 6) return { kind: "unknown" };
+    if (t.flags & TypeFlags.Union) {
+      return {
+        kind: "union",
+        members: compiler
+          .unionMembers(t)
+          .map((member) => describeInput(checker, member, depth + 1, at)),
+      };
+    }
+    if (t.flags & TypeFlags.Any) return { kind: "unknown", text: "any" } as Shape;
+    if (t.flags & TypeFlags.Unknown) return { kind: "unknown", text: "unknown" } as Shape;
+    if (t.flags & TypeFlags.Undefined) return { kind: "unknown", text: "undefined" } as Shape;
+    if (t.flags & TypeFlags.Null) return { kind: "literal", value: null };
+    if (t.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral)) {
+      return { kind: "literal", value: (t as LiteralType).value };
+    }
+    if (t.flags & TypeFlags.BooleanLiteral) {
+      return { kind: "literal", value: c.typeToString(t) === "true" };
+    }
+    if (t.flags & TypeFlags.Boolean) return { kind: "boolean" };
+    if (t.flags & TypeFlags.String) return { kind: "string" };
+    if (t.flags & TypeFlags.Number) return { kind: "number" };
+    if (c.isArrayType(t)) {
+      return {
+        kind: "array",
+        item: describeInput(checker, c.getTypeArguments(t)[0], depth + 1, at),
+      };
+    }
+    if (t.flags & TypeFlags.Object) {
+      const props = c.getPropertiesOfType(t);
+      if (
+        (c.isTupleType?.(t) ?? false) ||
+        c.getIndexInfosOfType(t).length ||
+        props.length > 64 ||
+        c.getSignaturesOfType(t, SignatureKind.Call).length ||
+        c.getSignaturesOfType(t, SignatureKind.Construct).length
+      ) {
+        return { kind: "unknown", text: c.typeToString(t) } as Shape;
+      }
+      const fields = [];
+      for (const prop of props) {
+        const declaration = compiler.declaration(prop.declarations?.[0]);
+        const propType = c.getTypeOfSymbolAtLocation(prop, at);
+        fields.push({
+          name: prop.name,
+          optional: Boolean(prop.flags & SymbolFlags.Optional),
+          shape: describeInput(checker, propType, depth + 1, at),
+        });
+      }
+      fields.sort((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
+      return { kind: "object", fields };
+    }
+    return { kind: "unknown", text: c.typeToString(t) } as Shape;
+  };
+  const scopes = [spec, ...(spec.additionalScopes ?? [])];
+  for (const scope of scopes) {
+    const config = resolve(root, scope.tsconfig ?? "tsconfig.json");
+    let project;
+    try {
+      project = compiler.project(config);
+    } catch (error) {
+      inputDiagnostics.push({ file: relative(root, config), message: String(error) });
+      continue;
+    }
+    const { program, checker } = project;
+    const byFile = new Map<string, Query[]>();
+    for (const query of queries) {
+      const rows = byFile.get(query.file) ?? [];
+      rows.push(query);
+      byFile.set(query.file, rows);
+    }
+    for (const [file, fileQueries] of [...byFile.entries()].sort()) {
+      const sf = program.getSourceFile(resolve(root, file));
+      if (!sf) {
+        for (const query of fileQueries) {
+          inputTypes.push({ ...query, type: "unknown", shape: { kind: "unknown" } });
+        }
+        continue;
+      }
+      const found = new Map<string, Syntax>();
+      const visit = (node: Syntax) => {
+        const start = node.getStart(sf);
+        for (const query of fileQueries) {
+          if (start === query.start && node.kind === K.Identifier && !found.has(query.id)) {
+            found.set(query.id, node);
+          }
+        }
+        node.forEachChild((child) => visit(child as Syntax));
+      };
+      visit(sf as unknown as Syntax);
+      for (const query of fileQueries) {
+        const target = found.get(query.id);
+        const type = target ? checker.getTypeAtLocation(target) : undefined;
+        inputTypes.push({
+          ...query,
+          type: type ? checker.typeToString(type) : "unknown",
+          shape: describeInput(checker, type, 0, target),
+        });
+      }
+    }
+  }
+  console.log(
+    JSON.stringify({
+      status: "ok",
+      compiler: compiler.version,
+      inputTypes,
+      diagnostics: inputDiagnostics,
+    }),
+  );
+  compiler.close?.();
+  process.exit(0);
+}
 try {
   const sourceFiles = new Set();
   const moduleGraph = new Map<string, Set<string>>();

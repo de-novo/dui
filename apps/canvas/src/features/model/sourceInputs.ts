@@ -69,14 +69,22 @@ export function sourceInputContext(
   const hit = cached?.get(state);
   if (hit) return hit;
   const selected = inputs.states[state];
-  const layer = inputs.defaultState === state ? inputs.states.default : undefined;
+  const mockState = state.startsWith("mock:");
+  const layer =
+    inputs.defaultState === state || mockState ? inputs.states.default : undefined;
+  const declaredDefault =
+    mockState && inputs.defaultState && inputs.defaultState !== "default"
+      ? inputs.states[inputs.defaultState]
+      : undefined;
   const context = {
     state,
     slotValues:
-      layer && layer !== selected ? { ...layer.slots, ...selected.slots } : selected.slots,
+      (layer && layer !== selected) || declaredDefault
+        ? { ...layer?.slots, ...declaredDefault?.slots, ...selected.slots }
+        : selected.slots,
     expressionValues:
-      layer && layer !== selected
-        ? { ...layer.expressions, ...selected.expressions }
+      (layer && layer !== selected) || declaredDefault
+        ? { ...layer?.expressions, ...declaredDefault?.expressions, ...selected.expressions }
         : selected.expressions,
   };
   if (cached) cached.set(state, context);

@@ -1949,8 +1949,31 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         true,
     )
     .map_err(|e| failure(2, &e))?;
-    let source_inputs =
-        crate::source_inputs::configured_with_root(&project_dir, &source_root, &model)?;
+    let member_prefix = project_dir
+        .strip_prefix(&source_root)
+        .ok()
+        .filter(|path| !path.as_os_str().is_empty())
+        .map(|path| path.to_string_lossy().replace('\\', "/") + "/")
+        .unwrap_or_default();
+    let queries = crate::source_inputs::type_queries(&model)
+        .into_iter()
+        .map(|mut query| {
+            if !member_prefix.is_empty()
+                && let Some(file) = query.get("file").and_then(Value::as_str)
+                && let Some(rest) = file.strip_prefix(&member_prefix)
+            {
+                query["file"] = json!(rest);
+            }
+            query
+        })
+        .collect::<Vec<_>>();
+    let oracle = crate::typescript::input_types(&project_dir, &queries)?;
+    let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
+        &project_dir,
+        &source_root,
+        &model,
+        oracle.as_ref(),
+    )?;
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
