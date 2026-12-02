@@ -1,6 +1,6 @@
 use dui_core::source_model as m;
 use dui_lang_typescript::extract;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{fs, path::Path};
 
 fn component<'a>(model: &'a m::SourceModel, name: &str) -> &'a m::Component {
@@ -83,4 +83,106 @@ export default function App(){
     let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
     let app = component(&model, "App");
     assert_eq!(slot(app, "serverOnly").first_visit, None);
+}
+
+fn install_zustand(dir: &tempfile::TempDir, version: &str) {
+    let package = dir.path().join("node_modules/zustand");
+    fs::create_dir_all(&package).expect("package dir");
+    fs::write(
+        package.join("package.json"),
+        format!(r#"{{"name":"zustand","version":"{version}"}}"#),
+    )
+    .expect("package manifest");
+}
+
+#[test]
+fn zustand_create_selectors_prove_first_visit_literals_only_when_installed_and_in_range() {
+    let dir = tempfile::tempdir().expect("project");
+    install_zustand(&dir, "5.1.0");
+    fs::write(
+        dir.path().join("store.ts"),
+        r#"
+import {create} from 'zustand';
+import {persist} from 'zustand/middleware';
+export const useWorkbench = create<{overlay:'help'|'notifications'|null,teamId:string|null,count:number}>((set)=>({
+  overlay: null,
+  teamId: null,
+  count: 0,
+  setOverlay: (overlay) => set({overlay}),
+}));
+export const useChat = create<{open:boolean}>()(persist((set)=>({open:false,setOpen:(open)=>set({open})}),{name:'chat'}));
+"#,
+    )
+    .expect("store");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+import {useWorkbench,useChat} from './store';
+const selectTeam = (state:{teamId:string|null}) => state.teamId;
+export default function App(){
+ const overlay=useWorkbench((state)=>state.overlay);
+ const team=useWorkbench(selectTeam);
+ const open=useChat((state)=>state.open);
+ return <main>{String(overlay)}{String(team)}{String(open)}</main>
+}
+"#,
+    )
+    .expect("app");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = component(&model, "App");
+    for (name, expected) in [
+        ("overlay", Value::Null),
+        ("team", Value::Null),
+        ("open", json!(false)),
+    ] {
+        assert_eq!(
+            slot(app, name).first_visit,
+            Some(m::Expr::Literal { value: expected }),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn zustand_proof_requires_the_versioned_installed_rule_and_static_persist_options() {
+    for (version, options, expect_proven) in [
+        ("4.6.0", r#"{name:'chat'}"#, false),
+        (
+            "5.1.0",
+            r#"{name:'chat',storage:createJSONStorage(() => sessionStorage)}"#,
+            false,
+        ),
+        ("5.1.0", r#"{name:'chat',skipHydration:true}"#, true),
+    ] {
+        let dir = tempfile::tempdir().expect("project");
+        install_zustand(&dir, version);
+        fs::write(
+            dir.path().join("store.ts"),
+            format!(
+                r#"
+import {{create}} from 'zustand';
+import {{persist,createJSONStorage}} from 'zustand/middleware';
+export const useChat = create()(
+  persist((set)=>({{open:false,setOpen:(open)=>set({{open}})}}),{options})
+);
+"#
+            ),
+        )
+        .expect("store");
+        fs::write(
+            dir.path().join("App.tsx"),
+            r#"
+import {useChat} from './store';
+export default function App(){ const open=useChat((state)=>state.open); return <main>{String(open)}</main> }
+"#,
+        )
+        .expect("app");
+        let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+        let app = component(&model, "App");
+        assert_eq!(
+            slot(app, "open").first_visit.is_some(),
+            expect_proven,
+            "{version} {options}"
+        );
+    }
 }

@@ -174,30 +174,95 @@ pub fn input_values(
     let mut slot_provenance = BTreeMap::new();
     let mut expression_provenance = BTreeMap::new();
     let mock_state = selected.starts_with("mock:");
-    if use_default_layer && let Some(layer) = default_layer {
-        read(layer, "slots", &mut slots)?;
-        read(layer, "expressions", &mut expressions)?;
-        read_provenance(layer, "slots", &mut slot_provenance)?;
-        read_provenance(layer, "expressions", &mut expression_provenance)?;
-    }
-    // Mock states are additive investigations of the expansion default, not isolated
-    // exact states: the declared default stays underneath them so mock expansion cannot
-    // drop structure that the default state shows.
-    if mock_state && declared_default.is_some_and(|name| name != selected && name != "default") {
-        if let Some(base) = declared_default
-            .and_then(|name| states.get(name))
-            .and_then(Value::as_object)
-        {
-            read(base, "slots", &mut slots)?;
-            read(base, "expressions", &mut expressions)?;
-            read_provenance(base, "slots", &mut slot_provenance)?;
-            read_provenance(base, "expressions", &mut expression_provenance)?;
+    let layer = |entry: &Map<String, Value>,
+                 slots: &mut BTreeMap<String, Value>,
+                 expressions: &mut BTreeMap<String, Value>,
+                 slot_provenance: &mut BTreeMap<String, String>,
+                 expression_provenance: &mut BTreeMap<String, String>|
+     -> Result<(), ExpandError> {
+        read(entry, "slots", slots)?;
+        read(entry, "expressions", expressions)?;
+        read_provenance(entry, "slots", slot_provenance)?;
+        read_provenance(entry, "expressions", expression_provenance)?;
+        // A higher layer without explicit provenance still wins. Do not leave a lower
+        // layer's mock label attached to a declared or first-visit-proven value.
+        for (name, values, provenance) in [
+            ("slots", slots as &BTreeMap<String, Value>, slot_provenance),
+            (
+                "expressions",
+                expressions as &BTreeMap<String, Value>,
+                expression_provenance,
+            ),
+        ] {
+            let entry_values = entry.get(name).and_then(Value::as_object);
+            let entry_provenance = entry
+                .get("provenance")
+                .and_then(Value::as_object)
+                .and_then(|p| p.get(name))
+                .and_then(Value::as_object);
+            if let Some(entry_values) = entry_values {
+                for key in entry_values.keys() {
+                    if !entry_provenance.is_some_and(|p| p.contains_key(key))
+                        && values.contains_key(key)
+                    {
+                        provenance.remove(key);
+                    }
+                }
+            }
         }
+        Ok(())
+    };
+    if mock_state {
+        // Mock is the lowest layer. It fills runtime inputs that neither the first-visit
+        // contract nor the declared project default proves, so mock expansion cannot drop
+        // structure shown by those authoritative layers.
+        layer(
+            entry,
+            &mut slots,
+            &mut expressions,
+            &mut slot_provenance,
+            &mut expression_provenance,
+        )?;
+        if use_default_layer && let Some(layer_entry) = default_layer {
+            layer(
+                layer_entry,
+                &mut slots,
+                &mut expressions,
+                &mut slot_provenance,
+                &mut expression_provenance,
+            )?;
+        }
+        if declared_default.is_some_and(|name| name != selected && name != "default")
+            && let Some(base) = declared_default
+                .and_then(|name| states.get(name))
+                .and_then(Value::as_object)
+        {
+            layer(
+                base,
+                &mut slots,
+                &mut expressions,
+                &mut slot_provenance,
+                &mut expression_provenance,
+            )?;
+        }
+    } else {
+        if use_default_layer && let Some(layer_entry) = default_layer {
+            layer(
+                layer_entry,
+                &mut slots,
+                &mut expressions,
+                &mut slot_provenance,
+                &mut expression_provenance,
+            )?;
+        }
+        layer(
+            entry,
+            &mut slots,
+            &mut expressions,
+            &mut slot_provenance,
+            &mut expression_provenance,
+        )?;
     }
-    read(entry, "slots", &mut slots)?;
-    read(entry, "expressions", &mut expressions)?;
-    read_provenance(entry, "slots", &mut slot_provenance)?;
-    read_provenance(entry, "expressions", &mut expression_provenance)?;
     Ok(InputValues {
         slots,
         expressions,

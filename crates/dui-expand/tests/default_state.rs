@@ -166,8 +166,7 @@ fn mock_states_layer_over_defaults_and_carry_mock_provenance() {
         "states": {
             "anonymous-offline": {
                 "slots": {
-                    "src/routes/login.tsx#LoginPage.consent": false,
-                    "src/routes/login.tsx#LoginPage.siteKey": null
+                    "src/routes/login.tsx#LoginPage.consent": false
                 },
                 "provenance": {
                     "slots": {
@@ -207,7 +206,7 @@ fn mock_states_layer_over_defaults_and_carry_mock_provenance() {
     assert_eq!(
         values.slots.get("src/routes/login.tsx#LoginPage.siteKey"),
         Some(&json!("mock siteKey")),
-        "the selected mock value is applied last"
+        "an unprotected input uses the selected mock value"
     );
     assert_eq!(
         values
@@ -223,6 +222,74 @@ fn mock_states_layer_over_defaults_and_carry_mock_provenance() {
             && value.value == json!("mock siteKey")
             && value.provenance.starts_with("mock: type string | null")
     }));
+}
+
+#[test]
+fn declared_and_default_values_take_precedence_over_conflicting_mock_values() {
+    let inputs = json!({
+        "defaultState": "declared",
+        "states": {
+            "declared": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.consent": false
+                }
+            },
+            "default": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.locale": "en"
+                },
+                "provenance": {
+                    "slots": {
+                        "src/routes/login.tsx#LoginPage.locale": "default state: test"
+                    }
+                }
+            },
+            "mock:conflict": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.consent": true,
+                    "src/routes/login.tsx#LoginPage.locale": "mock locale",
+                    "src/routes/login.tsx#LoginPage.siteKey": "mock siteKey"
+                },
+                "provenance": {
+                    "slots": {
+                        "src/routes/login.tsx#LoginPage.consent": "mock: conflict",
+                        "src/routes/login.tsx#LoginPage.locale": "mock: conflict",
+                        "src/routes/login.tsx#LoginPage.siteKey": "mock: type string"
+                    }
+                }
+            }
+        }
+    });
+    let values = input_values(&inputs, Some("mock:conflict")).expect("values");
+    assert_eq!(
+        values.slots["src/routes/login.tsx#LoginPage.consent"],
+        json!(false),
+        "declared project default wins over a conflicting mock"
+    );
+    assert_eq!(
+        values.slots["src/routes/login.tsx#LoginPage.locale"],
+        json!("en"),
+        "the first-visit default wins over a conflicting mock"
+    );
+    assert_eq!(
+        values.slots["src/routes/login.tsx#LoginPage.siteKey"],
+        json!("mock siteKey"),
+        "an unprotected input still uses the mock value"
+    );
+    assert!(
+        !values
+            .slot_provenance
+            .contains_key("src/routes/login.tsx#LoginPage.consent"),
+        "declared values must not keep mock provenance"
+    );
+    assert_eq!(
+        values.slot_provenance["src/routes/login.tsx#LoginPage.locale"],
+        "default state: test"
+    );
+    assert_eq!(
+        values.slot_provenance["src/routes/login.tsx#LoginPage.siteKey"],
+        "mock: type string"
+    );
 }
 
 #[test]
