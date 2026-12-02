@@ -51,6 +51,30 @@ function fixtureModel(rootBackground: Json[]): Json {
           style: [
             declaration("width", { kind: "length", value: 120, unit: "px" }),
             declaration("height", { kind: "length", value: 80, unit: "px" }),
+            declaration("fillLayers", {
+              kind: "fillLayers",
+              layers: [
+                {
+                  paint: {
+                    kind: "radialGradient",
+                    shape: "ellipse",
+                    extent: "farthestCorner",
+                    center: { x: { alignment: 0.5 }, y: { alignment: 0.5 } },
+                    stops: [
+                      { color: "#cecece", start: { value: 0.8, unit: "px" } },
+                      { color: "#00000000", start: { value: 0.8, unit: "px" } },
+                    ],
+                  },
+                  size: {
+                    kind: "explicit",
+                    width: { value: 20, unit: "px" },
+                    height: { value: 20, unit: "px" },
+                  },
+                  position: { x: { alignment: 0 }, y: { alignment: 0 } },
+                  repeat: { x: "repeat", y: "repeat" },
+                },
+              ],
+            }),
             ...rootBackground,
           ],
           children: [
@@ -292,6 +316,8 @@ async function main(): Promise<void> {
           fieldValue: field instanceof HTMLInputElement ? field.value : '',
           fieldText: field?.textContent ?? '',
           rootBackground: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+          rootFill: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundImage,
+          rootTile: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundSize,
           remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
           rootFontMarked: document.documentElement.classList.contains('dui-unresolved'),
           targetOutlineWidth: target instanceof HTMLElement ? getComputedStyle(target).outlineWidth : 'missing',
@@ -316,6 +342,8 @@ async function main(): Promise<void> {
     assert.equal(diagnostics.fieldText, "");
     assert.equal(diagnostics.targetOutlineWidth, "1px", "unresolved nodes carry a visible outline");
     assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
+    assert.match(String(diagnostics.rootFill), /radial-gradient/);
+    assert.equal(diagnostics.rootTile, "20px 20px");
     assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
     assert.equal(diagnostics.rootFontMarked, false);
 
