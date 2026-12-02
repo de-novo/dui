@@ -132,6 +132,10 @@ function representativeValue(property: string): Json {
     direction: keyword("row"),
     alignItems: keyword("center"),
     justifyContent: keyword("spaceBetween"),
+    justifyItems: keyword("center"),
+    justifySelf: keyword("end"),
+    alignSelf: keyword("end"),
+    alignContent: keyword("spaceAround"),
     wrap: keyword("wrap"),
     grow: number(1),
     shrink: number(1),
@@ -288,14 +292,22 @@ const FLEX_CONTAINER = new Set([
   "direction",
   "alignItems",
   "justifyContent",
+  "justifyItems",
+  "alignContent",
   "wrap",
   "rowGap",
   "columnGap",
   "gap",
 ]);
-const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis"]);
+const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis", "alignSelf"]);
 const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
-const GRID_CHILD = new Set(["gridColumnStart", "gridColumnSpan", "gridRowStart", "gridRowSpan"]);
+const GRID_CHILD = new Set([
+  "gridColumnStart",
+  "gridColumnSpan",
+  "gridRowStart",
+  "gridRowSpan",
+  "justifySelf",
+]);
 const OVERFLOW = new Set(["overflowX", "overflowY"]);
 const POSITION = new Set(["position", "top", "right", "bottom", "left", "zIndex"]);
 const TEXT = new Set([

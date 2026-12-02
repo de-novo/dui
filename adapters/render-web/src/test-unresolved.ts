@@ -134,6 +134,70 @@ function fixtureModel(rootBackground: Json[]): Json {
               children: [],
               location,
             },
+            {
+              kind: "element",
+              id: "grid-alignment",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "grid" }),
+                declaration("width", { kind: "length", value: 100, unit: "px" }),
+                declaration("height", { kind: "length", value: 40, unit: "px" }),
+                declaration("justifyItems", { kind: "keyword", value: "center" }),
+                declaration("alignItems", { kind: "keyword", value: "end" }),
+              ],
+              children: [
+                {
+                  kind: "element",
+                  id: "grid-default",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 10, unit: "px" }),
+                    declaration("height", { kind: "length", value: 10, unit: "px" }),
+                  ],
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "grid-self",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 10, unit: "px" }),
+                    declaration("height", { kind: "length", value: 10, unit: "px" }),
+                    declaration("justifySelf", { kind: "keyword", value: "end" }),
+                    declaration("alignSelf", { kind: "keyword", value: "start" }),
+                  ],
+                  children: [],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
+              id: "flex-content",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "flex" }),
+                declaration("direction", { kind: "keyword", value: "row" }),
+                declaration("wrap", { kind: "keyword", value: "wrap" }),
+                declaration("width", { kind: "length", value: 30, unit: "px" }),
+                declaration("height", { kind: "length", value: 60, unit: "px" }),
+                declaration("alignContent", { kind: "keyword", value: "spaceBetween" }),
+              ],
+              children: [0, 1].map((index) => ({
+                kind: "element",
+                id: `flex-line-${index}`,
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 20, unit: "px" }),
+                  declaration("height", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [],
+                location,
+              })),
+              location,
+            },
           ],
           location,
         },
@@ -252,6 +316,33 @@ async function main(): Promise<void> {
     assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
     assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
     assert.equal(diagnostics.rootFontMarked, false);
+
+    const alignment = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        const grid = box('grid-alignment');
+        const gridDefault = box('grid-default');
+        const gridSelf = box('grid-self');
+        const flex = box('flex-content');
+        const first = box('flex-line-0');
+        const second = box('flex-line-1');
+        return {
+          defaultX: gridDefault.x - grid.x,
+          defaultY: gridDefault.y - grid.y,
+          selfX: gridSelf.x - grid.x,
+          selfY: gridSelf.y - grid.y,
+          firstY: first.y - flex.y,
+          secondY: second.y - flex.y,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(alignment.defaultX, 45, "justifyItems centers the default child");
+    assert.equal(alignment.defaultY, 10, "alignItems end places the default child at its row end");
+    assert.equal(alignment.selfX, 90, "justifySelf overrides the container placement");
+    assert.equal(alignment.selfY, 20, "alignSelf overrides the container placement");
+    assert.equal(alignment.firstY, 0);
+    assert.equal(alignment.secondY, 50, "alignContent distributes wrapped flex lines");
 
     const geometryOn = (await cdp.evaluate(on.page, geometryScript())) as Json;
     await cdp.closePage(on.page);

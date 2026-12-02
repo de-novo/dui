@@ -1570,7 +1570,11 @@
         "isolation",
         "fontOpticalSize",
         "lineSpacing",
-        "colorScheme"
+        "colorScheme",
+        "justifyItems",
+        "justifySelf",
+        "alignSelf",
+        "alignContent"
       ]
     },
     "length": {

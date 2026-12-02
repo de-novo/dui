@@ -1270,6 +1270,9 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             "margin-block-start" | "margin-block-end" | "margin-top" | "margin-bottom"
         ),
         "inset" => matches!(css_property, "top" | "right" | "bottom" | "left"),
+        "place-items" => matches!(css_property, "align-items" | "justify-items"),
+        "place-self" => matches!(css_property, "align-self" | "justify-self"),
+        "place-content" => matches!(css_property, "align-content" | "justify-content"),
         "inset-inline" => matches!(
             css_property,
             "inset-inline-start" | "inset-inline-end" | "left" | "right"
@@ -2740,6 +2743,23 @@ fn apply_decisions(
         | sm::Node::Outlet(_)
         | sm::Node::Invoke(_)
         | sm::Node::Placeholder(_) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shorthand_covers;
+
+    #[test]
+    fn place_shorthands_cover_their_alignment_longhands() {
+        assert!(shorthand_covers("place-items", "align-items"));
+        assert!(shorthand_covers("place-items", "justify-items"));
+        assert!(shorthand_covers("place-self", "align-self"));
+        assert!(shorthand_covers("place-self", "justify-self"));
+        assert!(shorthand_covers("place-content", "align-content"));
+        assert!(shorthand_covers("place-content", "justify-content"));
+        assert!(!shorthand_covers("place-items", "align-self"));
+        assert!(!shorthand_covers("place-content", "justify-items"));
     }
 }
 
