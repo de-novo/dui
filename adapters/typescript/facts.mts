@@ -355,6 +355,23 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
     }
     for (const [file, fileQueries] of [...byFile.entries()].sort()) {
       const sf = program.getSourceFile(resolve(root, file));
+      // Source-model locations are UTF-8 byte offsets; compiler positions are UTF-16
+      // code-unit offsets. Convert before comparing ranges. This matters even in mostly
+      // ASCII sources because earlier localized comments change every following offset.
+      const text = sf?.getFullText() ?? "";
+      const byteToPosition = (byte: number) => {
+        let bytes = 0;
+        let position = 0;
+        while (position < text.length && bytes < byte) {
+          const codePoint = text.codePointAt(position) ?? 0;
+          const utf8Length =
+            codePoint <= 0x7f ? 1 : codePoint <= 0x7ff ? 2 : codePoint <= 0xffff ? 3 : 4;
+          if (bytes + utf8Length > byte) break;
+          bytes += utf8Length;
+          position += codePoint > 0xffff ? 2 : 1;
+        }
+        return position;
+      };
       if (!sf) {
         for (const query of fileQueries) {
           inputTypes.push({ ...query, type: "unknown", shape: { kind: "unknown" } });
@@ -365,7 +382,11 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
       const visit = (node: Syntax) => {
         const start = node.getStart(sf);
         for (const query of fileQueries) {
-          if (start === query.start && node.kind === K.Identifier && !found.has(query.id)) {
+          if (
+            start === byteToPosition(query.start) &&
+            node.kind === K.Identifier &&
+            !found.has(query.id)
+          ) {
             found.set(query.id, node);
           }
         }
