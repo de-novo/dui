@@ -1082,16 +1082,18 @@ fn utility_group(
         ) {
             return exact("border-style");
         }
-        if base.starts_with("border-t") && !base.starts_with("border-transparent") {
+        if base == "border-t"
+            || base.starts_with("border-t-") && !base.starts_with("border-transparent")
+        {
             return ("border-top", UtilityCertainty::Uncertain);
         }
-        if base.starts_with("border-r") {
+        if base == "border-r" || base.starts_with("border-r-") {
             return ("border-right", UtilityCertainty::Uncertain);
         }
-        if base.starts_with("border-b") {
+        if base == "border-b" || base.starts_with("border-b-") {
             return ("border-bottom", UtilityCertainty::Uncertain);
         }
-        if base.starts_with("border-l") {
+        if base == "border-l" || base.starts_with("border-l-") {
             return ("border-left", UtilityCertainty::Uncertain);
         }
         if base.starts_with("border-x-") {
@@ -1340,23 +1342,78 @@ fn possible_conflict_group(left: &str, right: &str) -> bool {
     if same_conflict_group(left, right) {
         return true;
     }
-    let spacing = |group: &str| group.starts_with("margin") || group.starts_with("padding");
-    let sizing = |group: &str| {
+    let margin = |group: &str| group.starts_with("margin");
+    let padding = |group: &str| group.starts_with("padding");
+    let boxed_conflict =
+        |left: &str, right: &str, overall: &str, horizontal: &[&str], vertical: &[&str]| {
+            if left == overall || right == overall {
+                return true;
+            }
+            (horizontal.contains(&left) && horizontal.contains(&right))
+                || (vertical.contains(&left) && vertical.contains(&right))
+        };
+    if margin(left) && margin(right) {
+        return boxed_conflict(
+            left,
+            right,
+            "margin",
+            &[
+                "margin-x",
+                "margin-inline-start",
+                "margin-inline-end",
+                "margin-left",
+                "margin-right",
+            ],
+            &["margin-y", "margin-top", "margin-bottom"],
+        );
+    }
+    if padding(left) && padding(right) {
+        return boxed_conflict(
+            left,
+            right,
+            "padding",
+            &[
+                "padding-x",
+                "padding-inline-start",
+                "padding-inline-end",
+                "padding-left",
+                "padding-right",
+            ],
+            &["padding-y", "padding-top", "padding-bottom"],
+        );
+    }
+    let sizing = |group: &str| matches!(group, "size" | "width" | "height");
+    if sizing(left) && sizing(right) {
+        return left == "size" || right == "size";
+    }
+    let border_width = |group: &str| {
         matches!(
             group,
-            "size" | "width" | "height" | "min-width" | "max-width" | "min-height" | "max-height"
+            "border-width"
+                | "border-x-width"
+                | "border-y-width"
+                | "border-top"
+                | "border-right"
+                | "border-bottom"
+                | "border-left"
         )
     };
-    let border = |group: &str| group.starts_with("border");
-    let background = |group: &str| group.starts_with("background");
-    let text = |group: &str| matches!(group, "text-color" | "font-size" | "text-arbitrary");
-    (spacing(left) && spacing(right))
-        || (sizing(left) && sizing(right))
-        || (border(left) && border(right))
-        || (background(left) && background(right))
-        || (text(left) && text(right))
-        || left == "unknown"
-        || right == "unknown"
+    if border_width(left) && border_width(right) {
+        if left == "border-width" || right == "border-width" {
+            return true;
+        }
+        let horizontal =
+            |group: &str| matches!(group, "border-x-width" | "border-right" | "border-left");
+        let vertical =
+            |group: &str| matches!(group, "border-y-width" | "border-top" | "border-bottom");
+        return (horizontal(left) && horizontal(right)) || (vertical(left) && vertical(right));
+    }
+    let font_metrics =
+        |group: &str| matches!(group, "font-size" | "line-height" | "text-arbitrary");
+    if font_metrics(left) && font_metrics(right) {
+        return true;
+    }
+    left == "unknown" || right == "unknown"
 }
 
 fn merge_tailwind_alternative(
@@ -1388,10 +1445,7 @@ fn merge_tailwind_alternative(
                 && same_conflict_group(left_group, right_group)
             {
                 definite[earlier] = true;
-            } else if left_certainty != UtilityCertainty::Exact
-                || right_certainty != UtilityCertainty::Exact
-                || possible_conflict_group(left_group, right_group)
-            {
+            } else if possible_conflict_group(left_group, right_group) {
                 possible[earlier] = true;
             }
         }

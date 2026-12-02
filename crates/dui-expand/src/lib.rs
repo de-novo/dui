@@ -2107,7 +2107,7 @@ impl<'a> Expander<'a> {
                     known: !stack.is_empty()
                         && closed
                         && slot.kind == sm::SlotKind::Prop
-                        && slot.optional,
+                        && (slot.optional || class_expr::is_class_prop(&slot.name)),
                     value: RuntimeValue::Undefined,
                 }
             };
@@ -3700,6 +3700,61 @@ mod tests {
             Some(&sm::Expr::Literal {
                 value: json!("text-body")
             })
+        );
+    }
+
+    #[test]
+    fn omitted_class_props_are_empty_in_closed_instances() {
+        let mut child_element = element("child@0", "section", vec![]);
+        child_element["props"] = json!({
+            "className":{"kind":"array","items":[
+                {"kind":"literal","value":"base"},
+                slot_expr("child", "className"),
+            ]}
+        });
+        let child = component(
+            "child",
+            child_element,
+            vec![slot("child", "className", "prop")],
+        );
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@instance",
+            "component":"child",
+            "props":{},
+            "location":location(),
+        });
+        let root = component("root", element("root@0", "div", vec![instance]), vec![]);
+        let source = model(vec![child, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(child)] = root.children.as_slice() else {
+            panic!("instance must become one element")
+        };
+        let evidence = child.class_evidence.as_ref().expect("class evidence");
+        assert!(evidence.closed, "{evidence:#?}");
+        assert!(evidence.classes.iter().any(
+            |class| class.name == "base" && class.presence == sm::ElementClassPresence::Present
+        ));
+    }
+
+    #[test]
+    fn uncertain_merge_conflicts_do_not_contaminate_unrelated_classes() {
+        let merge = registry_class(
+            "tailwindMerge",
+            vec![json!({"kind":"literal","value":"inline-flex border border-border"})],
+            Value::Null,
+        );
+        let expanded = expand_class_expr(merge, BTreeMap::new());
+        let evidence = class_evidence(&expanded);
+        assert!(
+            evidence
+                .classes
+                .iter()
+                .any(|class| class.name == "inline-flex"
+                    && class.presence == sm::ElementClassPresence::Present)
         );
     }
 
