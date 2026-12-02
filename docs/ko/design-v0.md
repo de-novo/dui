@@ -86,7 +86,7 @@ flowchart LR
     V[검증기 Verifier]
   end
   S[(스냅샷 저장소<br/>.dui/)]
-  C[캔버스 앱<br/>React Flow]
+  C[캔버스 앱<br/>`@de-novo/canvas`]
   F[Figma 내보내기]
 
   Code[대상 코드베이스] --> G --> A
@@ -287,17 +287,17 @@ pippip은 `gpui-pre 0.3.12` + `gpui-kit 0.10.0`, HTTP는 `reqwest` 사용(Cargo.
 
 ### 웹 뷰어
 
-**v0.0.2 웹 뷰어는 React 19와 TypeScript 7로 작성한다. 라우팅과 빌드는 TanStack Start, 조작 요소는 shadcn/ui, 레이아웃과 테마 토큰은 Tailwind CSS, 화면 지도는 React Flow를 사용한다.** Start의 SPA 모드로 정적 진입 페이지를 빌드한다. Rust 바이너리가 이 페이지와 리소스, 로컬 캡처 데이터를 제공한다. 뷰어 주소를 직접 열면 진입 페이지를 표시하고, 없는 캡처나 리소스를 요청하면 해당 오류를 반환한다. 기존 독립 HTML 갤러리도 계속 열 수 있게 한다. [SPA 모드](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
+**v0.0.2 웹 뷰어는 React 19와 TypeScript 7로 작성한다. 라우팅과 빌드는 TanStack Start, 조작 요소는 shadcn/ui, 레이아웃과 테마 토큰은 Tailwind CSS, 화면 지도는 `@de-novo/canvas`를 사용한다.** Start의 SPA 모드로 정적 진입 페이지를 빌드한다. Rust 바이너리가 이 페이지와 리소스, 로컬 캡처 데이터를 제공한다. 뷰어 주소를 직접 열면 진입 페이지를 표시하고, 없는 캡처나 리소스를 요청하면 해당 오류를 반환한다. 기존 독립 HTML 갤러리도 계속 열 수 있게 한다. [SPA 모드](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
 
 선택 항목은 프로젝트·실행·화면·상태·캡처 폭으로 식별한다. 검증된 라우트 매개변수를 사용해 지도와 상세 보기 사이의 이동, 브라우저 뒤로 가기, 새로고침 후에도 선택을 유지한다. 지도와 화면 목록 양쪽에서 키보드로 이동할 수 있게 한다. 캡처 옆에는 보고서의 검증 상태와 이유를 표시한다. [라우터 검색 매개변수](https://tanstack.com/router/latest/docs/framework/react/guide/search-params) · [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
-**유지보수 경계.** 캡처 근거, 검증 판정, 커버리지 계산은 Rust가 맡는다. 뷰어는 저장된 보고서와 그래프를 한 곳에서 읽어 지도·목록·상세 보기가 함께 쓰는 타입으로 변환한다. 이전 기록에 없는 선택 필드도 그곳에서 처리한다. 알 수 없는 상태나 잘못된 필수 필드는 읽을 수 있는 오류로 표시한다. 선택한 칸은 라우터, 지도 배치·이동·확대는 React Flow, 메뉴 열림 같은 임시 상태는 해당 컴포넌트가 관리한다.
+**유지보수 경계.** 캡처 근거, 검증 판정, 커버리지 계산은 Rust가 맡는다. 뷰어는 저장된 보고서와 그래프를 한 곳에서 읽어 지도·목록·상세 보기가 함께 쓰는 타입으로 변환한다. 이전 기록에 없는 선택 필드도 그곳에서 처리한다. 알 수 없는 상태나 잘못된 필수 필드는 읽을 수 있는 오류로 표시한다. 선택한 칸은 라우터, 지도 카메라와 장면 실행은 `@de-novo/canvas`, 메뉴 열림 같은 임시 상태는 해당 컴포넌트가 관리한다.
 
 [웹 뷰어 아키텍처](web-viewer.md)
 
 | 후보 | 라이선스(2026-11-19 확인) | 판단 |
 |---|---|---|
-| React Flow (`xyflow/xyflow`) | MIT, ★39,087 | **1순위**. 노드 안에 이미지 또는 iframe(웹은 살아있는 DOM) |
+| `@de-novo/canvas` (`de-novo/canvas`) | Apache-2.0 | **1순위**. 노드 안에 이미지 또는 iframe(웹은 살아있는 DOM) |
 | tldraw (`tldraw/tldraw`) | 자체 라이선스(GitHub 표기 NOASSERTION). LICENSE.md: 개발 환경에서만 무료, **프로덕션 사용은 별도 상업 라이선스 또는 체험 라이선스 키 필요**, 라이선스 키·워터마크 강제, 사용 데이터 전송 가능 | **v0에서 제외**. 프로덕션 조건이 dui를 상업적으로 쓰는 사용자·기업에게 넘어가므로 비용·조건 확인 전에는 쓰지 않음 |
 | Figma 내보내기 | Figma 플러그인/REST API (요금·한도 `미확인`) | 보조 출력. 이미지 노드로 같은 배치 생성 |
 
@@ -323,11 +323,11 @@ dui는 Whiteboard를 **내장하지 않는다**: Code-OSS를 통째로 포함(ve
 | 의존성 | 라이선스 | 상태 |
 |---|---|---|
 | Graphify | Apache-2.0 | 허용(참고만, 의존성 아님) |
-| CodeGraph | MIT | 허용(참고만, 의존성 아님) |
-| React Flow | MIT | 허용 |
+| CodeGraph | Apache-2.0 | 허용(참고만, 의존성 아님) |
+| `@de-novo/canvas` | Apache-2.0 | 허용 |
 | rmcp (공식 Rust MCP SDK) | Apache-2.0 | 허용 |
-| oxc | MIT | 허용 |
-| tree-sitter | MIT | 허용 |
+| oxc | Apache-2.0 | 허용 |
+| tree-sitter | Apache-2.0 | 허용 |
 | chromiumoxide | MIT OR Apache-2.0 | 허용 |
 | syn, `ra_ap_*` | MIT OR Apache-2.0 | 허용 |
 | GPUI (crate) | Apache-2.0 | 허용 |
@@ -336,7 +336,7 @@ dui는 Whiteboard를 **내장하지 않는다**: Code-OSS를 통째로 포함(ve
 
 ## 13. MVP 범위와 단계
 
-**MVP**: obora-web 화면 3개(검수, 내보내기, 설정) × 자동 발견 상태 × 3폭을 React Flow 캔버스에 펼치고, 화면별 커버리지 숫자를 보여준다. 네이티브는 MVP 다음.
+**MVP**: obora-web 화면 3개(검수, 내보내기, 설정) × 자동 발견 상태 × 3폭을 `@de-novo/canvas` 캔버스에 펼치고, 화면별 커버리지 숫자를 보여준다. 네이티브는 MVP 다음.
 
 | 단계 | 내용 | 완료 기준 |
 |---|---|---|
@@ -344,7 +344,7 @@ dui는 Whiteboard를 **내장하지 않는다**: Code-OSS를 통째로 포함(ve
 | **M1 자동 상태** | 분석기 + 목 생성기 + 계획기. 데이터 모양·코드 분기 자동 나열, 커버리지 측정, 보충 반복 | [아키텍처 §7](architecture.md#7-m0와-m1-완료-조건)의 M1 조건(분기·칸 커버리지 JSON, 미검증 목록, CLI와 MCP 결과 동일) |
 | **M2 GPUI 스파이크** | pippip 화면 1개. 오프스크린 렌더 가능 여부 확인, `#[dui::state]` 매크로 시제품 | 상태 파일 → 이미지 1장 |
 | **M3 순서 상태** | 이벤트→상태 변경 규칙 추출, 펼치기, CDP 재생 검증, 선 `검증됨` 표시 | 검수 화면 "마지막 장 승인 후" 같은 순서 상태 자동 생성·검증 |
-| **M4 캔버스** | React Flow 캔버스(행=상태, 열=폭, 선=전환, 미검증·렌더 불가 표시). AI 에이전트가 CLI / MCP로 연다(`dui open`), 사람은 보기만 | obora 화면 3개 전체 배치 |
+| **M4 캔버스** | `@de-novo/canvas` 캔버스(행=상태, 열=폭, 선=전환, 미검증·렌더 불가 표시). AI 에이전트가 CLI / MCP로 연다(`dui open`), 사람은 보기만 | obora 화면 3개 전체 배치 |
 | **M5 obora 99% 시도** | 3개 화면 99% 목표, 상태 명시 규칙 적용, Figma 내보내기 | 화면별 커버리지 보고 |
 | M6 이후 | pippip 전체, Electron(obora-desktop), 이어서 [로드맵](roadmap.md)의 우선순위에 따라 컴파일러·플랫폼 연동 확대 | — |
 
@@ -408,7 +408,7 @@ AI는 상태가 **어디 있고 무슨 타입인지 찾는 데만** 쓴다. 어�
 | 웹 렌더 | `chromiumoxide` 0.9.1 (2026-02-25 출시), CDP로 Chromium 구동, 폭마다 뷰포트 하나 | MIT OR Apache-2.0 | 마지막 출시 2026-02-25 → 유지보수 지켜보기 |
 | 네트워크 가로채기 | CDP Fetch 도메인 (chromiumoxide의 `Fetch.pdl`, `examples/interception.rs`) | — | MSW 없음 |
 | GPUI 렌더 | 나중에 같은 Rust 프로세스 안에서 (`gpui-pre`) | Apache-2.0 | §9.2 참고 |
-| 캔버스 UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, React Flow | 패키지별 검토(§12) | TypeScript 7 빌드, Rust가 정적 리소스 제공 |
+| 캔버스 UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, `@de-novo/canvas` | 패키지별 검토(§12) | TypeScript 7 빌드, Rust가 정적 리소스 제공 |
 
 **TypeScript 컴파일러 현황** (공식 자료):
 - TS 7.0은 Go 네이티브 컴파일러다. npm 정식판 `typescript` 7.0.2가 2026-07-08에 나왔다. 7.0 RC부터 명령 이름은 `tsc`다(미리보기 이름 `tsgo`는 더 이상 안 씀) ([typescript-go README](https://github.com/microsoft/typescript-go), 지금은 보관 처리됐고 개발은 microsoft/TypeScript로 옮겨감). TS 7은 LSP 언어 서버를 제공한다([TS 7.0 발표](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).

@@ -35,6 +35,9 @@ export type Messages = {
   homeLink: string;
   selectedScreenLabel: string;
   inspectScreen: string;
+  zoomIn: string;
+  zoomOut: string;
+  fitView: string;
   zoomOneToOne: string;
   mobileViewMode: string;
   openModel: string;
@@ -263,6 +266,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "Back to dui.sh",
     selectedScreenLabel: "Selected",
     inspectScreen: "Inspect screen",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fitView: "Fit view",
     zoomOneToOne: "Zoom to 1:1 actual capture size",
     mobileViewMode: "Mobile view mode",
     openModel: "Open source model",
@@ -514,6 +520,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "返回 dui.sh",
     selectedScreenLabel: "已选择",
     inspectScreen: "检查界面",
+    zoomIn: "放大",
+    zoomOut: "缩小",
+    fitView: "适应视图",
     zoomOneToOne: "缩放到 1:1 实际捕获尺寸",
     mobileViewMode: "移动端视图模式",
     openModel: "打开源模型",
@@ -751,6 +760,9 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "dui.sh로 돌아가기",
     selectedScreenLabel: "선택됨",
     inspectScreen: "화면 검사",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    fitView: "화면에 맞추기",
     zoomOneToOne: "1:1 실제 캡처 크기로 확대",
     mobileViewMode: "모바일 보기 모드",
     openModel: "소스 모델 열기",

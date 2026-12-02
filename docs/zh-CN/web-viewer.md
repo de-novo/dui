@@ -4,11 +4,11 @@
 
 ## 1. 范围与入口
 
-本文规定 v0.0.2 的实现方式。当前由 `crates/dui` 写入独立 HTML 图库，`dui open` 打开历史文件。新查看器位于 `apps/canvas`，使用 TypeScript 7、React 19、TanStack Start 的 SPA 模式、shadcn/ui、Tailwind CSS 和 React Flow。这些依赖归查看器所有，被捕获项目使用自己的技术栈。
+本文规定 v0.0.2 的实现方式。当前由 `crates/dui` 写入独立 HTML 图库，`dui open` 打开历史文件。新查看器位于 `apps/canvas`，使用 TypeScript 7、React 19、TanStack Start 的 SPA 模式、shadcn/ui、Tailwind CSS 和 `@de-novo/canvas`。这些依赖归查看器所有，被捕获项目使用自己的技术栈。
 
 构建 dui 时生成客户端，将入口页与带哈希的资源嵌入 Rust 二进制。源码安装与发行构建共用该构建过程。只需 dui 和浏览器即可打开归档。保留旧独立 HTML 图库。实时会话还需要目标工具链和渲染器。[核心架构](architecture.md) · [里程碑](roadmap.md#v002)
 
-**商业分发。** 地图使用 MIT 许可的 `@xyflow/react`，保留默认署名。dui 的付费版本可以使用该库，无需订阅 Pro。上游请求隐藏界面署名的项目订阅 Pro。分发内嵌查看器的二进制时，还须附上实际使用版本的版权声明和完整 MIT 许可证。更新锁文件时检查打包依赖。使用公开 API 实现地图功能，仓库不收录 Pro 示例或模板。 [MIT](https://github.com/xyflow/xyflow/blob/main/LICENSE) · [ProOptions](https://reactflow.dev/api-reference/types/pro-options) · [React Flow Pro](https://reactflow.dev/pro/content)
+**商业分发。** 界面地图使用 Apache-2.0 许可的 `@de-novo/canvas`。分发内嵌查看器的二进制时，须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证，并在更新锁文件时检查打包依赖。使用公开 API 实现地图功能；缺失的 canvas 能力记录为 canvas 项目提案，而不是在本地修补。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 共享屏幕地图
 
@@ -62,7 +62,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 为说明快照在其他宽度下的可信程度，清单中设置了 `"htmlReflow": true` 的运行会把每个界面的快照按该界面的其他已捕获宽度（相同状态、场景和区域设置）渲染，并与该宽度拍摄的 PNG 比较。`report.json` 在 `htmlReflow.pairs` 中以 `path`、`from`、`to` 和 `mismatch` 记录每一对，并记录 `measured`、`reused` 和 `ms`。快照与 PNG 的名称是其内容的哈希，因此已用相同 dui 和 Chromium 构建测量过的对会从 `~/.dui/reflow` 读取而不再渲染；所有捕获都来自缓存的运行不做任何测量。快照预览列出这些结果；若该界面任一对差异超过 0.5 %，则提示脚本也会改变布局。
 
-### React Flow 验证
+### Canvas 验证
 
 开发预览从已完成的运行中读取入口截图和发现的链接。在仓库根目录使用 Node 26 运行下列命令，打开输出的回环地址。将最后的路径替换为捕获结果的输出目录。
 
@@ -73,7 +73,7 @@ npm --prefix apps/canvas run preview:archive -- /path/to/run
 
 查看器使用 [Vite](../../dependency-catalog.json) 和官方 Tailwind Vite 插件构建。`npm --prefix apps/canvas run build` 将浏览器资源写入 `apps/canvas/dist`。CSS 构建工具适用范围有限的[许可证例外](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。
 
-使用 npmgraph 归档确认了两个界面节点、一条附带来源与选择器依据的发现链接（标注未回放验证），以及 375 和 1280 像素的四张截图。Chrome 检查覆盖展开状态与宽度、从所选界面打开实时会话、在双控件夹具中编辑 `boolean` 与 `enum` 值并保存已验证修订、返回总览时保留所选界面、键盘焦点恢复、刷新、后退和默认署名。已安装的 CLI 仍打开独立图库。
+使用 npmgraph 归档确认了两个界面节点、一条附带来源与选择器依据的发现链接（标注未回放验证），以及 375 和 1280 像素的四张截图。Chrome 检查覆盖展开状态与宽度、从所选界面打开实时会话、在双控件夹具中编辑 `boolean` 与 `enum` 值并保存已验证修订、返回总览时保留所选界面、键盘焦点恢复、刷新和后退。已安装的 CLI 仍打开独立图库。
 
 新地图中，若已捕获页面的 DOM 含有指向另一已捕获页面地址的同源链接，则绘制有向边。重复链接合并为一条边，仅在观测到该链接的宽度显示。它说明页面提供此导航选项；验证实际跳转还需回放。
 
@@ -114,7 +114,7 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 - **控件** — 面板操作复用 `Button` 的默认、主要或图标样式。纯图标控件需提供无障碍名称。轮廓线用于键盘焦点，位置和字重表示选中状态。
 - **截图与判定** — 两种地图视图均使用 `CaptureCard`。保持原始宽高比，路径名称位于截图下方。卡片显示待检查的格子数，详情面板显示记录的判定和原因。
 - **导航** — 侧栏顺序固定为工作区、主题、折叠。界面查找位于地图中。选择界面可放大截图，每页显示两个观测到的相邻界面。关闭详情可返回原地图视口。
-- **地图控件** — 导航按钮和地图选项的底边对齐，来源标注位于下方。在手机上，缩放控件和地图选项排成一行，每个按钮的触摸区域至少为 44 × 44 CSS 像素，按钮间距至少为 8 CSS 像素。查找屏幕位于卡片/二维地图切换按钮旁。卡片视图的控件可按需换行。自动适配的全图会随视口和侧栏尺寸调整。手动平移或缩放后，视图会保持原位，直到再次选择适配全图。
+- **地图控件** — 导航按钮和地图选项在地图底边处底边对齐。在手机上，缩放控件和地图选项排成一行，每个按钮的触摸区域至少为 44 × 44 CSS 像素，按钮间距至少为 8 CSS 像素。查找屏幕位于卡片/二维地图切换按钮旁。卡片视图的控件可按需换行。自动适配的全图会随视口和侧栏尺寸调整。手动平移或缩放后，视图会保持原位，直到再次选择适配全图。
 
 在实际查看器中检查 375 和 1280 px 下两种主题的总览和选中界面。确认可以访问所有相邻界面，箭头方向与归档相符，截图保留原色，关闭详情后键盘焦点复原。
 
@@ -150,7 +150,7 @@ apps/canvas/src/
 packages/schemas/                # archive and session JSON Schemas
 ```
 
-路由组合功能并校验 URL 参数。功能模块依赖共享模型和基础控件，通过选择项或带类型的回调通信。模型只含纯函数与不可变值，不依赖 React 或 I/O。只有地图把记录转换为 React Flow 节点和边。首次打开时加载地图与详情模块。生成的 shadcn/ui 代码和主题变量仅用于查看器。
+路由组合功能并校验 URL 参数。功能模块依赖共享模型和基础控件，通过选择项或带类型的回调通信。模型只含纯函数与不可变值，不依赖 React 或 I/O。只有地图把记录转换为 `@de-novo/canvas` 节点和边。首次打开时加载地图与详情模块。生成的 shadcn/ui 代码和主题变量仅用于查看器。
 
 Rust 负责验证、覆盖率和归档写入。CLI 与 MCP 调用相同的应用操作。本地 HTTP 适配器向查看器提供数据。在核心架构规划的 crate 拆分之前，这些外层职责放在 `crates/dui`。保留已有的三个端口。功能有了第一个调用方时才创建模块。
 
@@ -167,7 +167,7 @@ Rust 负责验证、覆盖率和归档写入。CLI 与 MCP 调用相同的应用
 
 **一次编辑的路径。** CLI 和 MCP 将请求解码为同一个编辑命令。用例请求领域作出决策。过期修订号返回冲突，对渲染器的调用为零。获准的编辑产生待执行的效果。应用通过渲染端口执行，将观测结果转换为领域值后返回判定。仅由传输适配器将冲突映射为相应协议错误。用内存渲染器测试拒绝路径，用普通观测值测试判定。
 
-**迁移位置。** 当前 `ports.rs` 传递 JSON 值，`analysis.rs` 在核心验证结束后补充 `missing-screen-assertion`。实现实时验证时，将该判定移入共享验证器，在适配边界转换有关 JSON 字段。保持 CLI 和 MCP 结果兼容。领域输入不得包含 React Flow 节点、CDP 响应或 HTTP 状态码。纯操作使用普通函数，trait 仅用于已有端口边界。
+**迁移位置。** 当前 `ports.rs` 传递 JSON 值，`analysis.rs` 在核心验证结束后补充 `missing-screen-assertion`。实现实时验证时，将该判定移入共享验证器，在适配边界转换有关 JSON 字段。保持 CLI 和 MCP 结果兼容。领域输入不得包含 canvas 节点、CDP 响应或 HTTP 状态码。纯操作使用普通函数，trait 仅用于已有端口边界。
 
 ## 3. 数据与导航
 

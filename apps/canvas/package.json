@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@xyflow/react": "13.0.2",
+    "@de-novo/canvas": "0.2.0",
     "ajv": "8.20.0",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
