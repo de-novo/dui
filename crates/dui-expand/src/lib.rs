@@ -1392,6 +1392,27 @@ impl<'a> Expander<'a> {
                         &left_value.value,
                         &right_value.value,
                     ))),
+                    "==" | "!=" => {
+                        let nullish = |value: &RuntimeValue| {
+                            matches!(value, RuntimeValue::Null | RuntimeValue::Undefined)
+                        };
+                        let equal = if nullish(&left_value.value) || nullish(&right_value.value) {
+                            nullish(&left_value.value) && nullish(&right_value.value)
+                        } else if is_scalar(&left_value.value)
+                            && is_scalar(&right_value.value)
+                            && std::mem::discriminant(&left_value.value)
+                                == std::mem::discriminant(&right_value.value)
+                        {
+                            same_json(&left_value.value, &right_value.value)
+                        } else {
+                            return Eval::unknown();
+                        };
+                        Eval::known(RuntimeValue::Bool(if operator == "==" {
+                            equal
+                        } else {
+                            !equal
+                        }))
+                    }
                     ">" | ">=" | "<" | "<=" => {
                         let (Some(a), Some(b)) = (
                             runtime_number(&left_value.value),
