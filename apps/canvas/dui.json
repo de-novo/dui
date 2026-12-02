@@ -1,0 +1,16 @@
+{
+  "sourceInputs": {
+    "states": {
+      "default": {
+        "slots": {
+          "src/preview.tsx#MapView.railInset": 210
+        }
+      },
+      "picker-open": {
+        "slots": {
+          "src/preview.tsx#Viewer.pickerOpen": true
+        }
+      }
+    }
+  }
+}

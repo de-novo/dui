@@ -160,6 +160,414 @@ export default function App({name}: {name: string}) {
 }
 
 #[test]
+fn pure_math_arrays_and_sorting_compile() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({factor}: {factor: number}) {
+  return <main>
+    {Math.max(2, Math.min(9, 4))}{Math.hypot(3, 4)}
+    {[3,1,2].toSorted((a,b) => a - b).join("-")}
+    {[1,2,3].reduce((sum,n) => sum + n, 0)}
+    {[1,2].flatMap((n) => [n,n]).includes(2)}
+    {"abc".at(-1)}{[factor].map((n) => n - 4 * 2).join(",")}{-3}
+  </main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"math.max\"",
+        "\"name\":\"math.min\"",
+        "\"name\":\"math.hypot\"",
+        "\"name\":\"toSorted\"",
+        "\"name\":\"join\"",
+        "\"name\":\"reduce\"",
+        "\"name\":\"flatMap\"",
+        "\"name\":\"includes\"",
+        "\"name\":\"at\"",
+        "\"operator\":\"-\"",
+        "\"operator\":\"*\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+}
+
+#[test]
+fn project_hook_first_visit_uses_state_initial_and_skips_effects() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "hook.ts",
+        r#"
+import { useEffect, useState } from "react";
+export function useFeed(initial: {value: string}, enabled: boolean): {data: {value:string,enabled:boolean}, ready:boolean} {
+  const [state, setState] = useState<{value: string, enabled: boolean}>({ value: initial.value, enabled });
+  useEffect(() => {
+    setState({ value: "polled", enabled });
+  }, [enabled]);
+  return { data: state, ready: enabled };
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useFeed } from "./hook";
+export default function App() {
+  const feed = useFeed({ value: "seed" }, true);
+  return <main>{feed.data.value}{String(feed.ready)}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "feed")
+        .expect("feed slot");
+    let initial = slot.initial.as_ref().expect("first-visit hook initial");
+    let text = serde_json::to_string(initial).expect("initial json");
+    assert!(text.contains("\"kind\":\"call\""), "{text}");
+    assert!(text.contains("\"kind\":\"function\""), "{text}");
+    assert!(text.contains("\"value\":\"seed\""), "{text}");
+    assert!(!text.contains("polled"), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+}
+
+#[test]
+fn argumentless_react_state_initializes_to_undefined() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+export default function App() {
+  const [ready, setReady] = useState<boolean>();
+  return <main>{ready === undefined ? "empty" : "ready"}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let ready = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "ready")
+        .expect("ready slot");
+    assert!(
+        matches!(ready.initial, Some(m::Expr::Undefined)),
+        "{ready:#?}"
+    );
+}
+
+#[test]
+fn bounded_query_and_collection_projection_compiles() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "query.ts",
+        r#"
+type Box = { items: {widths: number[], locale?: string}[], extra: boolean };
+export function widthsFor(box: Box): number[] {
+  const captured = new Set(box.items.flatMap((item) => item.widths));
+  if (box.extra) {
+    captured.add(1440);
+    captured.add(390);
+  }
+  return [...captured].sort((a, b) => b - a);
+}
+export function localesFor(box: Box): string[] {
+  return [
+    ...new Set(
+      box.items.flatMap((item) => [item.locale]).filter((locale): locale is string => typeof locale === "string"),
+    ),
+  ].sort();
+}
+export function select(search: string, box: Box) {
+  const params = new URLSearchParams(search);
+  const widths = widthsFor(box);
+  const locales = localesFor(box);
+  const rawWidth = params.get("width");
+  const parsedWidth = rawWidth !== null ? Number(rawWidth) : NaN;
+  const width = Number.isInteger(parsedWidth) && parsedWidth > 0 ? parsedWidth : (widths[0] ?? 0);
+  const mode = params.get("mode") ?? "overview";
+  let view: string;
+  if (mode === "grid") view = "grid";
+  else if (rawWidth !== null) view = "details";
+  else view = "overview";
+  return { width, locales, mode, view };
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { select } from "./query";
+export default function App({box}: {box: any}) {
+  const selection = select("", box);
+  const { view, width: chosenWidth } = selection;
+  return <main>{view}{chosenWidth}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "selection")
+        .expect("selection slot");
+    let initial = slot.initial.as_ref().expect("selection initial");
+    let text = serde_json::to_string(initial).expect("initial json");
+    for needle in [
+        "urlSearchParams",
+        "number.isInteger",
+        "setAdd",
+        "\"name\":\"sort\"",
+        "\"name\":\"array\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+    for (name, path) in [("view", "view"), ("chosenWidth", "width")] {
+        let slot = app
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .unwrap_or_else(|| panic!("{name} slot"));
+        let initial = serde_json::to_value(slot.initial.as_ref().expect("destructured initial"))
+            .expect("initial value");
+        assert_eq!(initial["kind"], "slot", "{name}: {initial}");
+        assert_eq!(
+            initial["path"],
+            serde_json::json!([path]),
+            "{name}: {initial}"
+        );
+    }
+}
+
+#[test]
+fn nested_memo_caches_and_identity_returns_compile_for_destructured_calls() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "view.ts",
+        r#"
+type Rows = { items: string[] };
+type Diff = { rows: Record<string, string> } | null;
+const views = new WeakMap<Rows, WeakMap<Diff, Map<string, {diffs: object, visible: Rows}>>>();
+const noDiff: Diff = null;
+function indexRows(diff: Diff, width: number) {
+  if (!diff) return {};
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(diff.rows)) {
+    if (width > 0) out[key] = diff.rows[key];
+  }
+  return out;
+}
+function filterRows(rows: Rows, diffs: object, active: boolean, changedOnly: boolean, width: number) {
+  if (!active) return rows;
+  const items = rows.items.filter((item) => changedOnly && width > 0 && item.length > 0);
+  return { ...rows, items };
+}
+export function viewFor(rows: Rows, diff: Diff, width: number, active: boolean, changedOnly: boolean) {
+  let byDiff = views.get(rows);
+  if (!byDiff) views.set(rows, (byDiff = new WeakMap()));
+  let byOptions = byDiff.get(diff ?? noDiff);
+  if (!byOptions) byDiff.set(diff ?? noDiff, (byOptions = new Map()));
+  const key = `${width}|${active}|${changedOnly}`;
+  let view = byOptions.get(key);
+  if (!view) {
+    const diffs = indexRows(diff, width);
+    view = { diffs, visible: filterRows(rows, diffs, active, changedOnly, width) };
+    byOptions.set(key, view);
+  }
+  return view;
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { viewFor } from "./view";
+export default function App({rows, width, active, changedOnly}: {rows: any; width: number; active: boolean; changedOnly: boolean}) {
+  const { visible, diffs } = viewFor(rows, null, width, active, changedOnly);
+  return <main>{visible}{diffs}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    for name in ["visible", "diffs"] {
+        let slot = app
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .unwrap_or_else(|| panic!("{name} slot"));
+        let initial = serde_json::to_value(slot.initial.as_ref().expect("destructured initial"))
+            .expect("initial json");
+        assert_eq!(initial["kind"], "index", "{name}: {initial}");
+        let text = serde_json::to_string(&initial).expect("initial text");
+        assert!(text.contains("viewFor") == false, "{name}: {text}");
+        assert!(text.contains("\"kind\":\"conditional\""), "{name}: {text}");
+    }
+}
+
+#[test]
+fn zero_argument_state_initializers_keep_exact_host_expression_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+export default function App() {
+  const [compare] = useState(() => {
+    const fromUrl = new URLSearchParams(location.search).get("compare");
+    return fromUrl ?? "";
+  });
+  const pair = compare ? `${compare}::current` : "";
+  return <main>{pair}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let compare = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "compare")
+        .expect("compare slot");
+    let text = serde_json::to_string(compare.initial.as_ref().expect("compare initial"))
+        .expect("initial json");
+    assert!(text.contains("location.search"), "{text}");
+    assert!(text.contains("\"name\":\"get\""), "{text}");
+    let pair = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "pair")
+        .expect("pair slot");
+    let pair_text = serde_json::to_string(pair.initial.as_ref().expect("pair initial"))
+        .expect("pair initial json");
+    assert!(
+        pair_text.contains("\"kind\":\"conditional\""),
+        "{pair_text}"
+    );
+}
+
+#[test]
+fn use_memo_block_bodies_compile_only_when_every_statement_is_pure() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo, useState } from "react";
+export default function App({rows}: {rows: {key:string, tags:string[]}[]}) {
+  const [enabled] = useState(true);
+  const labels = useMemo(() => {
+    const allowed = new Set(["a", "b"]);
+    const finite = Number.isFinite(rows.length);
+    if (!enabled || !finite || !Array.isArray(rows)) return [];
+    return rows.filter((row) => allowed.has(row.key)).map((row) => row.key);
+  }, [rows, enabled]);
+  return <main>{labels.join(",")}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"setHas\"",
+        "\"name\":\"array.isArray\"",
+        "\"name\":\"number.isFinite\"",
+        "\"kind\":\"conditional\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let labels = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "labels")
+        .expect("labels");
+    assert!(matches!(labels.initial, Some(m::Expr::Call { .. })));
+}
+
+#[test]
+fn pure_maps_infinity_and_leading_object_spread_compile() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+function merged() {
+  const base = { a: 1, nested: { ok: true } };
+  return { ...base, b: 2 };
+}
+export default function App() {
+  const empty = new Map();
+  return <main>
+    {new Map([["a", 1]]).get("a")}{empty.has("a")}{Infinity}{merged().b}
+  </main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"map.create\"",
+        "\"name\":\"get\"",
+        "\"name\":\"setHas\"",
+        "\"name\":\"infinity\"",
+        "\"kind\":\"record\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+}
+
+#[test]
 fn inlined_local_initializers_keep_callback_parameters_out_of_outer_reads() {
     let dir = tempfile::tempdir().expect("fixture");
     write(

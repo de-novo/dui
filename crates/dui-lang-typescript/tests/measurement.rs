@@ -81,8 +81,11 @@ export default function Shell(){
     let slot = slot(shell, "slot");
     assert!(slot.measurement.is_some());
     assert!(
-        matches!(slot.initial, Some(m::Expr::Conditional { .. })),
-        "tabBarSlot must lower as a bounded conditional: {:?}",
+        matches!(
+            slot.initial,
+            Some(m::Expr::Conditional { .. } | m::Expr::Call { .. })
+        ),
+        "tabBarSlot must lower as bounded pure control flow: {:?}",
         slot.initial
     );
 }

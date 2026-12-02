@@ -493,6 +493,7 @@ async function main() {
     env: { ...process.env, DUI_CANVAS_BASE: "./" },
   });
   fs.cpSync(path.join(root, "apps", "canvas", "dist"), demoDir, { recursive: true });
+  fs.copyFileSync(path.join(root, "apps", "canvas", "dui.json"), path.join(demoDir, "dui.json"));
 
   // Restore standard `/` canvas dist so local `cargo build` embeds normal `/` paths.
   execFileSync("npm", ["run", "build", "--prefix", path.join(root, "apps", "canvas")], {
