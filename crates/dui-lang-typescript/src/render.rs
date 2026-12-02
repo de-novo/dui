@@ -2273,22 +2273,25 @@ impl Context<'_> {
                     // so it is not a destructive object-property read and must fall through
                     // to ordinary slot resolution.
                     if pattern.kind() == "identifier" {
-                        if slot_origin(pattern) {
-                            continue;
-                        }
                         // A prior immutable local shadows a prop or external input of the same
-                        // name. When its initializer is inside the structured expression
+                        // name. When its initializer is inside the structured or bounded-pure
                         // subset, inline that exact value instead of falling back to the
-                        // shadowed slot. Mutable or unsupported bindings stay opaque.
+                        // shadowed slot. Mutable or unsupported bindings stay opaque, except
+                        // hook-owned slots which keep their ordinary slot meaning.
                         if statement
                             .child(0)
                             .is_some_and(|token| token.kind() == "const")
                             && statement.end_byte() <= usage.start_byte()
                             && let Some(value) = field(declarator, "value").map(unwrap_expr)
                             && !mentions_identifier(self.file, value, name)
-                            && let Some(expr) = self.structured_operand_at(value, 0)
+                            && let Some(expr) = self
+                                .structured_operand_at(value, 0)
+                                .or_else(|| self.pure_expression(value))
                         {
                             return Some(Some(expr));
+                        }
+                        if slot_origin(pattern) {
+                            continue;
                         }
                         return Some(None);
                     }

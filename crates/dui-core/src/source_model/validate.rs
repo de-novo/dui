@@ -1416,6 +1416,7 @@ impl<'a> Check<'a> {
                     name.as_str(),
                     "encodeURIComponent"
                         | "replace"
+                        | "regexTest"
                         | "trim"
                         | "slice"
                         | "find"

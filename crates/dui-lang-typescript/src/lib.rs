@@ -1370,7 +1370,26 @@ fn slots(
                     kind: m::SlotKind::External,
                     ty: unknown(),
                     optional: true,
-                    initial: derived_expr(file, &out, props_object, value, 0),
+                    initial: derived_expr(file, &out, props_object, value, 0).or_else(|| {
+                        let mut names = BTreeMap::new();
+                        for slot in &out {
+                            names.insert(
+                                slot.name.clone(),
+                                m::Expr::Slot {
+                                    slot: slot.id.clone(),
+                                    path: vec![],
+                                },
+                            );
+                        }
+                        let mut compiler = pure::Compiler::new(
+                            files,
+                            Some(pure::HostScope {
+                                path: file.path.clone(),
+                                names,
+                            }),
+                        );
+                        compiler.compile_render_expression(file, value)
+                    }),
                     first_visit: None,
                     measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),

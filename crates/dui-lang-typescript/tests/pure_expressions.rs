@@ -158,3 +158,32 @@ export default function App({name}: {name: string}) {
     assert!(text.contains("identity(name, missing())"), "{text}");
     assert!(!text.contains("\"name\":\"normalize\""), "{text}");
 }
+
+#[test]
+fn regexp_test_uses_the_bounded_regular_only_subset() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({className}: {className?: string}) {
+  const wide = /(^|\s)w-auto(\s|$)/.test(className ?? "");
+  const grouped = /^(?:sm|md)-[a-z]+$/.test(className ?? "");
+  const unsupported = /(?=x)x/.test(className ?? "");
+  return <main data-inline={/(^|\s)w-auto(\s|$)/.test(className ?? "")} data-wide={wide} data-grouped={grouped}>{unsupported ? "yes" : "no"}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    assert_eq!(text.matches("\"name\":\"regexTest\"").count(), 3, "{text}");
+    assert!(
+        text.contains("(?=x)x"),
+        "unsupported regexp must stay opaque: {text}"
+    );
+    assert!(
+        !text.contains("\\\"name\\\":\\\"regexTest\\\".*(?=x)x"),
+        "{text}"
+    );
+}

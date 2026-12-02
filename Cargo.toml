@@ -34,6 +34,7 @@ dui-expand = { path = "crates/dui-expand" }
 dui-ports = { path = "crates/dui-ports" }
 dui-storage = { path = "crates/dui-storage" }
 png = "0.18.1"
+regex = "1.13.2"
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
