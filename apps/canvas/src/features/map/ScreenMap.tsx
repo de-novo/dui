@@ -515,19 +515,21 @@ function ControlButton({
   label,
   title,
   pressed,
+  className,
   onClick,
   children,
 }: {
   label: string;
   title?: string;
   pressed?: boolean;
+  className?: string;
   onClick: () => void;
   children: ReactNode;
 }) {
   return (
     <button
       type="button"
-      className="react-flow__controls-button map-canvas-control"
+      className={`react-flow__controls-button map-canvas-control${className ? ` ${className}` : ""}`}
       onClick={onClick}
       aria-label={label}
       aria-pressed={pressed}
@@ -605,8 +607,8 @@ export function ScreenMap({
   const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const edgeBackContentRef = useRef<SVGGElement>(null);
-  const edgeFrontContentRef = useRef<SVGGElement>(null);
+  const edgeBackContentRef = useRef<SVGSVGElement>(null);
+  const edgeFrontContentRef = useRef<SVGSVGElement>(null);
   const edgeLabelContentRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<DenovoCanvas2DRuntime | null>(null);
   const [runtimeVersion, setRuntimeVersion] = useState(0);
@@ -635,11 +637,12 @@ export function ScreenMap({
   const edgeFocusActive = Boolean(activeFocusId);
 
   const applyEdgeCamera = useCallback((view: Canvas2DViewState) => {
-    const svgTransform = `translate(${view.offset[0]} ${view.offset[1]}) scale(${view.zoom})`;
-    edgeBackContentRef.current?.setAttribute("transform", svgTransform);
-    edgeFrontContentRef.current?.setAttribute("transform", svgTransform);
+    const cssTransform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
+    for (const ref of [edgeBackContentRef, edgeFrontContentRef]) {
+      if (ref.current) ref.current.style.transform = cssTransform;
+    }
     if (edgeLabelContentRef.current) {
-      edgeLabelContentRef.current.style.transform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
+      edgeLabelContentRef.current.style.transform = cssTransform;
     }
   }, []);
 
@@ -1233,7 +1236,11 @@ export function ScreenMap({
       role="presentation"
     >
       <div ref={stageRef} className="denovo-map-stage" aria-label={t.screenMap}>
-        <svg className="map-edge-layer map-edge-layer-back" aria-hidden="true">
+        <svg
+          ref={edgeBackContentRef}
+          className="map-edge-layer map-edge-layer-back react-flow__viewport"
+          aria-hidden="true"
+        >
           <defs>
             <pattern id="dui-map-grid-pattern" patternUnits="userSpaceOnUse" width="20" height="20">
               <circle cx="1" cy="1" r="0.8" fill="var(--map-grid)" />
@@ -1248,18 +1255,26 @@ export function ScreenMap({
               <marker
                 key={name}
                 id={`dui-map-arrow-${name}`}
-                markerWidth="8"
-                markerHeight="8"
-                refX="7"
-                refY="4"
+                markerWidth="16"
+                markerHeight="16"
+                viewBox="-10 -10 20 20"
+                refX="0"
+                refY="0"
                 orient="auto"
                 markerUnits="strokeWidth"
               >
-                <path d="M 0 0 L 8 4 L 0 8 z" fill={color} />
+                <polyline
+                  points="-5,-4 0,0 -5,4 -5,-4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1"
+                  stroke={color}
+                  fill={color}
+                />
               </marker>
             ))}
           </defs>
-          <g ref={edgeBackContentRef}>
+          <g>
             <rect
               x="-100000"
               y="-100000"
@@ -1275,10 +1290,12 @@ export function ScreenMap({
                     className="react-flow__edge-path"
                     d={edge.path}
                     fill="none"
-                    stroke={edge.stroke}
-                    strokeWidth={edge.strokeWidth}
-                    strokeDasharray={edge.dash}
-                    opacity={edge.opacity}
+                    style={{
+                      stroke: edge.stroke,
+                      strokeWidth: edge.strokeWidth,
+                      strokeDasharray: edge.dash,
+                      opacity: edge.opacity,
+                    }}
                     vectorEffect="non-scaling-stroke"
                     markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
                   >
@@ -1288,8 +1305,12 @@ export function ScreenMap({
               ))}
           </g>
         </svg>
-        <svg className="map-edge-layer map-edge-layer-front" aria-hidden="true">
-          <g ref={edgeFrontContentRef}>
+        <svg
+          ref={edgeFrontContentRef}
+          className="map-edge-layer map-edge-layer-front"
+          aria-hidden="true"
+        >
+          <g>
             {edgeVisuals
               .filter((edge) => edge.above)
               .map((edge) => (
@@ -1298,10 +1319,12 @@ export function ScreenMap({
                     className="react-flow__edge-path"
                     d={edge.path}
                     fill="none"
-                    stroke={edge.stroke}
-                    strokeWidth={edge.strokeWidth}
-                    strokeDasharray={edge.dash}
-                    opacity={edge.opacity}
+                    style={{
+                      stroke: edge.stroke,
+                      strokeWidth: edge.strokeWidth,
+                      strokeDasharray: edge.dash,
+                      opacity: edge.opacity,
+                    }}
                     vectorEffect="non-scaling-stroke"
                     markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
                   >
@@ -1384,6 +1407,7 @@ export function ScreenMap({
         >
           <ControlButton
             label={t.zoomIn}
+            className="react-flow__controls-zoomin"
             title={`${t.zoomIn} (+)`}
             onClick={() => {
               const runtime = runtimeRef.current;
@@ -1402,6 +1426,7 @@ export function ScreenMap({
           </ControlButton>
           <ControlButton
             label={t.zoomOut}
+            className="react-flow__controls-zoomout"
             title={`${t.zoomOut} (-)`}
             onClick={() => {
               const runtime = runtimeRef.current;
@@ -1418,7 +1443,12 @@ export function ScreenMap({
           >
             <Minus aria-hidden="true" />
           </ControlButton>
-          <ControlButton label={t.fitView} title={`${t.fitView} (!)`} onClick={fitNow}>
+          <ControlButton
+            label={t.fitView}
+            className="react-flow__controls-fitview"
+            title={`${t.fitView} (!)`}
+            onClick={fitNow}
+          >
             <Maximize aria-hidden="true" />
           </ControlButton>
           {desktop && (
