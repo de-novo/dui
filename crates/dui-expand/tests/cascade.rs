@@ -431,6 +431,28 @@ fn opaque_class_strings_keep_the_class_set_open() {
 }
 
 #[test]
+fn lucide_package_class_array_stays_open_with_static_evidence() {
+    let array = json!({
+        "kind":"array",
+        "items":[
+            {"kind":"literal","value":"lucide"},
+            {"kind":"opaque","text":"lucide-react package icon classes","reads":[]},
+        ],
+    });
+    let (expanded, target) = class_case(array, json!({"compounds":[class(&["lucide"])]}));
+    let evidence = target.class_evidence.expect("lucide class evidence");
+    assert!(!evidence.closed, "package-controlled classes stay open");
+    assert!(
+        evidence.classes.iter().any(|fact| fact.name == "lucide"),
+        "the documented static lucide class stays visible: {evidence:#?}"
+    );
+    assert_eq!(
+        expanded.report.built_css_cascade.decided_absent, 0,
+        "an open package class set cannot prove a lucide rule absent"
+    );
+}
+
+#[test]
 fn caller_class_provenance_survives_component_inlining() {
     let child_root = json!({
         "kind":"element","id":"child@0","tag":"div",

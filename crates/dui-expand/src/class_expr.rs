@@ -75,6 +75,43 @@ impl ClassText {
             sources: merge_sources(&self.sources, &other.sources),
         }
     }
+    /// Join two class-helper inputs as class lists. Empty finite inputs contribute no
+    /// token and no extra separator. When either side is open the result is open, but
+    /// finite samples from the other side remain visible as `maybe` evidence instead of
+    /// silently dropping authored or package-documented class facts.
+    fn join_classes(&self, other: &Self) -> Self {
+        let sample = |value: &Self| {
+            if value.alternatives.is_empty() {
+                BTreeSet::from([String::new()])
+            } else {
+                value.alternatives.clone()
+            }
+        };
+        let mut out = BTreeSet::new();
+        for left in sample(self) {
+            for right in sample(other) {
+                let joined = match (left.is_empty(), right.is_empty()) {
+                    (true, true) => String::new(),
+                    (false, true) => left.clone(),
+                    (true, false) => right.clone(),
+                    (false, false) => format!("{left} {right}"),
+                };
+                out.insert(joined);
+                if out.len() > MAX_ALTERNATIVES {
+                    return Self {
+                        alternatives: BTreeSet::new(),
+                        open: true,
+                        sources: merge_sources(&self.sources, &other.sources),
+                    };
+                }
+            }
+        }
+        Self {
+            alternatives: out,
+            open: self.open || other.open,
+            sources: merge_sources(&self.sources, &other.sources),
+        }
+    }
     pub(crate) fn add_source(&mut self, source: sm::CallerClassSource) {
         if !self.sources.contains(&source) {
             self.sources.push(source);
@@ -218,6 +255,13 @@ impl<'a> Expander<'a> {
                 }
                 let value = self.eval_expr(expr, scope, None, budget);
                 self.class_from_eval(value, item_use)
+            }
+            sm::Expr::Array { items } => {
+                let mut out = ClassText::empty();
+                for item in items {
+                    out = out.join_classes(&self.eval_class_text(item, scope, true, budget));
+                }
+                out
             }
             sm::Expr::Conditional {
                 condition,
