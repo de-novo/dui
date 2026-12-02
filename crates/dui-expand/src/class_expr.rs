@@ -1283,6 +1283,9 @@ fn utility_group(
     ) {
         return exact("user-select");
     }
+    if matches!(base, "appearance-none" | "appearance-auto") {
+        return exact("appearance");
+    }
     if base.starts_with("pointer-events-") {
         return exact("pointer-events");
     }

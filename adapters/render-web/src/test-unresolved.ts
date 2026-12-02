@@ -294,6 +294,7 @@ async function main(): Promise<void> {
           rootBackground: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
           remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
           rootFontMarked: document.documentElement.classList.contains('dui-unresolved'),
+          targetOutlineWidth: target instanceof HTMLElement ? getComputedStyle(target).outlineWidth : 'missing',
         };
       })()`,
     )) as Json;
@@ -313,6 +314,7 @@ async function main(): Promise<void> {
     assert.equal(diagnostics.selectText, "한국어English");
     assert.equal(diagnostics.fieldValue, "kept");
     assert.equal(diagnostics.fieldText, "");
+    assert.equal(diagnostics.targetOutlineWidth, "1px", "unresolved nodes carry a visible outline");
     assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
     assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
     assert.equal(diagnostics.rootFontMarked, false);
@@ -356,8 +358,20 @@ async function main(): Promise<void> {
       `Array.from(document.querySelectorAll('.dui-unresolved-label'))
         .filter((label) => label instanceof HTMLElement && !label.hidden).length`,
     )) as number;
+    const markerState = (await cdp.evaluate(
+      off.page,
+      `(() => {
+        const target = document.querySelector('[data-dui-node="target"]');
+        return {
+          marked: target instanceof HTMLElement && target.classList.contains('dui-unresolved'),
+          outlineStyle: target instanceof HTMLElement ? getComputedStyle(target).outlineStyle : 'missing',
+        };
+      })()`,
+    )) as Json;
     const geometryOff = (await cdp.evaluate(off.page, geometryScript())) as Json;
     assert.equal(hiddenLabels, 0, "--no-unresolved-labels state must hide every badge");
+    assert.equal(markerState.marked, false, "--no-unresolved-labels state must hide every outline");
+    assert.equal(markerState.outlineStyle, "none");
     assert.deepEqual(geometryOff, geometryOn, "labels must not change any non-label bounding box");
 
     await cdp.evaluate(

@@ -9,13 +9,17 @@ import {
   type ScreenCanvasDiff,
 } from "../../model/canvasDiff";
 import { captureBadgeCounts, routeName } from "./CaptureCard";
-import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
+import {
+  ApproximateModelFrame,
+  HideUnresolvedMarkersContext,
+  useApproximateModelRender,
+} from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import { SourceStatePicker } from "../model/StatePicker";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
-import { memo, useState } from "react";
+import { memo, useContext, useState } from "react";
 
 /** A deck card without a capture, rendered from source when asked: rendering holds a browser. */
 function LiveDeckFrame({
@@ -74,6 +78,7 @@ const MobileApproximateCard = memo(
     input?: SourceInputRenderContext;
   }) {
     const { t } = useI18n();
+    const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
     const render = useApproximateModelRender(
       renderer,
       model,
@@ -93,7 +98,11 @@ const MobileApproximateCard = memo(
           <ApproximateModelFrame render={render} showUnresolved={false} />
         </div>
         {render.unresolved.length > 0 && (
-          <div className="mobile-model-unresolved" title={render.unresolved.join("\n")}>
+          <div
+            className="mobile-model-unresolved"
+            title={render.unresolved.join("\n")}
+            style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
+          >
             {t.unresolvedModelParts(render.unresolved.length)}
           </div>
         )}
