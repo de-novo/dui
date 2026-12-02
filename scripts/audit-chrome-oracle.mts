@@ -125,8 +125,42 @@ function oklchColor(text: string): number[] | null {
   return [...linear.map(encode), alpha];
 }
 
+function oklabColor(text: string): number[] | null {
+  const match = /^oklab\(\s*([\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)(?:\s*\/\s*([\d.%]+))?\s*\)$/i.exec(
+    text.trim(),
+  );
+  if (!match) return null;
+  const lightness = parseFloat(match[1]);
+  const a = parseFloat(match[2]);
+  const b = parseFloat(match[3]);
+  const alpha =
+    match[4] === undefined
+      ? 1
+      : match[4].endsWith("%")
+        ? parseFloat(match[4]) / 100
+        : parseFloat(match[4]);
+  const l_ = lightness + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = lightness - 0.1055613458 * a - 0.0638541729 * b;
+  const s_ = lightness - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ ** 3;
+  const m = m_ ** 3;
+  const s = s_ ** 3;
+  const linear = [
+    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const encode = (value: number) => {
+    const sign = value < 0 ? -1 : 1;
+    const abs = Math.abs(value);
+    const encoded = abs > 0.0031308 ? 1.055 * abs ** (1 / 2.4) - 0.055 : 12.92 * abs;
+    return Math.min(1, Math.max(0, sign * encoded));
+  };
+  return [...linear.map(encode), alpha];
+}
+
 function colorChannels(text: string): number[] | null {
-  return hexColor(text) ?? rgbColor(text) ?? oklchColor(text);
+  return hexColor(text) ?? rgbColor(text) ?? oklchColor(text) ?? oklabColor(text);
 }
 
 function valueText(value: Json, rootFontSize: number): string | null {
