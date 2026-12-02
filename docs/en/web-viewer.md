@@ -4,11 +4,11 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
-This is the implementation contract for v0.0.2. Today, `crates/dui` writes standalone HTML galleries and `dui open` opens the history file. The target viewer is `apps/canvas`, written in TypeScript 7 with React 19, TanStack Start in SPA mode, shadcn/ui, Tailwind CSS and React Flow. These dependencies belong to the viewer. Captured projects use their own stack.
+This is the implementation contract for v0.0.2. Today, `crates/dui` writes standalone HTML galleries and `dui open` opens the history file. The target viewer is `apps/canvas`, written in TypeScript 7 with React 19, TanStack Start in SPA mode, shadcn/ui, Tailwind CSS and `@de-novo/canvas`. These dependencies belong to the viewer. Captured projects use their own stack.
 
 Build the client during the dui build and embed the shell and hashed assets in the Rust binary. Keep the existing source installer and release build on the same asset build path. Opening an archive requires only dui and a browser. Keep old standalone galleries accessible. Live sessions also need the target toolchain and renderer. [Core architecture](architecture.md) · [Milestone](roadmap.md#v002)
 
-**Commercial distribution.** Use the MIT-licensed `@xyflow/react` package and retain the default attribution on the map. A paid dui edition can use the library without a Pro subscription. Upstream asks projects that hide the on-screen attribution to subscribe. Separately, when distributing a binary with the viewer embedded, ship the copyright notice and MIT license from the exact package version. Check bundled dependencies when updating the lockfile. Implement dui map features using the public API and keep Pro examples and templates out of the repository. [MIT](https://github.com/xyflow/xyflow/blob/main/LICENSE) · [ProOptions](https://reactflow.dev/api-reference/types/pro-options) · [React Flow Pro](https://reactflow.dev/pro/content)
+**Commercial distribution.** The screen map uses the Apache-2.0-licensed `@de-novo/canvas` package. When distributing a binary with the viewer embedded, ship the copyright notice and Apache-2.0 license from the exact package version and check bundled dependencies when updating the lockfile. Implement dui map features using the public API; missing canvas capabilities are recorded as proposals for the canvas project rather than patched locally. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### Shared screen maps
 
@@ -62,7 +62,7 @@ Otherwise, for example for an archive opened away from its project, the capture'
 
 To say how far a snapshot can be trusted at other widths, a run with `"htmlReflow": true` in its manifest renders every screen's snapshot at that screen's other captured widths (same state, scenario and locale) and compares it with the PNG taken at that width. `report.json` records each pair in `htmlReflow.pairs` with `path`, `from`, `to` and `mismatch`, plus `measured`, `reused` and `ms`. Snapshot and PNG names are hashes of their content, so a pair measured before with the same dui and Chromium build is read back from `~/.dui/reflow` instead of rendered again; a run whose captures all come from the cache measures nothing. The snapshot preview lists these results and, when any pair of the screen differs by more than 0.5 %, warns that scripts also change the layout.
 
-### React Flow validation
+### Canvas validation
 
 The development preview reads the entry captures and discovered links from a completed run. From the repository root, run the following with Node 26 and open the printed loopback URL. Replace the path with the output directory of a capture.
 
@@ -73,7 +73,7 @@ npm --prefix apps/canvas run preview:archive -- /path/to/run
 
 Build the viewer with [Vite](../../dependency-catalog.json) and the official Tailwind Vite plugin. `npm --prefix apps/canvas run build` writes browser assets to `apps/canvas/dist`. The build-only CSS tool has a narrow [license exception](architecture.md#62-automated-checks-ci-fails-on-any-violation).
 
-Verified with the npmgraph archive: two screen nodes, one discovered link with its origin and selector evidence (marked not replay-verified), and four images at 375 and 1280 px. Chrome checks covered expanding states and widths, opening a live session from the selected screen, editing boolean and enum controls on the two-control inspect fixture, saving a verified revision, returning to overview with the selected screen preserved, keyboard focus return, reload, Back and visible attribution. The installed CLI still opens the standalone gallery.
+Verified with the npmgraph archive: two screen nodes, one discovered link with its origin and selector evidence (marked not replay-verified), and four images at 375 and 1280 px. Chrome checks covered expanding states and widths, opening a live session from the selected screen, editing boolean and enum controls on the two-control inspect fixture, saving a verified revision, returning to overview with the selected screen preserved, keyboard focus return, reload and Back. The installed CLI still opens the standalone gallery.
 
 For new maps, a directed link joins two captured screens when the source DOM contains a same-origin anchor to the target URL. Repeated anchors produce one edge. The viewer shows the edge at the widths where the anchor was observed. This records a navigation option; confirming that it works requires replay.
 
@@ -114,7 +114,7 @@ Apply the saved theme before the first viewer paint. With the system setting, fo
 - **Controls** — Use `Button` for panel actions (default, primary or icon). Give icon-only controls accessible names. Reserve the focus outline for keyboard navigation. Selection uses placement and weight.
 - **Evidence** — Use `CaptureCard` in both map views. Fit the original image inside the frame and name the route beneath it. Count reviewable issues on the card; read the recorded verdict and reason in the inspector.
 - **Navigation** — Keep the rail order fixed: workspace, theme, collapse. Screen lookup stays on the map. Selecting a screen enlarges it and pages through its observed neighbors two at a time. Closing details restores the overview viewport.
-- **Map controls** — Navigation and Map options share a bottom edge above the attribution. On phones, camera actions and Map options share one row with touch targets of at least 44 × 44 CSS pixels and at least 8 CSS pixels between them. Find screen sits next to the Cards/2D map switch. Deck controls wrap as needed. An overview fitted to the map follows viewport and rail size changes. Manual pan and zoom remain in place until the user chooses Fit view.
+- **Map controls** — Navigation and Map options share one bottom edge at the bottom of the map. On phones, camera actions and Map options share one row with touch targets of at least 44 × 44 CSS pixels and at least 8 CSS pixels between them. Find screen sits next to the Cards/2D map switch. Deck controls wrap as needed. An overview fitted to the map follows viewport and rail size changes. Manual pan and zoom remain in place until the user chooses Fit view.
 
 Check the actual viewer at 375 and 1280 px in both themes. Inspect an overview and a selected screen. Confirm all connected screens remain reachable, arrow directions match the archive, image colors are intact and keyboard focus returns on close.
 
@@ -150,7 +150,7 @@ apps/canvas/src/
 packages/schemas/                # archive and session JSON Schemas
 ```
 
-Routes compose features and validate URL parameters. Features import the shared model and UI primitives. Features communicate through selection or typed callbacks. The model contains pure functions and immutable values. It imports neither React nor I/O code. Only the map translates records into React Flow nodes and edges. Load the map and inspector when first opened. Scope generated shadcn/ui code and theme tokens to the viewer.
+Routes compose features and validate URL parameters. Features import the shared model and UI primitives. Features communicate through selection or typed callbacks. The model contains pure functions and immutable values. It imports neither React nor I/O code. Only the map translates records into `@de-novo/canvas` nodes and edges. Load the map and inspector when first opened. Scope generated shadcn/ui code and theme tokens to the viewer.
 
 Rust owns verification, coverage and archive writes. CLI and MCP invoke the same application operations. The local HTTP adapter delivers viewer data. Keep these shell responsibilities in `crates/dui` until the workspace split described in the core architecture. Preserve the three existing ports. Implement a feature module when its first caller lands.
 
@@ -167,7 +167,7 @@ Organize each change around the policy it affects. Source dependencies point inw
 
 **Trace one edit.** CLI or MCP decodes a request into the same edit command. The use case asks the domain to decide. A stale revision produces a conflict and zero renderer calls. An accepted edit yields an effect. The application runs it through the renderer port, converts its observation into domain values and returns the verdict. Only the transport adapter maps the conflict to its protocol. Test the refusal with an in-memory renderer and the verdict with plain observations.
 
-**Migration seam.** Today `ports.rs` passes JSON values, and `analysis.rs` adds `missing-screen-assertion` after the core verifier runs. When implementing live verification, move that decision into the shared verifier and convert the relevant JSON fields at the adapter boundary. Keep CLI and MCP results compatible. A React Flow node, CDP response or HTTP status must never become a domain input. Keep ordinary functions for pure work; introduce a trait only at an established port.
+**Migration seam.** Today `ports.rs` passes JSON values, and `analysis.rs` adds `missing-screen-assertion` after the core verifier runs. When implementing live verification, move that decision into the shared verifier and convert the relevant JSON fields at the adapter boundary. Keep CLI and MCP results compatible. A canvas node, CDP response or HTTP status must never become a domain input. Keep ordinary functions for pure work; introduce a trait only at an established port.
 
 ## 3. Data and navigation
 

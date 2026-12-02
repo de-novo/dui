@@ -4,7 +4,7 @@
 
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
-> 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`。如有出入，以英文为准。
+> 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset` 与文件后盾状态。如有出入，以英文为准。
 
 > 注意：本文档尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据、文档根字体类、静态 HTML 适配器与本地图片资源的最新增补，也尚未同步 v1 追加的 15 个样式属性、`sp`、`tracks`、`transforms`、`layer`、元素 `role`、`motion` 与读取器能力协商，以及规则化默认运行时输入状态；也未同步内置 CSS 级联候选表与声明级候选引用与逐实例级联决策；也未同步文档根字体大小证明、展开后的 `rootFontSize`、展开后的 `documentStyle.colorScheme` 与 `colorScheme` 样式属性；也未同步类型派生 mock 输入状态与展开后的 `mockValues` 证据、展开后的元素 `classEvidence` 三态类证据与调用方类来源，以及注册表安装包的静态数据/版本化渲染委托规则、版本化注册表类辅助函数求值、项目本地类辅助函数组合与 `extendTailwindMerge` 主题提取以及 SVG/运行时布局规则；也未同步视口媒体查询/尺寸宿主读取、展开后的 `viewportValues` 证据与外部存储首访快照；也未同步 zustand 版本化首访证明、每屏幕确定性组合 mock 状态与 declared > default > mock 优先级；也未同步元素测量运行时值的有限域可控制状态、首渲染测量默认值与 measured 来源标记；也未同步结构化 null/undefined 比较与模块级首访函数求值；也未同步 `justifyItems`、`justifySelf`、`alignSelf`、`alignContent`、schema evolution 规则和跨平台映射；也未同步展开 placeholder 的可选 `subject` 短标签与方案感知占位符绘制策略；也未同步视口长度在展开视口中的精确求值与声明级 `provenance: "viewport"` 证据；也未同步内置 CSS `@property` 注册表与简单 `box-shadow` 列表规范化。
 

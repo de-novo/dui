@@ -138,7 +138,7 @@ h2 {
   text-decoration: none;
   border-radius: var(--radius-control);
 }
-/* React Flow removes the node outline; keyboard users still need to see which card has focus. */
+/* The map removes the node outline; keyboard users still need to see which card has focus. */
 .react-flow__node:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
@@ -317,7 +317,7 @@ h2 {
   filter: saturate(0.8);
 }
 /* Selection focus fades every card that is neither selected nor related. In CSS, so those
-   cards keep their React Flow objects and do not re-render. */
+   cards keep their component objects and do not re-render. */
 .map
   .react-flow[data-node-focus]
   .react-flow__node:not(.selected-screen):not(.related-screen)
@@ -501,7 +501,7 @@ h2 {
   transition: opacity 160ms ease;
 }
 /* A focused card (hover or selection): edges it does not touch fade. Done in CSS so those
-   edges keep their React Flow objects and do not re-render. */
+   edges keep their objects and do not re-render. */
 .map .react-flow[data-edge-focus] .react-flow__edge:not(.edge-focus) .react-flow__edge-path {
   opacity: 0.08 !important;
 }
@@ -526,12 +526,15 @@ h2 {
 }
 .map-toolbar {
   grid-row: 2;
+  grid-column: 1;
   z-index: 5;
   display: flex;
   justify-content: space-between;
   align-items: end;
   gap: var(--space-2);
   margin-inline: calc(var(--rail-space) + var(--space-3)) var(--space-3);
+  /* The toolbar is the last row of the map stage; keep it off the screen edge. */
+  margin-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 .map-toolbar > * {
@@ -544,6 +547,118 @@ h2 {
   position: static;
   margin: 0;
 }
+.denovo-map-stage {
+  position: relative;
+  grid-row: 1 / -1;
+  grid-column: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* The map keeps the viewer's surface. Denovo's own themed host background is
+   editor chrome, not dui chrome, so it stays transparent here. */
+.denovo-map-stage.denovo-canvas {
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+}
+.denovo-map-stage canvas {
+  outline: none;
+}
+.map-edge-layer,
+.map-edge-label-plane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.map-edge-layer {
+  transform-origin: 0 0;
+}
+.map-edge-label-plane {
+  overflow: hidden;
+}
+.map-edge-layer-back {
+  z-index: 0;
+}
+.map-edge-layer-front {
+  z-index: 2;
+}
+.map-edge-label-plane {
+  z-index: 3;
+}
+.map-edge-label-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.map-card-plane {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.map-card-plane-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.map-card-plane-content .react-flow__node {
+  position: absolute;
+  box-sizing: border-box;
+}
+.denovo-canvas-minimap {
+  display: none !important;
+  z-index: 4;
+}
+.map-flow-host[data-minimap] .denovo-canvas-minimap {
+  display: block !important;
+}
+.denovo-html-node {
+  pointer-events: none;
+}
+.denovo-html-node :is(button, select, input, textarea, a, [role="combobox"]) {
+  pointer-events: auto;
+}
+.denovo-html-scaler {
+  flex: none;
+}
+.map .react-flow__controls {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+}
+.map .react-flow__controls.vertical {
+  flex-direction: column;
+}
+.map .react-flow__controls.horizontal {
+  flex-direction: row;
+}
+.map .react-flow__controls-button {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 2px);
+  cursor: pointer;
+}
+.map .react-flow__controls-button svg {
+  width: 14px;
+  height: 14px;
+}
+.map .react-flow__controls-button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
 .map .react-flow__attribution {
   position: static;
   grid-row: 3;
@@ -2339,11 +2454,14 @@ h2 {
   .map-toolbar {
     margin-inline: max(var(--space-2), env(safe-area-inset-left, 0px))
       max(var(--space-2), env(safe-area-inset-right, 0px));
+    margin-block-end: max(var(--space-2), env(safe-area-inset-bottom, 0px));
     align-items: stretch;
   }
 
   .map .react-flow__controls {
     gap: var(--space-2);
+    padding: 0;
+    border: 0;
     background: transparent;
     box-shadow: none;
   }
@@ -2359,6 +2477,8 @@ h2 {
   }
 
   .map-options {
+    /* Wrap the label instead of leaving the row when the font is wide. */
+    flex-shrink: 1;
     min-height: var(--touch-target);
     height: auto;
     min-width: var(--touch-target);

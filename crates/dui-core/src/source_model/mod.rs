@@ -328,6 +328,13 @@ pub enum Expr {
     Literal {
         value: Value,
     },
+    /// JSON data shipped as a project file. The expression carries provenance only;
+    /// expansion receives the bounded bytes through source inputs, keyed by `sha256`.
+    #[serde(rename_all = "camelCase")]
+    StaticAsset {
+        path: String,
+        sha256: String,
+    },
     /// A source-proven width query evaluated against the logical screen viewport.
     #[serde(rename_all = "camelCase")]
     ViewportMatches {

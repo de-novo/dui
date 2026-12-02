@@ -1118,6 +1118,7 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         }
         m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
         | m::Expr::ViewportMedia { .. }
         | m::Expr::ViewportWidth
@@ -1311,6 +1312,7 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         | m::Expr::ViewportHeight
         | m::Expr::Context { .. }
         | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
         | m::Expr::Undefined => {}
     }
 }

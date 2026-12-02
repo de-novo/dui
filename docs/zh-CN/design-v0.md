@@ -86,7 +86,7 @@ flowchart LR
     V[验证器 Verifier]
   end
   S[(快照存储<br/>.dui/)]
-  C[画布应用<br/>React Flow]
+  C[画布应用<br/>`@de-novo/canvas`]
   F[Figma 导出]
 
   Code[目标代码库] --> G --> A
@@ -287,17 +287,17 @@ pippip 使用 `gpui-pre 0.3.12` + `gpui-kit 0.10.0`，HTTP 使用 `reqwest`（�
 
 ### Web 查看器
 
-**v0.0.2 查看器使用 React 19 和 TypeScript 7。TanStack Start 负责路由和构建，shadcn/ui 提供控件，Tailwind CSS 管理布局与主题变量，React Flow 显示界面地图。** 使用 Start 的 SPA 模式构建静态入口页。Rust 二进制提供入口页、静态资源和本地捕获数据。直接打开查看器路由时应加载入口页；找不到捕获或资源时返回相应错误。保留对已有独立 HTML 图库的访问。[SPA 模式](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
+**v0.0.2 查看器使用 React 19 和 TypeScript 7。TanStack Start 负责路由和构建，shadcn/ui 提供控件，Tailwind CSS 管理布局与主题变量，`@de-novo/canvas` 显示界面地图。** 使用 Start 的 SPA 模式构建静态入口页。Rust 二进制提供入口页、静态资源和本地捕获数据。直接打开查看器路由时应加载入口页；找不到捕获或资源时返回相应错误。保留对已有独立 HTML 图库的访问。[SPA 模式](https://tanstack.com/start/latest/docs/framework/react/guide/spa-mode)
 
 选择项由项目、运行、界面、状态和捕获宽度标识。使用经过验证的路由参数，在总览和详情之间切换、浏览器后退或刷新后保留选择。地图和界面列表均支持键盘导航。在捕获图像旁显示报告中的验证状态及原因。[路由搜索参数](https://tanstack.com/router/latest/docs/framework/react/guide/search-params) · [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 
-**维护边界。** Rust 负责捕获证据、验证结果和覆盖率计算。查看器在统一入口读取归档报告和图数据，将其转换为地图、列表和详情视图共用的类型。旧记录中缺少的可选字段也在此处理。遇到未知状态或无效的必填字段时显示明确的数据错误。路由管理当前选中的格子，React Flow 管理地图布局、平移和缩放，组件管理菜单开合等临时状态。
+**维护边界。** Rust 负责捕获证据、验证结果和覆盖率计算。查看器在统一入口读取归档报告和图数据，将其转换为地图、列表和详情视图共用的类型。旧记录中缺少的可选字段也在此处理。遇到未知状态或无效的必填字段时显示明确的数据错误。路由管理当前选中的格子，地图功能管理布局与连线几何，`@de-novo/canvas` 管理二维相机和场景运行时，组件管理菜单开合等临时状态。
 
 [Web 查看器架构](web-viewer.md)
 
 | 候选 | 许可证（2026-11-19 确认） | 判断 |
 |---|---|---|
-| React Flow（`xyflow/xyflow`） | MIT，★39,087 | **第一选择**。节点内放图像或 iframe（Web 为实时 DOM） |
+| `@de-novo/canvas`（`de-novo/canvas`） | Apache-2.0 | **第一选择**。节点内放图像或 iframe（Web 为实时 DOM） |
 | tldraw（`tldraw/tldraw`） | 自有许可证（GitHub 显示 NOASSERTION）。LICENSE.md：仅在开发环境免费，**生产使用需要另行购买商业许可或试用许可密钥**，强制许可密钥和水印，可能发送使用数据 | **v0 中排除**。其生产使用条款会转嫁给商业使用 dui 的用户和企业，在确认费用和条件之前不使用 |
 | Figma 导出 | Figma 插件 / REST API（费用、限额 `未确认`） | 辅助输出。以图像节点生成相同布局 |
 
@@ -323,11 +323,11 @@ dui **不**内嵌 Whiteboard：它内置（vendor）了 Code-OSS（打包很重�
 | 依赖 | 许可证 | 状态 |
 |---|---|---|
 | Graphify | Apache-2.0 | 允许（仅参考，不是依赖） |
-| CodeGraph | MIT | 允许（仅参考，不是依赖） |
-| React Flow | MIT | 允许 |
+| CodeGraph | Apache-2.0 | 允许（仅参考，不是依赖） |
+| `@de-novo/canvas` | Apache-2.0 | 允许 |
 | rmcp（官方 Rust MCP SDK） | Apache-2.0 | 允许 |
-| oxc | MIT | 允许 |
-| tree-sitter | MIT | 允许 |
+| oxc | Apache-2.0 | 允许 |
+| tree-sitter | Apache-2.0 | 允许 |
 | chromiumoxide | MIT OR Apache-2.0 | 允许 |
 | syn、`ra_ap_*` | MIT OR Apache-2.0 | 允许 |
 | GPUI（crate） | Apache-2.0 | 允许 |
@@ -336,7 +336,7 @@ dui **不**内嵌 Whiteboard：它内置（vendor）了 Code-OSS（打包很重�
 
 ## 13. MVP 范围与里程碑
 
-**MVP**：把 obora-web 的 3 个界面（审核、导出、设置）× 自动发现的状态 × 3 种宽度铺在 React Flow 画布上，并显示每个界面的覆盖率数字。原生在 MVP 之后。
+**MVP**：把 obora-web 的 3 个界面（审核、导出、设置）× 自动发现的状态 × 3 种宽度铺在 `@de-novo/canvas` 画布上，并显示每个界面的覆盖率数字。原生在 MVP 之后。
 
 | 阶段 | 内容 | 完成标准 |
 |---|---|---|
@@ -344,7 +344,7 @@ dui **不**内嵌 Whiteboard：它内置（vendor）了 Code-OSS（打包很重�
 | **M1 自动状态** | 分析器 + 模拟生成器 + 规划器。自动列举数据形态和代码分支，测量覆盖率，补充循环 | [架构 §7](architecture.md#7-m0-和-m1-验收标准) 的 M1 标准（JSON 输出分支和格子覆盖率、未验证列表、CLI 与 MCP 结果相同） |
 | **M2 GPUI spike** | pippip 界面 1 个。确认离屏渲染是否可行，做 `#[dui::state]` 宏原型 | 状态文件 → 图像 1 张 |
 | **M3 顺序状态** | 提取事件 → 状态变更规则，展开，用 CDP 回放验证，把边标记为 `已验证` | 自动生成并验证审核界面"批准最后一页之后"这类顺序状态 |
-| **M4 画布** | React Flow 画布（行 = 状态，列 = 宽度，边 = 转换，未验证和无法渲染标记）；由 AI 代理通过 CLI / MCP 打开（`dui open`），人只查看 | 排布 obora 全部 3 个界面 |
+| **M4 画布** | `@de-novo/canvas` 画布（行 = 状态，列 = 宽度，边 = 转换，未验证和无法渲染标记）；由 AI 代理通过 CLI / MCP 打开（`dui open`），人只查看 | 排布 obora 全部 3 个界面 |
 | **M5 obora 99% 尝试** | 3 个界面以 99% 为目标，应用状态显式化规则，Figma 导出 | 每个界面的覆盖率报告 |
 | M6 以后 | 整个 pippip、Electron（obora-desktop），然后按[路线图](roadmap.md)的优先级增加编译器及平台集成 | — |
 
@@ -408,7 +408,7 @@ AI **只用于找出状态在哪里、是什么类型**。画哪些组合由确�
 | Web 渲染 | `chromiumoxide` 0.9.1（2026-02-25 发布），通过 CDP 驱动 Chromium，每种宽度一个视口 | MIT OR Apache-2.0 | 最近一次发布为 2026-02-25 → 关注维护情况 |
 | 网络拦截 | CDP Fetch 域（chromiumoxide 中的 `Fetch.pdl` 和 `examples/interception.rs`） | — | 不用 MSW |
 | GPUI 渲染 | 以后在同一个 Rust 进程中（`gpui-pre`） | Apache-2.0 | 见 §9.2 |
-| 画布 UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, React Flow | 按包审查（§12） | TypeScript 7 构建，Rust 提供静态资源 |
+| 画布 UI | React 19, TanStack Start, shadcn/ui, Tailwind CSS, `@de-novo/canvas` | 按包审查（§12） | TypeScript 7 构建，Rust 提供静态资源 |
 
 **TypeScript 编译器现状**（官方来源）：
 - TS 7.0 是 Go 原生编译器。npm 上的稳定版 `typescript` 7.0.2 发布于 2026-07-08。从 7.0 RC 起命令是 `tsc`（预览名 `tsgo` 已不再使用）（[typescript-go README](https://github.com/microsoft/typescript-go)，该仓库已归档，开发转回 microsoft/TypeScript）。TS 7 提供 LSP 语言服务器（[TS 7.0 发布公告](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)）。

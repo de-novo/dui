@@ -227,6 +227,10 @@ async function openArchive(root: string) {
       }
     }
   }
+  if (existsSync(join(root, "source-inputs.json"))) {
+    graph.sourceInputs = "source-inputs.json";
+    images.add("source-inputs.json");
+  }
   for (const { image } of [...cells, ...graph.overview]) {
     if (typeof image === "string" && basename(image) === image && image.endsWith(".png"))
       images.add(image);
@@ -362,7 +366,10 @@ const server = await createServer({
                 res.end(data.graph);
                 return;
               }
-              if (name === "source-model.json" && data.images.has(name)) {
+              if (
+                (name === "source-model.json" || name === "source-inputs.json") &&
+                data.images.has(name)
+              ) {
                 res.setHeader("Content-Type", "application/json; charset=utf-8");
                 createReadStream(join(root, name))
                   .on("error", () => res.destroy())
