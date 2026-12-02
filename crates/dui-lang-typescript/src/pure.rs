@@ -1,0 +1,1108 @@
+//! Bounded pure project expressions. The compiler lowers syntax to model values; it never runs code.
+use crate::{
+    Files, symbol,
+    syntax::{File, children, field, first, unwrap_expr},
+};
+use dui_core::source_model as m;
+use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
+
+const MAX_WORK: usize = 512;
+const MAX_DEPTH: usize = 32;
+const MAX_STATEMENTS: usize = 24;
+const MAX_RECURSION_UNROLL: usize = 3;
+
+/// Values visible in the render scope that called the pure compiler. They are host
+/// facts, not module captures: project functions compiled in another file never see them.
+pub(super) struct HostScope {
+    pub path: String,
+    pub names: BTreeMap<String, m::Expr>,
+}
+
+pub(super) struct Compiler<'a> {
+    files: &'a Files,
+    host: Option<HostScope>,
+    work: usize,
+    active: BTreeMap<(String, String), usize>,
+}
+
+#[derive(Clone, Default)]
+struct Lexical {
+    names: BTreeMap<String, usize>,
+}
+
+impl Lexical {
+    fn contains(&self, name: &str) -> bool {
+        self.names.contains_key(name)
+    }
+    fn with(&self, name: &str) -> Self {
+        let mut out = self.clone();
+        *out.names.entry(name.into()).or_default() += 1;
+        out
+    }
+}
+
+fn opaque(file: &File, node: Ast<'_>) -> m::Expr {
+    m::Expr::Opaque {
+        text: file.text(node).into(),
+        reads: vec![],
+    }
+}
+
+fn is_opaque(expr: &m::Expr) -> bool {
+    matches!(expr, m::Expr::Opaque { .. })
+}
+
+fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
+    crate::render::object_key(file, key)
+}
+
+fn same_syntax(file: &File, left: Ast<'_>, right: Ast<'_>) -> bool {
+    if left.kind() != right.kind() {
+        return false;
+    }
+    let a = children(left);
+    let b = children(right);
+    if a.len() != b.len() {
+        return false;
+    }
+    if a.is_empty() {
+        return file.text(left).trim() == file.text(right).trim();
+    }
+    a.into_iter().zip(b).all(|(a, b)| same_syntax(file, a, b))
+}
+
+fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec<String>)> {
+    let mut pattern = node;
+    if matches!(node.kind(), "required_parameter" | "optional_parameter") {
+        if field(node, "value").is_some() {
+            return None;
+        }
+        pattern = field(node, "pattern").or_else(|| {
+            children(node).into_iter().find(|child| {
+                matches!(
+                    child.kind(),
+                    "identifier" | "object_pattern" | "array_pattern"
+                )
+            })
+        })?;
+    }
+    if node.kind() == "rest_parameter" || pattern.kind() == "rest_pattern" {
+        return None;
+    }
+    if pattern.kind() == "identifier" {
+        let name = file.text(pattern).to_owned();
+        return Some((
+            m::BindingPattern::Identifier { name: name.clone() },
+            vec![name],
+        ));
+    }
+    if pattern.kind() != "object_pattern" {
+        return None;
+    }
+    let mut properties = BTreeMap::new();
+    let mut names = Vec::new();
+    for child in children(pattern) {
+        match child.kind() {
+            "shorthand_property_identifier_pattern" => {
+                let name = file.text(child).to_owned();
+                properties.insert(name.clone(), name.clone());
+                names.push(name);
+            }
+            "pair_pattern" => {
+                let key = object_key(file, field(child, "key")?)?;
+                let value = unwrap_expr(field(child, "value")?);
+                if value.kind() != "identifier" {
+                    return None;
+                }
+                let name = file.text(value).to_owned();
+                properties.insert(key, name.clone());
+                names.push(name);
+            }
+            _ => return None,
+        }
+    }
+    Some((m::BindingPattern::Object { properties }, names))
+}
+
+fn parameter_list(file: &File, function: Ast<'_>) -> Option<Vec<(m::BindingPattern, Vec<String>)>> {
+    let nodes = if let Some(parameters) = field(function, "parameters") {
+        children(parameters)
+    } else if let Some(parameter) = field(function, "parameter") {
+        vec![parameter]
+    } else {
+        vec![]
+    };
+    nodes
+        .into_iter()
+        .map(|node| binding_pattern(file, node))
+        .collect()
+}
+
+fn declaration_is_const(file: &File, declarator: Ast<'_>) -> bool {
+    declarator.parent().is_some_and(|parent| {
+        parent
+            .child(0)
+            .is_some_and(|token| file.text(token) == "const")
+    })
+}
+
+fn assignment_to(file: &File, node: Ast<'_>, name: &str) -> bool {
+    let own = match node.kind() {
+        "assignment_expression" | "augmented_assignment_expression" => field(node, "left")
+            .map(unwrap_expr)
+            .is_some_and(|left| left.kind() == "identifier" && file.text(left) == name),
+        "update_expression" => first(node)
+            .map(unwrap_expr)
+            .is_some_and(|target| target.kind() == "identifier" && file.text(target) == name),
+        _ => false,
+    };
+    own || children(node)
+        .into_iter()
+        .any(|child| assignment_to(file, child, name))
+}
+
+fn fixed_regex_literal(pattern: &str) -> Option<String> {
+    const META: &str = "\\.^$*+?()[]{}|";
+    let mut out = String::new();
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            let escaped = chars.next()?;
+            if escaped == '/' || META.contains(escaped) {
+                out.push(escaped);
+            } else {
+                return None;
+            }
+        } else if META.contains(c) {
+            return None;
+        } else {
+            out.push(c);
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+fn has_opaque(expr: &m::Expr) -> bool {
+    if is_opaque(expr) {
+        return true;
+    }
+    match expr {
+        m::Expr::Function { body, .. } => has_opaque(body),
+        m::Expr::Call { callee, arguments } => {
+            has_opaque(callee) || arguments.iter().any(has_opaque)
+        }
+        m::Expr::Builtin { arguments, .. } => arguments.iter().any(has_opaque),
+        m::Expr::Array { items } => items.iter().any(has_opaque),
+        m::Expr::Object { properties } => properties.values().any(has_opaque),
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            has_opaque(object) || has_opaque(key)
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => has_opaque(condition) || has_opaque(consequent) || has_opaque(alternate),
+        m::Expr::Unary { value, .. } => has_opaque(value),
+        m::Expr::Binary { left, right, .. } => has_opaque(left) || has_opaque(right),
+        _ => false,
+    }
+}
+
+fn opaque_allowed_as_recursion(expr: &m::Expr, active: &BTreeSet<String>) -> bool {
+    if let m::Expr::Opaque { text, .. } = expr {
+        let text = text.trim();
+        return active.iter().any(|name| {
+            text == name
+                || text
+                    .strip_prefix(name)
+                    .is_some_and(|rest| rest.trim_start().starts_with('('))
+        });
+    }
+    match expr {
+        m::Expr::Function { body, .. } => opaque_allowed_as_recursion(body, active),
+        m::Expr::Call { callee, arguments } => {
+            opaque_allowed_as_recursion(callee, active)
+                && arguments
+                    .iter()
+                    .all(|a| opaque_allowed_as_recursion(a, active))
+        }
+        m::Expr::Builtin { arguments, .. } => arguments
+            .iter()
+            .all(|a| opaque_allowed_as_recursion(a, active)),
+        m::Expr::Array { items } => items.iter().all(|a| opaque_allowed_as_recursion(a, active)),
+        m::Expr::Object { properties } => properties
+            .values()
+            .all(|a| opaque_allowed_as_recursion(a, active)),
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            opaque_allowed_as_recursion(object, active) && opaque_allowed_as_recursion(key, active)
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            opaque_allowed_as_recursion(condition, active)
+                && opaque_allowed_as_recursion(consequent, active)
+                && opaque_allowed_as_recursion(alternate, active)
+        }
+        m::Expr::Unary { value, .. } => opaque_allowed_as_recursion(value, active),
+        m::Expr::Binary { left, right, .. } => {
+            opaque_allowed_as_recursion(left, active) && opaque_allowed_as_recursion(right, active)
+        }
+        _ => true,
+    }
+}
+
+fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
+    let node = unwrap_expr(node);
+    let text = file.text(node);
+    match node.kind() {
+        "number" => serde_json::from_str(text).ok().or_else(|| {
+            serde_json::Number::from_f64(text.parse().ok()?).map(serde_json::Value::Number)
+        }),
+        "string" if text.starts_with('"') && text.ends_with('"') => serde_json::from_str(text).ok(),
+        "string" if text.starts_with('\'') && text.ends_with('\'') && !text.contains('\\') => {
+            Some(text[1..text.len() - 1].into())
+        }
+        "true" => Some(true.into()),
+        "false" => Some(false.into()),
+        "null" => Some(serde_json::Value::Null),
+        _ => None,
+    }
+}
+
+impl<'a> Compiler<'a> {
+    pub(super) fn new(files: &'a Files, host: Option<HostScope>) -> Self {
+        Self {
+            files,
+            host,
+            work: MAX_WORK,
+            active: BTreeMap::new(),
+        }
+    }
+
+    fn spend(&mut self) -> bool {
+        if self.work == 0 {
+            return false;
+        }
+        self.work -= 1;
+        true
+    }
+
+    /// Compile a call written in the component render scope. Module functions entered
+    /// from this point are compiled in their own files and lexical scopes.
+    pub(super) fn compile_render_call(&mut self, file: &File, node: Ast<'_>) -> Option<m::Expr> {
+        self.call_expression(file, node, &Lexical::default(), true, 0)
+    }
+
+    fn host_value(&self, file: &File, name: &str, host_active: bool) -> Option<m::Expr> {
+        if !host_active {
+            return None;
+        }
+        let host = self.host.as_ref()?;
+        (host.path == file.path).then(|| host.names.get(name).cloned())?
+    }
+
+    fn project_name_exists(&self, file: &File, name: &str) -> bool {
+        file.bindings.contains_key(name)
+            || file.declarations().into_iter().any(|declaration| {
+                matches!(
+                    declaration.kind(),
+                    "function_declaration" | "variable_declarator" | "class_declaration"
+                ) && file.name(declaration, "name") == Some(name)
+            })
+    }
+
+    fn global(&self, file: &File, name: &str, lexical: &Lexical, host_active: bool) -> bool {
+        !lexical.contains(name)
+            && self.host_value(file, name, host_active).is_none()
+            && !self.project_name_exists(file, name)
+    }
+
+    fn export_expression(&mut self, target: &File, export: &str, depth: usize) -> Option<m::Expr> {
+        if depth >= MAX_DEPTH || !self.spend() {
+            return None;
+        }
+        let key = (target.path.clone(), export.to_owned());
+        let nesting = self.active.get(&key).copied().unwrap_or(0);
+        if nesting >= MAX_RECURSION_UNROLL {
+            return None;
+        }
+        self.active.insert(key.clone(), nesting + 1);
+        let result = (|| {
+            let declaration = target.declarations().into_iter().find(|declaration| {
+                target.name(*declaration, "name") == Some(export)
+                    && matches!(
+                        declaration.kind(),
+                        "function_declaration" | "variable_declarator"
+                    )
+            })?;
+            match declaration.kind() {
+                "function_declaration" => {
+                    if assignment_to(target, target.tree.root_node(), export) {
+                        return None;
+                    }
+                    self.function_node(target, declaration, Lexical::default(), false, depth + 1)
+                }
+                "variable_declarator" => {
+                    if !declaration_is_const(target, declaration) {
+                        return None;
+                    }
+                    let value = unwrap_expr(field(declaration, "value")?);
+                    if matches!(value.kind(), "arrow_function" | "function_expression") {
+                        self.function_node(target, value, Lexical::default(), false, depth + 1)
+                    } else {
+                        let expr =
+                            self.expression(target, value, &Lexical::default(), false, depth + 1);
+                        (!is_opaque(&expr)).then_some(expr)
+                    }
+                }
+                _ => None,
+            }
+        })();
+        if nesting == 0 {
+            self.active.remove(&key);
+        } else {
+            self.active.insert(key, nesting);
+        }
+        result
+    }
+
+    fn symbol_expression(&mut self, file: &File, name: &str, depth: usize) -> Option<m::Expr> {
+        let (target, export) = symbol(self.files, file, name)?;
+        self.export_expression(target, export, depth + 1)
+    }
+
+    fn function_node(
+        &mut self,
+        file: &File,
+        function: Ast<'_>,
+        outer: Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= MAX_DEPTH
+            || !self.spend()
+            || !matches!(
+                function.kind(),
+                "arrow_function" | "function_expression" | "function_declaration"
+            )
+            || children(function)
+                .iter()
+                .any(|child| child.kind() == "async")
+        {
+            return None;
+        }
+        let parameters = parameter_list(file, function)?;
+        let mut inner = outer;
+        let mut patterns = Vec::new();
+        for (pattern, names) in parameters {
+            for name in names {
+                inner = inner.with(&name);
+            }
+            patterns.push(pattern);
+        }
+        let body = field(function, "body")?;
+        let body = if body.kind() == "statement_block" {
+            self.memo_body(file, body, &inner, host_active, depth + 1)
+                .or_else(|| {
+                    self.statements_expression(file, children(body), &inner, host_active, depth + 1)
+                })?
+        } else {
+            self.expression(file, body, &inner, host_active, depth + 1)
+        };
+        let active_names: BTreeSet<String> =
+            self.active.keys().map(|(_, name)| name.clone()).collect();
+        if is_opaque(&body) || !opaque_allowed_as_recursion(&body, &active_names) {
+            return None;
+        }
+        Some(m::Expr::Function {
+            parameters: patterns,
+            body: Box::new(body),
+        })
+    }
+
+    fn expression(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> m::Expr {
+        let node = unwrap_expr(node);
+        if depth >= MAX_DEPTH || !self.spend() {
+            return opaque(file, node);
+        }
+        if let Some(value) = pure_literal(file, node) {
+            return m::Expr::Literal { value };
+        }
+        match node.kind() {
+            "undefined" => m::Expr::Undefined,
+            "identifier" | "shorthand_property_identifier" => {
+                let name = file.text(node);
+                if name == "undefined" {
+                    return m::Expr::Undefined;
+                }
+                if lexical.contains(name) {
+                    return m::Expr::Binding {
+                        name: name.into(),
+                        path: vec![],
+                    };
+                }
+                if let Some(value) = self.host_value(file, name, host_active) {
+                    return value;
+                }
+                self.symbol_expression(file, name, depth + 1)
+                    .unwrap_or_else(|| opaque(file, node))
+            }
+            "array" => {
+                let mut items = Vec::new();
+                for child in children(node) {
+                    if child.kind() == "spread_element" {
+                        return opaque(file, node);
+                    }
+                    items.push(self.expression(file, child, lexical, host_active, depth + 1));
+                }
+                m::Expr::Array { items }
+            }
+            "object" => {
+                let mut properties = BTreeMap::new();
+                for child in children(node) {
+                    match child.kind() {
+                        "pair" => {
+                            let Some(key) =
+                                field(child, "key").and_then(|key| object_key(file, key))
+                            else {
+                                return opaque(file, node);
+                            };
+                            let Some(value) = field(child, "value") else {
+                                return opaque(file, node);
+                            };
+                            properties.insert(
+                                key,
+                                self.expression(file, value, lexical, host_active, depth + 1),
+                            );
+                        }
+                        "shorthand_property_identifier" => {
+                            let key = file.text(child).to_owned();
+                            properties.insert(
+                                key,
+                                self.expression(file, child, lexical, host_active, depth + 1),
+                            );
+                        }
+                        _ => return opaque(file, node),
+                    }
+                }
+                m::Expr::Object { properties }
+            }
+            "template_string" => {
+                let parts = children(node);
+                if parts.len() > 32
+                    || !parts.iter().all(|part| {
+                        matches!(part.kind(), "string_fragment" | "template_substitution")
+                    })
+                {
+                    return opaque(file, node);
+                }
+                let mut text = m::Expr::Literal { value: "".into() };
+                for part in parts {
+                    let piece = if part.kind() == "string_fragment" {
+                        m::Expr::Literal {
+                            value: file.text(part).into(),
+                        }
+                    } else if let Some(value) = first(part) {
+                        self.expression(file, value, lexical, host_active, depth + 1)
+                    } else {
+                        continue;
+                    };
+                    text = m::Expr::Binary {
+                        operator: "+".into(),
+                        left: Box::new(text),
+                        right: Box::new(piece),
+                    };
+                }
+                text
+            }
+            "ternary_expression" => m::Expr::Conditional {
+                condition: Box::new(self.expression(
+                    file,
+                    field(node, "condition").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                )),
+                consequent: Box::new(self.expression(
+                    file,
+                    field(node, "consequence").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                )),
+                alternate: Box::new(self.expression(
+                    file,
+                    field(node, "alternative").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                )),
+            },
+            "unary_expression" if file.name(node, "operator") == Some("!") => m::Expr::Unary {
+                operator: "!".into(),
+                value: Box::new(self.expression(
+                    file,
+                    field(node, "argument").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                )),
+            },
+            "binary_expression" => {
+                let operator = file.name(node, "operator").unwrap_or("?");
+                if !matches!(
+                    operator,
+                    "+" | "&&"
+                        | "||"
+                        | "??"
+                        | "in"
+                        | "==="
+                        | "!=="
+                        | "=="
+                        | "!="
+                        | ">"
+                        | ">="
+                        | "<"
+                        | "<="
+                ) {
+                    return opaque(file, node);
+                }
+                m::Expr::Binary {
+                    operator: operator.into(),
+                    left: Box::new(self.expression(
+                        file,
+                        field(node, "left").unwrap_or(node),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )),
+                    right: Box::new(self.expression(
+                        file,
+                        field(node, "right").unwrap_or(node),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )),
+                }
+            }
+            "member_expression" => {
+                let object = self.expression(
+                    file,
+                    field(node, "object").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                let Some(property) = file.name(node, "property") else {
+                    return opaque(file, node);
+                };
+                let key = m::Expr::Literal {
+                    value: property.into(),
+                };
+                if field(node, "optional_chain").is_some() {
+                    m::Expr::OptionalIndex {
+                        object: Box::new(object),
+                        key: Box::new(key),
+                    }
+                } else {
+                    m::Expr::Index {
+                        object: Box::new(object),
+                        key: Box::new(key),
+                    }
+                }
+            }
+            "subscript_expression" => {
+                let object = self.expression(
+                    file,
+                    field(node, "object").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                let key = self.expression(
+                    file,
+                    field(node, "index").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                if field(node, "optional_chain").is_some() {
+                    m::Expr::OptionalIndex {
+                        object: Box::new(object),
+                        key: Box::new(key),
+                    }
+                } else {
+                    m::Expr::Index {
+                        object: Box::new(object),
+                        key: Box::new(key),
+                    }
+                }
+            }
+            "arrow_function" | "function_expression" => self
+                .function_node(file, node, lexical.clone(), host_active, depth + 1)
+                .unwrap_or_else(|| opaque(file, node)),
+            "call_expression" => self
+                .call_expression(file, node, lexical, host_active, depth + 1)
+                .unwrap_or_else(|| opaque(file, node)),
+            _ => opaque(file, node),
+        }
+    }
+
+    fn regex_argument(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let node = unwrap_expr(node);
+        if node.kind() != "regex" {
+            return Some(self.expression(file, node, lexical, host_active, depth + 1));
+        }
+        let pattern = file.text(field(node, "pattern")?);
+        let fixed = fixed_regex_literal(pattern)?;
+        let flags = field(node, "flags")
+            .map(|flags| file.text(flags))
+            .unwrap_or("");
+        if flags.chars().any(|flag| flag != 'g') {
+            return None;
+        }
+        let mut properties = BTreeMap::new();
+        properties.insert(
+            "$duiPureRegex".into(),
+            m::Expr::Literal { value: true.into() },
+        );
+        properties.insert(
+            "pattern".into(),
+            m::Expr::Literal {
+                value: fixed.into(),
+            },
+        );
+        properties.insert(
+            "global".into(),
+            m::Expr::Literal {
+                value: (flags == "g").into(),
+            },
+        );
+        Some(m::Expr::Object { properties })
+    }
+
+    fn call_expression(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= MAX_DEPTH || node.kind() != "call_expression" || !self.spend() {
+            return None;
+        }
+        let function = field(node, "function")?;
+        let argument_nodes = children(field(node, "arguments")?);
+        let arguments = |compiler: &mut Self| {
+            argument_nodes
+                .iter()
+                .map(|argument| {
+                    compiler.expression(file, *argument, lexical, host_active, depth + 1)
+                })
+                .collect::<Vec<_>>()
+        };
+        if function.kind() == "identifier" {
+            let name = file.text(function);
+            if self.global(file, name, lexical, host_active) {
+                match (name, argument_nodes.len()) {
+                    ("encodeURIComponent" | "Boolean" | "String", 1) => {
+                        return Some(m::Expr::Builtin {
+                            name: match name {
+                                "encodeURIComponent" => "encodeURIComponent".into(),
+                                "Boolean" => "boolean".into(),
+                                _ => "string".into(),
+                            },
+                            arguments: arguments(self),
+                        });
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if function.kind() == "member_expression" {
+            let property = file.name(function, "property")?;
+            let receiver_node = field(function, "object")?;
+            if property == "round"
+                && unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "Math"
+                && self.global(file, "Math", lexical, host_active)
+                && argument_nodes.len() == 1
+            {
+                return Some(m::Expr::Builtin {
+                    name: "round".into(),
+                    arguments: arguments(self),
+                });
+            }
+            let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
+            match property {
+                "trim" if argument_nodes.is_empty() => {
+                    return Some(m::Expr::Builtin {
+                        name: "trim".into(),
+                        arguments: vec![receiver],
+                    });
+                }
+                "replace" if argument_nodes.len() == 2 => {
+                    let pattern = self.regex_argument(
+                        file,
+                        argument_nodes[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    let replacement =
+                        self.expression(file, argument_nodes[1], lexical, host_active, depth + 1);
+                    return Some(m::Expr::Builtin {
+                        name: "replace".into(),
+                        arguments: vec![receiver, pattern, replacement],
+                    });
+                }
+                "slice" if argument_nodes.len() <= 2 => {
+                    let mut all = vec![receiver];
+                    all.extend(arguments(self));
+                    return Some(m::Expr::Builtin {
+                        name: "slice".into(),
+                        arguments: all,
+                    });
+                }
+                "find" | "map" | "filter" | "some" | "every" if argument_nodes.len() == 1 => {
+                    let callback =
+                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    if is_opaque(&callback) {
+                        return None;
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: property.into(),
+                        arguments: vec![receiver, callback],
+                    });
+                }
+                _ => {}
+            }
+        }
+        if matches!(
+            function.kind(),
+            "member_expression" | "subscript_expression"
+        ) {
+            return None;
+        }
+        let callee = self.expression(file, function, lexical, host_active, depth + 1);
+        if is_opaque(&callee) {
+            return None;
+        }
+        let arguments = arguments(self);
+        if arguments.iter().any(has_opaque) {
+            return None;
+        }
+        if let m::Expr::Function { parameters, .. } = &callee
+            && arguments.len() < parameters.len()
+        {
+            return None;
+        }
+        Some(m::Expr::Call {
+            callee: Box::new(callee),
+            arguments,
+        })
+    }
+
+    fn const_chain(
+        &mut self,
+        file: &File,
+        bindings: &[(String, Ast<'_>)],
+        tail: &[Ast<'_>],
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let Some((name, value)) = bindings.first() else {
+            return self.statements_expression(
+                file,
+                tail.to_vec(),
+                lexical,
+                host_active,
+                depth + 1,
+            );
+        };
+        if depth >= MAX_DEPTH || !self.spend() {
+            return None;
+        }
+        let value = self.expression(file, *value, lexical, host_active, depth + 1);
+        let inner = lexical.with(name);
+        let rest = self.const_chain(file, &bindings[1..], tail, &inner, host_active, depth + 1)?;
+        Some(m::Expr::Call {
+            callee: Box::new(m::Expr::Function {
+                parameters: vec![m::BindingPattern::Identifier { name: name.clone() }],
+                body: Box::new(rest),
+            }),
+            arguments: vec![value],
+        })
+    }
+
+    fn statements_expression(
+        &mut self,
+        file: &File,
+        statements: Vec<Ast<'_>>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= MAX_DEPTH
+            || statements.len() > MAX_STATEMENTS
+            || statements.is_empty()
+            || !self.spend()
+        {
+            return None;
+        }
+        let statement = statements[0];
+        let tail = &statements[1..];
+        match statement.kind() {
+            "return_statement" => Some(first(statement).map_or(m::Expr::Undefined, |value| {
+                self.expression(file, value, lexical, host_active, depth + 1)
+            })),
+            "lexical_declaration" | "variable_declaration"
+                if statement
+                    .child(0)
+                    .is_some_and(|token| file.text(token) == "const") =>
+            {
+                let mut bindings = Vec::new();
+                for declarator in children(statement) {
+                    if declarator.kind() != "variable_declarator" {
+                        return None;
+                    }
+                    let name = field(declarator, "name")?;
+                    if name.kind() != "identifier" {
+                        return None;
+                    }
+                    bindings.push((file.text(name).to_owned(), field(declarator, "value")?));
+                }
+                self.const_chain(file, &bindings, tail, lexical, host_active, depth + 1)
+            }
+            "if_statement" => {
+                let condition = self.expression(
+                    file,
+                    field(statement, "condition")?,
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                fn block<'n>(statement: Ast<'n>) -> Vec<Ast<'n>> {
+                    if statement.kind() == "statement_block" {
+                        children(statement)
+                    } else {
+                        vec![statement]
+                    }
+                }
+                let mut yes = block(field(statement, "consequence")?);
+                yes.extend(tail.iter().copied());
+                let consequent =
+                    self.statements_expression(file, yes, lexical, host_active, depth + 1)?;
+                let mut no = field(statement, "alternative")
+                    .and_then(|else_clause| first(else_clause))
+                    .map(block)
+                    .unwrap_or_default();
+                no.extend(tail.iter().copied());
+                if no.is_empty() {
+                    return None;
+                }
+                let alternate =
+                    self.statements_expression(file, no, lexical, host_active, depth + 1)?;
+                Some(m::Expr::Conditional {
+                    condition: Box::new(condition),
+                    consequent: Box::new(consequent),
+                    alternate: Box::new(alternate),
+                })
+            }
+            _ => None,
+        }
+    }
+
+    fn memo_body(
+        &mut self,
+        file: &File,
+        body: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let statements = children(body);
+        if statements.len() != 3 || !self.spend() {
+            return None;
+        }
+        let declaration = statements[0];
+        if !matches!(
+            declaration.kind(),
+            "lexical_declaration" | "variable_declaration"
+        ) || !statement_kind_is(file, declaration, "let")
+        {
+            return None;
+        }
+        let declarators = children(declaration);
+        let [declarator] = declarators.as_slice() else {
+            return None;
+        };
+        let name_node = field(*declarator, "name")?;
+        if name_node.kind() != "identifier" {
+            return None;
+        }
+        let local = file.text(name_node);
+        let get = unwrap_expr(field(*declarator, "value")?);
+        if get.kind() != "call_expression" {
+            return None;
+        }
+        let get_fn = field(get, "function")?;
+        if file.name(get_fn, "property") != Some("get") {
+            return None;
+        }
+        let cache_node = unwrap_expr(field(get_fn, "object")?);
+        if cache_node.kind() != "identifier" {
+            return None;
+        }
+        let cache = file.text(cache_node);
+        let get_args = children(field(get, "arguments")?);
+        let [key] = get_args.as_slice() else {
+            return None;
+        };
+
+        let if_statement = statements[1];
+        if if_statement.kind() != "if_statement" || field(if_statement, "alternative").is_some() {
+            return None;
+        }
+        let condition = unwrap_expr(field(if_statement, "condition")?);
+        if condition.kind() != "unary_expression"
+            || file.name(condition, "operator") != Some("!")
+            || field(condition, "argument")
+                .map(unwrap_expr)
+                .is_none_or(|argument| {
+                    argument.kind() != "identifier" || file.text(argument) != local
+                })
+        {
+            return None;
+        }
+        let consequence = field(if_statement, "consequence")?;
+        let block = if consequence.kind() == "statement_block" {
+            children(consequence)
+        } else {
+            vec![consequence]
+        };
+        let [assign_statement, set_statement] = block.as_slice() else {
+            return None;
+        };
+        if assign_statement.kind() != "expression_statement"
+            || set_statement.kind() != "expression_statement"
+        {
+            return None;
+        }
+        let assignment = unwrap_expr(first(*assign_statement)?);
+        if assignment.kind() != "assignment_expression"
+            || field(assignment, "left")
+                .map(unwrap_expr)
+                .is_none_or(|left| left.kind() != "identifier" || file.text(left) != local)
+        {
+            return None;
+        }
+        let compute = unwrap_expr(field(assignment, "right")?);
+        let set = unwrap_expr(first(*set_statement)?);
+        if set.kind() != "call_expression" {
+            return None;
+        }
+        let set_fn = field(set, "function")?;
+        if file.name(set_fn, "property") != Some("set")
+            || field(set_fn, "object")
+                .map(unwrap_expr)
+                .is_none_or(|object| object.kind() != "identifier" || file.text(object) != cache)
+        {
+            return None;
+        }
+        let set_args = children(field(set, "arguments")?);
+        let [set_key, set_value] = set_args.as_slice() else {
+            return None;
+        };
+        if !same_syntax(file, *key, *set_key)
+            || unwrap_expr(*set_value).kind() != "identifier"
+            || file.text(unwrap_expr(*set_value)) != local
+        {
+            return None;
+        }
+        let returned = statements[2];
+        if returned.kind() != "return_statement"
+            || first(returned)
+                .map(unwrap_expr)
+                .is_none_or(|value| value.kind() != "identifier" || file.text(value) != local)
+        {
+            return None;
+        }
+        if !self.cache_is_memo_only(file, cache, set.id()) {
+            return None;
+        }
+        let value = self.expression(file, compute, lexical, host_active, depth + 1);
+        (!is_opaque(&value)).then_some(value)
+    }
+
+    fn cache_is_memo_only(&self, file: &File, cache: &str, accepted_set: usize) -> bool {
+        if file.exported(cache).is_some() {
+            return false;
+        }
+        let Some(declaration) = file.declarations().into_iter().find(|declaration| {
+            declaration.kind() == "variable_declarator"
+                && file.name(*declaration, "name") == Some(cache)
+        }) else {
+            return false;
+        };
+        if !declaration_is_const(file, declaration) {
+            return false;
+        }
+        let init = unwrap_expr(field(declaration, "value").unwrap_or(declaration));
+        if init.kind() != "new_expression"
+            || field(init, "constructor")
+                .is_none_or(|constructor| !matches!(file.text(constructor), "Map" | "WeakMap"))
+            || !children(field(init, "arguments").unwrap_or(init)).is_empty()
+        {
+            return false;
+        }
+        fn bad_use(file: &File, node: Ast<'_>, cache: &str, accepted_set: usize) -> bool {
+            let own = match node.kind() {
+                "assignment_expression" | "augmented_assignment_expression" => field(node, "left")
+                    .map(unwrap_expr)
+                    .is_some_and(|left| left.kind() == "identifier" && file.text(left) == cache),
+                "call_expression" => field(node, "function").is_some_and(|function| {
+                    function.kind() == "member_expression"
+                        && matches!(
+                            file.name(function, "property"),
+                            Some("set" | "delete" | "clear")
+                        )
+                        && field(function, "object").is_some_and(|object| {
+                            object.kind() == "identifier" && file.text(object) == cache
+                        })
+                        && node.id() != accepted_set
+                }),
+                _ => false,
+            };
+            own || children(node)
+                .into_iter()
+                .any(|child| bad_use(file, child, cache, accepted_set))
+        }
+        !bad_use(file, file.tree.root_node(), cache, accepted_set)
+    }
+}
+
+fn statement_kind_is(file: &File, statement: Ast<'_>, kind: &str) -> bool {
+    statement
+        .child(0)
+        .is_some_and(|token| file.text(token) == kind)
+}

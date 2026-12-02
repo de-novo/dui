@@ -43,6 +43,7 @@ export type Messages = {
   openModel: string;
   approximateModel: string;
   unresolvedModelParts: (count: number) => string;
+  hideUnresolvedMarkers: string;
   invalidModel: string;
   noSavedMaps: string;
   archiveLoadFailed: string;
@@ -273,6 +274,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "Open source model",
     approximateModel: "Approximate model",
     unresolvedModelParts: (count) => `${count} unresolved model parts`,
+    hideUnresolvedMarkers: "Hide unresolved markers",
     invalidModel: "Could not read this schema-v1 model.",
     noSavedMaps: "No saved screen maps.",
     archiveLoadFailed: "Could not load the archive.",
@@ -526,6 +528,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "打开源模型",
     approximateModel: "近似模型",
     unresolvedModelParts: (count) => `${count} 处模型内容未解析`,
+    hideUnresolvedMarkers: "隐藏未解析标记",
     invalidModel: "无法读取此版本 1 模型。",
     noSavedMaps: "暂无已保存的界面地图。",
     archiveLoadFailed: "无法加载归档数据。",
@@ -765,6 +768,7 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     openModel: "소스 모델 열기",
     approximateModel: "근사 모델",
     unresolvedModelParts: (count) => `해석되지 않은 모델 요소 ${count}개`,
+    hideUnresolvedMarkers: "미해결 표시 숨기기",
     invalidModel: "스키마 v1 모델을 읽을 수 없습니다.",
     noSavedMaps: "저장된 화면 지도가 없습니다.",
     archiveLoadFailed: "아카이브를 불러올 수 없습니다.",

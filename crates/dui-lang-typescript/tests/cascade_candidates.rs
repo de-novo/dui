@@ -257,3 +257,57 @@ fn media_and_shorthand_metadata_are_additive_and_valid() {
     ));
     assert!(model.built_css_cascade.is_some());
 }
+
+#[test]
+fn open_class_input_keeps_preflight_rows_as_instance_candidates() {
+    let model = fixture_source(
+        tempfile::tempdir().expect("temp").path(),
+        "export default function Screen(props: { className?: string }) { return <button className={props.className} />; }\n",
+        "button { border: 0 solid; font: inherit; padding: 0; }\n.border { border-width: 1px; }\n.text-sm { font-size: 14px; }\n.font-medium { font-weight: 500; }\n.leading-5 { line-height: 20px; }\n.px-4 { padding-inline-start: 1rem; padding-inline-end: 1rem; }\n",
+    );
+    let root = screen_root(&model);
+    for property in [
+        P::BorderWidth,
+        P::FontSize,
+        P::FontWeight,
+        P::LineHeight,
+        P::PaddingStart,
+        P::PaddingEnd,
+    ] {
+        let declaration = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .unwrap_or_else(|| panic!("missing {property:?}"));
+        let V::Unresolved { reason, .. } = &declaration.value else {
+            panic!("{property:?} was decided at definition time: {declaration:?}")
+        };
+        assert_eq!(reason, "Cannot prove the winning built CSS cascade");
+        assert!(
+            declaration.cascade.is_some(),
+            "{property:?} lost its candidate reference"
+        );
+    }
+}
+
+#[test]
+fn physical_inline_padding_is_not_copied_to_a_logical_side_at_definition_time() {
+    let model = fixture(
+        tempfile::tempdir().expect("temp").path(),
+        ".card { padding-right: 2rem; }\n",
+    );
+    let root = screen_root(&model);
+    for property in [P::PaddingStart, P::PaddingEnd] {
+        if let Some(declaration) = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+        {
+            let V::Unresolved { reason, .. } = &declaration.value else {
+                panic!("{property:?} was decided at definition time: {declaration:?}")
+            };
+            assert_eq!(reason, "Cannot prove the winning built CSS cascade");
+            assert!(declaration.cascade.is_some());
+        }
+    }
+}

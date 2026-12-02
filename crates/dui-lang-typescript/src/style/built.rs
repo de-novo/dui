@@ -45,6 +45,7 @@ const DIRECT: &[(&str, P)] = &[
     ("box-shadow", P::ShadowBlur),
     ("box-shadow", P::ShadowSpread),
     ("box-shadow", P::ShadowColor),
+    ("box-sizing", P::BoxSizing),
     ("border-top-left-radius", P::BorderTopLeftRadius),
     ("border-top-right-radius", P::BorderTopRightRadius),
     ("border-bottom-right-radius", P::BorderBottomRightRadius),
@@ -3568,6 +3569,10 @@ impl<'a> Sheet<'a> {
             return matches!(raw, "static" | "relative" | "absolute" | "fixed" | "sticky")
                 .then(|| V::Keyword { value: raw.into() });
         }
+        if property == P::BoxSizing {
+            return matches!(raw, "content-box" | "border-box")
+                .then(|| V::Keyword { value: raw.into() });
+        }
         if rule.name == "z-index" {
             return if raw == "auto" {
                 Some(V::Keyword { value: raw.into() })
@@ -4245,7 +4250,13 @@ impl<'a> Sheet<'a> {
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
         let mut candidate_indexes = Vec::new();
-        if spread || classes.is_none() {
+        let attribute_inputs_open = el.props.iter().any(|(name, expr)| {
+            !matches!(name.as_str(), "children" | "style" | "className" | "class")
+                && !name.starts_with("on")
+                && (name.starts_with("...") || !matches!(expr, m::Expr::Literal { .. }))
+        });
+        let selector_inputs_open = spread || classes.is_none() || attribute_inputs_open;
+        if selector_inputs_open {
             candidate_indexes.extend(0..rules.len());
         } else {
             if let Some(general) = self.general_rules.get(&property) {
@@ -4357,8 +4368,9 @@ impl<'a> Sheet<'a> {
             });
             let can_challenge = rank.is_none_or(|winner| candidate >= winner);
             let keep = can_challenge
-                && (theme_class_match
-                    || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
+                && (selector_inputs_open
+                    || theme_class_match
+                    || rule.uncertain
                     || ((contextual || document_scope)
                         && (candidate.0 || Some(candidate) >= rank))
                     || (classes.is_none() && (candidate.0 || rank.is_none())));
@@ -4542,6 +4554,18 @@ impl<'a> Sheet<'a> {
             .iter()
             .max_by_key(|(rank, _)| *rank)
             .map(|(_, rule)| *rule);
+        let physical_inline_side = best_exact.is_some_and(|rule| {
+            matches!(
+                rule.name,
+                "padding-left" | "padding-right" | "margin-left" | "margin-right"
+            ) && matches!(
+                property,
+                P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd
+            )
+        });
+        if unknown.is_none() && physical_inline_side {
+            unknown = best_exact;
+        }
         let Some(rule) = unknown.or(best_exact) else {
             return;
         };
@@ -6626,6 +6650,42 @@ mod tests {
                 assert_eq!(value, "solid")
             }
             other => panic!("expected universal preflight border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn universal_preflight_box_sizing_is_a_stylesheet_declaration() {
+        let el = apply_built(
+            "@layer base{*,::before,::after{box-sizing:border-box}}",
+            r#"export function A() {
+                return <span />;
+            }"#,
+            "span",
+            Some(""),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected universal preflight box sizing, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn box_sizing_parses_before_following_declarations() {
+        let el = apply_built(
+            ".x,.y{box-sizing:border-box;position:absolute}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected box sizing before another declaration, got {other:?}"),
         }
     }
 
