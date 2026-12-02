@@ -1068,6 +1068,18 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
             reidentify_expr(source, old_prefix, new_prefix);
         }
+        m::Expr::Function { body, .. } => reidentify_expr(body, old_prefix, new_prefix),
+        m::Expr::Call { callee, arguments } => {
+            reidentify_expr(callee, old_prefix, new_prefix);
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
         m::Expr::Template { node } | m::Expr::NodeValue { node } => {
             reidentify_node(node, old_prefix, new_prefix);
         }
@@ -1232,6 +1244,18 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         m::Expr::Project { source, .. }
         | m::Expr::Entries { source }
         | m::Expr::MapPairs { source } => push_direct_reads(source, reads),
+        m::Expr::Function { body, .. } => push_direct_reads(body, reads),
+        m::Expr::Call { callee, arguments } => {
+            push_direct_reads(callee, reads);
+            for argument in arguments {
+                push_direct_reads(argument, reads);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                push_direct_reads(argument, reads);
+            }
+        }
         m::Expr::SelectRows { source, equals, .. } => {
             push_direct_reads(source, reads);
             push_direct_reads(equals, reads);
@@ -1499,6 +1523,33 @@ fn registry_cva_config(
         module,
         export,
     ))
+}
+
+fn opaque_local_parameters(
+    file: &File,
+    node: Ast<'_>,
+    out: &mut std::collections::BTreeSet<String>,
+) {
+    if matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    ) {
+        if let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter")) {
+            let nodes = if parameters.kind() == "formal_parameters" {
+                children(parameters)
+            } else {
+                vec![parameters]
+            };
+            for parameter in nodes {
+                if let Some((name, _, _)) = parameter_binding(file, parameter) {
+                    out.insert(name);
+                }
+            }
+        }
+    }
+    for child in children(node) {
+        opaque_local_parameters(file, child, out);
+    }
 }
 
 impl Context<'_> {
@@ -2986,6 +3037,59 @@ impl Context<'_> {
         }
         None
     }
+    fn pure_host_scope(&self) -> crate::pure::HostScope {
+        let mut names = BTreeMap::new();
+        for (name, value) in &self.constants {
+            names.insert(
+                name.clone(),
+                m::Expr::Literal {
+                    value: value.clone(),
+                },
+            );
+        }
+        for slot in self.slots {
+            names.insert(
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            );
+        }
+        for (name, list, path) in &self.items {
+            names.insert(
+                name.clone(),
+                m::Expr::Item {
+                    list: list.clone(),
+                    path: path.clone(),
+                },
+            );
+        }
+        for scope in &self.bindings {
+            for name in scope {
+                names.insert(
+                    name.clone(),
+                    m::Expr::Binding {
+                        name: name.clone(),
+                        path: vec![],
+                    },
+                );
+            }
+        }
+        crate::pure::HostScope {
+            path: self.file.path.clone(),
+            names,
+        }
+    }
+
+    fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
+        if n.kind() != "call_expression" {
+            return None;
+        }
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
+        compiler.compile_render_call(self.file, n)
+    }
+
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
         if let Some(expr) = self
@@ -3057,6 +3161,9 @@ impl Context<'_> {
         if let Some(expr) = self.project_switch_call(n, 0) {
             return expr;
         }
+        if let Some(expr) = self.pure_expression(n) {
+            return expr;
+        }
         if let Some(structured) = self.structured_expr(n) {
             return structured;
         }
@@ -3069,6 +3176,13 @@ impl Context<'_> {
             } else if !matches!(c.kind(), "arrow_function" | "function_expression") {
                 pending.extend(children(c).into_iter().rev())
             }
+        }
+        let mut local_parameters = std::collections::BTreeSet::new();
+        opaque_local_parameters(self.file, n, &mut local_parameters);
+        if !local_parameters.is_empty() {
+            reads.retain(|read| {
+                !matches!(read, m::Expr::Binding { name, .. } if local_parameters.contains(name))
+            });
         }
         m::Expr::Opaque {
             text: self.file.text(n).into(),
@@ -4147,7 +4261,13 @@ impl Context<'_> {
                 self.list(n, id)
             }
             "call_expression" => {
-                if self.table_chain(n).is_none()
+                if let Some(expr) = self.pure_expression(n) {
+                    m::Node::Text(m::Text {
+                        id,
+                        parts: vec![expr],
+                        location: loc,
+                    })
+                } else if self.table_chain(n).is_none()
                     && let Some(function) = field(n, "function")
                     && function.kind() == "member_expression"
                     && let Some(callee) = self.binding(function)

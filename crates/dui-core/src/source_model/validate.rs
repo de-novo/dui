@@ -1336,6 +1336,61 @@ impl<'a> Check<'a> {
             Expr::MapPairs { source } | Expr::Entries { source } => {
                 self.expr(&format!("{pointer}/source"), source, scope)
             }
+            Expr::Function { parameters, body } => {
+                let mut inner = scope.clone();
+                let mut parameter_names = std::collections::BTreeSet::new();
+                for (parameter_index, parameter) in parameters.iter().enumerate() {
+                    let parameter_pointer = format!("{pointer}/parameters/{parameter_index}");
+                    let names: Vec<&str> = match parameter {
+                        super::BindingPattern::Identifier { name } => vec![name.as_str()],
+                        super::BindingPattern::Object { properties } => {
+                            for key in properties.keys() {
+                                self.non_empty(&parameter_pointer, key);
+                            }
+                            properties.values().map(String::as_str).collect()
+                        }
+                    };
+                    for name in names {
+                        self.non_empty(&parameter_pointer, name);
+                        if !parameter_names.insert(name.to_owned()) {
+                            self.error(
+                                &parameter_pointer,
+                                format!("duplicate parameter binding {name:?}"),
+                            );
+                        }
+                        inner.bindings.insert(name);
+                    }
+                }
+                self.expr(&format!("{pointer}/body"), body, &inner);
+            }
+            Expr::Call { callee, arguments } => {
+                self.expr(&format!("{pointer}/callee"), callee, scope);
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+            }
+            Expr::Builtin { name, arguments } => {
+                if !matches!(
+                    name.as_str(),
+                    "encodeURIComponent"
+                        | "replace"
+                        | "trim"
+                        | "slice"
+                        | "find"
+                        | "map"
+                        | "filter"
+                        | "some"
+                        | "every"
+                        | "round"
+                        | "boolean"
+                        | "string"
+                ) {
+                    self.error(format!("{pointer}/name"), "unsupported pure built-in");
+                }
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+            }
             Expr::Project {
                 source,
                 parameter,
@@ -1466,6 +1521,9 @@ impl<'a> Check<'a> {
                         | Expr::Unary { .. }
                         | Expr::Binary { .. }
                         | Expr::RegistryClass { .. }
+                        | Expr::Function { .. }
+                        | Expr::Call { .. }
+                        | Expr::Builtin { .. }
                         | Expr::Undefined => {
                             self.error(read_pointer, "must be a slot or item read");
                         }
@@ -2192,6 +2250,20 @@ impl FeatureScan {
             }
             Expr::MapPairs { source } | Expr::Entries { source } => {
                 self.expr(&format!("{pointer}/source"), source)
+            }
+            Expr::Function { body, .. } => {
+                self.expr(&format!("{pointer}/body"), body);
+            }
+            Expr::Call { callee, arguments } => {
+                self.expr(&format!("{pointer}/callee"), callee);
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Expr::Builtin { arguments, .. } => {
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
             }
             Expr::Template { node } | Expr::NodeValue { node } => {
                 self.node(&format!("{pointer}/node"), node);

@@ -218,7 +218,8 @@ fn scalar(value: &RuntimeValue, use_: Use) -> Option<String> {
         | RuntimeValue::Array(_)
         | RuntimeValue::Object(_)
         | RuntimeValue::NodeContent(_)
-        | RuntimeValue::FunctionContent(_) => None,
+        | RuntimeValue::FunctionContent(_)
+        | RuntimeValue::PureFunction(_) => None,
     }
 }
 
@@ -474,7 +475,8 @@ impl<'a> Expander<'a> {
             | RuntimeValue::Null
             | RuntimeValue::Bool(_)
             | RuntimeValue::NodeContent(_)
-            | RuntimeValue::FunctionContent(_) => ClassText::empty(),
+            | RuntimeValue::FunctionContent(_)
+            | RuntimeValue::PureFunction(_) => ClassText::empty(),
         }
     }
 
