@@ -13,6 +13,12 @@
 
 mod validate;
 
+/// Returns whether a typed style value is representable for a model property.
+/// Expansion uses this before replacing an unresolved cascade declaration.
+pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool {
+    validate::accepts(property, value)
+}
+
 #[cfg(test)]
 mod tests;
 

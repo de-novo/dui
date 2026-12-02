@@ -1978,7 +1978,7 @@ impl FeatureScan {
 }
 
 /// Which values a property takes. Unresolved values are accepted everywhere.
-fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
+pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
     const SIZE: &[&str] = &["auto", "fill", "fit"];
     match property {
