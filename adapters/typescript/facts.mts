@@ -6,7 +6,7 @@ type Diagnostic = { code: number };
 
 // The installed project compiler owns resolution, alias chasing and all type queries.
 import { createRequire } from "node:module";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeSync } from "node:fs";
 import { resolve, relative, join, sep, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -383,13 +383,14 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
       }
     }
   }
-  console.log(
+  writeSync(
+    1,
     JSON.stringify({
       status: "ok",
       compiler: compiler.version,
       inputTypes,
       diagnostics: inputDiagnostics,
-    }),
+    }) + "\n",
   );
   compiler.close?.();
   process.exit(0);
