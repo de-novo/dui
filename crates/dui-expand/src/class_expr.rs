@@ -1100,8 +1100,10 @@ fn utility_group(
         if base.starts_with("border-y-") {
             return exact("border-y-width");
         }
-        if matches!(base, "border-0" | "border-2" | "border-4" | "border-8")
-            || base.starts_with("border-[")
+        if matches!(
+            base,
+            "border" | "border-0" | "border-2" | "border-4" | "border-8"
+        ) || base.starts_with("border-[")
         {
             return exact("border-width");
         }
