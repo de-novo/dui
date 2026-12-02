@@ -183,6 +183,32 @@ fn fixed_regex_literal(pattern: &str) -> Option<String> {
     (!out.is_empty()).then_some(out)
 }
 
+fn has_opaque(expr: &m::Expr) -> bool {
+    if is_opaque(expr) {
+        return true;
+    }
+    match expr {
+        m::Expr::Function { body, .. } => has_opaque(body),
+        m::Expr::Call { callee, arguments } => {
+            has_opaque(callee) || arguments.iter().any(has_opaque)
+        }
+        m::Expr::Builtin { arguments, .. } => arguments.iter().any(has_opaque),
+        m::Expr::Array { items } => items.iter().any(has_opaque),
+        m::Expr::Object { properties } => properties.values().any(has_opaque),
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            has_opaque(object) || has_opaque(key)
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => has_opaque(condition) || has_opaque(consequent) || has_opaque(alternate),
+        m::Expr::Unary { value, .. } => has_opaque(value),
+        m::Expr::Binary { left, right, .. } => has_opaque(left) || has_opaque(right),
+        _ => false,
+    }
+}
+
 fn opaque_allowed_as_recursion(expr: &m::Expr, active: &BTreeSet<String>) -> bool {
     if let m::Expr::Opaque { text, .. } = expr {
         let text = text.trim();
@@ -770,7 +796,7 @@ impl<'a> Compiler<'a> {
                 _ => {}
             }
         }
-        if function.kind() == "member_expression" {
+        if matches!(function.kind(), "member_expression" | "subscript_expression") {
             return None;
         }
         let callee = self.expression(file, function, lexical, host_active, depth + 1);
@@ -778,6 +804,9 @@ impl<'a> Compiler<'a> {
             return None;
         }
         let arguments = arguments(self);
+        if arguments.iter().any(has_opaque) {
+            return None;
+        }
         if let m::Expr::Function { parameters, .. } = &callee
             && arguments.len() < parameters.len()
         {

@@ -137,8 +137,10 @@ fn impure_mutation_and_unsupported_builtins_stay_opaque() {
 function clock(prefix: string) { return `${Date.now()}:${prefix}`; }
 function mutation(value: string) { const out = { value }; out.value = "changed"; return out.value; }
 function unsupported(value: string) { return value.normalize("NFC"); }
+function missing() { return Date.now(); }
+function identity(value: string, extra: number) { return value; }
 export default function App({name}: {name: string}) {
-  return <main>{clock(name)}{mutation(name)}{unsupported(name)}</main>;
+  return <main>{clock(name)}{mutation(name)}{unsupported(name)}{identity(name, missing())}</main>;
 }
 "#,
     );
@@ -153,5 +155,6 @@ export default function App({name}: {name: string}) {
     assert!(text.contains("clock(name)"), "{text}");
     assert!(text.contains("mutation(name)"), "{text}");
     assert!(text.contains("unsupported(name)"), "{text}");
+    assert!(text.contains("identity(name, missing())"), "{text}");
     assert!(!text.contains("\"name\":\"normalize\""), "{text}");
 }
