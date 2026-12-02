@@ -232,11 +232,13 @@ fn location_label(location: &dui_core::source_model::Location) -> String {
 #[derive(Clone, Debug)]
 struct MockInput {
     slot_id: String,
+    component_id: String,
     component_name: String,
     slot_name: String,
     type_name: String,
     shape: Value,
     location: dui_core::source_model::Location,
+    first_visit: bool,
 }
 
 fn expr_statically_simple(expr: &Expr) -> bool {
@@ -355,7 +357,7 @@ fn screen_component_depths(model: &SourceModel) -> BTreeMap<String, usize> {
 /// Runtime-owned slots whose values can be controlled as input evidence. Props are
 /// intentionally excluded: they are component API values normally bound by the parent;
 /// runtime reads are external/query/route/store/context/local slots.
-fn mock_candidates(model: &SourceModel) -> Vec<(String, String)> {
+fn mock_candidates(model: &SourceModel, include_first_visit: bool) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for component in &model.components {
         for slot in &component.slots {
@@ -369,7 +371,7 @@ fn mock_candidates(model: &SourceModel) -> Vec<(String, String)> {
                     | SlotKind::Local
             );
             if !runtime_kind
-                || slot.first_visit.is_some()
+                || (!include_first_visit && slot.first_visit.is_some())
                 || slot.name == "t"
                 || slot.name == "locale"
                 || slot.name.starts_with('$')
@@ -408,7 +410,7 @@ pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
         .flat_map(|component| component.slots.iter().map(|slot| (slot.id.as_str(), slot)))
         .collect();
     let mut queries = Vec::new();
-    for (_, slot_id) in mock_candidates(model) {
+    for (_, slot_id) in mock_candidates(model, true) {
         if let Some(slot) = slots.get(slot_id.as_str()) {
             queries.push(json!({
                 "id": slot.id,
@@ -454,7 +456,7 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
         .map(|schema| (schema.id.clone(), schema))
         .collect();
     let compiler = compiler_shapes(oracle);
-    let candidates: BTreeSet<String> = mock_candidates(model)
+    let candidates: BTreeSet<String> = mock_candidates(model, true)
         .into_iter()
         .map(|(_, slot)| slot)
         .collect();
@@ -486,11 +488,13 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
             });
             out.push(MockInput {
                 slot_id: slot.id.clone(),
+                component_id: component.id.clone(),
                 component_name: component.name.clone(),
                 slot_name: slot.name.clone(),
                 type_name,
                 shape,
                 location: slot.location.clone(),
+                first_visit: slot.first_visit.is_some(),
             });
         }
     }
@@ -673,18 +677,172 @@ fn state_name(base: &str, used: &mut BTreeSet<String>, uniqueness_key: &str) -> 
     name
 }
 
+fn canonical_json(value: &Value) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
+
+/// Rank a candidate for the combined review state. Null, absent-like false values and empty
+/// collections are lower than representative content; ties use canonical JSON so compiler
+/// union ordering cannot affect the result.
+fn representative_score(value: &Value) -> (u8, usize) {
+    match value {
+        Value::Null => (0, 0),
+        Value::Bool(false) => (1, 0),
+        Value::Bool(true) => (3, 0),
+        Value::Number(_) => (3, 0),
+        Value::String(text) if text.is_empty() => (1, 0),
+        Value::String(text) => (3, text.len()),
+        Value::Array(items) if items.is_empty() => (1, 0),
+        Value::Array(items) => (3, items.len()),
+        Value::Object(fields) => (3, fields.len()),
+    }
+}
+
+fn better_representative(candidate: Value, current: Value) -> Value {
+    let candidate_score = representative_score(&candidate);
+    let current_score = representative_score(&current);
+    if candidate_score > current_score
+        || (candidate_score == current_score
+            && canonical_json(&candidate) < canonical_json(&current))
+    {
+        candidate
+    } else {
+        current
+    }
+}
+
+/// One representative value for combined screen review. Unlike the per-input variants this
+/// deliberately chooses non-null, non-empty and true values at every object depth. Unknown,
+/// function and node shapes still produce no value; dui does not invent them.
+fn representative_state_value(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+) -> Option<Value> {
+    if depth > 7 || *budget == 0 {
+        return None;
+    }
+    *budget -= 1;
+    match shape.get("kind").and_then(Value::as_str)? {
+        "literal" => shape.get("value").cloned(),
+        "boolean" => Some(json!(true)),
+        "number" => Some(json!(1)),
+        "string" => Some(json!(format!("mock {name}"))),
+        "array" => representative_state_value(shape.get("item")?, name, depth + 1, budget)
+            .map(|item| json!([item])),
+        "object" => {
+            let mut object = Map::new();
+            for field in shape.get("fields")?.as_array()? {
+                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                if let Some(value) =
+                    representative_state_value(field.get("shape")?, field_name, depth + 1, budget)
+                {
+                    object.insert(field_name.to_owned(), value);
+                }
+            }
+            Some(Value::Object(object))
+        }
+        "union" => {
+            let mut best: Option<Value> = None;
+            for member in shape.get("members")?.as_array()? {
+                if let Some(value) = representative_state_value(member, name, depth + 1, budget) {
+                    best = Some(match best {
+                        None => value,
+                        Some(current) => better_representative(value, current),
+                    });
+                }
+            }
+            best
+        }
+        _ => None,
+    }
+}
+
+fn combined_representative(shape: &Value, name: &str) -> Option<Value> {
+    let mut budget = 512usize;
+    representative_state_value(shape, name, 0, &mut budget)
+}
+
+fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<String> {
+    let by_id: BTreeMap<_, _> = model
+        .components
+        .iter()
+        .map(|component| (component.id.clone(), component))
+        .collect();
+    let mut seen = BTreeSet::new();
+    let mut queue = vec![root.to_owned()];
+    let mut cursor = 0usize;
+    while cursor < queue.len() {
+        let id = queue[cursor].clone();
+        cursor += 1;
+        if !seen.insert(id.clone()) {
+            continue;
+        }
+        let Some(component) = by_id.get(&id) else {
+            continue;
+        };
+        let Ok(json) = serde_json::to_value(&component.root) else {
+            continue;
+        };
+        let mut refs = BTreeSet::new();
+        json_component_refs(&json, &mut refs);
+        for target in refs {
+            if !seen.contains(&target) {
+                queue.push(target);
+            }
+        }
+    }
+    seen
+}
+
 /// Add deterministic type-derived mock states. They are separate explicit states: the
 /// project default and the first-visit layer are never rewritten. `dui-expand` layers a
 /// `mock:` state over the same default base so a mock cannot drop default structure.
 fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Value>) {
+    let declared_default = inputs
+        .get("defaultState")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
     let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) else {
         return;
     };
     let mut used: BTreeSet<String> = states.keys().cloned().collect();
+    let declared_default = declared_default.as_deref();
+    let protected_slots: BTreeSet<String> = states
+        .iter()
+        .filter(|(name, _)| name.as_str() == "default" || declared_default == Some(name.as_str()))
+        .filter_map(|(_, state)| state.get("slots").and_then(Value::as_object))
+        .flat_map(|slots| slots.keys().cloned())
+        .collect();
     let mut generated: Vec<(String, String, Value, String)> = Vec::new();
+    let mut representatives: Vec<(String, String, Value, String)> = Vec::new();
     let mut total_variants = 0usize;
     const MAX_MOCK_VARIANTS: usize = 768;
     for input in mock_inputs(model, oracle) {
+        if protected_slots.contains(&input.slot_id) {
+            continue;
+        }
+        let provenance = format!(
+            "mock: type {} at {}:{}",
+            input.type_name, input.location.file, input.location.line
+        );
+        if let Some(value) = combined_representative(&input.shape, &input.slot_name) {
+            representatives.push((
+                input.component_id.clone(),
+                input.slot_id.clone(),
+                value,
+                provenance.clone(),
+            ));
+        }
+        if input.first_visit {
+            // A proven first client value remains authoritative for a first visit. It is still
+            // available to combined review states, but no single-input mock pretends it is the
+            // first-render value.
+            continue;
+        }
         if total_variants >= MAX_MOCK_VARIANTS {
             break;
         }
@@ -692,10 +850,6 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         if variants.is_empty() {
             continue;
         }
-        let provenance = format!(
-            "mock: type {} at {}:{}",
-            input.type_name, input.location.file, input.location.line
-        );
         for (variant, value) in variants {
             if total_variants >= MAX_MOCK_VARIANTS {
                 break;
@@ -734,6 +888,37 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
             last_provenance.insert(slot.clone(), json!(provenance));
         }
     }
+    let mut reps_by_slot: BTreeMap<String, (String, Value, String)> = BTreeMap::new();
+    for (component, slot, value, provenance) in representatives {
+        reps_by_slot.insert(slot, (component, value, provenance));
+    }
+    for screen in &model.screens {
+        let reachable = reachable_components(model, &screen.component);
+        let mut screen_slots = Map::new();
+        let mut screen_provenance = Map::new();
+        for (slot, (component, value, provenance)) in &reps_by_slot {
+            if reachable.contains(component) {
+                screen_slots.insert(slot.clone(), value.clone());
+                screen_provenance.insert(slot.clone(), json!(provenance));
+            }
+        }
+        if screen_slots.is_empty() {
+            continue;
+        }
+        let name = state_name(
+            &format!("combined-{}", screen.name),
+            &mut used,
+            &format!("combined-screen:{}", screen.id),
+        );
+        states.insert(
+            name,
+            json!({
+                "slots": screen_slots,
+                "provenance": { "slots": screen_provenance },
+            }),
+        );
+    }
+
     if !first_slots.is_empty() {
         for (name, slots, provenance) in [
             ("mock:combined-first", first_slots, first_provenance),
@@ -1317,6 +1502,82 @@ mod tests {
                 .expect("provenance")
                 .starts_with("mock: type boolean at ")
         );
+    }
+
+    #[test]
+    fn combined_screen_states_choose_nonempty_representatives_deterministically() {
+        let mut raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        raw["screens"] = json!([{"id":"route:/","name":"Login","route":"/","component":"src/routes/login.tsx#LoginPage","origin":"syntax","location":raw["components"][0]["location"]}]);
+        let session = "src/routes/login.tsx#LoginPage.session";
+        let site_key = "src/routes/login.tsx#LoginPage.siteKey";
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let oracle = json!({"inputTypes":[
+            {"id":session,"type":"Session | null","shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},
+                {"kind":"object","fields":[{"name":"email","shape":{"kind":"string"}}]}
+            ]}},
+            {"id":site_key,"type":"string | null","shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},{"kind":"string"}
+            ]}}
+        ]});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let state = inputs["states"]["mock:combined-Login"]
+            .as_object()
+            .expect("combined");
+        assert_eq!(state["slots"][site_key], json!("mock siteKey"));
+        assert_eq!(state["slots"][session]["email"], json!("mock email"));
+        assert!(state["slots"][session].is_object());
+        assert!(
+            state["provenance"]["slots"][session]
+                .as_str()
+                .expect("provenance")
+                .starts_with("mock: type Session | null")
+        );
+        let again = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(inputs, again);
+    }
+
+    #[test]
+    fn declared_and_default_values_are_not_overridden_by_generated_mocks() {
+        let model: SourceModel = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let dir = tempfile::tempdir().expect("project");
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
+        fs::write(
+            dir.path().join("dui.json"),
+            json!({
+                "sourceInputs": {
+                    "defaultState": "declared",
+                    "states": {"declared": {"slots": {slot_id: {"email":"declared"}}}}
+                }
+            })
+            .to_string(),
+        )
+        .expect("dui.json");
+        let oracle = json!({"inputTypes":[{"id":slot_id,"type":"Session | null","shape":{"kind":"union","members":[{"kind":"literal","value":null},{"kind":"object","fields":[{"name":"email","shape":{"kind":"string"}}]}]}}]});
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        for (name, state) in inputs["states"].as_object().expect("states") {
+            if name.starts_with("mock:") {
+                assert!(
+                    !state["slots"]
+                        .as_object()
+                        .is_some_and(|slots| slots.contains_key(slot_id)),
+                    "{name} must not override declared input {slot_id}"
+                );
+            }
+        }
     }
 
     #[test]

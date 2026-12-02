@@ -26,6 +26,7 @@ mod style;
 mod syntax;
 mod workspace_package;
 mod workspace_scope;
+mod zustand;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
 use serde_json::{Value, json};
@@ -1080,6 +1081,7 @@ fn slots(
     id: &str,
     sample_diagnostics: &mut Vec<m::Diagnostic>,
     public_names: &mut BTreeMap<String, String>,
+    registry: &registry_package::RegistryPackages,
 ) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         let mut slots = class_view::props(file, f, id);
@@ -1395,7 +1397,10 @@ fn slots(
         let name = file.text(bind);
         let arg = field(call, "arguments").and_then(first);
         let first_visit = (!local)
-            .then(|| external_store::first_visit_expr(files, file, call))
+            .then(|| {
+                external_store::first_visit_expr(files, file, call)
+                    .or_else(|| zustand::first_visit_expr(files, file, call, registry))
+            })
             .flatten();
         let initial = if local {
             arg.map(|n| {
@@ -3520,6 +3525,7 @@ fn extract_in_context_impl(
             imports: Vec::new(),
         });
     }
+    let registry_packages = registry_package::RegistryPackages::load(project, &files);
     let mut signatures = BTreeMap::new();
     let mut binding_signatures = BTreeMap::new();
     for file in files.values() {
@@ -3541,7 +3547,11 @@ fn extract_in_context_impl(
                 .into_iter()
                 .collect(),
         });
-        let dependency_hash = dependency_hashes[&file.path].clone();
+        let dependency_hash = format!(
+            "{}{}",
+            dependency_hashes[&file.path],
+            registry_packages.fingerprint(&file.path)
+        );
         let facts = if let Some((key, facts)) = cache.facts.get(&file.path) {
             (*key == dependency_hash).then(|| (key.clone(), facts.clone()))
         } else {
@@ -3586,6 +3596,7 @@ fn extract_in_context_impl(
                             &id,
                             &mut sample_diagnostics,
                             &mut public_names,
+                            &registry_packages,
                         );
                         if !public_names.is_empty() {
                             let mut keys = std::collections::BTreeSet::new();
@@ -3700,7 +3711,6 @@ fn extract_in_context_impl(
             });
         }
     }
-    let registry_packages = registry_package::RegistryPackages::load(project, &files);
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;

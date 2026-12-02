@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tree_sitter::Parser;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
+const STORE_PACK: &str = include_str!("../../../rules/store-zustand.json");
 
 #[derive(Clone, Debug)]
 pub(crate) struct RenderDelegationRule {
@@ -51,6 +52,50 @@ pub(crate) fn render_delegation_rules() -> Vec<RenderDelegationRule> {
         .collect()
 }
 
+#[derive(Clone, Debug)]
+pub(crate) struct StoreRule {
+    pub(crate) id: String,
+    pub(crate) package: String,
+    pub(crate) module: String,
+    pub(crate) symbol: String,
+    pub(crate) minimum: [u64; 3],
+    pub(crate) maximum_major: u64,
+}
+
+fn store_rules() -> Vec<StoreRule> {
+    let Ok(pack) = serde_json::from_str::<Value>(STORE_PACK) else {
+        return Vec::new();
+    };
+    pack.get("storeRules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|rule| {
+            let version = |index: usize| {
+                rule.get("versions")?
+                    .get("minimum")?
+                    .as_str()?
+                    .split('.')
+                    .nth(index)?
+                    .parse::<u64>()
+                    .ok()
+            };
+            Some(StoreRule {
+                id: rule.get("id")?.as_str()?.to_owned(),
+                package: rule.get("package")?.as_str()?.to_owned(),
+                module: rule.get("module")?.as_str()?.to_owned(),
+                symbol: rule.get("symbol")?.as_str()?.to_owned(),
+                minimum: [version(0)?, version(1)?, version(2)?],
+                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
+            })
+        })
+        .collect()
+}
+
+fn in_store_range(version: [u64; 3], rule: &StoreRule) -> bool {
+    version >= rule.minimum && version[0] < rule.maximum_major
+}
+
 fn semver(version: &str) -> Option<[u64; 3]> {
     let mut parts = version.split('.');
     Some([
@@ -82,6 +127,7 @@ pub(crate) struct RegistryPackages {
     lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
+    zustand_create_rules: BTreeMap<String, String>,
     lucide_provider: bool,
 }
 
@@ -313,9 +359,11 @@ fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
         let rules = render_delegation_rules();
+        let store_rules = store_rules();
         let mut lucide = BTreeMap::new();
         let mut installed = BTreeMap::new();
         let mut render_rules = BTreeMap::new();
+        let mut zustand_create_rules = BTreeMap::new();
         let lucide_provider = files.values().any(|file| {
             file.bindings
                 .values()
@@ -358,12 +406,24 @@ impl RegistryPackages {
                         render_rules.insert(file.path.clone(), rule.id.clone());
                     }
                 }
+                for rule in &store_rules {
+                    if module == &rule.module
+                        && symbol == &rule.symbol
+                        && let Some(version) = installed
+                            .get(&file.path)
+                            .and_then(|packages| packages.get(rule.package.as_str()))
+                        && semver(version).is_some_and(|version| in_store_range(version, rule))
+                    {
+                        zustand_create_rules.insert(file.path.clone(), rule.id.clone());
+                    }
+                }
             }
         }
         Self {
             lucide,
             installed,
             render_rules,
+            zustand_create_rules,
             lucide_provider,
         }
     }
@@ -388,11 +448,18 @@ impl RegistryPackages {
             .map(|rule| (rule.as_str(), format!("render-delegation:{rule}")))
     }
 
+    pub(crate) fn zustand_create_rule(&self, path: &str) -> bool {
+        self.zustand_create_rules.contains_key(path)
+    }
+
     pub(crate) fn fingerprint(&self, path: &str) -> String {
         let mut out = String::new();
         if let Some((_, provenance)) = self.render_rule(path) {
             out.push_str(&provenance);
             out.push(';');
+        }
+        if let Some(rule) = self.zustand_create_rules.get(path) {
+            out.push_str(&format!("store:{rule};"));
         }
         if let Some(icons) = self.lucide.get(path) {
             for (export, icon) in icons {
