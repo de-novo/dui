@@ -2334,7 +2334,14 @@ impl Context<'_> {
                             _ => {}
                         }
                     }
-                    if binding_node.is_some_and(slot_origin) {
+                    if let Some(binding_node) = binding_node
+                        && let Some(slot) = self.slots.iter().find(|slot| {
+                            slot.name == name
+                                && slot.location.file == self.file.path
+                                && slot.location.start as usize == binding_node.start_byte()
+                        })
+                        && !matches!(slot.initial, Some(m::Expr::Slot { .. }))
+                    {
                         continue;
                     }
                     if unsupported {
