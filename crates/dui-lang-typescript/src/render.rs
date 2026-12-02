@@ -107,6 +107,16 @@ fn tag(n: Ast<'_>) -> Ast<'_> {
     field(n, "open_tag").unwrap_or(n)
 }
 
+fn pattern_binds_name(file: &File, node: Ast<'_>, name: &str) -> bool {
+    match node.kind() {
+        "identifier" | "shorthand_property_identifier_pattern" => file.text(node) == name,
+        "member_expression" | "subscript_expression" | "property_identifier" => false,
+        _ => children(node)
+            .into_iter()
+            .any(|child| pattern_binds_name(file, child, name)),
+    }
+}
+
 pub(crate) fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
     let raw = file.text(key);
     match key.kind() {
@@ -929,6 +939,129 @@ impl Context<'_> {
         self.binding_at(n, 0)
     }
 
+    /// Resolve a constant object destructuring visible at an identifier, such as
+    /// `const { error } = bag`. The outer `Option` records whether the identifier is
+    /// locally bound; the inner one is `None` when that binding is not source-proven.
+    /// This distinction prevents an unresolved local from falling through to an outer prop.
+    fn destructured_local_read(&self, usage: Ast<'_>, name: &str) -> Option<Option<m::Expr>> {
+        let mut blocks = Vec::new();
+        let mut cursor = usage;
+        while let Some(parent) = cursor.parent() {
+            if parent.kind() == "statement_block" {
+                blocks.push(parent);
+            }
+            if matches!(
+                parent.kind(),
+                "arrow_function"
+                    | "function_expression"
+                    | "function_declaration"
+                    | "generator_function"
+                    | "generator_function_declaration"
+                    | "method_definition"
+            ) {
+                break;
+            }
+            cursor = parent;
+        }
+        for block in blocks {
+            for statement in children(block) {
+                if !matches!(
+                    statement.kind(),
+                    "lexical_declaration" | "variable_declaration"
+                ) {
+                    continue;
+                }
+                for declarator in children(statement) {
+                    if declarator.kind() != "variable_declarator" {
+                        continue;
+                    }
+                    let Some(pattern) = field(declarator, "name") else {
+                        continue;
+                    };
+                    if !pattern_binds_name(self.file, pattern, name) {
+                        continue;
+                    }
+                    let slot_origin = |node: Ast<'_>| {
+                        self.slots.iter().any(|slot| {
+                            slot.name == name
+                                && slot.location.file == self.file.path
+                                && slot.location.start as usize == node.start_byte()
+                        })
+                    };
+                    // Plain declarations can shadow a runtime input. Array destructuring is
+                    // the hook slot's own binding shape (`const [narrow] = useState(...)`),
+                    // so it is not a destructive object-property read and must fall through
+                    // to ordinary slot resolution.
+                    if pattern.kind() == "identifier" {
+                        if slot_origin(pattern) {
+                            continue;
+                        }
+                        return Some(None);
+                    }
+                    if pattern.kind() != "object_pattern" {
+                        continue;
+                    }
+                    if self.file.name(statement, "kind") != Some("const")
+                        || statement.end_byte() > usage.start_byte()
+                    {
+                        return Some(None);
+                    }
+                    let mut key = None;
+                    let mut binding_node = None;
+                    let mut unsupported = false;
+                    for binding in children(pattern) {
+                        match binding.kind() {
+                            "shorthand_property_identifier_pattern"
+                                if self.file.text(binding) == name =>
+                            {
+                                key = Some(name.to_owned());
+                                binding_node = Some(binding);
+                            }
+                            "pair_pattern" => {
+                                let value = field(binding, "value").unwrap_or(binding);
+                                if matches!(
+                                    value.kind(),
+                                    "identifier" | "shorthand_property_identifier_pattern"
+                                ) && self.file.text(value) == name
+                                {
+                                    key = field(binding, "key")
+                                        .and_then(|key| object_key(self.file, key));
+                                    binding_node = Some(value);
+                                }
+                            }
+                            "object_assignment_pattern" | "assignment_pattern"
+                                if pattern_binds_name(self.file, binding, name) =>
+                            {
+                                unsupported = true;
+                            }
+                            _ if pattern_binds_name(self.file, binding, name) => {
+                                unsupported = true;
+                            }
+                            _ => {}
+                        }
+                    }
+                    if binding_node.is_some_and(slot_origin) {
+                        continue;
+                    }
+                    if unsupported {
+                        return Some(None);
+                    }
+                    let Some(key) = key else {
+                        return Some(None);
+                    };
+                    let Some(value) = field(declarator, "value") else {
+                        return Some(None);
+                    };
+                    return Some(
+                        self.binding(value)
+                            .map(|base| Self::append_static_key(base, key)),
+                    );
+                }
+            }
+        }
+        None
+    }
+
     /// Lower a bounded member/subscript chain. Static properties remain field paths on direct
     /// reads; computed keys become explicit indexed expressions. Unsupported or deeply nested
     /// chains return `None` so the caller records opaque source instead of guessing a value.
@@ -1038,6 +1171,8 @@ impl Context<'_> {
                 }
             } else if self.class_render {
                 return None;
+            } else if let Some(destructured) = self.destructured_local_read(n, name) {
+                destructured?
             } else {
                 let slot = if let Some(slot) = self.slots.iter().find(|s| s.name == name) {
                     slot

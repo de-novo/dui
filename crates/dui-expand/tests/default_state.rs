@@ -157,3 +157,96 @@ fn obora_shaped_default_expansion_is_a_superset_of_the_no_state_tree() {
         "the project default's proven consent value must not become unproven: {default_shape:#?}"
     );
 }
+
+#[test]
+fn mock_states_layer_over_defaults_and_carry_mock_provenance() {
+    let inputs = json!({
+        "defaultState": "anonymous-offline",
+        "states": {
+            "anonymous-offline": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.consent": false,
+                    "src/routes/login.tsx#LoginPage.siteKey": null
+                },
+                "provenance": {
+                    "slots": {
+                        "src/routes/login.tsx#LoginPage.consent": "declared: project state"
+                    }
+                }
+            },
+            "default": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.locale": "en",
+                    "src/routes/login.tsx#LoginPage.consent": true
+                }
+            },
+            "mock:LoginPage.siteKey=value": {
+                "slots": {
+                    "src/routes/login.tsx#LoginPage.siteKey": "mock siteKey"
+                },
+                "provenance": {
+                    "slots": {
+                        "src/routes/login.tsx#LoginPage.siteKey": "mock: type string | null at src/routes/login.tsx:42"
+                    }
+                }
+            }
+        }
+    });
+    let values = input_values(&inputs, Some("mock:LoginPage.siteKey=value")).expect("mock state");
+    assert_eq!(
+        values.slots.get("src/routes/login.tsx#LoginPage.locale"),
+        Some(&json!("en")),
+        "mock expansion keeps the first-visit layer"
+    );
+    assert_eq!(
+        values.slots.get("src/routes/login.tsx#LoginPage.consent"),
+        Some(&json!(false)),
+        "the declared project default stays layered beneath the mock"
+    );
+    assert_eq!(
+        values.slots.get("src/routes/login.tsx#LoginPage.siteKey"),
+        Some(&json!("mock siteKey")),
+        "the selected mock value is applied last"
+    );
+    assert_eq!(
+        values
+            .slot_provenance
+            .get("src/routes/login.tsx#LoginPage.siteKey"),
+        Some(&"mock: type string | null at src/routes/login.tsx:42".to_owned())
+    );
+
+    let model = fixture_model();
+    let expanded = expand_with(&model, &inputs, Some("mock:LoginPage.siteKey=value"));
+    assert!(expanded.model.mock_values.iter().any(|value| {
+        value.slot.as_deref() == Some("src/routes/login.tsx#LoginPage.siteKey")
+            && value.value == json!("mock siteKey")
+            && value.provenance.starts_with("mock: type string | null")
+    }));
+}
+
+#[test]
+fn mock_state_shape_is_a_superset_of_the_default_shape() {
+    let model = fixture_model();
+    let mut inputs = fixture_inputs();
+    inputs["states"]["mock:LoginPage.siteKey=null"] = json!({
+        "slots": {
+            "src/routes/login.tsx#LoginPage.siteKey": null
+        },
+        "provenance": {
+            "slots": {
+                "src/routes/login.tsx#LoginPage.siteKey": "mock: type string | null at src/routes/login.tsx:10"
+            }
+        }
+    });
+    let default = expand_with(&model, &inputs, Some("default"));
+    let mock = expand_with(&model, &inputs, Some("mock:LoginPage.siteKey=null"));
+    let default_shape = expanded_shape(&default.model);
+    let mock_shape = expanded_shape(&mock.model);
+    for (key, count) in &default_shape {
+        let actual = mock_shape.get(key).copied().unwrap_or(0);
+        assert!(
+            actual >= *count,
+            "mock expansion dropped {key}: default has {count}, mock has {actual}"
+        );
+    }
+}
