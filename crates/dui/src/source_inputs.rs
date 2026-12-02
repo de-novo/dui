@@ -401,21 +401,20 @@ fn mock_candidates(model: &SourceModel) -> Vec<(String, String)> {
 }
 
 pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
-    let wanted: BTreeSet<String> = mock_candidates(model)
-        .into_iter()
-        .map(|(_, slot)| slot)
+    let slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
+        .components
+        .iter()
+        .flat_map(|component| component.slots.iter().map(|slot| (slot.id.as_str(), slot)))
         .collect();
     let mut queries = Vec::new();
-    for component in &model.components {
-        for slot in &component.slots {
-            if wanted.contains(&slot.id) {
-                queries.push(json!({
-                    "id": slot.id,
-                    "file": slot.location.file,
-                    "start": slot.location.start,
-                    "end": slot.location.end,
-                }));
-            }
+    for (_, slot_id) in mock_candidates(model) {
+        if let Some(slot) = slots.get(slot_id.as_str()) {
+            queries.push(json!({
+                "id": slot.id,
+                "file": slot.location.file,
+                "start": slot.location.start,
+                "end": slot.location.end,
+            }));
         }
     }
     queries.truncate(384);
