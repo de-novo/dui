@@ -539,6 +539,7 @@ impl Build<'_> {
                         property,
                         value,
                         when: rule.condition.clone(),
+                        provenance: None,
                         cascade: None,
                         from: m::StyleSource {
                             syntax: m::StyleSyntax::Stylesheet,
@@ -629,6 +630,7 @@ impl Build<'_> {
                             property,
                             value,
                             when: None,
+                            provenance: None,
                             cascade: None,
                             from: m::StyleSource {
                                 syntax: m::StyleSyntax::Inline,
@@ -645,6 +647,7 @@ impl Build<'_> {
             .filter_map(|child| self.convert(child))
             .collect();
         Some(m::Node::Element(m::Element {
+            prop_sources: vec![],
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
             role: None,

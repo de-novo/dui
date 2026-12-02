@@ -77,4 +77,32 @@ export default function App({kind}:{kind:string}) {
         text.matches("\"kind\":\"conditional\"").count() >= 2,
         "{text}"
     );
+    assert!(!text.contains("\"text\":\"labels\""), "{text}");
+    assert!(text.contains("\"team\":\"Team\""), "{text}");
+    assert!(text.contains("\"personal\":\"Personal\""), "{text}");
+}
+
+#[test]
+fn intrinsic_conditional_spread_is_ordered_additive_prop_source() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function App({error,onRetry}:{error:string,onRetry?:() => void}) {
+  return <span className="max-w-56 truncate" {...(onRetry ? { title: error } : {})}>failed</span>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let root = serde_json::to_value(&app(&model).root).expect("json");
+    assert_eq!(root["kind"], "element", "{root}");
+    let sources = root["propSources"].as_array().expect("propSources");
+    assert_eq!(sources.len(), 2, "{root}");
+    assert!(
+        serde_json::to_string(&sources[1])
+            .expect("text")
+            .contains("title"),
+        "{root}"
+    );
 }

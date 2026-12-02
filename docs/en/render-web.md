@@ -4,6 +4,8 @@ English | [简体中文](../zh-CN/render-web.md) | [한국어](../ko/render-web.
 
 `adapters/render-web` is the dui 0.4 G3 adapter for the `web` platform. It reads a schema-v1 source model and draws that model as DOM and CSS. It does not extract a model from web source code and does not use the v0.3 approximate renderer, `--built-css`, `apps/canvas`, or the #502 measurement path.
 
+`color: inherit` is preserved as a real CSS inheritance declaration when the model has no proven parent colour. The rendered child therefore uses the parent element's used fallback colour rather than a UA override such as a link or button colour; the child remains marked unresolved because the missing parent declaration is still unknown. Proven document `color` declarations initialize that inheritance chain.
+
 ## Renderer
 
 The official renderer for this platform column is Google Chrome. The check harness records the exact Chrome version and machine environment in `rules/render/web.json`. Fixtures are captured headlessly at device scale factor 1 in 390×844 and 1440×920 viewports. Chrome is used here because it is the web platform renderer; this path is separate from the #502 comparison path.

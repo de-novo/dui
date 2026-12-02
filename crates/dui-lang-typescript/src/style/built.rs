@@ -3004,6 +3004,7 @@ impl<'a> Sheet<'a> {
                 } else {
                     let ancestor = &ancestors[position - 1];
                     let ancestor_element = m::Element {
+                        prop_sources: vec![],
                         id: String::new(),
                         tag: ancestor.tag.clone(),
                         role: None,
@@ -3304,6 +3305,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value,
                 when,
+                provenance: None,
                 cascade: None,
                 from: rule.source.clone(),
             });
@@ -3415,6 +3417,7 @@ impl<'a> Sheet<'a> {
                 expr: None,
                 equals: None,
             }),
+            provenance: None,
             cascade: None,
             from: rule.source.clone(),
         })
@@ -4341,6 +4344,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
+                    provenance: None,
                     cascade: None,
                     from: rule.source.clone(),
                 }
@@ -4363,6 +4367,7 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     },
                     when: None,
+                    provenance: None,
                     cascade: None,
                     from: first.source.clone(),
                 });
@@ -4400,6 +4405,7 @@ impl<'a> Sheet<'a> {
                     refinement: None,
                 },
                 when: None,
+                provenance: None,
                 cascade: None,
                 from: first.source.clone(),
             });
@@ -4430,6 +4436,7 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
+                    provenance: None,
                     cascade: None,
                     from: rule.source.clone(),
                 });
@@ -4523,6 +4530,7 @@ impl<'a> Sheet<'a> {
             property,
             value: base_value.clone(),
             when: base_when.clone(),
+            provenance: None,
             cascade,
             from: rule.source.clone(),
         });
@@ -4569,6 +4577,7 @@ impl<'a> Sheet<'a> {
                             refinement: None,
                         },
                         when: Some(when),
+                        provenance: None,
                         cascade: None,
                         from: themed_rule.source.clone(),
                     });
@@ -4587,6 +4596,7 @@ impl<'a> Sheet<'a> {
                 property,
                 value: themed_value,
                 when: Some(when),
+                provenance: None,
                 cascade: None,
                 from: themed_rule.source.clone(),
             });
@@ -5904,6 +5914,7 @@ mod tests {
             module: None,
             package: None,
             props: Default::default(),
+            prop_sources: vec![],
             class_evidence: None,
             style: vec![],
             unresolved_style: vec![],

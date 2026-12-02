@@ -1169,6 +1169,12 @@
             },
             "classEvidence": {
               "$ref": "#/$defs/elementClassEvidence"
+            },
+            "propSources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
             }
           }
         },
@@ -2272,6 +2278,9 @@
         },
         "cascade": {
           "$ref": "#/$defs/builtCssCascadeReference"
+        },
+        "provenance": {
+          "$ref": "#/$defs/styleDeclarationProvenance"
         }
       }
     },
@@ -3363,6 +3372,12 @@
           }
         }
       }
+    },
+    "styleDeclarationProvenance": {
+      "type": "string",
+      "enum": [
+        "viewport"
+      ]
     }
   }
 }

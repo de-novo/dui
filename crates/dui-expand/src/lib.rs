@@ -8,6 +8,7 @@
 
 mod cascade;
 mod class_expr;
+mod viewport;
 
 use dui_core::source_model as sm;
 use serde::Serialize;
@@ -950,6 +951,7 @@ struct ElementInput<'a> {
     role: Option<sm::ElementRole>,
     module: Option<String>,
     package: Option<String>,
+    prop_sources: &'a [sm::Expr],
     props: &'a BTreeMap<String, sm::Expr>,
     style: &'a [sm::StyleDeclaration],
     unresolved_style: &'a [sm::UnresolvedStyle],
@@ -2249,6 +2251,24 @@ impl<'a> Expander<'a> {
                 for (key, value) in entries {
                     out.insert(key, value);
                 }
+                continue;
+            }
+            if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
+                for (key, field) in fields {
+                    out.insert(
+                        key,
+                        if field.known {
+                            field.value
+                        } else {
+                            RuntimeValue::Unknown
+                        },
+                    );
+                }
+            } else {
+                attrs_closed = false;
+                for key in out.keys().cloned().collect::<Vec<_>>() {
+                    out.insert(key, RuntimeValue::Unknown);
+                }
             }
         }
         for (name, expr) in props {
@@ -2446,6 +2466,7 @@ impl<'a> Expander<'a> {
             return self.placeholder_with_subject("empty expansion", "empty", location);
         }
         sm::Node::Element(sm::Element {
+            prop_sources: vec![],
             id: "dui-expand-group".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
@@ -2816,13 +2837,14 @@ impl<'a> Expander<'a> {
             role,
             module,
             package,
+            prop_sources,
             props,
             style,
             unresolved_style,
             children,
             location,
         } = input;
-        let (mut resolved, attrs_closed) = self.evaluate_element_props(props, &[], scope);
+        let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
         let mut class_text: Option<class_expr::ClassText> = None;
         for name in ["className", "class"] {
@@ -2872,6 +2894,7 @@ impl<'a> Expander<'a> {
             self.expand_nodes(children, scope, stack)
         };
         vec![sm::Node::Element(sm::Element {
+            prop_sources: vec![],
             id: id.to_owned(),
             tag: tag.to_owned(),
             role,
@@ -2910,6 +2933,7 @@ impl<'a> Expander<'a> {
                     role: element.role,
                     module: element.module.clone(),
                     package: element.package.clone(),
+                    prop_sources: &element.prop_sources,
                     props: &element.props,
                     style: &element.style,
                     unresolved_style: &element.unresolved_style,
@@ -3179,6 +3203,7 @@ impl<'a> Expander<'a> {
                         role: None,
                         module: None,
                         package: None,
+                        prop_sources: &[],
                         props: &create.props,
                         style: &[],
                         unresolved_style: &[],
@@ -3757,6 +3782,7 @@ pub fn expand_model(
             "the target expansion produced zero or multiple root nodes; a structural div groups them".to_owned(),
         );
         sm::Node::Element(sm::Element {
+            prop_sources: vec![],
             id: "dui-expand-root".to_owned(),
             tag: "div".to_owned(),
             role: Some(sm::ElementRole::Container),
@@ -3877,6 +3903,7 @@ pub fn expand_model(
                 .to_owned(),
         );
     }
+    viewport::resolve_viewport_lengths(&mut output, options.viewport);
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
@@ -4724,6 +4751,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
             when,
+            provenance: None,
             cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
@@ -4746,6 +4774,7 @@ mod tests {
                 value: value.into(),
             },
             when,
+            provenance: None,
             cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,

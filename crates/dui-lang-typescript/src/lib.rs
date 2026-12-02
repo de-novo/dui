@@ -389,6 +389,59 @@ fn derived_chain(
     Some(expr)
 }
 
+fn literal_object_empty(expr: Option<&m::Expr>) -> bool {
+    match expr {
+        Some(m::Expr::Literal { value }) => {
+            value.as_object().is_some_and(|object| object.is_empty())
+        }
+        Some(m::Expr::Object { properties }) => properties.is_empty(),
+        _ => false,
+    }
+}
+
+/// `Object.values({}).slice(...)` is the empty array for every slice argument list.
+/// Only a source-proven empty object is used here: key order is observable for larger objects,
+/// and JSON object storage is not evidence for JavaScript insertion order.
+fn empty_object_values_slice(file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let n = unwrap_expr(node);
+    if n.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(n, "function")?;
+    if file.name(function, "property") != Some("slice") {
+        return None;
+    }
+    let receiver = unwrap_expr(field(function, "object")?);
+    if receiver.kind() != "call_expression" {
+        return None;
+    }
+    let values = field(receiver, "function")?;
+    if file.name(values, "property") != Some("values")
+        || field(values, "object").is_none_or(|object| file.text(object) != "Object")
+    {
+        return None;
+    }
+    let argument = unwrap_expr(first(field(receiver, "arguments")?)?);
+    let direct = match argument.kind() {
+        "object" => children(argument).is_empty(),
+        _ => false,
+    };
+    let through_slot = if matches!(
+        argument.kind(),
+        "identifier" | "shorthand_property_identifier"
+    ) {
+        slots
+            .iter()
+            .find(|slot| slot.name == file.text(argument))
+            .is_some_and(|slot| literal_object_empty(slot.initial.as_ref()))
+    } else {
+        false
+    };
+    (direct || through_slot).then_some(m::Expr::Literal {
+        value: serde_json::json!([]),
+    })
+}
+
 fn derived_expr(
     file: &File,
     slots: &[m::Slot],
@@ -402,6 +455,9 @@ fn derived_expr(
     let n = unwrap_expr(node);
     if let Some(value) = render::static_literal(file, n) {
         return Some(m::Expr::Literal { value });
+    }
+    if let Some(value) = empty_object_values_slice(file, slots, n) {
+        return Some(value);
     }
     for (suffix, path) in [
         (".getPageCount()", &["pageCount"][..]),
@@ -1369,6 +1425,7 @@ fn slots(
                 })
                 .collect::<Vec<_>>();
             let context_initials = context_object_initial(files, file, call, id, &destructured);
+            let record_initial = hook_record::initial(files, file, f, call);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -1388,6 +1445,20 @@ fn slots(
                 };
                 let Some(name_node) = name_node else { continue };
                 let name = file.text(name_node);
+                let key = match bind.kind() {
+                    "shorthand_property_identifier_pattern" => Some(file.text(bind).to_owned()),
+                    "pair_pattern" | "object_assignment_pattern" => field(bind, "key")
+                        .and_then(|key| render::object_key(file, key))
+                        .or_else(|| Some(name.into())),
+                    _ => Some(name.into()),
+                };
+                let record_field = key.as_deref().and_then(|key| {
+                    if let Some(m::Expr::Record { fields, .. }) = &record_initial {
+                        fields.get(key).cloned()
+                    } else {
+                        None
+                    }
+                });
                 out.push(m::Slot {
                     id: format!("{id}.{name}"),
                     name: name.into(),
@@ -1398,7 +1469,7 @@ fn slots(
                     },
                     ty: unknown(),
                     optional: false,
-                    initial: context_initials.get(name).cloned(),
+                    initial: context_initials.get(name).cloned().or(record_field),
                     first_visit: None,
                     measurement: None,
                     static_asset: None,

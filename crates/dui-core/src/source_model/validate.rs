@@ -944,6 +944,9 @@ impl<'a> Check<'a> {
         match node {
             Node::Element(element) => {
                 self.non_empty(format!("{pointer}/tag"), &element.tag);
+                for (index, source) in element.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source, scope);
+                }
                 for (name, value) in &element.props {
                     self.expr(&format!("{pointer}/props/{name}"), value, scope);
                 }
@@ -1937,6 +1940,15 @@ impl FeatureScan {
             Node::Element(element) => {
                 if element.role.is_some() {
                     self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
+                }
+                if !element.prop_sources.is_empty() {
+                    self.mark(
+                        ReaderFeature::ElementPropSources,
+                        &format!("{pointer}/propSources"),
+                    );
+                }
+                for (index, source) in element.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source);
                 }
                 for (name, value) in &element.props {
                     self.expr(&format!("{pointer}/props/{name}"), value);
