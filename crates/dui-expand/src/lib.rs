@@ -671,7 +671,14 @@ fn placeholder_subject(expr: &sm::Expr) -> String {
         sm::Expr::Opaque { text, .. } => opaque_subject(text),
         sm::Expr::Conditional { condition, .. } => placeholder_subject(condition),
         sm::Expr::Unary { value, .. } => placeholder_subject(value),
-        sm::Expr::Binary { left, .. } => placeholder_subject(left),
+        sm::Expr::Binary { left, right, .. } => {
+            let subject = placeholder_subject(left);
+            if matches!(subject.as_str(), "value" | "number" | "expression") {
+                placeholder_subject(right)
+            } else {
+                subject
+            }
+        }
         sm::Expr::Index { object, .. } | sm::Expr::OptionalIndex { object, .. } => {
             placeholder_subject(object)
         }
