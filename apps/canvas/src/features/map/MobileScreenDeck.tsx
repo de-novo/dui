@@ -11,7 +11,8 @@ import {
 import { captureBadgeCounts, routeName } from "./CaptureCard";
 import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { SourceStatePicker } from "../model/StatePicker";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
 import { memo, useState } from "react";
@@ -138,6 +139,9 @@ export function MobileScreenDeck({
   sourceModel,
   modelRenderer,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
   viewportHeight,
 }: {
   /** Render cards without a capture from source (the run's project can run). */
@@ -146,6 +150,10 @@ export function MobileScreenDeck({
   modelRenderer?: SourceModelRenderer;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable input states and the URL state, for source-model cards. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
   /** Explicit logical viewport height for source-model cards. */
   viewportHeight?: number;
   archive: Archive;
@@ -340,6 +348,20 @@ export function MobileScreenDeck({
                   </div>
                 )}
               </button>
+
+              {sourceModel && screen.component && sourceInputs && onSelectSourceState && (
+                <div className="mobile-state-control">
+                  <SourceStatePicker
+                    model={sourceModel}
+                    inputs={sourceInputs}
+                    component={screen.component}
+                    requestedState={requestedState ?? null}
+                    screenName={screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}
+                    onSelect={onSelectSourceState}
+                    fill
+                  />
+                </div>
+              )}
 
               {outgoing.length > 0 && (
                 <div className="mobile-deck-links">
