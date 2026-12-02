@@ -139,6 +139,10 @@ additive.components[0].root.style.push(
   declaration("isolation", { kind: "keyword", value: "isolate" }),
   declaration("fontOpticalSize", { kind: "keyword", value: "auto" }),
   declaration("lineSpacing", length(1.5, "sp")),
+  declaration("justifyItems", { kind: "keyword", value: "center" }),
+  declaration("justifySelf", { kind: "keyword", value: "auto" }),
+  declaration("alignSelf", { kind: "keyword", value: "end" }),
+  declaration("alignContent", { kind: "keyword", value: "spaceBetween" }),
 );
 additive.components[0].root.children.push({
   kind: "layer",

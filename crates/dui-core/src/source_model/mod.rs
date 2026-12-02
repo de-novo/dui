@@ -1177,6 +1177,10 @@ pub enum StyleProperty {
     FontOpticalSize,
     LineSpacing,
     ColorScheme,
+    JustifyItems,
+    JustifySelf,
+    AlignSelf,
+    AlignContent,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1386,6 +1390,10 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
             ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
             ReaderFeature::StyleProperty(StyleProperty::ColorScheme),
+            ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
+            ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::SpLength,
             ReaderFeature::TracksValue,
             ReaderFeature::TransformsValue,

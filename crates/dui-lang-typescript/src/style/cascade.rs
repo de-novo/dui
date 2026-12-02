@@ -1163,6 +1163,29 @@ fn expand_declaration(
                 });
             }
         }
+        "place-items" | "place-self" | "place-content" => {
+            let (first, second) = match name {
+                "place-items" => ("align-items", "justify-items"),
+                "place-self" => ("align-self", "justify-self"),
+                _ => ("align-content", "justify-content"),
+            };
+            let words = css_words(value);
+            let parsed: Option<(&str, &str)> = match words.as_slice() {
+                [one] => Some((*one, *one)),
+                [first_value, second_value] => Some((*first_value, *second_value)),
+                _ => None,
+            }
+            .filter(|(first_value, second_value)| {
+                super::alignment_keyword(first, first_value).is_some()
+                    && super::alignment_keyword(second, second_value).is_some()
+            });
+            if let Some((first_value, second_value)) = parsed {
+                longhands.push(longhand(first, first_value));
+                longhands.push(longhand(second, second_value));
+            } else {
+                push_shorthand_failure(&mut longhands, &[first.into(), second.into()]);
+            }
+        }
         "font" => {
             // Keep the shorthand truthfully opaque where its grammar is richer than the local subset.
             for property in ["font-size", "line-height", "font-family", "font-weight"] {
@@ -1251,6 +1274,10 @@ pub(crate) fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::Direction => "flex-direction",
         P::Wrap => "flex-wrap",
         P::AlignItems => "align-items",
+        P::JustifyItems => "justify-items",
+        P::JustifySelf => "justify-self",
+        P::AlignSelf => "align-self",
+        P::AlignContent => "align-content",
         P::JustifyContent => "justify-content",
         P::Color => "color",
         P::Background => "background-color",
@@ -1444,6 +1471,88 @@ mod tests {
                 .iter()
                 .any(|longhand| longhand.css_property == "border-top-color")
         );
+    }
+
+    #[test]
+    fn place_shorthands_decompose_one_and_two_values() {
+        let one = expand_declaration(
+            "place-items",
+            "center",
+            false,
+            source("place-items:center;"),
+        );
+        let value = |declaration: &m::BuiltCssDeclaration, property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+                .clone()
+        };
+        assert_eq!(
+            value(&one, "align-items"),
+            m::StyleValue::Keyword {
+                value: "center".into()
+            }
+        );
+        assert_eq!(
+            value(&one, "justify-items"),
+            m::StyleValue::Keyword {
+                value: "center".into()
+            }
+        );
+
+        let two = expand_declaration(
+            "place-self",
+            "end auto",
+            false,
+            source("place-self:end auto;"),
+        );
+        assert_eq!(
+            value(&two, "align-self"),
+            m::StyleValue::Keyword {
+                value: "end".into()
+            }
+        );
+        assert_eq!(
+            value(&two, "justify-self"),
+            m::StyleValue::Keyword {
+                value: "auto".into()
+            }
+        );
+
+        let content = expand_declaration(
+            "place-content",
+            "space-between center",
+            false,
+            source("place-content:space-between center;"),
+        );
+        assert_eq!(
+            value(&content, "align-content"),
+            m::StyleValue::Keyword {
+                value: "spaceBetween".into()
+            }
+        );
+        assert_eq!(
+            value(&content, "justify-content"),
+            m::StyleValue::Keyword {
+                value: "center".into()
+            }
+        );
+
+        let opaque = expand_declaration(
+            "place-items",
+            "first baseline",
+            false,
+            source("place-items:first baseline;"),
+        );
+        for property in ["align-items", "justify-items"] {
+            assert!(matches!(
+                value(&opaque, property),
+                m::StyleValue::Unresolved { ref text, .. } if text == "first baseline"
+            ));
+        }
     }
 
     #[test]

@@ -7,8 +7,8 @@
 
 use gpui::prelude::*;
 use gpui::{
-    AbsoluteLength, AlignItems, App, BorderStyle, Bounds, DefiniteLength, Display, Element,
-    ElementId, FlexDirection, Font, FontFallbacks, FontStyle, FontWeight, GlobalElementId, Hsla,
+    AbsoluteLength, AlignContent, AlignItems, AlignSelf, App, BorderStyle, Bounds, DefiniteLength,
+    Display, Element, ElementId, FlexDirection, Font, FontFallbacks, FontStyle, FontWeight, GlobalElementId, Hsla,
     InspectorElementId, IntoElement, JustifyContent, LayoutId, Length, Overflow, Pixels, Point,
     Position, SharedString, Size, StrikethroughStyle, StyleRefinement, StyledText, TextAlign,
     TextLayout, TextRun, UnderlineStyle, Window, WrappedLine, div, fill, outline, point, px,
@@ -1032,6 +1032,47 @@ fn apply_values(
             element.style().align_items = Some(align);
         } else {
             issues.push(unsupported("alignItems", "unknown alignment keyword"));
+        }
+    }
+    if let Some(value) = values.get("alignSelf") {
+        used.insert("alignSelf");
+        let align = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "auto" => Some(None),
+                "start" => Some(Some(AlignSelf::FlexStart)),
+                "center" => Some(Some(AlignSelf::Center)),
+                "end" => Some(Some(AlignSelf::FlexEnd)),
+                "stretch" => Some(Some(AlignSelf::Stretch)),
+                "baseline" => Some(Some(AlignSelf::Baseline)),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(align) = align {
+            element.style().align_self = align;
+        } else {
+            issues.push(unsupported("alignSelf", "unknown self-alignment keyword"));
+        }
+    }
+    if let Some(value) = values.get("alignContent") {
+        used.insert("alignContent");
+        let align = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "start" => Some(AlignContent::FlexStart),
+                "center" => Some(AlignContent::Center),
+                "end" => Some(AlignContent::FlexEnd),
+                "stretch" => Some(AlignContent::Stretch),
+                "spaceBetween" => Some(AlignContent::SpaceBetween),
+                "spaceAround" => Some(AlignContent::SpaceAround),
+                "spaceEvenly" => Some(AlignContent::SpaceEvenly),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(align) = align {
+            element.style().align_content = Some(align);
+        } else {
+            issues.push(unsupported("alignContent", "unknown content-alignment keyword"));
         }
     }
     if let Some(value) = values.get("justifyContent") {
