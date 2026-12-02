@@ -8,6 +8,7 @@
 
 mod cascade;
 mod class_expr;
+mod viewport;
 
 use dui_core::source_model as sm;
 use serde::Serialize;
@@ -3877,6 +3878,7 @@ pub fn expand_model(
                 .to_owned(),
         );
     }
+    viewport::resolve_viewport_lengths(&mut output, options.viewport);
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
@@ -4724,6 +4726,7 @@ mod tests {
                 unit: sm::LengthUnit::Px,
             },
             when,
+            provenance: None,
             cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,
@@ -4746,6 +4749,7 @@ mod tests {
                 value: value.into(),
             },
             when,
+            provenance: None,
             cascade: None,
             from: sm::StyleSource {
                 syntax: sm::StyleSyntax::Stylesheet,

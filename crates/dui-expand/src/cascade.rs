@@ -2442,6 +2442,132 @@ fn resolve_custom_properties(
     }
 }
 
+fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
+    use sm::StyleProperty as P;
+    Some(match property {
+        P::Order => "order",
+        P::TextAlign => "text-align",
+        P::BorderCollapse => "border-collapse",
+        P::VerticalAlign => "vertical-align",
+        P::TextTransform => "text-transform",
+        P::WhiteSpace => "white-space",
+        P::BackdropBlur => "backdrop-filter",
+        P::BorderStyle => "border-style",
+        P::BorderTopWidth => "border-top-width",
+        P::BorderTopColor => "border-top-color",
+        P::BorderTopStyle => "border-top-style",
+        P::BorderRightWidth => "border-right-width",
+        P::BorderRightColor => "border-right-color",
+        P::BorderRightStyle => "border-right-style",
+        P::BorderBottomWidth => "border-bottom-width",
+        P::BorderBottomColor => "border-bottom-color",
+        P::BorderBottomStyle => "border-bottom-style",
+        P::BorderLeftWidth => "border-left-width",
+        P::BorderLeftColor => "border-left-color",
+        P::BorderLeftStyle => "border-left-style",
+        P::Position => "position",
+        P::Top => "top",
+        P::Right => "right",
+        P::Bottom => "bottom",
+        P::Left => "left",
+        P::ZIndex => "z-index",
+        P::Display => "display",
+        P::OverflowX => "overflow-x",
+        P::OverflowY => "overflow-y",
+        P::Gap => "gap",
+        P::RowGap => "row-gap",
+        P::ColumnGap => "column-gap",
+        P::Shrink => "flex-shrink",
+        P::FlexBasis => "flex-basis",
+        P::Grow => "flex-grow",
+        P::Direction => "flex-direction",
+        P::Wrap => "flex-wrap",
+        P::AlignItems => "align-items",
+        P::JustifyContent => "justify-content",
+        P::Color => "color",
+        P::Background => "background-color",
+        P::ColorScheme => "color-scheme",
+        P::BorderColor => "border-color",
+        P::BorderWidth => "border-width",
+        P::BorderRadius => "border-radius",
+        P::BorderTopLeftRadius => "border-top-left-radius",
+        P::BorderTopRightRadius => "border-top-right-radius",
+        P::BorderBottomRightRadius => "border-bottom-right-radius",
+        P::BorderBottomLeftRadius => "border-bottom-left-radius",
+        P::Opacity => "opacity",
+        P::FontFamily => "font-family",
+        P::FontSize => "font-size",
+        P::FontWeight => "font-weight",
+        P::FontStyle => "font-style",
+        P::LineHeight => "line-height",
+        P::LetterSpacing => "letter-spacing",
+        P::TextDecorationLine => "text-decoration-line",
+        P::Width => "width",
+        P::Height => "height",
+        P::MinWidth => "min-width",
+        P::MaxWidth => "max-width",
+        P::MinHeight => "min-height",
+        P::MaxHeight => "max-height",
+        P::PaddingTop => "padding-top",
+        P::PaddingBottom => "padding-bottom",
+        P::PaddingStart => "padding-inline-start",
+        P::PaddingEnd => "padding-inline-end",
+        P::MarginTop => "margin-top",
+        P::MarginBottom => "margin-bottom",
+        P::MarginStart => "margin-inline-start",
+        P::MarginEnd => "margin-inline-end",
+        P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
+        P::GridTemplateRows => "grid-template-rows",
+        P::BoxShadow
+        | P::ShadowX
+        | P::ShadowY
+        | P::ShadowBlur
+        | P::ShadowSpread
+        | P::ShadowColor => "box-shadow",
+        P::DotRadius | P::DotColor => "background-image",
+        P::TileWidth | P::TileHeight => "background-size",
+        P::BoxSizing => "box-sizing",
+        P::WritingDirection => "direction",
+        P::Isolation => "isolation",
+        P::Transform => "transform",
+        _ => return None,
+    })
+}
+
+fn inferred_candidate_rule_ids(
+    table: &sm::BuiltCssCascade,
+    css_property: &str,
+) -> BTreeSet<String> {
+    let mut properties = singleton(css_property);
+    if let Some(competitors) = logical_competitors(css_property) {
+        properties.extend(competitors);
+    }
+    if let Some(parts) = uniform_shorthand_parts(css_property) {
+        properties.extend(parts);
+    }
+    table
+        .rules
+        .iter()
+        .filter(|rule| contribution(rule, &properties, Some(css_property)).is_some())
+        .map(|rule| rule.id.clone())
+        .collect()
+}
+
+fn inferred_reference(
+    property: sm::StyleProperty,
+) -> Option<(sm::BuiltCssCascadeReference, String)> {
+    let css_property = style_css_property(property)?.to_owned();
+    Some((
+        sm::BuiltCssCascadeReference {
+            candidate_set_id: "expanded-element-candidates".into(),
+            css_property: css_property.clone(),
+            proof: sm::BuiltCssCascadeProof::DefinitionLocalIncomplete,
+            incompleteness: Vec::new(),
+        },
+        css_property,
+    ))
+}
+
 fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
     Decision::Unresolved { reason, reasons }
 }
@@ -2452,20 +2578,30 @@ fn decide_declaration(
     writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
+    inferred_rule_ids: Option<BTreeSet<String>>,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let Some(set) = table
-        .candidate_sets
-        .iter()
-        .find(|set| set.id == reference.candidate_set_id)
-    else {
-        return unresolved_decision(
-            "candidate set is missing from the built-CSS cascade table".into(),
-            vec!["candidate set is missing from the built-CSS cascade table".into()],
-        );
+    let inferred_set = inferred_rule_ids.map(|rule_ids| sm::BuiltCssCandidateSet {
+        id: reference.candidate_set_id.clone(),
+        rule_ids: rule_ids.into_iter().collect(),
+    });
+    let set = if let Some(set) = inferred_set.as_ref() {
+        set
+    } else {
+        let Some(set) = table
+            .candidate_sets
+            .iter()
+            .find(|set| set.id == reference.candidate_set_id)
+        else {
+            return unresolved_decision(
+                "candidate set is missing from the built-CSS cascade table".into(),
+                vec!["candidate set is missing from the built-CSS cascade table".into()],
+            );
+        };
+        set
     };
     let mut properties = singleton(&reference.css_property);
     let mut extra_rule_ids = None;
@@ -2595,19 +2731,41 @@ fn collect_decisions(
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
-                let Some(reference) = &declaration.cascade else {
+                let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
+                let value_incomplete = matches!(
+                    &declaration.value,
+                    sm::StyleValue::Unresolved { reason, .. }
+                        if reason == "Cannot determine style value from built CSS"
+                            || reason == "CSS custom property depends on the element cascade environment"
+                ) && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
+                let inherited_color = declaration.property == sm::StyleProperty::Color
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
+                    && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
+                let (reference, inferred_rule_ids) = if cascade_incomplete {
+                    let Some(reference) = &declaration.cascade else {
+                        continue;
+                    };
+                    (reference.clone(), None)
+                } else if value_incomplete || inherited_color {
+                    let Some((reference, css_property)) = inferred_reference(declaration.property)
+                    else {
+                        continue;
+                    };
+                    let rule_ids = inferred_candidate_rule_ids(table, &css_property);
+                    if rule_ids.is_empty() {
+                        continue;
+                    }
+                    (reference, Some(rule_ids))
+                } else {
                     continue;
                 };
-                if !matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON)
-                {
-                    continue;
-                }
                 let decision = decide_declaration(
                     table,
                     direction_rule_ids.clone(),
                     writing_mode_rule_ids.clone(),
                     declaration.property,
-                    reference,
+                    &reference,
+                    inferred_rule_ids,
                     tree,
                     element_index,
                     viewport,
