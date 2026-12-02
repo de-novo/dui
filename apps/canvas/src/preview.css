@@ -591,6 +591,13 @@ h2 {
   inset: 0;
   transform-origin: 0 0;
 }
+.denovo-canvas-minimap {
+  display: none;
+  z-index: 4;
+}
+.map-flow-host[data-minimap] .denovo-canvas-minimap {
+  display: block;
+}
 .denovo-html-node {
   pointer-events: none;
 }
@@ -2416,6 +2423,7 @@ h2 {
 
   .map .react-flow__controls {
     gap: var(--space-2);
+    padding: 0;
     background: transparent;
     box-shadow: none;
   }

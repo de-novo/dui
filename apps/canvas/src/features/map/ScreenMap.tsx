@@ -712,16 +712,12 @@ export function ScreenMap({
           minZoom: minMapZoom,
           maxZoom: maxMapZoom,
         },
-        ...(desktop && miniMap
-          ? {
-              minimap: {
-                position: "top-right",
-                width: 180,
-                height: 120,
-                interactive: true,
-              },
-            }
-          : {}),
+        minimap: {
+          position: "top-right",
+          width: 180,
+          height: 120,
+          interactive: true,
+        },
       },
       theme: {
         background:
@@ -740,7 +736,7 @@ export function ScreenMap({
       runtimeRef.current = null;
       setPortalElements(new Map());
     };
-  }, [desktop, miniMap, renderNode]);
+  }, [renderNode]);
 
   const padding = useMemo(
     () => ({
@@ -1230,6 +1226,7 @@ export function ScreenMap({
     <div
       ref={rootRef}
       className="map-flow-host react-flow"
+      data-minimap={desktop && miniMap ? "" : undefined}
       data-edge-focus={edgeFocusActive ? "" : undefined}
       data-node-focus={dimming ? "" : undefined}
       onKeyDown={handleKeyDown}
