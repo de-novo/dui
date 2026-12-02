@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tree_sitter::Parser;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
+const COMPONENT_STATE_PACK: &str = include_str!("../../../rules/component-state.json");
 const STORE_PACK: &str = include_str!("../../../rules/store-zustand.json");
 const CLASS_HELPER_PACK: &str = include_str!("../../../rules/class-helpers.json");
 
@@ -21,6 +22,44 @@ pub(crate) struct RenderDelegationRule {
     pub(crate) symbol: String,
     pub(crate) minimum: [u64; 3],
     pub(crate) maximum_major: u64,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ComponentStateRule {
+    pub(crate) id: String,
+    pub(crate) package: String,
+    pub(crate) module: String,
+    pub(crate) minimum: [u64; 3],
+    pub(crate) maximum_major: u64,
+}
+
+pub(crate) fn component_state_rules() -> Vec<ComponentStateRule> {
+    let Ok(pack) = serde_json::from_str::<Value>(COMPONENT_STATE_PACK) else {
+        return Vec::new();
+    };
+    pack.get("componentStateRules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|rule| {
+            let version = |index: usize| {
+                rule.get("versions")?
+                    .get("minimum")?
+                    .as_str()?
+                    .split('.')
+                    .nth(index)?
+                    .parse::<u64>()
+                    .ok()
+            };
+            Some(ComponentStateRule {
+                id: rule.get("id")?.as_str()?.to_owned(),
+                package: rule.get("package")?.as_str()?.to_owned(),
+                module: rule.get("module")?.as_str()?.to_owned(),
+                minimum: [version(0)?, version(1)?, version(2)?],
+                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
+            })
+        })
+        .collect()
 }
 
 pub(crate) fn render_delegation_rules() -> Vec<RenderDelegationRule> {
@@ -110,6 +149,10 @@ fn in_range(version: [u64; 3], rule: &RenderDelegationRule) -> bool {
     version >= rule.minimum && version[0] < rule.maximum_major
 }
 
+fn in_component_state_range(version: [u64; 3], rule: &ComponentStateRule) -> bool {
+    version >= rule.minimum && version[0] < rule.maximum_major
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct ClassHelperRule {
     pub(crate) id: String,
@@ -179,6 +222,7 @@ pub(crate) struct RegistryPackages {
     lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
+    component_state_rules: BTreeMap<String, String>,
     zustand_create_rules: BTreeMap<String, String>,
     class_rules: Vec<ClassHelperRule>,
     lucide_provider: bool,
@@ -412,10 +456,12 @@ fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
         let rules = render_delegation_rules();
+        let component_state_rules = component_state_rules();
         let store_rules = store_rules();
         let mut lucide = BTreeMap::new();
         let mut installed = BTreeMap::new();
         let mut render_rules = BTreeMap::new();
+        let mut component_rules = BTreeMap::new();
         let mut zustand_create_rules = BTreeMap::new();
         let lucide_provider = files.values().any(|file| {
             file.bindings
@@ -473,6 +519,17 @@ impl RegistryPackages {
                         render_rules.insert(file.path.clone(), rule.id.clone());
                     }
                 }
+                for rule in &component_state_rules {
+                    if module == &rule.module
+                        && let Some(version) = installed
+                            .get(&file.path)
+                            .and_then(|packages| packages.get(rule.package.as_str()))
+                        && semver(version)
+                            .is_some_and(|version| in_component_state_range(version, rule))
+                    {
+                        component_rules.insert(file.path.clone(), rule.id.clone());
+                    }
+                }
                 for rule in &store_rules {
                     if module == &rule.module
                         && symbol == &rule.symbol
@@ -490,6 +547,7 @@ impl RegistryPackages {
             lucide,
             installed,
             render_rules,
+            component_state_rules: component_rules,
             zustand_create_rules,
             class_rules: class_helper_rules(),
             lucide_provider,
@@ -514,6 +572,15 @@ impl RegistryPackages {
         self.render_rules
             .get(path)
             .map(|rule| (rule.as_str(), format!("render-delegation:{rule}")))
+    }
+
+    pub(crate) fn component_state_rule(&self, path: &str, module: &str, rule_id: &str) -> bool {
+        self.component_state_rules.get(path).is_some_and(|rule| {
+            rule == rule_id
+                && component_state_rules()
+                    .iter()
+                    .any(|candidate| &candidate.id == rule && candidate.module == module)
+        })
     }
 
     pub(crate) fn zustand_create_rule(&self, path: &str) -> bool {
@@ -554,6 +621,9 @@ impl RegistryPackages {
         if let Some((_, provenance)) = self.render_rule(path) {
             out.push_str(&provenance);
             out.push(';');
+        }
+        if let Some(rule) = self.component_state_rules.get(path) {
+            out.push_str(&format!("component-state:{rule};"));
         }
         if let Some(rule) = self.zustand_create_rules.get(path) {
             out.push_str(&format!("store:{rule};"));

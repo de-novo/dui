@@ -10,6 +10,17 @@ use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
+const BASE_UI_DIALOG_RULE: &str = "base-ui-dialog-1.9";
+const BASE_UI_DIALOG_CONTEXT: &str = "@base-ui/react/dialog.Root.open";
+
+fn base_ui_dialog_part<'a>(module: &str, export: &'a str) -> Option<&'a str> {
+    if module != "@base-ui/react/dialog" {
+        return None;
+    }
+    let part = export.strip_prefix("Dialog.").unwrap_or(export);
+    matches!(part, "Root" | "Portal" | "Backdrop" | "Popup").then_some(part)
+}
+
 pub struct Context<'a> {
     pub file: &'a File,
     pub component: Option<Ast<'a>>,
@@ -4802,6 +4813,108 @@ impl Context<'_> {
         }
         self.named_element(n, id, name)
     }
+    /// Read one open-state prop through ordinary JSX attribute ordering. A later spread may
+    /// override an earlier named value only when the object is proven to contain that key.
+    fn dialog_prop_expr(&self, open: Ast<'_>, key: &str) -> m::Expr {
+        let mut value = m::Expr::Undefined;
+        for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+            if attribute.kind() == "jsx_attribute" {
+                if first(attribute).is_some_and(|name| self.file.text(name) == key) {
+                    value = children(attribute)
+                        .get(1)
+                        .map(|node| self.expr(*node))
+                        .unwrap_or(m::Expr::Literal { value: true.into() });
+                }
+                continue;
+            }
+            let Some(object_node) = first(attribute)
+                .filter(|node| node.kind() == "spread_element")
+                .and_then(first)
+            else {
+                continue;
+            };
+            let object = self.expr(object_node);
+            let key_expr = m::Expr::Literal { value: key.into() };
+            let contains = m::Expr::Binary {
+                operator: "in".into(),
+                left: Box::new(key_expr.clone()),
+                right: Box::new(object.clone()),
+            };
+            let selected = m::Expr::Index {
+                object: Box::new(object),
+                key: Box::new(key_expr),
+            };
+            value = m::Expr::Conditional {
+                condition: Box::new(contains),
+                consequent: Box::new(selected),
+                alternate: Box::new(value),
+            };
+        }
+        value
+    }
+
+    fn dialog_open_expr(&self, open: Ast<'_>) -> m::Expr {
+        let controlled = self.dialog_prop_expr(open, "open");
+        let initial = self.dialog_prop_expr(open, "defaultOpen");
+        m::Expr::Conditional {
+            condition: Box::new(m::Expr::Binary {
+                operator: "===".into(),
+                left: Box::new(controlled.clone()),
+                right: Box::new(m::Expr::Undefined),
+            }),
+            consequent: Box::new(initial),
+            alternate: Box::new(controlled),
+        }
+    }
+
+    /// Lower the documented Base UI dialog open-state contract without running package code.
+    /// The root supplies its open value to descendant parts; portal, backdrop and popup exist
+    /// only for the proven-open arm. Unknown values remain ordinary expansion placeholders.
+    fn base_ui_dialog_node(&self, open: Ast<'_>, el: m::Element) -> Option<m::Node> {
+        let module = el.module.as_deref()?;
+        let part = base_ui_dialog_part(module, &el.tag)?;
+        let registry = self.registry?;
+        if !registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE) {
+            return None;
+        }
+        match part {
+            "Root" => Some(m::Node::Fragment(m::Fragment {
+                provides: Some(m::ProvidedValue {
+                    context: BASE_UI_DIALOG_CONTEXT.into(),
+                    value: self.dialog_open_expr(open),
+                }),
+                id: format!("{}.open-state", el.id),
+                children: vec![m::Node::Element(el)],
+                location: open
+                    .parent()
+                    .map(|node| self.file.loc(node))
+                    .unwrap_or_else(|| self.file.loc(open)),
+            })),
+            "Portal" | "Backdrop" | "Popup" => {
+                let location = el.location.clone();
+                Some(m::Node::Branch(m::Branch {
+                    id: format!("{}.open", el.id),
+                    on: m::Expr::Context {
+                        context: BASE_UI_DIALOG_CONTEXT.into(),
+                        path: vec![],
+                    },
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![m::Node::Element(el)],
+                        },
+                        m::Arm {
+                            when: m::Match::Truthy(false),
+                            children: vec![],
+                        },
+                    ],
+                    location,
+                }))
+            }
+            _ => None,
+        }
+    }
+
     fn named_element(&mut self, n: Ast<'_>, id: String, name: &str) -> m::Node {
         let open = tag(n);
         let resolved_name =
@@ -5499,7 +5612,11 @@ impl Context<'_> {
             })
         } else {
             el.prop_sources = prop_sources;
-            m::Node::Element(el)
+            if let Some(node) = self.base_ui_dialog_node(open, el.clone()) {
+                node
+            } else {
+                m::Node::Element(el)
+            }
         }
     }
 }
