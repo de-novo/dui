@@ -1008,8 +1008,6 @@ export function ScreenMap({
   useEffect(() => {
     const runtime = runtimeRef.current;
     if (!runtime || !layout.nodes.length) return;
-    const measured = layout.nodes.every((n) => heights.has(n.screen.id));
-    if (!measured && heights.size > 0) return;
     const frame = requestAnimationFrame(() => {
       const current = runtime.current.viewState;
       const previous = lastFit.current;
