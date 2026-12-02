@@ -65,6 +65,8 @@ Generated route trees may declare a screen with a named path parameter but no kn
 
 For dependencies declared with the `workspace:` protocol, TSX extraction follows installed package links whose source stays inside the selected project root. It reads exact string exports in `package.json` that point to a `.ts`, `.tsx`, or `.css` file. Conditional exports, wildcard exports, and declaration-only targets remain unresolved. Select the workspace root to include sibling packages. A package without an exports map can import its own source subpath through a verified installation link, including a hoisted link pointing back into the selected package.
 
+Static data exports from registry-installed packages are input evidence when an explicit adapter rule names the package. The adapter looks only in ancestor `node_modules` directories already present on the machine, including a workspace-hoisted installation; it never fetches a package and never executes package modules. A missing package, an unknown export, or malformed data keeps today's external `element` with `module`. For `lucide-react`, a statically exported icon becomes an intrinsic `svg` element with child elements for the icon node data. Geometry and presentation attributes remain literal element `props`; the root `svg` carries additive `package` provenance in the form `lucide-react@<installed-version>`. Public inputs such as `size`, `color`, `strokeWidth` and `absoluteStrokeWidth` are mapped only with their documented deterministic meaning. Libraries whose output depends on runtime measurement or layout remain placeholders: installed `@xyflow/react` components use a placeholder whose reason says that layout is decided at runtime. Authored children remain model evidence beside that placeholder rather than being attributed to the runtime layout.
+
 Path aliases declared directly in a `tsconfig.json` or `jsconfig.json` are scoped to the nearest such file above the importing source, inside the selected root. Child projects may reuse an alias name. Editing a nested configuration refreshes the import graph. Extended configurations and compiler-inferred project membership remain outside this syntax-only rule.
 
 A relative emitted `.js` specifier selects a same-stem authored `.ts`, then `.tsx`, inside the selected source root. Declaration-only and JavaScript-only targets remain unresolved.
@@ -229,7 +231,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 
 | Node `kind` | Fields | Meaning |
 | --- | --- | --- |
-| `element` | `tag`, `module`, optional `role`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
+| `element` | `tag`, `module`, optional `package`, optional `role`, `props`, `style`, `unresolvedStyle`, `children` | A platform element, or a component from a package (`module`) the model does not describe. Attributes that became style are not repeated in `props` |
 | `layer` | `style`, `from`, `children` | A box that wraps exactly one child. Outer layers apply before inner layers, preserving modifier order such as padding-then-background versus background-then-padding |
 | `instance` | `component`, `props`, `children` | A use of a model component. Prop names match the target's `prop` slots |
 | `text` | `parts` | Text made of literal and bound parts |
@@ -239,6 +241,8 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 | `placeholder` | `reason` | Source the adapter could not map |
 
 An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll` or `link`. The field is optional; absent means no role was declared.
+
+`module` names an undescribed package boundary. `package` is different additive provenance: when static data from an installed registry package produced an intrinsic element, it records the exact installed `name@version` that supplied the data. It never means that package code ran.
 
 Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>}`, `{"truthy": true|false}` or `"otherwise"`. `otherwise` comes last. A reviewer can pick a value of `on` or an arm directly, so toggling `isOpen` or a list count changes the picture without running code.
 

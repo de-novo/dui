@@ -1,0 +1,312 @@
+//! Bounded static data read from registry packages already installed on disk.
+//! No package is fetched and no package module is executed.
+use crate::syntax::{File, children, field};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tree_sitter::Parser;
+
+#[derive(Clone, Debug)]
+pub(crate) struct IconNode {
+    pub(crate) tag: String,
+    pub(crate) props: BTreeMap<String, Value>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct LucideIcon {
+    pub(crate) size: f64,
+    pub(crate) nodes: Vec<IconNode>,
+    pub(crate) provenance: String,
+    pub(crate) sha256: String,
+}
+
+pub(crate) struct RegistryPackages {
+    lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
+    installed: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+fn package_name(module: &str) -> Option<&str> {
+    if module.starts_with('.') || module.starts_with('/') || module.contains('\\') {
+        return None;
+    }
+    let mut parts = module.split('/');
+    if module.starts_with('@') {
+        let scope = parts.next()?;
+        let name = parts.next()?;
+        (!scope.is_empty() && !name.is_empty()).then(|| &module[..scope.len() + 1 + name.len()])
+    } else {
+        parts.next().filter(|part| !part.is_empty())
+    }
+}
+
+fn installed_package(importer: &Path, package: &str) -> Option<(PathBuf, String)> {
+    for ancestor in importer.ancestors() {
+        let directory = ancestor.join("node_modules").join(package);
+        let Ok(metadata) = fs::symlink_metadata(&directory) else {
+            continue;
+        };
+        let directory = if metadata.file_type().is_symlink() {
+            let Ok(canonical) = fs::canonicalize(&directory) else {
+                continue;
+            };
+            let node_modules = ancestor.join("node_modules");
+            let Ok(node_modules) = fs::canonicalize(node_modules) else {
+                continue;
+            };
+            if !canonical.starts_with(node_modules) {
+                continue;
+            }
+            canonical
+        } else if metadata.is_dir() {
+            directory
+        } else {
+            continue;
+        };
+        let manifest_path = directory.join("package.json");
+        let Ok(bytes) = fs::read(&manifest_path) else {
+            continue;
+        };
+        if bytes.len() > 1024 * 1024 {
+            continue;
+        }
+        let Ok(manifest) = serde_json::from_slice::<Value>(&bytes) else {
+            continue;
+        };
+        if manifest.get("name").and_then(Value::as_str) != Some(package) {
+            continue;
+        }
+        let version = manifest.get("version")?.as_str()?.to_owned();
+        return Some((directory, version));
+    }
+    None
+}
+
+fn export_map(index: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for line in index.lines() {
+        if !line.starts_with("export {") || !line.contains("./icons/") {
+            continue;
+        }
+        let Some((names, target)) = line.split_once("} from") else {
+            continue;
+        };
+        let names = names.trim_start_matches("export {");
+        let Some(file) = target
+            .split("./icons/")
+            .nth(1)
+            .and_then(|part| part.split(".mjs").next())
+        else {
+            continue;
+        };
+        for name in names.split(',') {
+            if let Some(name) = name.trim().strip_prefix("default as ") {
+                out.insert(name.to_owned(), file.to_owned());
+            }
+        }
+    }
+    out
+}
+
+fn text<'a>(src: &'a str, node: tree_sitter::Node<'_>) -> &'a str {
+    node.utf8_text(src.as_bytes()).unwrap_or("")
+}
+
+fn literal_value(src: &str, node: tree_sitter::Node<'_>) -> Option<Value> {
+    match node.kind() {
+        "string" => Some(Value::String(
+            text(src, node)
+                .trim_matches('"')
+                .trim_matches('\'')
+                .to_owned(),
+        )),
+        "number" => text(src, node).parse::<f64>().ok().map(Value::from),
+        "true" => Some(Value::Bool(true)),
+        "false" => Some(Value::Bool(false)),
+        _ => None,
+    }
+}
+
+fn object_properties(src: &str, object: tree_sitter::Node<'_>) -> BTreeMap<String, Value> {
+    let mut out = BTreeMap::new();
+    for child in children(object) {
+        if child.kind() != "pair" {
+            continue;
+        }
+        let Some(key) = field(child, "key") else {
+            continue;
+        };
+        let Some(value) = field(child, "value") else {
+            continue;
+        };
+        let key = text(src, key)
+            .trim_matches('"')
+            .trim_matches('\'')
+            .to_owned();
+        if let Some(value) = literal_value(src, value) {
+            out.insert(key, value);
+        }
+    }
+    out
+}
+
+fn parse_icon(src: &str, provenance: String) -> Option<LucideIcon> {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into())
+        .ok()?;
+    let tree = parser.parse(src, None)?;
+    let mut todo = vec![tree.root_node()];
+    while let Some(node) = todo.pop() {
+        todo.extend(children(node));
+        if node.kind() != "variable_declarator"
+            || field(node, "name").map(|n| text(src, n)) != Some("__iconData")
+        {
+            continue;
+        }
+        let object = field(node, "value").filter(|value| value.kind() == "object")?;
+        let mut size = 24.0;
+        let mut nodes = Vec::new();
+        for member in children(object) {
+            if member.kind() != "pair" {
+                continue;
+            }
+            let key = field(member, "key").map(|key| text(src, key));
+            let value = field(member, "value");
+            if key == Some("size")
+                && let Some(value) = value
+                    .and_then(|value| literal_value(src, value))
+                    .and_then(|v| v.as_f64())
+            {
+                size = value;
+            }
+            if key == Some("node")
+                && let Some(list) = value.filter(|value| value.kind() == "array")
+            {
+                for entry in children(list) {
+                    if entry.kind() != "array" {
+                        continue;
+                    }
+                    let parts = children(entry);
+                    let tag = parts
+                        .first()
+                        .and_then(|tag| literal_value(src, *tag))
+                        .and_then(|v| v.as_str().map(str::to_owned));
+                    let props = parts.get(1).filter(|props| props.kind() == "object");
+                    if let (Some(tag), Some(props)) = (tag, props) {
+                        let mut props = object_properties(src, *props);
+                        props.remove("key");
+                        nodes.push(IconNode { tag, props });
+                    }
+                }
+            }
+        }
+        if !nodes.is_empty() {
+            return Some(LucideIcon {
+                size,
+                nodes,
+                provenance,
+                sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
+            });
+        }
+    }
+    None
+}
+
+fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
+    let mut out = BTreeMap::new();
+    let importer = root.join(&file.path).parent().map(Path::to_owned);
+    let Some(importer) = importer else { return out };
+    let Some((package, version)) = installed_package(&importer, "lucide-react") else {
+        return out;
+    };
+    let Ok(index) = fs::read_to_string(package.join("dist/esm/lucide-react.mjs")) else {
+        return out;
+    };
+    let exports = export_map(&index);
+    for (module, export) in file.bindings.values() {
+        if module != "lucide-react" {
+            continue;
+        }
+        let Some(icon_file) = exports.get(export) else {
+            continue;
+        };
+        let path = package
+            .join("dist/esm/icons")
+            .join(format!("{icon_file}.mjs"));
+        let Ok(src) = fs::read_to_string(path) else {
+            continue;
+        };
+        if src.len() > 1024 * 1024 {
+            continue;
+        }
+        if let Some(icon) = parse_icon(&src, format!("lucide-react@{version}")) {
+            out.insert(export.clone(), icon);
+        }
+    }
+    out
+}
+
+impl RegistryPackages {
+    pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
+        let mut lucide = BTreeMap::new();
+        let mut installed = BTreeMap::new();
+        for file in files.values() {
+            if file
+                .bindings
+                .values()
+                .any(|(module, _)| module == "lucide-react")
+            {
+                lucide.insert(file.path.clone(), lucide_icons(root, file));
+            }
+            let mut packages = BTreeMap::new();
+            for (module, _) in file.bindings.values() {
+                let Some(package) = package_name(module) else {
+                    continue;
+                };
+                if packages.contains_key(package) {
+                    continue;
+                }
+                if let Some(importer) = root.join(&file.path).parent()
+                    && let Some((_, version)) = installed_package(importer, package)
+                {
+                    packages.insert(package.to_owned(), version);
+                }
+            }
+            installed.insert(file.path.clone(), packages);
+        }
+        Self { lucide, installed }
+    }
+
+    pub(crate) fn lucide_icon(&self, path: &str, export: &str) -> Option<&LucideIcon> {
+        self.lucide.get(path)?.get(export)
+    }
+
+    pub(crate) fn installed(&self, path: &str, package: &str) -> bool {
+        self.installed
+            .get(path)
+            .is_some_and(|packages| packages.contains_key(package))
+    }
+
+    pub(crate) fn fingerprint(&self, path: &str) -> String {
+        let mut out = String::new();
+        if let Some(icons) = self.lucide.get(path) {
+            for (export, icon) in icons {
+                out.push_str(&format!(
+                    "lucide:{export}:{}:{};",
+                    icon.provenance, icon.sha256
+                ));
+            }
+        }
+        if let Some(version) = self
+            .installed
+            .get(path)
+            .and_then(|packages| packages.get("@xyflow/react"))
+        {
+            out.push_str(&format!("xyflow:{version};"));
+        }
+        out
+    }
+}

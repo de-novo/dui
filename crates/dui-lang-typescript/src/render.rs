@@ -1,6 +1,8 @@
 //! Lower syntax into the model's node tree without running expressions or handlers.
 use crate::{
-    Files, literal, style, symbol,
+    Files, literal,
+    registry_package::RegistryPackages,
+    style, symbol,
     syntax::{File, children, field, first, unwrap_expr},
     unknown,
 };
@@ -29,6 +31,7 @@ pub struct Context<'a> {
     /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
     pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
+    pub registry: Option<&'a RegistryPackages>,
 }
 /// Follow module-scope constants only. A module element records the external boundary
 /// and authored children without attributing React context semantics to an opaque export.
@@ -2032,6 +2035,131 @@ impl Context<'_> {
             other => Ok(other),
         }
     }
+
+    fn lucide_children(
+        &self,
+        icon: &crate::registry_package::LucideIcon,
+        id: &str,
+        location: &m::Location,
+    ) -> Vec<m::Node> {
+        icon.nodes
+            .iter()
+            .enumerate()
+            .map(|(index, child)| {
+                m::Node::Element(m::Element {
+                    id: format!("{id}.{index}"),
+                    tag: child.tag.clone(),
+                    role: None,
+                    module: None,
+                    package: None,
+                    props: child
+                        .props
+                        .iter()
+                        .map(|(key, value)| {
+                            (
+                                key.clone(),
+                                m::Expr::Literal {
+                                    value: value.clone(),
+                                },
+                            )
+                        })
+                        .collect(),
+                    style: vec![],
+                    unresolved_style: vec![],
+                    children: vec![],
+                    location: location.clone(),
+                })
+            })
+            .collect()
+    }
+
+    fn literal_number(value: &m::Expr) -> Option<f64> {
+        match value {
+            m::Expr::Literal { value } => value.as_f64(),
+            _ => None,
+        }
+    }
+
+    fn apply_lucide_props(&self, el: &mut m::Element, default_size: f64) {
+        if !el.props.contains_key("width") {
+            el.props.insert(
+                "width".into(),
+                m::Expr::Literal {
+                    value: default_size.into(),
+                },
+            );
+        }
+        if !el.props.contains_key("height") {
+            el.props.insert(
+                "height".into(),
+                m::Expr::Literal {
+                    value: default_size.into(),
+                },
+            );
+        }
+        for (key, value) in [
+            (
+                "viewBox",
+                format!("0 0 {default_size} {default_size}").into(),
+            ),
+            ("fill", "none".into()),
+            ("stroke", "currentColor".into()),
+            ("stroke-width", 2.0.into()),
+            ("stroke-linecap", "round".into()),
+            ("stroke-linejoin", "round".into()),
+        ] {
+            el.props
+                .entry(key.into())
+                .or_insert(m::Expr::Literal { value });
+        }
+        let size = el.props.remove("size");
+        if let Some(size) = size {
+            el.props.insert("width".into(), size.clone());
+            el.props.insert("height".into(), size);
+        }
+        if let Some(color) = el.props.remove("color") {
+            el.props.insert("stroke".into(), color);
+        }
+        let stroke_width = el.props.remove("strokeWidth");
+        let absolute = el
+            .props
+            .remove("absoluteStrokeWidth")
+            .and_then(|value| match value {
+                m::Expr::Literal { value } => value.as_bool(),
+                _ => None,
+            })
+            .unwrap_or(false);
+        if let Some(stroke_width) = stroke_width {
+            let width = if absolute {
+                Self::literal_number(&stroke_width).and_then(|stroke| {
+                    el.props
+                        .get("width")
+                        .and_then(Self::literal_number)
+                        .filter(|size| *size != 0.0)
+                        .map(|size| stroke * default_size / size)
+                })
+            } else {
+                None
+            };
+            el.props.insert(
+                "stroke-width".into(),
+                width.map_or(stroke_width, |width| m::Expr::Literal {
+                    value: width.into(),
+                }),
+            );
+        } else if absolute
+            && let Some(width) = el.props.get("width").and_then(Self::literal_number)
+            && width != 0.0
+        {
+            el.props.insert(
+                "stroke-width".into(),
+                m::Expr::Literal {
+                    value: (2.0 * default_size / width).into(),
+                },
+            );
+        }
+    }
+
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
@@ -2926,26 +3054,82 @@ impl Context<'_> {
         } else {
             None
         };
+        if component.is_none()
+            && binding.is_some_and(|(module, _)| module == "@xyflow/react")
+            && self
+                .registry
+                .is_some_and(|registry| registry.installed(&self.file.path, "@xyflow/react"))
+        {
+            let location = location.clone();
+            let placeholder = self.placeholder(
+                n,
+                format!("{id}.xyflow"),
+                "@xyflow/react layout is decided at runtime",
+            );
+            let children = self.child_nodes(n, &id);
+            if children.is_empty() {
+                return placeholder;
+            }
+            let mut content = vec![placeholder];
+            content.extend(children);
+            return m::Node::Fragment(m::Fragment {
+                provides: None,
+                children: content,
+                id,
+                location,
+            });
+        }
+        let lucide_icon = if component.is_none() {
+            binding
+                .and_then(|(module, export)| {
+                    (module == "lucide-react")
+                        .then(|| self.registry?.lucide_icon(&self.file.path, export))
+                        .flatten()
+                })
+                .or_else(|| {
+                    alias.as_ref().and_then(|(module, export)| {
+                        (module == "lucide-react")
+                            .then(|| self.registry?.lucide_icon(&self.file.path, export))
+                            .flatten()
+                    })
+                })
+        } else {
+            None
+        };
         let mut el = m::Element {
             id: id.clone(),
-            tag: alias
-                .as_ref()
-                .map_or_else(|| name.into(), |(_, export)| export.clone()),
+            tag: lucide_icon.map_or_else(
+                || {
+                    alias
+                        .as_ref()
+                        .map_or_else(|| name.into(), |(_, export)| export.clone())
+                },
+                |_| "svg".into(),
+            ),
             role: None,
-            module: alias.map(|(module, _)| module).or_else(|| {
-                binding
-                    .filter(|(module, _)| {
-                        !module.starts_with('.') && !self.files.contains_key(module)
-                    })
-                    .map(|(module, _)| module.clone())
-            }),
+            module: if lucide_icon.is_some() {
+                None
+            } else {
+                alias.map(|(module, _)| module).or_else(|| {
+                    binding
+                        .filter(|(module, _)| {
+                            !module.starts_with('.') && !self.files.contains_key(module)
+                        })
+                        .map(|(module, _)| module.clone())
+                })
+            },
+            package: lucide_icon.map(|icon| icon.provenance.clone()),
             props: BTreeMap::new(),
             style: vec![],
             unresolved_style: vec![],
             children: vec![],
             location: location.clone(),
         };
-        if name.starts_with(char::is_uppercase) && component.is_none() && el.module.is_none() {
+        if name.starts_with(char::is_uppercase)
+            && component.is_none()
+            && el.module.is_none()
+            && lucide_icon.is_none()
+        {
             return self.placeholder(n, id, "Unresolved component");
         }
         let mut prop_sources = Vec::new();
@@ -3246,7 +3430,14 @@ impl Context<'_> {
         // Inline declarations have higher precedence regardless of JSX attribute order.
         el.style
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
-        el.children = self.child_nodes(n, &id);
+        let authored_children = self.child_nodes(n, &id);
+        if let Some(icon) = lucide_icon {
+            self.apply_lucide_props(&mut el, icon.size);
+            el.children = self.lucide_children(icon, &id, &location);
+            el.children.extend(authored_children);
+        } else {
+            el.children = authored_children;
+        }
         if let Some(component) = component {
             m::Node::Instance(m::Instance {
                 prop_sources,

@@ -14,6 +14,7 @@ mod jsx_locals;
 mod provider;
 mod query_samples;
 mod query_views;
+mod registry_package;
 mod render;
 mod root_classes;
 mod routes;
@@ -2013,6 +2014,7 @@ fn lower_table_template(
         constants: BTreeMap::new(),
         jsx_const_uses: Vec::new(),
         model,
+        registry: None,
     };
     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
 }
@@ -2150,6 +2152,7 @@ fn materialize_tanstack_tables(
                 constants: constant_env(file, component_function, local_slots),
                 jsx_const_uses: Vec::new(),
                 model,
+                registry: None,
             };
             let data = owner.expr(data_node);
             let unknown_data = matches!(data, m::Expr::Opaque { .. });
@@ -3662,6 +3665,7 @@ fn extract_in_context_impl(
             });
         }
     }
+    let registry_packages = registry_package::RegistryPackages::load(project, &files);
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;
@@ -3725,6 +3729,7 @@ fn extract_in_context_impl(
                 owner.imports.dedup();
             }
         }
+        fingerprint.push_str(&registry_packages.fingerprint(&file.path));
         let mut parts = Vec::new();
         let mut saw_screen = false;
         let mut file_reused = 0u64;
@@ -3820,6 +3825,7 @@ fn extract_in_context_impl(
                 constants: constant_env(file, f, slot),
                 jsx_const_uses: Vec::new(),
                 model: &mut model,
+                registry: Some(&registry_packages),
             };
             let root = component_root(&mut cx, f, format!("{id}@0"));
             let mut initials = cx.collection_initials(f);

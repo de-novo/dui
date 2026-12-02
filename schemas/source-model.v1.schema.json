@@ -899,6 +899,9 @@
             "module": {
               "$ref": "#/$defs/text"
             },
+            "package": {
+              "$ref": "#/$defs/text"
+            },
             "props": {
               "$ref": "#/$defs/props"
             },
