@@ -103,33 +103,96 @@ fn local_asset_candidates(
     out
 }
 
+fn html_attr<'a>(tag: tree_sitter::Node<'a>, src: &'a str, name: &str) -> Option<String> {
+    let mut cursor = tag.walk();
+    for attribute in tag
+        .children(&mut cursor)
+        .filter(|child| child.kind() == "attribute")
+    {
+        let mut attribute_cursor = attribute.walk();
+        let children: Vec<_> = attribute.children(&mut attribute_cursor).collect();
+        let Some(attribute_name) = children.first() else {
+            continue;
+        };
+        if !src[attribute_name.byte_range()].eq_ignore_ascii_case(name) {
+            continue;
+        }
+        for child in children.iter().skip(1) {
+            match child.kind() {
+                "attribute_value" => return Some(src[child.byte_range()].to_owned()),
+                "quoted_attribute_value" => {
+                    let mut value_cursor = child.walk();
+                    for value in child.children(&mut value_cursor) {
+                        if value.kind() == "attribute_value" {
+                            return Some(src[value.byte_range()].to_owned());
+                        }
+                    }
+                    return Some(String::new());
+                }
+                _ => {}
+            }
+        }
+        return Some(String::new());
+    }
+    None
+}
+
 fn scan_html(src: &str) -> (Vec<String>, Vec<String>) {
+    let mut parser = tree_sitter::Parser::new();
+    let Ok(()) = parser.set_language(&tree_sitter_html::LANGUAGE.into()) else {
+        return (vec![], vec![]);
+    };
+    let Some(tree) = parser.parse(src, None) else {
+        return (vec![], vec![]);
+    };
+    if tree.root_node().has_error() {
+        return (vec![], vec![]);
+    }
     let mut stylesheets = Vec::new();
     let mut scripts = Vec::new();
-    let mut offset = 0usize;
-    while let Some(relative) = src[offset..].find('<') {
-        let start = offset + relative;
-        let Some(close) = src[start..].find('>').map(|end| start + end) else {
-            break;
-        };
-        let tag = &src[start + 1..close];
-        let name = tag.split_ascii_whitespace().next().unwrap_or_default();
-        if name.eq_ignore_ascii_case("link") {
-            let rel = crate::fonts::attr_value(tag, "rel").unwrap_or_default();
-            if rel
-                .split_ascii_whitespace()
-                .any(|part| part.eq_ignore_ascii_case("stylesheet"))
-                && let Some(href) = crate::fonts::attr_value(tag, "href")
+    fn visit<'a>(
+        node: tree_sitter::Node<'a>,
+        src: &'a str,
+        stylesheets: &mut Vec<String>,
+        scripts: &mut Vec<String>,
+    ) {
+        if matches!(node.kind(), "element" | "script_element") {
+            let mut cursor = node.walk();
+            if let Some(tag) = node
+                .children(&mut cursor)
+                .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
             {
-                stylesheets.push(href.to_owned());
+                let mut tag_cursor = tag.walk();
+                let name = tag
+                    .children(&mut tag_cursor)
+                    .find(|child| child.kind() == "tag_name")
+                    .map(|child| src[child.byte_range()].to_ascii_lowercase());
+                match name.as_deref() {
+                    Some("link") => {
+                        let rel = html_attr(tag, src, "rel").unwrap_or_default();
+                        if rel
+                            .split_ascii_whitespace()
+                            .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+                            && let Some(href) = html_attr(tag, src, "href")
+                        {
+                            stylesheets.push(href);
+                        }
+                    }
+                    Some("script") => {
+                        if let Some(script_src) = html_attr(tag, src, "src") {
+                            scripts.push(script_src);
+                        }
+                    }
+                    _ => {}
+                }
             }
-        } else if name.eq_ignore_ascii_case("script")
-            && let Some(src_attr) = crate::fonts::attr_value(tag, "src")
-        {
-            scripts.push(src_attr.to_owned());
         }
-        offset = close + 1;
+        let mut cursor = node.walk();
+        for child in node.children(&mut cursor) {
+            visit(child, src, stylesheets, scripts);
+        }
     }
+    visit(tree.root_node(), src, &mut stylesheets, &mut scripts);
     (stylesheets, scripts)
 }
 
@@ -270,7 +333,7 @@ fn manifest_css_groups(manifest: &str) -> Vec<Vec<String>> {
     groups
 }
 
-fn css_files(root: &Path) -> Vec<PathBuf> {
+fn files_with_extension(root: &Path, extension: &str) -> Vec<PathBuf> {
     let mut pending = vec![root.to_path_buf()];
     let mut found = Vec::new();
     while let Some(dir) = pending.pop() {
@@ -281,13 +344,17 @@ fn css_files(root: &Path) -> Vec<PathBuf> {
             let path = entry.path();
             if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                 pending.push(path);
-            } else if path.extension().is_some_and(|ext| ext == "css") {
+            } else if path.extension().is_some_and(|ext| ext == extension) {
                 found.push(path);
             }
         }
     }
     found.sort();
     found
+}
+
+fn css_files(root: &Path) -> Vec<PathBuf> {
+    files_with_extension(root, "css")
 }
 
 struct UnionFind {
@@ -335,7 +402,7 @@ fn unique_paths(paths: &[usize]) -> Vec<usize> {
 
 /// Discover every stylesheet in `dist/` or `build/` and the ordering proof supplied by the build.
 pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
-    let (build_name, build_root, candidates) = ["dist", "build"].iter().find_map(|name| {
+    let (_, build_root, candidates) = ["dist", "build"].iter().find_map(|name| {
         let root = project.join(name);
         if !root.is_dir() {
             return None;
@@ -348,7 +415,13 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         relative.push(path.strip_prefix(project).ok()?.to_path_buf());
     }
     if let [only] = relative.as_slice() {
-        return Some(BuiltCssInput::single(only));
+        let mut input = BuiltCssInput::single(only);
+        input.diagnostics.push(m::Diagnostic {
+            code: "built-css-files".into(),
+            message: only.display().to_string(),
+            location: None,
+        });
+        return Some(input);
     }
 
     let mut hashes = BTreeMap::new();
@@ -379,6 +452,12 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
     let mut edges = BTreeSet::new();
     let mut linked = Vec::new();
     let mut lazy = Vec::new();
+    let mut lazy_groups = Vec::new();
+    let evidence_html = html_relative
+        .as_ref()
+        .map(|path| project.join(path))
+        .unwrap_or_else(|| build_root.join("index.html"));
+    let mut js_paths = BTreeSet::new();
     if let Some(html_path) = html_relative {
         let html_full = project.join(&html_path);
         if let Ok(html) = fs::read_to_string(&html_full) {
@@ -392,66 +471,87 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
                 }
             }
             linked = unique_paths(&linked);
-            let mut lazy_groups = Vec::new();
             for script in script_links {
-                let Some(script_path) =
+                if let Some(script_path) =
                     local_asset_candidates(project, &build_root, &html_full, &script)
                         .into_iter()
                         .next()
-                else {
-                    continue;
-                };
-                let Ok(js) = fs::read_to_string(project.join(&script_path)) else {
-                    continue;
-                };
-                for group in vite_preload_css_groups(&js) {
-                    let mut proved = Vec::new();
-                    for asset in group {
-                        for candidate in
-                            local_asset_candidates(project, &build_root, &html_full, &asset)
-                        {
-                            if let Some(index) = match_css(project, &candidate) {
-                                proved.push(index);
-                                break;
-                            }
-                        }
-                    }
-                    lazy_groups.push(unique_paths(&proved));
-                }
-            }
-            for manifest_path in [
-                build_root.join(".vite/manifest.json"),
-                project.join(".vite/manifest.json"),
-            ] {
-                if let Ok(manifest) = fs::read_to_string(manifest_path) {
-                    for group in manifest_css_groups(&manifest) {
-                        let mut proved = Vec::new();
-                        for asset in group {
-                            for candidate in
-                                local_asset_candidates(project, &build_root, &html_full, &asset)
+                {
+                    if let Some(parent) = project.join(&script_path).parent()
+                        && let Ok(entries) = fs::read_dir(parent)
+                    {
+                        for entry in entries.flatten() {
+                            let path = entry.path();
+                            if path.extension().is_some_and(|ext| ext == "js")
+                                && let Ok(relative) = path.strip_prefix(project)
+                                && let Some(normalized) = normalize_relative(relative)
                             {
-                                if let Some(index) = match_css(project, &candidate) {
-                                    proved.push(index);
-                                    break;
-                                }
+                                js_paths.insert(normalized);
                             }
                         }
-                        lazy_groups.push(unique_paths(&proved));
+                    }
+                    js_paths.insert(script_path);
+                }
+            }
+        }
+    }
+    for path in files_with_extension(&build_root, "js") {
+        if let Ok(relative) = path.strip_prefix(project)
+            && let Some(normalized) = normalize_relative(relative)
+        {
+            js_paths.insert(normalized);
+        }
+    }
+    for script_path in js_paths {
+        let Ok(js) = fs::read_to_string(project.join(&script_path)) else {
+            continue;
+        };
+        for group in vite_preload_css_groups(&js) {
+            let mut proved = Vec::new();
+            for asset in group {
+                for candidate in
+                    local_asset_candidates(project, &build_root, &evidence_html, &asset)
+                {
+                    if let Some(index) = match_css(project, &candidate) {
+                        proved.push(index);
+                        break;
                     }
                 }
             }
-            for group in lazy_groups {
-                add_chain(&mut edges, &group);
-                lazy.extend(group);
-            }
-            lazy = unique_paths(&lazy);
-            add_chain(&mut edges, &linked);
-            for before in &linked {
-                for after in &lazy {
-                    if before != after {
-                        edges.insert((*before, *after));
+            lazy_groups.push(unique_paths(&proved));
+        }
+    }
+    for manifest_path in [
+        build_root.join(".vite/manifest.json"),
+        project.join(".vite/manifest.json"),
+    ] {
+        if let Ok(manifest) = fs::read_to_string(manifest_path) {
+            for group in manifest_css_groups(&manifest) {
+                let mut proved = Vec::new();
+                for asset in group {
+                    for candidate in
+                        local_asset_candidates(project, &build_root, &evidence_html, &asset)
+                    {
+                        if let Some(index) = match_css(project, &candidate) {
+                            proved.push(index);
+                            break;
+                        }
                     }
                 }
+                lazy_groups.push(unique_paths(&proved));
+            }
+        }
+    }
+    for group in lazy_groups {
+        add_chain(&mut edges, &group);
+        lazy.extend(group);
+    }
+    lazy = unique_paths(&lazy);
+    add_chain(&mut edges, &linked);
+    for before in &linked {
+        for after in &lazy {
+            if before != after {
+                edges.insert((*before, *after));
             }
         }
     }
@@ -590,7 +690,6 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
             });
         }
     }
-    let _ = build_name;
     Some(BuiltCssInput { files, diagnostics })
 }
 

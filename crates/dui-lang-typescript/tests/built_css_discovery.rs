@@ -88,6 +88,15 @@ fn one_built_css_file_is_used() {
             .len(),
         1
     );
+    assert!(
+        model
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "built-css-files"
+                && diagnostic.message == "dist/assets/only.css"),
+        "files diagnostic: {:?}",
+        model.diagnostics
+    );
 }
 
 #[test]
