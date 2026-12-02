@@ -591,6 +591,22 @@ h2 {
   inset: 0;
   transform-origin: 0 0;
 }
+.map-card-plane {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.map-card-plane-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.map-card-plane-content .react-flow__node {
+  position: absolute;
+  box-sizing: border-box;
+}
 .denovo-canvas-minimap {
   display: none !important;
   z-index: 4;

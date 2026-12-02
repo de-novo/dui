@@ -7,10 +7,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
-  type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 
 import { Maximize, Map as MapIcon, Minus, Plus, Search } from "lucide-react";
 import { useI18n } from "../../i18n/LocaleContext";
@@ -447,8 +445,6 @@ function MeasuredCard({
       style={
         {
           width: cardWidth,
-          transform: "scale(var(--dc-html-zoom, 1))",
-          transformOrigin: "0 0",
           "--map-guide-unit": `${1 / Math.max(zoom, minMapZoom)}px`,
         } as CSSProperties
       }
@@ -610,6 +606,7 @@ export function ScreenMap({
   const edgeBackContentRef = useRef<SVGSVGElement>(null);
   const edgeFrontContentRef = useRef<SVGSVGElement>(null);
   const edgeLabelContentRef = useRef<HTMLDivElement>(null);
+  const cardContentRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<DenovoCanvas2DRuntime | null>(null);
   const [runtimeVersion, setRuntimeVersion] = useState(0);
   const [miniMap, setMiniMap] = useState(false);
@@ -617,9 +614,6 @@ export function ScreenMap({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [camera, setCamera] = useState<Camera | null>(null);
   const [themeVersion, setThemeVersion] = useState(0);
-  const [portalElements, setPortalElements] = useState<ReadonlyMap<string, HTMLElement>>(
-    () => new Map(),
-  );
   const selectRef = useRef(select);
   const lastFit = useRef<Canvas2DViewState | null>(null);
   const expandModelContent = Boolean(sourceModel && modelRenderer);
@@ -643,6 +637,10 @@ export function ScreenMap({
     }
     if (edgeLabelContentRef.current) {
       edgeLabelContentRef.current.style.transform = cssTransform;
+    }
+    if (cardContentRef.current) {
+      cardContentRef.current.style.transform = cssTransform;
+      cardContentRef.current.style.setProperty("--dc-html-zoom", String(view.zoom));
     }
   }, []);
 
@@ -669,42 +667,12 @@ export function ScreenMap({
     });
   }, []);
 
-  const renderNode = useCallback((node: { type?: string; id?: string; html?: string }) => {
-    if (node.type !== "html" || !node.id) return "";
-    const id = node.id;
-    const element = document.createElement("div");
-    element.className = "react-flow__node denovo-html-node";
-    element.dataset.id = id;
-    element.tabIndex = 0;
-    element.setAttribute("role", "button");
-    element.setAttribute("aria-label", node.html ?? id);
-    let down: { x: number; y: number } | null = null;
-    element.addEventListener("pointerdown", (event) => {
-      down = { x: event.clientX, y: event.clientY };
-    });
-    element.addEventListener("click", (event) => {
-      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
-      selectRef.current(id, element);
-    });
-    element.addEventListener("pointerenter", () => setHoveredId(id));
-    element.addEventListener("pointerleave", () =>
-      setHoveredId((current) => (current === id ? null : current)),
-    );
-    setPortalElements((previous) => {
-      const next = new Map(previous);
-      next.set(id, element);
-      return next;
-    });
-    return element;
-  }, []);
-
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
     const runtime = createCanvas(stage, {
       scene: emptyScene,
       renderer: "canvas2d",
-      renderNode: renderNode as never,
       canvas2d: {
         navigation: {
           enablePan: true,
@@ -734,9 +702,8 @@ export function ScreenMap({
     return () => {
       runtime.destroy();
       runtimeRef.current = null;
-      setPortalElements(new Map());
     };
-  }, [renderNode]);
+  }, []);
 
   const padding = useMemo(
     () => ({
@@ -1157,16 +1124,6 @@ export function ScreenMap({
     return () => cancelAnimationFrame(raf);
   }, [applyEdgeCamera, runtimeVersion]);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const node = (event.target as Element | null)?.closest?.(".react-flow__node");
-    const id = node?.getAttribute("data-id");
-    if (id && archive.screens.some((s) => s.id === id)) {
-      event.preventDefault();
-      select(id, node);
-    }
-  }
-
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       const el = event.target as HTMLElement | null;
@@ -1229,7 +1186,6 @@ export function ScreenMap({
       data-minimap={desktop && miniMap ? "" : undefined}
       data-edge-focus={edgeFocusActive ? "" : undefined}
       data-node-focus={dimming ? "" : undefined}
-      onKeyDown={handleKeyDown}
       role="presentation"
     >
       <div ref={stageRef} className="denovo-map-stage" aria-label={t.screenMap}>
@@ -1349,55 +1305,87 @@ export function ScreenMap({
             )}
           </div>
         </div>
+        <div className="map-card-plane">
+          <div ref={cardContentRef} className="map-card-plane-content">
+            {layout.nodes.map((placed) => {
+              const isSelected = placed.screen.id === selectedId;
+              const isRelated = Boolean(
+                dimming &&
+                !isSelected &&
+                layout.links.some(
+                  (link) =>
+                    (link.source === selectedId && link.target === placed.screen.id) ||
+                    (link.target === selectedId && link.source === placed.screen.id),
+                ),
+              );
+              const screenDiff = diffsByPath?.[placed.screen.path];
+              const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+              return (
+                <div
+                  key={placed.screen.id}
+                  className="react-flow__node denovo-html-node"
+                  data-id={placed.screen.id}
+                  // Card bodies can contain their own controls, so a native button would nest them.
+                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+                  role="button"
+                  tabIndex={0}
+                  aria-label={placed.screen.id}
+                  onClick={(event) => selectRef.current(placed.screen.id, event.currentTarget)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.currentTarget !== event.target ||
+                      (event.key !== "Enter" && event.key !== " ")
+                    )
+                      return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    selectRef.current(placed.screen.id, event.currentTarget);
+                  }}
+                  onPointerEnter={() => setHoveredId(placed.screen.id)}
+                  onPointerLeave={() =>
+                    setHoveredId((current) => (current === placed.screen.id ? null : current))
+                  }
+                  style={{
+                    width: cardWidth,
+                    height,
+                    transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
+                  }}
+                >
+                  <MeasuredCard
+                    id={placed.screen.id}
+                    cardWidth={cardWidth}
+                    camera={camera}
+                    position={placed.position}
+                    height={height}
+                    selected={isSelected}
+                    related={isRelated}
+                    anchors={anchors.get(placed.screen.id)}
+                    screen={placed.screen}
+                    width={width}
+                    liveRun={liveRun}
+                    sourceModel={sourceModel}
+                    modelRenderer={modelRenderer}
+                    modelHeight={modelHeight}
+                    modelInput={modelInput}
+                    sourceInputs={sourceInputs}
+                    requestedState={requestedState}
+                    onSelectSourceState={onSelectSourceState}
+                    dimmed={Boolean(diffActive && !screenDiff)}
+                    openComments={openCommentsByPath?.[placed.screen.path] ?? 0}
+                    imageUrl={imageUrl}
+                    screenDiff={screenDiff}
+                    diffVisualMode={diffVisualMode}
+                    beforeRunKey={beforeRunKey}
+                    afterRunKey={afterRunKey}
+                    frameHeight={placed.frameHeight}
+                    onHeight={onHeight}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
-      {layout.nodes.map((placed) => {
-        const element = portalElements.get(placed.screen.id);
-        if (!element) return null;
-        const isSelected = placed.screen.id === selectedId;
-        const isRelated = Boolean(
-          dimming &&
-          !isSelected &&
-          layout.links.some(
-            (link) =>
-              (link.source === selectedId && link.target === placed.screen.id) ||
-              (link.target === selectedId && link.source === placed.screen.id),
-          ),
-        );
-        const screenDiff = diffsByPath?.[placed.screen.path];
-        return createPortal(
-          <MeasuredCard
-            id={placed.screen.id}
-            cardWidth={cardWidth}
-            camera={camera}
-            position={placed.position}
-            height={heights.get(placed.screen.id) ?? placed.frameHeight + 64}
-            selected={isSelected}
-            related={isRelated}
-            anchors={anchors.get(placed.screen.id)}
-            screen={placed.screen}
-            width={width}
-            liveRun={liveRun}
-            sourceModel={sourceModel}
-            modelRenderer={modelRenderer}
-            modelHeight={modelHeight}
-            modelInput={modelInput}
-            sourceInputs={sourceInputs}
-            requestedState={requestedState}
-            onSelectSourceState={onSelectSourceState}
-            dimmed={Boolean(diffActive && !screenDiff)}
-            openComments={openCommentsByPath?.[placed.screen.path] ?? 0}
-            imageUrl={imageUrl}
-            screenDiff={screenDiff}
-            diffVisualMode={diffVisualMode}
-            beforeRunKey={beforeRunKey}
-            afterRunKey={afterRunKey}
-            frameHeight={placed.frameHeight}
-            onHeight={onHeight}
-          />,
-          element,
-          placed.screen.id,
-        );
-      })}
       <div className="map-toolbar">
         <div
           className={`react-flow__controls map-canvas-controls ${desktop ? "vertical" : "horizontal"}`}
