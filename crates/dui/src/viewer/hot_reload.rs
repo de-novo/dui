@@ -752,7 +752,7 @@ fn watch_loop(
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
     let mut previous = archive_model;
-    loop {
+    {
         match extract_current(
             &project,
             &entries,
