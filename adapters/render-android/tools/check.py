@@ -848,6 +848,7 @@ def proof_check(root: Path, selected_cell: str | None) -> int:
                     "--es", "model", remote_model,
                     "--es", "component", item["component"],
                     "--ez", "triggerActive", "true",
+                    "--es", "unresolvedLabels", "false",
                     "--ef", "motionTimeMs", "200",
                     "--ef", "motionProgress", "0.5",
                 ]
