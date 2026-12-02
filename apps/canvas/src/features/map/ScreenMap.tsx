@@ -53,6 +53,11 @@ type SceneNode = NonNullable<Canvas2DSceneInput["nodes"]>[number];
 type Camera = { width: number; height: number; view: Canvas2DViewState };
 
 const minMapZoom = 0.02;
+
+function cssColor(name: string, fallback: string): string {
+  if (typeof getComputedStyle !== "function") return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
 const maxMapZoom = 3;
 const mapLayer = "screens";
 const emptyScene: Canvas2DSceneInput = {
@@ -65,30 +70,54 @@ const emptyScene: Canvas2DSceneInput = {
 
 const clampZoom = (zoom: number) => Math.min(maxMapZoom, Math.max(minMapZoom, zoom));
 
-function alphaColor(color: string, alpha: number): string {
-  if (/^#[0-9a-f]{3}$/i.test(color)) {
-    color = `#${color[1]}${color[1]}${color[2]}${color[2]}${color[3]}${color[3]}`;
+type Port = "top" | "right" | "bottom" | "left";
+type Link = Archive["links"][number];
+type EdgeVisual = {
+  id: string;
+  source: string;
+  target: string;
+  path: string;
+  label?: string;
+  labelPoint: Point;
+  above: boolean;
+  focused: boolean;
+  stroke: string;
+  strokeWidth: number;
+  dash?: string;
+  opacity: number;
+  ariaLabel: string;
+};
+
+function portPoint(
+  port: Port,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  kind: "source" | "target",
+): Point {
+  // React Flow's map handles sat at 46% on the source side and 54% on the
+  // target side, which keeps opposing edges in a bidirectional pair apart.
+  const along = kind === "source" ? 0.46 : 0.54;
+  switch (port) {
+    case "left":
+      return { x, y: y + height * along };
+    case "right":
+      return { x: x + width, y: y + height * along };
+    case "top":
+      return { x: x + width * along, y };
+    case "bottom":
+      return { x: x + width * along, y: y + height };
   }
-  if (/^#[0-9a-f]{6}$/i.test(color)) {
-    return `${color}${Math.round(alpha * 255)
-      .toString(16)
-      .padStart(2, "0")}`;
-  }
-  return color;
 }
 
-function cssColor(name: string, fallback: string): string {
-  if (typeof getComputedStyle !== "function") return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-
-function roundedPolylinePoints(points: Point[], radius = 24): Point[] {
-  if (points.length <= 2) return points;
-  const out: Point[] = [points[0]];
-  for (let i = 1; i < points.length - 1; i += 1) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const next = points[i + 1];
+function buildRoundedPolyline(pts: Point[], radius = 24): string {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const next = pts[i + 1];
     const dx1 = curr.x - prev.x;
     const dy1 = curr.y - prev.y;
     const dx2 = next.x - curr.x;
@@ -96,30 +125,88 @@ function roundedPolylinePoints(points: Point[], radius = 24): Point[] {
     const len1 = Math.hypot(dx1, dy1);
     const len2 = Math.hypot(dx2, dy2);
     if (len1 < 1 || len2 < 1) {
-      out.push(curr);
+      d += ` L ${curr.x} ${curr.y}`;
       continue;
     }
     const r = Math.min(radius, len1 / 2, len2 / 2);
-    const p1 = { x: curr.x - (dx1 / len1) * r, y: curr.y - (dy1 / len1) * r };
-    const p2 = { x: curr.x + (dx2 / len2) * r, y: curr.y + (dy2 / len2) * r };
-    out.push(p1);
-    // Four small chords approximate the quadratic corner closely enough at map zooms.
-    for (const t of [0.25, 0.5, 0.75]) {
-      const inv = 1 - t;
-      out.push({
-        x: inv * inv * p1.x + 2 * inv * t * curr.x + t * t * p2.x,
-        y: inv * inv * p1.y + 2 * inv * t * curr.y + t * t * p2.y,
-      });
-    }
-    out.push(p2);
+    const p1x = curr.x - (dx1 / len1) * r;
+    const p1y = curr.y - (dy1 / len1) * r;
+    const p2x = curr.x + (dx2 / len2) * r;
+    const p2y = curr.y + (dy2 / len2) * r;
+    d += ` L ${p1x} ${p1y} Q ${curr.x} ${curr.y} ${p2x} ${p2y}`;
   }
-  out.push(points[points.length - 1]);
-  return out;
+  const last = pts[pts.length - 1];
+  d += ` L ${last.x} ${last.y}`;
+  return d;
 }
 
-function edgePolyline({
+function withoutDuplicatePoints(points: Point[]): Point[] {
+  return points.filter(
+    (point, index) =>
+      index === 0 ||
+      Math.abs(point.x - points[index - 1].x) > 0.001 ||
+      Math.abs(point.y - points[index - 1].y) > 0.001,
+  );
+}
+
+function smoothStepPath(
+  source: Point,
+  target: Point,
+  sourcePort: Port,
+  targetPort: Port,
+  offset: number,
+): { path: string; label: Point } {
+  const direction = (port: Port): Point =>
+    port === "left"
+      ? { x: -1, y: 0 }
+      : port === "right"
+        ? { x: 1, y: 0 }
+        : port === "top"
+          ? { x: 0, y: -1 }
+          : { x: 0, y: 1 };
+  const sourceDirection = direction(sourcePort);
+  const targetDirection = direction(targetPort);
+  const sourceStub = {
+    x: source.x + sourceDirection.x * offset,
+    y: source.y + sourceDirection.y * offset,
+  };
+  const targetStub = {
+    x: target.x + targetDirection.x * offset,
+    y: target.y + targetDirection.y * offset,
+  };
+  let points: Point[];
+  let label: Point;
+  if (sourceDirection.x !== 0) {
+    const midX = (sourceStub.x + targetStub.x) / 2;
+    points = [
+      source,
+      sourceStub,
+      { x: midX, y: sourceStub.y },
+      { x: midX, y: targetStub.y },
+      targetStub,
+      target,
+    ];
+    label = { x: midX, y: (source.y + target.y) / 2 };
+  } else {
+    const midY = (sourceStub.y + targetStub.y) / 2;
+    points = [
+      source,
+      sourceStub,
+      { x: sourceStub.x, y: midY },
+      { x: targetStub.x, y: midY },
+      targetStub,
+      target,
+    ];
+    label = { x: (source.x + target.x) / 2, y: midY };
+  }
+  return { path: buildRoundedPolyline(withoutDuplicatePoints(points), 24), label };
+}
+
+function edgePath({
   source,
   target,
+  sourcePort,
+  targetPort,
   anchored,
   multiColumn,
   gutterY,
@@ -127,12 +214,15 @@ function edgePolyline({
 }: {
   source: Point;
   target: Point;
+  sourcePort: Port;
+  targetPort: Port;
   anchored?: { outY: number; sideX: number };
   multiColumn: boolean;
   gutterY?: number;
   colGap: number;
-}): { points: Point[]; label: Point } {
+}): { path: string; label: Point } {
   if (anchored) {
+    // Out of the card beside the anchor, never across the capture's content.
     const dir = target.x >= anchored.sideX ? 1 : -1;
     const stub = Math.min(88, Math.max(44, colGap * 0.34));
     const exitX = anchored.sideX + dir * stub;
@@ -146,7 +236,7 @@ function edgePolyline({
           ]
         : [{ x: exitX, y: target.y }];
     return {
-      points: roundedPolylinePoints(
+      path: buildRoundedPolyline(
         [
           source,
           { x: source.x, y: anchored.outY },
@@ -168,7 +258,7 @@ function edgePolyline({
     const exitX = source.x + dir * stub;
     const entryX = target.x - dir * stub;
     return {
-      points: roundedPolylinePoints(
+      path: buildRoundedPolyline(
         [
           source,
           { x: exitX, y: source.y },
@@ -182,124 +272,13 @@ function edgePolyline({
       label: { x: (exitX + entryX) / 2, y: gutterY },
     };
   }
-  // A local smooth-step approximation for adjacent cards. It keeps the same stubbed,
-  // orthogonal shape as the previous map while avoiding React Flow geometry helpers.
-  const horizontal = Math.abs(target.x - source.x) >= Math.abs(target.y - source.y);
-  const offset = Math.min(80, Math.max(36, colGap * 0.28));
-  if (horizontal) {
-    const dir = target.x >= source.x ? 1 : -1;
-    const exitX = source.x + dir * offset;
-    const entryX = target.x - dir * offset;
-    const midX = (exitX + entryX) / 2;
-    return {
-      points: roundedPolylinePoints(
-        [
-          source,
-          { x: exitX, y: source.y },
-          { x: midX, y: source.y },
-          { x: midX, y: target.y },
-          { x: entryX, y: target.y },
-          target,
-        ],
-        24,
-      ),
-      label: { x: midX, y: (source.y + target.y) / 2 },
-    };
-  }
-  const dir = target.y >= source.y ? 1 : -1;
-  const exitY = source.y + dir * offset;
-  const entryY = target.y - dir * offset;
-  const midY = (exitY + entryY) / 2;
-  return {
-    points: roundedPolylinePoints(
-      [
-        source,
-        { x: source.x, y: exitY },
-        { x: source.x, y: midY },
-        { x: target.x, y: midY },
-        { x: target.x, y: entryY },
-        target,
-      ],
-      24,
-    ),
-    label: { x: (source.x + target.x) / 2, y: midY },
-  };
-}
-
-function pointNode(id: string, point: Point): SceneNode {
-  return {
-    id,
-    layerId: mapLayer,
-    type: "rect",
-    position: [point.x - 0.05, point.y - 0.05],
-    rotation: 0,
-    scale: [1, 1],
-    size: [0.1, 0.1],
-    fill: "transparent",
-    stroke: null,
-    visible: false,
-    locked: true,
-    metadata: {},
-    parentId: null,
-  } as SceneNode;
-}
-
-function segmentNode(
-  id: string,
-  sourcePoint: string,
-  targetPoint: string,
-  color: string,
-  width: number,
-  lineStyle: "solid" | "dashed" | "dotted",
-  arrow: boolean,
-  link: { source: string; target: string },
-): SceneNode {
-  return {
-    id,
-    layerId: mapLayer,
-    type: "edge",
-    sourceId: sourcePoint,
-    targetId: targetPoint,
-    sourcePort: null,
-    targetPort: null,
-    sourceAnchor: [0, 0],
-    targetAnchor: [0, 0],
-    curve: "straight",
-    routing: "straight",
-    avoidObstacles: false,
-    obstaclePadding: 0,
-    lineStyle,
-    stroke: color,
-    strokeWidth: width,
-    sourceArrow: false,
-    targetArrow: arrow,
-    visible: true,
-    locked: true,
-    metadata: { duiSource: link.source, duiTarget: link.target },
-    parentId: null,
-  } as SceneNode;
-}
-
-function labelNode(id: string, point: Point, text: string, color: string, size: number): SceneNode {
-  return {
-    id,
-    layerId: mapLayer,
-    type: "text",
-    position: [point.x, point.y],
-    rotation: 0,
-    scale: [1, 1],
-    text,
-    fontFamily: "system-ui, sans-serif",
-    fontSize: size,
-    fontWeight: "bold",
-    align: "center",
-    width: null,
-    fill: color,
-    visible: true,
-    locked: true,
-    metadata: {},
-    parentId: null,
-  } as SceneNode;
+  return smoothStepPath(
+    source,
+    target,
+    sourcePort,
+    targetPort,
+    Math.min(80, Math.max(36, colGap * 0.28)),
+  );
 }
 
 function cardHtmlNode(screen: Screen, position: Point, width: number, height: number): SceneNode {
@@ -449,7 +428,11 @@ function MeasuredCard({
     const element = root.current;
     if (!element) return;
     const measure = () => {
-      const next = element.getBoundingClientRect().height / Math.max(0.0001, zoom);
+      const liveZoom = Number.parseFloat(
+        getComputedStyle(element).getPropertyValue("--dc-html-zoom"),
+      );
+      const scale = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : zoom;
+      const next = element.getBoundingClientRect().height / Math.max(0.0001, scale);
       if (Number.isFinite(next) && next > 0) onHeight(id, next);
     };
     measure();
@@ -623,6 +606,9 @@ export function ScreenMap({
   const { t } = useI18n();
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const edgeBackContentRef = useRef<SVGGElement>(null);
+  const edgeFrontContentRef = useRef<SVGGElement>(null);
+  const edgeLabelContentRef = useRef<HTMLDivElement>(null);
   const runtimeRef = useRef<DenovoCanvas2DRuntime | null>(null);
   const [runtimeVersion, setRuntimeVersion] = useState(0);
   const [miniMap, setMiniMap] = useState(false);
@@ -640,7 +626,7 @@ export function ScreenMap({
     () => layoutMap(archive, width, mode, heights, expandModelContent),
     [archive, width, mode, heights, expandModelContent],
   );
-  const { cardWidth, frameHeight, column, row } = layout.metrics;
+  const { cardWidth, contentWidth, frameHeight, column, row } = layout.metrics;
   const colGap = column - cardWidth;
   const rowGap = row - frameHeight;
   const strokeWidth = Math.max(2, Math.round(cardWidth / 320));
@@ -648,6 +634,15 @@ export function ScreenMap({
   const activeFocusId = hoveredId ?? (focusActive ? selectedId : null);
   const dimming = Boolean(focusActive && selectedId);
   const edgeFocusActive = Boolean(activeFocusId);
+
+  const applyEdgeCamera = useCallback((view: Canvas2DViewState) => {
+    const svgTransform = `translate(${view.offset[0]} ${view.offset[1]}) scale(${view.zoom})`;
+    edgeBackContentRef.current?.setAttribute("transform", svgTransform);
+    edgeFrontContentRef.current?.setAttribute("transform", svgTransform);
+    if (edgeLabelContentRef.current) {
+      edgeLabelContentRef.current.style.transform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
+    }
+  }, []);
 
   useLayoutEffect(() => {
     selectRef.current = select;
@@ -681,6 +676,18 @@ export function ScreenMap({
     element.tabIndex = 0;
     element.setAttribute("role", "button");
     element.setAttribute("aria-label", node.html ?? id);
+    let down: { x: number; y: number } | null = null;
+    element.addEventListener("pointerdown", (event) => {
+      down = { x: event.clientX, y: event.clientY };
+    });
+    element.addEventListener("click", (event) => {
+      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
+      selectRef.current(id, element);
+    });
+    element.addEventListener("pointerenter", () => setHoveredId(id));
+    element.addEventListener("pointerleave", () =>
+      setHoveredId((current) => (current === id ? null : current)),
+    );
     setPortalElements((previous) => {
       const next = new Map(previous);
       next.set(id, element);
@@ -715,7 +722,10 @@ export function ScreenMap({
           : {}),
       },
       theme: {
-        background: "transparent",
+        background:
+          document.documentElement.dataset.theme === "dark"
+            ? "#141414"
+            : cssColor("--background", "#f8f8f8"),
         gridColor: "transparent",
         selectionColor: "transparent",
         overlayColor: "transparent",
@@ -768,17 +778,32 @@ export function ScreenMap({
     return bySource;
   }, [layout, width, diffActive, edgeStart]);
 
-  const scene = useMemo<Canvas2DSceneInput>(() => {
-    void themeVersion;
+  const edgeVisuals = useMemo<EdgeVisual[]>(() => {
     const positions = new Map(layout.nodes.map((n) => [n.screen.id, n.position]));
     const cardHeights = new Map(
       layout.nodes.map((n) => [n.screen.id, heights.get(n.screen.id) ?? n.frameHeight]),
     );
-    const linkColor = cssColor("--map-link", "#717171");
-    const primary = cssColor("--primary", "#ef803f");
-    const foreground = cssColor("--foreground", "#191919");
-    const nodes: SceneNode[] = [];
-    const semanticLinks: { source: string; target: string }[] = [];
+    // Anchored edges leave a card at staggered distances: of the edges leaving one border
+    // toward one side, the one nearest that side stays closest, so their lines never cross.
+    const sideOf = (source: string, target: string) =>
+      positions.get(target)!.x >= positions.get(source)!.x ? 1 : -1;
+    const outRank = new Map<string, number>();
+    for (const [source, list] of anchors) {
+      for (const anchor of list) {
+        const target = anchor.id.slice("anchor:".length);
+        const dir = sideOf(source, target);
+        const centre = (x: CardAnchor) => x.box.x + x.box.width / 2;
+        const rank = list.filter(
+          (other) =>
+            other.exit === anchor.exit &&
+            sideOf(source, other.id.slice("anchor:".length)) === dir &&
+            (centre(other) - centre(anchor)) * dir > 0,
+        ).length;
+        outRank.set(JSON.stringify([source, target]), rank);
+      }
+    }
+    const liftBase = Math.max(16, cardWidth / 32);
+    const liftStep = Math.max(8, cardWidth / 48);
     const cardRects = layout.nodes.map((n) => ({
       x: n.position.x,
       y: n.position.y,
@@ -788,6 +813,7 @@ export function ScreenMap({
     const findClearGutterY = (x1: number, x2: number, preferredY: number): number => {
       const left = Math.min(x1, x2);
       const right = Math.max(x1, x2);
+      // Leave room for the curve at either end of the horizontal segment.
       const radius = 28;
       const obstacles = cardRects.filter((r) => r.x + r.w > left && r.x < right);
       return clearLane(
@@ -795,67 +821,49 @@ export function ScreenMap({
         obstacles.map((r) => ({ top: r.y - radius, bottom: r.y + r.h + radius })),
       );
     };
-    const sideOf = (source: string, target: string) =>
-      positions.get(target)!.x >= positions.get(source)!.x ? 1 : -1;
-    const outRank = new Map<string, number>();
-    for (const [source, list] of anchors) {
-      for (const anchor of list) {
-        const target = anchor.id.slice("anchor:".length);
-        const dir = sideOf(source, target);
-        const centre = (x: CardAnchor) => x.box.x + x.box.width / 2;
-        outRank.set(
-          JSON.stringify([source, target]),
-          list.filter(
-            (other) =>
-              other.exit === anchor.exit &&
-              sideOf(source, other.id.slice("anchor:".length)) === dir &&
-              (centre(other) - centre(anchor)) * dir > 0,
-          ).length,
-        );
-      }
-    }
-
-    layout.links.forEach((link, edgeIdx) => {
+    return layout.links.map((link, edgeIdx) => {
       const a = positions.get(link.source)!;
       const b = positions.get(link.target)!;
       const heightA = cardHeights.get(link.source)!;
       const heightB = cardHeights.get(link.target)!;
+      const dx = Math.abs(b.x - a.x);
+      const multiColumn = dx > column * 1.1;
+      const interveningSibling =
+        a.x === b.x &&
+        cardRects.some((r) => r.x === a.x && r.y > Math.min(a.y, b.y) && r.y < Math.max(a.y, b.y));
       const anchor = anchors.get(link.source)?.find((x) => x.id === `anchor:${link.target}`);
+      const anchorDir = sideOf(link.source, link.target);
+      const [out, into]: [Port, Port] = anchor
+        ? [
+            anchor.exit === "up" ? "top" : "bottom",
+            anchorDir < 0 ? "right" : a.x === b.x ? "right" : "left",
+          ]
+        : interveningSibling
+          ? ["right", "right"]
+          : a.x === b.x
+            ? a.y < b.y
+              ? ["bottom", "top"]
+              : ["top", "bottom"]
+            : a.x < b.x
+              ? ["right", "left"]
+              : ["left", "right"];
       const sourceNode = layout.nodes.find((n) => n.screen.id === link.source)!;
       const horizontalChrome = cardWidth >= 800 ? 26 : 10;
       const frameWidth = Math.max(1, cardWidth - horizontalChrome);
       const frameX = horizontalChrome / 2;
       const frameY = horizontalChrome / 2;
-      let source: Point;
-      if (anchor) {
-        source = {
-          x: a.x + frameX + (anchor.box.x + anchor.box.width / 2) * frameWidth,
-          y:
-            a.y +
-            frameY +
-            (anchor.exit === "up" ? anchor.box.y : anchor.box.y + anchor.box.height) *
-              sourceNode.frameHeight,
-        };
-      } else if (a.x === b.x) {
-        source = { x: a.x + cardWidth / 2, y: a.y < b.y ? a.y + heightA : a.y };
-      } else {
-        source = { x: a.x < b.x ? a.x + cardWidth : a.x, y: a.y + heightA / 2 };
-      }
-      let target: Point;
-      if (anchor) {
-        const anchorDir = sideOf(link.source, link.target);
-        target =
-          anchorDir < 0 || a.x === b.x
-            ? { x: b.x + cardWidth, y: b.y + heightB / 2 }
-            : { x: b.x, y: b.y + heightB / 2 };
-      } else if (a.x === b.x) {
-        target = { x: b.x + cardWidth / 2, y: a.y < b.y ? b.y : b.y + heightB };
-      } else {
-        target = { x: a.x < b.x ? b.x : b.x + cardWidth, y: b.y + heightB / 2 };
-      }
-
-      const dx = Math.abs(b.x - a.x);
-      const multiColumn = dx > column * 1.1;
+      const captureFrameHeight = sourceNode.frameHeight * (frameWidth / Math.max(1, contentWidth));
+      const source: Point = anchor
+        ? {
+            x: a.x + frameX + (anchor.box.x + anchor.box.width / 2) * frameWidth,
+            y:
+              a.y +
+              frameY +
+              (anchor.exit === "up" ? anchor.box.y : anchor.box.y + anchor.box.height) *
+                captureFrameHeight,
+          }
+        : portPoint(out, a.x, a.y, cardWidth, heightA, "source");
+      const target = portPoint(into, b.x, b.y, cardWidth, heightB, "target");
       const trackOffset = ((edgeIdx % 3) - 1) * 18;
       const preferredGutterY = b.y - Math.max(64, Math.round(rowGap * 0.42)) + trackOffset;
       const gutterY = multiColumn
@@ -865,49 +873,39 @@ export function ScreenMap({
             preferredGutterY,
           )
         : preferredGutterY;
-      const liftBase = Math.max(16, cardWidth / 32);
-      const liftStep = Math.max(8, cardWidth / 48);
-      const lift = Math.min(
-        rowGap * 0.4,
-        liftBase + liftStep * (outRank.get(JSON.stringify([link.source, link.target])) ?? 0),
-      );
       const anchored = anchor
-        ? {
-            outY: anchor.exit === "up" ? a.y - lift : a.y + heightA + lift,
-            sideX: sideOf(link.source, link.target) > 0 ? a.x + cardWidth : a.x,
-          }
+        ? (() => {
+            const lift = Math.min(
+              rowGap * 0.4,
+              liftBase + liftStep * (outRank.get(JSON.stringify([link.source, link.target])) ?? 0),
+            );
+            return {
+              outY: anchor.exit === "up" ? a.y - lift : a.y + heightA + lift,
+              sideX: anchorDir > 0 ? a.x + cardWidth : a.x,
+            };
+          })()
         : undefined;
-      const geometry = edgePolyline({ source, target, anchored, multiColumn, gutterY, colGap });
+      const geometry = edgePath({
+        source,
+        target,
+        sourcePort: out,
+        targetPort: into,
+        anchored,
+        multiColumn,
+        gutterY,
+        colGap,
+      });
       const focused = activeFocusId === link.source || activeFocusId === link.target;
       const emphasized = link.origin === "overlay" || Boolean(link.replayVerified);
-      const baseColor = emphasized ? primary : linkColor;
-      const focusedColor = emphasized ? primary : foreground;
-      const provenanceStyle =
-        link.provenance === "inferred"
-          ? "dotted"
-          : link.provenance === "verified"
-            ? "solid"
-            : "dashed";
-      const baseOpacity =
-        edgeFocusActive && !focused ? 0.08 : link.origin === "overlay" ? 0.72 : 0.28;
-      const color = alphaColor(focused ? focusedColor : baseColor, focused ? 1 : baseOpacity);
-      const widthPx = focused ? Math.round(strokeWidth * 1.7) : strokeWidth;
-      const pointIds = geometry.points.map((_, i) => `edge-point:${edgeIdx}:${i}`);
-      geometry.points.forEach((point, i) => nodes.push(pointNode(pointIds[i], point)));
-      for (let i = 0; i < geometry.points.length - 1; i += 1) {
-        nodes.push(
-          segmentNode(
-            `edge:${edgeIdx}:${i}`,
-            pointIds[i],
-            pointIds[i + 1],
-            color,
-            widthPx,
-            provenanceStyle,
-            i === geometry.points.length - 2,
-            link,
-          ),
-        );
-      }
+      const stroke = focused
+        ? emphasized
+          ? "var(--primary)"
+          : "var(--foreground)"
+        : emphasized
+          ? "var(--primary)"
+          : "var(--map-link)";
+      const dash =
+        link.provenance === "verified" ? undefined : link.provenance === "inferred" ? "2 4" : "5 4";
       const label = link.action?.label
         ? link.action.label
         : link.replayVerified
@@ -917,47 +915,63 @@ export function ScreenMap({
             : layout.total === 1
               ? "Extracted"
               : undefined;
-      if (label && (focused || layout.total <= 6)) {
-        nodes.push(
-          labelNode(`edge-label:${edgeIdx}`, geometry.label, label, foreground, labelFontSize),
-        );
-      }
-      semanticLinks.push({ source: link.source, target: link.target });
+      const originText =
+        link.origin === "overlay"
+          ? "Discovered overlay"
+          : link.origin === "anchor"
+            ? "Discovered anchor"
+            : "Discovered link";
+      return {
+        id: JSON.stringify([link.source, link.target]),
+        source: link.source,
+        target: link.target,
+        path: geometry.path,
+        label: label && (focused || layout.total <= 6) ? label : undefined,
+        labelPoint: geometry.label,
+        above: Boolean(anchor),
+        focused,
+        stroke,
+        strokeWidth: focused ? Math.round(strokeWidth * 1.7) : strokeWidth,
+        dash,
+        opacity: focused ? 1 : link.origin === "overlay" ? 0.72 : 0.28,
+        ariaLabel: link.replayVerified
+          ? `Replay-verified transition from ${link.source} to ${link.target}`
+          : `${originText} (${link.provenance}) from ${link.source} to ${link.target}, not replay-verified`,
+      };
     });
+  }, [
+    layout,
+    anchors,
+    heights,
+    cardWidth,
+    contentWidth,
+    column,
+    rowGap,
+    colGap,
+    strokeWidth,
+    activeFocusId,
+  ]);
 
-    for (const placed of layout.nodes) {
-      nodes.push(
+  const scene = useMemo<Canvas2DSceneInput>(() => {
+    void themeVersion;
+    return {
+      id: `dui-screen-map:${mode}:${width}`,
+      mode: "2d",
+      background:
+        document.documentElement.dataset.theme === "dark"
+          ? "#141414"
+          : cssColor("--background", "#f8f8f8"),
+      layers: [{ id: mapLayer, name: "Screens" }],
+      nodes: layout.nodes.map((placed) =>
         cardHtmlNode(
           placed.screen,
           placed.position,
           cardWidth,
           heights.get(placed.screen.id) ?? placed.frameHeight + 64,
         ),
-      );
-    }
-    return {
-      id: `dui-screen-map:${mode}:${width}`,
-      mode: "2d",
-      background: "transparent",
-      layers: [{ id: mapLayer, name: "Screens" }],
-      nodes,
+      ),
     };
-  }, [
-    layout,
-    anchors,
-    heights,
-    cardWidth,
-    column,
-    rowGap,
-    colGap,
-    strokeWidth,
-    labelFontSize,
-    activeFocusId,
-    edgeFocusActive,
-    mode,
-    width,
-    themeVersion,
-  ]);
+  }, [layout, heights, cardWidth, mode, width, themeVersion]);
 
   useEffect(() => {
     const runtime = runtimeRef.current;
@@ -1115,6 +1129,7 @@ export function ScreenMap({
         height: rect.height,
         view: runtime.current.viewState,
       };
+      applyEdgeCamera(next.view);
       const current = latest;
       if (
         !current ||
@@ -1144,7 +1159,7 @@ export function ScreenMap({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [runtimeVersion]);
+  }, [applyEdgeCamera, runtimeVersion]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -1220,7 +1235,104 @@ export function ScreenMap({
       onKeyDown={handleKeyDown}
       role="presentation"
     >
-      <div ref={stageRef} className="denovo-map-stage" aria-label={t.screenMap} />
+      <div ref={stageRef} className="denovo-map-stage" aria-label={t.screenMap}>
+        <svg className="map-edge-layer map-edge-layer-back" aria-hidden="true">
+          <defs>
+            <pattern id="dui-map-grid-pattern" patternUnits="userSpaceOnUse" width="20" height="20">
+              <circle cx="1" cy="1" r="0.8" fill="var(--map-grid)" />
+            </pattern>
+            {(
+              [
+                ["link", "var(--map-link)"],
+                ["primary", "var(--primary)"],
+                ["foreground", "var(--foreground)"],
+              ] as const
+            ).map(([name, color]) => (
+              <marker
+                key={name}
+                id={`dui-map-arrow-${name}`}
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <path d="M 0 0 L 8 4 L 0 8 z" fill={color} />
+              </marker>
+            ))}
+          </defs>
+          <g ref={edgeBackContentRef}>
+            <rect
+              x="-100000"
+              y="-100000"
+              width="200000"
+              height="200000"
+              fill="url(#dui-map-grid-pattern)"
+            />
+            {edgeVisuals
+              .filter((edge) => !edge.above)
+              .map((edge) => (
+                <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
+                  <path
+                    className="react-flow__edge-path"
+                    d={edge.path}
+                    fill="none"
+                    stroke={edge.stroke}
+                    strokeWidth={edge.strokeWidth}
+                    strokeDasharray={edge.dash}
+                    opacity={edge.opacity}
+                    vectorEffect="non-scaling-stroke"
+                    markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
+                  >
+                    <title>{edge.ariaLabel}</title>
+                  </path>
+                </g>
+              ))}
+          </g>
+        </svg>
+        <svg className="map-edge-layer map-edge-layer-front" aria-hidden="true">
+          <g ref={edgeFrontContentRef}>
+            {edgeVisuals
+              .filter((edge) => edge.above)
+              .map((edge) => (
+                <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
+                  <path
+                    className="react-flow__edge-path"
+                    d={edge.path}
+                    fill="none"
+                    stroke={edge.stroke}
+                    strokeWidth={edge.strokeWidth}
+                    strokeDasharray={edge.dash}
+                    opacity={edge.opacity}
+                    vectorEffect="non-scaling-stroke"
+                    markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
+                  >
+                    <title>{edge.ariaLabel}</title>
+                  </path>
+                </g>
+              ))}
+          </g>
+        </svg>
+        <div className="map-edge-label-plane" aria-hidden="true">
+          <div ref={edgeLabelContentRef} className="map-edge-label-content">
+            {edgeVisuals.map((edge) =>
+              edge.label ? (
+                <div
+                  key={edge.id}
+                  className="map-edge-label"
+                  style={{
+                    transform: `translate(-50%, -50%) translate(${edge.labelPoint.x}px, ${edge.labelPoint.y}px)`,
+                    fontSize: `${labelFontSize}px`,
+                  }}
+                >
+                  {edge.label}
+                </div>
+              ) : null,
+            )}
+          </div>
+        </div>
+      </div>
       {layout.nodes.map((placed) => {
         const element = portalElements.get(placed.screen.id);
         if (!element) return null;
