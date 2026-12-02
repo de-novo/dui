@@ -639,6 +639,58 @@ fn expr_label(expr: &sm::Expr) -> String {
     }
 }
 
+fn opaque_subject(text: &str) -> String {
+    let trimmed = text.trim_start_matches(['!', '(', '+', '-', '~', ' ']);
+    let mut end = 0;
+    for (index, ch) in trimmed.char_indices() {
+        if ch == '_' || ch == '$' || ch.is_alphanumeric() {
+            end = index + ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    if end > 0 {
+        source_excerpt(&trimmed[..end], 42)
+    } else if trimmed.starts_with(['\'', '"', '`']) {
+        "text".to_owned()
+    } else if trimmed.chars().next().is_some_and(|ch| ch.is_ascii_digit()) {
+        "number".to_owned()
+    } else {
+        "expression".to_owned()
+    }
+}
+
+/// Short renderer-facing label for an unresolved expression. This is structural model
+/// data, never recovered by parsing the diagnostic reason string.
+fn placeholder_subject(expr: &sm::Expr) -> String {
+    match expr {
+        sm::Expr::Slot { .. } | sm::Expr::Item { .. } | sm::Expr::Binding { .. } => {
+            expr_label(expr)
+        }
+        sm::Expr::Context { context, .. } => source_excerpt(context, 42),
+        sm::Expr::Opaque { text, .. } => opaque_subject(text),
+        sm::Expr::Conditional { condition, .. } => placeholder_subject(condition),
+        sm::Expr::Unary { value, .. } => placeholder_subject(value),
+        sm::Expr::Binary { left, .. } => placeholder_subject(left),
+        sm::Expr::Index { object, .. } | sm::Expr::OptionalIndex { object, .. } => {
+            placeholder_subject(object)
+        }
+        sm::Expr::SelectRows { source, .. }
+        | sm::Expr::Project { source, .. }
+        | sm::Expr::Entries { source }
+        | sm::Expr::MapPairs { source } => placeholder_subject(source),
+        sm::Expr::Array { .. } => "array".to_owned(),
+        sm::Expr::Object { .. } | sm::Expr::Record { .. } => "record".to_owned(),
+        sm::Expr::Template { .. } => "render".to_owned(),
+        sm::Expr::NodeValue { .. } => "element".to_owned(),
+        sm::Expr::ViewportMatches { .. } | sm::Expr::ViewportMedia { .. } => "viewport".to_owned(),
+        sm::Expr::ViewportWidth | sm::Expr::ViewportHeight => "viewport".to_owned(),
+        sm::Expr::RegistryClass { .. } => "class".to_owned(),
+        sm::Expr::Literal { .. } => "value".to_owned(),
+        sm::Expr::Undefined => "undefined".to_owned(),
+    }
+}
+
 fn media_length_px(text: &str, initial_font_size: f64) -> Option<f64> {
     let text = text.trim().to_ascii_lowercase();
     if text == "0" {
@@ -2056,14 +2108,29 @@ impl<'a> Expander<'a> {
             .or_insert(0) += 1;
     }
 
-    fn placeholder(&mut self, reason: impl Into<String>, location: &sm::Location) -> sm::Node {
+    fn placeholder_with_subject(
+        &mut self,
+        reason: impl Into<String>,
+        subject: impl Into<String>,
+        location: &sm::Location,
+    ) -> sm::Node {
         let reason = reason.into();
         self.count_placeholder(&reason);
         sm::Node::Placeholder(sm::Placeholder {
             id: "dui-expand-placeholder".to_owned(),
             reason,
+            subject: Some(subject.into()),
             location: location.clone(),
         })
+    }
+
+    fn placeholder_for_expr(
+        &mut self,
+        reason: impl Into<String>,
+        expr: &sm::Expr,
+        location: &sm::Location,
+    ) -> sm::Node {
+        self.placeholder_with_subject(reason, placeholder_subject(expr), location)
     }
 
     fn rewrite_expr(&mut self, expr: &sm::Expr, scope: &Scope) -> sm::Expr {
@@ -2328,7 +2395,7 @@ impl<'a> Expander<'a> {
             return children.remove(0);
         }
         if children.is_empty() {
-            return self.placeholder("empty expansion", location);
+            return self.placeholder_with_subject("empty expansion", "empty", location);
         }
         sm::Node::Element(sm::Element {
             id: "dui-expand-group".to_owned(),
@@ -2363,6 +2430,7 @@ impl<'a> Expander<'a> {
             return vec![sm::Node::Placeholder(sm::Placeholder {
                 id: "dui-expand-missing-component".to_owned(),
                 reason: "Unresolved component".to_owned(),
+                subject: Some("component".to_owned()),
                 location: sm::Location {
                     file: String::new(),
                     line: 0,
@@ -2373,7 +2441,11 @@ impl<'a> Expander<'a> {
             })];
         };
         if stack.iter().any(|entry| entry == id) || stack.len() >= 64 {
-            return vec![self.placeholder("Unresolved component", &component.location)];
+            return vec![self.placeholder_with_subject(
+                "Unresolved component",
+                "component",
+                &component.location,
+            )];
         }
         let ordinary: BTreeSet<_> = component
             .slots
@@ -2597,7 +2669,11 @@ impl<'a> Expander<'a> {
             }
         }
         if target.is_none() {
-            return vec![self.placeholder("Unresolved component", &instance.location)];
+            return vec![self.placeholder_with_subject(
+                "Unresolved component",
+                "component",
+                &instance.location,
+            )];
         }
         self.expand_component(
             &instance.component,
@@ -2673,7 +2749,7 @@ impl<'a> Expander<'a> {
                         expr_label(expr)
                     )
                 };
-                out.push(self.placeholder(reason, &text.location));
+                out.push(self.placeholder_for_expr(reason, expr, &text.location));
             }
         }
         flush(&mut out, &mut parts);
@@ -2814,7 +2890,7 @@ impl<'a> Expander<'a> {
                 let value = self.eval_expr(&branch.on, scope, None, &mut budget);
                 if !value.known {
                     let reason = self.unproven_expr_reason(&branch.on, scope);
-                    return vec![self.placeholder(reason, &branch.location)];
+                    return vec![self.placeholder_for_expr(reason, &branch.on, &branch.location)];
                 }
                 let arm = branch.arms.iter().find(|arm| match &arm.when {
                     sm::Match::Otherwise => true,
@@ -2837,11 +2913,11 @@ impl<'a> Expander<'a> {
                     } else {
                         self.unproven_expr_reason(&list.source, scope)
                     };
-                    return vec![self.placeholder(reason, &list.location)];
+                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
                 };
                 if !value.known {
                     let reason = self.unproven_expr_reason(&list.source, scope);
-                    return vec![self.placeholder(reason, &list.location)];
+                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
                 }
                 let mut out = Vec::new();
                 for item in items.iter().take(200) {
@@ -2863,7 +2939,11 @@ impl<'a> Expander<'a> {
                 }
             }
             sm::Node::RenderFunction(_) => {
-                vec![self.placeholder("render function value", node.location())]
+                vec![self.placeholder_with_subject(
+                    "render function value",
+                    "render",
+                    node.location(),
+                )]
             }
             sm::Node::Invoke(invoke) => {
                 self.report.expanded_invocations += 1;
@@ -2886,7 +2966,11 @@ impl<'a> Expander<'a> {
                     } else {
                         self.unproven_expr_reason(&invoke.callee, scope)
                     };
-                    return vec![self.placeholder(reason, &invoke.location)];
+                    return vec![self.placeholder_for_expr(
+                        reason,
+                        &invoke.callee,
+                        &invoke.location,
+                    )];
                 };
                 let arguments: Vec<_> = invoke
                     .arguments
@@ -2955,7 +3039,7 @@ impl<'a> Expander<'a> {
                     } else {
                         self.unproven_expr_reason(&create.tag, scope)
                     };
-                    return vec![self.placeholder(reason, &create.location)];
+                    return vec![self.placeholder_for_expr(reason, &create.tag, &create.location)];
                 }
                 let tag = if tag_value.known {
                     runtime_string(&tag_value.value)
@@ -3038,7 +3122,7 @@ impl<'a> Expander<'a> {
                     } else {
                         self.unproven_expr_reason(&create.tag, scope)
                     };
-                    return vec![self.placeholder(reason, &create.location)];
+                    return vec![self.placeholder_for_expr(reason, &create.tag, &create.location)];
                 };
                 self.expand_element_like(
                     ElementInput {
@@ -3059,7 +3143,11 @@ impl<'a> Expander<'a> {
             }
             sm::Node::Placeholder(placeholder) => {
                 self.count_placeholder(&placeholder.reason);
-                vec![sm::Node::Placeholder(placeholder.clone())]
+                let mut placeholder = placeholder.clone();
+                if placeholder.subject.is_none() {
+                    placeholder.subject = Some("placeholder".to_owned());
+                }
+                vec![sm::Node::Placeholder(placeholder)]
             }
         }
     }
@@ -3612,7 +3700,8 @@ pub fn expand_model(
         options.viewport,
     );
     if expanded.is_empty() {
-        expanded = vec![expander.placeholder("empty expansion", &target_location)];
+        expanded =
+            vec![expander.placeholder_with_subject("empty expansion", "empty", &target_location)];
     }
     let synthetic_root = expanded.len() != 1;
     let root = if synthetic_root {

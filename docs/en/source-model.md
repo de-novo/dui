@@ -241,7 +241,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 | `branch` | `on`, `arms` | UI that depends on a value: `if`, `&&`, ternaries and `switch`. Each arm has `when` and `children` |
 | `list` | `source`, `item`, `itemType`, `key`, `children` | UI repeated for each item. `children` is the per-item template |
 | `outlet` | `slot` | Draws the UI content held by a `node` slot |
-| `placeholder` | `reason` | Source the adapter could not map |
+| `placeholder` | `reason`, optional `subject` | Source the adapter could not map. `reason` is the full diagnostic; expansion may add `subject`, a short structural label for the unresolved input or expression head |
 
 An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll` or `link`. The field is optional; absent means no role was declared.
 
@@ -356,6 +356,8 @@ The JSON Schema checks shapes, enums, patterns and required fields. The Rust rea
 
 `npm run check:source-model` validates the reference against the schema, checks that bad shapes are rejected, and runs the reader's tests. Those tests also check that every reference location points at the fixture source and that the file digests match.
 
+`PlaceholderSubject` is the additive reader feature for placeholder `subject`; older readers may ignore the label but must never treat the full reason as display text.
+
 Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` is equivalent to `from_json_with_capabilities` with `ReaderCapabilities::current()`. A reader declares additive features in `ReaderCapabilities`; `ReaderCapabilities::base()` declares none, and validation reports `unsupported additive feature` errors rather than silently ignoring fields. `SourceModel::required_features()` reports the additive features a document uses. This is reader negotiation only. Platform capability and loss data stay outside the schema in shared rule-pack JSON records that point at v1 field paths.
 
 Version 1 changes only by addition. A new optional field, a new style property, a new enum value or a new node kind that older readers can ignore stays in version 1. Removing or renaming a field, enum value or kind, making an optional field required, or changing what an existing value means creates `schemaVersion` 2 with a new schema file; the version 1 file and reader then stop changing. `npm run check:source-model-additive` compares the version 1 schema with the pull request's base and fails on any removal or rename. Readers reject versions they do not know.
@@ -380,7 +382,7 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 | `when` with `minWidth` or `maxWidth` | Relative units use the initial user-agent font size for the logical viewport, independently of the modeled root and parent fonts, then resolve against the cell width before layout |
 | `when` with `interaction`, `colorScheme` or `expr` | Applied when the reviewer selects that state |
 | `token` | Its `resolved` value. A token without one is drawn like `unresolved` |
-| `unresolved`, `unresolvedStyle`, `placeholder`, `opaque` text | A labeled placeholder. Never filled by a browser |
+| `unresolved`, `unresolvedStyle`, `placeholder`, `opaque` text | A labeled placeholder. Never filled by a browser. When `subject` is present, draw a neutral unknown glyph plus that single-line ellipsized label; never parse or redraw `reason` as content. Keep the full reason in an accessible description or tooltip and in the expansion report. Use readable scheme-aware ink, border and low-contrast fill/hatching for the proven document colour scheme; keep the placeholder box geometry unchanged, centre the label when it fills a stretched region, and do not let unresolved-count badges cover the label |
 
 For the web canvas's TypeScript/DOM model preview, `documentStyle` root typography is applied to the isolated model document or shadow host, and body typography is applied to the body or document-body wrapper. Ordinary `em` remains a CSS length so it resolves in its property context. Expanded-model renderers read `documentStyle.rootFontSize` for `rem` and the initial `em`; when it is absent they use 16px only as a visibly unresolved fallback. In a shadow-root card, `rem` resolves against the modeled root font and viewport lengths resolve against the logical card viewport; both are emitted as pixels so they cannot use the viewer document or outer viewport. A typed clamp keeps the same base resolution operand by operand and remains a bounded CSS clamp.
 

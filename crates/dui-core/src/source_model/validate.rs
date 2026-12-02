@@ -1065,6 +1065,9 @@ impl<'a> Check<'a> {
             }
             Node::Placeholder(placeholder) => {
                 self.non_empty(format!("{pointer}/reason"), &placeholder.reason);
+                if let Some(subject) = &placeholder.subject {
+                    self.non_empty(format!("{pointer}/subject"), subject);
+                }
             }
         }
     }
@@ -1915,7 +1918,15 @@ impl FeatureScan {
                 }
                 self.nodes(&format!("{pointer}/children"), &list.children);
             }
-            Node::Outlet(_) | Node::Placeholder(_) => {}
+            Node::Outlet(_) => {}
+            Node::Placeholder(placeholder) => {
+                if placeholder.subject.is_some() {
+                    self.mark(
+                        ReaderFeature::PlaceholderSubject,
+                        &format!("{pointer}/subject"),
+                    );
+                }
+            }
             Node::RenderFunction(function) => {
                 self.nodes(&format!("{pointer}/children"), &function.children);
             }

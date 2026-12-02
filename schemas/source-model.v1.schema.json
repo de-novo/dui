@@ -1357,6 +1357,9 @@
             "reason": {
               "$ref": "#/$defs/text"
             },
+            "subject": {
+              "$ref": "#/$defs/text"
+            },
             "location": {
               "$ref": "#/$defs/location"
             }

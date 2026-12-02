@@ -997,6 +997,7 @@ mod tests {
             root: Node::Placeholder(Placeholder {
                 id: format!("{id}@0"),
                 reason: text.into(),
+                subject: None,
                 location: location(file),
             }),
         }
@@ -1111,11 +1112,13 @@ mod tests {
         new.components[0].root = Node::Placeholder(Placeholder {
             id: "src/app.tsx#App@0".into(),
             reason: "after app".into(),
+            subject: None,
             location: location("src/app.tsx"),
         });
         new.components[1].root = Node::Placeholder(Placeholder {
             id: "src/child.tsx#Child@0".into(),
             reason: "after child".into(),
+            subject: None,
             location: location("src/child.tsx"),
         });
         let (patch, changed) = diff_model(&old, &new, 0, &["src/child.tsx".into()], &[]);

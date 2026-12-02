@@ -806,6 +806,7 @@ fn extract_document(
         m::Node::Placeholder(m::Placeholder {
             id: format!("{}#missing-body", dom.path),
             reason: "HTML document body unavailable".into(),
+            subject: None,
             location: dom.nodes[root_index].location.clone(),
         })
     });

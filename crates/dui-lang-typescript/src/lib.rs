@@ -1792,6 +1792,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             });
@@ -1800,6 +1801,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
         return m::Node::Placeholder(m::Placeholder {
             id,
             reason: "Unsupported component body".into(),
+            subject: None,
             location: cx.file.loc(f),
         });
     };
@@ -1813,6 +1815,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             })
