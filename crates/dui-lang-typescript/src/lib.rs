@@ -2014,6 +2014,7 @@ fn lower_table_template(
         constants: BTreeMap::new(),
         jsx_const_uses: Vec::new(),
         model,
+        registry: None,
         use_render_rule: None,
     };
     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
@@ -2152,6 +2153,7 @@ fn materialize_tanstack_tables(
                 constants: constant_env(file, component_function, local_slots),
                 jsx_const_uses: Vec::new(),
                 model,
+                registry: None,
                 use_render_rule: None,
             };
             let data = owner.expr(data_node);
@@ -3729,9 +3731,7 @@ fn extract_in_context_impl(
                 owner.imports.dedup();
             }
         }
-        if let Some((_, evidence)) = registry_packages.render_rule(&file.path) {
-            fingerprint.push_str(&evidence);
-        }
+        fingerprint.push_str(&registry_packages.fingerprint(&file.path));
         let mut parts = Vec::new();
         let mut saw_screen = false;
         let mut file_reused = 0u64;
@@ -3827,6 +3827,7 @@ fn extract_in_context_impl(
                 constants: constant_env(file, f, slot),
                 jsx_const_uses: Vec::new(),
                 model: &mut model,
+                registry: Some(&registry_packages),
                 use_render_rule: registry_packages
                     .render_rule(&file.path)
                     .map(|(rule, _)| rule.to_owned()),

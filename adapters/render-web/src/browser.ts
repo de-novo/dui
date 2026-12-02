@@ -794,6 +794,35 @@ function placeholder(reason: string, locationText: string): HTMLElement {
   return element;
 }
 
+const SVG_TAGS = new Set([
+  "svg",
+  "g",
+  "path",
+  "circle",
+  "ellipse",
+  "line",
+  "polygon",
+  "polyline",
+  "rect",
+  "defs",
+  "use",
+  "clipPath",
+  "mask",
+  "linearGradient",
+  "radialGradient",
+  "stop",
+  "pattern",
+  "text",
+  "tspan",
+]);
+
+function createElementForTag(tag: string): HTMLElement {
+  if (SVG_TAGS.has(tag)) {
+    return document.createElementNS("http://www.w3.org/2000/svg", tag) as unknown as HTMLElement;
+  }
+  return document.createElement(tag);
+}
+
 function roleTag(node: Json): string {
   const role = node.role;
   if (role === "container") return "div";
@@ -1094,7 +1123,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       for (const child of node.children ?? []) fragment.append(renderNode(child, parentValues));
       return fragment;
     }
-    const element = document.createElement(node.kind === "layer" ? "div" : roleTag(node));
+    const element = createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);

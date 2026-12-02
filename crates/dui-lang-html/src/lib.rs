@@ -649,6 +649,7 @@ impl Build<'_> {
             tag,
             role: None,
             module: None,
+            package: None,
             props,
             class_evidence: None,
             style,
