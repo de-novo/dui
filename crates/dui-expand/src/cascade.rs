@@ -97,6 +97,7 @@ struct ElementRecord {
     attrs: BTreeMap<String, String>,
     unknown_attrs: BTreeSet<String>,
     attrs_open: bool,
+    dynamic_class: bool,
     parent: Option<usize>,
     children: Vec<usize>,
     positional_unknown: bool,
@@ -191,6 +192,41 @@ fn source_has_unknown_spread(source: Option<&sm::Node>) -> bool {
 
 fn open_spread_for_source(source: Option<&sm::Node>) -> bool {
     source_has_unknown_spread(source)
+}
+
+fn static_class_expr(expr: &sm::Expr) -> bool {
+    match expr {
+        sm::Expr::Literal { .. } | sm::Expr::Undefined => true,
+        sm::Expr::Array { items } => items.iter().all(static_class_expr),
+        sm::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            static_class_expr(condition)
+                && static_class_expr(consequent)
+                && static_class_expr(alternate)
+        }
+        sm::Expr::Unary { value, .. } => static_class_expr(value),
+        sm::Expr::Binary { left, right, .. } => static_class_expr(left) && static_class_expr(right),
+        sm::Expr::Object { properties } => properties.values().all(static_class_expr),
+        sm::Expr::RegistryClass { registry_class } => {
+            registry_class.arguments.iter().all(static_class_expr)
+        }
+        _ => false,
+    }
+}
+
+fn source_has_dynamic_class(source: &sm::Node) -> bool {
+    let sm::Node::Element(element) = source else {
+        return false;
+    };
+    ["className", "class"].iter().any(|name| {
+        element
+            .props
+            .get(*name)
+            .is_some_and(|expr| !static_class_expr(expr))
+    })
 }
 
 fn element_facts(
@@ -394,6 +430,7 @@ fn add_synthetic(
         attrs: BTreeMap::new(),
         unknown_attrs: BTreeSet::new(),
         attrs_open: true,
+        dynamic_class: false,
         parent,
         children: Vec::new(),
         positional_unknown: false,
@@ -518,6 +555,7 @@ fn build_tree(
                     attrs,
                     unknown_attrs,
                     attrs_open,
+                    dynamic_class: source.is_some_and(source_has_dynamic_class),
                     parent: Some(parent),
                     children: Vec::new(),
                     positional_unknown: false,
@@ -2958,6 +2996,123 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
     })
 }
 
+fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    Some(match css_property {
+        "order" => P::Order,
+        "text-align" => P::TextAlign,
+        "border-collapse" => P::BorderCollapse,
+        "vertical-align" => P::VerticalAlign,
+        "text-transform" => P::TextTransform,
+        "white-space" => P::WhiteSpace,
+        "backdrop-filter" => P::BackdropBlur,
+        "border-style" => P::BorderStyle,
+        "border-top-width" => P::BorderTopWidth,
+        "border-top-color" => P::BorderTopColor,
+        "border-top-style" => P::BorderTopStyle,
+        "border-right-width" => P::BorderRightWidth,
+        "border-right-color" => P::BorderRightColor,
+        "border-right-style" => P::BorderRightStyle,
+        "border-bottom-width" => P::BorderBottomWidth,
+        "border-bottom-color" => P::BorderBottomColor,
+        "border-bottom-style" => P::BorderBottomStyle,
+        "border-left-width" => P::BorderLeftWidth,
+        "border-left-color" => P::BorderLeftColor,
+        "border-left-style" => P::BorderLeftStyle,
+        "position" => P::Position,
+        "top" => P::Top,
+        "right" => P::Right,
+        "bottom" => P::Bottom,
+        "left" => P::Left,
+        "z-index" => P::ZIndex,
+        "display" => P::Display,
+        "overflow-x" => P::OverflowX,
+        "overflow-y" => P::OverflowY,
+        "row-gap" => P::RowGap,
+        "column-gap" => P::ColumnGap,
+        "flex-shrink" => P::Shrink,
+        "flex-basis" => P::FlexBasis,
+        "flex-grow" => P::Grow,
+        "flex-direction" => P::Direction,
+        "flex-wrap" => P::Wrap,
+        "align-items" => P::AlignItems,
+        "justify-content" => P::JustifyContent,
+        "color" => P::Color,
+        "background-color" => P::Background,
+        "color-scheme" => P::ColorScheme,
+        "border-color" => P::BorderColor,
+        "border-width" => P::BorderWidth,
+        "border-radius" => P::BorderRadius,
+        "border-top-left-radius" => P::BorderTopLeftRadius,
+        "border-top-right-radius" => P::BorderTopRightRadius,
+        "border-bottom-right-radius" => P::BorderBottomRightRadius,
+        "border-bottom-left-radius" => P::BorderBottomLeftRadius,
+        "opacity" => P::Opacity,
+        "font-family" => P::FontFamily,
+        "font-size" => P::FontSize,
+        "font-weight" => P::FontWeight,
+        "font-style" => P::FontStyle,
+        "line-height" => P::LineHeight,
+        "letter-spacing" => P::LetterSpacing,
+        "text-decoration-line" => P::TextDecorationLine,
+        "width" => P::Width,
+        "height" => P::Height,
+        "min-width" => P::MinWidth,
+        "max-width" => P::MaxWidth,
+        "min-height" => P::MinHeight,
+        "max-height" => P::MaxHeight,
+        "padding-top" => P::PaddingTop,
+        "padding-bottom" => P::PaddingBottom,
+        "padding-inline-start" => P::PaddingStart,
+        "padding-inline-end" => P::PaddingEnd,
+        "margin-top" => P::MarginTop,
+        "margin-bottom" => P::MarginBottom,
+        "margin-inline-start" => P::MarginStart,
+        "margin-inline-end" => P::MarginEnd,
+        "box-shadow" => P::BoxShadow,
+        "box-sizing" => P::BoxSizing,
+        "appearance" => P::Appearance,
+        "direction" => P::WritingDirection,
+        "isolation" => P::Isolation,
+        "transform" => P::Transform,
+        _ => return None,
+    })
+}
+
+fn rule_subject_has_class(rule: &sm::BuiltCssRule, classes: &BTreeSet<String>) -> bool {
+    rule.selector_ast
+        .compounds
+        .last()
+        .is_some_and(|subject| subject.classes.iter().any(|class| classes.contains(class)))
+}
+
+fn class_driven_properties(
+    table: &sm::BuiltCssCascade,
+    classes: &BTreeSet<String>,
+) -> BTreeSet<sm::StyleProperty> {
+    let mut out = BTreeSet::new();
+    for rule in &table.rules {
+        if !rule_subject_has_class(rule, classes) {
+            continue;
+        }
+        for declaration in &rule.declarations {
+            if let Some(property) = model_property_for_css_property(&declaration.css_property) {
+                out.insert(property);
+            }
+            for longhand in declaration
+                .longhands
+                .iter()
+                .chain(declaration.omitted_longhand_resets.iter())
+            {
+                if let Some(property) = model_property_for_css_property(&longhand.css_property) {
+                    out.insert(property);
+                }
+            }
+        }
+    }
+    out
+}
+
 fn inferred_candidate_rule_ids(
     table: &sm::BuiltCssCascade,
     css_property: &str,
@@ -3153,6 +3308,20 @@ fn collect_decisions(
 ) {
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
+            let closed_classes = match &tree.element(element_index).classes {
+                ClassEvidence::Closed(classes) => Some(classes),
+                ClassEvidence::Finite { yes, maybe } if maybe.is_empty() => Some(yes),
+                _ => None,
+            };
+            let dynamic_closed = tree.element(element_index).dynamic_class
+                && closed_classes.is_some()
+                && element.class_evidence.as_ref().is_some_and(|evidence| {
+                    evidence.closed
+                        && !evidence
+                            .classes
+                            .iter()
+                            .any(|class| class.presence == sm::ElementClassPresence::Maybe)
+                });
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
@@ -3165,6 +3334,10 @@ fn collect_decisions(
                 let inherited_color = declaration.property == sm::StyleProperty::Color
                     && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
+                let resolved_dynamic_stylesheet = dynamic_closed
+                    && declaration.when.is_none()
+                    && declaration.from.syntax == sm::StyleSyntax::Stylesheet
+                    && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
                 let (reference, inferred_rule_ids) = if cascade_incomplete {
                     let Some(reference) = &declaration.cascade else {
                         continue;
@@ -3174,7 +3347,7 @@ fn collect_decisions(
                         reference.clone(),
                         (!rule_ids.is_empty()).then_some(rule_ids),
                     )
-                } else if value_incomplete || inherited_color {
+                } else if value_incomplete || inherited_color || resolved_dynamic_stylesheet {
                     let Some((reference, css_property)) = inferred_reference(declaration.property)
                     else {
                         continue;
@@ -3229,6 +3402,53 @@ fn collect_decisions(
                     decision,
                 ));
             }
+            if dynamic_closed && let Some(classes) = closed_classes {
+                for property in class_driven_properties(table, classes) {
+                    if element
+                        .style
+                        .iter()
+                        .any(|declaration| declaration.property == property)
+                    {
+                        continue;
+                    }
+                    let Some((reference, css_property)) = inferred_reference(property) else {
+                        continue;
+                    };
+                    let rule_ids = inferred_candidate_rule_ids(table, &css_property);
+                    if rule_ids.is_empty() {
+                        continue;
+                    }
+                    let decision = decide_declaration(
+                        table,
+                        direction_rule_ids.clone(),
+                        writing_mode_rule_ids.clone(),
+                        property,
+                        &reference,
+                        Some(rule_ids),
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    );
+                    if let Decision::Winner { rule_id, .. } = &decision {
+                        counts.0 += 1;
+                        rows.push(BuiltCssCascadeRowReport {
+                            node_id: element.id.clone(),
+                            property,
+                            css_property: reference.css_property.clone(),
+                            outcome: "winner",
+                            rule_id: Some(rule_id.clone()),
+                            reasons: Vec::new(),
+                        });
+                        node_decisions.push((
+                            usize::MAX,
+                            property,
+                            reference.css_property.clone(),
+                            decision,
+                        ));
+                    }
+                }
+            }
             if !node_decisions.is_empty() {
                 decisions.insert(element.id.clone(), node_decisions);
             }
@@ -3260,13 +3480,27 @@ fn apply_decisions(
             if let Some(items) = decisions.get(&element.id) {
                 let mut removals = BTreeSet::new();
                 let mut replacements = BTreeMap::new();
-                for (index, _, _, decision) in items {
+                let mut additions = Vec::new();
+                for (index, property, _, decision) in items {
                     match decision {
                         Decision::Winner { value, from, .. } => {
-                            replacements.insert(*index, (value.clone(), from.clone()));
+                            if *index == usize::MAX {
+                                additions.push(sm::StyleDeclaration {
+                                    property: *property,
+                                    value: value.clone(),
+                                    when: None,
+                                    provenance: None,
+                                    cascade: None,
+                                    from: from.clone(),
+                                });
+                            } else {
+                                replacements.insert(*index, (value.clone(), from.clone()));
+                            }
                         }
                         Decision::Absent => {
-                            removals.insert(*index);
+                            if *index != usize::MAX {
+                                removals.insert(*index);
+                            }
                         }
                         Decision::Unresolved { .. } => {}
                     }
@@ -3283,6 +3517,7 @@ fn apply_decisions(
                         element.style.remove(index);
                     }
                 }
+                element.style.extend(additions);
             }
             for child in &mut element.children {
                 apply_decisions(child, decisions);
