@@ -13,14 +13,24 @@ pub(crate) struct ClassText {
     /// Exact finite alternatives when `open` is false. When `open` is true these are
     /// known examples only, never a closed enumeration.
     pub(crate) alternatives: BTreeSet<String>,
+    /// Class tokens that remain present in every outcome, including outcomes with an
+    /// opaque additional class contribution. This is empty for plain string
+    /// concatenation unless the boundary is known not to merge tokens.
+    pub(crate) required: BTreeSet<String>,
     pub(crate) open: bool,
     pub(crate) sources: Vec<sm::CallerClassSource>,
 }
 
+fn class_tokens(text: &str) -> BTreeSet<String> {
+    text.split_ascii_whitespace().map(str::to_owned).collect()
+}
+
 impl ClassText {
     pub(crate) fn literal(text: impl Into<String>) -> Self {
+        let text = text.into();
         Self {
-            alternatives: BTreeSet::from([text.into()]),
+            alternatives: BTreeSet::from([text.clone()]),
+            required: class_tokens(&text),
             open: false,
             sources: Vec::new(),
         }
@@ -28,6 +38,7 @@ impl ClassText {
     fn unknown() -> Self {
         Self {
             alternatives: BTreeSet::new(),
+            required: BTreeSet::new(),
             open: true,
             sources: Vec::new(),
         }
@@ -44,6 +55,11 @@ impl ClassText {
         let overflowed = alternatives.is_empty();
         Self {
             alternatives,
+            required: self
+                .required
+                .intersection(&other.required)
+                .cloned()
+                .collect(),
             open: self.open || other.open || overflowed,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -52,6 +68,7 @@ impl ClassText {
         if self.open || other.open {
             return Self {
                 alternatives: BTreeSet::new(),
+                required: BTreeSet::new(),
                 open: true,
                 sources: merge_sources(&self.sources, &other.sources),
             };
@@ -63,6 +80,7 @@ impl ClassText {
                 if out.len() > MAX_ALTERNATIVES {
                     return Self {
                         alternatives: BTreeSet::new(),
+                        required: BTreeSet::new(),
                         open: true,
                         sources: merge_sources(&self.sources, &other.sources),
                     };
@@ -71,6 +89,7 @@ impl ClassText {
         }
         Self {
             alternatives: out,
+            required: BTreeSet::new(),
             open: false,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -100,6 +119,7 @@ impl ClassText {
                 if out.len() > MAX_ALTERNATIVES {
                     return Self {
                         alternatives: BTreeSet::new(),
+                        required: self.required.union(&other.required).cloned().collect(),
                         open: true,
                         sources: merge_sources(&self.sources, &other.sources),
                     };
@@ -108,6 +128,7 @@ impl ClassText {
         }
         Self {
             alternatives: out,
+            required: self.required.union(&other.required).cloned().collect(),
             open: self.open || other.open,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -147,10 +168,14 @@ impl ClassText {
         }
         let yes = yes.unwrap_or_default();
         let mut facts = Vec::new();
-        // An open class set cannot prove presence from a finite sample either: the
-        // opaque portion may be the whole runtime value. Keep static tokens as `maybe`
-        // evidence only; absence is still impossible because `closed` is false.
-        let present: BTreeSet<String> = if self.open { BTreeSet::new() } else { yes };
+        // A finite sample of an open class set does not by itself prove presence:
+        // the opaque portion may be the whole runtime value. Array/clsx joining does,
+        // however, preserve tokens known to be separate contributions; those are in
+        // `required`. Absence is still impossible because `closed` is false.
+        let mut present = self.required.clone();
+        if !self.open {
+            present.extend(yes);
+        }
         for name in &present {
             facts.push(sm::ElementClassFact {
                 name: name.clone(),
@@ -640,6 +665,7 @@ impl<'a> Expander<'a> {
                 if alternatives.len() > MAX_ALTERNATIVES {
                     return ClassText {
                         alternatives: BTreeSet::new(),
+                        required: BTreeSet::new(),
                         open: true,
                         sources: input.sources.clone(),
                     };
@@ -648,6 +674,10 @@ impl<'a> Expander<'a> {
         }
         ClassText {
             alternatives,
+            // An opaque tail can merge away earlier utility classes, so tailwind-merge
+            // cannot preserve presence facts unless the input is closed (where the
+            // finite alternatives themselves already provide the evidence).
+            required: BTreeSet::new(),
             open: input.open,
             sources: input.sources.clone(),
         }

@@ -160,6 +160,49 @@ export default function App({name}: {name: string}) {
 }
 
 #[test]
+fn inlined_local_initializers_keep_callback_parameters_out_of_outer_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({items}: {items: {id: string}[]}) {
+  const ids = items.map((item) => item.id);
+  const label = (value: string) => value.trim();
+  return <button onClick={() => { console.log(ids, label("x")); }}>open</button>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(button) = &app.root else {
+        panic!("button root: {:?}", app.root);
+    };
+    let Some(m::Expr::Opaque { reads, .. }) = button.props.get("onClick") else {
+        panic!("opaque click handler: {:?}", button.props);
+    };
+    assert!(
+        reads
+            .iter()
+            .any(|read| matches!(read, m::Expr::Slot { .. })),
+        "the outer items read must remain evidence: {reads:#?}"
+    );
+    for escaped in ["item", "value"] {
+        assert!(
+            !reads
+                .iter()
+                .any(|read| matches!(read, m::Expr::Binding { name, .. } if name == escaped)),
+            "callback parameter {escaped} escaped into the outer reads: {reads:#?}"
+        );
+    }
+}
+
+#[test]
 fn regexp_test_uses_the_bounded_regular_only_subset() {
     let dir = tempfile::tempdir().expect("fixture");
     write(
@@ -177,7 +220,7 @@ export default function App({className}: {className?: string}) {
     let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
     m::validate(&model).expect("valid model");
     let text = model_text(&model);
-    assert_eq!(text.matches("\"name\":\"regexTest\"").count(), 3, "{text}");
+    assert_eq!(text.matches("\"name\":\"regexTest\"").count(), 5, "{text}");
     assert!(
         text.contains("(?=x)x"),
         "unsupported regexp must stay opaque: {text}"

@@ -1269,6 +1269,8 @@ pub enum StyleProperty {
     AlignContent,
     /// Ordered background fill layers painted behind content.
     FillLayers,
+    /// CSS appearance control for native form controls.
+    Appearance,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

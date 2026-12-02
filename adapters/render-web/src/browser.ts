@@ -945,6 +945,7 @@ function applyResolvedStyle(
   }
 
   setKeyword("direction", "writingDirection");
+  setKeyword("appearance", "appearance");
   setKeyword("box-sizing", "boxSizing");
   if (values.gridTemplateColumns?.kind === "tracks") {
     style.gridTemplateColumns = values.gridTemplateColumns.tracks

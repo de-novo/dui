@@ -1682,7 +1682,8 @@
         "justifySelf",
         "alignSelf",
         "alignContent",
-        "fillLayers"
+        "fillLayers",
+        "appearance"
       ]
     },
     "length": {

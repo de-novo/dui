@@ -8,6 +8,8 @@ use tree_sitter::Node as Ast;
 
 // Each supported property uses the same value parser as a source stylesheet.
 const DIRECT: &[(&str, P)] = &[
+    ("appearance", P::Appearance),
+    ("translate", P::Transform),
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
@@ -1868,65 +1870,260 @@ fn length_operand<'a>(
     super::numeric_length(raw)
 }
 
-fn calc_length<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str>>) -> Option<m::Length> {
-    let inner = raw.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
-    let mut depth = 0usize;
-    let mut operator = None;
-    for (index, c) in inner.char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            '+' | '-' | '*' if depth == 0 && index > 0 => operator = Some((index, c)),
-            _ => {}
+#[derive(Clone, Debug)]
+enum CalcValue {
+    Number(f64),
+    Length(m::Length),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum CalcToken {
+    Operand(String),
+    Operator(char),
+    Open,
+    Close,
+}
+
+fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
+    let bytes = inner.as_bytes();
+    let mut tokens = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        if c.is_whitespace() {
+            i += 1;
+            continue;
         }
+        if c == '(' {
+            tokens.push(CalcToken::Open);
+            i += 1;
+            continue;
+        }
+        if c == ')' {
+            tokens.push(CalcToken::Close);
+            i += 1;
+            continue;
+        }
+        if matches!(c, '+' | '-' | '*' | '/') {
+            let unary_sign = matches!(c, '+' | '-')
+                && i + 1 < bytes.len()
+                && matches!(bytes[i + 1] as char, '0'..='9' | '.')
+                && matches!(
+                    tokens.last(),
+                    None | Some(CalcToken::Operator(_) | CalcToken::Open)
+                );
+            if !unary_sign {
+                tokens.push(CalcToken::Operator(c));
+                i += 1;
+                continue;
+            }
+        }
+        if c.is_ascii_alphabetic() {
+            let start = i;
+            while i < bytes.len() && (bytes[i] as char).is_ascii_alphabetic() {
+                i += 1;
+            }
+            if &inner[start..i] != "calc" {
+                return None;
+            }
+            while i < bytes.len() && (bytes[i] as char).is_whitespace() {
+                i += 1;
+            }
+            if bytes.get(i).copied() != Some(b'(') {
+                return None;
+            }
+            tokens.push(CalcToken::Open);
+            i += 1;
+            continue;
+        }
+        if c.is_ascii_digit() || c == '.' || matches!(c, '+' | '-') {
+            let start = i;
+            if matches!(c, '+' | '-') {
+                i += 1;
+            }
+            while i < bytes.len() {
+                let c = bytes[i] as char;
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '%') {
+                    i += 1;
+                } else {
+                    break;
+                }
+            }
+            if start == i || (start + 1 == i && matches!(&inner[start..i], "+" | "-")) {
+                return None;
+            }
+            tokens.push(CalcToken::Operand(inner[start..i].to_owned()));
+            continue;
+        }
+        return None;
     }
-    let (index, op) = operator?;
-    let left = inner[..index].trim();
-    let right = inner[index + 1..].trim();
-    if op == '*' {
-        let number = left
-            .parse::<f64>()
-            .ok()
-            .filter(|n| n.is_finite())
-            .map(|n| (n, right))
-            .or_else(|| {
-                right
-                    .parse::<f64>()
+    Some(tokens)
+}
+
+struct CalcParser<'a> {
+    tokens: &'a [CalcToken],
+    index: usize,
+}
+
+impl CalcParser<'_> {
+    fn peek(&self) -> Option<&CalcToken> {
+        self.tokens.get(self.index)
+    }
+
+    fn take_operator(&mut self, operators: &[char]) -> Option<char> {
+        if let Some(CalcToken::Operator(operator)) = self.peek()
+            && operators.contains(operator)
+        {
+            let operator = *operator;
+            self.index += 1;
+            return Some(operator);
+        }
+        None
+    }
+
+    fn expression(&mut self) -> Option<CalcValue> {
+        let mut left = self.term()?;
+        while let Some(operator) = self.take_operator(&['+', '-']) {
+            let right = self.term()?;
+            left = calc_add(left, right, operator)?;
+        }
+        Some(left)
+    }
+
+    fn term(&mut self) -> Option<CalcValue> {
+        let mut left = self.factor()?;
+        while let Some(operator) = self.take_operator(&['*', '/']) {
+            let right = self.factor()?;
+            left = calc_multiply_or_divide(left, right, operator)?;
+        }
+        Some(left)
+    }
+
+    fn factor(&mut self) -> Option<CalcValue> {
+        match self.peek()? {
+            CalcToken::Operand(raw) => {
+                let raw = raw.clone();
+                self.index += 1;
+                if let Some(length) = super::numeric_length(&raw) {
+                    return Some(CalcValue::Length(length));
+                }
+                raw.parse::<f64>()
                     .ok()
                     .filter(|n| n.is_finite())
-                    .map(|n| (n, left))
-            })?;
-        let mut length = length_operand(number.1, vars)?;
-        length.value *= number.0;
-        return (length.value.is_finite()).then_some(length);
-    }
-    let mut left = length_operand(left, vars)?;
-    let mut right = length_operand(right, vars)?;
-    if left.unit != right.unit {
-        use m::LengthUnit as U;
-        match (left.unit, right.unit) {
-            (U::Rem, U::Px) => right.value /= 16.,
-            (U::Px, U::Rem) => right.value *= 16.,
-            _ => return None,
+                    .map(CalcValue::Number)
+            }
+            CalcToken::Open => {
+                self.index += 1;
+                let value = self.expression()?;
+                if self.peek() != Some(&CalcToken::Close) {
+                    return None;
+                }
+                self.index += 1;
+                Some(value)
+            }
+            _ => None,
         }
-        right.unit = left.unit;
     }
-    match op {
-        '+' => left.value += right.value,
-        '-' => left.value -= right.value,
-        _ => return None,
+}
+
+fn convert_length_unit(left: &mut m::Length, right: &mut m::Length) -> bool {
+    if left.unit == right.unit {
+        return true;
     }
-    (left.value.is_finite()).then_some(left)
+    use m::LengthUnit as U;
+    match (left.unit, right.unit) {
+        (U::Rem, U::Px) => right.value /= 16.,
+        (U::Px, U::Rem) => right.value *= 16.,
+        _ => return false,
+    }
+    right.unit = left.unit;
+    true
+}
+
+fn calc_add(left: CalcValue, right: CalcValue, operator: char) -> Option<CalcValue> {
+    match (left, right) {
+        (CalcValue::Number(mut left), CalcValue::Number(right)) => {
+            match operator {
+                '+' => left += right,
+                '-' => left -= right,
+                _ => return None,
+            }
+            left.is_finite().then_some(CalcValue::Number(left))
+        }
+        (CalcValue::Length(mut left), CalcValue::Length(mut right)) => {
+            if !convert_length_unit(&mut left, &mut right) {
+                return None;
+            }
+            match operator {
+                '+' => left.value += right.value,
+                '-' => left.value -= right.value,
+                _ => return None,
+            }
+            left.value.is_finite().then_some(CalcValue::Length(left))
+        }
+        _ => None,
+    }
+}
+
+fn calc_multiply_or_divide(left: CalcValue, right: CalcValue, operator: char) -> Option<CalcValue> {
+    match (left, right, operator) {
+        (CalcValue::Number(left), CalcValue::Number(right), '*') => (left * right)
+            .is_finite()
+            .then_some(CalcValue::Number(left * right)),
+        (CalcValue::Number(left), CalcValue::Number(right), '/') if right != 0. => (left / right)
+            .is_finite()
+            .then_some(CalcValue::Number(left / right)),
+        (CalcValue::Length(mut length), CalcValue::Number(number), '*')
+        | (CalcValue::Number(number), CalcValue::Length(mut length), '*') => {
+            length.value *= number;
+            length
+                .value
+                .is_finite()
+                .then_some(CalcValue::Length(length))
+        }
+        (CalcValue::Length(mut length), CalcValue::Number(number), '/') if number != 0. => {
+            length.value /= number;
+            length
+                .value
+                .is_finite()
+                .then_some(CalcValue::Length(length))
+        }
+        _ => None,
+    }
+}
+
+fn calc_value<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str>>) -> Option<CalcValue> {
+    let raw = resolved_value_text(raw.trim(), vars);
+    if let Some(inner) = raw.strip_prefix("calc(").and_then(|v| v.strip_suffix(')')) {
+        let tokens = calc_tokens(inner.trim())?;
+        let mut parser = CalcParser {
+            tokens: &tokens,
+            index: 0,
+        };
+        let value = parser.expression()?;
+        return (parser.index == tokens.len()).then_some(value);
+    }
+    if let Some(length) = super::numeric_length(raw) {
+        return Some(CalcValue::Length(length));
+    }
+    raw.parse::<f64>()
+        .ok()
+        .filter(|n| n.is_finite())
+        .map(CalcValue::Number)
+}
+
+fn calc_length<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str>>) -> Option<m::Length> {
+    match calc_value(raw, vars)? {
+        CalcValue::Length(length) => Some(length),
+        CalcValue::Number(_) => None,
+    }
 }
 
 fn numeric_calc(raw: &str) -> Option<f64> {
-    let inner = raw.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
-    let (left, right) = inner.split_once('/')?;
-    let left = left.trim().parse::<f64>().ok()?;
-    let right = right.trim().parse::<f64>().ok()?;
-    (right != 0.)
-        .then_some(left / right)
-        .filter(|v| v.is_finite())
+    match calc_value(raw, &BTreeMap::new())? {
+        CalcValue::Number(value) => Some(value),
+        CalcValue::Length(_) => None,
+    }
 }
 
 fn model_length<'a>(
@@ -3573,6 +3770,9 @@ impl<'a> Sheet<'a> {
             return matches!(raw, "content-box" | "border-box")
                 .then(|| V::Keyword { value: raw.into() });
         }
+        if rule.name == "translate" && property == P::Transform {
+            return super::translate_value(raw, |part| length_operand(part, vars));
+        }
         if rule.name == "z-index" {
             return if raw == "auto" {
                 Some(V::Keyword { value: raw.into() })
@@ -3596,7 +3796,8 @@ impl<'a> Sheet<'a> {
             } else {
                 return None;
             };
-            return super::spacing_value("margin", token);
+            return model_length(property, token, vars)
+                .filter(|value| matches!(value, V::Length { .. } | V::Clamp { .. }));
         }
         if let Some(i) = [
             P::BorderTopLeftRadius,
@@ -6766,6 +6967,71 @@ mod tests {
                 assert_eq!(value, "solid")
             }
             other => panic!("expected Tailwind registered border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_spacing_calc_resolves_a_logical_side() {
+        let el = apply_built(
+            ":root{--spacing:.25rem}.x{right:calc(var(--spacing) * 2.5)}",
+            r#"export function A() {
+                return <svg className="x" />;
+            }"#,
+            "svg",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Right) {
+            Some(dui_core::source_model::StyleValue::Length { value, unit }) => {
+                assert_eq!(value, 0.625);
+                assert_eq!(unit, dui_core::source_model::LengthUnit::Rem);
+            }
+            other => panic!("expected calc right offset, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_appearance_none_is_a_stylesheet_declaration() {
+        let el = apply_built(
+            ".appearance-none{appearance:none}",
+            r#"export function A() {
+                return <select className="appearance-none" />;
+            }"#,
+            "select",
+            Some("appearance-none"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Appearance) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "none")
+            }
+            other => panic!("expected appearance:none, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_translate_calc_becomes_a_translate_transform() {
+        let el = apply_built(
+            ".x{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:0 var(--tw-translate-y)}",
+            r#"export function A() {
+                return <svg className="x" />;
+            }"#,
+            "svg",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Transform) {
+            Some(dui_core::source_model::StyleValue::Transforms { operations }) => {
+                let [dui_core::source_model::TransformOperation::Translate(translate)] =
+                    operations.as_slice()
+                else {
+                    panic!("expected one translate operation, got {operations:?}")
+                };
+                assert_eq!(translate.translate.x.value, 0.0);
+                assert_eq!(translate.translate.y.value, -50.0);
+                assert_eq!(
+                    translate.translate.y.unit,
+                    dui_core::source_model::LengthUnit::Percent
+                );
+            }
+            other => panic!("expected translate transform, got {other:?}"),
         }
     }
 

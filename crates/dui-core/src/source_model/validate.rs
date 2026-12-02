@@ -2447,6 +2447,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["auto", "scroll", "hidden", "clip", "visible"]),
         ),
+        P::Appearance => (
+            false,
+            false,
+            false,
+            Some(&["none", "auto", "textfield", "menulist", "button"]),
+        ),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::Position => (
             false,

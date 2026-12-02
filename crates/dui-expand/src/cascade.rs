@@ -2951,6 +2951,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::DotRadius | P::DotColor => "background-image",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
+        P::Appearance => "appearance",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
@@ -3169,7 +3170,11 @@ fn collect_decisions(
                     let Some(reference) = &declaration.cascade else {
                         continue;
                     };
-                    (reference.clone(), None)
+                    let rule_ids = inferred_candidate_rule_ids(table, &reference.css_property);
+                    (
+                        reference.clone(),
+                        (!rule_ids.is_empty()).then_some(rule_ids),
+                    )
                 } else if value_incomplete || inherited_color {
                     let Some((reference, css_property)) = inferred_reference(declaration.property)
                     else {

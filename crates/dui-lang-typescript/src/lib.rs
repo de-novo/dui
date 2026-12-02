@@ -443,6 +443,31 @@ fn empty_object_values_slice(file: &File, slots: &[m::Slot], node: Ast<'_>) -> O
     })
 }
 
+fn pure_slot_expr(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let mut names = BTreeMap::new();
+    for slot in slots {
+        names.insert(
+            slot.name.clone(),
+            m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            },
+        );
+    }
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    if node.kind() == "call_expression" {
+        compiler.compile_render_call(file, node)
+    } else {
+        compiler.compile_render_expression(file, node)
+    }
+}
+
 fn derived_expr(
     file: &File,
     slots: &[m::Slot],
@@ -1370,26 +1395,8 @@ fn slots(
                     kind: m::SlotKind::External,
                     ty: unknown(),
                     optional: true,
-                    initial: derived_expr(file, &out, props_object, value, 0).or_else(|| {
-                        let mut names = BTreeMap::new();
-                        for slot in &out {
-                            names.insert(
-                                slot.name.clone(),
-                                m::Expr::Slot {
-                                    slot: slot.id.clone(),
-                                    path: vec![],
-                                },
-                            );
-                        }
-                        let mut compiler = pure::Compiler::new(
-                            files,
-                            Some(pure::HostScope {
-                                path: file.path.clone(),
-                                names,
-                            }),
-                        );
-                        compiler.compile_render_expression(file, value)
-                    }),
+                    initial: derived_expr(file, &out, props_object, value, 0)
+                        .or_else(|| pure_slot_expr(files, file, &out, value)),
                     first_visit: None,
                     measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
@@ -1566,6 +1573,7 @@ fn slots(
                 .or_else(|| hook_record::initial(files, file, f, call))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
+                .or_else(|| pure_slot_expr(files, file, &out, call))
         };
         let sample = query
             .then(|| query_samples::for_call(files, file, f, call))
