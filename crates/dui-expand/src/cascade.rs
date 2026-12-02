@@ -1259,7 +1259,7 @@ fn layer_rank(table: &sm::BuiltCssCascade, layer: Option<&str>, important: bool)
     }
 }
 
-type Rank = (bool, i64, [u32; 3], u32, usize);
+type Rank = (bool, i64, [u32; 3], u32);
 
 #[derive(Clone)]
 struct Contribution<'a> {
@@ -1475,7 +1475,6 @@ fn rank(
         layer_rank(table, rule.layer.as_deref(), contribution.important),
         rule.specificity,
         rule.source_order,
-        contribution.declaration_index,
     )
 }
 

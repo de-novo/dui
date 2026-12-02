@@ -1374,7 +1374,7 @@ fn intake_sheet(
 pub(crate) fn font_faces(
     project: &Path,
     files: &BTreeMap<String, std::sync::Arc<File>>,
-    artifact: Option<&str>,
+    artifact: &[String],
     resources: &DocumentResources,
     diagnostics: &mut Vec<m::Diagnostic>,
 ) -> FontIntake {
@@ -1384,8 +1384,8 @@ pub(crate) fn font_faces(
             extra_files: vec![],
         };
     };
-    let mut initial: Vec<String> = if let Some(path) = artifact {
-        vec![path.to_owned()]
+    let mut initial: Vec<String> = if !artifact.is_empty() {
+        artifact.to_vec()
     } else {
         files
             .keys()
