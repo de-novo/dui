@@ -1053,6 +1053,7 @@ pub fn extract_with_assets_in_root(
         tokens: vec![],
         edges,
         diagnostics,
+        mock_values: Vec::new(),
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors

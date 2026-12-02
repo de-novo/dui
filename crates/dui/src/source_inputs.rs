@@ -229,6 +229,534 @@ fn location_label(location: &dui_core::source_model::Location) -> String {
     format!("{}:{}", location.file, location.line)
 }
 
+#[derive(Clone, Debug)]
+struct MockInput {
+    slot_id: String,
+    component_name: String,
+    slot_name: String,
+    type_name: String,
+    shape: Value,
+    location: dui_core::source_model::Location,
+}
+
+fn expr_statically_simple(expr: &Expr) -> bool {
+    match expr {
+        Expr::Literal { .. } | Expr::Undefined => true,
+        Expr::Array { items } => items.iter().all(expr_statically_simple),
+        Expr::Object { properties } => properties.values().all(expr_statically_simple),
+        Expr::Slot { path, .. } => path.is_empty(),
+        _ => false,
+    }
+}
+
+fn shape_from_model_type(
+    ty: &dui_core::source_model::TypeRef,
+    schemas: &BTreeMap<String, &dui_core::source_model::ItemSchema>,
+    depth: usize,
+) -> Value {
+    use dui_core::source_model::TypeRef as T;
+    if depth > 6 {
+        return json!({"kind":"unknown"});
+    }
+    match ty {
+        T::Boolean => json!({"kind":"boolean"}),
+        T::String => json!({"kind":"string"}),
+        T::Number => json!({"kind":"number"}),
+        T::Enum { values } => {
+            json!({"kind":"union","members":values.iter().map(|value| json!({"kind":"literal","value":value})).collect::<Vec<_>>()})
+        }
+        T::Array { item } => {
+            json!({"kind":"array","item":shape_from_model_type(item, schemas, depth + 1)})
+        }
+        T::Object { schema } => {
+            let Some(item_schema) = schemas.get(schema) else {
+                return json!({"kind":"unknown"});
+            };
+            let fields = item_schema
+                .fields
+                .iter()
+                .map(|field| {
+                    json!({
+                        "name": field.name,
+                        "optional": field.optional,
+                        "shape": shape_from_model_type(&field.ty, schemas, depth + 1),
+                    })
+                })
+                .collect::<Vec<_>>();
+            json!({"kind":"object","fields":fields})
+        }
+        T::Node | T::Function | T::Unknown { .. } => json!({"kind":"unknown"}),
+    }
+}
+
+fn json_component_refs(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            if let Some(component) = object.get("component").and_then(Value::as_str) {
+                out.insert(component.to_owned());
+            }
+            for child in object.values() {
+                json_component_refs(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                json_component_refs(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Rank components by their distance from declared screens. Screen roots come first;
+/// directly instantiated inputs (for example a screen's view child) come next. This keeps
+/// the deterministic compiler budget focused on values that decide visible screen structure.
+fn screen_component_depths(model: &SourceModel) -> BTreeMap<String, usize> {
+    let mut depths = BTreeMap::new();
+    let mut queue = Vec::new();
+    for screen in &model.screens {
+        if depths.insert(screen.component.clone(), 0usize).is_none() {
+            queue.push(screen.component.clone());
+        }
+    }
+    let by_id: BTreeMap<_, _> = model
+        .components
+        .iter()
+        .map(|component| (component.id.clone(), component))
+        .collect();
+    let mut cursor = 0usize;
+    while cursor < queue.len() && depths.len() < model.components.len() {
+        let id = queue[cursor].clone();
+        cursor += 1;
+        let Some(depth) = depths.get(&id).copied() else {
+            continue;
+        };
+        if depth >= 8 {
+            continue;
+        }
+        let Some(component) = by_id.get(&id) else {
+            continue;
+        };
+        let Ok(json) = serde_json::to_value(&component.root) else {
+            continue;
+        };
+        let mut refs = BTreeSet::new();
+        json_component_refs(&json, &mut refs);
+        for target in refs {
+            if target != id && !depths.contains_key(&target) && by_id.contains_key(&target) {
+                depths.insert(target.clone(), depth + 1);
+                queue.push(target);
+            }
+        }
+    }
+    depths
+}
+
+/// Runtime-owned slots whose values can be controlled as input evidence. Props are
+/// intentionally excluded: they are component API values normally bound by the parent;
+/// runtime reads are external/query/route/store/context/local slots.
+fn mock_candidates(model: &SourceModel) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for component in &model.components {
+        for slot in &component.slots {
+            let runtime_kind = matches!(
+                slot.kind,
+                SlotKind::External
+                    | SlotKind::Query
+                    | SlotKind::Route
+                    | SlotKind::Store
+                    | SlotKind::Context
+                    | SlotKind::Local
+            );
+            if !runtime_kind
+                || slot.name == "t"
+                || slot.name == "locale"
+                || slot.name.starts_with('$')
+            {
+                continue;
+            }
+            let runtime_read = slot.kind == SlotKind::Query
+                || slot.kind == SlotKind::Route
+                || slot
+                    .initial
+                    .as_ref()
+                    .is_none_or(|initial| !expr_statically_simple(initial));
+            if runtime_read {
+                out.push((component.id.clone(), slot.id.clone()));
+            }
+        }
+    }
+    let depths = screen_component_depths(model);
+    out.sort_by(|left, right| {
+        depths
+            .get(&left.0)
+            .copied()
+            .unwrap_or(999)
+            .cmp(&depths.get(&right.0).copied().unwrap_or(999))
+            .then(left.0.cmp(&right.0))
+            .then(left.1.cmp(&right.1))
+    });
+    out.dedup();
+    out
+}
+
+pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
+    let slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
+        .components
+        .iter()
+        .flat_map(|component| component.slots.iter().map(|slot| (slot.id.as_str(), slot)))
+        .collect();
+    let mut queries = Vec::new();
+    for (_, slot_id) in mock_candidates(model) {
+        if let Some(slot) = slots.get(slot_id.as_str()) {
+            queries.push(json!({
+                "id": slot.id,
+                "file": slot.location.file,
+                "start": slot.location.start,
+                "end": slot.location.end,
+            }));
+        }
+    }
+    queries.truncate(384);
+    queries
+}
+
+fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value)> {
+    let mut out = BTreeMap::new();
+    if let Some(value) = oracle
+        .and_then(|v| v.get("inputTypes"))
+        .and_then(Value::as_array)
+    {
+        for row in value {
+            let Some(id) = row.get("id").and_then(Value::as_str) else {
+                continue;
+            };
+            let ty = row
+                .get("type")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown")
+                .to_owned();
+            let shape = row
+                .get("shape")
+                .cloned()
+                .unwrap_or_else(|| json!({"kind":"unknown"}));
+            out.insert(id.to_owned(), (ty, shape));
+        }
+    }
+    out
+}
+
+fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
+    let schemas: BTreeMap<String, &dui_core::source_model::ItemSchema> = model
+        .item_schemas
+        .iter()
+        .map(|schema| (schema.id.clone(), schema))
+        .collect();
+    let compiler = compiler_shapes(oracle);
+    let candidates: BTreeSet<String> = mock_candidates(model)
+        .into_iter()
+        .map(|(_, slot)| slot)
+        .collect();
+    let mut out = Vec::new();
+    for component in &model.components {
+        for slot in &component.slots {
+            if !candidates.contains(&slot.id) {
+                continue;
+            }
+            let (type_name, shape) = compiler.get(&slot.id).cloned().unwrap_or_else(|| {
+                let text = match &slot.ty {
+                    dui_core::source_model::TypeRef::Unknown { text } => text.clone(),
+                    _ => None,
+                };
+                (
+                    text.unwrap_or_else(|| match slot.ty {
+                        dui_core::source_model::TypeRef::Boolean => "boolean".into(),
+                        dui_core::source_model::TypeRef::String => "string".into(),
+                        dui_core::source_model::TypeRef::Number => "number".into(),
+                        dui_core::source_model::TypeRef::Enum { .. } => "enum".into(),
+                        dui_core::source_model::TypeRef::Array { .. } => "array".into(),
+                        dui_core::source_model::TypeRef::Object { .. } => "object".into(),
+                        dui_core::source_model::TypeRef::Node => "node".into(),
+                        dui_core::source_model::TypeRef::Function => "function".into(),
+                        dui_core::source_model::TypeRef::Unknown { .. } => "unknown".into(),
+                    }),
+                    shape_from_model_type(&slot.ty, &schemas, 0),
+                )
+            });
+            out.push(MockInput {
+                slot_id: slot.id.clone(),
+                component_name: component.name.clone(),
+                slot_name: slot.name.clone(),
+                type_name,
+                shape,
+                location: slot.location.clone(),
+            });
+        }
+    }
+    out
+}
+
+fn representative_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+) -> Option<Value> {
+    if depth > 7 || *budget == 0 {
+        return None;
+    }
+    *budget -= 1;
+    match shape.get("kind").and_then(Value::as_str)? {
+        "literal" => shape.get("value").cloned(),
+        "boolean" => Some(json!(true)),
+        "number" => Some(json!(1)),
+        "string" => Some(json!(format!("mock {name}"))),
+        "array" => representative_budget(shape.get("item")?, name, depth + 1, budget)
+            .map(|item| json!([item])),
+        "object" => {
+            let mut object = Map::new();
+            for field in shape.get("fields")?.as_array()? {
+                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                if let Some(value) =
+                    representative_budget(field.get("shape")?, field_name, depth + 1, budget)
+                {
+                    object.insert(field_name.to_owned(), value);
+                }
+            }
+            Some(Value::Object(object))
+        }
+        "union" => shape
+            .get("members")?
+            .as_array()?
+            .iter()
+            .find_map(|member| representative_budget(member, name, depth + 1, budget)),
+        _ => None,
+    }
+}
+
+fn shape_variants(shape: &Value, name: &str, depth: usize) -> Vec<(String, Value)> {
+    let mut budget = 512usize;
+    shape_variants_budget(shape, name, depth, &mut budget)
+}
+
+fn variant_label(value: &Value, fallback: &str) -> String {
+    match value {
+        Value::Null => "null".into(),
+        Value::Bool(value) => value.to_string(),
+        Value::Number(number) => number.to_string(),
+        Value::String(text) if text.len() <= 32 => text.replace(' ', "-"),
+        Value::Array(items) if items.is_empty() => "empty".into(),
+        Value::Array(items) if items.len() == 1 => "one".into(),
+        Value::Array(_) => "many".into(),
+        Value::Object(_) => "object".into(),
+        _ => fallback.into(),
+    }
+}
+
+fn shape_variants_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+) -> Vec<(String, Value)> {
+    if depth > 7 || *budget == 0 {
+        return Vec::new();
+    }
+    *budget -= 1;
+    match shape.get("kind").and_then(Value::as_str) {
+        Some("literal") => shape
+            .get("value")
+            .cloned()
+            .map(|value| vec![(variant_label(&value, "literal"), value)])
+            .unwrap_or_default(),
+        Some("boolean") => vec![("false".into(), json!(false)), ("true".into(), json!(true))],
+        Some("number") => vec![("one".into(), json!(1))],
+        Some("string") => vec![("value".into(), json!(format!("mock {name}")))],
+        Some("array") => {
+            let mut variants = vec![("empty".into(), json!([]))];
+            if let Some(item) = representative_budget(
+                shape.get("item").unwrap_or(&Value::Null),
+                name,
+                depth + 1,
+                budget,
+            ) {
+                variants.push(("one".into(), json!([item.clone()])));
+                variants.push(("many".into(), json!([item.clone(), item.clone(), item])));
+            }
+            variants
+        }
+        Some("object") => {
+            let Some(fields) = shape.get("fields").and_then(Value::as_array) else {
+                return Vec::new();
+            };
+            let mut per_field = Vec::new();
+            for field in fields {
+                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                let variants = shape_variants_budget(
+                    field.get("shape").unwrap_or(&Value::Null),
+                    field_name,
+                    depth + 1,
+                    budget,
+                );
+                if !variants.is_empty() {
+                    per_field.push((field_name.to_owned(), variants));
+                }
+            }
+            if per_field.is_empty() {
+                return Vec::new();
+            }
+            let mut base = Map::new();
+            for (field_name, variants) in &per_field {
+                if let Some((_, value)) = variants.first() {
+                    base.insert(field_name.clone(), value.clone());
+                }
+            }
+            let mut out = vec![("object".into(), Value::Object(base.clone()))];
+            // One-at-a-time field alternates expose nullable, literal and Boolean decisions
+            // without a cartesian explosion. This is the rule-based combination boundary.
+            for (field_name, variants) in &per_field {
+                for (variant, value) in variants.iter().skip(1).take(3) {
+                    let mut next = base.clone();
+                    next.insert(field_name.clone(), value.clone());
+                    out.push((format!("{field_name}={variant}"), Value::Object(next)));
+                }
+            }
+            out
+        }
+        Some("union") => {
+            let mut variants = Vec::new();
+            for member in shape
+                .get("members")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                variants.extend(shape_variants_budget(member, name, depth + 1, budget));
+            }
+            let mut seen = BTreeSet::new();
+            variants
+                .into_iter()
+                .filter(|(_, value)| seen.insert(serde_json::to_string(value).unwrap_or_default()))
+                .collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn state_name(base: &str, used: &mut BTreeSet<String>, uniqueness_key: &str) -> String {
+    let mut clean: String = base
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    while clean.contains("--") {
+        clean = clean.replace("--", "-");
+    }
+    let clean = clean.trim_matches('-');
+    let mut name = format!("mock:{clean}");
+    if used.contains(&name) {
+        use sha2::{Digest, Sha256};
+        let digest = format!("{:x}", Sha256::digest(uniqueness_key.as_bytes()));
+        name = format!("{name}-{}", &digest[..8]);
+    }
+    used.insert(name.clone());
+    name
+}
+
+/// Add deterministic type-derived mock states. They are separate explicit states: the
+/// project default and the first-visit layer are never rewritten. `dui-expand` layers a
+/// `mock:` state over the same default base so a mock cannot drop default structure.
+fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Value>) {
+    let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let mut used: BTreeSet<String> = states.keys().cloned().collect();
+    let mut generated: Vec<(String, String, Value, String)> = Vec::new();
+    let mut total_variants = 0usize;
+    const MAX_MOCK_VARIANTS: usize = 768;
+    for input in mock_inputs(model, oracle) {
+        if total_variants >= MAX_MOCK_VARIANTS {
+            break;
+        }
+        let variants = shape_variants(&input.shape, &input.slot_name, 0);
+        if variants.is_empty() {
+            continue;
+        }
+        let provenance = format!(
+            "mock: type {} at {}:{}",
+            input.type_name, input.location.file, input.location.line
+        );
+        for (variant, value) in variants {
+            if total_variants >= MAX_MOCK_VARIANTS {
+                break;
+            }
+            total_variants += 1;
+            let base = format!("{}.{}={}", input.component_name, input.slot_name, variant);
+            let name = state_name(&base, &mut used, &format!("{}={}", input.slot_id, variant));
+            generated.push((name, input.slot_id.clone(), value, provenance.clone()));
+        }
+    }
+    let mut first_slots = Map::new();
+    let mut first_provenance = Map::new();
+    let mut last_slots = Map::new();
+    let mut last_provenance = Map::new();
+    let mut by_slot: BTreeMap<String, Vec<(String, Value, String)>> = BTreeMap::new();
+    for (state, slot, value, provenance) in generated {
+        let mut entry = Map::new();
+        entry.insert("slots".into(), json!({ slot.clone(): value.clone() }));
+        entry.insert(
+            "provenance".into(),
+            json!({ "slots": { slot.clone(): provenance.clone() } }),
+        );
+        states.insert(state.clone(), Value::Object(entry));
+        by_slot
+            .entry(slot)
+            .or_default()
+            .push((state, value, provenance));
+    }
+    for (slot, rows) in &by_slot {
+        if let Some((_, value, provenance)) = rows.first() {
+            first_slots.insert(slot.clone(), value.clone());
+            first_provenance.insert(slot.clone(), json!(provenance));
+        }
+        if let Some((_, value, provenance)) = rows.last() {
+            last_slots.insert(slot.clone(), value.clone());
+            last_provenance.insert(slot.clone(), json!(provenance));
+        }
+    }
+    if !first_slots.is_empty() {
+        for (name, slots, provenance) in [
+            ("mock:combined-first", first_slots, first_provenance),
+            ("mock:combined-last", last_slots, last_provenance),
+        ] {
+            let mut unique = name.to_owned();
+            if used.contains(&unique) {
+                unique = state_name(name, &mut used, name);
+            } else {
+                used.insert(unique.clone());
+            }
+            states.insert(
+                unique,
+                json!({
+                    "slots": slots,
+                    "provenance": { "slots": provenance },
+                }),
+            );
+        }
+    }
+}
+
+use std::collections::BTreeMap;
+
 /// Convert the closed literal parts of a modeled catalog object. Opaque function entries
 /// stay absent rather than becoming invented strings or executable values.
 fn partial_json(expr: &Expr) -> Option<Value> {
@@ -583,15 +1111,34 @@ pub(crate) fn configured_with_root(
     source_root: &Path,
     model: &SourceModel,
 ) -> Result<Option<Value>, (u8, Value)> {
+    configured_with_root_and_oracle(project, source_root, model, None)
+}
+
+pub(crate) fn configured_with_root_and_oracle(
+    project: &Path,
+    source_root: &Path,
+    model: &SourceModel,
+    oracle: Option<&Value>,
+) -> Result<Option<Value>, (u8, Value)> {
     let generated = generated_default_state(project, model);
     let manifest_path = project.join("dui.json");
     let Ok(manifest_bytes) = fs::read(&manifest_path) else {
-        return Ok(with_generated_default(None, generated));
+        let mut merged = with_generated_default(None, generated);
+        if let Some(inputs) = merged.as_mut() {
+            add_mock_states(inputs, model, oracle);
+            validate_references(model, inputs)?;
+        }
+        return Ok(merged);
     };
     let manifest: Value = serde_json::from_slice(&manifest_bytes)
         .map_err(|e| failure(2, &format!("invalid dui.json: {e}")))?;
     let Some(configured) = manifest.get("sourceInputs") else {
-        return Ok(with_generated_default(None, generated));
+        let mut merged = with_generated_default(None, generated);
+        if let Some(inputs) = merged.as_mut() {
+            add_mock_states(inputs, model, oracle);
+            validate_references(model, inputs)?;
+        }
+        return Ok(merged);
     };
     let raw = if let Some(file) = configured.as_str() {
         let path = input_file(project, file)?;
@@ -635,12 +1182,55 @@ pub(crate) fn configured_with_root(
         }
     }
     validate_references(model, &normalized)?;
-    Ok(with_generated_default(Some(normalized), generated))
+    let mut merged = with_generated_default(Some(normalized), generated);
+    if let Some(inputs) = merged.as_mut() {
+        add_mock_states(inputs, model, oracle);
+        validate_references(model, inputs)?;
+    }
+    Ok(merged)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn type_shape_variants_cover_scalars_unions_arrays_and_object_alternates() {
+        let nullable = json!({"kind":"union","members":[
+            {"kind":"literal","value":null},
+            {"kind":"string"}
+        ]});
+        let variants = shape_variants(&nullable, "session", 0);
+        assert_eq!(
+            variants,
+            vec![
+                ("null".to_owned(), Value::Null),
+                ("value".to_owned(), json!("mock session")),
+            ]
+        );
+
+        let list = json!({"kind":"array","item":{"kind":"string"}});
+        let variants = shape_variants(&list, "screens", 0);
+        assert_eq!(variants[0], ("empty".to_owned(), json!([])));
+        assert_eq!(variants[1].1.as_array().map(Vec::len), Some(1));
+        assert_eq!(variants[2].1.as_array().map(Vec::len), Some(3));
+
+        let object = json!({"kind":"object","fields":[
+            {"name":"error","shape":{"kind":"union","members":[{"kind":"literal","value":null},{"kind":"string"}]}},
+            {"name":"enabled","shape":{"kind":"boolean"}}
+        ]});
+        let variants = shape_variants(&object, "bag", 0);
+        assert!(variants.iter().any(|(name, _)| name == "object"));
+        assert!(variants.iter().any(|(name, value)| {
+            name == "error=value" && value["error"] == json!("mock error")
+        }));
+        assert!(
+            variants
+                .iter()
+                .any(|(name, value)| { name == "enabled=true" && value["enabled"] == json!(true) })
+        );
+        assert!(shape_variants(&json!({"kind":"unknown"}), "opaque", 0).is_empty());
+    }
 
     #[test]
     fn normalization_rejects_typos_and_bad_default_states() {
