@@ -71,7 +71,6 @@ const emptyScene: Canvas2DSceneInput = {
 const clampZoom = (zoom: number) => Math.min(maxMapZoom, Math.max(minMapZoom, zoom));
 
 type Port = "top" | "right" | "bottom" | "left";
-type Link = Archive["links"][number];
 type EdgeVisual = {
   id: string;
   source: string;

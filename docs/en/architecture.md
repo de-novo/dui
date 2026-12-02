@@ -256,7 +256,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + React Flow canvas UI; built assets embedded in `dui`
+│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …

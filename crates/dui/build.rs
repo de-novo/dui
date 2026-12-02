@@ -178,6 +178,20 @@ fn main() {
         .expect("could not run Vite to build apps/canvas");
     assert!(canvas_status.success(), "apps/canvas Vite build failed");
 
+    // Apache-2.0 requires the license text to accompany the work, and the
+    // canvas package also carries a NOTICE file. Embed both exact files with
+    // the viewer assets so every binary built from this crate carries them.
+    let canvas_notices = canvas_out.join("licenses/de-novo-canvas");
+    fs::create_dir_all(&canvas_notices).expect("create canvas license directory");
+    for name in ["LICENSE", "NOTICE"] {
+        let source = canvas_dir.join("node_modules/@de-novo/canvas").join(name);
+        assert!(
+            source.is_file(),
+            "@de-novo/canvas must ship its {name} file"
+        );
+        fs::copy(&source, canvas_notices.join(name)).expect("copy canvas license notice");
+    }
+
     let mut files = Vec::new();
     collect_files(&canvas_out, &canvas_out, &mut files);
 

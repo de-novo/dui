@@ -76,6 +76,20 @@ try {
   );
   if (existsSync(rust)) copyFileSync(rust, join(notices, "rust-std.html"));
 
+  // The viewer is embedded in the Rust binary, but npm package notices are not
+  // Cargo metadata. Ship the exact Apache-2.0 license and NOTICE beside it.
+  const canvasPackage = join("apps/canvas/node_modules/@de-novo/canvas");
+  const canvasVersion = JSON.parse(
+    readFileSync(join(canvasPackage, "package.json"), "utf8"),
+  ).version;
+  const canvasNotices = join(notices, `de-novo-canvas-${canvasVersion}`);
+  mkdirSync(canvasNotices);
+  for (const file of ["LICENSE", "NOTICE"]) {
+    const source = join(canvasPackage, file);
+    if (!existsSync(source)) throw new Error(`Missing @de-novo/canvas ${file}`);
+    copyFileSync(source, join(canvasNotices, file));
+  }
+
   const archive = join(stage, filename);
   execFileSync("tar", ["-czf", archive, "-C", stage, name], {
     env: { ...process.env, COPYFILE_DISABLE: "1" },

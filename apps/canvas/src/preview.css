@@ -138,7 +138,7 @@ h2 {
   text-decoration: none;
   border-radius: var(--radius-control);
 }
-/* React Flow removes the node outline; keyboard users still need to see which card has focus. */
+/* The map removes the node outline; keyboard users still need to see which card has focus. */
 .react-flow__node:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
@@ -317,7 +317,7 @@ h2 {
   filter: saturate(0.8);
 }
 /* Selection focus fades every card that is neither selected nor related. In CSS, so those
-   cards keep their React Flow objects and do not re-render. */
+   cards keep their component objects and do not re-render. */
 .map
   .react-flow[data-node-focus]
   .react-flow__node:not(.selected-screen):not(.related-screen)
@@ -501,7 +501,7 @@ h2 {
   transition: opacity 160ms ease;
 }
 /* A focused card (hover or selection): edges it does not touch fade. Done in CSS so those
-   edges keep their React Flow objects and do not re-render. */
+   edges keep their objects and do not re-render. */
 .map .react-flow[data-edge-focus] .react-flow__edge:not(.edge-focus) .react-flow__edge-path {
   opacity: 0.08 !important;
 }
