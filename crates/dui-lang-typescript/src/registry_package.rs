@@ -383,7 +383,21 @@ impl RegistryPackages {
                 lucide.insert(file.path.clone(), lucide_icons(root, file));
             }
             let mut packages = BTreeMap::new();
-            for (module, _) in file.bindings.values() {
+            let mut modules: Vec<&str> = file
+                .bindings
+                .values()
+                .map(|(module, _)| module.as_str())
+                .collect();
+            for statement in children(file.tree.root_node()) {
+                if statement.kind() != "export_statement" {
+                    continue;
+                }
+                if let Some(source) = field(statement, "source") {
+                    let raw = text(&file.src, source);
+                    modules.push(raw.trim_matches('"').trim_matches('\''));
+                }
+            }
+            for module in modules {
                 let Some(package) = package_name(module) else {
                     continue;
                 };
@@ -456,7 +470,14 @@ impl RegistryPackages {
             .class_rules
             .iter()
             .find(|rule| rule.module == module && rule.symbol == symbol)?;
-        let version = self.installed_version(path, &rule.package)?;
+        let version = self.installed_version(path, &rule.package).or_else(|| {
+            let mut versions = self
+                .installed
+                .values()
+                .filter_map(|packages| packages.get(&rule.package).map(String::as_str));
+            let first = versions.next()?;
+            versions.all(|version| version == first).then_some(first)
+        })?;
         if semver(version).is_some_and(|version| class_version_in_range(version, rule)) {
             Some((rule, format!("{}@{version}", rule.package)))
         } else {
