@@ -25,6 +25,7 @@ pub(crate) fn parse_file(file: &File) -> CascadeTable {
             version: 1,
             layers: vec![],
             rules: vec![],
+            registered_properties: vec![],
             candidate_sets: vec![],
             match_limits: vec![],
         },
@@ -110,7 +111,11 @@ fn walk(
                 .split(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
                 .next()
                 .unwrap_or("");
-            if keyword == "@layer" {
+            if keyword == "@property" {
+                if let Some(registration) = property_registration(file, node) {
+                    out.model.registered_properties.push(registration);
+                }
+            } else if keyword == "@layer" {
                 let before_body = text.split('{').next().unwrap_or(text);
                 let names = before_body["@layer".len()..].trim().trim_end_matches(';');
                 let mut selected = None;
@@ -282,6 +287,102 @@ fn rule_set(
             rule_set(file, child, &nested, serial, order, out);
         }
     }
+}
+
+fn split_declarations(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    let mut escaped = false;
+    let mut quote = None;
+    for (index, c) in text.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' => quote = Some(c),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            ';' if depth == 0 => {
+                out.push(text[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(text[start..].trim());
+    out.into_iter().filter(|part| !part.is_empty()).collect()
+}
+
+fn string_contents(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    let quote = raw.chars().next()?;
+    (matches!(quote, '"' | '\'') && raw.ends_with(quote) && raw.len() >= 2)
+        .then(|| css_unescape(&raw[1..raw.len() - 1]))
+}
+
+fn property_registration(file: &File, node: Ast<'_>) -> Option<m::BuiltCssRegisteredProperty> {
+    let text = file.text(node);
+    let body_start = text.find('{')?;
+    let body_end = text.rfind('}')?;
+    if body_end <= body_start {
+        return None;
+    }
+    let name = text["@property".len()..body_start].trim();
+    if !name.starts_with("--") {
+        return None;
+    }
+    let mut syntax = None;
+    let mut inherits = None;
+    let mut initial_value = None;
+    for declaration in split_declarations(&text[body_start + 1..body_end]) {
+        let Some((property, value)) = declaration.split_once(':') else {
+            continue;
+        };
+        match property.trim().to_ascii_lowercase().as_str() {
+            "syntax" => syntax = string_contents(value),
+            "inherits" => {
+                inherits = match value.trim().to_ascii_lowercase().as_str() {
+                    "true" => Some(true),
+                    "false" => Some(false),
+                    _ => None,
+                };
+            }
+            "initial-value" => {
+                let value = value.trim();
+                if !value.is_empty() {
+                    initial_value = Some(value.to_owned());
+                }
+            }
+            _ => {}
+        }
+    }
+    let syntax = syntax?;
+    let inherits = inherits?;
+    // Outside the universal syntax an omitted initial value invalidates the registration.
+    // Consumers validate the initial token stream they rely on; unsupported syntax stays
+    // explicit evidence and makes the environment unknown rather than unregistered.
+    if syntax != "*" && initial_value.is_none() {
+        return None;
+    }
+    Some(m::BuiltCssRegisteredProperty {
+        name: name.to_owned(),
+        syntax,
+        inherits,
+        initial_value,
+        location: file.loc(node),
+    })
 }
 
 fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
@@ -1560,6 +1661,44 @@ mod tests {
                 m::StyleValue::Unresolved { ref text, .. } if text == "first baseline"
             ));
         }
+    }
+
+    #[test]
+    fn property_registrations_are_serialized_in_source_order() {
+        let css = "@property --first{syntax:\"*\";inherits:false;initial-value:solid}@property --second{syntax:\"<length>\";inherits:true;initial-value:2px}.x{width:var(--second)}";
+        let file =
+            crate::syntax::parse_file("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        assert_eq!(table.registered_properties.len(), 2);
+        assert_eq!(table.registered_properties[0].name, "--first");
+        assert_eq!(table.registered_properties[0].syntax, "*");
+        assert!(!table.registered_properties[0].inherits);
+        assert_eq!(
+            table.registered_properties[0].initial_value.as_deref(),
+            Some("solid")
+        );
+        assert_eq!(table.registered_properties[1].name, "--second");
+        assert!(table.registered_properties[1].inherits);
+    }
+
+    #[test]
+    fn invalid_property_registration_is_not_emitted() {
+        let css = "@property --bad{syntax:\"<length>\";inherits:false}.x{width:1px}";
+        let file =
+            crate::syntax::parse_file("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        assert!(table.registered_properties.is_empty());
+    }
+
+    #[test]
+    fn flex_shrink_zero_is_a_number_not_a_zero_length() {
+        let declaration = expand_declaration("flex-shrink", "0", false, source("flex-shrink:0;"));
+        assert_eq!(
+            declaration.longhands[0].value,
+            m::StyleValue::Number { value: 0.0 }
+        );
     }
 
     #[test]
