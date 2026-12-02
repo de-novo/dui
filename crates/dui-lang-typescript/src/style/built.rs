@@ -45,6 +45,7 @@ const DIRECT: &[(&str, P)] = &[
     ("box-shadow", P::ShadowBlur),
     ("box-shadow", P::ShadowSpread),
     ("box-shadow", P::ShadowColor),
+    ("box-sizing", P::BoxSizing),
     ("border-top-left-radius", P::BorderTopLeftRadius),
     ("border-top-right-radius", P::BorderTopRightRadius),
     ("border-bottom-right-radius", P::BorderBottomRightRadius),
@@ -3568,6 +3569,10 @@ impl<'a> Sheet<'a> {
             return matches!(raw, "static" | "relative" | "absolute" | "fixed" | "sticky")
                 .then(|| V::Keyword { value: raw.into() });
         }
+        if property == P::BoxSizing {
+            return matches!(raw, "content-box" | "border-box")
+                .then(|| V::Keyword { value: raw.into() });
+        }
         if rule.name == "z-index" {
             return if raw == "auto" {
                 Some(V::Keyword { value: raw.into() })
@@ -6626,6 +6631,42 @@ mod tests {
                 assert_eq!(value, "solid")
             }
             other => panic!("expected universal preflight border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn universal_preflight_box_sizing_is_a_stylesheet_declaration() {
+        let el = apply_built(
+            "@layer base{*,::before,::after{box-sizing:border-box}}",
+            r#"export function A() {
+                return <span />;
+            }"#,
+            "span",
+            Some(""),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected universal preflight box sizing, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn box_sizing_parses_before_following_declarations() {
+        let el = apply_built(
+            ".x,.y{box-sizing:border-box;position:absolute}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected box sizing before another declaration, got {other:?}"),
         }
     }
 

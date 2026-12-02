@@ -1,6 +1,9 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
+
+/** Hides review-only unresolved count chrome without changing the inert model drawing. */
+export const HideUnresolvedMarkersContext = createContext(false);
 
 const modelFontStyles = new Map<string, { style: HTMLStyleElement; count: number }>();
 

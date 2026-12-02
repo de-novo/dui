@@ -4265,6 +4265,24 @@ mod tests {
     }
 
     #[test]
+    fn appearance_utilities_do_not_make_width_uncertain() {
+        let merge = registry_class(
+            "tailwindMerge",
+            vec![json!({"kind":"literal","value":"w-full appearance-none"})],
+            Value::Null,
+        );
+        let expanded = expand_class_expr(merge, BTreeMap::new());
+        let evidence = class_evidence(&expanded);
+        for name in ["w-full", "appearance-none"] {
+            assert!(
+                evidence.classes.iter().any(|class| class.name == name
+                    && class.presence == sm::ElementClassPresence::Present),
+                "{name} must stay proven: {evidence:#?}"
+            );
+        }
+    }
+
+    #[test]
     fn instance_props_bind_into_the_inlined_element_tree() {
         let child = component(
             "child",
