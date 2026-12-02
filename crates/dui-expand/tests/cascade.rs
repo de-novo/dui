@@ -1018,3 +1018,92 @@ fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
             .all(|d| matches!(d.value, sm::StyleValue::Unresolved { .. }))
     );
 }
+
+#[test]
+fn same_valued_uncertain_challenger_does_not_change_the_proven_value() {
+    let mut uncertain = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 10.0);
+    uncertain["matchLimits"] = json!(["@supports"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            uncertain,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0)
+    );
+}
+
+#[test]
+fn host_selectors_do_not_match_the_original_document_tree() {
+    let root_custom = rule(
+        "r1",
+        ":root",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
+        json!(null),
+    );
+    let host_custom = rule(
+        "r2",
+        ":host",
+        json!({"compounds":[{"pseudoClasses":[{"name":"host"}]}]}),
+        [0, 0, 1],
+        None,
+        2,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
+        json!(null),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let (_, target) = custom_width_case(vec![root_custom, host_custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn autofocus_keeps_focus_rules_uncertain_instead_of_proving_them_absent() {
+    let focus_rule = rule(
+        "r1",
+        ".card:focus",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+        [0, 2, 0],
+        None,
+        1,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let make = |autofocus: bool| {
+        let target_decl = declaration("width", "width");
+        let mut target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+        if autofocus {
+            target_node["props"]["autoFocus"] = json!({"kind":"literal","value":true});
+        }
+        element("root@0", "section", "shell", vec![target_node], vec![])
+    };
+    let without = expand(
+        &model(make(false), vec![focus_rule.clone()], vec![]),
+        Some(800.0),
+    );
+    assert!(width(&target(&without.model)).is_none());
+    let with = expand(&model(make(true), vec![focus_rule], vec![]), Some(800.0));
+    assert!(matches!(
+        width(&target(&with.model)),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}

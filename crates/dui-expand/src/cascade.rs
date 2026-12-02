@@ -767,6 +767,29 @@ fn nth_matches(position: usize, count: usize, argument: &str, last: bool) -> Opt
     Some(delta % a == 0 && delta / a >= 0)
 }
 
+fn autofocus_state(element: &ElementRecord) -> Tri {
+    if element.attrs.contains_key("autofocus")
+        || element.unknown_attrs.contains("autofocus")
+        || element.attrs_open
+    {
+        Tri::Maybe
+    } else {
+        Tri::No
+    }
+}
+
+fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tri {
+    if depth > 24 {
+        return Tri::Maybe;
+    }
+    let element = tree.element(index);
+    let mut state = autofocus_state(element);
+    for child in &element.children {
+        state = state.or(subtree_autofocus_state(tree, *child, depth + 1));
+    }
+    state
+}
+
 fn match_pseudo(
     pseudo: &sm::CssPseudoClass,
     tree: &ElementTree,
@@ -783,8 +806,14 @@ fn match_pseudo(
     }
     let element = tree.element(index);
     match pseudo.name.as_str() {
-        "hover" | "active" | "focus" | "focus-visible" | "focus-within" | "target" | "visited"
-        | "link" => Tri::No,
+        "host" => Tri::No,
+        "focus" => autofocus_state(element),
+        "focus-visible" => match autofocus_state(element) {
+            Tri::No => Tri::No,
+            _ => Tri::Maybe,
+        },
+        "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
+        "hover" | "active" | "target" | "visited" | "link" => Tri::No,
         "root" => {
             if element.tag == "html" && element.parent.is_none() {
                 Tri::Yes
@@ -1568,6 +1597,38 @@ fn decide_simple(
         })
         .collect();
     challenging.sort_by_key(|candidate| candidate.rank);
+    if exact.is_empty() {
+        if challenging.is_empty() {
+            return Decision::Absent;
+        }
+    } else {
+        let best = best_exact.expect("exact candidates have a best rank");
+        let winners: Vec<_> = exact
+            .iter()
+            .filter(|candidate| candidate.rank == best)
+            .collect();
+        let first = winners[0];
+        if winners
+            .iter()
+            .any(|candidate| candidate.contribution.value != first.contribution.value)
+        {
+            let reason = "multiple equally ranked built-CSS declarations remain tied".to_owned();
+            return Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+            };
+        }
+        if challenging
+            .iter()
+            .all(|candidate| candidate.contribution.value == first.contribution.value)
+        {
+            return Decision::Winner {
+                value: first.contribution.value.clone(),
+                from: first.contribution.from.clone(),
+                rule_id: first.rule_id.clone(),
+            };
+        }
+    }
     if !challenging.is_empty() {
         let mut reasons = challenging
             .iter()
@@ -1583,30 +1644,7 @@ fn decide_simple(
             reasons,
         };
     }
-    if exact.is_empty() {
-        return Decision::Absent;
-    }
-    let best = best_exact.expect("exact candidates have a best rank");
-    let winners: Vec<_> = exact
-        .iter()
-        .filter(|candidate| candidate.rank == best)
-        .collect();
-    let first = winners[0];
-    if winners
-        .iter()
-        .any(|candidate| candidate.contribution.value != first.contribution.value)
-    {
-        let reason = "multiple equally ranked built-CSS declarations remain tied".to_owned();
-        return Decision::Unresolved {
-            reason: reason.clone(),
-            reasons: vec![reason],
-        };
-    }
-    Decision::Winner {
-        value: first.contribution.value.clone(),
-        from: first.contribution.from.clone(),
-        rule_id: first.rule_id.clone(),
-    }
+    Decision::Absent
 }
 
 fn exact_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
