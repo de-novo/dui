@@ -632,9 +632,15 @@ impl<'a> Compiler<'a> {
                 if name == "undefined" {
                     return m::Expr::Undefined;
                 }
-                if name == "NaN" && self.global(file, name, lexical, host_active) {
+                if matches!(name, "NaN" | "Infinity")
+                    && self.global(file, name, lexical, host_active)
+                {
                     return m::Expr::Builtin {
-                        name: "nan".into(),
+                        name: if name == "NaN" {
+                            "nan".into()
+                        } else {
+                            "infinity".into()
+                        },
                         arguments: vec![],
                     };
                 }
@@ -691,16 +697,32 @@ impl<'a> Compiler<'a> {
                 m::Expr::Array { items }
             }
             "object" => {
+                let parts = children(node);
+                let mut base = None;
+                let mut start = 0;
+                if let Some(first_part) = parts.first()
+                    && first_part.kind() == "spread_element"
+                    && let Some(value) = first(*first_part)
+                {
+                    base = Some(Box::new(self.expression(
+                        file,
+                        value,
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )));
+                    start = 1;
+                }
                 let mut properties = BTreeMap::new();
-                for child in children(node) {
+                for child in parts.iter().skip(start) {
                     match child.kind() {
                         "pair" => {
                             let Some(key) =
-                                field(child, "key").and_then(|key| object_key(file, key))
+                                field(*child, "key").and_then(|key| object_key(file, key))
                             else {
                                 return opaque(file, node);
                             };
-                            let Some(value) = field(child, "value") else {
+                            let Some(value) = field(*child, "value") else {
                                 return opaque(file, node);
                             };
                             properties.insert(
@@ -709,16 +731,23 @@ impl<'a> Compiler<'a> {
                             );
                         }
                         "shorthand_property_identifier" => {
-                            let key = file.text(child).to_owned();
+                            let key = file.text(*child).to_owned();
                             properties.insert(
                                 key,
-                                self.expression(file, child, lexical, host_active, depth + 1),
+                                self.expression(file, *child, lexical, host_active, depth + 1),
                             );
                         }
                         _ => return opaque(file, node),
                     }
                 }
-                m::Expr::Object { properties }
+                if let Some(base) = base {
+                    m::Expr::Record {
+                        base: Some(base),
+                        fields: properties,
+                    }
+                } else {
+                    m::Expr::Object { properties }
+                }
             }
             "template_string" => {
                 let parts = children(node);
@@ -915,6 +944,10 @@ impl<'a> Compiler<'a> {
                         name: "set".into(),
                         arguments,
                     },
+                    "Map" if arguments.len() <= 1 => m::Expr::Builtin {
+                        name: "map.create".into(),
+                        arguments,
+                    },
                     _ => opaque(file, node),
                 }
             }
@@ -1019,11 +1052,22 @@ impl<'a> Compiler<'a> {
             if unwrap_expr(receiver_node).kind() == "identifier"
                 && file.text(unwrap_expr(receiver_node)) == "Number"
                 && self.global(file, "Number", lexical, host_active)
-                && property == "isInteger"
+                && matches!(property, "isInteger" | "isFinite")
                 && argument_nodes.len() == 1
             {
                 return Some(m::Expr::Builtin {
-                    name: "number.isInteger".into(),
+                    name: format!("number.{property}"),
+                    arguments: arguments(self),
+                });
+            }
+            if unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "Array"
+                && self.global(file, "Array", lexical, host_active)
+                && property == "isArray"
+                && argument_nodes.len() == 1
+            {
+                return Some(m::Expr::Builtin {
+                    name: "array.isArray".into(),
                     arguments: arguments(self),
                 });
             }
@@ -1049,7 +1093,7 @@ impl<'a> Compiler<'a> {
             match property {
                 "get" if argument_nodes.len() == 1 => {
                     return Some(m::Expr::Builtin {
-                        name: "urlSearchParams.get".into(),
+                        name: "get".into(),
                         arguments: vec![
                             receiver,
                             self.expression(
@@ -1065,6 +1109,21 @@ impl<'a> Compiler<'a> {
                 "add" if argument_nodes.len() == 1 => {
                     return Some(m::Expr::Builtin {
                         name: "setAdd".into(),
+                        arguments: vec![
+                            receiver,
+                            self.expression(
+                                file,
+                                argument_nodes[0],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                        ],
+                    });
+                }
+                "has" if argument_nodes.len() == 1 => {
+                    return Some(m::Expr::Builtin {
+                        name: "setHas".into(),
                         arguments: vec![
                             receiver,
                             self.expression(

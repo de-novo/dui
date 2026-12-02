@@ -873,16 +873,50 @@ fn spread_marker(items: Vec<RuntimeValue>) -> RuntimeValue {
     }))
 }
 
-fn url_params_marker(input: String) -> RuntimeValue {
+fn marker_object(key: &str, value: RuntimeValue) -> RuntimeValue {
     let mut fields = BTreeMap::new();
-    fields.insert(
-        "$duiUrlSearchParams".to_owned(),
-        RuntimeValue::String(input),
-    );
+    fields.insert(key.to_owned(), value);
     RuntimeValue::Object(Rc::new(RuntimeObject {
         fields,
         closed: true,
     }))
+}
+
+fn url_params_marker(input: String) -> RuntimeValue {
+    marker_object("$duiUrlSearchParams", RuntimeValue::String(input))
+}
+
+fn map_marker(entries: Vec<(RuntimeValue, RuntimeValue)>) -> RuntimeValue {
+    marker_object(
+        "$duiPureMap",
+        RuntimeValue::Array(
+            entries
+                .into_iter()
+                .map(|(key, value)| RuntimeValue::Array(vec![key, value]))
+                .collect(),
+        ),
+    )
+}
+
+fn map_entries(value: &RuntimeValue) -> Option<Vec<(RuntimeValue, RuntimeValue)>> {
+    let RuntimeValue::Object(object) = value else {
+        return None;
+    };
+    if object.fields.len() != 1 {
+        return None;
+    }
+    let Some(RuntimeValue::Array(entries)) = object.fields.get("$duiPureMap") else {
+        return None;
+    };
+    entries
+        .iter()
+        .map(|entry| match entry {
+            RuntimeValue::Array(pair) if pair.len() == 2 => {
+                Some((pair[0].clone(), pair[1].clone()))
+            }
+            _ => None,
+        })
+        .collect()
 }
 
 fn source_excerpt(text: &str, limit: usize) -> String {
@@ -1424,6 +1458,7 @@ impl<'a> Expander<'a> {
                 .map(|value| Eval::known(RuntimeValue::String(value)))
                 .unwrap_or_else(Eval::unknown),
             "nan" => Eval::known(RuntimeValue::Number(f64::NAN)),
+            "infinity" => Eval::known(RuntimeValue::Number(f64::INFINITY)),
             "number" => values
                 .first()
                 .and_then(js_number)
@@ -1436,6 +1471,17 @@ impl<'a> Expander<'a> {
                     Eval::known(RuntimeValue::Bool(
                         value.is_finite() && value.fract() == 0.0,
                     ))
+                })
+                .unwrap_or_else(Eval::unknown),
+            "number.isFinite" => values
+                .first()
+                .and_then(js_number)
+                .map(|value| Eval::known(RuntimeValue::Bool(value.is_finite())))
+                .unwrap_or_else(Eval::unknown),
+            "array.isArray" => values
+                .first()
+                .map(|value| {
+                    Eval::known(RuntimeValue::Bool(matches!(value, RuntimeValue::Array(_))))
                 })
                 .unwrap_or_else(Eval::unknown),
             "spread" => match values.first() {
@@ -1483,6 +1529,84 @@ impl<'a> Expander<'a> {
                     out.push(value.clone());
                 }
                 Eval::known(RuntimeValue::Array(out))
+            }
+            "setHas" => {
+                let Some(receiver) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(value) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                if let Some(entries) = map_entries(receiver) {
+                    return Eval::known(RuntimeValue::Bool(
+                        entries.iter().any(|(key, _)| same_json(key, value)),
+                    ));
+                }
+                let RuntimeValue::Array(items) = receiver else {
+                    return Eval::unknown();
+                };
+                Eval::known(RuntimeValue::Bool(
+                    items.iter().any(|existing| same_json(existing, value)),
+                ))
+            }
+            "map.create" => {
+                let mut out: Vec<(RuntimeValue, RuntimeValue)> = Vec::new();
+                if let Some(value) = values.first() {
+                    let RuntimeValue::Array(entries) = value else {
+                        return Eval::unknown();
+                    };
+                    for entry in entries {
+                        let RuntimeValue::Array(pair) = entry else {
+                            return Eval::unknown();
+                        };
+                        if pair.len() != 2 {
+                            return Eval::unknown();
+                        }
+                        if let Some((_, existing)) =
+                            out.iter_mut().find(|(key, _)| same_json(key, &pair[0]))
+                        {
+                            *existing = pair[1].clone();
+                        } else {
+                            out.push((pair[0].clone(), pair[1].clone()));
+                        }
+                    }
+                }
+                Eval::known(map_marker(out))
+            }
+            "get" => {
+                let Some(receiver) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(key) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                if let Some(entries) = map_entries(receiver) {
+                    return Eval::known(
+                        entries
+                            .iter()
+                            .find(|(entry_key, _)| same_json(entry_key, key))
+                            .map(|(_, value)| value.clone())
+                            .unwrap_or(RuntimeValue::Undefined),
+                    );
+                }
+                let Some(RuntimeValue::Object(object)) = Some(receiver) else {
+                    return Eval::unknown();
+                };
+                if object.fields.len() != 1 {
+                    return Eval::unknown();
+                }
+                let Some(RuntimeValue::String(input)) = object.fields.get("$duiUrlSearchParams")
+                else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::String(key)) = Some(key) else {
+                    return Eval::unknown();
+                };
+                match url_search_param(input, key) {
+                    Some(Some(value)) => Eval::known(RuntimeValue::String(value)),
+                    Some(None) => Eval::known(RuntimeValue::Null),
+                    None => Eval::unknown(),
+                }
             }
             "urlSearchParams" => {
                 let input = match values.first() {
@@ -5058,6 +5182,36 @@ mod tests {
                 Some(&sm::Expr::Literal {
                     value: value.clone()
                 }),
+                "{key}"
+            );
+        }
+    }
+
+    #[test]
+    fn pure_collection_and_number_predicates_evaluate() {
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-set-has": {"kind":"builtin","name":"setHas","arguments":[{"kind":"array","items":[{"kind":"literal","value":2}]},{"kind":"literal","value":2}]},
+            "data-array-is-array": {"kind":"builtin","name":"array.isArray","arguments":[{"kind":"array","items":[]}]},
+            "data-number-finite": {"kind":"builtin","name":"number.isFinite","arguments":[{"kind":"literal","value":4}]},
+            "data-map-get": {"kind":"builtin","name":"get","arguments":[{"kind":"builtin","name":"map.create","arguments":[{"kind":"array","items":[{"kind":"array","items":[{"kind":"literal","value":"a"},{"kind":"literal","value":2}]}]}]},{"kind":"literal","value":"a"}]},
+            "data-map-has": {"kind":"builtin","name":"setHas","arguments":[{"kind":"builtin","name":"map.create","arguments":[]},{"kind":"literal","value":"a"}]}
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        for (key, value) in [
+            ("data-set-has", json!(true)),
+            ("data-array-is-array", json!(true)),
+            ("data-number-finite", json!(true)),
+            ("data-map-get", json!(2.0)),
+            ("data-map-has", json!(false)),
+        ] {
+            assert_eq!(
+                root.props.get(key),
+                Some(&sm::Expr::Literal { value }),
                 "{key}"
             );
         }

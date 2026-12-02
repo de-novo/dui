@@ -476,7 +476,7 @@ export default function App() {
     let text = serde_json::to_string(compare.initial.as_ref().expect("compare initial"))
         .expect("initial json");
     assert!(text.contains("location.search"), "{text}");
-    assert!(text.contains("urlSearchParams.get"), "{text}");
+    assert!(text.contains("\"name\":\"get\""), "{text}");
     let pair = app
         .slots
         .iter()
@@ -488,4 +488,81 @@ export default function App() {
         pair_text.contains("\"kind\":\"conditional\""),
         "{pair_text}"
     );
+}
+
+#[test]
+fn use_memo_block_bodies_compile_only_when_every_statement_is_pure() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo, useState } from "react";
+export default function App({rows}: {rows: {key:string, tags:string[]}[]}) {
+  const [enabled] = useState(true);
+  const labels = useMemo(() => {
+    const allowed = new Set(["a", "b"]);
+    const finite = Number.isFinite(rows.length);
+    if (!enabled || !finite || !Array.isArray(rows)) return [];
+    return rows.filter((row) => allowed.has(row.key)).map((row) => row.key);
+  }, [rows, enabled]);
+  return <main>{labels.join(",")}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"setHas\"",
+        "\"name\":\"array.isArray\"",
+        "\"name\":\"number.isFinite\"",
+        "\"kind\":\"conditional\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let labels = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "labels")
+        .expect("labels");
+    assert!(matches!(labels.initial, Some(m::Expr::Call { .. })));
+}
+
+#[test]
+fn pure_maps_infinity_and_leading_object_spread_compile() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+function merged() {
+  const base = { a: 1, nested: { ok: true } };
+  return { ...base, b: 2 };
+}
+export default function App() {
+  const empty = new Map();
+  return <main>
+    {new Map([["a", 1]]).get("a")}{empty.has("a")}{Infinity}{merged().b}
+  </main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"name\":\"map.create\"",
+        "\"name\":\"get\"",
+        "\"name\":\"setHas\"",
+        "\"name\":\"infinity\"",
+        "\"kind\":\"record\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
 }

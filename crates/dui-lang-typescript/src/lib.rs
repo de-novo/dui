@@ -1595,17 +1595,21 @@ fn slots(
             .get(callee)
             .is_some_and(|(module, name)| module == "react" && name == "useMemo")
         {
-            // Only lower a parameterless, expression-bodied callback. Block bodies
-            // may introduce local bindings or execute effects before returning.
+            // A parameterless useMemo callback runs once before the first render completes.
+            // Expression bodies keep the historical direct projection; block bodies are
+            // admitted only when the bounded pure compiler can account for every statement.
             arg.filter(|callback| {
                 callback.kind() == "arrow_function"
                     && field(*callback, "parameters").is_some_and(|p| children(p).is_empty())
             })
-            .and_then(|callback| field(callback, "body"))
-            .filter(|body| body.kind() != "statement_block")
-            .and_then(|body| {
-                pure_slot_expression(files, file, &out, body)
-                    .or_else(|| derived_expr(file, &out, props_object, body, 0))
+            .and_then(|callback| {
+                let body = field(callback, "body")?;
+                if body.kind() == "statement_block" {
+                    pure_zero_arg_initializer(files, file, &out, callback)
+                } else {
+                    pure_slot_expression(files, file, &out, body)
+                        .or_else(|| derived_expr(file, &out, props_object, body, 0))
+                }
             })
         } else {
             first_visit_hook_expression(files, file, &out, call)
