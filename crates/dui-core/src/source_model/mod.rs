@@ -1224,6 +1224,8 @@ pub enum StyleProperty {
     JustifySelf,
     AlignSelf,
     AlignContent,
+    /// Ordered background fill layers painted behind content.
+    FillLayers,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1258,6 +1260,12 @@ pub enum StyleValue {
     /// Ordered paint-time transform operations. They do not move the layout box.
     Transforms {
         operations: Vec<TransformOperation>,
+    },
+    /// Ordered background fill layers in painter order: the first layer is farthest
+    /// back and the last layer is closest to the content. An empty list is an explicit
+    /// empty fill and resets earlier layers.
+    FillLayers {
+        layers: Vec<FillLayer>,
     },
     /// A design token, with its value when the adapter resolved it.
     Token {
@@ -1357,6 +1365,168 @@ pub struct RotateDegrees {
     pub degrees: f64,
 }
 
+/// One background fill layer. Geometry fields are optional because they are meaningful
+/// for image and gradient tiles but usually meaningless for a solid fill.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillLayer {
+    pub paint: FillPaint,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<FillSize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<FillPosition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<FillRepeat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<FillBox>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<FillBox>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillPaint {
+    /// A uniform colour over the layer's clip area.
+    Solid { color: String },
+    /// A linear colour interpolation. `angle` is degrees clockwise from upward.
+    LinearGradient {
+        #[serde(serialize_with = "number")]
+        angle: f64,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// A radial colour interpolation around `center`.
+    RadialGradient {
+        shape: FillRadialShape,
+        extent: FillRadialExtent,
+        center: FillPosition,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// A conic colour interpolation around `center`, starting at `from_angle` degrees
+    /// clockwise from upward.
+    ConicGradient {
+        #[serde(serialize_with = "number")]
+        from_angle: f64,
+        center: FillPosition,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// An image resource. Project assets remain source references; materialized archive
+    /// bytes use the content-addressed `asset` form.
+    Image { reference: FillImageReference },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRadialShape {
+    Circle,
+    Ellipse,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRadialExtent {
+    ClosestSide,
+    FarthestSide,
+    ClosestCorner,
+    FarthestCorner,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillImageReference {
+    /// A project-relative asset path. Readers that cannot access project bytes keep it unrendered.
+    Project { path: String },
+    /// A content-addressed archive asset `asset-<sha256>.<extension>`.
+    Asset {
+        asset: String,
+        sha256: String,
+        bytes: u64,
+    },
+    /// A remote URL declared by source. Archive rendering must not fetch it.
+    External { url: String },
+}
+
+/// One colour stop. Positions are lengths along the gradient line; percentages are
+/// proportional to that line. Missing positions participate in even distribution.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillColorStop {
+    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
+    pub color: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<Length>,
+}
+
+/// The tile size of one fill layer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillSize {
+    /// Use the paint's intrinsic size when it has one.
+    Auto,
+    /// Scale proportionally until the paint covers the positioning area.
+    Cover,
+    /// Scale proportionally until the whole paint fits inside the positioning area.
+    Contain,
+    /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
+    Explicit {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<Length>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<Length>,
+    },
+}
+
+/// A position inside the positioning area. `alignment` is the fraction of leftover free
+/// space placed before the paint (0 start, 0.5 centre, 1 end), plus an optional offset.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillPosition {
+    pub x: FillAxisPosition,
+    pub y: FillAxisPosition,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillAxisPosition {
+    #[serde(serialize_with = "number")]
+    pub alignment: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<Length>,
+}
+
+/// How one fill layer tiles on each axis.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillRepeat {
+    pub x: FillRepeatMode,
+    pub y: FillRepeatMode,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRepeatMode {
+    Repeat,
+    NoRepeat,
+    Space,
+    Round,
+}
+
+/// The element box used for positioning/origin or clipping.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillBox {
+    BorderBox,
+    PaddingBox,
+    ContentBox,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum LengthUnit {
@@ -1439,6 +1609,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+            ReaderFeature::StyleProperty(StyleProperty::FillLayers),
             ReaderFeature::SpLength,
             ReaderFeature::TracksValue,
             ReaderFeature::TransformsValue,

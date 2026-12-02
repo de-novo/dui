@@ -256,6 +256,15 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "line-height" => (vec![P::LineHeight], super::line_height(raw)),
             "gap" => (vec![P::Gap], super::uniform_gap(raw)),
             "color" => (vec![P::Color], color(raw)),
+            "background-image" => (
+                vec![P::FillLayers],
+                super::fill::parse_layers(raw).map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "background" => (
+                vec![P::FillLayers],
+                super::fill::parse_shorthand(raw)
+                    .map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
             "background-color" => (vec![P::Background], color(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
             "flex-grow" => (vec![P::Grow], super::grow_factor(raw)),

@@ -1949,6 +1949,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
