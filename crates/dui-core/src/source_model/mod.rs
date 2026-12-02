@@ -549,6 +549,10 @@ pub struct Invoke {
 pub struct CreateElement {
     pub id: String,
     pub tag: Expr,
+    /// The tag expression is a supplied React element and `props` are delegated onto it
+    /// by a documented render-delegation rule rather than by `React.createElement`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub render_delegate: bool,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, Expr>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

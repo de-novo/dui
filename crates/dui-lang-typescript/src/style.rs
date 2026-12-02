@@ -1000,15 +1000,19 @@ fn inline(f: &File, pair: Ast<'_>) -> Option<(Vec<P>, V)> {
     };
     Some((props, value))
 }
-pub fn attribute(
+/// Lower one class or inline-style value when its source syntax is already known.
+/// JSX attributes call this through `attribute`; package render rules use the same
+/// value-level mapping so a delegated intrinsic element does not silently lose style evidence.
+pub(crate) fn value_attribute(
     f: &File,
-    attr: Ast<'_>,
+    class: bool,
+    value: Option<Ast<'_>>,
+    source_text: &str,
+    source_location: m::Location,
     tokens: &[m::Token],
     tailwind: bool,
     element: &mut m::Element,
 ) {
-    let parts = children(attr);
-    let class = parts.first().is_some_and(|n| f.text(*n) == "className");
     let syntax = if class {
         m::StyleSyntax::Class
     } else {
@@ -1038,7 +1042,7 @@ pub fn attribute(
             })
         }
     };
-    if let Some(value) = parts.get(1).copied() {
+    if let Some(value) = value {
         if class && value.kind() == "string" {
             let quoted = f.text(value);
             let mut at = 1;
@@ -1085,5 +1089,26 @@ pub fn attribute(
             return;
         }
     }
-    record(f.text(attr), f.loc(attr), None)
+    record(source_text, source_location, None)
+}
+
+pub fn attribute(
+    f: &File,
+    attr: Ast<'_>,
+    tokens: &[m::Token],
+    tailwind: bool,
+    element: &mut m::Element,
+) {
+    let parts = children(attr);
+    let class = parts.first().is_some_and(|n| f.text(*n) == "className");
+    value_attribute(
+        f,
+        class,
+        parts.get(1).copied(),
+        f.text(attr),
+        f.loc(attr),
+        tokens,
+        tailwind,
+        element,
+    );
 }

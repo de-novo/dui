@@ -58,13 +58,10 @@ export function Button({render, type = 'button', children}: ButtonProps) {
     ));
     assert!(matches!(branch.arms[0].when, Match::Truthy(true)));
     assert!(matches!(branch.arms[1].when, Match::Otherwise));
-    let Some(Node::CreateElement(default)) = branch.arms[1].children.first() else {
+    let Some(Node::Element(default)) = branch.arms[1].children.first() else {
         panic!("missing default host: {:?}", branch.arms[1].children)
     };
-    assert!(matches!(
-        &default.tag,
-        Expr::Literal { value } if value.as_str() == Some("button")
-    ));
+    assert_eq!(default.tag, "button");
     assert!(default.props.contains_key("type"));
     assert!(default.props.contains_key("children"));
     assert!(
@@ -120,4 +117,117 @@ export function Button({render, children}: any) {
             button.root
         );
     }
+}
+
+#[test]
+fn default_host_keeps_an_unproven_class_input_visible() {
+    let dir = fixture(
+        Some("1.9.0"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+export function Button({className, children}: any) {
+  return useRender({defaultTagName: 'button', props: {className, children}});
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("Button.tsx")).expect("extract");
+    let button = find_component(&model, "Button");
+    let Node::Branch(branch) = &button.root else {
+        panic!("useRender should become a branch")
+    };
+    let Some(Node::Element(default)) = branch.arms[1].children.first() else {
+        panic!("missing default host: {:?}", branch.arms[1].children)
+    };
+    assert!(
+        !default.unresolved_style.is_empty(),
+        "unproven class input must be visible: {default:?}"
+    );
+}
+
+#[test]
+fn supplied_render_slot_delegates_props_for_expansion() {
+    let dir = fixture(
+        Some("1.9.0"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+export function Button({render, className, children}: any) {
+  return useRender({defaultTagName: 'button', render, props: {className, children}});
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("Button.tsx")).expect("extract");
+    let button = find_component(&model, "Button");
+    let Node::Branch(branch) = &button.root else {
+        panic!("useRender should become a branch")
+    };
+    let Some(Node::CreateElement(rendered)) = branch.arms[0].children.first() else {
+        panic!(
+            "missing delegated render node: {:?}",
+            branch.arms[0].children
+        )
+    };
+    assert!(rendered.render_delegate);
+    assert!(rendered.props.contains_key("className"));
+    assert!(rendered.props.contains_key("children"));
+}
+
+#[test]
+fn pnpm_symlinked_package_is_accepted_inside_the_project_installation() {
+    let dir = tempfile::tempdir().expect("temporary fixture");
+    let root = dir.path();
+    let real = root.join("node_modules/.pnpm/@base-ui+react@1.9.0/node_modules/@base-ui/react");
+    fs::create_dir_all(&real).expect("real package");
+    fs::write(
+        real.join("package.json"),
+        r#"{"name":"@base-ui/react","version":"1.9.0"}"#,
+    )
+    .expect("manifest");
+    let link = root.join("node_modules/@base-ui/react");
+    fs::create_dir_all(link.parent().expect("scope")).expect("scope");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&real, &link).expect("symlink");
+    fs::write(
+        root.join("Button.tsx"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+export function Button({children}: any) {
+  return useRender({defaultTagName: 'button', props: {children}});
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(root, Path::new("Button.tsx")).expect("extract");
+    let button = find_component(&model, "Button");
+    assert!(matches!(button.root, Node::Branch(_)));
+}
+
+#[test]
+fn package_symlink_leaving_the_project_is_not_registry_evidence() {
+    let dir = tempfile::tempdir().expect("temporary fixture");
+    let root = dir.path();
+    let outside = tempfile::tempdir().expect("outside package");
+    let real = outside.path().join("react");
+    fs::create_dir_all(&real).expect("real package");
+    fs::write(
+        real.join("package.json"),
+        r#"{"name":"@base-ui/react","version":"1.9.0"}"#,
+    )
+    .expect("manifest");
+    let link = root.join("node_modules/@base-ui/react");
+    fs::create_dir_all(link.parent().expect("scope")).expect("scope");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&real, &link).expect("symlink");
+    fs::write(
+        root.join("Button.tsx"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+export function Button({children}: any) {
+  return useRender({defaultTagName: 'button', props: {children}});
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(root, Path::new("Button.tsx")).expect("extract");
+    let button = find_component(&model, "Button");
+    assert!(!matches!(button.root, Node::Branch(_)));
 }

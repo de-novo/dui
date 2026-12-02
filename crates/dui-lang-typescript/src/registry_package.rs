@@ -70,7 +70,7 @@ fn package_name(module: &str) -> Option<&str> {
     }
 }
 
-fn installed_manifest(importer: &Path, package: &str) -> Option<(PathBuf, Value)> {
+fn installed_manifest(root: &Path, importer: &Path, package: &str) -> Option<(PathBuf, Value)> {
     // Package installation follows Node's resolution evidence: a workspace package can use a
     // registry dependency hoisted to an ancestor node_modules directory. The walk never leaves
     // the local machine and stops at the first matching installation.
@@ -79,11 +79,30 @@ fn installed_manifest(importer: &Path, package: &str) -> Option<(PathBuf, Value)
         let Ok(metadata) = fs::symlink_metadata(&directory) else {
             continue;
         };
-        // Registry installs are ordinary directories. A link is workspace or local linking,
-        // not evidence that the package came from a registry installation.
-        if !metadata.is_dir() || metadata.file_type().is_symlink() {
+        let directory = if metadata.file_type().is_symlink() {
+            // pnpm installs registry packages as links into node_modules/.pnpm. Accept only
+            // a link whose canonical target remains inside the selected root's node_modules;
+            // workspace or machine-local links outside that installation are not registry data.
+            let Ok(canonical) = fs::canonicalize(&directory) else {
+                continue;
+            };
+            let Ok(canonical_root) = fs::canonicalize(root) else {
+                continue;
+            };
+            if !canonical.starts_with(&canonical_root)
+                || !canonical.strip_prefix(&canonical_root).is_ok_and(|rest| {
+                    rest.components()
+                        .any(|part| part.as_os_str() == "node_modules")
+                })
+            {
+                continue;
+            }
+            canonical
+        } else if metadata.is_dir() {
+            directory
+        } else {
             continue;
-        }
+        };
         let manifest_path = directory.join("package.json");
         let manifest_metadata = fs::metadata(&manifest_path).ok()?;
         if !manifest_metadata.is_file() || manifest_metadata.len() > 1024 * 1024 {
@@ -134,7 +153,7 @@ impl RegistryPackages {
                     }
                     let importer = root.join(&file.path).parent().map(Path::to_owned);
                     let version = importer.and_then(|importer| {
-                        installed_manifest(&importer, package).and_then(|(_, manifest)| {
+                        installed_manifest(root, &importer, package).and_then(|(_, manifest)| {
                             manifest.get("version")?.as_str().map(str::to_owned)
                         })
                     });

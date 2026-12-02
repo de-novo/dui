@@ -1149,6 +1149,10 @@
             },
             "location": {
               "$ref": "#/$defs/location"
+            },
+            "renderDelegate": {
+              "type": "boolean",
+              "default": false
             }
           }
         },
