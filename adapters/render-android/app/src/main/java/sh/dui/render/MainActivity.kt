@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 DuiExpandedScene(selectedModel, environment, unresolvedLabels, if (exportFrames) frameStore else null)
             }
             LaunchedEffect(modelState, reloadTrigger) {
-                repeat(8) { withFrameNanos { } }
+                repeat(2) { withFrameNanos { } }
                 writeRenderArtifacts()
             }
         }

@@ -578,8 +578,14 @@ private class NativeRenderer(
         if (fillWidth) containerModifier = containerModifier.fillMaxWidth()
         if (fillHeight) containerModifier = containerModifier.fillMaxHeight()
         val ordered = children.withIndex().sortedWith(compareBy<IndexedValue<RenderedNode>> { it.value.style.number("order", 0f) }.thenBy { it.index }).map { it.value }
-        val rowGap = scalar(style, "rowGap", LengthAxis.Vertical, fontSize) ?: scalar(style, "gap", LengthAxis.Vertical, fontSize) ?: 0f
-        val columnGap = scalar(style, "columnGap", LengthAxis.Horizontal, fontSize) ?: scalar(style, "gap", LengthAxis.Horizontal, fontSize) ?: 0f
+        fun percentGap(property: String, axis: LengthAxis, base: Float): Float? {
+            val raw = style.values[property] ?: style.values["gap"] ?: return null
+            return (raw as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.let { base * it.value.value / 100f }
+        }
+        val widthBasis = scalar(style, "width", LengthAxis.Horizontal, fontSize) ?: viewportWidth
+        val heightBasis = scalar(style, "height", LengthAxis.Vertical, fontSize) ?: viewportHeight
+        val rowGap = percentGap("rowGap", LengthAxis.Vertical, heightBasis) ?: scalar(style, "rowGap", LengthAxis.Vertical, fontSize) ?: scalar(style, "gap", LengthAxis.Vertical, fontSize) ?: 0f
+        val columnGap = percentGap("columnGap", LengthAxis.Horizontal, widthBasis) ?: scalar(style, "columnGap", LengthAxis.Horizontal, fontSize) ?: scalar(style, "gap", LengthAxis.Horizontal, fontSize) ?: 0f
         if (custom && (direction == "row" || direction == "column")) {
             DuiFlexLayout(direction == "row", style.keyword("wrap", "nowrap") == "wrap", style, resolver, fontSize) {
                 ordered.forEach { child -> Box(modifier = Modifier.flexChildData(child.style)) { child.content() } }
