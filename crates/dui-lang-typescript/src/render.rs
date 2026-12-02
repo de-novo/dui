@@ -3061,7 +3061,13 @@ impl Context<'_> {
                 self.sources.iter().collect()
             };
             for sheet in &sheets {
-                sheet.apply_classes(self.file, open, &mut el, class_text.as_deref());
+                sheet.apply_classes(
+                    self.file,
+                    open,
+                    &mut el,
+                    class_text.as_deref(),
+                    self.model.built_css_cascade.as_mut(),
+                );
             }
             if let Some(variant) = variant_classes {
                 for (choice, classes) in variant.cases {
@@ -3070,7 +3076,13 @@ impl Context<'_> {
                         .unresolved_style
                         .retain(|item| item.syntax == m::StyleSyntax::Inline);
                     for sheet in &sheets {
-                        sheet.apply_classes(self.file, open, &mut conditional, Some(&classes));
+                        sheet.apply_classes(
+                            self.file,
+                            open,
+                            &mut conditional,
+                            Some(&classes),
+                            self.model.built_css_cascade.as_mut(),
+                        );
                     }
                     for mut declaration in conditional.style {
                         if el.style.iter().any(|existing| *existing == declaration) {

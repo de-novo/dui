@@ -25,6 +25,7 @@ pub(crate) fn parse_file(file: &File) -> CascadeTable {
             version: 1,
             layers: vec![],
             rules: vec![],
+            candidate_sets: vec![],
             match_limits: vec![],
         },
         ids: BTreeMap::new(),

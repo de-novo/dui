@@ -2781,6 +2781,162 @@ fn built_sheet_key(
     format!("{:x}", hasher.finalize())
 }
 
+fn collect_cascade_set_ids(node: &m::Node, ids: &mut BTreeSet<String>) {
+    let mut children: &[m::Node] = &[];
+    match node {
+        m::Node::Fragment(fragment) => children = &fragment.children,
+        m::Node::Element(element) => {
+            for declaration in &element.style {
+                if let Some(cascade) = &declaration.cascade {
+                    ids.insert(cascade.candidate_set_id.clone());
+                }
+            }
+            children = &element.children;
+        }
+        m::Node::Layer(layer) => {
+            for declaration in &layer.style {
+                if let Some(cascade) = &declaration.cascade {
+                    ids.insert(cascade.candidate_set_id.clone());
+                }
+            }
+            children = &layer.children;
+        }
+        m::Node::Instance(instance) => children = &instance.children,
+        m::Node::Branch(branch) => {
+            for arm in &branch.arms {
+                for child in &arm.children {
+                    collect_cascade_set_ids(child, ids);
+                }
+            }
+        }
+        m::Node::List(list) => children = &list.children,
+        m::Node::RenderFunction(function) => children = &function.children,
+        m::Node::CreateElement(create) => children = &create.children,
+        m::Node::Text(_) | m::Node::Outlet(_) | m::Node::Invoke(_) | m::Node::Placeholder(_) => {}
+    }
+    for child in children {
+        collect_cascade_set_ids(child, ids);
+    }
+}
+
+fn cascade_candidate_sets_for(
+    model: &m::SourceModel,
+    components: &[m::Component],
+) -> Vec<m::BuiltCssCandidateSet> {
+    let mut ids = BTreeSet::new();
+    for component in components {
+        collect_cascade_set_ids(&component.root, &mut ids);
+    }
+    model
+        .built_css_cascade
+        .as_ref()
+        .map(|table| {
+            table
+                .candidate_sets
+                .iter()
+                .filter(|set| ids.contains(&set.id))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn for_each_cascade_reference_mut(
+    node: &mut m::Node,
+    visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
+) {
+    let mut children: &mut [m::Node] = &mut [];
+    match node {
+        m::Node::Fragment(fragment) => children = &mut fragment.children,
+        m::Node::Element(element) => {
+            for declaration in &mut element.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    visit(cascade);
+                }
+            }
+            children = &mut element.children;
+        }
+        m::Node::Layer(layer) => {
+            for declaration in &mut layer.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    visit(cascade);
+                }
+            }
+            children = &mut layer.children;
+        }
+        m::Node::Instance(instance) => children = &mut instance.children,
+        m::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    for_each_cascade_reference_mut(child, visit);
+                }
+            }
+        }
+        m::Node::List(list) => children = &mut list.children,
+        m::Node::RenderFunction(function) => children = &mut function.children,
+        m::Node::CreateElement(create) => children = &mut create.children,
+        m::Node::Text(_) | m::Node::Outlet(_) | m::Node::Invoke(_) | m::Node::Placeholder(_) => {}
+    }
+    for child in children {
+        for_each_cascade_reference_mut(child, visit);
+    }
+}
+
+fn canonicalize_cascade_candidate_sets(model: &mut m::SourceModel) {
+    let Some(table) = model.built_css_cascade.as_mut() else {
+        return;
+    };
+    let known: BTreeMap<String, Vec<String>> = table
+        .candidate_sets
+        .iter()
+        .map(|set| (set.id.clone(), set.rule_ids.clone()))
+        .collect();
+    let mut canonical_ids: BTreeMap<Vec<String>, String> = BTreeMap::new();
+    let mut canonical_sets: Vec<m::BuiltCssCandidateSet> = Vec::new();
+    let mut rewrite = |reference: &mut m::BuiltCssCascadeReference| {
+        let Some(rule_ids) = known.get(&reference.candidate_set_id).cloned() else {
+            return;
+        };
+        let id = if let Some(id) = canonical_ids.get(&rule_ids) {
+            id.clone()
+        } else {
+            let id = format!("c{:06}", canonical_sets.len() + 1);
+            canonical_ids.insert(rule_ids.clone(), id.clone());
+            canonical_sets.push(m::BuiltCssCandidateSet {
+                id: id.clone(),
+                rule_ids,
+            });
+            id
+        };
+        reference.candidate_set_id = id;
+    };
+    for component in &mut model.components {
+        for_each_cascade_reference_mut(&mut component.root, &mut rewrite);
+    }
+    if let Some(document) = model.document_style.as_mut() {
+        for declarations in document.display_classes.values_mut() {
+            for class in declarations {
+                if let Some(cascade) = &mut class.declaration.cascade {
+                    rewrite(cascade);
+                }
+            }
+        }
+        for part in [&mut document.root, &mut document.body]
+            .into_iter()
+            .filter_map(Option::as_mut)
+        {
+            for declaration in &mut part.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    rewrite(cascade);
+                }
+            }
+        }
+    }
+    if let Some(table) = model.built_css_cascade.as_mut() {
+        table.candidate_sets = canonical_sets;
+    }
+}
+
 fn merge_unique<T: Clone>(target: &mut Vec<T>, incoming: &[T], key: impl Fn(&T) -> &str) {
     let mut seen: BTreeSet<String> = target.iter().map(|value| key(value).to_owned()).collect();
     target.extend(
@@ -2794,7 +2950,32 @@ fn merge_unique<T: Clone>(target: &mut Vec<T>, incoming: &[T], key: impl Fn(&T) 
 fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
     merge_unique(&mut target.files, &incoming.files, |file| &file.path);
     merge_unique(&mut target.screens, &incoming.screens, |screen| &screen.id);
-    merge_unique(&mut target.components, &incoming.components, |component| {
+    let mut incoming_components = incoming.components.clone();
+    if target.built_css_cascade.is_some() && incoming.built_css_cascade.is_some() {
+        let mut remapped = BTreeMap::new();
+        if let (Some(target_table), Some(incoming_table)) = (
+            target.built_css_cascade.as_mut(),
+            incoming.built_css_cascade.as_ref(),
+        ) {
+            for set in &incoming_table.candidate_sets {
+                let scratch =
+                    style::built::intern_candidate_set(target_table, set.rule_ids.clone());
+                remapped.insert(set.id.clone(), scratch);
+            }
+        }
+        for component in &mut incoming_components {
+            for_each_cascade_reference_mut(&mut component.root, &mut |reference| {
+                if let Some(id) = remapped.get(&reference.candidate_set_id) {
+                    reference.candidate_set_id = id.clone();
+                }
+            });
+        }
+    } else if target.built_css_cascade.is_none() {
+        target
+            .built_css_cascade
+            .clone_from(&incoming.built_css_cascade);
+    }
+    merge_unique(&mut target.components, &incoming_components, |component| {
         &component.id
     });
     merge_unique(&mut target.item_schemas, &incoming.item_schemas, |schema| {
@@ -2912,6 +3093,7 @@ pub fn extract_entries_watched(
     stats.parsed.dedup();
     stats.reused.sort();
     stats.reused.dedup();
+    canonicalize_cascade_candidate_sets(&mut merged);
     m::validate(&merged).map_err(|errs| format!("invalid merged source model: {errs:?}"))?;
     Ok((merged, stats))
 }
@@ -3332,6 +3514,17 @@ fn extract_in_context_impl(
                     .cloned()
             });
             if let Some(part) = reused {
+                if let Some(table) = model.built_css_cascade.as_mut() {
+                    for set in &part.cascade_candidate_sets {
+                        if !table
+                            .candidate_sets
+                            .iter()
+                            .any(|existing| existing.id == set.id)
+                        {
+                            table.candidate_sets.push(set.clone());
+                        }
+                    }
+                }
                 model.components.extend(part.components.iter().cloned());
                 model.edges.extend(part.edges.iter().cloned());
                 model.diagnostics.extend(part.diagnostics.iter().cloned());
@@ -3428,10 +3621,13 @@ fn extract_in_context_impl(
                 Some(preview) => preview.dependency(&preview.snapshot_use()),
                 None => catalog_preview::CatalogDependency::None,
             };
+            let cascade_candidate_sets =
+                cascade_candidate_sets_for(&model, &model.components[component_start..]);
             parts.push(syntax::RenderedPart {
                 components: model.components[component_start..].to_vec(),
                 edges: model.edges[edge_start..].to_vec(),
                 diagnostics: model.diagnostics[diagnostic_start..].to_vec(),
+                cascade_candidate_sets,
                 catalog,
             });
             file_fresh += 1;
@@ -3622,6 +3818,8 @@ fn extract_in_context_impl(
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    model.components.sort_by(|a, b| a.id.cmp(&b.id));
+    canonicalize_cascade_candidate_sets(&mut model);
     let validate_start = Instant::now();
     m::validate(&model).map_err(|errs| format!("invalid source model: {errs:?}"))?;
     log_extract_phase("validate_model", validate_start);

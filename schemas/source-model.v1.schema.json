@@ -2914,6 +2914,27 @@
         }
       }
     },
+    "builtCssCandidateSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ruleIds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/text"
+        },
+        "ruleIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
     "builtCssCascade": {
       "type": "object",
       "additionalProperties": false,
@@ -2934,6 +2955,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/builtCssRule"
+          }
+        },
+        "candidateSets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssCandidateSet"
           }
         },
         "matchLimits": {
@@ -2965,16 +2992,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "candidateRuleIds",
+        "candidateSetId",
         "cssProperty",
         "proof"
       ],
       "properties": {
-        "candidateRuleIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/text"
-          }
+        "candidateSetId": {
+          "$ref": "#/$defs/text"
         },
         "cssProperty": {
           "$ref": "#/$defs/text"

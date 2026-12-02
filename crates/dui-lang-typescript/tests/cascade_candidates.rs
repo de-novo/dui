@@ -10,14 +10,18 @@ fn write(root: &Path, path: &str, text: &str) {
     fs::write(file, text).expect(path);
 }
 
-fn fixture(root: &Path, css: &str) -> m::SourceModel {
-    write(
-        root,
-        "src/App.tsx",
-        "export default function Screen() { return <div className=\"card\" />; }\n",
-    );
+fn fixture_source(root: &Path, tsx: &str, css: &str) -> m::SourceModel {
+    write(root, "src/App.tsx", tsx);
     write(root, "built.css", css);
     extract_with_css(root, Path::new("src/App.tsx"), Some(Path::new("built.css"))).expect("extract")
+}
+
+fn fixture(root: &Path, css: &str) -> m::SourceModel {
+    fixture_source(
+        root,
+        "export default function Screen() { return <div className=\"card\" />; }\n",
+        css,
+    )
 }
 
 fn screen_root(model: &m::SourceModel) -> &m::Element {
@@ -30,6 +34,58 @@ fn screen_root(model: &m::SourceModel) -> &m::Element {
         panic!("element root")
     };
     root
+}
+
+fn cascade_references<'a>(node: &'a m::Node, out: &mut Vec<&'a m::BuiltCssCascadeReference>) {
+    let mut children: &'a [m::Node] = &[];
+    match node {
+        m::Node::Fragment(fragment) => children = &fragment.children,
+        m::Node::Element(element) => {
+            out.extend(
+                element
+                    .style
+                    .iter()
+                    .filter_map(|declaration| declaration.cascade.as_ref()),
+            );
+            children = &element.children;
+        }
+        m::Node::Layer(layer) => {
+            out.extend(
+                layer
+                    .style
+                    .iter()
+                    .filter_map(|declaration| declaration.cascade.as_ref()),
+            );
+            children = &layer.children;
+        }
+        m::Node::Instance(instance) => children = &instance.children,
+        m::Node::Branch(branch) => {
+            for arm in &branch.arms {
+                for child in &arm.children {
+                    cascade_references(child, out);
+                }
+            }
+        }
+        m::Node::List(list) => children = &list.children,
+        m::Node::RenderFunction(function) => children = &function.children,
+        m::Node::CreateElement(create) => children = &create.children,
+        m::Node::Text(_) | m::Node::Outlet(_) | m::Node::Invoke(_) | m::Node::Placeholder(_) => {}
+    }
+    for child in children {
+        cascade_references(child, out);
+    }
+}
+
+fn candidate_rule_ids<'a>(
+    table: &'a m::BuiltCssCascade,
+    reference: &m::BuiltCssCascadeReference,
+) -> &'a [String] {
+    &table
+        .candidate_sets
+        .iter()
+        .find(|set| set.id == reference.candidate_set_id)
+        .unwrap_or_else(|| panic!("missing candidate set {}", reference.candidate_set_id))
+        .rule_ids
 }
 
 #[test]
@@ -53,8 +109,9 @@ fn unresolved_cascade_references_sound_candidate_rule_ids_once() {
     let table = model.built_css_cascade.as_ref().expect("cascade table");
     assert_eq!(table.version, 1);
     assert_eq!(table.rules.len(), 2, "{table:#?}");
-    assert_eq!(reference.candidate_rule_ids.len(), 2);
-    for id in &reference.candidate_rule_ids {
+    let candidate_ids = candidate_rule_ids(table, reference);
+    assert_eq!(candidate_ids.len(), 2);
+    for id in candidate_ids {
         assert!(
             table.rules.iter().any(|rule| &rule.id == id),
             "missing {id}"
@@ -66,8 +123,7 @@ fn unresolved_cascade_references_sound_candidate_rule_ids_once() {
             .contains(&m::BuiltCssCascadeIncompleteness::OuterAncestor)
     );
     // The challenger `.shell .card` could match through outer ancestry. Soundness means it is present.
-    let ids: Vec<_> = reference
-        .candidate_rule_ids
+    let ids: Vec<_> = candidate_ids
         .iter()
         .map(|id| {
             table
@@ -96,8 +152,7 @@ fn impossible_subject_class_is_filtered_but_possible_contextual_rule_is_kept() {
         .expect("color");
     let reference = declaration.cascade.as_ref().expect("cascade reference");
     let table = model.built_css_cascade.as_ref().expect("table");
-    let selectors: Vec<_> = reference
-        .candidate_rule_ids
+    let selectors: Vec<_> = candidate_rule_ids(table, reference)
         .iter()
         .map(|id| {
             table
@@ -116,6 +171,58 @@ fn impossible_subject_class_is_filtered_but_possible_contextual_rule_is_kept() {
     assert!(
         selectors.contains(&".shell .card"),
         "possible outer-ancestor challenger missing: {selectors:?}"
+    );
+}
+
+#[test]
+fn identical_candidate_sets_are_interned_with_deterministic_ids() {
+    let tsx = "export default function Screen() { return <div><div className=\"card\" /><span className=\"card\" /></div>; }\n";
+    let css = ".card { color: red; }\n.shell .card { color: blue; }\n";
+    let first = fixture_source(tempfile::tempdir().expect("temp").path(), tsx, css);
+    let second = fixture_source(tempfile::tempdir().expect("temp").path(), tsx, css);
+    let first_table = first.built_css_cascade.as_ref().expect("table");
+    let second_table = second.built_css_cascade.as_ref().expect("table");
+    assert_eq!(first_table.candidate_sets, second_table.candidate_sets);
+    assert_eq!(
+        first_table.candidate_sets.len(),
+        1,
+        "identical ordered sets were not interned: {:#?}",
+        first_table.candidate_sets
+    );
+    let component = first
+        .components
+        .iter()
+        .find(|component| component.name == "Screen")
+        .expect("screen");
+    let mut references = Vec::new();
+    cascade_references(&component.root, &mut references);
+    assert_eq!(references.len(), 2, "{references:#?}");
+    assert!(
+        references
+            .iter()
+            .all(|reference| reference.candidate_set_id == "c000001"),
+        "candidate set ids are not stable first-use ids: {references:#?}"
+    );
+    assert_eq!(
+        candidate_rule_ids(first_table, references[0]),
+        first_table.candidate_sets[0].rule_ids.as_slice()
+    );
+    assert!(
+        first_table.candidate_sets[0]
+            .rule_ids
+            .iter()
+            .map(|id| {
+                first_table
+                    .rules
+                    .iter()
+                    .find(|rule| &rule.id == id)
+                    .expect("rule")
+                    .selector
+                    .as_str()
+            })
+            .any(|selector| selector == ".shell .card"),
+        "sound contextual challenger missing: {:#?}",
+        first_table.candidate_sets[0]
     );
 }
 

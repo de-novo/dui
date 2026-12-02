@@ -671,9 +671,21 @@ pub struct BuiltCssCascade {
     pub layers: Vec<BuiltCssLayer>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<BuiltCssRule>,
+    /// Interned ordered candidate-rule sets referenced by declaration cascade evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub candidate_sets: Vec<BuiltCssCandidateSet>,
     /// Union of every unsupported selector, media or at-rule feature in the table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_limits: Vec<String>,
+}
+
+/// One interned ordered set of rule ids. Identical sets are stored once so declaration
+/// evidence can carry a small reference instead of repeating every rule id.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCandidateSet {
+    pub id: String,
+    pub rule_ids: Vec<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -824,11 +836,11 @@ pub struct BuiltCssLonghand {
     pub value: StyleValue,
 }
 
-/// References the shared rules that can participate in one unresolved declaration.
+/// References the interned candidate rules that can participate in one unresolved declaration.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssCascadeReference {
-    pub candidate_rule_ids: Vec<String>,
+    pub candidate_set_id: String,
     pub css_property: String,
     pub proof: BuiltCssCascadeProof,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

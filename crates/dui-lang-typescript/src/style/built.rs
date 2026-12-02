@@ -2,6 +2,7 @@
 use super::{P, V, modules, shorthand, spacing, uniform_gap};
 use crate::syntax::{File, children, first};
 use dui_core::source_model as m;
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
@@ -2003,6 +2004,45 @@ fn remote_import(url: &str) -> bool {
             .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
 }
 
+/// Content-addressed scratch id used while rendering. Extraction canonicalizes these to
+/// compact sequential ids in a stable model traversal before validation and output.
+pub(crate) fn temporary_candidate_set_id(rule_ids: &[String]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"dui-built-css-candidate-set-v1");
+    for id in rule_ids {
+        hasher.update((id.len() as u64).to_be_bytes());
+        hasher.update(id.as_bytes());
+    }
+    format!("x{:x}", hasher.finalize())
+}
+
+pub(crate) fn intern_candidate_set(
+    table: &mut m::BuiltCssCascade,
+    rule_ids: Vec<String>,
+) -> String {
+    let base = temporary_candidate_set_id(&rule_ids);
+    let mut collision = 0usize;
+    loop {
+        let id = if collision == 0 {
+            base.clone()
+        } else {
+            format!("{base}-{collision}")
+        };
+        if let Some(existing) = table.candidate_sets.iter().find(|set| set.id == id) {
+            if existing.rule_ids == rule_ids {
+                return id;
+            }
+            collision += 1;
+            continue;
+        }
+        table.candidate_sets.push(m::BuiltCssCandidateSet {
+            id: id.clone(),
+            rule_ids,
+        });
+        return id;
+    }
+}
+
 impl<'a> Sheet<'a> {
     pub(crate) fn new(
         f: &'a File,
@@ -3823,6 +3863,7 @@ impl<'a> Sheet<'a> {
         open: Ast<'_>,
         el: &mut m::Element,
         classes: Option<&str>,
+        mut cascade_model: Option<&mut m::BuiltCssCascade>,
     ) {
         let mut tag = open;
         let document_scope = loop {
@@ -3865,6 +3906,7 @@ impl<'a> Sheet<'a> {
         let properties_started = std::time::Instant::now();
         for &(_, property) in DIRECT {
             self.apply_property(
+                cascade_model.as_deref_mut(),
                 property,
                 classes,
                 el,
@@ -3930,6 +3972,7 @@ impl<'a> Sheet<'a> {
 
     fn cascade_reference(
         &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
         internal_rules: &[Rule<'_>],
         candidate_indexes: &[usize],
@@ -3939,6 +3982,7 @@ impl<'a> Sheet<'a> {
         ancestors_complete: bool,
     ) -> Option<m::BuiltCssCascadeReference> {
         let css_property = super::cascade::css_property(property)?;
+        let cascade_model = cascade_model?;
         if self.cascade.model.rules.is_empty() {
             return None;
         }
@@ -4047,8 +4091,9 @@ impl<'a> Sheet<'a> {
                 incompleteness.insert(I::CallerClasses);
             }
         }
+        let candidate_set_id = intern_candidate_set(cascade_model, candidates);
         Some(m::BuiltCssCascadeReference {
-            candidate_rule_ids: candidates,
+            candidate_set_id,
             css_property: css_property.into(),
             proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
             incompleteness: incompleteness.into_iter().collect(),
@@ -4057,6 +4102,7 @@ impl<'a> Sheet<'a> {
 
     fn apply_property(
         &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
         classes: Option<&str>,
         el: &mut m::Element,
@@ -4449,6 +4495,7 @@ impl<'a> Sheet<'a> {
         )
         .then(|| {
             self.cascade_reference(
+                cascade_model,
                 property,
                 rules,
                 &additive_candidate_indexes,
@@ -6068,7 +6115,7 @@ mod tests {
         let file = parse_tsx(tsx);
         let open = find_open(&file, file.tree.root_node(), tag).expect("tag");
         let mut el = bare_element(tag);
-        sheet.apply_classes(&file, open, &mut el, classes);
+        sheet.apply_classes(&file, open, &mut el, classes, None);
         el
     }
 

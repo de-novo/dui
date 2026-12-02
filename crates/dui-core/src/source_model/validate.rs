@@ -663,6 +663,11 @@ impl<'a> Check<'a> {
             );
         }
         self.sorted("/builtCssCascade/rules", &cascade.rules, |rule| &rule.id);
+        self.sorted(
+            "/builtCssCascade/candidateSets",
+            &cascade.candidate_sets,
+            |set| &set.id,
+        );
         let mut layer_names = BTreeSet::new();
         for (index, layer) in cascade.layers.iter().enumerate() {
             let pointer = format!("/builtCssCascade/layers/{index}");
@@ -672,9 +677,11 @@ impl<'a> Check<'a> {
             }
         }
         let mut all_limits = BTreeSet::new();
+        let mut rule_ids = BTreeSet::new();
         for (index, rule) in cascade.rules.iter().enumerate() {
             let pointer = format!("/builtCssCascade/rules/{index}");
             self.non_empty(format!("{pointer}/id"), &rule.id);
+            rule_ids.insert(rule.id.as_str());
             self.non_empty(format!("{pointer}/selector"), &rule.selector);
             if rule.selector_ast.compounds.is_empty() && !rule.selector_ast.parse_error {
                 self.error(
@@ -766,6 +773,38 @@ impl<'a> Check<'a> {
                     &format!("{declaration_pointer}/from/location"),
                     &declaration.from.location,
                 );
+            }
+        }
+        let mut set_contents = BTreeSet::new();
+        for (index, set) in cascade.candidate_sets.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/candidateSets/{index}");
+            self.non_empty(format!("{pointer}/id"), &set.id);
+            if set.rule_ids.is_empty() {
+                self.error(
+                    format!("{pointer}/ruleIds"),
+                    "must list at least one candidate rule",
+                );
+            }
+            let content: Vec<&str> = set.rule_ids.iter().map(String::as_str).collect();
+            if !set_contents.insert(content) {
+                self.error(
+                    format!("{pointer}/ruleIds"),
+                    "duplicate interned candidate set",
+                );
+            }
+            let mut within = BTreeSet::new();
+            for (at, id) in set.rule_ids.iter().enumerate() {
+                let id_pointer = format!("{pointer}/ruleIds/{at}");
+                self.non_empty(&id_pointer, id);
+                if !within.insert(id.as_str()) {
+                    self.error(&id_pointer, format!("duplicate candidate rule {id:?}"));
+                }
+                if !rule_ids.contains(id.as_str()) {
+                    self.error(
+                        &id_pointer,
+                        format!("unknown built-CSS cascade rule {id:?}"),
+                    );
+                }
             }
         }
         let listed: BTreeSet<_> = cascade
@@ -1264,32 +1303,30 @@ impl<'a> Check<'a> {
                 format!("{cascade_pointer}/cssProperty"),
                 &cascade.css_property,
             );
-            if cascade.candidate_rule_ids.is_empty() {
-                self.error(
-                    format!("{cascade_pointer}/candidateRuleIds"),
-                    "must list at least one candidate rule",
-                );
-            }
-            let table_rules = self
+            self.non_empty(
+                format!("{cascade_pointer}/candidateSetId"),
+                &cascade.candidate_set_id,
+            );
+            let candidate_sets = self
                 .model
                 .built_css_cascade
                 .as_ref()
                 .map(|table| {
                     table
-                        .rules
+                        .candidate_sets
                         .iter()
-                        .map(|rule| rule.id.as_str())
+                        .map(|set| set.id.as_str())
                         .collect::<BTreeSet<_>>()
                 })
                 .unwrap_or_default();
-            for (index, id) in cascade.candidate_rule_ids.iter().enumerate() {
-                self.non_empty(format!("{cascade_pointer}/candidateRuleIds/{index}"), id);
-                if !table_rules.contains(id.as_str()) {
-                    self.error(
-                        format!("{cascade_pointer}/candidateRuleIds/{index}"),
-                        format!("unknown built-CSS cascade rule {id:?}"),
-                    );
-                }
+            if !candidate_sets.contains(cascade.candidate_set_id.as_str()) {
+                self.error(
+                    format!("{cascade_pointer}/candidateSetId"),
+                    format!(
+                        "unknown built-CSS cascade candidate set {:?}",
+                        cascade.candidate_set_id
+                    ),
+                );
             }
             if !matches!(&declaration.value, StyleValue::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade")
             {
