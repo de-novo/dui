@@ -1169,14 +1169,21 @@ fn contribution<'a>(
             (None, Some(longhand)) => Some(longhand.value.clone()),
             (None, None) => None,
         };
-        // CSS's background shorthand resets background-color even when the shorthand's
-        // positional grammar cannot be decomposed locally. This uses only the shorthand's
-        // identity and initial-value semantics; it does not interpret the opaque raw text.
+        // CSS's background shorthand participates in background-color even when the
+        // shorthand cannot be decomposed locally. The opaque text remains unresolved:
+        // it is evidence that the cascade participant exists, never a guessed color.
         let selected = selected.or_else(|| {
             if declaration.css_property == "background" && css_property == "background-color" {
-                Some(sm::StyleValue::Color {
-                    value: "#00000000".into(),
-                })
+                declaration
+                    .longhands
+                    .iter()
+                    .find(|longhand| longhand.css_property == "background")
+                    .map(|longhand| longhand.value.clone())
+                    .or(Some(sm::StyleValue::Unresolved {
+                        text: declaration.from.text.clone(),
+                        reason: "Cannot decompose CSS shorthand locally".into(),
+                        refinement: None,
+                    }))
             } else {
                 None
             }

@@ -358,6 +358,6 @@ fn opaque_background_shorthand_still_resets_background_color() {
     let target = target(&expanded.model);
     assert!(target.style.iter().any(|declaration| {
         declaration.property == sm::StyleProperty::Background
-            && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#00000000")
+            && matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == "Cannot decompose CSS shorthand locally")
     }));
 }
