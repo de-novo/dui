@@ -1859,6 +1859,7 @@ impl<'a> Expander<'a> {
         node: sm::Node,
         delegated: &BTreeMap<String, RuntimeValue>,
         contexts: &Option<Rc<BTreeMap<String, Eval>>>,
+        class_unproven: bool,
     ) -> sm::Node {
         match node {
             sm::Node::Element(mut element) => {
@@ -1880,6 +1881,14 @@ impl<'a> Expander<'a> {
                             location: element.location.clone(),
                         });
                     }
+                }
+                if class_unproven {
+                    element.unresolved_style.push(sm::UnresolvedStyle {
+                        syntax: sm::StyleSyntax::Class,
+                        text: "useRender delegated className".into(),
+                        reason: "Delegated className expression could not be proven".into(),
+                        location: element.location.clone(),
+                    });
                 }
                 match (delegated.get("style"), element.props.get("style").cloned()) {
                     (Some(internal), Some(render_expr)) => {
@@ -1961,7 +1970,9 @@ impl<'a> Expander<'a> {
                 fragment.children = fragment
                     .children
                     .into_iter()
-                    .map(|child| self.merge_delegated_node(child, delegated, contexts))
+                    .map(|child| {
+                        self.merge_delegated_node(child, delegated, contexts, class_unproven)
+                    })
                     .collect();
                 sm::Node::Fragment(fragment)
             }
@@ -2575,12 +2586,21 @@ impl<'a> Expander<'a> {
                         && let RuntimeValue::NodeContent(content) = &tag_value.value
                     {
                         let (delegated, _) = self.evaluate_element_props(&create.props, &[], scope);
+                        let class_unproven = create.props.get("className").is_some_and(|expr| {
+                            let mut budget = 16_384;
+                            !self.eval_expr(expr, scope, None, &mut budget).known
+                        });
                         let content = content.clone();
                         return self
                             .expand_content(&content, &scope.contexts)
                             .into_iter()
                             .map(|node| {
-                                self.merge_delegated_node(node, &delegated, &scope.contexts)
+                                self.merge_delegated_node(
+                                    node,
+                                    &delegated,
+                                    &scope.contexts,
+                                    class_unproven,
+                                )
                             })
                             .collect();
                     }
@@ -3552,6 +3572,68 @@ mod tests {
             vec![sm::Expr::Literal {
                 value: json!("hello")
             }]
+        );
+    }
+
+    #[test]
+    fn unproven_delegated_class_stays_an_unresolved_marker() {
+        let rendered_link = json!({
+            "kind":"element",
+            "id":"caller@link",
+            "tag":"Link",
+            "module":"@tanstack/react-router",
+            "props":{"to":{"kind":"literal","value":"/orgs/new"}},
+            "children":[text("caller@label",vec![json!({"kind":"literal","value":"label"})])],
+            "location":location(),
+        });
+        let create = json!({
+            "kind":"createElement",
+            "id":"child@rendered",
+            "tag":slot_expr("child","render"),
+            "renderDelegate":true,
+            "props":{
+                "className":{
+                    "kind":"opaque",
+                    "text":"buttonClass(className)",
+                    "reads":[slot_expr("child","className")]
+                }
+            },
+            "location":location(),
+        });
+        let child = component(
+            "child",
+            create,
+            vec![
+                slot("child", "render", "prop"),
+                slot("child", "className", "prop"),
+            ],
+        );
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@button",
+            "component":"child",
+            "props":{
+                "render":{"kind":"nodeValue","node":rendered_link},
+                "className":{"kind":"literal","value":"mt-2 w-fit"}
+            },
+            "location":location(),
+        });
+        let root = component("root", element("root@0", "div", vec![instance]), vec![]);
+        let source = model(vec![child, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(link)] = root.children.as_slice() else {
+            panic!("delegated render must produce one element")
+        };
+        assert_eq!(link.tag, "Link");
+        assert!(
+            link.unresolved_style.iter().any(|unresolved| {
+                unresolved.syntax == sm::StyleSyntax::Class
+                    && unresolved.text == "useRender delegated className"
+            }),
+            "unproven delegated class evidence must stay explicit: {link:#?}"
         );
     }
 
