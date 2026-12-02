@@ -369,3 +369,123 @@ export default function App({box}: {box: any}) {
         );
     }
 }
+
+#[test]
+fn nested_memo_caches_and_identity_returns_compile_for_destructured_calls() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "view.ts",
+        r#"
+type Rows = { items: string[] };
+type Diff = { rows: Record<string, string> } | null;
+const views = new WeakMap<Rows, WeakMap<Diff, Map<string, {diffs: object, visible: Rows}>>>();
+const noDiff: Diff = null;
+function indexRows(diff: Diff, width: number) {
+  if (!diff) return {};
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(diff.rows)) {
+    if (width > 0) out[key] = diff.rows[key];
+  }
+  return out;
+}
+function filterRows(rows: Rows, diffs: object, active: boolean, changedOnly: boolean, width: number) {
+  if (!active) return rows;
+  const items = rows.items.filter((item) => changedOnly && width > 0 && item.length > 0);
+  return { ...rows, items };
+}
+export function viewFor(rows: Rows, diff: Diff, width: number, active: boolean, changedOnly: boolean) {
+  let byDiff = views.get(rows);
+  if (!byDiff) views.set(rows, (byDiff = new WeakMap()));
+  let byOptions = byDiff.get(diff ?? noDiff);
+  if (!byOptions) byDiff.set(diff ?? noDiff, (byOptions = new Map()));
+  const key = `${width}|${active}|${changedOnly}`;
+  let view = byOptions.get(key);
+  if (!view) {
+    const diffs = indexRows(diff, width);
+    view = { diffs, visible: filterRows(rows, diffs, active, changedOnly, width) };
+    byOptions.set(key, view);
+  }
+  return view;
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { viewFor } from "./view";
+export default function App({rows, width, active, changedOnly}: {rows: any; width: number; active: boolean; changedOnly: boolean}) {
+  const { visible, diffs } = viewFor(rows, null, width, active, changedOnly);
+  return <main>{visible}{diffs}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    for name in ["visible", "diffs"] {
+        let slot = app
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .unwrap_or_else(|| panic!("{name} slot"));
+        let initial = serde_json::to_value(slot.initial.as_ref().expect("destructured initial"))
+            .expect("initial json");
+        assert_eq!(initial["kind"], "index", "{name}: {initial}");
+        let text = serde_json::to_string(&initial).expect("initial text");
+        assert!(text.contains("viewFor") == false, "{name}: {text}");
+        assert!(text.contains("\"kind\":\"conditional\""), "{name}: {text}");
+    }
+}
+
+#[test]
+fn zero_argument_state_initializers_keep_exact_host_expression_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+export default function App() {
+  const [compare] = useState(() => {
+    const fromUrl = new URLSearchParams(location.search).get("compare");
+    return fromUrl ?? "";
+  });
+  const pair = compare ? `${compare}::current` : "";
+  return <main>{pair}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let compare = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "compare")
+        .expect("compare slot");
+    let text = serde_json::to_string(compare.initial.as_ref().expect("compare initial"))
+        .expect("initial json");
+    assert!(text.contains("location.search"), "{text}");
+    assert!(text.contains("urlSearchParams.get"), "{text}");
+    let pair = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "pair")
+        .expect("pair slot");
+    let pair_text = serde_json::to_string(pair.initial.as_ref().expect("pair initial"))
+        .expect("pair initial json");
+    assert!(
+        pair_text.contains("\"kind\":\"conditional\""),
+        "{pair_text}"
+    );
+}

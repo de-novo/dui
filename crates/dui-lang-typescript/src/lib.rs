@@ -1417,7 +1417,8 @@ fn slots(
                     kind: m::SlotKind::External,
                     ty: unknown(),
                     optional: true,
-                    initial: derived_expr(file, &out, props_object, value, 0),
+                    initial: pure_slot_expression(files, file, &out, value)
+                        .or_else(|| derived_expr(file, &out, props_object, value, 0)),
                     first_visit: None,
                     measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
@@ -1466,6 +1467,7 @@ fn slots(
                 .collect::<Vec<_>>();
             let context_initials = context_object_initial(files, file, call, id, &destructured);
             let record_initial = hook_record::initial(files, file, f, call);
+            let pure_initial = pure_slot_expression(files, file, &out, call);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -1509,7 +1511,18 @@ fn slots(
                     },
                     ty: unknown(),
                     optional: false,
-                    initial: context_initials.get(name).cloned().or(record_field),
+                    initial: context_initials
+                        .get(name)
+                        .cloned()
+                        .or(record_field)
+                        .or_else(|| {
+                            key.as_deref().and_then(|key| {
+                                pure_initial.as_ref().map(|base| m::Expr::Index {
+                                    object: Box::new(base.clone()),
+                                    key: Box::new(m::Expr::Literal { value: key.into() }),
+                                })
+                            })
+                        }),
                     first_visit: None,
                     measurement: None,
                     source: Some(file.text(call).into()),
@@ -1562,6 +1575,9 @@ fn slots(
                             n,
                         )
                     {
+                        return value;
+                    }
+                    if let Some(value) = pure_zero_arg_initializer(files, file, &out, n) {
                         return value;
                     }
                     render::static_literal(file, n)
@@ -1722,6 +1738,43 @@ fn first_visit_hook_expression(
         }),
     );
     compiler.compile_render_call(file, node)
+}
+
+fn pure_zero_arg_initializer(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+) -> Option<m::Expr> {
+    if !matches!(node.kind(), "arrow_function" | "function_expression")
+        || field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty())
+    {
+        return None;
+    }
+    let names = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            )
+        })
+        .collect();
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    let function = compiler.compile_state_initializer(file, node)?;
+    Some(m::Expr::Call {
+        callee: Box::new(function),
+        arguments: vec![],
+    })
 }
 
 fn pure_slot_expression(
