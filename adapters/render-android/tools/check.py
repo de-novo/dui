@@ -102,8 +102,8 @@ def validate_column_shape(column: dict) -> list[str]:
 def structural_check(root: Path) -> list[str]:
     errors: list[str] = []
     cells = derive_cells(root)
-    if len(cells) != 1382:
-        errors.append(f"expected 1382 derived cells for this schema revision, got {len(cells)}")
+    if len(cells) != 1388:
+        errors.append(f"expected 1388 derived cells for this schema revision, got {len(cells)}")
     column_path = root / "rules/render/android.json"
     if not column_path.exists():
         errors.append("missing rules/render/android.json")
