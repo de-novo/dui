@@ -6,6 +6,7 @@
 //! a separate query slot. A missing key is not replaced with another row. The card renders the
 //! modeled value and does not fetch the manifest. Unreferenced JSON is not recorded.
 
+use super::static_eval::{self, SVal, json_to_static};
 use super::{
     Files, field, first, literal, m, symbol,
     syntax::{File, children, unwrap_expr},
@@ -20,6 +21,7 @@ use std::{
 use tree_sitter::Node as Ast;
 
 const MAX_BYTES: u64 = 65_536;
+const MAX_FILE_BYTES: u64 = 32 * 1024 * 1024;
 const MAX_VALUES: usize = 4_096;
 
 struct Manifest {
@@ -102,6 +104,8 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
             }
             if link_props(
                 project,
+                files,
+                &html,
                 model,
                 file,
                 &bindings,
@@ -237,6 +241,8 @@ fn default_archive_asset(
 
 fn link_props(
     project: &Path,
+    files: &Files,
+    html: &str,
     model: &mut m::SourceModel,
     file: &File,
     bindings: &BTreeMap<String, Binding<'_>>,
@@ -342,52 +348,79 @@ fn link_props(
                 let _ = expr;
             }
         }
-        // A static archive graph is a finite local JSON input keyed by the same manifest rows.
-        // Decode each row's graph through the viewer's documented record projection and keep the
-        // query-selected row indirection instead of guessing one run.
-        if let Some((
-            archive_prop,
-            archive_expr,
-            archive_files,
-            no_source_model,
-            no_source_inputs,
-        )) = static_archive_expr(
-            project,
-            file,
-            bindings,
-            binding_name,
-            &props_for,
-            array,
-            selection,
-            &component.id,
-            manifest,
-        ) {
-            if let Some(slot) = component
-                .slots
-                .iter_mut()
-                .find(|slot| slot.name == archive_prop && slot.initial.is_none())
-                && let Some(asset) = default_archive_asset(project, array, selection, manifest)
-            {
-                slot.static_asset = Some(asset);
-                linked = true;
-            }
-            let _ = archive_expr;
-            archive_files_to_record.extend(archive_files);
-            for (missing_prop, absent) in [
-                ("sourceModel", no_source_model),
-                ("sourceInputs", no_source_inputs),
-            ] {
-                if absent
-                    && let Some(idents) = props_for.get(missing_prop)
-                    && idents.len() == 1
-                    && let Some(slot) = component
-                        .slots
-                        .iter_mut()
-                        .find(|slot| slot.name == *missing_prop && slot.initial.is_none())
-                {
-                    slot.initial = Some(m::Expr::Undefined);
-                    linked = true;
+        // Dependent static reads are discovered by evaluating their URL expressions with the
+        // already proven manifest row values. The outer decoder need not be evaluable for the
+        // URL itself to be proven; when it is not, only a documented content projection of the
+        // loaded JSON can become the input value. Otherwise the prop stays unresolved.
+        let mut static_env: BTreeMap<String, SVal<'_>> = BTreeMap::new();
+        static_env.insert(
+            selection.collection.clone(),
+            json_to_static(&Value::Array(array.to_vec())),
+        );
+        if let Some(row) = &default_row {
+            static_env.insert(binding_name.to_owned(), json_to_static(row));
+        }
+        let mut resolved_static_props = BTreeSet::new();
+        for _ in 0..8 {
+            let mut progressed = false;
+            for (prop, idents) in &props_for {
+                if resolved_static_props.contains(prop) || idents.len() != 1 {
+                    continue;
                 }
+                if component
+                    .slots
+                    .iter()
+                    .find(|slot| slot.name == *prop)
+                    .is_none_or(|slot| slot.initial.is_some() || slot.static_asset.is_some())
+                {
+                    resolved_static_props.insert(prop.clone());
+                    continue;
+                }
+                let ident = idents.iter().next().expect("one identifier");
+                let Some(binding) = bindings.get(ident) else {
+                    continue;
+                };
+                let assets = static_json_manifests(project, files, html, binding, &static_env);
+                if assets.len() != 1 {
+                    continue;
+                }
+                let asset = assets.into_iter().next().expect("one asset");
+                if asset.path == manifest.path {
+                    continue;
+                }
+                let exact = exact_static_read(files, binding);
+                let (value, projection) = if exact {
+                    (Some(asset.value.clone()), None)
+                } else {
+                    super::static_archive::decode_overview(&asset.value)
+                        .map(|value| (Some(value), Some("dui-archive-overview-v1")))
+                        .unwrap_or((None, None))
+                };
+                archive_files_to_record.push((asset.path.clone(), asset.sha256.clone()));
+                if let Some(value) = value {
+                    let asset_evidence = static_asset(
+                        &asset.path,
+                        &asset.sha256,
+                        asset.bytes.len() as u64,
+                        projection,
+                        value.clone(),
+                    );
+                    if let Some(asset_evidence) = asset_evidence
+                        && let Some(slot) = component
+                            .slots
+                            .iter_mut()
+                            .find(|slot| slot.name == *prop && slot.initial.is_none())
+                    {
+                        slot.static_asset = Some(asset_evidence);
+                        linked = true;
+                        static_env.insert(ident.clone(), json_to_static(&value));
+                        resolved_static_props.insert(prop.clone());
+                        progressed = true;
+                    }
+                }
+            }
+            if !progressed {
+                break;
             }
         }
         if !linked {
@@ -469,6 +502,73 @@ fn link_props(
         });
     }
     linked
+}
+
+fn json_read_url_argument<'a>(files: &Files, file: &'a File, call: Ast<'a>) -> Option<Ast<'a>> {
+    if call.kind() != "call_expression" {
+        return None;
+    }
+    if let Some(receiver) = json_receiver(file, call) {
+        return fetched_argument(file, receiver);
+    }
+    let name = callee_name(file, call)?;
+    if locally_shadowed(file, call, name) || !json_wrapper(files, file, name) {
+        return None;
+    }
+    sole_argument(call)
+}
+
+fn walk_static_reads<'a>(node: Ast<'a>, out: &mut Vec<Ast<'a>>, root: bool) {
+    if !root
+        && matches!(
+            node.kind(),
+            "arrow_function" | "function_expression" | "function_declaration" | "method_definition"
+        )
+    {
+        return;
+    }
+    if node.kind() == "call_expression" {
+        out.push(node);
+    }
+    for child in children(node) {
+        walk_static_reads(child, out, false);
+    }
+}
+
+/// Evaluate every statically reachable fetch/JSON URL in one program-level initializer.
+/// The URL expressions are ordinary pure project expressions; the outer value need not be
+/// constructible for the file itself to be proven as shipped input evidence.
+fn static_json_manifests(
+    project: &Path,
+    files: &Files,
+    html: &str,
+    binding: &Binding<'_>,
+    env: &BTreeMap<String, SVal<'_>>,
+) -> Vec<Manifest> {
+    let mut calls = Vec::new();
+    walk_static_reads(binding.value, &mut calls, true);
+    let mut eval = static_eval::Eval::new(files, html);
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    for call in calls {
+        let Some(argument) = json_read_url_argument(files, binding.file, call) else {
+            continue;
+        };
+        let Some(url) = eval.string(binding.file, argument, env) else {
+            continue;
+        };
+        if let Some(manifest) = load_url(project, &url)
+            && seen.insert(manifest.path.clone())
+        {
+            out.push(manifest);
+        }
+    }
+    out
+}
+
+fn exact_static_read(files: &Files, binding: &Binding<'_>) -> bool {
+    let node = unwrap_await(binding.value);
+    node.kind() == "call_expression" && json_read_url_argument(files, binding.file, node).is_some()
 }
 
 fn tree_has(file: &File, node: Ast<'_>, string: &str, ident: &str) -> (bool, bool) {
@@ -1954,7 +2054,7 @@ fn sole_meta_selector(file: &File, body: Ast<'_>) -> Option<String> {
     (!name.is_empty()).then(|| name.clone())
 }
 
-fn meta_selector_name(text: &str) -> Option<String> {
+pub(super) fn meta_selector_name(text: &str) -> Option<String> {
     let rest = text.strip_prefix("meta[name=")?;
     let quote = rest.chars().next()?;
     if quote != '"' && quote != '\'' {
@@ -1970,7 +2070,7 @@ fn meta_selector_name(text: &str) -> Option<String> {
         .then(|| name.to_owned())
 }
 
-enum MetaRead {
+pub(super) enum MetaRead {
     Absent,
     Value(String),
     Competing,
@@ -1978,7 +2078,7 @@ enum MetaRead {
 
 /// Read one meta tag's content. Comments and other elements are skipped. Two meta tags
 /// with the same name and different content are competing and are not a static value.
-fn html_meta(html: &str, name: &str) -> MetaRead {
+pub(super) fn html_meta(html: &str, name: &str) -> MetaRead {
     let bytes = html.as_bytes();
     let mut index = 0;
     let mut found: Option<String> = None;
@@ -2155,16 +2255,10 @@ fn load_local_manifest(project: &Path, relative: &str) -> Option<Manifest> {
         return None;
     }
     let bytes = fs::read(&canonical).ok()?;
-    if bytes.is_empty() || bytes.len() as u64 > MAX_BYTES {
+    if bytes.is_empty() || bytes.len() as u64 > MAX_FILE_BYTES {
         return None;
     }
     let value: Value = serde_json::from_slice(&bytes).ok()?;
-    let Value::Array(items) = &value else {
-        return None;
-    };
-    if items.len() > 64 || !bounded(&value, 0, &mut 0) {
-        return None;
-    }
     let sha256 = format!("{:x}", Sha256::digest(&bytes));
     Some(Manifest {
         path: relative.to_owned(),

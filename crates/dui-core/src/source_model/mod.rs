@@ -468,6 +468,25 @@ pub enum Expr {
     RegistryClass {
         registry_class: Box<RegistryClass>,
     },
+    /// A pure project function or closure. The body is already lowered to model expressions;
+    /// expansion binds positional arguments in the captured lexical scope and never executes source code.
+    Function {
+        parameters: Vec<BindingPattern>,
+        body: Box<Expr>,
+    },
+    /// A bounded call of a pure project function value with positional arguments.
+    Call {
+        callee: Box<Expr>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Expr>,
+    },
+    /// A documented pure built-in operation. `name` is a closed adapter-written operation id,
+    /// never arbitrary source text.
+    Builtin {
+        name: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Expr>,
+    },
     /// The source keyword `undefined`. This is a known undefined value.
     /// An opaque expression whose text is the same word stays unresolved.
     Undefined,

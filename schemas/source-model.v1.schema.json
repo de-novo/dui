@@ -994,6 +994,79 @@
           }
         },
         {
+          "additionalProperties": false,
+          "required": [
+            "parameters",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "function"
+            },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bindingPattern"
+              }
+            },
+            "body": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "callee"
+          ],
+          "properties": {
+            "kind": {
+              "const": "call"
+            },
+            "callee": {
+              "$ref": "#/$defs/expr"
+            },
+            "arguments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "builtin"
+            },
+            "name": {
+              "type": "string",
+              "enum": [
+                "encodeURIComponent",
+                "replace",
+                "trim",
+                "find",
+                "map",
+                "filter",
+                "slice",
+                "round",
+                "boolean",
+                "string"
+              ]
+            },
+            "arguments": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
           "type": "object",
           "additionalProperties": false,
           "required": [

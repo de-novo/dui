@@ -23,6 +23,7 @@ mod render;
 mod root_classes;
 mod routes;
 mod static_archive;
+mod static_eval;
 mod static_selection;
 mod style;
 mod syntax;
@@ -2951,6 +2952,18 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
         m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
             collect_expr_cascade_set_ids(source, ids);
         }
+        m::Expr::Function { body, .. } => collect_expr_cascade_set_ids(body, ids),
+        m::Expr::Call { callee, arguments } => {
+            collect_expr_cascade_set_ids(callee, ids);
+            for argument in arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
         m::Expr::Template { node } | m::Expr::NodeValue { node } => {
             collect_cascade_set_ids(node, ids);
         }
@@ -3130,6 +3143,18 @@ fn for_each_expr_cascade_reference_mut(
         }
         m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
             for_each_expr_cascade_reference_mut(source, visit);
+        }
+        m::Expr::Function { body, .. } => for_each_expr_cascade_reference_mut(body, visit),
+        m::Expr::Call { callee, arguments } => {
+            for_each_expr_cascade_reference_mut(callee, visit);
+            for argument in arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
         }
         m::Expr::Template { node } | m::Expr::NodeValue { node } => {
             for_each_cascade_reference_mut(node, visit);

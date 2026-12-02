@@ -1068,6 +1068,18 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
             reidentify_expr(source, old_prefix, new_prefix);
         }
+        m::Expr::Function { body, .. } => reidentify_expr(body, old_prefix, new_prefix),
+        m::Expr::Call { callee, arguments } => {
+            reidentify_expr(callee, old_prefix, new_prefix);
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
         m::Expr::Template { node } | m::Expr::NodeValue { node } => {
             reidentify_node(node, old_prefix, new_prefix);
         }
@@ -1235,6 +1247,18 @@ pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
         m::Expr::SelectRows { source, equals, .. } => {
             push_direct_reads(source, reads);
             push_direct_reads(equals, reads);
+        }
+        m::Expr::Function { body, .. } => push_direct_reads(body, reads),
+        m::Expr::Call { callee, arguments } => {
+            push_direct_reads(callee, reads);
+            for argument in arguments {
+                push_direct_reads(argument, reads);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                push_direct_reads(argument, reads);
+            }
         }
         m::Expr::Array { items } => {
             for item in items {
@@ -1501,6 +1525,33 @@ fn registry_cva_config(
     ))
 }
 
+fn opaque_local_parameters(
+    file: &File,
+    node: Ast<'_>,
+    out: &mut std::collections::BTreeSet<String>,
+) {
+    if matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    ) {
+        if let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter")) {
+            let nodes = if matches!(parameters.kind(), "formal_parameters" | "parameters") {
+                children(parameters)
+            } else {
+                vec![parameters]
+            };
+            for parameter in nodes {
+                if let Some((name, _, _)) = parameter_binding(file, parameter) {
+                    out.insert(name);
+                }
+            }
+        }
+    }
+    for child in children(node) {
+        opaque_local_parameters(file, child, out);
+    }
+}
+
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
         if let Some((file, export)) = symbol(self.files, self.file, name) {
@@ -1552,11 +1603,14 @@ impl Context<'_> {
                 .into_iter()
                 .any(|child| uses_name(file, child, name))
         }
-        substitutions
+        let mut reads = Vec::new();
+        for (_, expr) in substitutions
             .iter()
             .filter(|(name, _)| uses_name(self.file, node, name))
-            .map(|(_, expr)| expr.clone())
-            .collect()
+        {
+            push_direct_reads(expr, &mut reads);
+        }
+        reads
     }
 
     /// Lower a bounded expression inside a single-return project function after replacing
@@ -1687,6 +1741,12 @@ impl Context<'_> {
                     opaque(self)
                 }
             }
+            "call_expression" => self
+                .call_substituted(node, substitutions, depth + 1)
+                .unwrap_or_else(|| opaque(self)),
+            "arrow_function" | "function_expression" => self
+                .function_value(node, substitutions, depth + 1)
+                .unwrap_or_else(|| opaque(self)),
             "template_string" => {
                 let parts = children(node);
                 if parts.len() <= 32
@@ -1717,6 +1777,387 @@ impl Context<'_> {
                 }
             }
             _ => opaque(self),
+        }
+    }
+
+    fn function_value(
+        &self,
+        function: Ast<'_>,
+        outer: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 7 {
+            return None;
+        }
+        let mut substitutions = outer.clone();
+        let mut parameters = Vec::new();
+        for parameter in children(field(function, "parameters")?) {
+            let (name, rest, _) = parameter_binding(self.file, parameter)?;
+            if rest {
+                return None;
+            }
+            parameters.push(m::BindingPattern::Identifier { name: name.clone() });
+            substitutions.insert(name.clone(), m::Expr::Binding { name, path: vec![] });
+        }
+        let body = field(function, "body")?;
+        let body = if body.kind() == "statement_block" {
+            self.memo_body_expression(body, &substitutions, depth + 1)
+                .or_else(|| self.statements_expr(children(body), &substitutions, depth + 1))?
+        } else {
+            self.expr_substituted(body, &substitutions, depth + 1)
+        };
+        if matches!(body, m::Expr::Opaque { .. }) {
+            return None;
+        }
+        Some(m::Expr::Function {
+            parameters,
+            body: Box::new(body),
+        })
+    }
+
+    /// A memoizing cache wrapper is pure when it has the usual miss-compute-store shape and
+    /// the computed value is pure. The cache itself is only a representation of that same value.
+    fn memo_body_expression(
+        &self,
+        body: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        let statements = children(body);
+        if statements.len() < 3 {
+            return None;
+        }
+        let last = statements.last()?;
+        if last.kind() != "return_statement" {
+            return None;
+        }
+        let result = unwrap_expr(first(*last)?);
+        if result.kind() != "identifier" {
+            return None;
+        }
+        let local = self.file.text(result);
+        let mut assigned = None;
+        let mut cache = None;
+        for statement in &statements[..statements.len() - 1] {
+            if matches!(
+                statement.kind(),
+                "lexical_declaration" | "variable_declaration"
+            ) {
+                for declarator in children(*statement) {
+                    if field(declarator, "name").is_some_and(|name| self.file.text(name) == local)
+                        && let Some(value) = field(declarator, "value").map(unwrap_expr)
+                        && value.kind() == "call_expression"
+                        && let Some(function) = field(value, "function")
+                        && self.file.name(function, "property") == Some("get")
+                    {
+                        cache = field(function, "object")
+                            .map(|object| self.file.text(object).to_owned());
+                    }
+                }
+                continue;
+            }
+            if statement.kind() == "if_statement" {
+                let condition = field(*statement, "condition").map(unwrap_expr)?;
+                if condition.kind() != "unary_expression"
+                    || self.file.name(condition, "operator") != Some("!")
+                    || field(condition, "argument")
+                        .map(unwrap_expr)
+                        .is_none_or(|a| a.kind() != "identifier" || self.file.text(a) != local)
+                {
+                    return None;
+                }
+                let consequence = field(*statement, "consequence")?;
+                let block = if consequence.kind() == "statement_block" {
+                    children(consequence)
+                } else {
+                    vec![consequence]
+                };
+                for inner in block {
+                    if inner.kind() != "expression_statement" {
+                        continue;
+                    }
+                    let expression = unwrap_expr(first(inner)?);
+                    if expression.kind() == "assignment_expression"
+                        && field(expression, "left").is_some_and(|left| {
+                            left.kind() == "identifier" && self.file.text(left) == local
+                        })
+                    {
+                        assigned = field(expression, "right").map(unwrap_expr);
+                    }
+                }
+            }
+        }
+        let cache = cache?;
+        let cache_decl = self.file.declarations().into_iter().find(|declaration| {
+            declaration.kind() == "variable_declarator"
+                && self.file.name(*declaration, "name") == Some(cache.as_str())
+        })?;
+        let init = unwrap_expr(field(cache_decl, "value")?);
+        if init.kind() != "new_expression"
+            || !matches!(
+                field(init, "constructor").map(|c| self.file.text(c)),
+                Some("Map" | "WeakMap")
+            )
+        {
+            return None;
+        }
+        let assigned = assigned?;
+        let value = if matches!(assigned.kind(), "arrow_function" | "function_expression") {
+            self.function_value(assigned, substitutions, depth + 1)?
+        } else {
+            self.expr_substituted(assigned, substitutions, depth + 1)
+        };
+        (!matches!(value, m::Expr::Opaque { .. })).then_some(value)
+    }
+
+    fn statements_expr(
+        &self,
+        statements: Vec<Ast<'_>>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 8 || statements.len() > 24 {
+            return None;
+        }
+        let mut substitutions = substitutions.clone();
+        for (index, statement) in statements.iter().enumerate() {
+            match statement.kind() {
+                "lexical_declaration" | "variable_declaration" => {
+                    for declarator in children(*statement) {
+                        if declarator.kind() != "variable_declarator" {
+                            return None;
+                        }
+                        let pattern = field(declarator, "name")?;
+                        if pattern.kind() != "identifier" {
+                            return None;
+                        }
+                        let value = field(declarator, "value")?;
+                        let expr = if matches!(
+                            unwrap_expr(value).kind(),
+                            "arrow_function" | "function_expression"
+                        ) {
+                            self.function_value(unwrap_expr(value), &substitutions, depth + 1)?
+                        } else {
+                            self.expr_substituted(value, &substitutions, depth + 1)
+                        };
+                        if matches!(expr, m::Expr::Opaque { .. }) {
+                            return None;
+                        }
+                        substitutions.insert(self.file.text(pattern).to_owned(), expr);
+                    }
+                }
+                "return_statement" => {
+                    return Some(self.expr_substituted(
+                        first(*statement)?,
+                        &substitutions,
+                        depth + 1,
+                    ));
+                }
+                "if_statement" => {
+                    let tail = statements[index + 1..].to_vec();
+                    let condition = self.expr_substituted(
+                        field(*statement, "condition")?,
+                        &substitutions,
+                        depth + 1,
+                    );
+                    let mut yes = children(field(*statement, "consequence")?);
+                    yes.extend(tail.clone());
+                    let consequent = self.statements_expr(yes, &substitutions, depth + 1)?;
+                    let mut no = field(*statement, "alternative")
+                        .map(children)
+                        .unwrap_or_default();
+                    no.extend(tail);
+                    let alternate = self.statements_expr(no, &substitutions, depth + 1)?;
+                    return Some(m::Expr::Conditional {
+                        condition: Box::new(condition),
+                        consequent: Box::new(consequent),
+                        alternate: Box::new(alternate),
+                    });
+                }
+                "expression_statement" => return None,
+                _ => return None,
+            }
+        }
+        None
+    }
+
+    fn project_value_call(
+        &self,
+        node: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 7 || node.kind() != "call_expression" {
+            return None;
+        }
+        let function = field(node, "function")?;
+        if function.kind() != "identifier"
+            || self.file.bindings.get(self.file.text(function)).is_some()
+        {
+            return None;
+        }
+        let name = self.file.text(function);
+        let declaration = self
+            .file
+            .declarations()
+            .into_iter()
+            .find(|declaration| self.file.name(*declaration, "name") == Some(name))?;
+        let target = match declaration.kind() {
+            "function_declaration" | "function_expression" | "arrow_function" => declaration,
+            "variable_declarator" => {
+                let value = unwrap_expr(field(declaration, "value")?);
+                if !matches!(value.kind(), "arrow_function" | "function_expression") {
+                    return None;
+                }
+                value
+            }
+            _ => return None,
+        };
+        let parameters = children(field(target, "parameters")?)
+            .into_iter()
+            .map(|parameter| parameter_binding(self.file, parameter))
+            .collect::<Option<Vec<_>>>()?;
+        if parameters.iter().any(|(_, rest, _)| *rest) {
+            return None;
+        }
+        let supplied = children(field(node, "arguments")?);
+        if supplied.len() > parameters.len() {
+            return None;
+        }
+        let mut substituted = substitutions.clone();
+        for (index, (name, _, _)) in parameters.iter().enumerate() {
+            let value = supplied.get(index).map_or(m::Expr::Undefined, |argument| {
+                self.expr_substituted(*argument, substitutions, depth + 1)
+            });
+            substituted.insert(name.clone(), value);
+        }
+        let body = field(target, "body")?;
+        let expr = if body.kind() == "statement_block" {
+            self.memo_body_expression(body, &substituted, depth + 1)
+                .or_else(|| self.statements_expr(children(body), &substituted, depth + 1))?
+        } else {
+            self.expr_substituted(body, &substituted, depth + 1)
+        };
+        (!matches!(expr, m::Expr::Opaque { .. })).then_some(expr)
+    }
+
+    fn call_substituted(
+        &self,
+        node: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 8 || node.kind() != "call_expression" {
+            return None;
+        }
+        let arguments = children(field(node, "arguments")?)
+            .into_iter()
+            .map(|argument| self.expr_substituted(argument, substitutions, depth + 1))
+            .collect::<Vec<_>>();
+        let function = field(node, "function")?;
+        if function.kind() == "identifier" {
+            let name = self.file.text(function);
+            if name == "encodeURIComponent" && arguments.len() == 1 {
+                return Some(m::Expr::Builtin {
+                    name: "encodeURIComponent".into(),
+                    arguments,
+                });
+            }
+            if name == "Boolean" && arguments.len() == 1 {
+                return Some(m::Expr::Builtin {
+                    name: "boolean".into(),
+                    arguments,
+                });
+            }
+            if name == "String" && arguments.len() == 1 {
+                return Some(m::Expr::Builtin {
+                    name: "string".into(),
+                    arguments,
+                });
+            }
+            if name == "useMemo"
+                && let Some(callback) = children(field(node, "arguments")?)
+                    .first()
+                    .map(|n| unwrap_expr(*n))
+                && matches!(callback.kind(), "arrow_function" | "function_expression")
+            {
+                let function = self.function_value(callback, substitutions, depth + 1)?;
+                return Some(m::Expr::Call {
+                    callee: Box::new(function),
+                    arguments: vec![],
+                });
+            }
+            if let Some(expr) = self.project_value_call(node, substitutions, depth) {
+                return Some(expr);
+            }
+        }
+        if function.kind() == "member_expression" {
+            let property = self.file.name(function, "property")?;
+            let receiver_node = field(function, "object")?;
+            let receiver = self.expr_substituted(receiver_node, substitutions, depth + 1);
+            if property == "replace" && arguments.len() == 2 {
+                return Some(m::Expr::Builtin {
+                    name: "replace".into(),
+                    arguments: [vec![receiver], arguments].concat(),
+                });
+            }
+            if property == "trim" && arguments.is_empty() {
+                return Some(m::Expr::Builtin {
+                    name: "trim".into(),
+                    arguments: vec![receiver],
+                });
+            }
+            if matches!(property, "find" | "map" | "filter")
+                && arguments.len() == 1
+                && let Some(callback_node) = children(field(node, "arguments")?)
+                    .first()
+                    .map(|n| unwrap_expr(*n))
+                && matches!(
+                    callback_node.kind(),
+                    "arrow_function" | "function_expression"
+                )
+            {
+                let callback = self.function_value(callback_node, substitutions, depth + 1)?;
+                return Some(m::Expr::Builtin {
+                    name: property.into(),
+                    arguments: vec![receiver, callback],
+                });
+            }
+            if property == "slice" && arguments.len() <= 2 {
+                return Some(m::Expr::Builtin {
+                    name: "slice".into(),
+                    arguments: [vec![receiver], arguments].concat(),
+                });
+            }
+            if property == "round"
+                && field(function, "object").is_some_and(|object| self.file.text(object) == "Math")
+                && arguments.len() == 1
+            {
+                return Some(m::Expr::Builtin {
+                    name: "round".into(),
+                    arguments,
+                });
+            }
+        }
+        if matches!(
+            unwrap_expr(function).kind(),
+            "arrow_function" | "function_expression"
+        ) {
+            let callee = self.function_value(unwrap_expr(function), substitutions, depth + 1)?;
+            return Some(m::Expr::Call {
+                callee: Box::new(callee),
+                arguments,
+            });
+        }
+        let callee = self.expr_substituted(function, substitutions, depth + 1);
+        match callee {
+            m::Expr::Function { .. } | m::Expr::Slot { .. } | m::Expr::Binding { .. } => {
+                Some(m::Expr::Call {
+                    callee: Box::new(callee),
+                    arguments,
+                })
+            }
+            _ => None,
         }
     }
 
@@ -2708,10 +3149,20 @@ impl Context<'_> {
                 self.structured_operand_at(node, depth + 1)
                     .or_else(|| (self.file.text(node) == "undefined").then_some(m::Expr::Undefined))
             };
+            let opaque_arm = |node: Ast<'_>| m::Expr::Opaque {
+                text: self.file.text(node).into(),
+                reads: vec![],
+            };
             return Some(m::Expr::Conditional {
                 condition: Box::new(self.structured_operand_at(field(n, "condition")?, depth + 1)?),
-                consequent: Box::new(arm(field(n, "consequence")?)?),
-                alternate: Box::new(arm(field(n, "alternative")?)?),
+                consequent: Box::new(
+                    arm(field(n, "consequence")?)
+                        .unwrap_or_else(|| opaque_arm(field(n, "consequence").unwrap_or(n))),
+                ),
+                alternate: Box::new(
+                    arm(field(n, "alternative")?)
+                        .unwrap_or_else(|| opaque_arm(field(n, "alternative").unwrap_or(n))),
+                ),
             });
         }
         if n.kind() == "object" {
@@ -2744,7 +3195,18 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "in" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
+                "+" | "&&"
+                    | "||"
+                    | "??"
+                    | "in"
+                    | "==="
+                    | "!=="
+                    | "=="
+                    | "!="
+                    | ">"
+                    | ">="
+                    | "<"
+                    | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),
@@ -2752,6 +3214,9 @@ impl Context<'_> {
                     right: Box::new(self.structured_operand_at(field(n, "right")?, depth + 1)?),
                 });
             }
+        }
+        if n.kind() == "call_expression" {
+            return self.call_substituted(n, &BTreeMap::new(), depth + 1);
         }
         None
     }
@@ -3069,6 +3534,13 @@ impl Context<'_> {
             } else if !matches!(c.kind(), "arrow_function" | "function_expression") {
                 pending.extend(children(c).into_iter().rev())
             }
+        }
+        let mut local_parameters = std::collections::BTreeSet::new();
+        opaque_local_parameters(self.file, n, &mut local_parameters);
+        if !local_parameters.is_empty() {
+            reads.retain(|read| {
+                !matches!(read, m::Expr::Binding { name, .. } if local_parameters.contains(name))
+            });
         }
         m::Expr::Opaque {
             text: self.file.text(n).into(),

@@ -314,9 +314,7 @@ impl Context<'_> {
                 let Some(expr) = self.collection_expression(value, 0) else {
                     continue;
                 };
-                if matches!(expr, m::Expr::Project { .. } | m::Expr::Entries { .. }) {
-                    result.insert(slot.id.clone(), expr);
-                }
+                result.insert(slot.id.clone(), expr);
             }
         }
         result

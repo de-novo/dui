@@ -327,6 +327,7 @@ enum RuntimeValue {
     Object(Rc<RuntimeObject>),
     NodeContent(Rc<NodeContent>),
     FunctionContent(Rc<FunctionContent>),
+    PureFunction(Rc<PureFunction>),
 }
 
 #[derive(Clone, Debug)]
@@ -346,6 +347,13 @@ struct NodeContent {
 struct FunctionContent {
     parameters: Vec<sm::BindingPattern>,
     nodes: Vec<sm::Node>,
+    scope: Scope,
+}
+
+#[derive(Clone, Debug)]
+struct PureFunction {
+    parameters: Vec<sm::BindingPattern>,
+    body: sm::Expr,
     scope: Scope,
 }
 
@@ -435,7 +443,8 @@ fn truthy(value: &RuntimeValue) -> bool {
         RuntimeValue::Array(_)
         | RuntimeValue::Object(_)
         | RuntimeValue::NodeContent(_)
-        | RuntimeValue::FunctionContent(_) => true,
+        | RuntimeValue::FunctionContent(_)
+        | RuntimeValue::PureFunction(_) => true,
     }
 }
 
@@ -588,6 +597,54 @@ fn function_content_from_node(node: &sm::Node, scope: &Scope) -> Option<Function
     }
 }
 
+fn replace_pure(input: &str, pattern: &str, replacement: &str) -> Option<String> {
+    if !(pattern.starts_with('/') && pattern.rfind('/')? > 0) {
+        return Some(input.replacen(pattern, replacement, 1));
+    }
+    let end = pattern.rfind('/')?;
+    let body = &pattern[1..end];
+    let global = pattern[end + 1..].contains('g');
+    // A deliberately tiny regular-expression subset: escaped literal characters with an
+    // optional trailing `+` and end anchor. Anything richer stays unproven.
+    if let Some(core) = body.strip_suffix("+$") {
+        let literal = regex_literal_atom(core)?;
+        let mut count = 0usize;
+        while input.ends_with(&literal.repeat(count + 1)) {
+            count += 1;
+        }
+        if count == 0 {
+            return Some(input.to_owned());
+        }
+        let cut = input.len() - literal.len() * count;
+        return Some(format!("{}{}", &input[..cut], replacement));
+    }
+    let literal = regex_literal_atom(body)?;
+    if global {
+        Some(input.replace(&literal, replacement))
+    } else {
+        Some(input.replacen(&literal, replacement, 1))
+    }
+}
+
+fn regex_literal_atom(pattern: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        if c == '\\' {
+            let escaped = chars.next()?;
+            if escaped.is_ascii_alphanumeric() && !matches!(escaped, 's' | 'w' | 'd') {
+                return None;
+            }
+            out.push(escaped);
+        } else if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | ':' | ' ') {
+            out.push(c);
+        } else {
+            return None;
+        }
+    }
+    Some(out)
+}
+
 fn source_excerpt(text: &str, limit: usize) -> String {
     let compact = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if compact.chars().count() <= limit {
@@ -612,6 +669,9 @@ fn expr_label(expr: &sm::Expr) -> String {
         sm::Expr::NodeValue { .. } => "element".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
         sm::Expr::Entries { source } | sm::Expr::MapPairs { source } => expr_label(source),
+        sm::Expr::Function { .. } => "pure function".to_owned(),
+        sm::Expr::Call { callee, .. } => format!("{}()", expr_label(callee)),
+        sm::Expr::Builtin { name, .. } => name.clone(),
         sm::Expr::SelectRows { source, first, .. } => {
             format!(
                 "{}{}",
@@ -736,6 +796,9 @@ fn placeholder_subject(expr: &sm::Expr) -> String {
         sm::Expr::ViewportWidth | sm::Expr::ViewportHeight => "viewport".to_owned(),
         sm::Expr::RegistryClass { .. } => "class".to_owned(),
         sm::Expr::Literal { .. } => "value".to_owned(),
+        sm::Expr::Function { .. } => "function".to_owned(),
+        sm::Expr::Call { callee, .. } => placeholder_subject(callee),
+        sm::Expr::Builtin { .. } => "value".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
     }
 }
@@ -975,6 +1038,157 @@ struct TableRuntime {
 }
 
 impl<'a> Expander<'a> {
+    fn bind_pure_parameter(
+        scope: &mut Scope,
+        parameter: &sm::BindingPattern,
+        argument: Option<Eval>,
+    ) {
+        match parameter {
+            sm::BindingPattern::Identifier { name } => {
+                scope.bindings.remove(name);
+                if let Some(argument) = argument
+                    && argument.known
+                {
+                    scope.bindings.insert(name.clone(), argument.value);
+                }
+            }
+            sm::BindingPattern::Object { properties } => {
+                for (key, name) in properties {
+                    scope.bindings.remove(name);
+                    if let Some(argument) = &argument
+                        && argument.known
+                    {
+                        let value = lookup_path(&argument.value, std::slice::from_ref(key));
+                        if value.known {
+                            scope.bindings.insert(name.clone(), value.value);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn eval_builtin(&mut self, name: &str, values: Vec<RuntimeValue>, budget: &mut usize) -> Eval {
+        let string_arg = |index: usize| match values.get(index) {
+            Some(RuntimeValue::String(value)) => Some(value.clone()),
+            _ => None,
+        };
+        match name {
+            "encodeURIComponent" => string_arg(0)
+                .map(|value| {
+                    let mut out = String::new();
+                    for byte in value.as_bytes() {
+                        let c = *byte as char;
+                        if c.is_ascii_alphanumeric()
+                            || matches!(c, '-' | '_' | '.' | '!' | '~' | '*' | '\'' | '(' | ')')
+                        {
+                            out.push(c);
+                        } else {
+                            out.push_str(&format!("%{byte:02X}"));
+                        }
+                    }
+                    Eval::known(RuntimeValue::String(out))
+                })
+                .unwrap_or_else(Eval::unknown),
+            "trim" => string_arg(0)
+                .map(|value| Eval::known(RuntimeValue::String(value.trim().to_owned())))
+                .unwrap_or_else(Eval::unknown),
+            "replace" => {
+                let (Some(input), Some(pattern), Some(replacement)) =
+                    (string_arg(0), string_arg(1), string_arg(2))
+                else {
+                    return Eval::unknown();
+                };
+                replace_pure(&input, &pattern, &replacement)
+                    .map(|value| Eval::known(RuntimeValue::String(value)))
+                    .unwrap_or_else(Eval::unknown)
+            }
+            "round" => match values.first() {
+                Some(RuntimeValue::Number(value)) => {
+                    Eval::known(RuntimeValue::Number(value.round()))
+                }
+                _ => Eval::unknown(),
+            },
+            "boolean" => values
+                .first()
+                .map(|value| Eval::known(RuntimeValue::Bool(truthy(value))))
+                .unwrap_or_else(Eval::unknown),
+            "string" => values
+                .first()
+                .and_then(runtime_string)
+                .map(|value| Eval::known(RuntimeValue::String(value)))
+                .unwrap_or_else(Eval::unknown),
+            "find" | "map" | "filter" => {
+                let Some(RuntimeValue::Array(items)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::PureFunction(callback)) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                if items.len() > 2048 {
+                    return Eval::unknown();
+                }
+                let mut out = Vec::new();
+                for item in items {
+                    let mut nested = callback.scope.clone();
+                    if let Some(parameter) = callback.parameters.first() {
+                        Self::bind_pure_parameter(
+                            &mut nested,
+                            parameter,
+                            Some(Eval::known(item.clone())),
+                        );
+                    }
+                    let result = self.eval_expr(&callback.body, &nested, None, budget);
+                    if !result.known {
+                        return Eval::unknown();
+                    }
+                    match name {
+                        "find" if truthy(&result.value) => return Eval::known(item.clone()),
+                        "map" => out.push(result.value),
+                        "filter" if truthy(&result.value) => out.push(item.clone()),
+                        _ => {}
+                    }
+                }
+                match name {
+                    "find" => Eval::known(RuntimeValue::Undefined),
+                    _ => Eval::known(RuntimeValue::Array(out)),
+                }
+            }
+            "slice" => {
+                let Some(RuntimeValue::Array(items)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let start = match values.get(1) {
+                    Some(RuntimeValue::Number(n)) => *n as isize,
+                    None => 0,
+                    _ => return Eval::unknown(),
+                };
+                let len = items.len() as isize;
+                let start = if start < 0 {
+                    (len + start).max(0)
+                } else {
+                    start.min(len)
+                } as usize;
+                let end = match values.get(2) {
+                    Some(RuntimeValue::Number(n)) => *n as isize,
+                    None => len,
+                    _ => return Eval::unknown(),
+                };
+                let end = if end < 0 {
+                    (len + end).max(0)
+                } else {
+                    end.min(len)
+                } as usize;
+                Eval::known(RuntimeValue::Array(if end > start {
+                    items[start..end].to_vec()
+                } else {
+                    vec![]
+                }))
+            }
+            _ => Eval::unknown(),
+        }
+    }
+
     fn new(model: &'a sm::SourceModel, options: &'a ExpandOptions) -> Self {
         Self {
             components: model
@@ -1197,6 +1411,46 @@ impl<'a> Expander<'a> {
                     fields,
                     closed: false,
                 })))
+            }
+            sm::Expr::Function { parameters, body } => {
+                Eval::known(RuntimeValue::PureFunction(Rc::new(PureFunction {
+                    parameters: parameters.clone(),
+                    body: (**body).clone(),
+                    scope: scope.clone(),
+                })))
+            }
+            sm::Expr::Call { callee, arguments } => {
+                let callee = self.eval_expr(callee, scope, None, budget);
+                if !callee.known {
+                    return callee;
+                }
+                let RuntimeValue::PureFunction(function) = callee.value else {
+                    return Eval::unknown();
+                };
+                let mut nested = function.scope.clone();
+                nested.contexts = scope.contexts.clone();
+                nested.viewport = scope.viewport.or(nested.viewport);
+                for (index, parameter) in function.parameters.iter().enumerate() {
+                    let argument = arguments
+                        .get(index)
+                        .map(|argument| self.eval_expr(argument, scope, None, budget));
+                    Self::bind_pure_parameter(&mut nested, parameter, argument);
+                }
+                self.eval_expr(&function.body, &nested, None, budget)
+            }
+            sm::Expr::Builtin { name, arguments } => {
+                let values: Vec<_> = arguments
+                    .iter()
+                    .map(|argument| self.eval_expr(argument, scope, None, budget))
+                    .collect();
+                if values.iter().any(|value| !value.known) {
+                    return Eval::unknown();
+                }
+                self.eval_builtin(
+                    name,
+                    values.into_iter().map(|value| value.value).collect(),
+                    budget,
+                )
             }
             sm::Expr::Template { node } => {
                 if let Some(function) = function_content_from_node(node, scope) {
@@ -2799,7 +3053,8 @@ impl<'a> Expander<'a> {
                     }
                     RuntimeValue::Array(_)
                     | RuntimeValue::Object(_)
-                    | RuntimeValue::FunctionContent(_) => {}
+                    | RuntimeValue::FunctionContent(_)
+                    | RuntimeValue::PureFunction(_) => {}
                     RuntimeValue::Unknown => {}
                 }
             }
