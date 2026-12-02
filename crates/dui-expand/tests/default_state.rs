@@ -396,3 +396,148 @@ fn viewport_media_and_size_reads_are_exact_or_unresolved() {
             .all(|entry| entry.provenance.starts_with("viewport:"))
     );
 }
+
+#[test]
+fn explicit_measured_state_overrides_first_render_but_not_declared_default() {
+    let inputs = json!({
+        "defaultState": "declared",
+        "states": {
+            "declared": {
+                "slots": {"c.width": "wide"},
+                "provenance": {"slots": {"c.width": "declared project width"}}
+            },
+            "default": {
+                "slots": {"c.width": "narrow"},
+                "provenance": {"slots": {"c.width": "default state: first-render measured value"}}
+            },
+            "mock:Shell.width-mobile": {
+                "slots": {"c.width": "mobile"},
+                "provenance": {"slots": {"c.width": "measured: type PanelWidth at src/shell.tsx:10"}}
+            }
+        }
+    });
+    let measured = input_values(&inputs, Some("mock:Shell.width-mobile")).expect("measured state");
+    assert_eq!(measured.slots.get("c.width"), Some(&json!("wide")));
+    let inputs = json!({
+        "states": {
+            "default": {
+                "slots": {"c.width": "wide"},
+                "provenance": {"slots": {"c.width": "default state: first-render measured value"}}
+            },
+            "mock:Shell.width-mobile": {
+                "slots": {"c.width": "mobile"},
+                "provenance": {"slots": {"c.width": "measured: type PanelWidth at src/shell.tsx:10"}}
+            }
+        }
+    });
+    let measured = input_values(&inputs, Some("mock:Shell.width-mobile")).expect("measured state");
+    assert_eq!(measured.slots.get("c.width"), Some(&json!("mobile")));
+    assert_eq!(
+        measured.slot_provenance.get("c.width").map(String::as_str),
+        Some("measured: type PanelWidth at src/shell.tsx:10")
+    );
+}
+
+#[test]
+fn measured_state_flows_through_context_provider_to_consumer() {
+    let location = json!({"file":"src/shell.tsx","line":1,"column":1,"start":0,"end":1});
+    let shell_width = "src/shell.tsx#Shell.width";
+    let consumer_width = "src/shell.tsx#Consumer.width";
+    let context = "src/shell.tsx#ShellWidthContext";
+    let model: sm::SourceModel = serde_json::from_value(json!({
+        "schemaVersion": 1,
+        "extractor": {"name":"test","version":"0"},
+        "files": [{"path":"src/shell.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+        "components": [
+            {
+                "id": "src/shell.tsx#Shell",
+                "name": "Shell",
+                "location": location.clone(),
+                "slots": [{
+                    "id": shell_width,
+                    "name": "width",
+                    "kind": "external",
+                    "type": {"kind":"unknown"},
+                    "measurement": {"kind":"element","firstRender":{"kind":"literal","value":"wide"}},
+                    "origin": "syntax",
+                    "location": location.clone()
+                }],
+                "root": {
+                    "kind": "fragment",
+                    "id": "shell-provider",
+                    "provides": {
+                        "context": context,
+                        "value": {"kind":"slot","slot":shell_width}
+                    },
+                    "children": [{
+                        "kind": "instance",
+                        "id": "shell-consumer",
+                        "component": "src/shell.tsx#Consumer",
+                        "location": location.clone()
+                    }],
+                    "location": location.clone()
+                }
+            },
+            {
+                "id": "src/shell.tsx#Consumer",
+                "name": "Consumer",
+                "location": location.clone(),
+                "slots": [{
+                    "id": consumer_width,
+                    "name": "width",
+                    "kind": "external",
+                    "type": {"kind":"unknown"},
+                    "initial": {"kind":"context","context":context},
+                    "origin": "syntax",
+                    "location": location.clone()
+                }],
+                "root": {
+                    "kind": "text",
+                    "id": "consumer-width-text",
+                    "parts": [{"kind":"slot","slot":consumer_width}],
+                    "location": location.clone()
+                }
+            }
+        ]
+    }))
+    .expect("context model");
+    let inputs = json!({
+        "states": {
+            "default": {
+                "slots": {shell_width: "wide"},
+                "provenance": {"slots": {shell_width: "default state: first-render measured value"}}
+            },
+            "mock:Shell.width-mobile": {
+                "slots": {shell_width: "mobile"},
+                "provenance": {"slots": {shell_width: "measured: type PanelWidth at src/shell.tsx:10"}}
+            }
+        }
+    });
+    let values = input_values(&inputs, Some("mock:Shell.width-mobile")).expect("measured input");
+    let expanded = expand_model(
+        &model,
+        &ExpandOptions {
+            component: "src/shell.tsx#Shell".to_owned(),
+            values,
+            viewport: None,
+            root_font_size: None,
+        },
+    )
+    .expect("expanded context model");
+    let root = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == "src/shell.tsx#Shell")
+        .expect("expanded shell")
+        .root;
+    let sm::Node::Text(text) = root else {
+        panic!("consumer width must expand to text: {root:#?}")
+    };
+    assert_eq!(
+        text.parts,
+        vec![sm::Expr::Literal {
+            value: json!("mobile")
+        }]
+    );
+}

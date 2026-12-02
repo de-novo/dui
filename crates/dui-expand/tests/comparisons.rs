@@ -130,5 +130,8 @@ fn unknown_conditional_spread_keeps_keys_outside_its_arms_independent() {
     );
     let serialized = expanded_json(&expanded);
     assert!(serialized.contains("outside"), "{serialized}");
-    assert!(!serialized.contains("\"inside\""), "{serialized}");
+    assert!(
+        !serialized.contains("\"inside\":"),
+        "the uncertain arm key must not become object data: {serialized}"
+    );
 }

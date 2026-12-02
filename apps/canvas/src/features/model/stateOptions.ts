@@ -13,6 +13,7 @@ export type SourceStateOption = {
   kind: "default" | "declared" | "mock";
   input?: string;
   inputLabel?: string;
+  measured?: boolean;
   provenance: SourceStateProvenance[];
   searchText: string;
 };
@@ -156,7 +157,7 @@ function option(
   value: string,
   label: string,
   kind: SourceStateOption["kind"],
-  extra: Partial<Pick<SourceStateOption, "input" | "inputLabel" | "provenance">> = {},
+  extra: Partial<Pick<SourceStateOption, "input" | "inputLabel" | "measured" | "provenance">> = {},
 ): SourceStateOption {
   const searchText = [
     value,
@@ -229,12 +230,14 @@ export function sourceStateOptions(
     );
     if (slots.length === 0 && expressions.length === 0) continue;
     const provenance = provenanceFor(state, slots, expressions);
+    const measured = provenance.some((line) => line.text.startsWith("measured:"));
     if (!name.startsWith("mock:combined-") && slots.length === 1 && expressions.length === 0) {
       const input = slots[0]!;
       const inputLabel = inputLabelForSlot(input);
       const item = option(name, mockVariantLabel(name, inputLabel), "mock", {
         input,
         inputLabel,
+        measured,
         provenance,
       });
       const id = `mock-input:${input}`;
@@ -250,6 +253,7 @@ export function sourceStateOptions(
         : name;
       combined.items.push(
         option(name, label, "mock", {
+          measured,
           provenance,
         }),
       );

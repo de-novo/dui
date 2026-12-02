@@ -94,6 +94,7 @@ pub fn props(file: &File, method: Ast<'_>, id: &str) -> Vec<crate::m::Slot> {
                 optional: true,
                 initial: None,
                 first_visit: None,
+                measurement: None,
                 static_asset: None,
                 source: None,
                 origin: m::Origin::Syntax,

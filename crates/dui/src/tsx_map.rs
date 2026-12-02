@@ -1949,20 +1949,19 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         true,
     )
     .map_err(|e| failure(2, &e))?;
-    let member_prefix = project_dir
-        .strip_prefix(&source_root)
-        .ok()
-        .filter(|path| !path.as_os_str().is_empty())
-        .map(|path| path.to_string_lossy().replace('\\', "/") + "/")
-        .unwrap_or_default();
     let queries = crate::source_inputs::type_queries(&model)
         .into_iter()
         .map(|mut query| {
-            if !member_prefix.is_empty()
-                && let Some(file) = query.get("file").and_then(Value::as_str)
-                && let Some(rest) = file.strip_prefix(&member_prefix)
-            {
-                query["file"] = json!(rest);
+            if let Some(file) = query.get("file").and_then(Value::as_str) {
+                // The compiler oracle resolves workspace files through the official compiler's
+                // absolute canonical paths. App-member-relative spellings can otherwise miss
+                // workspace packages outside the member root (for example ../../packages/ui).
+                let path = if Path::new(file).is_absolute() {
+                    Path::new(file).to_path_buf()
+                } else {
+                    source_root.join(file)
+                };
+                query["file"] = json!(path.to_string_lossy().replace('\\', "/"));
             }
             query
         })

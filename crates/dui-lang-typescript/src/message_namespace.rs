@@ -238,6 +238,7 @@ impl Catalog {
                 value: self.base.clone().into(),
             }),
             first_visit: None,
+            measurement: None,
             static_asset: None,
             source: Some(
                 "Static preview locale from project.inlang/settings.json#/baseLocale; localStorage is runtime state. Supply the request locale to override."

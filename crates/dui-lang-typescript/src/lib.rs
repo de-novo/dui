@@ -4,6 +4,7 @@ mod catalog_preview;
 mod class_initial_state;
 mod class_view;
 mod compiled_display;
+mod measurement;
 mod message_namespace;
 mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
@@ -1070,6 +1071,7 @@ fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut
                 optional: true,
                 initial: Some(m::Expr::Literal { value: Value::Null }),
                 first_visit: None,
+                measurement: None,
                 static_asset: None,
                 source: Some(param),
                 origin: m::Origin::Syntax,
@@ -1121,6 +1123,7 @@ fn slots(
                     optional: true,
                     initial: None,
                     first_visit: None,
+                    measurement: None,
                     static_asset: None,
                     source: None,
                     origin: m::Origin::Syntax,
@@ -1135,6 +1138,7 @@ fn slots(
                         optional: true,
                         initial: None,
                         first_visit: None,
+                        measurement: None,
                         static_asset: None,
                         source: None,
                         origin: m::Origin::Syntax,
@@ -1195,6 +1199,7 @@ fn slots(
                 optional: prop.is_some_and(|p| p.optional) || default.is_some(),
                 initial: default.map(|n| default_expr(file, &out, props_object, n)),
                 first_visit: None,
+                measurement: None,
                 static_asset: None,
                 source: None,
                 origin: m::Origin::Syntax,
@@ -1222,6 +1227,7 @@ fn slots(
                 optional: prop.optional,
                 initial: None,
                 first_visit: None,
+                measurement: None,
                 static_asset: None,
                 source: None,
                 origin: m::Origin::Syntax,
@@ -1265,6 +1271,7 @@ fn slots(
                             optional: initial.is_some(),
                             initial: initial.clone(),
                             first_visit: None,
+                            measurement: None,
                             static_asset: None,
                             source: None,
                             origin: m::Origin::Syntax,
@@ -1283,6 +1290,7 @@ fn slots(
                                 path: vec![],
                             }),
                             first_visit: None,
+                            measurement: None,
                             static_asset: None,
                             source: Some(file.text(bind).into()),
                             origin: m::Origin::Syntax,
@@ -1314,6 +1322,7 @@ fn slots(
                     optional: true,
                     initial: derived_expr(file, &out, props_object, value, 0),
                     first_visit: None,
+                    measurement: measurement::evidence(files, file, &out, props_object, value),
                     static_asset: None,
                     source: Some(file.text(value).into()),
                     origin: m::Origin::Syntax,
@@ -1391,6 +1400,7 @@ fn slots(
                     optional: false,
                     initial: context_initials.get(name).cloned(),
                     first_visit: None,
+                    measurement: None,
                     static_asset: None,
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
@@ -1467,6 +1477,9 @@ fn slots(
             .and_then(|body| derived_expr(file, &out, props_object, body, 0))
         } else {
             compiled_display::hook(files, file, call)
+                .or_else(|| {
+                    measurement::measurement_call_expr(files, file, call, &out, props_object)
+                })
                 .or_else(|| hook_scalar::initial(files, file, call, 0))
                 .or_else(|| hook_record::initial(files, file, f, call))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
@@ -1535,6 +1548,7 @@ fn slots(
             optional: false,
             initial,
             first_visit,
+            measurement: measurement::evidence(files, file, &out, props_object, call),
             static_asset: None,
             source: (!local).then(|| file.text(call).into()),
             origin,
@@ -1802,6 +1816,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             });
@@ -1810,6 +1825,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
         return m::Node::Placeholder(m::Placeholder {
             id,
             reason: "Unsupported component body".into(),
+            subject: None,
             location: cx.file.loc(f),
         });
     };
@@ -1823,6 +1839,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             })
