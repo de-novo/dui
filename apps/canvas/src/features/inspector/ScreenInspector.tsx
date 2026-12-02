@@ -13,6 +13,9 @@ import type { Cell, Screen, ScreenMap } from "../../data/overview";
 import type { Run } from "../../data/run";
 import { useI18n } from "../../i18n/LocaleContext";
 import type { ScreenCanvasDiff } from "../../model/canvasDiff";
+import type { Model } from "../model/modelDocument";
+import type { SourceInputs } from "../model/sourceInputs";
+import { SourceStatePicker } from "../model/StatePicker";
 import { screenConnections, stateKeyFor } from "../../model/selection";
 import { routeName } from "../map/CaptureCard";
 import { inspectAlignmentSeries } from "../../model/layoutGuides";
@@ -50,6 +53,9 @@ export function ScreenInspector({
   cells,
   cell,
   stateParam,
+  sourceModel,
+  sourceInputs,
+  onSelectSourceState,
   dismissRef,
   onKeyDown,
   onClose,
@@ -70,6 +76,9 @@ export function ScreenInspector({
   cells: Cell[];
   cell?: Cell;
   stateParam: string | null;
+  sourceModel?: Model;
+  sourceInputs?: SourceInputs;
+  onSelectSourceState?: (state: string) => void;
   dismissRef: RefObject<HTMLButtonElement | null>;
   onKeyDown: (event: KeyboardEvent) => void;
   onClose: () => void;
@@ -199,6 +208,24 @@ export function ScreenInspector({
           </code>
           {screen.component && <code>{screen.component}</code>}
         </div>
+      )}
+
+      {screen?.component && sourceModel && sourceInputs && onSelectSourceState && (
+        <section
+          className="inspector-section inspector-state-section"
+          aria-label={t.sourceStateLabel}
+        >
+          <h3>{t.sourceStateLabel}</h3>
+          <SourceStatePicker
+            model={sourceModel}
+            inputs={sourceInputs}
+            component={screen.component}
+            requestedState={stateParam}
+            screenName={title}
+            onSelect={onSelectSourceState}
+            fill
+          />
+        </section>
       )}
 
       {screen?.sourcePreview && (

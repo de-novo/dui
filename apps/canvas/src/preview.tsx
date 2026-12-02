@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Search } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -270,11 +279,15 @@ function MapView({
     }
   }, [view, selectedId]);
 
-  function update(changes: Record<string, string | null>) {
+  const update = useCallback((changes: Record<string, string | null>) => {
     const next = withSearchChanges(location.href, changes);
     history.pushState(null, "", next);
     setSearch(next.search);
-  }
+  }, []);
+  const selectSourceState = useCallback(
+    (nextState: string) => update({ state: nextState }),
+    [update],
+  );
 
   function returnToOverview() {
     if (selectedId) {
@@ -387,6 +400,9 @@ function MapView({
             sourceModel={sourceModel}
             modelRenderer={modelRenderer}
             modelInput={modelInput}
+            sourceInputs={sourceInputs}
+            requestedState={state}
+            onSelectSourceState={selectSourceState}
             viewportHeight={height ?? undefined}
           />
         ) : (
@@ -431,6 +447,9 @@ function MapView({
                     modelRenderer={modelRenderer}
                     modelHeight={height ?? undefined}
                     modelInput={modelInput}
+                    sourceInputs={sourceInputs}
+                    requestedState={state}
+                    onSelectSourceState={selectSourceState}
                     selectedId={selectedId}
                     focusActive={showDetails}
                     openCommentsByPath={commentsByPath}
@@ -639,6 +658,9 @@ function MapView({
           cells={cells}
           cell={cell}
           stateParam={state}
+          sourceModel={sourceModel}
+          sourceInputs={sourceInputs}
+          onSelectSourceState={selectSourceState}
           dismissRef={dismiss}
           onKeyDown={inspectKey}
           onClose={returnToOverview}

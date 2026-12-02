@@ -54,7 +54,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Screen, ScreenMap as Archive } from "../../data/overview";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import type { CanvasDiffVisualMode, ScreenCanvasDiff } from "../../model/canvasDiff";
 
 /** Where an outgoing link edge starts on a card: the first anchor to its target, and the others. */
@@ -76,6 +76,9 @@ type CardNode = Node<
     modelRenderer?: SourceModelRenderer;
     modelHeight?: number;
     modelInput?: SourceInputRenderContext;
+    sourceInputs?: SourceInputs;
+    requestedState?: string | null;
+    onSelectSourceState?: (state: string) => void;
     width: number;
     cardWidth: number;
     frameHeight: number;
@@ -316,6 +319,9 @@ function Card({
         modelWidth={data.width}
         modelHeight={data.modelHeight}
         modelInput={data.modelInput}
+        sourceInputs={data.sourceInputs}
+        requestedState={data.requestedState}
+        onSelectSourceState={data.onSelectSourceState}
         openComments={data.openComments}
         screenDiff={data.screenDiff}
         diffVisualMode={data.diffVisualMode}
@@ -534,6 +540,9 @@ export function ScreenMap({
   modelRenderer,
   modelHeight,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
   selectedId,
   focusActive = false,
   openCommentsByPath,
@@ -564,6 +573,10 @@ export function ScreenMap({
   modelHeight?: number;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable input states and the URL state, for source-model cards. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
   selectedId?: string | null;
   focusActive?: boolean;
   openCommentsByPath?: Record<string, number>;
@@ -675,6 +688,9 @@ export function ScreenMap({
             modelRenderer,
             modelHeight,
             modelInput,
+            sourceInputs,
+            requestedState,
+            onSelectSourceState,
             width,
             cardWidth,
             frameHeight: nodeFrameHeight,
@@ -700,6 +716,9 @@ export function ScreenMap({
       modelRenderer,
       modelHeight,
       modelInput,
+      sourceInputs,
+      requestedState,
+      onSelectSourceState,
       diffsByPath,
       diffActive,
       mode,
