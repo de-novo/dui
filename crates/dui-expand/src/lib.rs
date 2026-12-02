@@ -3075,6 +3075,7 @@ impl<'a> Expander<'a> {
         }
         let mut nested_stack = stack.to_vec();
         nested_stack.push(id.to_owned());
+        scope.stack = nested_stack.clone();
         self.expand_nodes(std::slice::from_ref(&component.root), &scope, &nested_stack)
     }
 
@@ -5047,6 +5048,64 @@ mod tests {
                 value: json!("scoped")
             }]
         );
+    }
+
+    #[test]
+    fn node_value_props_keep_a_nonempty_lexical_stack_for_closed_instances() {
+        let mut leaf_element = element("leaf@0", "span", vec![]);
+        leaf_element["props"] = json!({
+            "className":{"kind":"array","items":[
+                {"kind":"literal","value":"base"},
+                slot_expr("leaf", "className"),
+            ]}
+        });
+        let leaf = component(
+            "leaf",
+            leaf_element,
+            vec![slot("leaf", "className", "prop")],
+        );
+        let outlet = json!({
+            "kind":"outlet",
+            "id":"wrapper@outlet",
+            "slot":"wrapper.content",
+            "location":location(),
+        });
+        let wrapper = component("wrapper", element("wrapper@0", "section", vec![outlet]), {
+            let mut content_slot = slot("wrapper", "content", "prop");
+            content_slot["type"] = json!({"kind":"node"});
+            vec![content_slot]
+        });
+        let leaf_instance = json!({
+            "kind":"instance",
+            "id":"root@leaf",
+            "component":"leaf",
+            "props":{},
+            "location":location(),
+        });
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@wrapper",
+            "component":"wrapper",
+            "props":{"content":{"kind":"nodeValue","node":leaf_instance}},
+            "location":location(),
+        });
+        let root = component("root", element("root@0", "div", vec![instance]), vec![]);
+        let source = model(vec![leaf, wrapper, root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let [sm::Node::Element(wrapper)] = root.children.as_slice() else {
+            panic!("wrapper instance must become one element")
+        };
+        let [sm::Node::Element(leaf)] = wrapper.children.as_slice() else {
+            panic!("outlet must contain the leaf")
+        };
+        let evidence = leaf.class_evidence.as_ref().expect("class evidence");
+        assert!(evidence.closed, "{evidence:#?}");
+        assert!(evidence.classes.iter().any(
+            |class| class.name == "base" && class.presence == sm::ElementClassPresence::Present
+        ));
     }
 
     #[test]

@@ -89,6 +89,45 @@ fn candidate_rule_ids<'a>(
 }
 
 #[test]
+fn dynamic_class_helper_arguments_keep_the_class_input_open() {
+    let dir = tempfile::tempdir().expect("temp");
+    write(
+        dir.path(),
+        "src/cn.ts",
+        "export function cn(...inputs: unknown[]): string { return inputs.join(\" \"); }\n",
+    );
+    let model = fixture_source(
+        dir.path(),
+        r#"import { cn } from "./cn";
+const tones = { warn: "text-warn" };
+export default function Screen({ tone }: { tone: "warn" }) {
+  return <span className={cn("inline-flex", tones[tone])} />;
+}
+"#,
+        ".inline-flex { display: inline-flex; }\n.text-warn { color: orange; }\n",
+    );
+    let root = screen_root(&model);
+    let display = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::Display)
+        .expect("display");
+    assert!(
+        matches!(display.value, V::Unresolved { .. }),
+        "the proven static prefix must not become a closed class list: {display:?}"
+    );
+    let color = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::Color)
+        .expect("dynamic tone rule must stay a cascade candidate");
+    assert!(
+        matches!(color.value, V::Unresolved { .. }),
+        "the dynamic tone rule must stay unresolved rather than absent or guessed: {color:?}"
+    );
+}
+
+#[test]
 fn unresolved_cascade_references_sound_candidate_rule_ids_once() {
     let model = fixture(
         tempfile::tempdir().expect("temp").path(),
