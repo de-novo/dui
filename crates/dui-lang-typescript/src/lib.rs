@@ -1350,6 +1350,52 @@ fn slots(
                 }
                 continue;
             }
+            if pat.kind() == "object_pattern" && value.kind() == "identifier" {
+                let source_name = file.text(value);
+                if let Some(source_slot) = out.iter().find(|slot| slot.name == source_name).cloned()
+                {
+                    for (prop, local, default, bind) in destructured_props(file, pat) {
+                        let base = m::Expr::Slot {
+                            slot: source_slot.id.clone(),
+                            path: vec![prop],
+                        };
+                        let initial = if let Some(default) = default {
+                            m::Expr::Conditional {
+                                condition: Box::new(m::Expr::Binary {
+                                    operator: "===".into(),
+                                    left: Box::new(base.clone()),
+                                    right: Box::new(m::Expr::Undefined),
+                                }),
+                                consequent: Box::new(default_expr(
+                                    file,
+                                    &out,
+                                    props_object,
+                                    default,
+                                )),
+                                alternate: Box::new(base),
+                            }
+                        } else {
+                            base
+                        };
+                        if !out.iter().any(|slot| slot.name == local) {
+                            out.push(m::Slot {
+                                id: format!("{id}.{local}"),
+                                name: local.clone(),
+                                kind: m::SlotKind::External,
+                                ty: unknown(),
+                                optional: true,
+                                initial: Some(initial),
+                                first_visit: None,
+                                measurement: None,
+                                source: Some(file.text(bind).into()),
+                                origin: m::Origin::Syntax,
+                                location: file.loc(bind),
+                            });
+                        }
+                    }
+                }
+                continue;
+            }
             if pat.kind() == "identifier" && jsx_locals::declaration_is_proven_jsx(file, var) {
                 continue;
             }
@@ -1489,41 +1535,44 @@ fn slots(
             })
             .flatten();
         let initial = if local {
-            arg.map(|n| {
-                if let Some(callee_node) = function_node
-                    && let Some(value) =
-                        initial_media_query::lazy_initializer(file, f, callee_node, n)
-                {
-                    return value;
-                }
-                if n.kind() == "arrow_function"
-                    && field(n, "parameters").is_some_and(|p| children(p).is_empty())
-                    && let Some(value) =
-                        field(n, "body").and_then(|body| provider::initial(files, file, body, &out))
-                {
-                    return value;
-                }
-                if matches!(n.kind(), "arrow_function" | "function_expression")
-                    && let Some(callee_node) = function_node
-                    && let Some(value) = initial_media_query::initializer_expression(
-                        file,
-                        f,
-                        &out,
-                        props_object,
-                        callee_node,
-                        n,
-                    )
-                {
-                    return value;
-                }
-                render::static_literal(file, n)
-                    .map(|value| m::Expr::Literal { value })
-                    .or_else(|| derived_expr(file, &out, props_object, n, 0))
-                    .unwrap_or_else(|| m::Expr::Opaque {
-                        text: file.text(n).into(),
-                        reads: vec![],
-                    })
-            })
+            Some(
+                arg.map(|n| {
+                    if let Some(callee_node) = function_node
+                        && let Some(value) =
+                            initial_media_query::lazy_initializer(file, f, callee_node, n)
+                    {
+                        return value;
+                    }
+                    if n.kind() == "arrow_function"
+                        && field(n, "parameters").is_some_and(|p| children(p).is_empty())
+                        && let Some(value) = field(n, "body")
+                            .and_then(|body| provider::initial(files, file, body, &out))
+                    {
+                        return value;
+                    }
+                    if matches!(n.kind(), "arrow_function" | "function_expression")
+                        && let Some(callee_node) = function_node
+                        && let Some(value) = initial_media_query::initializer_expression(
+                            file,
+                            f,
+                            &out,
+                            props_object,
+                            callee_node,
+                            n,
+                        )
+                    {
+                        return value;
+                    }
+                    render::static_literal(file, n)
+                        .map(|value| m::Expr::Literal { value })
+                        .or_else(|| derived_expr(file, &out, props_object, n, 0))
+                        .unwrap_or_else(|| m::Expr::Opaque {
+                            text: file.text(n).into(),
+                            reads: vec![],
+                        })
+                })
+                .unwrap_or(m::Expr::Undefined),
+            )
         } else if file
             .bindings
             .get(callee)
@@ -1542,7 +1591,9 @@ fn slots(
                     .or_else(|| derived_expr(file, &out, props_object, body, 0))
             })
         } else {
-            pure_slot_expression(files, file, &out, call)
+            first_visit_hook_expression(files, file, &out, call)
+                .or_else(|| empty_object_values_slice(file, &out, call))
+                .or_else(|| pure_slot_expression(files, file, &out, call))
                 .or_else(|| compiled_display::hook(files, file, call))
                 .or_else(|| {
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
@@ -1628,7 +1679,56 @@ fn slots(
     out
 }
 
-fn pure_slot_expression(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+fn first_visit_hook_expression(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+) -> Option<m::Expr> {
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    if function.kind() != "identifier" {
+        return None;
+    }
+    let name = file.text(function);
+    let mut chars = name.chars();
+    if chars.next() != Some('u')
+        || chars.next() != Some('s')
+        || chars.next() != Some('e')
+        || !chars.next().is_some_and(|next| next.is_ascii_uppercase())
+    {
+        return None;
+    }
+    let names = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            )
+        })
+        .collect();
+    let mut compiler = pure::Compiler::new_first_visit_hook(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    compiler.compile_render_call(file, node)
+}
+
+fn pure_slot_expression(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+) -> Option<m::Expr> {
     let names = slots
         .iter()
         .map(|slot| {

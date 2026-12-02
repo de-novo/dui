@@ -1404,6 +1404,16 @@ impl<'a> Check<'a> {
                         | "flatMap"
                         | "reduce"
                         | "toSorted"
+                        | "sort"
+                        | "array"
+                        | "spread"
+                        | "set"
+                        | "setAdd"
+                        | "urlSearchParams"
+                        | "urlSearchParams.get"
+                        | "nan"
+                        | "number"
+                        | "number.isInteger"
                         | "includes"
                         | "at"
                         | "join"
@@ -1470,7 +1480,7 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/alternate"), alternate, scope);
             }
             Expr::Unary { operator, value } => {
-                if !matches!(operator.as_str(), "!" | "-") {
+                if !matches!(operator.as_str(), "!" | "-" | "typeof") {
                     self.error(format!("{pointer}/operator"), "unsupported unary operator");
                 }
                 self.expr(&format!("{pointer}/value"), value, scope);

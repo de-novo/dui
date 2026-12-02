@@ -196,3 +196,176 @@ export default function App({factor}: {factor: number}) {
         assert!(text.contains(needle), "missing {needle}: {text}");
     }
 }
+
+#[test]
+fn project_hook_first_visit_uses_state_initial_and_skips_effects() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "hook.ts",
+        r#"
+import { useEffect, useState } from "react";
+export function useFeed(initial: {value: string}, enabled: boolean): {data: {value:string,enabled:boolean}, ready:boolean} {
+  const [state, setState] = useState<{value: string, enabled: boolean}>({ value: initial.value, enabled });
+  useEffect(() => {
+    setState({ value: "polled", enabled });
+  }, [enabled]);
+  return { data: state, ready: enabled };
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useFeed } from "./hook";
+export default function App() {
+  const feed = useFeed({ value: "seed" }, true);
+  return <main>{feed.data.value}{String(feed.ready)}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "feed")
+        .expect("feed slot");
+    let initial = slot.initial.as_ref().expect("first-visit hook initial");
+    let text = serde_json::to_string(initial).expect("initial json");
+    assert!(text.contains("\"kind\":\"call\""), "{text}");
+    assert!(text.contains("\"kind\":\"function\""), "{text}");
+    assert!(text.contains("\"value\":\"seed\""), "{text}");
+    assert!(!text.contains("polled"), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+}
+
+#[test]
+fn argumentless_react_state_initializes_to_undefined() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+export default function App() {
+  const [ready, setReady] = useState<boolean>();
+  return <main>{ready === undefined ? "empty" : "ready"}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let ready = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "ready")
+        .expect("ready slot");
+    assert!(
+        matches!(ready.initial, Some(m::Expr::Undefined)),
+        "{ready:#?}"
+    );
+}
+
+#[test]
+fn bounded_query_and_collection_projection_compiles() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "query.ts",
+        r#"
+type Box = { items: {widths: number[], locale?: string}[], extra: boolean };
+export function widthsFor(box: Box): number[] {
+  const captured = new Set(box.items.flatMap((item) => item.widths));
+  if (box.extra) {
+    captured.add(1440);
+    captured.add(390);
+  }
+  return [...captured].sort((a, b) => b - a);
+}
+export function localesFor(box: Box): string[] {
+  return [
+    ...new Set(
+      box.items.flatMap((item) => [item.locale]).filter((locale): locale is string => typeof locale === "string"),
+    ),
+  ].sort();
+}
+export function select(search: string, box: Box) {
+  const params = new URLSearchParams(search);
+  const widths = widthsFor(box);
+  const locales = localesFor(box);
+  const rawWidth = params.get("width");
+  const parsedWidth = rawWidth !== null ? Number(rawWidth) : NaN;
+  const width = Number.isInteger(parsedWidth) && parsedWidth > 0 ? parsedWidth : (widths[0] ?? 0);
+  const mode = params.get("mode") ?? "overview";
+  let view: string;
+  if (mode === "grid") view = "grid";
+  else if (rawWidth !== null) view = "details";
+  else view = "overview";
+  return { width, locales, mode, view };
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { select } from "./query";
+export default function App({box}: {box: any}) {
+  const selection = select("", box);
+  const { view, width: chosenWidth } = selection;
+  return <main>{view}{chosenWidth}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "selection")
+        .expect("selection slot");
+    let initial = slot.initial.as_ref().expect("selection initial");
+    let text = serde_json::to_string(initial).expect("initial json");
+    for needle in [
+        "urlSearchParams",
+        "number.isInteger",
+        "setAdd",
+        "\"name\":\"sort\"",
+        "\"name\":\"array\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+    for (name, path) in [("view", "view"), ("chosenWidth", "width")] {
+        let slot = app
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .unwrap_or_else(|| panic!("{name} slot"));
+        let initial = serde_json::to_value(slot.initial.as_ref().expect("destructured initial"))
+            .expect("initial value");
+        assert_eq!(initial["kind"], "slot", "{name}: {initial}");
+        assert_eq!(
+            initial["path"],
+            serde_json::json!([path]),
+            "{name}: {initial}"
+        );
+    }
+}

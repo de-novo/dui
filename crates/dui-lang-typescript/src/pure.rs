@@ -7,8 +7,8 @@ use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
-const MAX_WORK: usize = 512;
-const MAX_DEPTH: usize = 32;
+const MAX_WORK: usize = 2048;
+const MAX_DEPTH: usize = 64;
 const MAX_STATEMENTS: usize = 24;
 const MAX_RECURSION_UNROLL: usize = 3;
 
@@ -24,11 +24,13 @@ pub(super) struct Compiler<'a> {
     host: Option<HostScope>,
     work: usize,
     active: BTreeMap<(String, String), usize>,
+    first_visit_hooks: bool,
 }
 
 #[derive(Clone, Default)]
 struct Lexical {
     names: BTreeMap<String, usize>,
+    captured: BTreeSet<String>,
 }
 
 impl Lexical {
@@ -40,6 +42,54 @@ impl Lexical {
         *out.names.entry(name.into()).or_default() += 1;
         out
     }
+}
+
+fn identifiers_in(file: &File, node: Ast<'_>, out: &mut BTreeSet<String>) {
+    if node.kind() == "identifier" {
+        out.insert(file.text(node).to_owned());
+    }
+    for child in children(node) {
+        identifiers_in(file, child, out);
+    }
+}
+
+fn closure_captures(
+    file: &File,
+    node: Ast<'_>,
+    lexical: &Lexical,
+    owner: &str,
+    out: &mut BTreeSet<String>,
+) {
+    if matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    ) {
+        let mut names = BTreeSet::new();
+        identifiers_in(file, node, &mut names);
+        out.extend(
+            names
+                .into_iter()
+                .filter(|name| lexical.contains(name) || name == owner),
+        );
+        return;
+    }
+    for child in children(node) {
+        closure_captures(file, child, lexical, owner, out);
+    }
+}
+
+fn lexical_after_value(file: &File, lexical: &Lexical, owner: &str, value: Ast<'_>) -> Lexical {
+    let mut captured = BTreeSet::new();
+    closure_captures(file, value, lexical, owner, &mut captured);
+    let mut out = lexical.with(owner);
+    out.captured.extend(captured);
+    out
+}
+
+struct ConstBinding<'n> {
+    name: String,
+    value: Option<Ast<'n>>,
+    state_initial: bool,
 }
 
 fn opaque(file: &File, node: Ast<'_>) -> m::Expr {
@@ -272,6 +322,32 @@ fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     }
 }
 
+fn react_hook_call(file: &File, node: Ast<'_>, names: &[&str]) -> bool {
+    if node.kind() != "call_expression" {
+        return false;
+    }
+    let Some(function) = field(node, "function") else {
+        return false;
+    };
+    if function.kind() == "identifier" {
+        return file
+            .bindings
+            .get(file.text(function))
+            .is_some_and(|(module, export)| module == "react" && names.contains(&export.as_str()));
+    }
+    function.kind() == "member_expression"
+        && file
+            .name(function, "property")
+            .is_some_and(|property| names.contains(&property))
+        && field(function, "object").is_some_and(|object| {
+            file.bindings
+                .get(file.text(object))
+                .is_some_and(|(module, export)| {
+                    module == "react" && matches!(export.as_str(), "default" | "*")
+                })
+        })
+}
+
 impl<'a> Compiler<'a> {
     pub(super) fn new(files: &'a Files, host: Option<HostScope>) -> Self {
         Self {
@@ -279,6 +355,18 @@ impl<'a> Compiler<'a> {
             host,
             work: MAX_WORK,
             active: BTreeMap::new(),
+            first_visit_hooks: false,
+        }
+    }
+
+    /// Compile a project hook for the first client render. React state reads use their
+    /// source-written initial value and effects are skipped, with the same work and depth
+    /// bounds as pure project code. This mode is selected only by hook extraction, never for
+    /// arbitrary pure expressions.
+    pub(super) fn new_first_visit_hook(files: &'a Files, host: Option<HostScope>) -> Self {
+        Self {
+            first_visit_hooks: true,
+            ..Self::new(files, host)
         }
     }
 
@@ -451,6 +539,12 @@ impl<'a> Compiler<'a> {
                 if name == "undefined" {
                     return m::Expr::Undefined;
                 }
+                if name == "NaN" && self.global(file, name, lexical, host_active) {
+                    return m::Expr::Builtin {
+                        name: "nan".into(),
+                        arguments: vec![],
+                    };
+                }
                 if lexical.contains(name) {
                     return m::Expr::Binding {
                         name: name.into(),
@@ -464,11 +558,41 @@ impl<'a> Compiler<'a> {
                     .unwrap_or_else(|| opaque(file, node))
             }
             "array" => {
-                let mut items = Vec::new();
-                for child in children(node) {
-                    if child.kind() == "spread_element" {
-                        return opaque(file, node);
+                let parts = children(node);
+                if parts.iter().any(|part| part.kind() == "spread_element") {
+                    let mut arguments = Vec::new();
+                    for part in parts {
+                        if part.kind() == "spread_element" {
+                            let Some(value) = first(part) else {
+                                return opaque(file, node);
+                            };
+                            arguments.push(m::Expr::Builtin {
+                                name: "spread".into(),
+                                arguments: vec![self.expression(
+                                    file,
+                                    value,
+                                    lexical,
+                                    host_active,
+                                    depth + 1,
+                                )],
+                            });
+                        } else {
+                            arguments.push(self.expression(
+                                file,
+                                part,
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ));
+                        }
                     }
+                    return m::Expr::Builtin {
+                        name: "array".into(),
+                        arguments,
+                    };
+                }
+                let mut items = Vec::new();
+                for child in parts {
                     items.push(self.expression(file, child, lexical, host_active, depth + 1));
                 }
                 m::Expr::Array { items }
@@ -555,17 +679,19 @@ impl<'a> Compiler<'a> {
                 )),
             },
             "unary_expression"
-                if matches!(file.name(node, "operator"), Some("!" | "-")) =>
-            m::Expr::Unary {
-                operator: file.name(node, "operator").unwrap_or("!").into(),
-                value: Box::new(self.expression(
-                    file,
-                    field(node, "argument").unwrap_or(node),
-                    lexical,
-                    host_active,
-                    depth + 1,
-                )),
-            },
+                if matches!(file.name(node, "operator"), Some("!" | "-" | "typeof")) =>
+            {
+                m::Expr::Unary {
+                    operator: file.name(node, "operator").unwrap_or("!").into(),
+                    value: Box::new(self.expression(
+                        file,
+                        field(node, "argument").unwrap_or(node),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )),
+                }
+            }
             "binary_expression" => {
                 let operator = file.name(node, "operator").unwrap_or("?");
                 if !matches!(
@@ -660,6 +786,39 @@ impl<'a> Compiler<'a> {
                     }
                 }
             }
+            "new_expression" => {
+                let Some(constructor) = field(node, "constructor").map(unwrap_expr) else {
+                    return opaque(file, node);
+                };
+                if constructor.kind() != "identifier" {
+                    return opaque(file, node);
+                }
+                let name = file.text(constructor);
+                if !self.global(file, name, lexical, host_active) {
+                    return opaque(file, node);
+                }
+                let arguments = field(node, "arguments")
+                    .map(|arguments| {
+                        children(arguments)
+                            .into_iter()
+                            .map(|argument| {
+                                self.expression(file, argument, lexical, host_active, depth + 1)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                match name {
+                    "URLSearchParams" if arguments.len() <= 1 => m::Expr::Builtin {
+                        name: "urlSearchParams".into(),
+                        arguments,
+                    },
+                    "Set" if arguments.len() <= 1 => m::Expr::Builtin {
+                        name: "set".into(),
+                        arguments,
+                    },
+                    _ => opaque(file, node),
+                }
+            }
             "arrow_function" | "function_expression" => self
                 .function_node(file, node, lexical.clone(), host_active, depth + 1)
                 .unwrap_or_else(|| opaque(file, node)),
@@ -735,6 +894,12 @@ impl<'a> Compiler<'a> {
             let name = file.text(function);
             if self.global(file, name, lexical, host_active) {
                 match (name, argument_nodes.len()) {
+                    ("Number", 1) => {
+                        return Some(m::Expr::Builtin {
+                            name: "number".into(),
+                            arguments: arguments(self),
+                        });
+                    }
                     ("encodeURIComponent" | "Boolean" | "String", 1) => {
                         return Some(m::Expr::Builtin {
                             name: match name {
@@ -752,6 +917,17 @@ impl<'a> Compiler<'a> {
         if function.kind() == "member_expression" {
             let property = file.name(function, "property")?;
             let receiver_node = field(function, "object")?;
+            if unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "Number"
+                && self.global(file, "Number", lexical, host_active)
+                && property == "isInteger"
+                && argument_nodes.len() == 1
+            {
+                return Some(m::Expr::Builtin {
+                    name: "number.isInteger".into(),
+                    arguments: arguments(self),
+                });
+            }
             if unwrap_expr(receiver_node).kind() == "identifier"
                 && file.text(unwrap_expr(receiver_node)) == "Math"
                 && self.global(file, "Math", lexical, host_active)
@@ -772,6 +948,51 @@ impl<'a> Compiler<'a> {
             }
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
             match property {
+                "get" if argument_nodes.len() == 1 => {
+                    return Some(m::Expr::Builtin {
+                        name: "urlSearchParams.get".into(),
+                        arguments: vec![
+                            receiver,
+                            self.expression(
+                                file,
+                                argument_nodes[0],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                        ],
+                    });
+                }
+                "add" if argument_nodes.len() == 1 => {
+                    return Some(m::Expr::Builtin {
+                        name: "setAdd".into(),
+                        arguments: vec![
+                            receiver,
+                            self.expression(
+                                file,
+                                argument_nodes[0],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                        ],
+                    });
+                }
+                "sort" if argument_nodes.len() <= 1 => {
+                    let mut all = vec![receiver];
+                    if let Some(compare) = argument_nodes.first() {
+                        let compare =
+                            self.expression(file, *compare, lexical, host_active, depth + 1);
+                        if is_opaque(&compare) {
+                            return None;
+                        }
+                        all.push(compare);
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "sort".into(),
+                        arguments: all,
+                    });
+                }
                 "trim" if argument_nodes.is_empty() => {
                     return Some(m::Expr::Builtin {
                         name: "trim".into(),
@@ -878,7 +1099,7 @@ impl<'a> Compiler<'a> {
             return None;
         }
         let arguments = arguments(self);
-        if arguments.iter().any(has_opaque) {
+        if !self.first_visit_hooks && arguments.iter().any(has_opaque) {
             return None;
         }
         if let m::Expr::Function { parameters, .. } = &callee
@@ -895,13 +1116,13 @@ impl<'a> Compiler<'a> {
     fn const_chain(
         &mut self,
         file: &File,
-        bindings: &[(String, Ast<'_>)],
+        bindings: &[ConstBinding<'_>],
         tail: &[Ast<'_>],
         lexical: &Lexical,
         host_active: bool,
         depth: usize,
     ) -> Option<m::Expr> {
-        let Some((name, value)) = bindings.first() else {
+        let Some(binding) = bindings.first() else {
             return self.statements_expression(
                 file,
                 tail.to_vec(),
@@ -913,12 +1134,29 @@ impl<'a> Compiler<'a> {
         if depth >= MAX_DEPTH || !self.spend() {
             return None;
         }
-        let value = self.expression(file, *value, lexical, host_active, depth + 1);
-        let inner = lexical.with(name);
+        let value = if binding.state_initial {
+            binding
+                .value
+                .and_then(|call| field(call, "arguments"))
+                .and_then(first)
+                .map_or(m::Expr::Undefined, |initial| {
+                    self.expression(file, initial, lexical, host_active, depth + 1)
+                })
+        } else {
+            binding.value.map_or(m::Expr::Undefined, |value| {
+                self.expression(file, value, lexical, host_active, depth + 1)
+            })
+        };
+        let inner = binding.value.map_or_else(
+            || lexical.with(&binding.name),
+            |value| lexical_after_value(file, lexical, &binding.name, value),
+        );
         let rest = self.const_chain(file, &bindings[1..], tail, &inner, host_active, depth + 1)?;
         Some(m::Expr::Call {
             callee: Box::new(m::Expr::Function {
-                parameters: vec![m::BindingPattern::Identifier { name: name.clone() }],
+                parameters: vec![m::BindingPattern::Identifier {
+                    name: binding.name.clone(),
+                }],
                 body: Box::new(rest),
             }),
             arguments: vec![value],
@@ -949,7 +1187,7 @@ impl<'a> Compiler<'a> {
             "lexical_declaration" | "variable_declaration"
                 if statement
                     .child(0)
-                    .is_some_and(|token| file.text(token) == "const") =>
+                    .is_some_and(|token| matches!(file.text(token), "const" | "let")) =>
             {
                 let mut bindings = Vec::new();
                 for declarator in children(statement) {
@@ -957,12 +1195,123 @@ impl<'a> Compiler<'a> {
                         return None;
                     }
                     let name = field(declarator, "name")?;
-                    if name.kind() != "identifier" {
-                        return None;
+                    let value = field(declarator, "value").map(unwrap_expr);
+                    if name.kind() == "identifier" {
+                        bindings.push(ConstBinding {
+                            name: file.text(name).to_owned(),
+                            value,
+                            state_initial: false,
+                        });
+                        continue;
                     }
-                    bindings.push((file.text(name).to_owned(), field(declarator, "value")?));
+                    if self.first_visit_hooks
+                        && name.kind() == "array_pattern"
+                        && value.is_some_and(|value| react_hook_call(file, value, &["useState"]))
+                    {
+                        let Some(state) = children(name)
+                            .into_iter()
+                            .find(|child| child.kind() == "identifier")
+                        else {
+                            return None;
+                        };
+                        bindings.push(ConstBinding {
+                            name: file.text(state).to_owned(),
+                            value,
+                            state_initial: true,
+                        });
+                        continue;
+                    }
+                    return None;
                 }
                 self.const_chain(file, &bindings, tail, lexical, host_active, depth + 1)
+            }
+            "expression_statement" => {
+                let expression = first(statement).map(unwrap_expr)?;
+                if self.first_visit_hooks
+                    && react_hook_call(file, expression, &["useEffect", "useLayoutEffect"])
+                {
+                    return self.statements_expression(
+                        file,
+                        tail.to_vec(),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                }
+                if expression.kind() == "call_expression"
+                    && let Some(function) = field(expression, "function")
+                    && function.kind() == "member_expression"
+                    && file.name(function, "property") == Some("add")
+                    && let Some(object) = field(function, "object").map(unwrap_expr)
+                    && object.kind() == "identifier"
+                    && let Some(arguments) = field(expression, "arguments")
+                    && children(arguments).len() == 1
+                {
+                    let name = file.text(object);
+                    if !lexical.contains(name) || lexical.captured.contains(name) {
+                        return None;
+                    }
+                    let argument = self.expression(
+                        file,
+                        children(arguments)[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    let value = m::Expr::Builtin {
+                        name: "setAdd".into(),
+                        arguments: vec![
+                            m::Expr::Binding {
+                                name: name.into(),
+                                path: vec![],
+                            },
+                            argument,
+                        ],
+                    };
+                    let inner = lexical.with(name);
+                    let rest = self.statements_expression(
+                        file,
+                        tail.to_vec(),
+                        &inner,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    return Some(m::Expr::Call {
+                        callee: Box::new(m::Expr::Function {
+                            parameters: vec![m::BindingPattern::Identifier { name: name.into() }],
+                            body: Box::new(rest),
+                        }),
+                        arguments: vec![value],
+                    });
+                }
+                if expression.kind() != "assignment_expression" {
+                    return None;
+                }
+                let left = unwrap_expr(field(expression, "left")?);
+                if left.kind() != "identifier" {
+                    return None;
+                }
+                let name = file.text(left);
+                if !lexical.contains(name) || lexical.captured.contains(name) {
+                    return None;
+                }
+                let right = field(expression, "right")?;
+                let value = self.expression(file, right, lexical, host_active, depth + 1);
+                let inner = lexical_after_value(file, lexical, name, right);
+                let rest = self.statements_expression(
+                    file,
+                    tail.to_vec(),
+                    &inner,
+                    host_active,
+                    depth + 1,
+                )?;
+                Some(m::Expr::Call {
+                    callee: Box::new(m::Expr::Function {
+                        parameters: vec![m::BindingPattern::Identifier { name: name.into() }],
+                        body: Box::new(rest),
+                    }),
+                    arguments: vec![value],
+                })
             }
             "if_statement" => {
                 let condition = self.expression(

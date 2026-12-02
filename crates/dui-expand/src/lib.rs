@@ -500,21 +500,34 @@ struct Scope {
     pure_depth: usize,
 }
 
-fn json_runtime(value: &Value) -> RuntimeValue {
+fn json_runtime_with_closed(value: &Value, closed: bool) -> RuntimeValue {
     match value {
         Value::Null => RuntimeValue::Null,
         Value::Bool(value) => RuntimeValue::Bool(*value),
         Value::Number(value) => RuntimeValue::Number(value.as_f64().unwrap_or(f64::NAN)),
         Value::String(value) => RuntimeValue::String(value.clone()),
-        Value::Array(items) => RuntimeValue::Array(items.iter().map(json_runtime).collect()),
+        Value::Array(items) => RuntimeValue::Array(
+            items
+                .iter()
+                .map(|item| json_runtime_with_closed(item, closed))
+                .collect(),
+        ),
         Value::Object(fields) => RuntimeValue::Object(Rc::new(RuntimeObject {
             fields: fields
                 .iter()
-                .map(|(k, v)| (k.clone(), json_runtime(v)))
+                .map(|(k, v)| (k.clone(), json_runtime_with_closed(v, closed)))
                 .collect(),
-            closed: false,
+            closed,
         })),
     }
+}
+
+fn json_runtime(value: &Value) -> RuntimeValue {
+    json_runtime_with_closed(value, false)
+}
+
+fn exact_json_runtime(value: &Value) -> RuntimeValue {
+    json_runtime_with_closed(value, true)
 }
 
 fn runtime_json(value: &RuntimeValue) -> Option<Value> {
@@ -773,6 +786,103 @@ fn js_string(value: &RuntimeValue) -> Option<String> {
         }
         _ => None,
     }
+}
+
+fn js_number(value: &RuntimeValue) -> Option<f64> {
+    match value {
+        RuntimeValue::Undefined => Some(f64::NAN),
+        RuntimeValue::Null => Some(0.0),
+        RuntimeValue::Bool(value) => Some(if *value { 1.0 } else { 0.0 }),
+        RuntimeValue::Number(value) => Some(*value),
+        RuntimeValue::String(value) => {
+            let trimmed = value.trim();
+            if trimmed.is_empty() {
+                Some(0.0)
+            } else {
+                trimmed.parse::<f64>().ok().or(Some(f64::NAN))
+            }
+        }
+        _ => None,
+    }
+}
+
+fn type_of(value: &RuntimeValue) -> &'static str {
+    match value {
+        RuntimeValue::Unknown | RuntimeValue::Undefined => "undefined",
+        RuntimeValue::Null | RuntimeValue::Array(_) | RuntimeValue::Object(_) => "object",
+        RuntimeValue::Bool(_) => "boolean",
+        RuntimeValue::Number(_) => "number",
+        RuntimeValue::String(_) => "string",
+        RuntimeValue::NodeContent(_)
+        | RuntimeValue::FunctionContent(_)
+        | RuntimeValue::PureFunction(_) => "function",
+    }
+}
+
+fn form_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                out.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                let hex = |byte: u8| -> Option<u8> {
+                    match byte {
+                        b'0'..=b'9' => Some(byte - b'0'),
+                        b'a'..=b'f' => Some(byte - b'a' + 10),
+                        b'A'..=b'F' => Some(byte - b'A' + 10),
+                        _ => None,
+                    }
+                };
+                out.push(hex(bytes[index + 1])? * 16 + hex(bytes[index + 2])?);
+                index += 3;
+            }
+            byte => {
+                out.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+fn url_search_param(input: &str, wanted: &str) -> Option<Option<String>> {
+    let query = input.strip_prefix('?').unwrap_or(input);
+    for part in query.split('&') {
+        if part.is_empty() {
+            continue;
+        }
+        let (key, value) = part.split_once('=').unwrap_or((part, ""));
+        if form_decode(key).as_deref() == Some(wanted) {
+            return Some(Some(form_decode(value)?));
+        }
+    }
+    Some(None)
+}
+
+fn spread_marker(items: Vec<RuntimeValue>) -> RuntimeValue {
+    let mut fields = BTreeMap::new();
+    fields.insert("$duiPureSpread".to_owned(), RuntimeValue::Array(items));
+    RuntimeValue::Object(Rc::new(RuntimeObject {
+        fields,
+        closed: true,
+    }))
+}
+
+fn url_params_marker(input: String) -> RuntimeValue {
+    let mut fields = BTreeMap::new();
+    fields.insert(
+        "$duiUrlSearchParams".to_owned(),
+        RuntimeValue::String(input),
+    );
+    RuntimeValue::Object(Rc::new(RuntimeObject {
+        fields,
+        closed: true,
+    }))
 }
 
 fn source_excerpt(text: &str, limit: usize) -> String {
@@ -1313,6 +1423,95 @@ impl<'a> Expander<'a> {
                 .and_then(js_string)
                 .map(|value| Eval::known(RuntimeValue::String(value)))
                 .unwrap_or_else(Eval::unknown),
+            "nan" => Eval::known(RuntimeValue::Number(f64::NAN)),
+            "number" => values
+                .first()
+                .and_then(js_number)
+                .map(|value| Eval::known(RuntimeValue::Number(value)))
+                .unwrap_or_else(Eval::unknown),
+            "number.isInteger" => values
+                .first()
+                .and_then(js_number)
+                .map(|value| {
+                    Eval::known(RuntimeValue::Bool(
+                        value.is_finite() && value.fract() == 0.0,
+                    ))
+                })
+                .unwrap_or_else(Eval::unknown),
+            "spread" => match values.first() {
+                Some(RuntimeValue::Array(items)) => Eval::known(spread_marker(items.clone())),
+                _ => Eval::unknown(),
+            },
+            "array" => {
+                let mut out = Vec::new();
+                for value in &values {
+                    if let RuntimeValue::Object(object) = value
+                        && object.fields.len() == 1
+                        && let Some(RuntimeValue::Array(items)) =
+                            object.fields.get("$duiPureSpread")
+                    {
+                        out.extend(items.clone());
+                    } else {
+                        out.push(value.clone());
+                    }
+                }
+                Eval::known(RuntimeValue::Array(out))
+            }
+            "set" => {
+                let mut out: Vec<RuntimeValue> = Vec::new();
+                if let Some(value) = values.first() {
+                    let RuntimeValue::Array(items) = value else {
+                        return Eval::unknown();
+                    };
+                    for item in items {
+                        if !out.iter().any(|existing| same_json(existing, item)) {
+                            out.push(item.clone());
+                        }
+                    }
+                }
+                Eval::known(RuntimeValue::Array(out))
+            }
+            "setAdd" => {
+                let Some(RuntimeValue::Array(items)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(value) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                let mut out = items.clone();
+                if !out.iter().any(|existing| same_json(existing, value)) {
+                    out.push(value.clone());
+                }
+                Eval::known(RuntimeValue::Array(out))
+            }
+            "urlSearchParams" => {
+                let input = match values.first() {
+                    None | Some(RuntimeValue::Undefined) => String::new(),
+                    Some(RuntimeValue::String(input)) => input.clone(),
+                    _ => return Eval::unknown(),
+                };
+                Eval::known(url_params_marker(input))
+            }
+            "urlSearchParams.get" => {
+                let Some(RuntimeValue::Object(object)) = values.first() else {
+                    return Eval::unknown();
+                };
+                if object.fields.len() != 1 {
+                    return Eval::unknown();
+                }
+                let Some(RuntimeValue::String(input)) = object.fields.get("$duiUrlSearchParams")
+                else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::String(key)) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                match url_search_param(input, key) {
+                    Some(Some(value)) => Eval::known(RuntimeValue::String(value)),
+                    Some(None) => Eval::known(RuntimeValue::Null),
+                    None => Eval::unknown(),
+                }
+            }
             "find" | "map" | "filter" | "some" | "every" | "flatMap" => {
                 let Some(RuntimeValue::Array(items)) = values.first() else {
                     return Eval::unknown();
@@ -1405,7 +1604,7 @@ impl<'a> Expander<'a> {
                 }
                 Eval::known(acc)
             }
-            "toSorted" => {
+            "sort" | "toSorted" => {
                 let Some(RuntimeValue::Array(items)) = values.first() else {
                     return Eval::unknown();
                 };
@@ -1416,39 +1615,41 @@ impl<'a> Expander<'a> {
                 for index in 1..out.len() {
                     let mut cursor = index;
                     while cursor > 0 {
-                        let ordering = if let Some(RuntimeValue::PureFunction(callback)) = values.get(1) {
-                            let mut nested = callback.scope.clone();
-                            for (parameter_index, parameter) in callback.parameters.iter().enumerate() {
-                                let argument = match parameter_index {
-                                    0 => Some(Eval::known(out[cursor - 1].clone())),
-                                    1 => Some(Eval::known(out[cursor].clone())),
-                                    _ => None,
+                        let ordering =
+                            if let Some(RuntimeValue::PureFunction(callback)) = values.get(1) {
+                                let mut nested = callback.scope.clone();
+                                for (parameter_index, parameter) in
+                                    callback.parameters.iter().enumerate()
+                                {
+                                    let argument = match parameter_index {
+                                        0 => Some(Eval::known(out[cursor - 1].clone())),
+                                        1 => Some(Eval::known(out[cursor].clone())),
+                                        _ => None,
+                                    };
+                                    Self::bind_pure_parameter(&mut nested, parameter, argument);
+                                }
+                                let result = self.eval_expr(&callback.body, &nested, None, budget);
+                                if !result.known {
+                                    return Eval::unknown();
+                                }
+                                let Some(number) = runtime_number(&result.value) else {
+                                    return Eval::unknown();
                                 };
-                                Self::bind_pure_parameter(&mut nested, parameter, argument);
-                            }
-                            let result = self.eval_expr(&callback.body, &nested, None, budget);
-                            if !result.known {
-                                return Eval::unknown();
-                            }
-                            let Some(number) = runtime_number(&result.value) else {
-                                return Eval::unknown();
-                            };
-                            if number > 0.0 {
-                                std::cmp::Ordering::Greater
-                            } else if number < 0.0 {
-                                std::cmp::Ordering::Less
+                                if number > 0.0 {
+                                    std::cmp::Ordering::Greater
+                                } else if number < 0.0 {
+                                    std::cmp::Ordering::Less
+                                } else {
+                                    std::cmp::Ordering::Equal
+                                }
                             } else {
-                                std::cmp::Ordering::Equal
-                            }
-                        } else {
-                            let (Some(a), Some(b)) = (
-                                js_string(&out[cursor - 1]),
-                                js_string(&out[cursor]),
-                            ) else {
-                                return Eval::unknown();
+                                let (Some(a), Some(b)) =
+                                    (js_string(&out[cursor - 1]), js_string(&out[cursor]))
+                                else {
+                                    return Eval::unknown();
+                                };
+                                a.cmp(&b)
                             };
-                            a.cmp(&b)
-                        };
                         if ordering != std::cmp::Ordering::Greater {
                             break;
                         }
@@ -1658,12 +1859,12 @@ impl<'a> Expander<'a> {
                 .and_then(|viewport| media_query_matches(query, viewport))
                 .map(|matches| Eval::known(RuntimeValue::Bool(matches)))
                 .unwrap_or_else(Eval::unknown),
-            sm::Expr::Literal { value } => Eval::known(json_runtime(value)),
+            sm::Expr::Literal { value } => Eval::known(exact_json_runtime(value)),
             sm::Expr::StaticAsset { sha256, .. } => self
                 .values
                 .assets
                 .get(sha256)
-                .map(|value| Eval::known(json_runtime(value)))
+                .map(|value| Eval::known(exact_json_runtime(value)))
                 .unwrap_or_else(Eval::unknown),
             sm::Expr::RegistryClass { .. } => Eval::unknown(),
             sm::Expr::SelectRows {
@@ -1967,7 +2168,14 @@ impl<'a> Expander<'a> {
                     _ => false,
                 };
                 if !exists {
-                    return Eval::unknown();
+                    let missing_is_undefined = match &object_value.value {
+                        RuntimeValue::Object(object) => object.closed,
+                        RuntimeValue::Array(_) => key.parse::<usize>().is_ok(),
+                        _ => false,
+                    };
+                    if !missing_is_undefined {
+                        return Eval::unknown();
+                    }
                 }
                 lookup_path(&object_value.value, &[key])
             }
@@ -1990,7 +2198,7 @@ impl<'a> Expander<'a> {
                 })))
             }
             sm::Expr::Unary { operator, value } => {
-                if !matches!(operator.as_str(), "!" | "-") {
+                if !matches!(operator.as_str(), "!" | "-" | "typeof") {
                     return Eval::unknown();
                 }
                 let value = self.eval_expr(value, scope, None, budget);
@@ -1999,6 +2207,7 @@ impl<'a> Expander<'a> {
                 }
                 match operator.as_str() {
                     "!" => Eval::known(RuntimeValue::Bool(!truthy(&value.value))),
+                    "typeof" => Eval::known(RuntimeValue::String(type_of(&value.value).into())),
                     "-" => runtime_number(&value.value)
                         .filter(|number| number.is_finite())
                         .map(|number| Eval::known(RuntimeValue::Number(-number)))
@@ -2562,7 +2771,7 @@ impl<'a> Expander<'a> {
                 Some(
                     fields
                         .iter()
-                        .map(|(key, value)| (key.clone(), Eval::known(json_runtime(value))))
+                        .map(|(key, value)| (key.clone(), Eval::known(exact_json_runtime(value))))
                         .collect(),
                 )
             }
@@ -2974,7 +3183,7 @@ impl<'a> Expander<'a> {
 
     fn expr_runtime(expr: &sm::Expr) -> Option<RuntimeValue> {
         match expr {
-            sm::Expr::Literal { value } => Some(json_runtime(value)),
+            sm::Expr::Literal { value } => Some(exact_json_runtime(value)),
             _ => None,
         }
     }
@@ -4807,6 +5016,12 @@ mod tests {
             "data-sorted": {"kind":"builtin","name":"toSorted","arguments":[{"kind":"array","items":[{"kind":"literal","value":3},{"kind":"literal","value":1},{"kind":"literal","value":2}]},{"kind":"function","parameters":[{"kind":"identifier","name":"a"},{"kind":"identifier","name":"b"}],"body":{"kind":"binary","operator":"-","left":{"kind":"binding","name":"a"},"right":{"kind":"binding","name":"b"}}}]},
             "data-join": {"kind":"builtin","name":"join","arguments":[{"kind":"array","items":[{"kind":"literal","value":"a"},{"kind":"literal","value":"b"}]},{"kind":"literal","value":"-"}]},
             "data-arithmetic": {"kind":"binary","operator":"-","left":{"kind":"literal","value":10},"right":{"kind":"binary","operator":"*","left":{"kind":"literal","value":4},"right":{"kind":"literal","value":2}}},
+            "data-query": {"kind":"builtin","name":"urlSearchParams.get","arguments":[{"kind":"builtin","name":"urlSearchParams","arguments":[{"kind":"literal","value":"?width=390&name=a+b"}]},{"kind":"literal","value":"width"}]},
+            "data-spread": {"kind":"builtin","name":"array","arguments":[{"kind":"literal","value":1},{"kind":"builtin","name":"spread","arguments":[{"kind":"builtin","name":"set","arguments":[{"kind":"array","items":[{"kind":"literal","value":2},{"kind":"literal","value":2},{"kind":"literal","value":3}]}]}]}]},
+            "data-set-add": {"kind":"builtin","name":"setAdd","arguments":[{"kind":"array","items":[{"kind":"literal","value":2}]},{"kind":"literal","value":2}]},
+            "data-number-int": {"kind":"binary","operator":"&&","left":{"kind":"builtin","name":"number.isInteger","arguments":[{"kind":"builtin","name":"number","arguments":[{"kind":"literal","value":"4"}]}]},"right":{"kind":"unary","operator":"typeof","value":{"kind":"literal","value":"x"}}},
+            "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
+            "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
         let root = component("root", root_element, vec![]);
         let source = model(vec![root]);
@@ -4827,9 +5042,15 @@ mod tests {
             ("data-string", json!("2")),
             ("data-math", json!(4.0)),
             ("data-reduce", json!(6.0)),
-            ("data-sorted", json!([1.0,2.0,3.0])),
+            ("data-sorted", json!([1.0, 2.0, 3.0])),
             ("data-join", json!("a-b")),
             ("data-arithmetic", json!(2.0)),
+            ("data-query", json!("390")),
+            ("data-spread", json!([1.0, 2.0, 3.0])),
+            ("data-set-add", json!([2.0])),
+            ("data-number-int", json!("string")),
+            ("data-missing-literal-key", json!(true)),
+            ("data-missing-locale-filter", json!([])),
         ];
         for (key, value) in expected {
             assert_eq!(
