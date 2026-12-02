@@ -533,6 +533,8 @@ h2 {
   align-items: end;
   gap: var(--space-2);
   margin-inline: calc(var(--rail-space) + var(--space-3)) var(--space-3);
+  /* The toolbar is the last row of the map stage; keep it off the screen edge. */
+  margin-block-end: max(var(--space-3), env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 .map-toolbar > * {
@@ -2434,12 +2436,14 @@ h2 {
   .map-toolbar {
     margin-inline: max(var(--space-2), env(safe-area-inset-left, 0px))
       max(var(--space-2), env(safe-area-inset-right, 0px));
+    margin-block-end: max(var(--space-2), env(safe-area-inset-bottom, 0px));
     align-items: stretch;
   }
 
   .map .react-flow__controls {
     gap: var(--space-2);
     padding: 0;
+    border: 0;
     background: transparent;
     box-shadow: none;
   }
@@ -2455,6 +2459,8 @@ h2 {
   }
 
   .map-options {
+    /* Wrap the label instead of leaving the row when the font is wide. */
+    flex-shrink: 1;
     min-height: var(--touch-target);
     height: auto;
     min-width: var(--touch-target);
