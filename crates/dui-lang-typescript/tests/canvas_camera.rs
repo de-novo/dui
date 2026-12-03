@@ -55,7 +55,9 @@ export default function MapSurface({ railInset, nodes }: { railInset: number; no
 
   const applyView = useCallback((view: Canvas2DViewState) => {
     const cssTransform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
-    if (edgeRef.current) edgeRef.current.style.transform = cssTransform;
+    for (const ref of [edgeRef]) {
+      if (ref.current) ref.current.style.transform = cssTransform;
+    }
     if (cardRef.current) cardRef.current.style.transform = cssTransform;
   }, []);
 

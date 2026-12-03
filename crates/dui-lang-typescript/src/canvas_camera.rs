@@ -241,7 +241,50 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                 }
             }
             if rhs_text.contains("translate(") && rhs_text.contains("scale(") {
-                out.targets.insert(reference);
+                // A direct `<ref>.current` write names the layer. A write through a
+                // `for (const x of [refA, refB])` loop variable names every element of
+                // the statically read array instead.
+                let mut names = vec![reference];
+                let mut scope = node.parent();
+                let mut hops = 0;
+                'outer: while let Some(current) = scope {
+                    if hops > 6 {
+                        break;
+                    }
+                    hops += 1;
+                    if current.kind() == "for_in_statement" {
+                        let binding = field(current, "left")
+                            .map(unwrap_expr)
+                            .and_then(|left| {
+                                if left.kind() == "variable_declarator" {
+                                    field(left, "name")
+                                } else {
+                                    Some(left)
+                                }
+                            })
+                            .map(unwrap_expr);
+                        if let Some(binding) = binding
+                            && file.text(binding) == names[0]
+                            && let Some(right) = field(current, "right").map(unwrap_expr)
+                            && right.kind() == "array"
+                        {
+                            let elements: Vec<String> = children(right)
+                                .iter()
+                                .map(|element| unwrap_expr(*element))
+                                .filter(|element| element.kind() == "identifier")
+                                .map(|element| file.text(element).to_owned())
+                                .collect();
+                            if !elements.is_empty() {
+                                names = elements;
+                                break 'outer;
+                            }
+                        }
+                    }
+                    scope = current.parent();
+                }
+                for name in names {
+                    out.targets.insert(name);
+                }
             }
         }
         // `<anything>.setViewState(<fit>)` where the argument is, or is bound to, a call of
