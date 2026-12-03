@@ -1118,6 +1118,7 @@ class ExpandedBuilder:
             except Exception:
                 css_font_families=lambda value: str(value or "sans-serif")
             font_options=cairo.FontOptions()
+            font_options.set_antialias(cairo.ANTIALIAS_GRAY)
             font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
             font_options.set_hint_style(cairo.HINT_STYLE_NONE)
             context=PangoCairo.create_context(cr)
