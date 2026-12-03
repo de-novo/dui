@@ -103,6 +103,7 @@ struct InlineItem {
     horizontal_start: f64,
     horizontal_end: f64,
     vertical_extras: f64,
+    intrinsic: Option<(f64, f64)>,
     style: TextStyle,
 }
 
@@ -457,6 +458,41 @@ fn subtree_text(nodes: &[sm::Node]) -> String {
         }
     }
     out
+}
+
+fn select_options<'n>(nodes: &'n [sm::Node], out: &mut Vec<&'n sm::Element>) {
+    for node in nodes {
+        match node {
+            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("option") => {
+                out.push(element);
+            }
+            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("optgroup") => {
+                select_options(&element.children, out);
+            }
+            sm::Node::Fragment(fragment) => select_options(&fragment.children, out),
+            _ => {}
+        }
+    }
+}
+
+fn select_measure_text(
+    element: &sm::Element,
+    style: &TextStyle,
+    measurer: &mut dyn TextMeasurer,
+) -> String {
+    let mut options = Vec::new();
+    select_options(&element.children, &mut options);
+    let mut widest = String::new();
+    let mut widest_width = 0.0;
+    for option in options {
+        let text = subtree_text(&option.children);
+        let width = measurer.measure(&text, style, None).width;
+        if width >= widest_width {
+            widest_width = width;
+            widest = text;
+        }
+    }
+    widest
 }
 
 fn is_inline_tag(tag: &str) -> bool {
@@ -1104,6 +1140,7 @@ fn inline_content_for(
         items: &mut Vec<InlineItem>,
         chars: &mut Vec<InlineChar>,
         containing_item: Option<usize>,
+        measurer: &mut dyn TextMeasurer,
     ) {
         for node in nodes {
             match node {
@@ -1131,7 +1168,7 @@ fn inline_content_for(
                             .unwrap_or_else(|| default_display(&element.tag));
                         let item_text_style = text_style(&style, env);
                         let font_size = item_text_style.font.size;
-                        let horizontal_start = [
+                        let horizontal_start: f64 = [
                             sm::StyleProperty::PaddingStart,
                             sm::StyleProperty::BorderLeftWidth,
                         ]
@@ -1140,7 +1177,7 @@ fn inline_content_for(
                             horizontal_style_px(&style.values, *property, env, font_size)
                         })
                         .sum();
-                        let horizontal_end = [
+                        let horizontal_end: f64 = [
                             sm::StyleProperty::PaddingEnd,
                             sm::StyleProperty::BorderRightWidth,
                         ]
@@ -1149,7 +1186,7 @@ fn inline_content_for(
                             horizontal_style_px(&style.values, *property, env, font_size)
                         })
                         .sum();
-                        let vertical_extras = [
+                        let vertical_extras: f64 = [
                             sm::StyleProperty::PaddingTop,
                             sm::StyleProperty::PaddingBottom,
                             sm::StyleProperty::BorderTopWidth,
@@ -1160,22 +1197,69 @@ fn inline_content_for(
                             horizontal_style_px(&style.values, *property, env, font_size)
                         })
                         .sum();
+                        let intrinsic = if element.tag.eq_ignore_ascii_case("select") {
+                            let text = select_measure_text(element, &item_text_style, measurer);
+                            let measured = measurer.measure(&text, &item_text_style, None);
+                            let width = style
+                                .values
+                                .get(&sm::StyleProperty::Width)
+                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
+                            let height = style
+                                .values
+                                .get(&sm::StyleProperty::Height)
+                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
+                            let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing)
+                                != Some("content-box");
+                            let content_width = width
+                                .map(|value| {
+                                    if border_box {
+                                        (value - horizontal_start - horizontal_end).max(0.0)
+                                    } else {
+                                        value
+                                    }
+                                })
+                                .unwrap_or(measured.width + 17.0);
+                            let content_height = height
+                                .map(|value| {
+                                    if border_box {
+                                        (value - vertical_extras).max(0.0)
+                                    } else {
+                                        value
+                                    }
+                                })
+                                .unwrap_or(measured.height + 2.0);
+                            Some((content_width, content_height))
+                        } else {
+                            None
+                        };
+                        let atomic =
+                            matches!(display, "inline-block" | "inline-flex" | "inline-grid")
+                                || element.tag.eq_ignore_ascii_case("select");
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
                             unresolved: style.unresolved.clone(),
-                            atomic: matches!(
-                                display,
-                                "inline-block" | "inline-flex" | "inline-grid"
-                            ),
+                            atomic,
                             horizontal_start,
                             horizontal_end,
                             vertical_extras,
-                            style: item_text_style,
+                            intrinsic,
+                            style: item_text_style.clone(),
                         });
                         Some(items.len() - 1)
                     });
-                    append_chars(&element.children, &style, env, items, chars, item);
+                    if element.tag.eq_ignore_ascii_case("select") {
+                        if let Some(item) = item.filter(|item| items[*item].atomic) {
+                            chars.push(InlineChar {
+                                ch: '\u{feff}',
+                                item: Some(item),
+                                node_id: None,
+                                style: items[item].style.clone(),
+                            });
+                        }
+                    } else {
+                        append_chars(&element.children, &style, env, items, chars, item, measurer);
+                    }
                 }
                 sm::Node::Fragment(fragment) => append_chars(
                     &fragment.children,
@@ -1184,6 +1268,7 @@ fn inline_content_for(
                     items,
                     chars,
                     containing_item,
+                    measurer,
                 ),
                 _ => {}
             }
@@ -1259,7 +1344,9 @@ fn inline_content_for(
 
     let mut items = Vec::new();
     let mut chars = Vec::new();
-    append_chars(nodes, inherited, env, &mut items, &mut chars, None);
+    append_chars(
+        nodes, inherited, env, &mut items, &mut chars, None, measurer,
+    );
 
     let mut normalized: Vec<InlineChar> = Vec::new();
     let mut pending_space: Option<InlineChar> = None;
@@ -1342,8 +1429,28 @@ fn inline_content_for(
             }
             let mut token = measured_token(&normalized[index..end], measurer, false);
             let item = &items[item_index];
-            let outer_height = token.line_height + item.vertical_extras;
+            let outer_height = item
+                .intrinsic
+                .map(|(_, height)| height + item.vertical_extras)
+                .unwrap_or(token.line_height + item.vertical_extras);
             let item_style = item.style.clone();
+            if let Some((width, _)) = item.intrinsic {
+                token.segments.clear();
+                token.segments.push(InlineSegment {
+                    item: Some(item_index),
+                    node_id: None,
+                    text: String::new(),
+                    width: width + item.horizontal_start + item.horizontal_end,
+                    height: outer_height,
+                    ascent: 0.0,
+                    style: item_style.clone(),
+                });
+                token.width = width + item.horizontal_start + item.horizontal_end;
+                token.line_height = outer_height;
+                tokens.push(token);
+                index = end;
+                continue;
+            }
             for segment in &mut token.segments {
                 if segment.item == Some(item_index) {
                     segment.height = outer_height;
@@ -2188,6 +2295,28 @@ impl<'a> Builder<'a> {
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
+        }
+        if element.tag.eq_ignore_ascii_case("select") {
+            let text_style = text_style(&style, self.env);
+            let text = select_measure_text(element, &text_style, self.measurer);
+            let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+            return vec![self.leaf_with_measure_insets(
+                element.id.clone(),
+                "element".to_owned(),
+                Some(element.tag.clone()),
+                &style,
+                text,
+                text_style,
+                None,
+                Vec::new(),
+                Vec::new(),
+                align,
+                parent,
+                Size {
+                    width: 17.0,
+                    height: 2.0,
+                },
+            )];
         }
         if role == Some(TableRole::Row)
             && let Some(table_context) = &self.table_columns
@@ -3586,6 +3715,87 @@ mod tests {
             .into_iter()
             .find(|node| node.id == id)
             .unwrap_or_else(|| panic!("missing box {id}"))
+    }
+
+    fn select_fixture(id: &str) -> sm::Element {
+        element(
+            id,
+            "select",
+            vec![
+                sm::Node::Element(element(
+                    "short-option",
+                    "option",
+                    vec![text("short-text", "A")],
+                )),
+                sm::Node::Element(element(
+                    "long-option",
+                    "option",
+                    vec![text("long-text", "Long language")],
+                )),
+            ],
+        )
+    }
+
+    #[test]
+    fn closed_select_is_a_leaf_without_option_boxes() {
+        let mut select = select_fixture("language-select");
+        select
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(select)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Direction, keyword("row")));
+        let tree = layout_test_tree(root);
+        let select_box = box_by_id(&tree, "language-select");
+        assert!(select_box.children.is_empty(), "{select_box:?}");
+        assert!(select_box.width > 60.0, "{select_box:?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.tag.as_deref() == Some("option"))
+        );
+    }
+
+    #[test]
+    fn inline_closed_select_is_atomic_and_hides_option_text() {
+        let mut select = select_fixture("language-select");
+        select
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let mut root = element(
+            "root",
+            "div",
+            vec![
+                text("before", "before "),
+                sm::Node::Element(select),
+                text("after", " after"),
+            ],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let select_box = box_by_id(&tree, "language-select");
+        assert!(select_box.children.is_empty(), "{select_box:?}");
+        assert!(select_box.width > 60.0, "{select_box:?}");
+        let root_box = box_by_id(&tree, "root");
+        let painted = root_box
+            .text_lines
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect::<String>();
+        assert!(!painted.contains('\u{feff}'), "{painted:?}");
+        assert!(!painted.contains("Long language"), "{painted:?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.tag.as_deref() == Some("option"))
+        );
     }
 
     #[test]

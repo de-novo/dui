@@ -59,15 +59,53 @@ private func sharedSubtreeText(_ node: ModelNode) -> String {
     }
 }
 
+private func sharedSelectOptions(_ nodes: [ModelNode]) -> [ElementNode] {
+    var options: [ElementNode] = []
+    for node in nodes {
+        switch node {
+        case .element(let element) where element.tag.lowercased() == "option":
+            options.append(element)
+        case .element(let element) where element.tag.lowercased() == "optgroup":
+            options.append(contentsOf: sharedSelectOptions(element.children))
+        case .fragment(let fragment):
+            options.append(contentsOf: sharedSelectOptions(fragment.children))
+        case .layer(let layer):
+            options.append(contentsOf: sharedSelectOptions(layer.children))
+        default:
+            break
+        }
+    }
+    return options
+}
+
+private func sharedSelectedPropPresent(_ expr: Expr?) -> Bool {
+    guard let expr else { return false }
+    if case .literal(.bool(false)) = expr { return false }
+    if case .literal(.null) = expr { return false }
+    if case .undefined = expr { return false }
+    return true
+}
+
+private func sharedSelectDisplayText(_ element: ElementNode) -> String {
+    let options = sharedSelectOptions(element.children)
+    guard !options.isEmpty else { return "" }
+    func optionValue(_ option: ElementNode) -> String {
+        sharedExprTextOrNil(option.props["value"]) ?? sharedSubtreeText(.element(option))
+    }
+    if let value = sharedExprTextOrNil(element.props["value"]),
+       let option = options.first(where: { optionValue($0) == value }) {
+        return sharedSubtreeText(.element(option))
+    }
+    if let option = options.first(where: { sharedSelectedPropPresent($0.props["selected"]) }) {
+        return sharedSubtreeText(.element(option))
+    }
+    return sharedSubtreeText(.element(options[0]))
+}
+
 private func sharedControlDisplayText(_ element: ElementNode) -> String {
     switch element.tag.lowercased() {
     case "select":
-        for child in element.children {
-            if case .element(let option) = child, option.tag.lowercased() == "option" {
-                return sharedSubtreeText(child)
-            }
-        }
-        return ""
+        return sharedSelectDisplayText(element)
     case "input":
         return sharedExprTextOrNil(element.props["value"]) ?? sharedExprTextOrNil(element.props["placeholder"]) ?? ""
     case "textarea":
@@ -113,8 +151,36 @@ private func sharedHex(_ color: NSColor) -> String {
     return String(format: "#%02x%02x%02x", r, g, b)
 }
 
-private func sharedRoundedPath(_ rect: CGRect, radius: Double) -> NSBezierPath {
-    NSBezierPath(roundedRect: rect, xRadius: min(radius, rect.width / 2, rect.height / 2), yRadius: min(radius, rect.width / 2, rect.height / 2))
+private func sharedRoundedPath(_ rect: CGRect, radii: CornerRadii) -> NSBezierPath {
+    if radii.topLeft == radii.topRight, radii.topRight == radii.bottomRight, radii.bottomRight == radii.bottomLeft {
+        if radii.topLeft == 0 { return NSBezierPath(rect: rect) }
+        return NSBezierPath(roundedRect: rect, xRadius: radii.topLeft, yRadius: radii.topLeft)
+    }
+    let path = NSBezierPath()
+    let k = 0.5522847498
+    let tl = radii.topLeft
+    let tr = radii.topRight
+    let br = radii.bottomRight
+    let bl = radii.bottomLeft
+    path.move(to: CGPoint(x: rect.minX + tl, y: rect.minY))
+    path.line(to: CGPoint(x: rect.maxX - tr, y: rect.minY))
+    if tr > 0 {
+        path.curve(to: CGPoint(x: rect.maxX, y: rect.minY + tr), controlPoint1: CGPoint(x: rect.maxX - tr + tr * k, y: rect.minY), controlPoint2: CGPoint(x: rect.maxX, y: rect.minY + tr - tr * k))
+    }
+    path.line(to: CGPoint(x: rect.maxX, y: rect.maxY - br))
+    if br > 0 {
+        path.curve(to: CGPoint(x: rect.maxX - br, y: rect.maxY), controlPoint1: CGPoint(x: rect.maxX, y: rect.maxY - br + br * k), controlPoint2: CGPoint(x: rect.maxX - br + br * k, y: rect.maxY))
+    }
+    path.line(to: CGPoint(x: rect.minX + bl, y: rect.maxY))
+    if bl > 0 {
+        path.curve(to: CGPoint(x: rect.minX, y: rect.maxY - bl), controlPoint1: CGPoint(x: rect.minX + bl - bl * k, y: rect.maxY), controlPoint2: CGPoint(x: rect.minX, y: rect.maxY - bl + bl * k))
+    }
+    path.line(to: CGPoint(x: rect.minX, y: rect.minY + tl))
+    if tl > 0 {
+        path.curve(to: CGPoint(x: rect.minX + tl, y: rect.minY), controlPoint1: CGPoint(x: rect.minX + tl - tl * k, y: rect.minY), controlPoint2: CGPoint(x: rect.minX + tl - tl * k, y: rect.minY))
+    }
+    path.close()
+    return path
 }
 
 /// A flipped AppKit canvas that paints the shared layout tree exactly where
@@ -310,7 +376,7 @@ public final class SharedLayoutView: NSView {
         let overflowX = style.keyword("overflowX", default: "visible")
         let overflowY = style.keyword("overflowY", default: "visible")
         if overflowX == "hidden" || overflowX == "clip" || overflowY == "hidden" || overflowY == "clip" {
-            cg.clip(to: frame)
+            sharedRoundedPath(frame, radii: cornerRadii(frame, style: style)).addClip()
         }
         if !isNative {
             drawElementFill(frame, style: style, context: cg)
@@ -347,14 +413,40 @@ public final class SharedLayoutView: NSView {
         return nil
     }
 
+    private func cornerRadii(_ rect: CGRect, style: NativeResolvedStyle) -> CornerRadii {
+        let fontSize = fontSize(style)
+        func radius(_ property: String) -> Double? {
+            sharedScalar(style, property, axis: .horizontal, fontSize: fontSize, width: rect.width, height: rect.height, resolver: resolver)
+        }
+        let fallback = radius("borderRadius") ?? 0
+        var radii = CornerRadii()
+        radii.topLeft = radius("borderTopLeftRadius") ?? fallback
+        radii.topRight = radius("borderTopRightRadius") ?? fallback
+        radii.bottomRight = radius("borderBottomRightRadius") ?? fallback
+        radii.bottomLeft = radius("borderBottomLeftRadius") ?? fallback
+        var scale = 1.0
+        if radii.topLeft + radii.topRight > rect.width, radii.topLeft + radii.topRight > 0 {
+            scale = min(scale, rect.width / (radii.topLeft + radii.topRight))
+        }
+        if radii.bottomLeft + radii.bottomRight > rect.width, radii.bottomLeft + radii.bottomRight > 0 {
+            scale = min(scale, rect.width / (radii.bottomLeft + radii.bottomRight))
+        }
+        if radii.topLeft + radii.bottomLeft > rect.height, radii.topLeft + radii.bottomLeft > 0 {
+            scale = min(scale, rect.height / (radii.topLeft + radii.bottomLeft))
+        }
+        if radii.topRight + radii.bottomRight > rect.height, radii.topRight + radii.bottomRight > 0 {
+            scale = min(scale, rect.height / (radii.topRight + radii.bottomRight))
+        }
+        radii.topLeft *= scale
+        radii.topRight *= scale
+        radii.bottomRight *= scale
+        radii.bottomLeft *= scale
+        return radii
+    }
+
     private func drawElementFill(_ rect: CGRect, style: NativeResolvedStyle, context cg: CGContext) {
         guard rect.width > 0, rect.height > 0 else { return }
-        let fontSize = fontSize(style)
-        let radius = max(
-            sharedScalar(style, "borderTopLeftRadius", axis: .horizontal, fontSize: fontSize, width: rect.width, height: rect.height, resolver: resolver) ?? 0,
-            sharedScalar(style, "borderRadius", axis: .horizontal, fontSize: fontSize, width: rect.width, height: rect.height, resolver: resolver) ?? 0
-        )
-        let path = sharedRoundedPath(rect, radius: radius)
+        let path = sharedRoundedPath(rect, radii: cornerRadii(rect, style: style))
         if !DuiFillLayers.layers(style.values["fillLayers"]).isEmpty {
             cg.saveGState()
             path.addClip()
@@ -381,9 +473,12 @@ public final class SharedLayoutView: NSView {
         guard edges.allSatisfy({ $0.lineStyle != "none" && $0.lineStyle != "hidden" }) else { return }
         let color = edges[0].color ?? NSColor.black
         color.setStroke()
-        let borderFontSize = self.fontSize(style)
-        let radius = sharedScalar(style, "borderRadius", axis: .horizontal, fontSize: borderFontSize, width: rect.width, height: rect.height, resolver: resolver) ?? 0
-        let path = sharedRoundedPath(rect.insetBy(dx: width / 2, dy: width / 2), radius: max(0, radius - width / 2))
+        var radii = cornerRadii(rect, style: style)
+        radii.topLeft = max(0, radii.topLeft - width / 2)
+        radii.topRight = max(0, radii.topRight - width / 2)
+        radii.bottomRight = max(0, radii.bottomRight - width / 2)
+        radii.bottomLeft = max(0, radii.bottomLeft - width / 2)
+        let path = sharedRoundedPath(rect.insetBy(dx: width / 2, dy: width / 2), radii: radii)
         path.lineWidth = width
         if edges.contains(where: { $0.lineStyle == "dashed" }) {
             path.setLineDash([width * 3, width * 2], count: 2, phase: 0)

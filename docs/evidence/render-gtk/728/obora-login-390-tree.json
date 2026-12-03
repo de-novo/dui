@@ -1,0 +1,567 @@
+{
+  "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "height": 16.041666666666664,
+                    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+                    "kind": "element",
+                    "tag": "circle",
+                    "width": 16.041666666666664,
+                    "x": 166.87613932291666,
+                    "y": 217.35416666666666
+                  }
+                ],
+                "height": 22.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+                "kind": "element",
+                "tag": "svg",
+                "width": 22.0,
+                "x": 163.89697265625,
+                "y": 214.375
+              },
+              {
+                "height": 19.5,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+                "kind": "text",
+                "textLines": [
+                  {
+                    "baseline": 16.3181640625,
+                    "height": 19.5,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": -0.13,
+                        "size": 13.0,
+                        "weight": 600.0
+                      },
+                      "lineHeight": 19.5,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "오보라",
+                    "width": 33.7060546875,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "width": 33.7060546875,
+                "x": 192.39697265625,
+                "y": 215.625
+              }
+            ],
+            "height": 22.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 65.0,
+            "y": 214.375
+          },
+          {
+            "children": [
+              {
+                "height": 20.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+                "kind": "element",
+                "tag": "span",
+                "textLines": [
+                  {
+                    "baseline": 16.57265625,
+                    "height": 20.0,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/8",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": 0.0,
+                        "size": 14.0,
+                        "weight": 500.0
+                      },
+                      "lineHeight": 20.0,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "G",
+                    "width": 10.03515625,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "width": 10.03515625,
+                "x": 132.0517578125,
+                "y": 264.625
+              },
+              {
+                "height": 20.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+                "kind": "text",
+                "textLines": [
+                  {
+                    "baseline": 16.57265625,
+                    "height": 20.0,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": 0.0,
+                        "size": 14.0,
+                        "weight": 500.0
+                      },
+                      "lineHeight": 20.0,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "Google로 계속하기",
+                    "width": 109.361328125,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 109.361328125,
+                "x": 148.5869140625,
+                "y": 264.625
+              }
+            ],
+            "height": 44.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+            "kind": "element",
+            "tag": "button",
+            "unresolved": [
+              "letterSpacing: no proven inherited value"
+            ],
+            "width": 260.0,
+            "x": 65.0,
+            "y": 252.625
+          },
+          {
+            "children": [
+              {
+                "height": 1.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+                "kind": "element",
+                "tag": "span",
+                "width": 110.4189453125,
+                "x": 65.0,
+                "y": 320.5
+              },
+              {
+                "height": 16.25,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+                "kind": "text",
+                "textLines": [
+                  {
+                    "baseline": 13.4650390625,
+                    "height": 16.25,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": 0.0,
+                        "size": 11.375,
+                        "weight": 400.0
+                      },
+                      "lineHeight": 16.25,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "또는",
+                    "width": 19.662109375,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "width": 19.662109375,
+                "x": 185.1689453125,
+                "y": 312.875
+              },
+              {
+                "height": 1.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+                "kind": "element",
+                "tag": "span",
+                "width": 110.4189453125,
+                "x": 214.5810546875,
+                "y": 320.5
+              }
+            ],
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 65.0,
+            "y": 312.875
+          },
+          {
+            "children": [
+              {
+                "height": 16.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+                "kind": "element",
+                "tag": "label",
+                "textLines": [
+                  {
+                    "baseline": 13.0626953125,
+                    "height": 16.0,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/16",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": 0.0,
+                        "size": 12.0,
+                        "weight": 400.0
+                      },
+                      "lineHeight": 16.0,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "이메일",
+                    "width": 31.11328125,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "width": 260.0,
+                "x": 65.0,
+                "y": 345.375
+              },
+              {
+                "height": 44.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+                "kind": "element",
+                "tag": "input",
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 260.0,
+                "x": 65.0,
+                "y": 367.875
+              }
+            ],
+            "height": 66.5,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+            "kind": "element",
+            "tag": "div",
+            "width": 260.0,
+            "x": 65.0,
+            "y": 345.375
+          },
+          {
+            "children": [
+              {
+                "height": 4.875,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+                "kind": "element",
+                "tag": "span",
+                "width": 4.875,
+                "x": 65.0,
+                "y": 433.6875
+              },
+              {
+                "height": 16.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+                "kind": "text",
+                "textLines": [
+                  {
+                    "baseline": 13.0626953125,
+                    "height": 16.0,
+                    "line": 0,
+                    "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+                    "style": {
+                      "font": {
+                        "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                        "italic": false,
+                        "letterSpacing": 0.0,
+                        "size": 12.0,
+                        "weight": 400.0
+                      },
+                      "lineHeight": 16.0,
+                      "whiteSpace": "normal"
+                    },
+                    "text": "보안 확인을 불러올 수 없어 로그인할 수 없습니다.",
+                    "width": 231.55078125,
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                ],
+                "width": 231.55078125,
+                "x": 76.375,
+                "y": 428.125
+              }
+            ],
+            "height": 16.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+            "kind": "element",
+            "tag": "span",
+            "width": 260.0,
+            "x": 65.0,
+            "y": 428.125
+          },
+          {
+            "height": 44.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+            "kind": "element",
+            "tag": "button",
+            "textLines": [
+              {
+                "baseline": 28.57265625,
+                "height": 20.0,
+                "line": 0,
+                "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/22",
+                "style": {
+                  "font": {
+                    "family": "\"Pretendard Variable\", Pretendard, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif",
+                    "italic": false,
+                    "letterSpacing": 0.0,
+                    "size": 14.0,
+                    "weight": 500.0
+                  },
+                  "lineHeight": 20.0,
+                  "whiteSpace": "normal"
+                },
+                "text": "인증 코드 보내기",
+                "width": 91.533203125,
+                "x": 84.2333984375,
+                "y": 12.0
+              }
+            ],
+            "unresolved": [
+              "letterSpacing: no proven inherited value"
+            ],
+            "width": 260.0,
+            "x": 65.0,
+            "y": 460.375
+          },
+          {
+            "children": [
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+                "kind": "element",
+                "tag": "a",
+                "width": 39.32421875,
+                "x": 131.71484375,
+                "y": 521.925
+              },
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+                "kind": "element",
+                "tag": "span",
+                "width": 8.59765625,
+                "x": 171.0390625,
+                "y": 521.925
+              },
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+                "kind": "element",
+                "tag": "a",
+                "width": 78.6484375,
+                "x": 179.63671875,
+                "y": 521.925
+              }
+            ],
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+            "kind": "element",
+            "tag": "p",
+            "textLines": [
+              {
+                "baseline": 13.4650390625,
+                "height": 16.25,
+                "line": 0,
+                "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/25",
+                "style": {
+                  "font": {
+                    "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                    "italic": false,
+                    "letterSpacing": 0.0,
+                    "size": 11.375,
+                    "weight": 400.0
+                  },
+                  "lineHeight": 16.25,
+                  "whiteSpace": "normal"
+                },
+                "text": "이용약관",
+                "width": 39.32421875,
+                "x": 66.71484375,
+                "y": 0.0
+              },
+              {
+                "baseline": 13.4650390625,
+                "height": 16.25,
+                "line": 0,
+                "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/27",
+                "style": {
+                  "font": {
+                    "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                    "italic": false,
+                    "letterSpacing": 0.0,
+                    "size": 11.375,
+                    "weight": 400.0
+                  },
+                  "lineHeight": 16.25,
+                  "whiteSpace": "normal"
+                },
+                "text": " · ",
+                "width": 8.59765625,
+                "x": 106.0390625,
+                "y": 0.0
+              },
+              {
+                "baseline": 13.4650390625,
+                "height": 16.25,
+                "line": 0,
+                "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/29",
+                "style": {
+                  "font": {
+                    "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                    "italic": false,
+                    "letterSpacing": 0.0,
+                    "size": 11.375,
+                    "weight": 400.0
+                  },
+                  "lineHeight": 16.25,
+                  "whiteSpace": "normal"
+                },
+                "text": "개인정보처리방침",
+                "width": 78.6484375,
+                "x": 114.63671875,
+                "y": 0.0
+              }
+            ],
+            "width": 260.0,
+            "x": 65.0,
+            "y": 520.625
+          },
+          {
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+            "kind": "element",
+            "tag": "p",
+            "textLines": [
+              {
+                "baseline": 13.4650390625,
+                "height": 16.25,
+                "line": 0,
+                "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/31",
+                "style": {
+                  "font": {
+                    "family": "\"Pretendard Variable\", Pretendard, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+                    "italic": false,
+                    "letterSpacing": 0.0,
+                    "size": 11.375,
+                    "weight": 400.0
+                  },
+                  "lineHeight": 16.25,
+                  "whiteSpace": "normal"
+                },
+                "text": "로그인에 필요한 쿠키만 씁니다.",
+                "width": 139.255859375,
+                "x": 60.3720703125,
+                "y": 0.0
+              }
+            ],
+            "width": 260.0,
+            "x": 65.0,
+            "y": 553.125
+          },
+          {
+            "children": [
+              {
+                "height": 44.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+                "kind": "element",
+                "tag": "select",
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 260.0,
+                "x": 65.0,
+                "y": 585.625
+              },
+              {
+                "children": [
+                  {
+                    "height": 3.25,
+                    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+                    "kind": "element",
+                    "tag": "path",
+                    "width": 6.5,
+                    "x": 307.125,
+                    "y": 606.0
+                  }
+                ],
+                "height": 13.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+                "kind": "element",
+                "tag": "svg",
+                "unresolved": [
+                  "borderStyle: Cannot prove the winning built CSS cascade",
+                  "borderTopWidth: Cannot prove the winning built CSS cascade",
+                  "borderTopColor: Cannot prove the winning built CSS cascade",
+                  "borderTopStyle: Cannot prove the winning built CSS cascade",
+                  "borderRightColor: Cannot prove the winning built CSS cascade",
+                  "borderBottomWidth: Cannot prove the winning built CSS cascade",
+                  "borderBottomColor: Cannot prove the winning built CSS cascade",
+                  "borderBottomStyle: Cannot prove the winning built CSS cascade",
+                  "borderLeftColor: Cannot prove the winning built CSS cascade",
+                  "shrink: Cannot prove the winning built CSS cascade",
+                  "borderColor: Cannot prove the winning built CSS cascade",
+                  "borderWidth: Cannot prove the winning built CSS cascade",
+                  "width: Cannot prove the winning built CSS cascade",
+                  "marginTop: Cannot prove the winning built CSS cascade",
+                  "marginBottom: Cannot prove the winning built CSS cascade"
+                ],
+                "width": 13.0,
+                "x": 303.875,
+                "y": 601.125
+              }
+            ],
+            "height": 44.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+            "kind": "element",
+            "tag": "span",
+            "width": 260.0,
+            "x": 65.0,
+            "y": 585.625
+          }
+        ],
+        "height": 467.25,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+        "kind": "element",
+        "tag": "form",
+        "width": 312.0,
+        "x": 39.0,
+        "y": 188.375
+      }
+    ],
+    "height": 844.0,
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+    "kind": "element",
+    "tag": "main",
+    "width": 390.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 844.0,
+    "width": 390.0
+  }
+}

@@ -336,6 +336,73 @@ final class SharedLayoutRendererTests: XCTestCase {
         XCTAssertGreaterThan(darkPixels, 100)
     }
 
+    func testSharedLayoutPaintsPerCornerRadii() throws {
+        func decl(_ property: String, _ value: Double) -> String {
+            "{\"property\":\"\(property)\",\"value\":{\"kind\":\"length\",\"value\":\(value),\"unit\":\"px\"},\"from\":{\"syntax\":\"stylesheet\"}}"
+        }
+        let root = """
+        {"kind":"element","id":"root","tag":"main","style":[],"children":[
+          {"kind":"element","id":"radius-box","tag":"div","style":[
+            {"property":"backgroundColor","value":{"kind":"color","value":"#ff0000"},"from":{"syntax":"stylesheet"}},
+            \(decl("borderTopLeftRadius", 0)),
+            \(decl("borderTopRightRadius", 8)),
+            \(decl("borderBottomRightRadius", 16)),
+            \(decl("borderBottomLeftRadius", 24))
+          ],"children":[]}
+        ]}
+        """
+        let box = """
+        {"id":"root","kind":"element","tag":"main","x":0,"y":0,"width":240,"height":80,"children":[
+          {"id":"radius-box","kind":"element","tag":"div","x":0,"y":0,"width":100,"height":60,"children":[]}
+        ]}
+        """
+        let view = SharedLayoutView(
+            model: try model(root),
+            tree: try tree(box),
+            environment: RenderEnvironment(viewportWidth: 240, viewportHeight: 80)
+        )
+        view.frame = NSRect(x: 0, y: 0, width: 240, height: 80)
+        let representation = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: representation)
+        let scale = max(1, representation.pixelsHigh / 80)
+        func red(_ x: Int, _ y: Int) -> Bool {
+            let bitmapX = x * scale
+            let bitmapY = y * scale
+            guard let color = representation.colorAt(x: bitmapX, y: bitmapY)?.usingColorSpace(.sRGB) else { return false }
+            return color.redComponent > 0.8 && color.greenComponent < 0.2 && color.blueComponent < 0.2
+        }
+        XCTAssertTrue(red(2, 2), "square top-left corner")
+        XCTAssertFalse(red(99, 1), "rounded top-right corner")
+        XCTAssertFalse(red(99, 58), "rounded bottom-right corner")
+        XCTAssertFalse(red(2, 58), "rounded bottom-left corner")
+        XCTAssertTrue(red(30, 58), "bottom edge inside bottom-left radius")
+    }
+
+    func testSharedLayoutNativeSelectUsesSelectedOptionText() throws {
+        let root = """
+        {"kind":"element","id":"language","tag":"select","style":[
+          {"property":"appearance","value":{"kind":"keyword","value":"auto"},"from":{"syntax":"userAgent"}}
+        ],"props":{},"children":[
+          {"kind":"element","id":"first","tag":"option","style":[],"props":{"value":{"kind":"literal","value":"en"}},"children":[
+            {"kind":"text","id":"first-text","parts":[{"kind":"literal","value":"English"}]}
+          ]},
+          {"kind":"element","id":"chosen","tag":"option","style":[],"props":{"value":{"kind":"literal","value":"ko"},"selected":{"kind":"literal","value":true}},"children":[
+            {"kind":"text","id":"chosen-text","parts":[{"kind":"literal","value":"한국어"}]}
+          ]}
+        ]}
+        """
+        let box = """
+        {"id":"language","kind":"element","tag":"select","x":0,"y":0,"width":120,"height":24,"children":[]}
+        """
+        let view = SharedLayoutView(
+            model: try model(root),
+            tree: try tree(box),
+            environment: RenderEnvironment(viewportWidth: 240, viewportHeight: 80)
+        )
+        let popup = try XCTUnwrap(view.subviews.compactMap { $0 as? NSPopUpButton }.first)
+        XCTAssertEqual(popup.title, "한국어")
+    }
+
     func testControlAppearancePolicySeparatesNativeChromeFromCssBoxes() throws {
         func controlTree(id: String, style: String) throws -> SharedLayoutView {
             let root = """

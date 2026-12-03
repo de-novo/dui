@@ -1,0 +1,1025 @@
+warning: unused variable: `arguments`
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:424:38
+    |
+424 |             m::Expr::Builtin { name, arguments } if name == "elementRect" => rect_object(),
+    |                                      ^^^^^^^^^ help: try ignoring the field: `arguments: _`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `row`
+    --> crates/dui-lang-typescript/src/static_selection.rs:1090:18
+     |
+1090 |             Some(row) if default_is_index_zero => m::Expr::Index {
+     |                  ^^^ help: if this is intentional, prefix it with an underscore: `_row`
+
+warning: unused variable: `certain_rule`
+    --> crates/dui-lang-typescript/src/style/built.rs:2346:31
+     |
+2346 |             (Some((best_rank, certain_rule)), Some((challenge_rank, possible_rule)))
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_certain_rule`
+
+warning: field `file` is never read
+    --> crates/dui-lang-typescript/src/syntax.rs:1077:5
+     |
+1074 | #[ouroboros::self_referencing(pub_extras)]
+     | ------------------------------------------ field in this struct
+...
+1077 |     file: Arc<File>,
+     |     ^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `dui-lang-typescript` (lib) generated 4 warnings (run `cargo fix --lib -p dui-lang-typescript` to apply 3 suggestions)
+   Compiling dui-layout v0.2.0 (/home/user/dui/crates/dui-layout)
+   Compiling dui v0.2.0 (/home/user/dui/crates/dui)
+warning: `dui-lang-typescript` (lib test) generated 4 warnings (4 duplicates)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.23s
+     Running unittests src/main.rs (target/debug/deps/dui-f8ac95afa4172508)
+
+running 102 tests
+test analysis::tests::a_map_without_capture_never_calls_a_rendering_renderer ... ok
+test analysis::tests::a_map_without_capture_plans_cells_and_loads_each_screen_once ... ok
+test analysis::tests::bfs_discovers_multi_hop_routes_without_cycles_or_dynamic_id_explosion ... ok
+test analysis::tests::captured_map_without_content_assertion_remains_unverified ... ok
+test analysis::tests::linked_spec_preserves_route_option_mock_overrides_without_cross_route_leak ... ok
+test analysis::tests::mock_diagnostics_absent_when_generated_csv_or_explicit_mocks_cover_required_requests ... ok
+test analysis::tests::mock_diagnostics_report_absent_inputs_and_unreusable_configuration ... ok
+test analysis::tests::missing_environment_is_counted_separately ... ok
+test analysis::tests::default_run_exhausts_every_planned_state ... ok
+test analysis::tests::screen_discovery_branchless_route_does_not_fail_expects_probe_for_other_route_branch ... ok
+test analysis::tests::screen_discovery_surfaces_mock_diagnostics_in_report_and_limitations ... ok
+test analysis::tests::store_preserves_existing_file_and_cleans_up_temp_file_on_error ... ok
+test analysis::tests::stagnation_preserves_unattempted_cells_in_the_graph_and_denominator ... ok
+test analysis::tests::runtime_only_branches_and_stagnation_termination_are_reported_separately ... ok
+test analysis::tests::write_pretty_json_buffers_writes_and_handles_short_writes ... ok
+test analysis::tests::write_pretty_json_propagates_flush_and_partial_write_errors ... ok
+test android::tests::discovers_statically_provable_activities_for_both_android_fixtures ... ok
+test analysis::tests::visual_witness_verifies_non_branch_theme_slot_and_rejects_noop_slot ... ok
+test archive::tests::abandoned_staging_is_removed_and_live_staging_is_kept ... ok
+test android::tests::plans_multi_activity_android_project_without_dui_json_or_emulator ... ok
+test archive::tests::project_name_survives_manifest_and_branch_changes ... ok
+test astro_map::tests::astro_detection_uses_package_or_config_and_pages ... ok
+test chromium::tests::html_snapshot_fetches_and_cross_origin_non_api_requests_never_record_live_api ... ok
+test chromium::tests::playwright_cache_prefers_the_newest_full_chromium_over_headless_shells ... ok
+test chromium::tests::proxy_prefixes_and_broad_root_prefix_preserve_non_api_classification ... ok
+test chromium::tests::same_origin_api_base_does_not_label_documents_or_static_assets_as_live_api ... ok
+test compiler_support_tests::accepts_only_stable_six_and_seven ... ok
+test electron::tests::builds_electron_preload_ipc_mock_script ... ok
+test analysis::tests::capture_error_preserves_every_planned_cell_in_report_and_graph ... ok
+test electron::tests::falls_back_to_browserless_html_links_for_malformed_html_and_renderer_url ... ok
+test electron::tests::plan_only_electron_command_binary_and_missing_root_report_runtime_limitations ... ok
+test electron::tests::plans_static_electron_renderer_pages_and_reciprocal_links_without_chromium ... ok
+test gpui::tests::reads_gpui_kit_and_gpui_pre_versions_from_fixture_lockfile ... ok
+test gpui::tests::recognizes_gpui_manifests_and_toolchain_versions ... ok
+test html_map::tests::a_server_that_keeps_the_connection_open_still_answers ... ok
+test html_map::tests::an_app_without_html_of_its_own_has_no_links ... ok
+test html_map::tests::follows_a_redirect_and_reads_a_chunked_page ... ok
+test expand_command_tests::cascade_report_is_opt_in_and_does_not_change_expand_output ... ok
+test native_capture::tests::reads_pixels_independently_of_viewport_and_rejects_truncated_png ... ok
+test native_capture::tests::rejects_recordings_outside_the_manifest_directory ... ok
+test native_capture::tests::retains_concrete_routes_and_named_screens ... ok
+test native_capture::tests::validates_source_proven_edges_against_declared_screens ... ok
+test native_map::edges::tests::deduplicates_pair_edges_while_retaining_all_evidence_and_unresolved_reasons ... ok
+test native_map::tests::archive_emits_evidence_backed_edges_and_unresolved_reasons ... ok
+test nextjs::workspace_route_tests::initial_router_symlink_inside_the_selection_keeps_the_route ... ok
+test nextjs::workspace_route_tests::initial_router_symlink_outside_the_selection_is_not_a_route ... ok
+test archive::tests::captures_share_project_identity_across_worktrees_and_branch_switches ... ok
+test recheck::tests::recheck_follows_a_named_case_when_same_path_scenarios_change_order ... ok
+test recheck::tests::recheck_preserves_screen_requirement_when_a_renderer_returns_no_screen_evidence ... ok
+test live::tests::a_source_change_starts_a_new_workbench ... ok
+test replay::tests::mismatched_expected_screen_cannot_supply_a_witness ... ok
+test recheck::tests::recheck_uses_archived_inputs_and_current_scenario_without_expanding_the_plan ... ok
+test replay::tests::replays_discovered_hash_routes_with_the_recorded_csv ... ok
+test screen_map::tests::build_map_uses_the_project_entry_and_checks_the_resolved_html ... ok
+test screen_map::tests::detects_nextjs_and_static_projects_without_requiring_vite ... ok
+test replay::tests::plan_identity_includes_the_scenario_inputs_and_width ... ok
+test screen_map::tests::non_vite_unproven_tsx_project_gives_entry_diagnostic_before_requiring_vite ... ok
+test screen_map::tests::resolve_profile_paths_normalizes_relative_mock_and_auth_paths_including_scenarios ... ok
+test screen_map::tests::summary_line_appends_mock_diagnostics_codes_when_present ... ok
+test screen_map::tests::the_summary_groups_unverified_cells_by_reason ... ok
+test screen_map::tests::nextjs_project_is_not_intercepted_by_tsx_entry_discovery ... ok
+test nextjs::workspace_route_tests::selected_workspace_member_keeps_the_complete_route_and_ignores_other_members ... ok
+test snapshot_assets::tests::unlabeled_fonts_are_recognized_by_their_bytes ... ok
+test source_inputs::tests::declared_and_default_values_are_not_overridden_by_generated_mocks ... ok
+test snapshot_assets::tests::large_resources_are_shared_and_small_ones_stay_inline ... ok
+test source_inputs::tests::file_backed_declared_state_uses_a_content_addressed_json_asset ... ok
+test source_inputs::tests::combined_screen_states_choose_nonempty_representatives_deterministically ... ok
+test source_inputs::tests::many_array_items_are_distinguishable_typed_and_deterministic ... ok
+test source_inputs::tests::finite_measured_domains_are_closed_and_canonical ... ok
+test source_inputs::tests::measured_finite_domains_generate_controls_defaults_and_combined_variants ... ok
+test source_inputs::tests::nested_array_many_variants_are_distinguishable ... ok
+test source_inputs::tests::normalization_rejects_typos_and_bad_default_states ... ok
+test source_inputs::tests::type_shape_variants_cover_scalars_unions_arrays_and_object_alternates ... ok
+test source_inputs::tests::unproven_store_snapshots_keep_type_derived_mock_fallbacks ... ok
+test source_inputs::tests::proven_first_visit_snapshots_enter_only_the_default_layer ... ok
+test surface::tests::custom_surface_adapter_reports_unrenderable_when_env_missing_and_runs_when_ready ... ok
+test surface::tests::default_registry_contains_web_desktop_tui_and_android_surfaces ... ok
+test source_inputs::tests::wide_array_items_keep_a_many_variant_within_the_work_bound ... ok
+test surface::tests::detect_map_surface_rejects_invalid_or_non_object_dui_json ... ok
+test surface::tests::noop_oracle_returns_deterministic_universal_facts_without_compiler ... ok
+test surface::tests::unregistered_surface_returns_honest_unrenderable_reply ... ok
+test surface::tests::detects_unsupported_rust_surfaces_and_android_manifests_while_preserving_web ... ok
+test tsx_map::tests::reports_actionable_entry_diagnostics_when_ambiguous ... ok
+test tsx_map::tests::negative_controls_reject_unrelated_tsx_and_false_bootstrap_lookalikes ... ok
+test tsx_map::tests::resolves_html_script_module_and_ignores_comments_and_external_scripts ... ok
+test source_inputs::tests::measured_hook_with_compiled_first_visit_keeps_compiler_type_query ... ok
+test tsx_map::tests::resolves_package_metadata_and_bundler_scripts ... ok
+test typescript::tests::accepts_node_22_24_26_and_rejects_older_majors ... ok
+test universal_web::tests::parses_loopback_urls_and_rejects_external_origins ... ok
+test tsx_map::tests::resolves_supported_bootstrap_evidence_without_project_metadata ... ok
+test universal_web::tests::universal_oracle_collects_static_source_files_for_cache_invalidation ... ok
+test view_args_tests::open_help_and_bad_arguments_never_start_a_viewer ... ok
+test universal_web::tests::static_server_serves_html_blocks_traversal_and_supports_spa_fallback ... ok
+test tui::tests::renders_terminal_grid_to_valid_png_with_expected_dimensions ... ok
+test viewer::hot_reload::tests::dependency_edits_mark_dependents_without_marking_unrelated_files ... ok
+test viewer::hot_reload::tests::identical_models_produce_an_empty_patch ... ok
+test viewer::hot_reload::tests::nested_config_edit_refreshes_import_topology ... ok
+test viewer::hot_reload::tests::scan_changed_reports_each_changed_path_once ... ok
+test viewer::hot_reload::tests::scan_sources_includes_document_and_font_assets ... ok
+test viewer::tests::snapshots_resolve_assets_within_their_run ... ok
+test viewer::hot_reload::tests::an_explicit_entry_in_a_next_project_keeps_its_screen_after_a_save ... ok
+test analysis::tests::store_writes_byte_identical_deterministic_json_for_large_payloads ... ok
+
+test result: ok. 102 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+     Running tests/base_ui_dialog.rs (target/debug/deps/base_ui_dialog-974fffabe35bb642)
+
+running 5 tests
+test direct_reexport_of_the_primitive_uses_the_same_versioned_rule ... ok
+test unknown_open_state_is_labelled_instead_of_guessed ... ok
+test closed_controlled_dialog_omits_popup_until_the_open_slot_is_selected ... ok
+test proven_open_and_uncontrolled_defaults_follow_the_documented_initial_state ... ok
+test missing_and_out_of_range_packages_keep_external_elements ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/cascade_finite_classes.rs (target/debug/deps/cascade_finite_classes-7489bb751ac3fbb7)
+
+running 1 test
+test guaranteed_classes_in_finite_dynamic_evidence_participate_in_the_cascade ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_app-d91dd309dddd7608)
+
+running 8 tests
+test cache::observation_round_trip::a_cached_observation_keeps_every_field_the_verifier_reads ... ok
+test graph_view::tests::links_between_known_screens_use_observed_urls_and_widths ... ok
+test graph_view::tests::links_carry_discovery_origin_and_selector_evidence_when_recorded ... ok
+test graph_view::tests::run_without_screen_discovery_still_emits_links_to_edges_and_matches_normalized_queries ... ok
+test thumbnail::tests::a_narrow_capture_has_no_thumbnail ... ok
+test diff::tests::lazy_compare_skips_pixel_diff_when_render_diff_finds_changes_and_hydrates_on_request ... ok
+test thumbnail::tests::a_wide_capture_shrinks_to_the_thumbnail_width_keeping_its_shape ... ok
+test compiler_oracle::tests::probes_installed_rustc_and_serializes_all_six_toolchains ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.87s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_core-cce8f952c88cf052)
+
+running 93 tests
+test android::tests::parses_adb_devices_and_selects_online_device ... ok
+test android::tests::parses_static_gradle_android_package_and_ignores_comments_and_templates ... ok
+test android::tests::parses_uiautomator_xml_and_diffs_through_shared_diff_render_trees ... ok
+test audit::tests::meets_99_percent_goal_only_when_verified_and_branch_coverage_pass ... ok
+test audit::tests::not_captured_cells_are_separate_from_unverified_after_capture ... ok
+test audit::tests::reports_unverified_unrenderable_gaps_and_attaches_only_open_comments ... ok
+test android::tests::parses_android_manifest_activities_with_lines_launcher_and_limitations ... ok
+test auth::tests::builds_storage_prelude_and_extracts_nested_json_token ... ok
+test auth::tests::resolves_env_indirection_and_redacts_manifest_secrets ... ok
+test auth::tests::parses_storage_state_and_set_cookie_headers ... ok
+test auth::tests::validates_login_urls_and_round_trips_storage_state_json ... ok
+test compiler_oracle::tests::enforces_latest_stable_major_policy_across_all_official_toolchains ... ok
+test android::tests::keeps_checked_state_for_an_unnamed_checkable_view ... ok
+test compiler_oracle::tests::parses_compiler_slots_and_plans_deterministic_states_for_tui_and_mobile ... ok
+test diff::tests::affected_files_propagates_changes_transitively_without_touching_unrelated_screens ... ok
+test diff::tests::accesskit_elements_convert_to_render_tree_and_diff_cleanly ... ok
+test diff::regressions::tests::only_newly_failed_checks_count_and_a_cell_is_counted_once ... ok
+test diff::regressions::tests::pairs_unique_logical_inputs_and_never_guesses_ambiguous_or_different_dimensions ... ok
+test diff::tests::diff_render_trees_tracks_text_layout_style_added_removed_and_ignores_1px_jitter ... ok
+test diff::tests::identical_captures_produce_empty_diff ... ok
+test diff::tests::formats_diff_json_into_pr_ready_markdown_table ... ok
+test diff::tests::rgba_diff_computes_exact_changed_bounds_and_ratio ... ok
+test diff::tests::unrenderable_or_unverified_cells_report_status_change_without_pixel_diff ... ok
+test discovery::tests::candidates_prune_unreferenced_unbounded_primitives_while_keeping_finite_and_branch_bound_slots ... ok
+test discovery::tests::candidates_graph_and_assertions_are_invariant_to_fact_order ... ok
+test diff::tests::render_node_snapshot_supports_legacy_json_and_box_model_round_trip ... ok
+test diff::tests::groups_changed_added_and_removed_cells_with_changed_files ... ok
+test discovery::tests::nested_facts_at_same_start_have_distinct_ids ... ok
+test discovery::tests::covering_array_covers_every_pair_with_far_fewer_rows_than_quadratic_pairs ... ok
+test discovery::tests::pairwise_covers_each_pair_without_crossing_owner_boundaries ... ok
+test discovery::tests::predicates_bind_to_the_compiler_declaration ... ok
+test discovery::tests::candidates_with_observed_replaces_synthetic_sample_with_real_select_options ... ok
+test discovery::tests::primitive_predicates_plan_exact_presence_witnesses_and_assert_data_slots ... ok
+test discovery::tests::route_pattern_collapses_dynamic_ids_while_keeping_static_routes_and_queries_distinct ... ok
+test html_links::tests::a_base_element_changes_where_relative_links_point ... ok
+test html_links::tests::a_page_without_markup_links_has_none ... ok
+test discovery::tests::query_candidates_plan_standard_url_search_params_and_typed_unions ... ok
+test html_links::tests::other_ports_and_hosts_are_other_origins ... ok
+test ios::tests::parses_simctl_devices_json_and_picks_booted_simulator ... ok
+test inspect::tests::exposes_typed_options_for_boolean_and_literal_union_controls ... ok
+test html_links::tests::reads_same_origin_links_in_document_order_once ... ok
+test locale::tests::summarizes_cells_and_issues_by_locale ... ok
+test locale::tests::detects_rtl_locales_from_bcp47_tags ... ok
+test ios::tests::parses_xcui_accessibility_tree_and_diffs_through_shared_diff_render_trees ... ok
+test mock::tests::conflicting_or_unknown_contracts_never_replace_an_endpoint ... ok
+test locale::tests::missing_keys_are_reported_only_for_the_locale_missing_them ... ok
+test model::capture::tests::cell_status_and_unrenderable_image_invariants_are_enforced ... ok
+test model::capture::tests::edge_requires_replay_confirmation_to_become_verified ... ok
+test model::workspace::tests::project_and_worktree_enforce_invariants_and_transitions ... ok
+test nextjs::tests::detects_use_client_directive_and_reports_server_component_boundary ... ok
+test model::review::tests::comment_lifecycle_enforces_transitions_and_monotonic_timestamps ... ok
+test nextjs::tests::parses_app_router_pages_route_groups_and_dynamic_segments ... ok
+test model::capture::tests::run_aggregate_rejects_mismatched_run_ids_and_dangling_references ... ok
+test model::cache::tests::cache_evaluation_and_hit_tracking_enforce_rules ... ok
+test settle::tests::a_screen_ready_at_the_first_sample_settles_after_three ... ok
+test settle::tests::a_ticking_clock_and_a_spinner_do_not_hold_the_screen_back ... ok
+test settle::tests::a_list_that_keeps_growing_never_settles_and_names_the_new_node ... ok
+test settle::tests::a_feed_growing_between_samples_never_settles_in_its_gaps ... ok
+test source_model::tests::reader_accepts_additive_document_context_and_length_refinement ... ok
+test source_model::tests::additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip ... ok
+test source_model::tests::reference_locations_point_into_the_fixture_sources ... ok
+test source_model::tests::reference_model_covers_styles_tokens_branches_and_lists ... ok
+test source_model::tests::reference_model_is_valid_and_canonical ... ok
+test source_model::tests::screen_edges_start_on_the_screens_that_draw_the_trigger ... ok
+test source_model::tests::shared_component_edges_start_on_every_screen_that_uses_it ... ok
+test source_model::tests::reader_rejects_bad_shapes ... ok
+test source_model::tests::whole_numbers_serialize_without_a_fraction ... ok
+test storage::tests::split_repositories_enforce_context_boundaries_and_gc ... ok
+test surface::tests::classifies_rust_android_and_web_map_surfaces_deterministically ... ok
+test surface::tests::resolves_manifests_deterministically_across_all_four_surfaces ... ok
+test surface::tests::surface_kind_display_matches_kebab_case_serialization ... ok
+test tabular::tests::keeps_group_keys_and_csv_quoting_when_generating_new_rows ... ok
+test tests::planned_jobs_are_unique_and_deterministic ... ok
+test tests::zero_width_is_invalid ... ok
+test transition::tests::confirms_extracted_edge_when_replayed_from_initial_state ... ok
+test transition::tests::destination_mismatch_keeps_inferred_edge_unverified_with_reason ... ok
+test transition::tests::never_promotes_without_replay_observations ... ok
+test source_model::tests::strict_base_reader_rejects_additive_features_cleanly ... ok
+test tui::tests::encodes_standard_tui_key_tokens ... ok
+test tui::tests::handles_rep_ech_and_samples_alphanumeric_cell_color_over_dim_border ... ok
+test tui::tests::vt100_grid_parses_cursor_positioning_colors_and_converts_to_render_tree ... ok
+test verification::tests::a_failed_api_call_fails_the_screen_unless_the_manifest_expects_it ... ok
+test tui::tests::tui_render_trees_diff_cleanly_through_shared_diff_render_trees ... ok
+test verification::tests::a_matching_image_location_cannot_replace_runtime_evidence ... ok
+test verification::tests::controls_must_distinguish_changed_values_or_reproduce_a_default ... ok
+test verification::tests::entry_redirect_requires_document_and_render_evidence ... ok
+test verification::tests::normalizes_extra_default_query_params_while_rejecting_mismatched_routes_or_expected_queries ... ok
+test verification::tests::rejects_404_and_500_document_responses_while_ignoring_favicon_404 ... ok
+test verification::tests::screen_verification_requires_independent_observations ... ok
+test version::tests::parses_exact_semver_tags_only ... ok
+test version::tests::detects_newer_tags_numerically_from_ls_remote_output ... ok
+test source_model::tests::reader_rejects_broken_references_and_order ... ok
+test source_model::tests::reader_rejects_invalid_additive_values_and_references ... ok
+
+test result: ok. 93 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_css-169aac06bfcdbf5d)
+
+running 27 tests
+test cascade::tests::flex_and_text_decoration_decompose_spec_forms ... ok
+test cascade::tests::border_shorthand_with_var_stays_opaque_until_substitution ... ok
+test cascade::tests::background_shorthand_decomposes_position_and_resets_omitted_parts ... ok
+test cascade::tests::flex_shrink_zero_is_a_number_not_a_zero_length ... ok
+test cascade::tests::font_shorthand_copies_css_wide_keywords_and_decomposes_common_forms ... ok
+test cascade::tests::grid_area_expands_numeric_line_longhands ... ok
+test cascade::tests::grid_template_tracks_parse_minmax_before_calculation_classification ... ok
+test cascade::tests::inset_shorthand_decomposes_when_vars_are_inside_function_components ... ok
+test cascade::tests::invalid_property_registration_is_not_emitted ... ok
+test cascade::tests::place_shorthands_decompose_one_and_two_values ... ok
+test cascade::tests::media_environment_features_are_recognized ... ok
+test cascade::tests::selector_ast_preserves_escaped_tailwind_classes_and_combinators ... ok
+test cascade::tests::range_media_and_empty_var_fallbacks_do_not_lose_rule_bodies ... ok
+test cascade::tests::property_registrations_are_serialized_in_source_order ... ok
+test cascade::tests::sibling_combinators_are_data_and_explicit_match_limits ... ok
+test cascade::tests::supports_rules_use_versioned_engine_evidence ... ok
+test cascade::tests::selector_specificity_models_where_is_not_and_pseudo_elements ... ok
+test combine::tests::multi_file_combining_preserves_segment_order_evidence ... ok
+test combine::tests::remapping_restores_file_line_and_byte_locations ... ok
+test fill::tests::parses_dotted_radial_tile ... ok
+test supports::tests::comments_do_not_change_support_logic ... ok
+test supports::tests::normalization_insignificant_whitespace ... ok
+test supports::tests::evaluates_listed_declaration_logic ... ok
+test supports::tests::unlisted_features_stay_unknown ... ok
+test cascade::tests::table_round_trip_keeps_rules_and_declaration_metadata ... ok
+test fill::tests::parses_multiple_layers_and_shorthand_reset ... ok
+test ua::tests::embedded_user_agent_table_is_versioned_supported_and_attributed ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_expand-ec376d5efd84925f)
+
+running 48 tests
+test cascade::tests::desktop_media_baseline_decides_height_and_user_device_features ... ok
+test cascade::tests::font_family_list_normalizes_only_the_unquoted_legacy_system_alias ... ok
+test cascade::box_shadow_tests::parses_zero_and_full_hex_shadow_layers ... ok
+test cascade::tests::place_shorthands_cover_their_alignment_longhands ... ok
+test cascade::tests::static_mount_attributes_are_closed_facts_for_selector_matching ... ok
+test tests::clsx_combines_strings_arrays_objects_and_unproven_inputs ... ok
+test tests::appearance_utilities_do_not_make_width_uncertain ... ok
+test tests::dynamic_transform_operations_follow_paint_order ... ok
+test tests::explicit_root_font_size_override_wins_over_the_model ... ok
+test tests::conditional_spreads_keep_only_values_proven_equal_in_every_arm ... ok
+test tests::cva_evaluates_proven_variants_passthrough_and_compounds ... ok
+test tests::extended_theme_keys_and_merge_output_are_deterministic ... ok
+test tests::instance_children_fill_an_outlet_in_their_lexical_scope ... ok
+test tests::known_branch_conditions_select_the_proven_arm ... ok
+test tests::instance_props_bind_into_the_inlined_element_tree ... ok
+test tests::lists_unroll_with_their_item_scope ... ok
+test tests::local_program_callbacks_observe_live_captured_map_mutation ... ok
+test tests::local_program_classic_for_loops_evaluate_with_bounded_updates ... ok
+test tests::local_program_mutation_of_inputs_stays_unproven ... ok
+test tests::local_programs_iterate_live_queues_and_mutate_only_local_collections ... ok
+test tests::math_extrema_accept_infinity_sentinels ... ok
+test tests::node_value_props_keep_a_nonempty_lexical_stack_for_closed_instances ... ok
+test tests::omitted_class_props_are_empty_in_closed_instances ... ok
+test tests::placeholder_reasons_carry_the_unproven_source_expression_across_props ... ok
+test tests::proven_document_color_scheme_is_recorded_additively ... ok
+test tests::proven_document_root_font_size_drives_rem_media_and_is_recorded ... ok
+test tests::pure_collection_and_number_predicates_evaluate ... ok
+test tests::pure_functions_capture_scope_and_builtins_are_bounded ... ok
+test tests::recursive_instances_are_bounded_and_repeated_instances_get_unique_ids ... ok
+test tests::runtime_style_objects_fold_dynamic_dimensions_and_transforms ... ok
+test tests::runtime_style_replacements_drop_incomplete_cascade_evidence ... ok
+test tests::static_asset_slot_initial_expands_from_hydrated_inputs ... ok
+test tests::static_assets_are_inputs_and_asset_references_are_resolved ... ok
+test tests::string_length_is_a_bounded_member_read ... ok
+test tests::tailwind_merge_preserves_partial_box_side_classes ... ok
+test tests::tailwind_merge_removes_later_conflicts_without_crossing_modifier_boundaries ... ok
+test tests::themed_or_unproven_document_color_scheme_stays_absent ... ok
+test tests::unary_minus_preserves_infinity_for_bounded_intermediate_values ... ok
+test tests::uncertain_merge_conflicts_do_not_contaminate_unrelated_classes ... ok
+test tests::unknown_branch_conditions_stay_explicit_placeholders ... ok
+test tests::unproven_delegated_class_stays_an_unresolved_marker ... ok
+test tests::unresolved_values_keep_their_envelope_but_never_their_refinement ... ok
+test tests::viewport_conditional_root_font_size_selects_the_matching_declaration ... ok
+test viewport::tests::missing_height_keeps_height_units_unresolved ... ok
+test viewport::tests::parses_viewport_units_and_math ... ok
+test tests::local_program_loops_are_step_bounded_and_deterministic ... ok
+test tests::html_user_agent_origin_covers_blocks_headings_lists_tables_and_hidden ... ok
+test tests::html_user_agent_form_controls_reset_inheritance_and_yield_to_author ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/cascade.rs (target/debug/deps/cascade-c394c655429929cf)
+
+running 54 tests
+test autofocus_proves_a_unique_rendered_focus_target ... ok
+test absence_removes_the_declaration_and_is_deterministic ... ok
+test boolean_and_nullish_react_props_follow_dom_attribute_presence ... ok
+test calc_var_shorthand_with_unproven_variable_stays_unresolved ... ok
+test caller_class_provenance_survives_component_inlining ... ok
+test cascade_incomplete_declarations_recheck_expanded_class_matches ... ok
+test closed_dynamic_class_expressions_add_matching_missing_declarations ... ok
+test closed_finite_class_evidence_preserves_maybe_alternatives ... ok
+test calc_var_shorthand_evaluates_lengths_before_decomposition ... ok
+test css_wide_inherit_uses_the_proven_inherited_parent_value ... ok
+test autofocus_focusability_uses_contenteditable_and_inert_evidence ... ok
+test document_root_dark_class_and_colour_scheme_media_participate ... ok
+test display_none_blocks_the_autofocus_focus_proof ... ok
+test exact_instance_class_closure_proves_unpassed_caller_classes_absent ... ok
+test document_scheme_class_resolves_inherited_custom_properties ... ok
+test descendant_child_attribute_escaped_and_logical_selectors_match ... ok
+test font_var_shorthand_preserves_size_line_height_pair ... ok
+test has_stays_unknown_when_the_relevant_subtree_is_unproven ... ok
+test host_selectors_do_not_match_the_original_document_tree ... ok
+test finite_conditionals_concatenation_and_join_keep_tri_state_classes ... ok
+test important_custom_property_layer_order_is_reversed ... ok
+test has_evaluates_closed_descendant_evidence_in_both_directions ... ok
+test important_logical_layer_wins_in_reverse_layer_order ... ok
+test inferred_rows_resolve_root_colour_variables_and_utility_colour ... ok
+test important_layer_order_is_reversed_and_shorthand_resets_participate ... ok
+test inherited_keyword_uses_a_proven_intermediate_value ... ok
+test inherited_custom_property_resolves_var_width ... ok
+test inherited_keyword_stops_at_an_unproven_intermediate_value ... ok
+test logical_and_physical_padding_compete_in_one_ltr_cascade ... ok
+test is_certain_branch_survives_a_cross_component_has_branch ... ok
+test invalid_at_computed_value_time_removes_the_declaration ... ok
+test initial_user_interaction_pseudo_classes_are_false ... ok
+test lucide_package_class_array_stays_open_with_static_evidence ... ok
+test match_limits_make_otherwise_matching_rules_uncertain ... ok
+test opaque_class_strings_keep_the_class_set_open ... ok
+test media_width_negation_and_colour_scheme_are_evaluated ... ok
+test place_items_shorthand_participates_in_the_align_items_cascade ... ok
+test opaque_background_shorthand_still_resets_background_color ... ok
+test pseudo_element_subject_rules_never_style_the_originating_element ... ok
+test registered_custom_property_initial_does_not_inherit ... ok
+test same_valued_uncertain_challenger_does_not_change_the_proven_value ... ok
+test registered_shadow_parts_canonicalize_a_simple_box_shadow_list ... ok
+test sibling_combinators_use_closed_tree_order ... ok
+test uncertain_reset_equal_to_registration_initial_collapses ... ok
+test text_decoration_inherit_uses_the_parent_computed_value ... ok
+test uncertain_universal_reset_without_initial_uses_the_fallback ... ok
+test uncertain_child_order_keeps_sibling_combinators_unresolved ... ok
+test rtl_and_unproven_direction_keep_logical_rows_residual ... ok
+test unproven_shorthand_custom_property_keeps_every_longhand_unresolved ... ok
+test var_fallback_chains_and_cycles_are_resolved ... ok
+test var_shorthand_applies_omitted_longhand_resets_after_substitution ... ok
+test var_shorthand_substitutes_in_element_environment_before_decomposition ... ok
+test viewport_conditional_stylesheet_declarations_are_redecided_at_the_expansion_width ... ok
+test viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/chromium_select.rs (target/debug/deps/chromium_select-adbe6d7f678ebd13)
+
+running 1 test
+test native_select_ignores_author_line_height_and_appearance_none_keeps_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/comparisons.rs (target/debug/deps/comparisons-ea6e28a422fe03a3)
+
+running 2 tests
+test unknown_conditional_spread_keeps_keys_outside_its_arms_independent ... ok
+test node_values_omitted_props_null_and_unknowns_compare_exactly ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/default_state.rs (target/debug/deps/default_state-80bbeadf90254fee)
+
+running 8 tests
+test first_visit_default_layers_under_the_project_default_state ... ok
+test declared_and_default_values_take_precedence_over_conflicting_mock_values ... ok
+test explicit_measured_state_overrides_first_render_but_not_declared_default ... ok
+test measured_state_flows_through_context_provider_to_consumer ... ok
+test mock_states_layer_over_defaults_and_carry_mock_provenance ... ok
+test obora_shaped_default_expansion_is_a_superset_of_the_no_state_tree ... ok
+test viewport_media_and_size_reads_are_exact_or_unresolved ... ok
+test mock_state_shape_is_a_superset_of_the_default_shape ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/pure_identity.rs (target/debug/deps/pure_identity-ac1e311290dac7f5)
+
+running 1 test
+test lazy_identity_conditional_returns_the_original_archive_value ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_lang_html-01d26f57ba96e845)
+
+running 11 tests
+test tests::evaluates_bounded_domcontentloaded_mutations ... ok
+test tests::extracts_subdir_site_root_with_reciprocal_leading_slash_links_and_project_relative_paths ... ok
+test tests::keeps_static_attributes_proven_when_there_is_no_script ... ok
+test tests::compiles_an_independent_layered_stylesheet ... ok
+test tests::keeps_unbounded_load_time_mutations_unknown ... ok
+test tests::preserves_entities_and_inline_boundaries ... ok
+test tests::keeps_unparsed_scripts_unknown ... ok
+test tests::extracts_links_tables_images_and_dialogs ... ok
+test tests::proves_listener_only_script_mutations_are_not_first_visit ... ok
+test tests::records_shared_evidence_for_modern_css_inline_styles_and_images ... ok
+test tests::preserves_link_order_across_two_public_stylesheets ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_lang_typescript-1315cd711972d3b0)
+
+running 45 tests
+test compiled_display::tests::only_complete_class_and_width_rules_enter_the_display_cascade ... ok
+test document_mount::tests::direct_mount_arguments_are_recognized ... ok
+test document_mount::tests::entry_html_mount_chain_preserves_static_classes_and_attributes ... ok
+test compiled_display::tests::escaping_app_root_does_not_take_the_workspace_root_stylesheet ... ok
+test compiled_display::tests::selected_app_linked_css_stays_on_the_warm_read_when_the_root_route_conflicts ... ok
+test compiled_display::tests::workspace_without_app_root_reads_its_own_next_output ... ok
+test style::built::tests::box_sizing_parses_before_following_declarations ... ok
+test style::built::tests::built_appearance_none_is_a_stylesheet_declaration ... ok
+test style::built::tests::cascade_uses_negative_and_positive_combinator_proofs ... ok
+test style::built::tests::component_boundaries_keep_negative_descendant_proofs_unknown ... ok
+test style::built::tests::custom_property_registered_initial_resolves_var ... ok
+test routes::template_tests::named_parameters_link_the_index_leaf_without_concrete_values ... ok
+test style::built::tests::descendant_matching_backtracks_to_a_farther_candidate ... ok
+test style::built::tests::document_root_chain_allows_negative_descendant_proofs ... ok
+test style::built::tests::follows_directly_embedded_list_templates_to_their_jsx_parent ... ok
+test style::built::tests::fully_in_component_positive_proof_still_resolves ... ok
+test style::built::tests::grid_area_parse_numeric_lines_and_negative_end ... ok
+test style::built::tests::grid_template_rows_parse_literal_tracks ... ok
+test style::built::tests::higher_specificity_outer_context_blocks_a_lower_positive_proof ... ok
+test style::built::tests::initial_custom_property_uses_var_fallback ... ok
+test style::built::tests::important_declarations_reverse_layer_order ... ok
+test style::built::tests::invalid_nested_var_uses_the_outer_fallback ... ok
+test style::built::tests::keeps_dynamic_ancestors_siblings_and_has_unknown ... ok
+test style::built::tests::nested_and_embedded_vars_resolve_through_root_inheritance ... ok
+test routes::tests::tanstack_generated_pathless_inline_and_finite_dynamic_routes ... ok
+test style::built::tests::proves_escaped_tailwind_child_variants ... ok
+test style::built::tests::recovers_escaped_space_in_not_attribute_selector ... ok
+test style::built::tests::recovers_attribute_case_sensitivity_flags ... ok
+test style::built::tests::proves_descendant_and_child_combinators_from_static_ancestors ... ok
+test style::built::tests::recovers_named_container_queries ... ok
+test style::built::tests::rejects_broken_rules_declarations_and_unbundled_imports ... ok
+test routes::tests::object_routes_and_navigation_edges_use_statically_declared_syntax ... ok
+test style::built::tests::root_theme_custom_properties_are_strict_in_base_and_resolved_in_scheme_states ... ok
+test style::built::tests::root_theme_context_keeps_descendant_outcome_unknown ... ok
+test style::built::tests::skips_remote_imports_and_records_diagnostics ... ok
+test style::built::tests::tailwind_registered_reset_supplies_border_style ... ok
+test style::built::tests::tailwind_spacing_calc_resolves_a_logical_side ... ok
+test style::built::tests::transform_origin_parse_zero_lengths ... ok
+test style::built::tests::tailwind_supports_reset_is_indifferent_when_it_matches_registration_initial ... ok
+test style::built::tests::tailwind_translate_calc_becomes_a_translate_transform ... ok
+test style::built::tests::recovers_unquoted_url_declarations ... ok
+test style::built::tests::universal_custom_property_participates_with_zero_specificity ... ok
+test style::built::tests::universal_preflight_box_sizing_is_a_stylesheet_declaration ... ok
+test style::built::tests::var_fallback_is_not_used_when_the_cascade_is_uncertain ... ok
+test style::built::tests::universal_preflight_uses_zero_specificity_and_layer_order ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/base_ui_use_render.rs (target/debug/deps/base_ui_use_render-462afb5e974a569b)
+
+running 8 tests
+test default_host_keeps_an_unproven_class_input_visible ... ok
+test package_symlink_leaving_the_project_is_not_registry_evidence ... ok
+test obora_button_shape_has_unique_node_ids ... ok
+test pnpm_symlinked_package_is_accepted_inside_the_project_installation ... ok
+test supplied_render_slot_delegates_props_for_expansion ... ok
+test missing_or_out_of_range_packages_keep_the_call_opaque ... ok
+test use_render_with_a_static_render_element_uses_that_element ... ok
+test use_render_without_render_falls_back_to_the_default_host ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/built_css_discovery.rs (target/debug/deps/built_css_discovery-1c334e70fd68a712)
+
+running 8 tests
+test linked_stylesheet_then_lazy_chunk_css_win_in_that_order ... ok
+test html_link_order_beats_file_name_order ... ok
+test incomparable_lazy_groups_keep_cross_group_conflicts_unresolved ... ok
+test one_built_css_file_is_used ... ok
+test discovery_and_extraction_are_deterministic ... ok
+test registered_properties_in_a_lazy_chunk_point_at_their_own_file ... ok
+test unproven_lazy_chunk_order_keeps_a_conflicting_value_unresolved ... ok
+test vite_manifest_can_identify_lazy_chunk_css ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/canvas_camera.rs (target/debug/deps/canvas_camera-4bfadef3b7a803ac)
+
+running 8 tests
+test canvas_view_transform_reaches_edge_and_card_layers ... ok
+test canvas_fit_compile_probe_literals ... ok
+test missing_canvas_package_leaves_layers_untouched ... ok
+test real_shaped_fit_with_cast_and_early_return ... ok
+test canvas_fit_compile_bisect ... ok
+test unknown_canvas_version_leaves_layers_untouched ... ok
+test expansion_evaluates_camera_fit_for_known_viewports ... ok
+test expansion_clamps_zoom_at_the_project_limits ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/cascade_candidates.rs (target/debug/deps/cascade_candidates-0a81495880eb1ae6)
+
+running 12 tests
+test is_and_where_use_selectors_level_4_specificity ... ok
+test impossible_subject_class_is_filtered_but_possible_contextual_rule_is_kept ... ok
+test media_and_shorthand_metadata_are_additive_and_valid ... ok
+test identical_candidate_sets_are_interned_with_deterministic_ids ... ok
+test media_is_certain_branch_survives_an_unknown_has_branch ... ok
+test pseudo_element_rules_are_not_element_property_candidates ... ok
+test standalone_unknown_has_selector_remains_a_candidate ... ok
+test supports_queries_use_the_versioned_chromium_baseline ... ok
+test physical_inline_padding_is_not_copied_to_a_logical_side_at_definition_time ... ok
+test open_class_input_keeps_preflight_rows_as_instance_candidates ... ok
+test unresolved_cascade_references_sound_candidate_rule_ids_once ... ok
+test where_not_and_nested_selector_lists_keep_the_certain_subject ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/class_helpers.rs (target/debug/deps/class_helpers-ebd26cbab54ea949)
+
+running 8 tests
+test installed_cva_factories_carry_their_static_config ... ok
+test clsx_reexports_keep_the_documented_semantics ... ok
+test class_helper_arguments_compile_module_constant_indexing ... ok
+test installed_clsx_and_cn_calls_carry_versioned_provenance ... ok
+test missing_or_out_of_range_packages_keep_legacy_uncertainty ... ok
+test single_return_project_class_functions_substitute_simple_parameters ... ok
+test project_local_cn_composes_installed_clsx_and_extended_tailwind_merge ... ok
+test project_local_cn_stays_opaque_without_in_range_installed_helpers ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/class_initial_state.rs (target/debug/deps/class_initial_state-93ed609e6fec079d)
+
+running 8 tests
+test class_field_record_is_the_same_initial_slot ... ok
+test competing_conditional_and_unknown_initials_stay_unknown ... ok
+test constructor_record_structures_state_reads_without_folding_false ... ok
+test edited_initial_matches_a_cold_extract_and_drops_the_old_record ... ok
+test separate_classes_keep_separate_initials ... ok
+test stable_alias_single_quotes_and_later_writes_keep_the_record ... ok
+test constructor_writes_through_state_reject_the_record ... ok
+test mutated_or_escaped_aliases_reject_the_record ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/derived_guard.rs (target/debug/deps/derived_guard-9601ddb3e964aec8)
+
+running 11 tests
+test depth_budget_records_a_slot_at_the_last_open_level_and_stops_at_the_cutoff ... ok
+test depth_bound_keeps_an_outer_false_and_leaves_the_tail_unresolved ... ok
+test nested_guard_inside_an_opaque_call_keeps_the_inner_predicate_read ... ok
+test null_record_keeps_the_guard_and_selects_the_form_without_the_predicate ... ok
+test public_fixture_guard_matches_the_measured_f4a8e05_expression ... ok
+test public_fixture_matches_issue_508_sha ... ok
+test equality_orders_and_opposites_fold_only_when_both_values_are_known ... ok
+test unresolved_call_in_strict_equality_is_preserved_but_not_evaluated ... ok
+test or_and_nullish_short_circuit_only_on_a_known_deciding_operand ... ok
+test literal_false_null_and_unknown_operands_keep_javascript_values ... ok
+test warm_extract_matches_cold_after_a_marker_inside_the_branch ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/document_style.rs (target/debug/deps/document_style-e997575281cbce1a)
+
+running 24 tests
+test dark_media_color_wins_when_it_outranks_the_base_rule ... ok
+test compiled_bundle_colors_win_and_missing_bundle_colors_come_from_source ... ok
+test body_cannot_repair_an_invalid_root_alias_but_can_supply_a_fallback ... ok
+test document_color_scheme_is_proven_as_a_keyword ... ok
+test body_inherits_computed_root_aliases_and_evaluates_its_own_aliases_locally ... ok
+test document_utilities_follow_authored_names_and_import_order ... ok
+test document_utility_alpha_multiplies_the_resolved_color ... ok
+test dark_theme_overlay_is_selectable_and_absent_or_cyclic_tokens_are_not_guessed ... ok
+test important_color_beats_weaker_dark_media_and_scheme_only_background_is_kept ... ok
+test font_shorthand_proves_body_size_line_height_and_family ... ok
+test escaped_utility_selectors_do_not_make_the_document_font_size_uncertain ... ok
+test important_root_variable_beats_a_weaker_dark_theme ... ok
+test imported_theme_utilities_resolve_document_contrast ... ok
+test imported_css_edits_match_a_fresh_extraction ... ok
+test nested_tailwind_var_fallback_proves_document_line_height ... ok
+test plain_cross_file_custom_properties_resolve_on_body ... ok
+test lookalike_at_keywords_and_layer_lists_do_not_prove_a_body_color ... ok
+test inline_theme_utility_uses_the_body_environment_and_direct_css_still_inherits ... ok
+test unknown_root_override_media_and_component_scope_stay_unproven ... ok
+test themed_root_variables_do_not_override_body_specified_variables ... ok
+test utility_declarations_apply_only_to_their_own_utility_class ... ok
+test viewport_conditional_document_font_sizes_keep_their_when_conditions ... ok
+test unused_fallback_dependencies_cannot_prove_an_inherited_color ... ok
+test unchanged_sheets_reuse_document_style_and_css_edits_match_cold ... ok
+
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/external_store.rs (target/debug/deps/external_store-4228f42ef10b5c46)
+
+running 4 tests
+test direct_and_wrapper_store_snapshots_use_the_client_snapshot ... ok
+test unproven_and_server_only_snapshots_are_not_first_visit_values ... ok
+test zustand_create_selectors_prove_first_visit_literals_only_when_installed_and_in_range ... ok
+test zustand_proof_requires_the_versioned_installed_rule_and_static_persist_options ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/external_wrapper.rs (target/debug/deps/external_wrapper-a8998840ab504c29)
+
+running 1 test
+test follows_immutable_external_aliases_but_leaves_dynamic_wrappers_unknown ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/factory_defaults.rs (target/debug/deps/factory_defaults-a4d5962737b203f0)
+
+running 3 tests
+test public_fixture_records_fallback_and_explicit_action ... ok
+test indexed_factory_fields_stay_independent ... ok
+test opaque_factory_fields_keep_present_keys ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/hook_record.rs (target/debug/deps/hook_record-b06402dd5d57a08e)
+
+running 3 tests
+test destructured_hook_state_and_empty_object_values_first_render_are_proven ... ok
+test an_unproven_hook_does_not_decide_a_branch ... ok
+test project_hook_returns_independently_proven_state_fields ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/incremental.rs (target/debug/deps/incremental-2de17abbbf80b4f6)
+
+running 14 tests
+test bare_project_imports_resolve_without_external_package_diagnostics ... ok
+test dependency_edits_match_a_fresh_extraction ... ok
+test dependency_prop_signature_edits_invalidate_dependent_renders ... ok
+test global_css_edits_match_a_fresh_extraction ... ok
+test dynamic_imports_are_discovered_and_tracked ... ok
+test catalog_edits_including_invalid_and_restored_json_match_cold_extraction ... ok
+test newly_added_imports_match_a_fresh_extraction ... ok
+test jsx_const_edits_match_a_fresh_extraction ... ok
+test project_catalog_previews_declared_locale_and_tracks_exact_input_files ... ok
+test one_catalog_key_edit_matches_cold_and_leaves_sibling_text ... ok
+test unchanged_files_are_reused_without_reparsing ... ok
+test preview_uses_only_the_returned_translator_and_its_resource_coordinates ... ok
+test rapid_same_size_edits_match_a_fresh_extraction ... ok
+test catalog_key_presence_dynamic_sibling_and_recovery_match_cold ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/initial_media_query.rs (target/debug/deps/initial_media_query-bb1002e15f3e3cbd)
+
+running 5 tests
+test render_host_reads_are_marked_only_when_unshadowed ... ok
+test scalar_project_hooks_expose_viewport_size_initializers ... ok
+test module_bindings_hide_match_media_and_window ... ok
+test literal_width_initializers_keep_both_sides_and_the_inclusive_edge ... ok
+test demo_picker_initial_media_query_is_the_768_pixel_max_width ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.49s
+
+     Running tests/map_recovery.rs (target/debug/deps/map_recovery-d9744f20e23f9af2)
+
+running 7 tests
+test lazy_dynamic_imports_resolve_to_their_exported_component ... ok
+test context_hook_catalog_preserves_locale_object_provenance ... ok
+test local_component_choices_become_closed_branches ... ok
+test initial_url_query_comparisons_use_nullable_query_inputs ... ok
+test map_templates_accept_destructured_items_and_an_index_parameter ... ok
+test typed_record_spread_flattens_declared_intrinsic_fields ... ok
+test static_archive_graphs_are_indexed_by_the_selected_run ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/measurement.rs (target/debug/deps/measurement-f85d5eddbfe528b9)
+
+running 2 tests
+test unmeasured_binary_state_is_not_marked_as_element_measurement ... ok
+test resize_observer_hook_marks_measurements_and_lowers_finite_derivation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/module_state.rs (target/debug/deps/module_state-69ebe94d314cceaf)
+
+running 2 tests
+test direct_module_state_calls_become_external_slots_with_first_visit_values ... ok
+test undefined_and_null_comparisons_are_structured_in_conditional_spreads ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/paraglide.rs (target/debug/deps/paraglide-fde0e379547665eb)
+
+running 14 tests
+test catalog_in_a_reachable_sibling_package_retains_its_own_provenance ... ok
+test committed_shelf_fixture_matches_the_declared_catalog ... ok
+test declared_namespace_previews_base_locale_and_tracks_catalog_files ... ok
+test direct_namespace_import_uses_the_declared_output ... ok
+test explicit_locale_is_exact_and_does_not_fall_back ... ok
+test catalog_edits_match_a_fresh_extraction ... ok
+test factory_with_an_explicit_locale_ignores_unreached_catalog_calls ... ok
+test factory_message_keeps_a_foreign_preview_locale_unresolved ... ok
+test foreign_preview_slot_does_not_supply_the_catalog_locale ... ok
+test shadowed_namespace_calls_stay_opaque ... ok
+test locale_option_is_the_second_argument ... ok
+test missing_unknown_parameterized_and_dynamic_calls_stay_unresolved ... ok
+test factory_fields_use_the_module_namespace_and_the_consuming_components_locale ... ok
+test wrong_namespace_custom_plugin_and_ambiguous_calls_keep_source ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/pure_expressions.rs (target/debug/deps/pure_expressions-d7006b88df92849b)
+
+running 17 tests
+test empty_map_state_initializer_compiles_in_render_scope ... ok
+test argumentless_react_state_initializes_to_undefined ... ok
+test bounded_programs_cover_classic_loops_switch_url_and_render_scope_destructuring ... ok
+test inlined_local_initializers_keep_callback_parameters_out_of_outer_reads ... ok
+test impure_mutation_and_unsupported_builtins_stay_opaque ... ok
+test module_constants_object_parameters_and_recursion_are_bounded ... ok
+test local_mutation_programs_compile_for_layout_like_grid ... ok
+test bounded_query_and_collection_projection_compiles ... ok
+test object_expressions_in_render_preserve_item_and_local_constant_reads ... ok
+test project_hook_first_visit_uses_state_initial_and_skips_effects ... ok
+test pure_math_arrays_and_sorting_compile ... ok
+test pure_maps_infinity_and_leading_object_spread_compile ... ok
+test nested_memo_caches_and_identity_returns_compile_for_destructured_calls ... ok
+test regexp_test_uses_the_bounded_regular_only_subset ... ok
+test use_memo_block_bodies_compile_only_when_every_statement_is_pure ... ok
+test zero_argument_state_initializers_keep_exact_host_expression_reads ... ok
+test pure_project_functions_compile_across_files_with_closures_memo_and_builtins ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/query_samples.rs (target/debug/deps/query_samples-db37201bf9caba33)
+
+running 2 tests
+test closed_query_fixtures_are_stable_and_network_queries_remain_unknown ... ok
+test resource_queries_use_only_the_reachable_literal_or_generated_fixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/registry_package_model.rs (target/debug/deps/registry_package_model-078a35b7204715b5)
+
+running 3 tests
+test xyflow_components_are_explicit_runtime_layout_placeholders ... ok
+test lucide_icon_exports_become_intrinsic_svg_with_literal_geometry ... ok
+test missing_or_unknown_lucide_exports_stay_external_elements ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/render_callbacks.rs (target/debug/deps/render_callbacks-38ac262a878283e5)
+
+running 7 tests
+test direct_component_jsx_props_are_node_values_and_navigation_is_not_a_screen_edge ... ok
+test const_object_destructuring_reads_the_source_object_field ... ok
+test const_object_destructuring_inlines_bounded_call_results ... ok
+test conditional_jsx_const_props_are_conditional_node_values ... ok
+test template_parameter_shadows_the_outer_prop_and_handlers_remain_inert ... ok
+test method_signature_component_props_accept_conditional_jsx_arms ... ok
+test record_and_named_callbacks_bind_positional_arguments_and_capture_props ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/source_translation.rs (target/debug/deps/source_translation-9714c033de701332)
+
+running 40 tests
+test built_css_wide_inherit_is_preserved_for_form_controls ... ok
+test built_css_skips_remote_imports_and_records_a_diagnostic ... ok
+test built_css_still_rejects_unbundled_local_imports_and_malformed_constructs ... ok
+test cached_public_remote_fonts_are_materialized_without_network ... ok
+test conditional_early_returns_become_state_branches ... ok
+test bundled_font_faces_are_extracted_with_bounded_local_assets ... ok
+test built_css_recovers_standard_css_constructs_and_applies_following_rules ... ok
+test cva_variant_props_become_source_proven_conditional_styles ... ok
+test default_document_font_provider_class_is_source_proven ... ok
+test destructured_query_reads_are_slots ... ok
+test empty_string_subscripts_use_index_expressions ... ok
+test dynamic_keyed_lookup_is_modeled_across_props_derived_locals_and_loop_items ... ok
+test invalid_local_fonts_stay_out_of_the_model_and_report_a_diagnostic ... ok
+test imported_static_arrays_and_provider_children_stay_source_proven ... ok
+test local_jsx_under_a_conditional_native_tag_keeps_the_children_outlet ... ok
+test conditional_object_spreads_keep_authored_children_and_source_order ... ok
+test immutable_jsx_consts_keep_outlets_in_both_conditional_arms ... ok
+test optional_member_and_subscript_preserve_known_nullish_receivers ... ok
+test named_prop_aliases_preserve_public_calls_local_reads_and_defaults ... ok
+test pure_memo_of_input_rows_keeps_the_fallback_and_data_dependency ... ok
+test query_wrapper_results_keep_the_query_input_boundary ... ok
+test react_suspense_is_transparent_to_its_children ... ok
+test query_hooks_require_a_literal_width_and_a_proven_client_snapshot ... ok
+test repeated_destructured_prop_is_diagnosed_without_invalidating_the_model ... ok
+test react_route_composition_preserves_keys_props_objects_and_exported_entries ... ok
+test render_prop_invocations_and_create_element_have_explicit_nodes ... ok
+test readonly_props_forward_through_a_closed_record_with_overrides ... ok
+test shorthand_context_requires_a_react_factory_and_preserves_children ... ok
+test source_color_alpha_reads_local_package_stylesheet ... ok
+test scoped_store_providers_preserve_instance_defaults_and_selector_identity ... ok
+test scoped_custom_properties_resolve_through_the_cascade ... ok
+test store_initializers_with_eager_or_uncertain_hydration_stay_opaque ... ok
+test theme_states_and_logical_viewport_lengths_are_source_proven ... ok
+test source_stylesheets_and_static_bindings_are_preserved ... ok
+test table_render_inputs_lower_to_model_invocations ... ok
+test transparent_component_wrappers_preserve_component_functions ... ok
+test unused_declared_props_preserve_composed_children ... ok
+test static_catalog_lookup_requires_locale_namespace_key_and_json_module ... ok
+test unresolved_jsx_locals_are_not_treated_as_children ... ok
+test watched_entries_match_cold_after_local_shared_and_style_edits ... ok
+
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/static_selection.rs (target/debug/deps/static_selection-2c893be5d7bdff28)
+
+running 14 tests
+test direct_json_fetch_initializes_a_component_prop ... ok
+test discarded_fetch_does_not_embed_a_different_record ... ok
+test comments_and_non_meta_tags_do_not_supply_archive_base ... ok
+test json_import_is_a_static_manifest ... ok
+test cold_then_warm_edits_follow_the_manifest_and_the_source_key ... ok
+test index_zero_reads_archive_runs_not_a_project_root_file ... ok
+test large_json_is_referenced_by_digest_and_expands_through_inputs ... ok
+test missing_key_does_not_fall_back_and_absent_file_stays_unresolved ... ok
+test relative_json_import_does_not_load_a_query_stripped_file ... ok
+test manifest_fetch_preserves_request_identity ... ok
+test unrelated_roots_do_not_share_one_prop_initial ... ok
+test selected_key_is_static_and_the_query_stays_null ... ok
+test only_decoded_response_bytes_can_initialize_the_collection ... ok
+test viewer_bootstrap_models_the_public_manifest_without_decoding_a_graph ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.13s
+
+     Running tests/structured_conditions.rs (target/debug/deps/structured_conditions-d3769cd2117b7794)
+
+running 4 tests
+test intrinsic_conditional_spread_is_ordered_additive_prop_source ... ok
+test single_switch_project_functions_lower_to_conditional_expressions ... ok
+test local_const_shadowing_props_is_inlined_in_structured_conditions ... ok
+test conditional_jsx_consts_are_nodes_in_nested_render_arms ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/workspace_exports.rs (target/debug/deps/workspace_exports-e854e659ce911a02)
+
+running 8 tests
+test member_built_css_sizes_an_escaped_utility_class ... ok
+test relative_emitted_imports_choose_only_bounded_source_implementations ... ok
+test path_aliases_follow_each_importer_and_refresh_after_config_changes ... ok
+test emitted_named_and_star_reexports_refresh_the_linked_component ... ok
+test rest_forwarding_to_resolved_leaf_keeps_its_closed_prop_signature ... ok
+test declared_workspace_export_refreshes_after_edits_and_stays_inside_project ... ok
+test self_subpath_requires_an_installed_link_to_the_same_package_without_exports ... ok
+test warm_alias_reexport_updates_even_when_both_targets_remain_reachable ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_layout-de34d6e4400fd3ef)
+
+running 30 tests
+test engine::tests::button_content_is_not_treated_as_intrinsically_replaced ... ok
+test engine::tests::automatic_table_width_interpolates_between_min_and_max_content ... ok
+test engine::tests::atomic_inline_blocks_keep_spaces_together_and_include_box_extras ... ok
+test engine::tests::closed_select_is_a_leaf_without_option_boxes ... ok
+test engine::tests::grid_minmax_tracks_preserve_minimum_and_fraction ... ok
+test engine::tests::consecutive_table_cells_without_a_row_get_anonymous_table_objects ... ok
+test engine::tests::explicit_table_cells_wrap_text_and_share_row_height ... ok
+test engine::tests::explicit_ua_table_display_values_layout_row_groups ... ok
+test engine::tests::hyphenated_words_expose_soft_wrap_opportunities ... ok
+test engine::tests::hard_break_tokens_start_new_inline_lines ... ok
+test engine::tests::inline_leaf_measurement_preserves_boundary_spaces ... ok
+test engine::tests::inline_closed_select_is_atomic_and_hides_option_text ... ok
+test engine::tests::inline_normal_line_height_comes_from_the_measurer ... ok
+test engine::tests::inline_space_inside_an_inline_element_contributes_to_its_bounds ... ok
+test engine::tests::mixed_inline_tokens_wrap_at_soft_spaces ... ok
+test engine::tests::normal_white_space_collapses_markup_formatting ... ok
+test engine::tests::svg_graphics_elements_are_not_inline_text_items ... ok
+test engine::tests::svg_path_bounds_follow_relative_lucide_commands ... ok
+test engine::tests::svg_child_boxes_use_view_box_scaled_shape_geometry ... ok
+test engine::tests::text_line_fragments_apply_center_alignment ... ok
+test engine::tests::text_line_fragments_apply_right_alignment ... ok
+test engine::tests::table_columns_track_min_and_max_content_widths ... ok
+test engine::tests::table_caption_is_a_caption_box_and_columns_make_no_box ... ok
+test engine::tests::text_line_fragments_preserve_pre_lines_and_nowrap_stays_one_line ... ok
+test engine::tests::text_line_fragments_use_flex_item_alignment_for_direct_text ... ok
+test engine::tests::text_line_fragments_wrap_at_soft_spaces ... ok
+test engine::tests::text_line_fragments_keep_mixed_inline_runs_on_one_line ... ok
+test measure::tests::deterministic_measurement_is_repeatable ... ok
+test engine::tests::text_line_fragments_wrap_cjk_text_at_unicode_opportunities ... ok
+test measure::tests::deterministic_measurer_wraps_at_words_not_inside_a_word ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_ports-d936485ff2b50eb2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/dui_storage-d083137160390b48)
+
+running 4 tests
+test tests::imports_native_source_map_edges_into_sqlite ... ok
+test tests::fresh_install_migrates_once_and_second_start_applies_none ... ok
+test tests::concurrent_runs_do_not_corrupt_sqlite_database ... ok
+test tests::imports_disk_history_and_restores_losslessly_after_database_deletion ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+   Doc-tests dui_app
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_css
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_expand
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_lang_html
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_lang_typescript
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_layout
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_ports
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests dui_storage
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
