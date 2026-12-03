@@ -6243,6 +6243,44 @@ mod tests {
     }
 
     #[test]
+    fn tailwind_merge_preserves_partial_box_side_classes() {
+        let merge = registry_class(
+            "tailwindMerge",
+            vec![json!({"kind":"literal","value":"px-3 pr-8"})],
+            Value::Null,
+        );
+        let expanded = expand_class_expr(merge, BTreeMap::new());
+        let evidence = class_evidence(&expanded);
+        for name in ["px-3", "pr-8"] {
+            assert!(
+                evidence.classes.iter().any(|class| class.name == name
+                    && class.presence == sm::ElementClassPresence::Present),
+                "{name} remains because horizontal padding and one side are not full conflicts: {evidence:#?}"
+            );
+        }
+
+        let merge = registry_class(
+            "tailwindMerge",
+            vec![json!({"kind":"literal","value":"px-3 p-4"})],
+            Value::Null,
+        );
+        let expanded = expand_class_expr(merge, BTreeMap::new());
+        let evidence = class_evidence(&expanded);
+        assert!(
+            !evidence.classes.iter().any(|class| class.name == "px-3"),
+            "the later all-side padding fully overrides horizontal padding: {evidence:#?}"
+        );
+        assert!(
+            evidence
+                .classes
+                .iter()
+                .any(|class| class.name == "p-4"
+                    && class.presence == sm::ElementClassPresence::Present),
+            "{evidence:#?}"
+        );
+    }
+
+    #[test]
     fn extended_theme_keys_and_merge_output_are_deterministic() {
         let merge = registry_class(
             "tailwindMerge",
