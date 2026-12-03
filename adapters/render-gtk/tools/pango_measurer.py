@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""JSON-lines Pango text measurer for the shared dui-layout box writer.
+
+The Rust composition root owns process and file I/O. This helper owns only GTK's
+text stack: Pango font selection, shaping and line breaking. Units coming in
+are CSS pixels; Pango font descriptions use points at 96 CSS px per inch.
+"""
+from __future__ import annotations
+
+import json
+import sys
+
+import cairo
+import gi
+
+gi.require_version("Pango", "1.0")
+gi.require_version("PangoCairo", "1.0")
+from gi.repository import Pango, PangoCairo
+
+_surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)
+_context = PangoCairo.create_context(cairo.Context(_surface))
+
+
+def normalized_text(text: str, white_space: str) -> str:
+    if white_space in ("pre", "pre-wrap"):
+        return text
+    lines = text.split("\n") if white_space == "pre-line" else [text]
+    normalized_lines = []
+    for line in lines:
+        out = []
+        pending_space = False
+        for ch in line:
+            if ch.isspace() and ch != "\n":
+                pending_space = True
+                continue
+            if pending_space and out:
+                out.append(" ")
+            pending_space = False
+            out.append(ch)
+        if pending_space and out:
+            out.append(" ")
+        value = "".join(out)
+        if line[:1].isspace() and value and not value.startswith(" "):
+            value = " " + value
+        normalized_lines.append(value)
+    return "\n".join(normalized_lines)
+
+
+def measure(text: str, style: dict, available_width: float | None) -> dict:
+    font = style.get("font") or {}
+    size = float(font.get("size") or 16.0)
+    line_height = style.get("lineHeight")
+    white_space = str(style.get("whiteSpace") or "normal")
+    text = normalized_text(text, white_space)
+    layout = Pango.Layout(_context)
+    family = str(font.get("family") or "sans-serif")
+    description = Pango.FontDescription(family)
+    # Pango font descriptions are points. GTK CSS px are CSS pixels; at the
+    # fixed 96dpi CSS reference pixel, one px is 0.75pt.
+    description.set_size(max(1, int(round(size * 0.75 * Pango.SCALE))))
+    try:
+        description.set_weight(int(round(float(font.get("weight") or 400))))
+    except Exception:
+        pass
+    if font.get("italic"):
+        description.set_style(Pango.Style.ITALIC)
+    layout.set_font_description(description)
+
+    attrs = Pango.AttrList()
+    letter_spacing = float(font.get("letterSpacing") or 0.0)
+    if letter_spacing:
+        attrs.insert(Pango.attr_letter_spacing_new(int(round(letter_spacing * Pango.SCALE))))
+    if isinstance(line_height, (int, float)) and float(line_height) > 0:
+        attrs.insert(Pango.attr_line_height_new_absolute(int(round(float(line_height) * Pango.SCALE))))
+    layout.set_attributes(attrs)
+
+    nowrap = white_space in ("nowrap", "pre")
+    if available_width is not None and not nowrap:
+        layout.set_width(max(0, int(round(float(available_width) * Pango.SCALE))))
+        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    else:
+        layout.set_width(-1)
+        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    layout.set_text(text, -1)
+    width, height = layout.get_pixel_size()
+    effective_line = float(line_height) if isinstance(line_height, (int, float)) and float(line_height) > 0 else max(size * 1.2, float(height) / max(1, layout.get_line_count()))
+    return {
+        "width": float(width),
+        "height": float(height),
+        "ascent": effective_line * 0.8,
+    }
+
+
+def main() -> int:
+    for line in sys.stdin:
+        try:
+            request = json.loads(line)
+            answer = measure(
+                str(request.get("text") or ""),
+                request.get("style") or {},
+                request.get("availableWidth"),
+            )
+        except Exception:
+            answer = {"width": 0.0, "height": 0.0, "ascent": 0.0}
+        sys.stdout.write(json.dumps(answer, separators=(",", ":")) + "\n")
+        sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

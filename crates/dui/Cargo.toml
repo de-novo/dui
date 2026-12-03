@@ -12,6 +12,7 @@ serde.workspace = true
 serde_json.workspace = true
 dui-core.workspace = true
 dui-expand.workspace = true
+dui-layout.workspace = true
 dui-ports.workspace = true
 dui-storage.workspace = true
 dui-app.workspace = true

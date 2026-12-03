@@ -266,10 +266,8 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let inherited = env.root_font_size;
     let size = font_size_of(style, env, inherited);
     let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
-        Some(sm::StyleValue::Number { value }) => value * size,
-        other => other
-            .and_then(|value| value_length_px(value, env, size, 0.0))
-            .unwrap_or(size * 1.2),
+        Some(sm::StyleValue::Number { value }) => Some(value * size),
+        other => other.and_then(|value| value_length_px(value, env, size, 0.0)),
     };
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
