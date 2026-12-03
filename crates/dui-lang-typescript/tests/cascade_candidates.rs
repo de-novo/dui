@@ -252,8 +252,8 @@ fn media_and_shorthand_metadata_are_additive_and_valid() {
             .iter()
             .any(|longhand| longhand.css_property == "border-top-width")
     );
-    assert!(border.longhands.iter().any(
-        |longhand| matches!(&longhand.value, V::Unresolved { text, .. } if text == "var(--line)")
+    assert!(border.longhands.iter().all(
+        |longhand| matches!(&longhand.value, V::Unresolved { reason, .. } if reason == "CSS custom property substitution is required before shorthand decomposition")
     ));
     assert!(model.built_css_cascade.is_some());
 }
