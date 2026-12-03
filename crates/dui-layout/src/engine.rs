@@ -81,6 +81,10 @@ struct InlineItem {
     id: String,
     tag: Option<String>,
     unresolved: Vec<String>,
+    atomic: bool,
+    horizontal_start: f64,
+    horizontal_end: f64,
+    vertical_extras: f64,
 }
 
 #[derive(Clone, Debug)]
@@ -127,7 +131,8 @@ struct Builder<'a> {
     tree: TaffyTree<LeafContext>,
     records: Vec<Record>,
     measurer: &'a mut dyn TextMeasurer,
-    table_columns: Option<Vec<TableColumnMeasure>>,
+    table_columns: Option<TableBuildContext>,
+    tables: Vec<TableLayoutPlan>,
     table_row_column: Option<usize>,
     child_item_context: Vec<bool>,
 }
@@ -1042,10 +1047,49 @@ fn inline_content_for(
                 sm::Node::Element(element) => {
                     let style = compute_style(&element.style, inherited, env);
                     let item = containing_item.or_else(|| {
+                        let display = keyword(&style.values, sm::StyleProperty::Display)
+                            .unwrap_or_else(|| default_display(&element.tag));
+                        let font_size = text_style(&style, env).font.size;
+                        let horizontal_start = [
+                            sm::StyleProperty::PaddingStart,
+                            sm::StyleProperty::BorderLeftWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let horizontal_end = [
+                            sm::StyleProperty::PaddingEnd,
+                            sm::StyleProperty::BorderRightWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let vertical_extras = [
+                            sm::StyleProperty::PaddingTop,
+                            sm::StyleProperty::PaddingBottom,
+                            sm::StyleProperty::BorderTopWidth,
+                            sm::StyleProperty::BorderBottomWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
                             unresolved: style.unresolved.clone(),
+                            atomic: matches!(
+                                display,
+                                "inline-block" | "inline-flex" | "inline-grid"
+                            ),
+                            horizontal_start,
+                            horizontal_end,
+                            vertical_extras,
                         });
                         Some(items.len() - 1)
                     });
@@ -1124,7 +1168,52 @@ fn inline_content_for(
 
     let mut tokens = Vec::new();
     let mut word: Vec<InlineChar> = Vec::new();
-    for part in normalized {
+    let mut index = 0usize;
+    while index < normalized.len() {
+        if let Some(item_index) = normalized[index]
+            .item
+            .filter(|item_index| items[*item_index].atomic)
+        {
+            if !word.is_empty() {
+                tokens.push(measured_token(&word, measurer, false));
+                word.clear();
+            }
+            let mut end = index + 1;
+            while end < normalized.len() && normalized[end].item == Some(item_index) {
+                end += 1;
+            }
+            let mut token = measured_token(&normalized[index..end], measurer, false);
+            let item = &items[item_index];
+            let outer_height = token.line_height + item.vertical_extras;
+            for segment in &mut token.segments {
+                if segment.item == Some(item_index) {
+                    segment.height = outer_height;
+                }
+            }
+            if item.horizontal_start > 0.0 {
+                token.segments.insert(
+                    0,
+                    InlineSegment {
+                        item: Some(item_index),
+                        width: item.horizontal_start,
+                        height: outer_height,
+                    },
+                );
+            }
+            if item.horizontal_end > 0.0 {
+                token.segments.push(InlineSegment {
+                    item: Some(item_index),
+                    width: item.horizontal_end,
+                    height: outer_height,
+                });
+            }
+            token.width = token.segments.iter().map(|segment| segment.width).sum();
+            token.line_height = token.line_height.max(outer_height);
+            tokens.push(token);
+            index = end;
+            continue;
+        }
+        let part = normalized[index].clone();
         if part.ch.is_whitespace() {
             if !word.is_empty() {
                 tokens.push(measured_token(&word, measurer, false));
@@ -1132,8 +1221,14 @@ fn inline_content_for(
             }
             tokens.push(measured_token(&[part], measurer, true));
         } else {
+            let break_after = part.ch == '-';
             word.push(part);
+            if break_after {
+                tokens.push(measured_token(&word, measurer, false));
+                word.clear();
+            }
         }
+        index += 1;
     }
     if !word.is_empty() {
         tokens.push(measured_token(&word, measurer, false));
@@ -1186,6 +1281,19 @@ fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 
 struct TableColumnMeasure {
     min_content: f64,
     max_content: f64,
+}
+
+#[derive(Clone, Debug)]
+struct TableBuildContext {
+    columns: Vec<TableColumnMeasure>,
+    rows: Vec<NodeId>,
+}
+
+#[derive(Clone, Debug)]
+struct TableLayoutPlan {
+    table: NodeId,
+    rows: Vec<NodeId>,
+    columns: Vec<TableColumnMeasure>,
 }
 
 fn measure_table_columns(
@@ -1424,8 +1532,9 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
         if element.tag == "tr"
-            && let Some(columns) = &self.table_columns
+            && let Some(table_context) = &self.table_columns
         {
+            let columns = table_context.columns.clone();
             style.values.insert(
                 sm::StyleProperty::Display,
                 sm::StyleValue::Keyword {
@@ -1507,7 +1616,10 @@ impl<'a> Builder<'a> {
                     },
                 );
             }
-            Some(self.table_columns.replace(columns))
+            Some(self.table_columns.replace(TableBuildContext {
+                columns,
+                rows: Vec::new(),
+            }))
         } else {
             None
         };
@@ -1565,6 +1677,20 @@ impl<'a> Builder<'a> {
                 .unwrap_or(0.0)
                 .round() as i64,
         });
+        if element.tag == "tr"
+            && let Some(table_context) = self.table_columns.as_mut()
+        {
+            table_context.rows.push(node);
+        }
+        if element.tag == "table"
+            && let Some(context) = self.table_columns.take()
+        {
+            self.tables.push(TableLayoutPlan {
+                table: node,
+                rows: context.rows,
+                columns: context.columns,
+            });
+        }
         if let Some(previous) = previous_table {
             self.table_columns = previous;
         }
@@ -1897,6 +2023,147 @@ fn absolute_box(
     out
 }
 
+fn automatic_table_column_widths(
+    columns: &[TableColumnMeasure],
+    assignable_width: f64,
+) -> Vec<f64> {
+    let minimum_sum: f64 = columns.iter().map(|column| column.min_content).sum();
+    let maximum_sum: f64 = columns.iter().map(|column| column.max_content).sum();
+    if assignable_width <= minimum_sum || maximum_sum <= minimum_sum {
+        return columns.iter().map(|column| column.min_content).collect();
+    }
+    if assignable_width < maximum_sum {
+        let interpolate = (assignable_width - minimum_sum) / (maximum_sum - minimum_sum);
+        return columns
+            .iter()
+            .map(|column| {
+                column.min_content + (column.max_content - column.min_content) * interpolate
+            })
+            .collect();
+    }
+    let excess = assignable_width - maximum_sum;
+    columns
+        .iter()
+        .map(|column| column.max_content + excess * column.max_content / maximum_sum.max(1.0))
+        .collect()
+}
+
+fn apply_automatic_table_widths(
+    tree: &mut TaffyTree<LeafContext>,
+    plans: &[TableLayoutPlan],
+) -> Result<(), LayoutError> {
+    for plan in plans {
+        let table_layout = tree
+            .layout(plan.table)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let assignable_width = (f64::from(table_layout.size.width)
+            - f64::from(table_layout.border.left)
+            - f64::from(table_layout.border.right)
+            - f64::from(table_layout.padding.left)
+            - f64::from(table_layout.padding.right))
+        .max(0.0);
+        let widths = automatic_table_column_widths(&plan.columns, assignable_width);
+        for row in &plan.rows {
+            let mut style = tree
+                .style(*row)
+                .cloned()
+                .map_err(|error| LayoutError(error.to_string()))?;
+            style.grid_template_columns = widths
+                .iter()
+                .map(|width| {
+                    taffy::GridTemplateComponent::Single(taffy::style_helpers::length(*width))
+                })
+                .collect();
+            tree.set_style(*row, style)
+                .map_err(|error| LayoutError(error.to_string()))?;
+        }
+    }
+    Ok(())
+}
+
+fn compute_tree_layout(
+    tree: &mut TaffyTree<LeafContext>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(), LayoutError> {
+    tree.compute_layout_with_measure(
+        root,
+        available,
+        |inputs: TaffyInput, _node, context, style| {
+            compute_leaf_layout(
+                inputs,
+                style,
+                |_, _| 0.0,
+                |known_dimensions, available_space| {
+                    let Some(context) = context else {
+                        return Size::zero();
+                    };
+                    if let Some((natural_width, natural_height)) = context.intrinsic {
+                        let ratio = if natural_width > 0.0 && natural_height > 0.0 {
+                            natural_height / natural_width
+                        } else {
+                            1.0
+                        };
+                        return match (known_dimensions.width, known_dimensions.height) {
+                            (Some(width), Some(height)) => Size { width, height },
+                            (Some(width), None) => Size {
+                                width,
+                                height: width * ratio as f32,
+                            },
+                            (None, Some(height)) => Size {
+                                width: height / ratio as f32,
+                                height,
+                            },
+                            (None, None) => Size {
+                                width: natural_width as f32,
+                                height: natural_height as f32,
+                            },
+                        };
+                    }
+                    let min_content = !context.no_wrap
+                        && matches!(available_space.width, AvailableSpace::MinContent);
+                    let width_limit = if context.no_wrap {
+                        None
+                    } else if min_content {
+                        Some(0.0)
+                    } else {
+                        known_dimensions
+                            .width
+                            .or_else(|| available_space.width.into_option())
+                            .map(f64::from)
+                    };
+                    let mut measured = if context.inline_tokens.is_empty() {
+                        measurer.measure(&context.text, &context.style, width_limit)
+                    } else {
+                        let (width, height) = measure_inline_tokens(
+                            &context.inline_tokens,
+                            width_limit,
+                            min_content,
+                            context.no_wrap,
+                            context.style.line_height,
+                        );
+                        TextMeasure {
+                            width,
+                            height,
+                            ascent: context.style.line_height * 0.8,
+                        }
+                    };
+                    if min_content && measured.width > 0.0 {
+                        measured =
+                            measurer.measure(&context.text, &context.style, Some(measured.width));
+                    }
+                    Size {
+                        width: known_dimensions.width.unwrap_or(measured.width as f32),
+                        height: known_dimensions.height.unwrap_or(measured.height as f32),
+                    }
+                },
+            )
+        },
+    )
+    .map_err(|error| LayoutError(error.to_string()))
+}
+
 pub fn layout_model(
     model: &sm::SourceModel,
     input: &LayoutInput,
@@ -1955,6 +2222,7 @@ pub fn layout_model(
         records: Vec::new(),
         measurer,
         table_columns: None,
+        tables: Vec::new(),
         table_row_column: None,
         child_item_context: Vec::new(),
     };
@@ -1981,88 +2249,12 @@ pub fn layout_model(
         width: AvailableSpace::Definite(input.width as f32),
         height: AvailableSpace::Definite(input.height as f32),
     };
-    builder
-        .tree
-        .compute_layout_with_measure(
-            root,
-            available,
-            |inputs: TaffyInput, _node, context, style| {
-                compute_leaf_layout(
-                    inputs,
-                    style,
-                    |_, _| 0.0,
-                    |known_dimensions, available_space| {
-                        let Some(context) = context else {
-                            return Size::zero();
-                        };
-                        if let Some((natural_width, natural_height)) = context.intrinsic {
-                            let ratio = if natural_width > 0.0 && natural_height > 0.0 {
-                                natural_height / natural_width
-                            } else {
-                                1.0
-                            };
-                            return match (known_dimensions.width, known_dimensions.height) {
-                                (Some(width), Some(height)) => Size { width, height },
-                                (Some(width), None) => Size {
-                                    width,
-                                    height: width * ratio as f32,
-                                },
-                                (None, Some(height)) => Size {
-                                    width: height / ratio as f32,
-                                    height,
-                                },
-                                (None, None) => Size {
-                                    width: natural_width as f32,
-                                    height: natural_height as f32,
-                                },
-                            };
-                        }
-                        let min_content = !context.no_wrap
-                            && matches!(available_space.width, AvailableSpace::MinContent);
-                        let width_limit = if context.no_wrap {
-                            None
-                        } else if min_content {
-                            Some(0.0)
-                        } else {
-                            known_dimensions
-                                .width
-                                .or_else(|| available_space.width.into_option())
-                                .map(f64::from)
-                        };
-                        let mut measured = if context.inline_tokens.is_empty() {
-                            builder
-                                .measurer
-                                .measure(&context.text, &context.style, width_limit)
-                        } else {
-                            let (width, height) = measure_inline_tokens(
-                                &context.inline_tokens,
-                                width_limit,
-                                min_content,
-                                context.no_wrap,
-                                context.style.line_height,
-                            );
-                            TextMeasure {
-                                width,
-                                height,
-                                ascent: context.style.line_height * 0.8,
-                            }
-                        };
-                        if min_content && measured.width > 0.0 {
-                            measured = builder.measurer.measure(
-                                &context.text,
-                                &context.style,
-                                Some(measured.width),
-                            );
-                        }
-                        Size {
-                            width: known_dimensions.width.unwrap_or(measured.width as f32),
-                            height: known_dimensions.height.unwrap_or(measured.height as f32),
-                        }
-                    },
-                )
-            },
-        )
-        .map_err(|error| LayoutError(error.to_string()))?;
+    compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    if !builder.tables.is_empty() {
+        let plans = builder.tables.clone();
+        apply_automatic_table_widths(&mut builder.tree, &plans)?;
+        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    }
     let mut by_id = BTreeMap::new();
     let mut children: BTreeMap<u64, Vec<NodeId>> = BTreeMap::new();
     for record in &builder.records {
@@ -2187,6 +2379,97 @@ mod tests {
     }
 
     #[test]
+    fn hyphenated_words_expose_soft_wrap_opportunities() {
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (items, tokens) =
+            inline_content_for(&[text("t1", "dui-core")], &inherited, env, &mut measurer);
+        assert!(items.is_empty());
+        assert_eq!(tokens.len(), 2);
+        assert!(!tokens[0].space);
+        assert!(!tokens[1].space);
+        assert!(tokens[0].width < tokens[0].width + tokens[1].width);
+    }
+
+    #[test]
+    fn atomic_inline_blocks_keep_spaces_together_and_include_box_extras() {
+        fn declaration(property: sm::StyleProperty, value: sm::StyleValue) -> sm::StyleDeclaration {
+            sm::StyleDeclaration {
+                property,
+                value,
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Inline,
+                    text: String::new(),
+                    location: location(),
+                },
+            }
+        }
+        fn length(value: f64) -> sm::StyleValue {
+            sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }
+        }
+
+        let mut span = element("badge", "span", vec![text("badge-text", "None (0)")]);
+        span.style = vec![
+            declaration(
+                sm::StyleProperty::Display,
+                sm::StyleValue::Keyword {
+                    value: "inline-block".to_owned(),
+                },
+            ),
+            declaration(sm::StyleProperty::PaddingStart, length(8.0)),
+            declaration(sm::StyleProperty::PaddingEnd, length(8.0)),
+            declaration(sm::StyleProperty::PaddingTop, length(2.0)),
+            declaration(sm::StyleProperty::PaddingBottom, length(2.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, length(1.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, length(1.0)),
+            declaration(sm::StyleProperty::BorderTopWidth, length(1.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, length(1.0)),
+        ];
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (items, tokens) =
+            inline_content_for(&[sm::Node::Element(span)], &inherited, env, &mut measurer);
+        assert_eq!(items.len(), 1);
+        assert!(items[0].atomic);
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(
+            tokens[0].segments.first().map(|segment| segment.width),
+            Some(9.0)
+        );
+        assert_eq!(
+            tokens[0].segments.last().map(|segment| segment.width),
+            Some(9.0)
+        );
+        assert!((tokens[0].line_height - 25.2).abs() < 0.001);
+    }
+
+    #[test]
     fn table_columns_track_min_and_max_content_widths() {
         let wide = "aaaaaaaaaa bb";
         let narrow = "cc";
@@ -2233,6 +2516,22 @@ mod tests {
         assert!(columns[0].min_content < columns[0].max_content);
         assert!(columns[1].min_content < columns[1].max_content);
         assert_eq!(columns[0].max_content, columns[1].max_content);
+    }
+
+    #[test]
+    fn automatic_table_width_interpolates_between_min_and_max_content() {
+        let columns = vec![
+            TableColumnMeasure {
+                min_content: 50.0,
+                max_content: 100.0,
+            },
+            TableColumnMeasure {
+                min_content: 100.0,
+                max_content: 300.0,
+            },
+        ];
+        let widths = automatic_table_column_widths(&columns, 250.0);
+        assert_eq!(widths, vec![70.0, 180.0]);
     }
 
     #[test]

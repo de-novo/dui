@@ -72,7 +72,7 @@ The engine maps the expanded style data to a Taffy style tree:
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
 - intrinsic image and SVG aspect ratios when width/height evidence exists;
-- automatic table column measurement and distribution for the HTML table structure represented in the model. Table columns use min-content and max-content contributions across rows; percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+- automatic table column measurement and distribution for the HTML table structure represented in the model. Table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
 
 The root component box is a block-level box in the viewport. Whitespace-only text nodes collapsed by CSS do not create boxes. Replaced elements and text leaves participate through measure callbacks.
 
@@ -86,7 +86,7 @@ Correct inline layout requires an inline formatting context, not a flex or block
 4. align the line with `text-align` and place inline items with baseline alignment;
 5. keep atomic inline-level boxes as inline items rather than block children.
 
-The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces, hard-broken for preserved newlines, and inline-item rectangles include whitespace owned by that item. It is sufficient for the Obora login footer links and simple mixed markup, but it is not yet a complete inline formatting context: atomic inline-level boxes, nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
+The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces and after hyphens, and hard-broken for preserved newlines. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block` stay single unbreakable inline items and their padding and border contribute to the inline item rectangle. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
 
 ## 7. Determinism
 
@@ -117,14 +117,14 @@ The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-ge
 | dui site `index.html#document`, 390×844 | font metrics | 187 | 11.8% | 12.3% |
 | dui site `examples.html#document`, 1440×920 | font metrics | 62 | 11.3% | 12.9% |
 | dui site `examples.html#document`, 390×844 | font metrics | 62 | 19.4% | 35.5% |
-| dui site `architecture.html#document`, 1440×920 | font metrics | 118 | 27.1% | 50.0% |
+| dui site `architecture.html#document`, 1440×920 | font metrics | 118 | 33.9% | 50.0% |
 | dui site `architecture.html#document`, 390×844 | font metrics | 118 | 13.6% | 15.3% |
-| dui site `cli.html#document`, 1440×920 | font metrics | 110 | 13.6% | 13.6% |
+| dui site `cli.html#document`, 1440×920 | font metrics | 110 | 14.5% | 20.0% |
 | dui site `cli.html#document`, 390×844 | font metrics | 110 | 20.9% | 21.8% |
 
 The Obora comparison is intentionally strict: all four axes must be within the threshold. render-web is about 92% within 2px on Obora at main. The spike exceeds that number on this screen, but this is not yet renderer parity: the result depends on macOS font fallback, several narrow SVG and inline-item calculations in the spike harness, and only one application screen.
 
-The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are text measurement and incomplete inline formatting rather than box-tree alignment. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, font fallback metrics, atomic inline layout, margin collapsing, and full CSS table row-height distribution are the next semantic steps.
+The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are text measurement and incomplete inline formatting rather than box-tree alignment. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, font fallback metrics, margin collapsing, complete automatic table width/row-height behavior, and full inline formatting are the next semantic steps.
 
 ## 10. Rollout per renderer
 
