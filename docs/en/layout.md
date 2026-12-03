@@ -2,7 +2,7 @@
 
 English | [简体中文](../zh-CN/layout.md) | [한국어](../ko/layout.md)
 
-> Status: phase-2 GTK renderer rollout in review, 2026-12-03 · Issue: [#684](https://github.com/de-novo/dui/issues/684). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
+> Status: phase-2 GTK and macOS renderer rollouts in review, 2026-12-04 · Issues: [#684](https://github.com/de-novo/dui/issues/684), [#713](https://github.com/de-novo/dui/issues/713). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
 
 ## 1. Decision context
 
@@ -32,7 +32,7 @@ pub trait TextMeasurer {
 }
 ```
 
-A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. The spike has three measurers outside the production library path: a deterministic test measurer, a fontdb/rustybuzz measurer used only by the example harness, and a macOS verification measurer in the same harness. The macOS measurer forwards measurement requests to a small Swift/Core Text helper. That helper is verification evidence only: it is not linked into `dui-layout`, is never used by the default map/open path, and does not launch or embed a browser.
+A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. The spike has three measurers outside the production library path: a deterministic test measurer, a fontdb/rustybuzz measurer used only by the example harness, and a macOS verification measurer in the same harness. The macOS verification harness forwards measurement requests to a small Swift/Core Text helper. The macOS renderer also provides `dui-coretext-measurer`, an explicit capture/verification JSON-lines executable consumed through `dui layout-boxes --measurer`. The verifier and renderer measurer share the same `CoreTextMeasure` implementation for font resolution, shaping, fallback, kerning and normal line height. Neither helper is linked into `dui-layout`, neither is used by the default map/open path, and neither launches or embeds a browser.
 
 `TextStyle::line_height` is optional measurer input. `None` means CSS `line-height: normal` (including an absent line-height declaration, whose initial value is `normal`); `Some` is an explicit length or multiplier already resolved to CSS pixels. Platform measurers may substitute their font-metric normal line box in `TextMeasure::height` for `None`; measurers without platform metrics can keep the deterministic fallback.
 
@@ -147,11 +147,15 @@ The static-site result remains low because many winning declarations are unresol
 
 1. **render-web**: use `dui-layout` first as an oracle/debug overlay. Compare its boxes with browser layout in explicit verification runs. Do not make the default map path launch a browser.
 2. **render-gtk**: first implementation in review. `dui layout-boxes` runs `dui-layout` and writes a box tree; a Pango JSON-lines measurer supplies fractional, unhinted text metrics; `gtk_capture.py --layout-tree` paints expanded-model nodes at those boxes instead of asking GTK container layout to choose them. The legacy GTK constraint path remains for callers that do not supply a box tree.
-3. **render-native / mobile surfaces**: supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
-4. **all renderers**: treat unresolved boxes as renderer evidence. They may paint the fallback box but must expose the unresolved marker; they must not silently invent a winning declaration.
-5. **production gate**: before replacing a platform layout path, require geometry regression fixtures for block, flex, grid, absolute positioning, intrinsic media, wrapped text and mixed inline content on at least one narrow and one desktop viewport.
+3. **render-macos**: shared-mode implementation in review. `dui-coretext-measurer` supplies Core Text metrics through the JSON-lines measurer protocol. A capture job with `layoutTree` paints the supplied boxes and `textLines` fragments exactly, using the same Core Text font-resolution and fallback implementation as measurement. CSS-styled controls remain CSS-painted boxes; native chrome is limited to proven unstyled `appearance: auto` controls. Capture jobs without `layoutTree` keep the legacy SwiftUI/AppKit native-layout fallback used by the existing cell fixtures.
+4. **render-native / mobile surfaces**: supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
+5. **all renderers**: treat unresolved boxes as renderer evidence. They may paint the fallback box but must expose the unresolved marker; they must not silently invent a winning declaration.
+6. **production gate**: before replacing a platform layout path, require geometry regression fixtures for block, flex, grid, absolute positioning, intrinsic media, wrapped text and mixed inline content on at least one narrow and one desktop viewport.
 
 The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the shared-mode GTK boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements). The synthetic expanded-model fixtures continue to match render-web within 2px. The static-site comparison remains low and is honest evidence for the open inline-formatting, UA-control, and cascade/grid gaps below rather than a pass gate for this rollout.
+
+
+The first macOS shared-mode evidence is in `../evidence/render-macos/714/`. On Obora login, the shared boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements in each viewport). The captures keep the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
 
 ## 11. Open phase-2 questions
 
