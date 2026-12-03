@@ -1,0 +1,23 @@
+[
+  {
+    "height" : 160,
+    "id" : "case",
+    "width" : 250,
+    "x" : 20,
+    "y" : 20
+  },
+  {
+    "height" : 118,
+    "id" : "fills-target",
+    "width" : 200,
+    "x" : 50,
+    "y" : 50
+  },
+  {
+    "height" : 844,
+    "id" : "root",
+    "width" : 390,
+    "x" : 0,
+    "y" : 0
+  }
+]

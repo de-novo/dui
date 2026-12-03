@@ -33,8 +33,10 @@ func duiRoundedPath(rect: CGRect, radii: CornerRadii) -> Path {
 
 struct SwiftUIBoxVisual {
     var fill: RGBAColor?
+    var fillLayers: [JSONValue]?
     var radii: CornerRadii = CornerRadii()
     var borders: BorderEdges = BorderEdges()
+    var paddingInsets: EdgeInsets = EdgeInsets()
     var dotColor: RGBAColor?
     var dotRadius: Double = 1
     var tileWidth: Double = 8
@@ -43,6 +45,8 @@ struct SwiftUIBoxVisual {
 
 struct SwiftUIBoxPaint: View {
     let visual: SwiftUIBoxVisual
+    let resolver: SwiftUIStyleResolver?
+    var fontSize: Double = 16
 
     var body: some View {
         Canvas { context, size in
@@ -52,7 +56,27 @@ struct SwiftUIBoxPaint: View {
             if let fill = visual.fill {
                 context.fill(shape, with: .color(swiftUIColor(fill)))
             }
-            if let dotColor = visual.dotColor {
+            if let layers = visual.fillLayers, !layers.isEmpty, let resolver {
+                let leading = visual.borders.left?.width ?? 0
+                let trailing = visual.borders.right?.width ?? 0
+                let top = visual.borders.top?.width ?? 0
+                let bottom = visual.borders.bottom?.width ?? 0
+                let painter = DuiFillLayerPainter(
+                    layers: layers,
+                    resolver: resolver,
+                    fontSize: fontSize,
+                    borderInsets: EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing),
+                    paddingInsets: visual.paddingInsets
+                )
+                context.withCGContext { cgContext in
+                    cgContext.saveGState()
+                    cgContext.addPath(shape.cgPath)
+                    cgContext.clip()
+                    painter.draw(in: rect, context: cgContext)
+                    cgContext.restoreGState()
+                }
+            }
+            if visual.fillLayers?.isEmpty != false, let dotColor = visual.dotColor {
                 drawDots(color: dotColor, in: rect, context: &context)
             }
             drawBorders(in: rect, context: &context)
@@ -125,20 +149,63 @@ struct SwiftUIBoxPaint: View {
 
 struct SwiftUIPlaceholderBox: View {
     let reason: String
+    var subject: String = "placeholder"
+    var dark: Bool = false
+    var fillsWidth: Bool = false
+    var fillsHeight: Bool = false
+
+    private var ink: Color { swiftUIColor(RGBAColor(hex: dark ? "#d4d4d4" : "#525252")!) }
+    private var border: Color { swiftUIColor(RGBAColor(hex: dark ? "#707070" : "#737373")!) }
+    private var fill: Color { swiftUIColor(RGBAColor(hex: dark ? "#242424" : "#f5f5f5")!) }
+    private var hatch: Color { Color(white: dark ? 1 : 0, opacity: dark ? 0.055 : 0.045) }
 
     var body: some View {
-        Text(reason)
-            .font(.system(size: 11, weight: .regular, design: .monospaced))
-            .foregroundStyle(swiftUIColor(RGBAColor(hex: "#404040")!))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
-            .background(swiftUIColor(RGBAColor(hex: "#f5f5f5")!))
-            .overlay {
-                Rectangle()
-                    .stroke(swiftUIColor(RGBAColor(hex: "#737373")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        ZStack(alignment: .leading) {
+            Text(reason)
+                .font(.system(size: 11, weight: .regular, design: .monospaced))
+                .lineSpacing(4.4)
+                .fixedSize(horizontal: !fillsWidth, vertical: true)
+                .hidden()
+            HStack(spacing: 3) {
+                Text("?")
+                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .frame(width: 12, height: 12)
+                    .overlay {
+                        Circle().stroke(ink, style: StrokeStyle(lineWidth: 1, dash: [2, 1]))
+                    }
+                    .opacity(0.82)
+                Text(subject.isEmpty ? "placeholder" : subject)
+                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            .accessibilityLabel("placeholder")
-            .accessibilityValue(reason)
+            .foregroundStyle(ink)
+            .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+            .frame(maxWidth: fillsWidth ? .infinity : nil, maxHeight: fillsHeight ? .infinity : nil)
+        }
+        .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+        .padding(.vertical, fillsWidth ? 0.6 : 0)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, maxHeight: fillsHeight ? .infinity : nil)
+        .background {
+            Canvas { context, size in
+                let rect = CGRect(origin: .zero, size: size)
+                context.fill(Path(rect), with: .color(fill))
+                var x = rect.minX - rect.height
+                while x < rect.maxX {
+                    var hatchPath = Path()
+                    hatchPath.move(to: CGPoint(x: x, y: rect.maxY))
+                    hatchPath.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+                    context.stroke(hatchPath, with: .color(hatch), lineWidth: 1)
+                    x += 6
+                }
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 3)
+                .stroke(border, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        }
+        .accessibilityLabel("Unknown placeholder: \(subject.isEmpty ? "placeholder" : subject)")
+        .accessibilityHint(reason)
     }
 }
 

@@ -1,0 +1,23 @@
+[
+  {
+    "height" : 60,
+    "id" : "resolved-target",
+    "width" : 120,
+    "x" : 30,
+    "y" : 30
+  },
+  {
+    "height" : 844,
+    "id" : "root",
+    "width" : 390,
+    "x" : 0,
+    "y" : 0
+  },
+  {
+    "height" : 60,
+    "id" : "unresolved-target",
+    "width" : 120,
+    "x" : 30,
+    "y" : 110
+  }
+]
