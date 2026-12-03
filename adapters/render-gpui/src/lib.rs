@@ -20,6 +20,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct RenderEnv {
@@ -843,6 +844,601 @@ fn parse_box_shadow(
     Ok(shadows)
 }
 
+fn pixels_f32(value: Pixels) -> f32 {
+    value / px(1.0)
+}
+
+fn fill_length_px(value: Option<&Value>, axis: f32, env: &RenderEnv) -> f32 {
+    let Some(value) = value else { return 0.0 };
+    let number = value.get("value").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+    match value.get("unit").and_then(Value::as_str).unwrap_or("px") {
+        "px" | "dp" | "sp" => number,
+        "percent" => number * axis / 100.0,
+        "rem" => number * env.root_font_size,
+        "em" => number * env.root_font_size,
+        "vw" | "svw" | "lvw" | "dvw" => number * env.width / 100.0,
+        "vh" | "svh" | "lvh" | "dvh" => number * env.height / 100.0,
+        "vmin" => number * env.width.min(env.height) / 100.0,
+        "vmax" => number * env.width.max(env.height) / 100.0,
+        "pt" => number * 4.0 / 3.0,
+        _ => number,
+    }
+}
+
+fn fill_axis_position(axis: Option<&Value>, free: f32, axis_size: f32, env: &RenderEnv) -> f32 {
+    let alignment = axis
+        .and_then(|axis| axis.get("alignment"))
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0) as f32;
+    let offset = fill_length_px(axis.and_then(|axis| axis.get("offset")), axis_size, env);
+    free.max(0.0) * alignment + offset
+}
+
+fn fill_repeat_mode(repeat: Option<&Value>, axis: &str) -> String {
+    repeat
+        .and_then(|repeat| repeat.get(axis))
+        .and_then(Value::as_str)
+        .unwrap_or("repeat")
+        .to_owned()
+}
+
+fn fill_insets_for_box(
+    values: &BTreeMap<String, RValue>,
+    box_kind: &str,
+    horizontal: bool,
+) -> (f32, f32) {
+    let length_px = |name: &str| match values.get(name) {
+        Some(RValue::Length(LengthValue::Px(px))) => *px,
+        _ => 0.0,
+    };
+    let border_start = length_px(if horizontal {
+        "borderLeftWidth"
+    } else {
+        "borderTopWidth"
+    });
+    let border_end = length_px(if horizontal {
+        "borderRightWidth"
+    } else {
+        "borderBottomWidth"
+    });
+    let padding_start = length_px(if horizontal {
+        "paddingStart"
+    } else {
+        "paddingTop"
+    });
+    let padding_end = length_px(if horizontal {
+        "paddingEnd"
+    } else {
+        "paddingBottom"
+    });
+    let uniform_border = length_px("borderWidth");
+    let (border_start, border_end) = (
+        if border_start == 0.0 {
+            uniform_border
+        } else {
+            border_start
+        },
+        if border_end == 0.0 {
+            uniform_border
+        } else {
+            border_end
+        },
+    );
+    match box_kind {
+        "paddingBox" => (border_start, border_end),
+        "contentBox" => (border_start + padding_start, border_end + padding_end),
+        _ => (0.0, 0.0),
+    }
+}
+
+fn fill_area(
+    bounds: Bounds<Pixels>,
+    values: &BTreeMap<String, RValue>,
+    box_kind: Option<&Value>,
+    fallback: &str,
+) -> Bounds<Pixels> {
+    let kind = box_kind.and_then(Value::as_str).unwrap_or(fallback);
+    let (left, right) = fill_insets_for_box(values, kind, true);
+    let (top, bottom) = fill_insets_for_box(values, kind, false);
+    Bounds {
+        origin: point(bounds.origin.x + px(left), bounds.origin.y + px(top)),
+        size: size(
+            (bounds.size.width - px(left + right)).max(px(0.0)),
+            (bounds.size.height - px(top + bottom)).max(px(0.0)),
+        ),
+    }
+}
+
+fn parse_fill_color(text: &str) -> Option<(u8, u8, u8, u8)> {
+    let color = parse_color(text)?;
+    Some((
+        ((color >> 24) & 0xff) as u8,
+        ((color >> 16) & 0xff) as u8,
+        ((color >> 8) & 0xff) as u8,
+        (color & 0xff) as u8,
+    ))
+}
+
+fn fill_stops(paint: &Value) -> Vec<(f32, (u8, u8, u8, u8))> {
+    let raw = paint
+        .get("stops")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut parsed = raw
+        .iter()
+        .filter_map(|stop| {
+            let color = stop
+                .get("color")
+                .and_then(Value::as_str)
+                .and_then(parse_fill_color)?;
+            let position = stop
+                .get("start")
+                .or_else(|| stop.get("end"))
+                .and_then(|length| {
+                    let value = length.get("value").and_then(Value::as_f64)?;
+                    match length.get("unit").and_then(Value::as_str) {
+                        Some("percent") => Some((value / 100.0) as f32),
+                        _ => None,
+                    }
+                });
+            Some((position, color))
+        })
+        .collect::<Vec<_>>();
+    if parsed.is_empty() {
+        return Vec::new();
+    }
+    if parsed.iter().all(|(position, _)| position.is_none()) {
+        let last = (parsed.len() - 1).max(1) as f32;
+        return parsed
+            .into_iter()
+            .enumerate()
+            .map(|(index, (_, color))| (index as f32 / last, color))
+            .collect();
+    }
+    let mut out = Vec::new();
+    let count = parsed.len();
+    for (index, (position, color)) in parsed.drain(..).enumerate() {
+        out.push((
+            position.unwrap_or(index as f32 / (count - 1).max(1) as f32),
+            color,
+        ));
+    }
+    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out
+}
+
+fn interpolate_fill_color(stops: &[(f32, (u8, u8, u8, u8))], position: f32) -> (u8, u8, u8, u8) {
+    if stops.is_empty() {
+        return (0, 0, 0, 0);
+    }
+    if position <= stops[0].0 {
+        return stops[0].1;
+    }
+    if position >= stops[stops.len() - 1].0 {
+        return stops[stops.len() - 1].1;
+    }
+    for pair in stops.windows(2) {
+        let (left_position, left) = pair[0];
+        let (right_position, right) = pair[1];
+        if position >= left_position && position <= right_position {
+            let span = right_position - left_position;
+            let t = if span.abs() < f32::EPSILON {
+                1.0
+            } else {
+                (position - left_position) / span
+            };
+            let mix = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
+            return (
+                mix(left.0, right.0),
+                mix(left.1, right.1),
+                mix(left.2, right.2),
+                mix(left.3, right.3),
+            );
+        }
+    }
+    stops[stops.len() - 1].1
+}
+
+fn gradient_position(paint: &Value, x: f32, y: f32, width: f32, height: f32) -> f32 {
+    let kind = paint
+        .get("kind")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    match kind {
+        "linearGradient" => {
+            let angle = paint.get("angle").and_then(Value::as_f64).unwrap_or(180.0) as f32
+                * std::f32::consts::PI
+                / 180.0;
+            let dx = angle.sin();
+            let dy = -angle.cos();
+            let line = width * dx.abs() + height * dy.abs();
+            if line <= 0.0 {
+                return 0.0;
+            }
+            let cx = x - width / 2.0;
+            let cy = y - height / 2.0;
+            ((cx * dx + cy * dy) / line + 0.5).clamp(0.0, 1.0)
+        }
+        "radialGradient" => {
+            let center = paint.get("center");
+            let cx = width
+                * center
+                    .and_then(|center| center.get("x"))
+                    .and_then(|x| x.get("alignment"))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.5) as f32;
+            let cy = height
+                * center
+                    .and_then(|center| center.get("y"))
+                    .and_then(|y| y.get("alignment"))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.5) as f32;
+            let rx = cx.max(width - cx).max(1.0);
+            let ry = cy.max(height - cy).max(1.0);
+            let nx = (x - cx) / rx;
+            let ny = (y - cy) / ry;
+            nx.hypot(ny).clamp(0.0, 1.0)
+        }
+        "conicGradient" => {
+            let center = paint.get("center");
+            let cx = width
+                * center
+                    .and_then(|center| center.get("x"))
+                    .and_then(|x| x.get("alignment"))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.5) as f32;
+            let cy = height
+                * center
+                    .and_then(|center| center.get("y"))
+                    .and_then(|y| y.get("alignment"))
+                    .and_then(Value::as_f64)
+                    .unwrap_or(0.5) as f32;
+            let from = paint
+                .get("fromAngle")
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0) as f32;
+            let degrees = (y - cy).atan2(x - cx).to_degrees() + 90.0 - from;
+            (degrees.rem_euclid(360.0)) / 360.0
+        }
+        _ => 0.0,
+    }
+}
+
+fn render_gradient_image(paint: &Value, width: u32, height: u32) -> Option<Arc<gpui::RenderImage>> {
+    if width == 0 || height == 0 || width > 2048 || height > 2048 {
+        return None;
+    }
+    let stops = fill_stops(paint);
+    if stops.len() < 2 {
+        return None;
+    }
+    let mut buffer = image::ImageBuffer::<image::Rgba<u8>, Vec<u8>>::new(width, height);
+    for y in 0..height {
+        for x in 0..width {
+            let position = gradient_position(
+                paint,
+                x as f32 + 0.5,
+                y as f32 + 0.5,
+                width as f32,
+                height as f32,
+            );
+            let (r, g, b, a) = interpolate_fill_color(&stops, position);
+            buffer.put_pixel(x, y, image::Rgba([b, g, r, a]));
+        }
+    }
+    Some(Arc::new(gpui::RenderImage::new(
+        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
+    )))
+}
+
+fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+    let mut data = image::load_from_memory(bytes).ok()?.into_rgba8();
+    for pixel in data.chunks_exact_mut(4) {
+        pixel.swap(0, 2);
+    }
+    Some(Arc::new(gpui::RenderImage::new(
+        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    )))
+}
+
+fn fill_image_bytes(reference: &Value, env: &RenderEnv) -> Option<Vec<u8>> {
+    match reference.get("kind").and_then(Value::as_str) {
+        Some("asset") => {
+            let asset = reference.get("asset").and_then(Value::as_str)?;
+            if asset.starts_with("asset-") && !asset.contains('/') && !asset.contains('\\') {
+                std::fs::read(env.asset_dir.as_ref()?.join(asset)).ok()
+            } else {
+                None
+            }
+        }
+        Some("project") => {
+            let path = reference.get("path").and_then(Value::as_str)?;
+            let path = PathBuf::from(path);
+            let path = if path.is_absolute() {
+                path
+            } else {
+                std::env::current_dir().ok()?.join(path)
+            };
+            std::fs::read(path).ok()
+        }
+        Some("external") => {
+            let url = reference.get("url").and_then(Value::as_str)?;
+            if !url.starts_with("https://") && !url.starts_with("http://") {
+                return None;
+            }
+            let output = std::process::Command::new("curl")
+                .args([
+                    "-L",
+                    "--silent",
+                    "--show-error",
+                    "--fail",
+                    "--max-time",
+                    "8",
+                    url,
+                ])
+                .output()
+                .ok()?;
+            output.status.success().then_some(output.stdout)
+        }
+        _ => None,
+    }
+}
+
+thread_local! {
+    static FILL_IMAGE_CACHE: RefCell<BTreeMap<String, Option<Arc<gpui::RenderImage>>>> = RefCell::new(BTreeMap::new());
+}
+
+fn fill_paint_image(
+    paint: &Value,
+    tile_width: u32,
+    tile_height: u32,
+    env: &RenderEnv,
+) -> Option<Arc<gpui::RenderImage>> {
+    match paint.get("kind").and_then(Value::as_str) {
+        Some("linearGradient" | "radialGradient" | "conicGradient") => {
+            render_gradient_image(paint, tile_width, tile_height)
+        }
+        Some("image") => {
+            let reference = paint.get("reference")?;
+            let key = serde_json::to_string(reference).ok()?;
+            FILL_IMAGE_CACHE.with(|cache| {
+                if let Some(image) = cache.borrow().get(&key) {
+                    return image.clone();
+                }
+                let image =
+                    fill_image_bytes(reference, env).and_then(|bytes| decode_fill_image(&bytes));
+                cache.borrow_mut().insert(key, image.clone());
+                image
+            })
+        }
+        _ => None,
+    }
+}
+
+fn paint_fill_layers(
+    bounds: Bounds<Pixels>,
+    value: &Value,
+    values: &BTreeMap<String, RValue>,
+    env: &RenderEnv,
+    window: &mut Window,
+) {
+    let layers = value
+        .get("layers")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    for layer in layers {
+        let paint = layer.get("paint").cloned().unwrap_or(Value::Null);
+        let origin_area = fill_area(bounds, values, layer.get("origin"), "paddingBox");
+        let clip_area = fill_area(bounds, values, layer.get("clip"), "borderBox");
+        let mut tile_width = pixels_f32(origin_area.size.width);
+        let mut tile_height = pixels_f32(origin_area.size.height);
+        let mut intrinsic = None;
+        if paint.get("kind").and_then(Value::as_str) == Some("image") {
+            intrinsic = fill_paint_image(&paint, 1, 1, env).map(|image| {
+                let size = image.size(0);
+                (size.width.0 as f32, size.height.0 as f32)
+            });
+        }
+        if let Some(size_value) = layer.get("size") {
+            match size_value.get("kind").and_then(Value::as_str) {
+                Some("explicit") => {
+                    if let Some(width) = size_value.get("width") {
+                        tile_width =
+                            fill_length_px(Some(width), pixels_f32(origin_area.size.width), env);
+                    } else if let Some((width, _)) = intrinsic {
+                        tile_width = width;
+                    }
+                    if let Some(height) = size_value.get("height") {
+                        tile_height =
+                            fill_length_px(Some(height), pixels_f32(origin_area.size.height), env);
+                    } else if let Some((_, height)) = intrinsic {
+                        tile_height = height;
+                    }
+                }
+                Some("cover" | "contain") => {
+                    if let Some((width, height)) =
+                        intrinsic.filter(|size| size.0 > 0.0 && size.1 > 0.0)
+                    {
+                        let scale_x = pixels_f32(origin_area.size.width) / width;
+                        let scale_y = pixels_f32(origin_area.size.height) / height;
+                        let scale =
+                            if size_value.get("kind").and_then(Value::as_str) == Some("cover") {
+                                scale_x.max(scale_y)
+                            } else {
+                                scale_x.min(scale_y)
+                            };
+                        tile_width = width * scale;
+                        tile_height = height * scale;
+                    }
+                }
+                Some("auto") => {
+                    if let Some((width, height)) = intrinsic {
+                        tile_width = width;
+                        tile_height = height;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if tile_width <= 0.0 || tile_height <= 0.0 {
+            continue;
+        }
+        let repeat = layer.get("repeat");
+        let repeat_x = fill_repeat_mode(repeat, "x");
+        let repeat_y = fill_repeat_mode(repeat, "y");
+        let x0 = fill_axis_position(
+            layer.get("position").and_then(|position| position.get("x")),
+            pixels_f32(origin_area.size.width) - tile_width,
+            pixels_f32(origin_area.size.width),
+            env,
+        ) + pixels_f32(origin_area.origin.x);
+        let y0 = fill_axis_position(
+            layer.get("position").and_then(|position| position.get("y")),
+            pixels_f32(origin_area.size.height) - tile_height,
+            pixels_f32(origin_area.size.height),
+            env,
+        ) + pixels_f32(origin_area.origin.y);
+        let tile_bounds = |x: f32, y: f32| Bounds {
+            origin: point(px(x), px(y)),
+            size: size(px(tile_width), px(tile_height)),
+        };
+        let paint_tile = |x: f32, y: f32, window: &mut Window| {
+            let tile = tile_bounds(x, y);
+            if tile.origin.x >= clip_area.origin.x + clip_area.size.width
+                || tile.origin.y >= clip_area.origin.y + clip_area.size.height
+                || tile.origin.x + tile.size.width <= clip_area.origin.x
+                || tile.origin.y + tile.size.height <= clip_area.origin.y
+            {
+                return;
+            }
+            if paint.get("kind").and_then(Value::as_str) == Some("solid") {
+                if let Some(color) = paint
+                    .get("color")
+                    .and_then(Value::as_str)
+                    .and_then(parse_color)
+                {
+                    window.paint_quad(fill(tile, hsla(color)));
+                }
+                return;
+            }
+            let width = tile_width.ceil().max(1.0) as u32;
+            let height = tile_height.ceil().max(1.0) as u32;
+            if let Some(image) = fill_paint_image(&paint, width, height, env) {
+                let _ = window.paint_image(tile, gpui::Corners::all(px(0.0)), image, 0, false);
+            }
+        };
+        let xs: Vec<f32> = if repeat_x == "noRepeat" {
+            vec![x0]
+        } else {
+            let start = if repeat_x == "repeat" {
+                x0 - ((x0 - pixels_f32(clip_area.origin.x)) / tile_width).floor() * tile_width
+            } else {
+                x0
+            };
+            let mut positions = Vec::new();
+            let mut x = start;
+            while x < pixels_f32(clip_area.origin.x) + pixels_f32(clip_area.size.width)
+                && positions.len() < 256
+            {
+                positions.push(x);
+                x += tile_width;
+            }
+            positions
+        };
+        let ys: Vec<f32> = if repeat_y == "noRepeat" {
+            vec![y0]
+        } else {
+            let start = if repeat_y == "repeat" {
+                y0 - ((y0 - pixels_f32(clip_area.origin.y)) / tile_height).floor() * tile_height
+            } else {
+                y0
+            };
+            let mut positions = Vec::new();
+            let mut y = start;
+            while y < pixels_f32(clip_area.origin.y) + pixels_f32(clip_area.size.height)
+                && positions.len() < 256
+            {
+                positions.push(y);
+                y += tile_height;
+            }
+            positions
+        };
+        for y in ys {
+            for x in xs.iter().copied() {
+                paint_tile(x, y, window);
+            }
+        }
+    }
+}
+
+fn fill_layers_overlay(
+    value: Value,
+    values: BTreeMap<String, RValue>,
+    env: RenderEnv,
+) -> gpui::AnyElement {
+    let mut canvas = gpui::canvas(
+        move |_, _, _| Some(()),
+        move |bounds, _, window, _cx| {
+            paint_fill_layers(bounds, &value, &values, &env, window);
+        },
+    );
+    canvas.style().position = Some(Position::Absolute);
+    canvas.style().inset.top = Some(gpui_length(LengthValue::Px(0.0)));
+    canvas.style().inset.right = Some(gpui_length(LengthValue::Px(0.0)));
+    canvas.style().inset.bottom = Some(gpui_length(LengthValue::Px(0.0)));
+    canvas.style().inset.left = Some(gpui_length(LengthValue::Px(0.0)));
+    canvas.style().overflow.x = Some(Overflow::Hidden);
+    canvas.style().overflow.y = Some(Overflow::Hidden);
+    canvas.into_any_element()
+}
+
+fn validate_fill_layers(value: &Value) -> Option<RenderIssue> {
+    let layers = value.get("layers").and_then(Value::as_array)?;
+    for layer in layers {
+        let Some(paint) = layer.get("paint") else {
+            return Some(unsupported("fillLayers", "fill layer is missing paint"));
+        };
+        match paint.get("kind").and_then(Value::as_str) {
+            Some("solid") => {
+                if paint
+                    .get("color")
+                    .and_then(Value::as_str)
+                    .and_then(parse_color)
+                    .is_none()
+                {
+                    return Some(unsupported("fillLayers", "solid fill has an invalid color"));
+                }
+            }
+            Some("linearGradient" | "radialGradient" | "conicGradient") => {
+                if fill_stops(paint).len() < 2 {
+                    return Some(unsupported(
+                        "fillLayers",
+                        "gradient fill has fewer than two usable color stops",
+                    ));
+                }
+            }
+            Some("image") => {}
+            _ => return Some(unsupported("fillLayers", "unknown fill paint kind")),
+        }
+        if let Some(repeat) = layer.get("repeat")
+            && ["x", "y"].iter().any(|axis| {
+                matches!(
+                    repeat.get(axis).and_then(Value::as_str),
+                    Some("space" | "round")
+                )
+            })
+        {
+            return Some(unsupported(
+                "fillLayers",
+                "GPUI fill painting implements repeat and no-repeat; space and round use visible no-repeat fallback",
+            ));
+        }
+    }
+    None
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct DotPatternSpec {
     radius: f32,
@@ -1596,8 +2192,11 @@ fn apply_values(
         }
     }
 
-    if values.contains_key("fillLayers") {
+    if let Some(RValue::FillLayers(fill_layers)) = values.get("fillLayers") {
         used.insert("fillLayers");
+        if let Some(issue) = validate_fill_layers(fill_layers) {
+            issues.push(issue);
+        }
     }
 
     match dot_pattern_spec(values) {
@@ -2425,8 +3024,14 @@ fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Di
     let mut element = div()
         .grid()
         .grid_cols(1)
-        .p_1()
-        .m(px(1.0))
+        .font(Font {
+            family: "Menlo".into(),
+            features: Default::default(),
+            fallbacks: None,
+            weight: FontWeight::default(),
+            style: FontStyle::default(),
+        })
+        .line_height(relative(1.4))
         .bg(hsla(fill_color))
         .text_color(hsla(ink))
         .text_size(px(11.0))
@@ -2441,6 +3046,14 @@ fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Di
         ));
 
     element.style().max_size.width = Some(gpui_length(LengthValue::Fraction(1.0)));
+    element.style().padding.top = Some(px(1.0).into());
+    element.style().padding.bottom = Some(px(1.0).into());
+    element.style().padding.left = Some(px(4.0).into());
+    element.style().padding.right = Some(px(4.0).into());
+    element.style().corner_radii.top_left = Some(px(3.0).into());
+    element.style().corner_radii.top_right = Some(px(3.0).into());
+    element.style().corner_radii.bottom_right = Some(px(3.0).into());
+    element.style().corner_radii.bottom_left = Some(px(3.0).into());
     element
 }
 
@@ -2526,6 +3139,34 @@ fn svg_attr_name(name: &str) -> Option<String> {
     })
 }
 
+fn svg_dom_id(node: &Value) -> Option<String> {
+    if let Some(id) = literal_prop(node, "id").and_then(|value| match value {
+        Value::String(text) if !text.is_empty() => Some(text),
+        _ => None,
+    }) {
+        return Some(id);
+    }
+    let id = node.get("id").and_then(Value::as_str)?;
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    id.hash(&mut hasher);
+    Some(format!("dui-svg-{:x}", hasher.finish()))
+}
+
+fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
+    if let (Some(id), Some(dom_id)) = (node.get("id").and_then(Value::as_str), svg_dom_id(node)) {
+        out.push((id.to_owned(), dom_id));
+    }
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        collect_svg_model_ids(child, out);
+    }
+}
+
 fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<(), String> {
     if depth > 32 {
         return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
@@ -2558,6 +3199,9 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
             | "linearGradient"
             | "radialGradient"
             | "stop"
+            | "use"
+            | "image"
+            | "pattern"
     ) {
         return Err(format!(
             "inline SVG element {tag} is not supported by the exact serializer"
@@ -2591,6 +3235,13 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
             out.push_str(&xml_escape(&text));
             out.push('"');
         }
+    }
+    if literal_prop(node, "id").is_none()
+        && let Some(dom_id) = svg_dom_id(node)
+    {
+        out.push_str(" id=\"");
+        out.push_str(&xml_escape(&dom_id));
+        out.push('"');
     }
     let children = node
         .get("children")
@@ -2626,6 +3277,185 @@ fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, Str
     Ok(out)
 }
 
+fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
+    let text = match literal_prop(node, "viewBox")? {
+        Value::String(text) => text,
+        _ => return None,
+    };
+    let numbers = text
+        .split(|character: char| character.is_whitespace() || character == ',')
+        .filter_map(|part| part.parse::<f32>().ok())
+        .collect::<Vec<_>>();
+    if numbers.len() == 4 && numbers[2] > 0.0 && numbers[3] > 0.0 {
+        Some((numbers[0], numbers[1], numbers[2], numbers[3]))
+    } else {
+        None
+    }
+}
+
+fn record_svg_geometry(
+    svg: &str,
+    model: &Value,
+    bounds: Bounds<Pixels>,
+    recorder: &BoundsRecorder,
+) {
+    let Ok(tree) = usvg::Tree::from_str(svg, &usvg::Options::default()) else {
+        return;
+    };
+    let mut ids = Vec::new();
+    collect_svg_model_ids(model, &mut ids);
+    let inverse = tree.root().abs_transform().invert().unwrap_or_default();
+    let viewport_width = f32::from(bounds.size.width);
+    let viewport_height = f32::from(bounds.size.height);
+    let (scale, tx, ty) = if let Some((min_x, min_y, width, height)) = svg_viewbox(model) {
+        let scale_x = viewport_width / width;
+        let scale_y = viewport_height / height;
+        let preserve = literal_prop(model, "preserveAspectRatio")
+            .and_then(|value| match value {
+                Value::String(text) => Some(text),
+                _ => None,
+            })
+            .unwrap_or_else(|| "xMidYMid meet".to_owned());
+        if preserve.starts_with("none") {
+            (scale_x, -min_x * scale_x, -min_y * scale_y)
+        } else {
+            let scale = if preserve.contains("slice") {
+                scale_x.max(scale_y)
+            } else {
+                scale_x.min(scale_y)
+            };
+            let align_x = if preserve.starts_with("xMin") {
+                0.0
+            } else if preserve.starts_with("xMax") {
+                viewport_width - width * scale
+            } else {
+                (viewport_width - width * scale) / 2.0
+            };
+            let align_y = if preserve.contains("YMin") {
+                0.0
+            } else if preserve.contains("YMax") {
+                viewport_height - height * scale
+            } else {
+                (viewport_height - height * scale) / 2.0
+            };
+            (scale, align_x - min_x * scale, align_y - min_y * scale)
+        }
+    } else {
+        (1.0, 0.0, 0.0)
+    };
+    for (id, dom_id) in ids {
+        if id == model.get("id").and_then(Value::as_str).unwrap_or_default() {
+            continue;
+        }
+        let Some(svg_node) = tree.node_by_id(&dom_id) else {
+            continue;
+        };
+        let canvas_box = svg_node.abs_stroke_bounding_box();
+        let Some(raw_box) = canvas_box.transform(inverse) else {
+            continue;
+        };
+        let x = raw_box.x() * scale + tx + f32::from(bounds.origin.x);
+        let y = raw_box.y() * scale + ty + f32::from(bounds.origin.y);
+        let width = raw_box.width() * scale;
+        let height = raw_box.height() * scale;
+        if width.is_finite() && height.is_finite() && width >= 0.0 && height >= 0.0 {
+            recorder.record(
+                &id,
+                Bounds {
+                    origin: point(px(x), px(y)),
+                    size: size(px(width), px(height)),
+                },
+            );
+        }
+    }
+}
+
+pub struct SvgRecordedElement {
+    child: Option<gpui::AnyElement>,
+    id: String,
+    svg: String,
+    model: Value,
+    recorder: BoundsRecorder,
+}
+
+impl SvgRecordedElement {
+    pub fn new(
+        child: gpui::AnyElement,
+        id: String,
+        svg: String,
+        model: Value,
+        recorder: BoundsRecorder,
+    ) -> Self {
+        Self {
+            child: Some(child),
+            id,
+            svg,
+            model,
+            recorder,
+        }
+    }
+}
+
+impl IntoElement for SvgRecordedElement {
+    type Element = Self;
+
+    fn into_element(self) -> Self::Element {
+        self
+    }
+}
+
+impl Element for SvgRecordedElement {
+    type RequestLayoutState = gpui::AnyElement;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Self::RequestLayoutState) {
+        let mut child = self.child.take().expect("SVG child requested twice");
+        let layout_id = child.request_layout(window, cx);
+        (layout_id, child)
+    }
+
+    fn prepaint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self::PrepaintState {
+        child.prepaint(window, cx);
+        self.recorder.record(&self.id, bounds);
+        record_svg_geometry(&self.svg, &self.model, bounds, &self.recorder);
+    }
+
+    fn paint(
+        &mut self,
+        _id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        _bounds: Bounds<Pixels>,
+        child: &mut Self::RequestLayoutState,
+        _prepaint: &mut Self::PrepaintState,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        child.paint(window, cx);
+    }
+}
+
 fn inline_svg_file(svg: &str) -> Result<PathBuf, String> {
     use std::hash::{Hash, Hasher};
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -2656,6 +3486,11 @@ fn render_image_or_svg_node(
         RValue::Color(color) => Some(*color),
         _ => None,
     });
+    let serialized_svg = if tag == "svg" {
+        serialized_inline_svg(node, color).ok()
+    } else {
+        None
+    };
     let (source, source_error) = if tag == "img" {
         (
             proven_image_path(node, env),
@@ -2663,9 +3498,9 @@ fn render_image_or_svg_node(
         )
     } else {
         (
-            serialized_inline_svg(node, color)
-                .ok()
-                .and_then(|svg| inline_svg_file(&svg).ok()),
+            serialized_svg
+                .as_deref()
+                .and_then(|svg| inline_svg_file(svg).ok()),
             "inline SVG is not exactly serializable from proven scalar facts",
         )
     };
@@ -2693,7 +3528,14 @@ fn render_image_or_svg_node(
         AnnotatedElement::new(rendered, issues).into_any_element()
     };
     if let (Some(recorder), Some(id)) = (recorder, node.get("id").and_then(Value::as_str)) {
-        RecordedElement::new(rendered, id.to_owned(), recorder.clone()).into_any_element()
+        if tag == "svg"
+            && let Some(svg) = serialized_svg
+        {
+            SvgRecordedElement::new(rendered, id.to_owned(), svg, node.clone(), recorder.clone())
+                .into_any_element()
+        } else {
+            RecordedElement::new(rendered, id.to_owned(), recorder.clone()).into_any_element()
+        }
     } else {
         rendered
     }
@@ -2846,7 +3688,13 @@ fn render_node(
             }
             let mut issues = computed.issues.clone();
             issues.extend(unrenderable);
-            if let Ok(Some(dot_pattern)) = dot_pattern_spec(&computed.values) {
+            if let Some(RValue::FillLayers(fill_layers)) = computed.values.get("fillLayers") {
+                element = element.child(fill_layers_overlay(
+                    fill_layers.clone(),
+                    computed.values.clone(),
+                    env.clone(),
+                ));
+            } else if let Ok(Some(dot_pattern)) = dot_pattern_spec(&computed.values) {
                 element = element.child(dot_pattern_layer(dot_pattern));
             }
             if node.get("tag").and_then(Value::as_str) == Some("select") {

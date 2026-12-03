@@ -1,0 +1,233 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 120,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 80,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "fillLayers",
+            "value": {
+              "kind": "fillLayers",
+              "layers": [
+                {
+                  "paint": {
+                    "kind": "solid",
+                    "color": "#ff0000"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "linearGradient",
+                    "angle": 90,
+                    "stops": [
+                      {
+                        "color": "#0000ff80"
+                      },
+                      {
+                        "color": "#0000ff00"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "value": 60,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "value": 80,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 0
+                    },
+                    "y": {
+                      "alignment": 0
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "radialGradient",
+                    "shape": "circle",
+                    "extent": "farthestSide",
+                    "center": {
+                      "x": {
+                        "alignment": 0.5
+                      },
+                      "y": {
+                        "alignment": 0.5
+                      }
+                    },
+                    "stops": [
+                      {
+                        "color": "#00ff0080"
+                      },
+                      {
+                        "color": "#00ff0000"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "value": 40,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "value": 40,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 1
+                    },
+                    "y": {
+                      "alignment": 1
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "image",
+                    "reference": {
+                      "kind": "external",
+                      "url": "https://raw.githubusercontent.com/github/explore/main/topics/python/python.png"
+                    }
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "value": 16,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "value": 16,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 0.5
+                    },
+                    "y": {
+                      "alignment": 0.5
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                }
+              ]
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fillLayers",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [],
+        "location": {
+          "file": "fixtures/schema-catchup.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      },
+      "name": "Component",
+      "location": {
+        "file": "fixtures/schema-catchup.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": [],
+  "files": [
+    {
+      "path": "fixtures/schema-catchup.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "screens": [],
+  "itemSchemas": [],
+  "edges": [],
+  "diagnostics": [],
+  "motion": []
+}
