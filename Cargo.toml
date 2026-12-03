@@ -47,6 +47,8 @@ ouroboros = "0.18.5"
 sha2 = "0.10"
 signal-hook = "0.3"
 tempfile = "3"
+fontdb = "0.23.0"
+rustybuzz = "0.20.1"
 taffy = "=0.16.0"
 
 # Image decoding, pixel comparison and hashing run for every capture; unoptimized they are

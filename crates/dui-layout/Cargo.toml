@@ -13,5 +13,5 @@ taffy.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
-fontdb = "0.23.0"
-rustybuzz = "0.20.1"
+fontdb.workspace = true
+rustybuzz.workspace = true
