@@ -1,0 +1,20 @@
+[
+  {
+    "id": "dui-expand/root",
+    "tag": "main",
+    "x": 0,
+    "y": 0,
+    "width": 260,
+    "height": 44.78125,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/after",
+    "tag": "div",
+    "x": 0,
+    "y": 34.78125,
+    "width": 20,
+    "height": 10,
+    "visible": true
+  }
+]

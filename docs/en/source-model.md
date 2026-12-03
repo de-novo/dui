@@ -353,6 +353,21 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 
 `Start` and `end` are the leading and trailing sides in the writing direction.
 
+### Platform mapping for control appearance
+
+`appearance` selects the paint source of a native form control. It never changes the element role, label, focusability or interaction state. Author box styling means a winning background or fill-layer, padding, border-width/color/style, or radius declaration whose provenance is not `userAgent`; width, height and margin declarations are layout, not the author box styling that suppresses platform chrome.
+
+| Platform | Mapping | Fallback or unsupported marker |
+| --- | --- | --- |
+| Web/CSS | CSS `appearance`. Author box styling participates in the normal CSS cascade and the browser paints the control according to the resolved appearance and box declarations | Values outside the bounded keyword set stay unresolved |
+| SwiftUI/AppKit | No control-specific native appearance composition is currently defined; paint the neutral model box or use the unsupported marker | Do not invent platform chrome |
+| Compose | No control-specific native appearance composition is currently defined; paint the neutral model box or use the unsupported marker | Do not invent platform chrome |
+| GTK | Use a native GTK control only for `auto`, or the compatible `button`, `textfield` or `menulist` keyword, with no winning author box styling. For `none` or winning author box styling, paint one neutral CSS box with no native inner chrome while setting the control's accessible role, label, sensitivity and focusability. Text inside the CSS-painted control receives only text paint properties, never a second copy of the control's background, border or padding | Controls or control types outside the bounded GTK mapping use the same neutral CSS-box paint path; unsupported semantic attributes remain unresolved |
+| GPUI | Compose the control from neutral boxes and text; no native-control object is implied | Unsupported semantics use the marker path |
+| WinUI | No control-specific native appearance composition is currently defined; paint the neutral model box or use the unsupported marker | Do not invent platform chrome |
+
+The rule is declaration-based and generic. Renderers must not key it on application names, CSS class names or control text.
+
 ### Platform mapping for secondary alignment
 
 These four properties are platform-neutral placements, not copies of CSS property names. `start` and `end` follow the writing direction; inline means the horizontal axis in horizontal writing. Platform mappings are:

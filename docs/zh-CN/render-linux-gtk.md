@@ -3,7 +3,7 @@
 [English](../en/render-linux-gtk.md) | 简体中文 | [한국어](../ko/render-linux-gtk.md)
 
 
-> **过期翻译提示**：英文原文已更新共享布局模式说明；请以[英文原文](../en/render-linux-gtk.md)为准。
+> **过期翻译提示**：英文原文已更新共享布局模式说明和表单控件 `appearance` 规则；请以[英文原文](../en/render-linux-gtk.md)为准。
 
 `adapters/render-gtk` 是 Linux GTK 的 dui 0.4 G3 适配器。它读取 schema-v1 源模型，并用 GTK 4 渲染技术绘制。平台支持只记录在 [`rules/render/gtk.json`](../../rules/render/gtk.json) 数据中，不修改共享 crate。
 
