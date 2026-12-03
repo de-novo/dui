@@ -27,7 +27,12 @@ pub struct TextMeasure {
 }
 
 pub trait TextMeasurer {
-    fn measure(&mut self, text: &str, style: &TextStyle, available_width: Option<f64>) -> TextMeasure;
+    fn measure(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        available_width: Option<f64>,
+    ) -> TextMeasure;
 }
 
 #[derive(Clone, Debug)]
@@ -38,19 +43,35 @@ pub struct DeterministicTextMeasurer {
 
 impl Default for DeterministicTextMeasurer {
     fn default() -> Self {
-        Self { glyph_width_ratio: 0.52, wide_glyph_width_ratio: 1.0 }
+        Self {
+            glyph_width_ratio: 0.52,
+            wide_glyph_width_ratio: 1.0,
+        }
     }
 }
 
 impl DeterministicTextMeasurer {
     fn grapheme_width(&self, ch: char, size: f64) -> f64 {
-        let ratio = if ch.is_ascii() { self.glyph_width_ratio } else { self.wide_glyph_width_ratio };
-        if ch.is_whitespace() { size * 0.28 } else { size * ratio }
+        let ratio = if ch.is_ascii() {
+            self.glyph_width_ratio
+        } else {
+            self.wide_glyph_width_ratio
+        };
+        if ch.is_whitespace() {
+            size * 0.28
+        } else {
+            size * ratio
+        }
     }
 }
 
 impl TextMeasurer for DeterministicTextMeasurer {
-    fn measure(&mut self, text: &str, style: &TextStyle, available_width: Option<f64>) -> TextMeasure {
+    fn measure(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        available_width: Option<f64>,
+    ) -> TextMeasure {
         let size = style.font.size.max(0.0);
         let spacing = style.font.letter_spacing;
         let width_of = |value: &str| -> f64 {
@@ -91,12 +112,55 @@ impl TextMeasurer for DeterministicTextMeasurer {
         if lines.is_empty() {
             lines.push(String::new());
         }
-        let max_width = lines.iter().map(|line| width_of(line)).fold(0.0f64, f64::max);
+        let max_width = lines
+            .iter()
+            .map(|line| width_of(line))
+            .fold(0.0f64, f64::max);
         let line_height = style.line_height.max(size);
         TextMeasure {
             width: max_width,
             height: line_height * lines.len() as f64,
             ascent: line_height * 0.8,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn style(size: f64, line_height: f64) -> TextStyle {
+        TextStyle {
+            font: TextFont {
+                family: "test".to_owned(),
+                size,
+                weight: 400.0,
+                italic: false,
+                letter_spacing: 0.0,
+            },
+            line_height,
+            white_space: "normal".to_owned(),
+        }
+    }
+
+    #[test]
+    fn deterministic_measurer_wraps_at_words_not_inside_a_word() {
+        let mut measurer = DeterministicTextMeasurer::default();
+        let measured = measurer.measure("aa bb", &style(10.0, 12.0), Some(20.0));
+        assert_eq!(measured.height, 24.0);
+        assert!(measured.width <= 20.0);
+        let one_line = measurer.measure("abcdef", &style(10.0, 12.0), Some(10.0));
+        assert_eq!(one_line.height, 12.0);
+    }
+
+    #[test]
+    fn deterministic_measurement_is_repeatable() {
+        let mut first = DeterministicTextMeasurer::default();
+        let mut second = DeterministicTextMeasurer::default();
+        let style = style(13.0, 18.0);
+        assert_eq!(
+            first.measure("deterministic text", &style, Some(80.0)),
+            second.measure("deterministic text", &style, Some(80.0))
+        );
     }
 }

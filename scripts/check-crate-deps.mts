@@ -106,7 +106,10 @@ function rustSources(dir: string): string[] {
     return entry.isDirectory() ? rustSources(path) : entry.name.endsWith(".rs") ? [path] : [];
   });
 }
-for (const file of [...rustSources(join("crates", "dui-css", "src")), ...rustSources(join("crates", "dui-layout", "src"))]) {
+for (const file of [
+  ...rustSources(join("crates", "dui-css", "src")),
+  ...rustSources(join("crates", "dui-layout", "src")),
+]) {
   const source = readFileSync(file, "utf8");
   for (const effect of forbiddenEffects) {
     assert.ok(

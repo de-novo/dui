@@ -109,12 +109,14 @@ function main(): void {
         env,
       );
     }
-    const boxesOut = precomputedBoxes ?? resolve(
-      options["boxes-out"] ??
-        (options.out
-          ? options.out.replace(/\.json$/i, "") + ".boxes.json"
-          : `${options.model}.render-boxes.json`),
-    );
+    const boxesOut =
+      precomputedBoxes ??
+      resolve(
+        options["boxes-out"] ??
+          (options.out
+            ? options.out.replace(/\.json$/i, "") + ".boxes.json"
+            : `${options.model}.render-boxes.json`),
+      );
     if (!precomputedBoxes) copyFileSync(tempBoxes, boxesOut);
     const boxes = readJson(precomputedBoxes ?? tempBoxes) as unknown as Json[];
     const boxById = new Map<string, Json>(

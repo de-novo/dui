@@ -34,7 +34,12 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
     )
 }
 
-fn length_px(length: &sm::Length, env: LayoutEnvironment, font_size: f64, percent_base: f64) -> f64 {
+fn length_px(
+    length: &sm::Length,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: f64,
+) -> f64 {
     match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
         sm::LengthUnit::Sp => length.value * env.font_scale,
@@ -42,29 +47,59 @@ fn length_px(length: &sm::Length, env: LayoutEnvironment, font_size: f64, percen
         sm::LengthUnit::Em => length.value * font_size,
         sm::LengthUnit::Pt => length.value * 96.0 / 72.0,
         sm::LengthUnit::Percent => length.value * percent_base / 100.0,
-        sm::LengthUnit::Vw
-        | sm::LengthUnit::Svw
-        | sm::LengthUnit::Lvw
-        | sm::LengthUnit::Dvw => length.value * env.width / 100.0,
-        sm::LengthUnit::Vh
-        | sm::LengthUnit::Svh
-        | sm::LengthUnit::Lvh
-        | sm::LengthUnit::Dvh => length.value * env.height / 100.0,
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
+            length.value * env.width / 100.0
+        }
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            length.value * env.height / 100.0
+        }
         sm::LengthUnit::Vmin => length.value * env.width.min(env.height) / 100.0,
         sm::LengthUnit::Vmax => length.value * env.width.max(env.height) / 100.0,
     }
 }
 
-pub fn value_length_px(value: &sm::StyleValue, env: LayoutEnvironment, font_size: f64, percent_base: f64) -> Option<f64> {
+pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> f64 {
+    let env = LayoutEnvironment {
+        width: percent_base,
+        height: percent_base,
+        root_font_size: 16.0,
+        font_scale: 1.0,
+        dark: false,
+    };
+    length_px(length, env, font_size, percent_base)
+}
+
+pub fn value_length_px(
+    value: &sm::StyleValue,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: f64,
+) -> Option<f64> {
     match value {
-        sm::StyleValue::Length { value, unit } => Some(length_px(&sm::Length { value: *value, unit: *unit }, env, font_size, percent_base)),
-        sm::StyleValue::Clamp { min, preferred, max } => Some(
-            length_px(preferred, env, font_size, percent_base)
-                .clamp(length_px(min, env, font_size, percent_base), length_px(max, env, font_size, percent_base)),
-        ),
+        sm::StyleValue::Length { value, unit } => Some(length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            env,
+            font_size,
+            percent_base,
+        )),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => Some(length_px(preferred, env, font_size, percent_base).clamp(
+            length_px(min, env, font_size, percent_base),
+            length_px(max, env, font_size, percent_base),
+        )),
         sm::StyleValue::Number { value } => Some(*value),
-        sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(|v| value_length_px(v, env, font_size, percent_base)),
-        sm::StyleValue::Unresolved { refinement, .. } => refinement.as_deref().and_then(|v| value_length_px(v, env, font_size, percent_base)),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|v| value_length_px(v, env, font_size, percent_base)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .and_then(|v| value_length_px(v, env, font_size, percent_base)),
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
@@ -74,7 +109,9 @@ pub fn value_length_px(value: &sm::StyleValue, env: LayoutEnvironment, font_size
 }
 
 pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment) -> bool {
-    let Some(condition) = condition else { return true };
+    let Some(condition) = condition else {
+        return true;
+    };
     if condition.interaction.is_some() || condition.expr.is_some() {
         return false;
     }
@@ -101,7 +138,12 @@ fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) ->
     length_px(length, env, env.root_font_size, env.width)
 }
 
-fn resolve_value(value: &sm::StyleValue, parent: &ComputedStyle, property: sm::StyleProperty, depth: usize) -> Result<Option<sm::StyleValue>, String> {
+fn resolve_value(
+    value: &sm::StyleValue,
+    parent: &ComputedStyle,
+    property: sm::StyleProperty,
+    depth: usize,
+) -> Result<Option<sm::StyleValue>, String> {
     if depth > 8 {
         return Err("token recursion".to_owned());
     }
@@ -128,7 +170,11 @@ fn resolve_value(value: &sm::StyleValue, parent: &ComputedStyle, property: sm::S
     }
 }
 
-pub fn compute_style(declarations: &[sm::StyleDeclaration], parent: &ComputedStyle, env: LayoutEnvironment) -> ComputedStyle {
+pub fn compute_style(
+    declarations: &[sm::StyleDeclaration],
+    parent: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> ComputedStyle {
     let mut values = BTreeMap::new();
     for (property, value) in &parent.values {
         if inherited(*property) {
@@ -145,7 +191,10 @@ pub fn compute_style(declarations: &[sm::StyleDeclaration], parent: &ComputedSty
                 values.insert(declaration.property, value);
             }
             Ok(None) => {
-                unresolved.push(format!("{}: no proven inherited value", declaration.property_name()));
+                unresolved.push(format!(
+                    "{}: no proven inherited value",
+                    declaration.property_name()
+                ));
             }
             Err(reason) => {
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
