@@ -158,7 +158,7 @@ The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the 
 
 The first macOS shared-mode evidence is in `../evidence/render-macos/714/`. On Obora login, the shared boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements in each viewport). The captures keep the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
 
-The first Android shared-mode evidence is in `../evidence/render-android/722/`. On Obora login at 390×844, the Android-measured shared boxes are 100% within 2px of the Chrome reference (25/25 elements), with a maximum absolute box delta of 1.3125px. The emulator capture keeps the Korean labels visible, on one line, and centered like Chrome. The dui site index capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
+The first Android shared-mode evidence is in `../evidence/render-android/725/`. On Obora login at 390×844, the Android-measured shared boxes are 100% within 2px of the Chrome reference (25/25 elements), with a maximum absolute box delta of 1.3125px. The emulator capture keeps the Korean labels visible, on one line, and centered like Chrome. The dui site index capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
 
 ## 11. Open phase-2 questions
 
