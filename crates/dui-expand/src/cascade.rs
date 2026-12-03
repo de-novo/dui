@@ -3857,6 +3857,176 @@ fn normalize_font_family_list(raw: &str) -> Option<String> {
     Some(parts.join(", "))
 }
 
+fn structural_color_piece(token: &str) -> bool {
+    let lower = token.to_ascii_lowercase();
+    token.eq_ignore_ascii_case("currentcolor")
+        || parse_color_text(token).is_some()
+        || (lower.starts_with("color-mix(") && token.ends_with(')'))
+        || (lower.starts_with("oklch(") && token.ends_with(')'))
+        || (lower.starts_with("hsl(") && token.ends_with(')'))
+        || (lower.starts_with("light-dark(") && token.ends_with(')'))
+}
+
+fn substituted_border_part(
+    property: sm::StyleProperty,
+    text: &str,
+    viewport: Option<Viewport>,
+) -> Option<sm::StyleValue> {
+    use sm::StyleProperty as P;
+    let wanted = match property {
+        P::BorderColor
+        | P::BorderTopColor
+        | P::BorderRightColor
+        | P::BorderBottomColor
+        | P::BorderLeftColor => "color",
+        P::BorderWidth
+        | P::BorderTopWidth
+        | P::BorderRightWidth
+        | P::BorderBottomWidth
+        | P::BorderLeftWidth => "width",
+        P::BorderStyle
+        | P::BorderTopStyle
+        | P::BorderRightStyle
+        | P::BorderBottomStyle
+        | P::BorderLeftStyle => "style",
+        _ => return None,
+    };
+    let words = split_top_level_whitespace(text);
+    if words.is_empty() || words.len() > 3 {
+        return None;
+    }
+    let mut width = None;
+    let mut style = None;
+    let mut color = None;
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "none"
+                | "hidden"
+                | "dotted"
+                | "dashed"
+                | "solid"
+                | "double"
+                | "groove"
+                | "ridge"
+                | "inset"
+                | "outset"
+        ) {
+            if style.replace(word).is_some() {
+                return None;
+            }
+        } else if matches!(lower.as_str(), "thin" | "medium" | "thick")
+            || parse_length_text(word).is_some()
+        {
+            if width.replace(word).is_some() {
+                return None;
+            }
+        } else if structural_color_piece(word) {
+            if color.replace(word).is_some() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+    let selected = match wanted {
+        "width" => width.unwrap_or("medium"),
+        "style" => style.unwrap_or("none"),
+        _ => color.unwrap_or("currentcolor"),
+    };
+    if wanted == "color" {
+        if selected.eq_ignore_ascii_case("currentcolor") {
+            Some(sm::StyleValue::Keyword {
+                value: "currentcolor".into(),
+            })
+        } else {
+            parse_color_text(selected)
+        }
+    } else if wanted == "width" {
+        parse_substituted_value(selected, viewport).or(Some(sm::StyleValue::Keyword {
+            value: selected.into(),
+        }))
+    } else {
+        Some(sm::StyleValue::Keyword {
+            value: selected.into(),
+        })
+    }
+}
+
+fn substituted_background_part(property: sm::StyleProperty, text: &str) -> Option<sm::StyleValue> {
+    use sm::StyleProperty as P;
+    let words = split_top_level_whitespace(text);
+    if words.is_empty() || text.contains(',') {
+        return None;
+    }
+    let mut color = None;
+    let mut valid = false;
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if structural_color_piece(word) {
+            if color.replace(word).is_some() {
+                return None;
+            }
+            valid = true;
+        } else if lower == "none"
+            || lower.starts_with("url(")
+            || lower.contains("gradient(")
+            || matches!(
+                lower.as_str(),
+                "repeat"
+                    | "no-repeat"
+                    | "repeat-x"
+                    | "repeat-y"
+                    | "space"
+                    | "round"
+                    | "scroll"
+                    | "fixed"
+                    | "local"
+                    | "border-box"
+                    | "padding-box"
+                    | "content-box"
+                    | "text"
+                    | "left"
+                    | "right"
+                    | "top"
+                    | "bottom"
+                    | "center"
+                    | "auto"
+                    | "cover"
+                    | "contain"
+            )
+            || parse_length_text(word).is_some()
+            || word == "/"
+        {
+            valid = true;
+        } else {
+            return None;
+        }
+    }
+    if !valid {
+        return None;
+    }
+    match property {
+        P::Background => color
+            .and_then(parse_color_text)
+            .or(Some(sm::StyleValue::Color {
+                value: "#00000000".into(),
+            })),
+        P::FillLayers | P::DotColor | P::DotRadius | P::TileWidth | P::TileHeight => None,
+        _ => None,
+    }
+}
+
+fn substituted_shorthand_part(
+    property: sm::StyleProperty,
+    text: &str,
+    viewport: Option<Viewport>,
+) -> Option<sm::StyleValue> {
+    substituted_border_part(property, text, viewport)
+        .or_else(|| substituted_background_part(property, text))
+}
+
 fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
@@ -3910,6 +4080,7 @@ fn resolve_custom_properties(
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
             let typed = exact_typed
+                .or_else(|| substituted_shorthand_part(property, &text, viewport))
                 .or_else(|| parse_substituted_value(&text, viewport))
                 .or_else(|| {
                     (property == sm::StyleProperty::BoxShadow)
@@ -4195,6 +4366,93 @@ fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
     Decision::Unresolved { reason, reasons }
 }
 
+fn current_color_value(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<sm::StyleValue> {
+    let mut at = Some(element);
+    while let Some(index) = at {
+        let record = tree.element(index);
+        if record.tag == "a" && record.attrs.contains_key("href") {
+            return None;
+        }
+        at = record.parent;
+    }
+    inherited_seed_value(
+        table,
+        tree,
+        element,
+        "color",
+        sm::StyleProperty::Color,
+        viewport,
+        color_scheme,
+        0,
+    )
+    .or(Some(sm::StyleValue::Color {
+        value: "#000000".into(),
+    }))
+}
+
+fn resolve_current_color(
+    decision: Decision,
+    property: sm::StyleProperty,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::BorderColor
+            | P::BorderTopColor
+            | P::BorderRightColor
+            | P::BorderBottomColor
+            | P::BorderLeftColor
+    ) {
+        return decision;
+    }
+    match decision {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+        } => {
+            if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
+            {
+                if let Some(color) =
+                    current_color_value(table, tree, element, viewport, color_scheme)
+                {
+                    Decision::Winner {
+                        value: color,
+                        from,
+                        rule_id,
+                    }
+                } else {
+                    let reason =
+                        "currentcolor depends on an unproven user-agent or inherited color"
+                            .to_owned();
+                    Decision::Unresolved {
+                        reason: reason.clone(),
+                        reasons: vec![reason],
+                    }
+                }
+            } else {
+                Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                }
+            }
+        }
+        decision => decision,
+    }
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -4327,6 +4585,26 @@ fn decide_declaration(
         viewport,
         color_scheme,
     );
+    let decision = resolve_current_color(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let decision = if property == sm::StyleProperty::TextDecorationLine
+        && matches!(&decision, Decision::Winner { value: sm::StyleValue::Keyword { value }, .. } if value.eq_ignore_ascii_case("inherit"))
+    {
+        let reason = "text-decoration-line inherit requires the parent's computed value".to_owned();
+        Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+        }
+    } else {
+        decision
+    };
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
