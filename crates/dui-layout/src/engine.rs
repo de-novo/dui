@@ -72,6 +72,7 @@ struct LeafContext {
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
     no_wrap: bool,
+    measure_insets: Size<f64>,
 }
 
 #[derive(Clone, Debug)]
@@ -440,10 +441,10 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
 
 fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: bool) -> Style {
     let mut out = Style {
-        box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("content-box") {
-            BoxSizing::ContentBox
-        } else {
+        box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box") {
             BoxSizing::BorderBox
+        } else {
+            BoxSizing::ContentBox
         },
         direction: if keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl") {
             Direction::Rtl
@@ -842,6 +843,38 @@ impl<'a> Builder<'a> {
         inline_align: Option<String>,
         parent: Option<NodeId>,
     ) -> NodeId {
+        self.leaf_with_measure_insets(
+            id,
+            kind,
+            tag,
+            style,
+            text,
+            text_style,
+            intrinsic,
+            inline_items,
+            inline_align,
+            parent,
+            Size {
+                width: 0.0,
+                height: 0.0,
+            },
+        )
+    }
+
+    fn leaf_with_measure_insets(
+        &mut self,
+        id: String,
+        kind: String,
+        tag: Option<String>,
+        style: &ComputedStyle,
+        text: String,
+        text_style: TextStyle,
+        intrinsic: Option<(f64, f64)>,
+        inline_items: Vec<InlineItem>,
+        inline_align: Option<String>,
+        parent: Option<NodeId>,
+        measure_insets: Size<f64>,
+    ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         if let Some((natural_width, natural_height)) = intrinsic {
             if natural_width > 0.0 && natural_height > 0.0 {
@@ -849,12 +882,13 @@ impl<'a> Builder<'a> {
             }
         }
         let display = keyword(&style.values, sm::StyleProperty::Display).unwrap_or("");
-        let no_wrap = matches!(display, "flex" | "inline-flex");
+        let no_wrap = matches!(display, "inline-flex");
         let context = LeafContext {
             text,
             style: text_style,
             intrinsic,
             no_wrap,
+            measure_insets,
         };
         let node = self
             .tree
@@ -912,23 +946,30 @@ impl<'a> Builder<'a> {
             }
             sm::Node::Placeholder(placeholder) => {
                 let style = inherited_only(inherited);
-                vec![
-                    self.leaf(
-                        placeholder.id.clone(),
-                        "placeholder".to_owned(),
-                        Some("div".to_owned()),
-                        &style,
-                        placeholder
-                            .subject
-                            .clone()
-                            .unwrap_or_else(|| "placeholder".to_owned()),
-                        text_style(&style, self.env),
-                        Some((120.0, 24.0)),
-                        Vec::new(),
-                        None,
-                        parent,
-                    ),
-                ]
+                let mut measure_style = text_style(&style, self.env);
+                measure_style.font.family = "ui-monospace, monospace".to_owned();
+                measure_style.font.size = 11.0;
+                measure_style.font.weight = 400.0;
+                measure_style.font.italic = false;
+                measure_style.font.letter_spacing = 0.0;
+                measure_style.line_height = Some(15.4);
+                measure_style.white_space = "normal".to_owned();
+                vec![self.leaf_with_measure_insets(
+                    placeholder.id.clone(),
+                    "placeholder".to_owned(),
+                    Some("div".to_owned()),
+                    &style,
+                    placeholder.reason.clone(),
+                    measure_style,
+                    None,
+                    Vec::new(),
+                    None,
+                    parent,
+                    Size {
+                        width: 10.0,
+                        height: 4.0,
+                    },
+                )]
             }
             sm::Node::Fragment(fragment) => fragment
                 .children
@@ -970,6 +1011,9 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let style = compute_style(&element.style, inherited, self.env);
+        if element.tag == "option" {
+            return Vec::new();
+        }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
         let inline_group = matches!(display, "block" | "inline-block" | "inline")
@@ -985,7 +1029,7 @@ impl<'a> Builder<'a> {
                 .all(|child| matches!(child, sm::Node::Text(_)));
         let no_children = element.children.is_empty();
         let intrinsic = replaced_intrinsic(element);
-        if all_text || no_children || inline_group {
+        if element.tag == "svg" || all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
             let items = if inline_group && !all_text {
@@ -1230,13 +1274,19 @@ pub fn layout_model(
                                 .or_else(|| available_space.width.into_option())
                                 .map(f64::from)
                         };
+                        let width_limit = width_limit
+                            .map(|width| (width - context.measure_insets.width).max(0.0));
                         let measured =
                             builder
                                 .measurer
                                 .measure(&context.text, &context.style, width_limit);
                         Size {
-                            width: known_dimensions.width.unwrap_or(measured.width as f32),
-                            height: known_dimensions.height.unwrap_or(measured.height as f32),
+                            width: known_dimensions
+                                .width
+                                .unwrap_or((measured.width + context.measure_insets.width) as f32),
+                            height: known_dimensions.height.unwrap_or(
+                                (measured.height + context.measure_insets.height) as f32,
+                            ),
                         }
                     },
                 )
