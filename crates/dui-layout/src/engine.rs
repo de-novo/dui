@@ -1142,6 +1142,7 @@ fn inline_content_for(
         space: bool,
     ) -> InlineToken {
         let mut segments = Vec::new();
+        let mut measured_normal_line_height: f64 = 0.0;
         let mut start = 0usize;
         while start < chars.len() {
             let mut end = start + 1;
@@ -1154,19 +1155,27 @@ fn inline_content_for(
             let text: String = chars[start..end].iter().map(|part| part.ch).collect();
             let style = &chars[start].style;
             let measured = measurer.measure(&text, style, None);
+            if style.line_height.is_none() {
+                measured_normal_line_height = measured_normal_line_height.max(measured.height);
+            }
             segments.push(InlineSegment {
                 item: chars[start].item,
                 width: measured.width,
-                height: style.font.size * 1.2,
+                height: if style.line_height.is_none() {
+                    measured.height
+                } else {
+                    style.font.size * 1.2
+                },
             });
             start = end;
         }
         InlineToken {
             width: segments.iter().map(|segment| segment.width).sum(),
             line_height: chars
-                .first()
+                .iter()
+                .filter(|part| part.style.line_height.is_some())
                 .map(|part| effective_line_height(&part.style))
-                .unwrap_or(0.0),
+                .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
             segments,
             space,
@@ -2483,6 +2492,44 @@ mod tests {
     fn button_content_is_not_treated_as_intrinsically_replaced() {
         let button = element("button", "button", vec![text("text", "Open")]);
         assert_eq!(replaced_intrinsic(&button), None);
+    }
+
+    struct NormalMetricsMeasurer;
+
+    impl TextMeasurer for NormalMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            TextMeasure {
+                width: text.chars().count() as f64 * style.font.size * 0.5,
+                height: 17.0,
+                ascent: 13.0,
+            }
+        }
+    }
+
+    #[test]
+    fn inline_normal_line_height_comes_from_the_measurer() {
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let mut measurer = NormalMetricsMeasurer;
+        let (_, tokens) =
+            inline_content_for(&[text("t1", "normal")], &inherited, env, &mut measurer);
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0].line_height, 17.0);
+        assert_eq!(tokens[0].segments[0].height, 17.0);
     }
 
     #[test]
