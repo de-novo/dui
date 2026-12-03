@@ -4255,11 +4255,14 @@ impl<'a> Expander<'a> {
                 .iter_mut()
                 .find(|declaration| declaration.property == property)
             {
-                if matches!(existing.value, sm::StyleValue::Unresolved { .. }) {
-                    existing.value = value;
-                    existing.cascade = None;
-                    continue;
-                }
+                existing.value = value;
+                existing.cascade = None;
+                existing.from = sm::StyleSource {
+                    syntax: sm::StyleSyntax::Inline,
+                    text: key.clone(),
+                    location: location.clone(),
+                };
+                continue;
             }
             style.push(sm::StyleDeclaration {
                 property,
