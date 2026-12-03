@@ -378,7 +378,7 @@ public struct SwiftUINativeModelView: View {
         placement: PlacementContext,
         parentFontSize: Double
     ) -> AnyView {
-        let style = inputStyle
+        var style = inputStyle
         let childParent = style.withoutIssues
         let fontSize = resolver.scalar(
             style.values["fontSize"],
@@ -433,29 +433,57 @@ public struct SwiftUINativeModelView: View {
             return nodeView(child.node, parent: childParent, placement: childPlacement, parentFontSize: fontSize)
         }
 
-        var content = containerView(
-            direction: direction,
-            style: style,
-            children: normalChildren,
-            custom: custom,
-            inlineFlow: inlineFlow,
-            fontSize: fontSize
-        )
+        var content: AnyView
+        if tag.lowercased() == "svg" {
+            let intrinsicSVGWidth = scalar(style, "width", axis: .horizontal, fontSize: fontSize)
+            let intrinsicSVGHeight = scalar(style, "height", axis: .vertical, fontSize: fontSize)
+            let document = DuiSVGDocument(
+                tag: tag,
+                props: props,
+                children: children,
+                intrinsicWidth: intrinsicSVGWidth,
+                intrinsicHeight: intrinsicSVGHeight,
+                currentColor: style.color("color")
+            )
+            for reason in document.unsupported {
+                style.issues.append(RenderIssue(property: "svg", text: reason, reason: reason, unrenderable: true))
+            }
+            content = AnyView(SwiftUISVGContent(document: document, frameStore: frameStore))
+        } else {
+            content = containerView(
+                direction: direction,
+                style: style,
+                children: normalChildren,
+                custom: custom,
+                inlineFlow: inlineFlow,
+                fontSize: fontSize
+            )
+        }
         if scrollAxes(style) != [] {
             content = AnyView(ScrollView(scrollAxes(style)) { content })
         }
 
-        let visual = boxVisual(style, fontSize: fontSize)
+        var visual = boxVisual(style, fontSize: fontSize)
         let padding = edgeInsets(style: style, prefix: "padding", fontSize: fontSize, containerWidth: placement.containerWidth)
+        visual.paddingInsets = padding
         let border = borderInsets(visual)
         var view = AnyView(content
             .padding(padding)
             .padding(border))
 
-        view = applySizing(view, style: style, visual: visual, padding: padding, border: border, fontSize: fontSize, placement: placement, tag: tag)
+        var sizingPlacement = placement
+        if tag.lowercased() == "svg" {
+            sizingPlacement.stretchHorizontal = false
+            sizingPlacement.stretchVertical = false
+            sizingPlacement.fillWidthProposal = false
+            sizingPlacement.fillHeightProposal = false
+            sizingPlacement.containerWidth = nil
+            sizingPlacement.containerHeight = nil
+        }
+        view = applySizing(view, style: style, visual: visual, padding: padding, border: border, fontSize: fontSize, placement: sizingPlacement, tag: tag)
         // Paint after sizing so an explicit or fill frame is part of the box being painted.
         // The border-width padding above reserves the edge inset inside that painted box.
-        view = AnyView(view.background(SwiftUIBoxPaint(visual: visual)))
+        view = AnyView(view.background(SwiftUIBoxPaint(visual: visual, resolver: resolver, fontSize: fontSize)))
 
         if clipsOverflow(style) {
             view = AnyView(view.clipShape(DuiRoundedShape(radii: visual.radii)))
@@ -869,6 +897,9 @@ public struct SwiftUINativeModelView: View {
             return BorderEdge(width: width, color: edgeColor(name), style: edgeStyle(name))
         }
         visual.borders = BorderEdges(top: edge("Top"), right: edge("Right"), bottom: edge("Bottom"), left: edge("Left"))
+        if case .fillLayers(let layers)? = style.values["fillLayers"], !layers.isEmpty {
+            visual.fillLayers = layers
+        }
         visual.dotColor = style.color("dotColor")
         visual.dotRadius = scalar(style, "dotRadius", axis: .horizontal, fontSize: fontSize) ?? 1
         visual.tileWidth = scalar(style, "tileWidth", axis: .horizontal, fontSize: fontSize) ?? 8
@@ -919,6 +950,11 @@ public struct SwiftUINativeModelView: View {
         if style.has("borderCollapse") { add("borderCollapse", style.keyword("borderCollapse", default: ""), "SwiftUI has no CSS table border-collapse model") }
         if style.has("verticalAlign") { add("verticalAlign", style.keyword("verticalAlign", default: ""), "SwiftUI has no inline-level vertical-align outside text baselines") }
         if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
+        if case .fillLayers(let layers)? = style.values["fillLayers"] {
+            for reason in DuiFillLayerPainter.unsupportedReasons(layers) {
+                add("fillLayers", "fillLayers", reason)
+            }
+        }
         if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style
     }

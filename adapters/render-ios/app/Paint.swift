@@ -33,8 +33,10 @@ func duiRoundedPath(rect: CGRect, radii: CornerRadii) -> Path {
 
 struct SwiftUIBoxVisual {
     var fill: RGBAColor?
+    var fillLayers: [JSONValue]?
     var radii: CornerRadii = CornerRadii()
     var borders: BorderEdges = BorderEdges()
+    var paddingInsets: EdgeInsets = EdgeInsets()
     var dotColor: RGBAColor?
     var dotRadius: Double = 1
     var tileWidth: Double = 8
@@ -43,6 +45,8 @@ struct SwiftUIBoxVisual {
 
 struct SwiftUIBoxPaint: View {
     let visual: SwiftUIBoxVisual
+    let resolver: SwiftUIStyleResolver?
+    var fontSize: Double = 16
 
     var body: some View {
         Canvas { context, size in
@@ -52,7 +56,27 @@ struct SwiftUIBoxPaint: View {
             if let fill = visual.fill {
                 context.fill(shape, with: .color(swiftUIColor(fill)))
             }
-            if let dotColor = visual.dotColor {
+            if let layers = visual.fillLayers, !layers.isEmpty, let resolver {
+                let leading = visual.borders.left?.width ?? 0
+                let trailing = visual.borders.right?.width ?? 0
+                let top = visual.borders.top?.width ?? 0
+                let bottom = visual.borders.bottom?.width ?? 0
+                let painter = DuiFillLayerPainter(
+                    layers: layers,
+                    resolver: resolver,
+                    fontSize: fontSize,
+                    borderInsets: EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing),
+                    paddingInsets: visual.paddingInsets
+                )
+                context.withCGContext { cgContext in
+                    cgContext.saveGState()
+                    cgContext.addPath(shape.cgPath)
+                    cgContext.clip()
+                    painter.draw(in: rect, context: cgContext)
+                    cgContext.restoreGState()
+                }
+            }
+            if visual.fillLayers?.isEmpty != false, let dotColor = visual.dotColor {
                 drawDots(color: dotColor, in: rect, context: &context)
             }
             drawBorders(in: rect, context: &context)
