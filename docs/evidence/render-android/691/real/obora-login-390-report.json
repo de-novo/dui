@@ -1,0 +1,624 @@
+{
+  "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+  "compared": 26,
+  "within2px": 0,
+  "matchShare": 0.0,
+  "webOnly": [
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/36"
+  ],
+  "androidOnly": [
+    "control-value",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/16",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/22",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/25",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/27",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/29",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/31",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/35",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/8",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9"
+  ],
+  "differing": [
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/34",
+      "web": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "android": {
+        "x": 50,
+        "y": 401,
+        "width": 39,
+        "height": 20
+      },
+      "deltas": {
+        "x": 50.0,
+        "y": 401.0,
+        "width": 39.0,
+        "height": 20.0
+      },
+      "maxAbsDelta": 401.0,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "web": {
+        "x": 39,
+        "y": 188.375,
+        "width": 312,
+        "height": 467.25
+      },
+      "android": {
+        "x": 13,
+        "y": 0,
+        "width": 312,
+        "height": 861
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.375,
+        "width": 0.0,
+        "height": 393.75
+      },
+      "maxAbsDelta": 393.75,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+      "web": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44
+      },
+      "android": {
+        "x": 39,
+        "y": 400,
+        "width": 260,
+        "height": 435
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 185.625,
+        "width": 0.0,
+        "height": 391.0
+      },
+      "maxAbsDelta": 391.0,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+      "web": {
+        "x": 292.875,
+        "y": 601.125,
+        "width": 24,
+        "height": 13
+      },
+      "android": {
+        "x": 267,
+        "y": 822,
+        "width": 24,
+        "height": 13
+      },
+      "deltas": {
+        "x": 25.875,
+        "y": 220.875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "maxAbsDelta": 220.875,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+      "web": {
+        "x": 301.625,
+        "y": 606,
+        "width": 6.5,
+        "height": 3.25
+      },
+      "android": {
+        "x": 275.75,
+        "y": 826.875,
+        "width": 6.5,
+        "height": 3.25
+      },
+      "deltas": {
+        "x": 25.875,
+        "y": 220.875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "maxAbsDelta": 220.875,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+      "web": {
+        "x": 130.9375,
+        "y": 264.625,
+        "width": 10.375,
+        "height": 20
+      },
+      "android": {
+        "x": 53,
+        "y": 69,
+        "width": 10,
+        "height": 20
+      },
+      "deltas": {
+        "x": 77.9375,
+        "y": 195.625,
+        "width": 0.375,
+        "height": 0.0
+      },
+      "maxAbsDelta": 195.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "web": {
+        "x": 65,
+        "y": 312.875,
+        "width": 260,
+        "height": 16.25
+      },
+      "android": {
+        "x": 39,
+        "y": 124,
+        "width": 260,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.875,
+        "width": 0.0,
+        "height": 0.75
+      },
+      "maxAbsDelta": 188.875,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+      "web": {
+        "x": 65,
+        "y": 252.625,
+        "width": 260,
+        "height": 44
+      },
+      "android": {
+        "x": 39,
+        "y": 64,
+        "width": 260,
+        "height": 29
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.625,
+        "width": 0.0,
+        "height": 15.0
+      },
+      "maxAbsDelta": 188.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+      "web": {
+        "x": 65,
+        "y": 320.5,
+        "width": 110.40625,
+        "height": 1
+      },
+      "android": {
+        "x": 39,
+        "y": 132,
+        "width": 110,
+        "height": 1
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.5,
+        "width": 0.40625,
+        "height": 0.0
+      },
+      "maxAbsDelta": 188.5,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+      "web": {
+        "x": 214.578125,
+        "y": 320.5,
+        "width": 110.421875,
+        "height": 1
+      },
+      "android": {
+        "x": 189,
+        "y": 132,
+        "width": 110,
+        "height": 1
+      },
+      "deltas": {
+        "x": 25.578125,
+        "y": 188.5,
+        "width": 0.421875,
+        "height": 0.0
+      },
+      "maxAbsDelta": 188.5,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "web": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 66.5
+      },
+      "android": {
+        "x": 39,
+        "y": 157,
+        "width": 260,
+        "height": 68
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.375,
+        "width": 0.0,
+        "height": 1.5
+      },
+      "maxAbsDelta": 188.375,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+      "web": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 16
+      },
+      "android": {
+        "x": 39,
+        "y": 157,
+        "width": 260,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.375,
+        "width": 0.0,
+        "height": 1.0
+      },
+      "maxAbsDelta": 188.375,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+      "web": {
+        "x": 65,
+        "y": 214.375,
+        "width": 260,
+        "height": 22
+      },
+      "android": {
+        "x": 39,
+        "y": 26,
+        "width": 260,
+        "height": 22
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 188.375,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "maxAbsDelta": 188.375,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+      "web": {
+        "x": 164.0625,
+        "y": 214.375,
+        "width": 22,
+        "height": 22
+      },
+      "android": {
+        "x": 39,
+        "y": 26,
+        "width": 22,
+        "height": 22
+      },
+      "deltas": {
+        "x": 125.0625,
+        "y": 188.375,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "maxAbsDelta": 188.375,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+      "web": {
+        "x": 131.265625,
+        "y": 521.625,
+        "width": 39.34375,
+        "height": 13
+      },
+      "android": {
+        "x": 105,
+        "y": 334,
+        "width": 40,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.265625,
+        "y": 187.625,
+        "width": 0.65625,
+        "height": 4.0
+      },
+      "maxAbsDelta": 187.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+      "web": {
+        "x": 170.609375,
+        "y": 521.625,
+        "width": 9.4375,
+        "height": 13
+      },
+      "android": {
+        "x": 145,
+        "y": 334,
+        "width": 9,
+        "height": 17
+      },
+      "deltas": {
+        "x": 25.609375,
+        "y": 187.625,
+        "width": 0.4375,
+        "height": 4.0
+      },
+      "maxAbsDelta": 187.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+      "web": {
+        "x": 180.046875,
+        "y": 521.625,
+        "width": 78.6875,
+        "height": 13
+      },
+      "android": {
+        "x": 154,
+        "y": 334,
+        "width": 80,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.046875,
+        "y": 187.625,
+        "width": 1.3125,
+        "height": 4.0
+      },
+      "maxAbsDelta": 187.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+      "web": {
+        "x": 65,
+        "y": 428.125,
+        "width": 260,
+        "height": 16
+      },
+      "android": {
+        "x": 39,
+        "y": 241,
+        "width": 260,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 187.125,
+        "width": 0.0,
+        "height": 1.0
+      },
+      "maxAbsDelta": 187.125,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+      "web": {
+        "x": 65,
+        "y": 367.875,
+        "width": 260,
+        "height": 44
+      },
+      "android": {
+        "x": 39,
+        "y": 181,
+        "width": 260,
+        "height": 29
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 186.875,
+        "width": 0.0,
+        "height": 15.0
+      },
+      "maxAbsDelta": 186.875,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+      "web": {
+        "x": 65,
+        "y": 433.6875,
+        "width": 4.875,
+        "height": 4.875
+      },
+      "android": {
+        "x": 39,
+        "y": 247,
+        "width": 5,
+        "height": 5
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 186.6875,
+        "width": 0.125,
+        "height": 0.125
+      },
+      "maxAbsDelta": 186.6875,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "web": {
+        "x": 65,
+        "y": 520.625,
+        "width": 260,
+        "height": 16.25
+      },
+      "android": {
+        "x": 39,
+        "y": 334,
+        "width": 260,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 186.625,
+        "width": 0.0,
+        "height": 0.75
+      },
+      "maxAbsDelta": 186.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "web": {
+        "x": 65,
+        "y": 460.375,
+        "width": 260,
+        "height": 44
+      },
+      "android": {
+        "x": 39,
+        "y": 274,
+        "width": 260,
+        "height": 29
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 186.375,
+        "width": 0.0,
+        "height": 15.0
+      },
+      "maxAbsDelta": 186.375,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+      "web": {
+        "x": 65,
+        "y": 553.125,
+        "width": 260,
+        "height": 16.25
+      },
+      "android": {
+        "x": 39,
+        "y": 367,
+        "width": 260,
+        "height": 17
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 186.125,
+        "width": 0.0,
+        "height": 0.75
+      },
+      "maxAbsDelta": 186.125,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+      "web": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44
+      },
+      "android": {
+        "x": 39,
+        "y": 400,
+        "width": 260,
+        "height": 29
+      },
+      "deltas": {
+        "x": 26.0,
+        "y": 185.625,
+        "width": 0.0,
+        "height": 15.0
+      },
+      "maxAbsDelta": 185.625,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+      "web": {
+        "x": 167.0416717529297,
+        "y": 217.3541717529297,
+        "width": 16.041656494140625,
+        "height": 16.041656494140625
+      },
+      "android": {
+        "x": 45.98958206176758,
+        "y": 32.98958206176758,
+        "width": 8.020833015441895,
+        "height": 8.020833015441895
+      },
+      "deltas": {
+        "x": 121.05208969116211,
+        "y": 184.3645896911621,
+        "width": 8.02082347869873,
+        "height": 8.02082347869873
+      },
+      "maxAbsDelta": 184.3645896911621,
+      "within2px": false
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+      "web": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "android": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 861
+      },
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 17.0
+      },
+      "maxAbsDelta": 17.0,
+      "within2px": false
+    }
+  ]
+}

@@ -469,11 +469,11 @@ fun PlaceholderBox(
     ) {
         Text(
             reason,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             color = Color.Transparent,
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
-            lineHeight = 13.sp,
+            lineHeight = 15.4.sp,
             softWrap = true,
         )
         Row(
