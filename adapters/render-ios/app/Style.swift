@@ -75,6 +75,8 @@ struct RenderControl: Decodable {
     let environment: RenderEnvironmentInput?
     let unresolvedLabels: Bool?
     let frameExport: Bool?
+    let layoutTree: String?
+    let glyphCoverageProbe: Bool?
 }
 
 struct RenderIssue: Equatable {

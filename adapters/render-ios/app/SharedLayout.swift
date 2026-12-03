@@ -1,0 +1,528 @@
+import CoreText
+import Foundation
+import SwiftUI
+import UIKit
+
+private let iosSharedControlTags: Set<String> = ["button", "input", "meter", "progress", "select", "textarea"]
+private let iosSharedControlBoxProperties: Set<String> = [
+    "background", "backgroundColor", "fillLayers", "borderColor", "borderStyle", "borderWidth",
+    "borderTopColor", "borderTopStyle", "borderTopWidth", "borderRightColor", "borderRightStyle",
+    "borderRightWidth", "borderBottomColor", "borderBottomStyle", "borderBottomWidth",
+    "borderLeftColor", "borderLeftStyle", "borderLeftWidth", "borderRadius", "borderTopLeftRadius",
+    "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius", "boxShadow",
+]
+private let iosSharedControlTextProperties: Set<String> = [
+    "color", "fontFamily", "fontSize", "fontStyle", "fontWeight", "letterSpacing", "lineHeight",
+    "textAlign", "textDecorationLine", "textTransform", "whiteSpace",
+]
+private let iosSharedNativeAppearances: [String: Set<String>] = [
+    "button": ["push-button", "square-button"],
+    "input": ["textfield", "searchfield", "checkbox", "radio", "range"],
+    "meter": ["meter"],
+    "progress": ["progress-bar"],
+    "select": ["menulist", "menulist-button"],
+    "textarea": ["textfield"],
+]
+
+private struct IOSSharedStyleContext {
+    var styles: [String: SwiftUIResolvedStyle] = [:]
+    var nodes: [String: ModelNode] = [:]
+    var elementNodes: [String: ElementNode] = [:]
+}
+
+private func iosSharedLiteralString(_ expr: Expr?) -> String? {
+    guard case .literal(.string(let value))? = expr else { return nil }
+    return value
+}
+
+private func iosSharedExprText(_ expr: Expr) -> String? {
+    switch expr {
+    case .literal(.string(let value)): return value
+    case .literal(.number(let value)):
+        return value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
+    case .literal(.bool(let value)): return value ? "true" : "false"
+    default: return nil
+    }
+}
+
+private func iosSharedSubtreeText(_ node: ModelNode) -> String {
+    switch node {
+    case .text(let text):
+        return text.parts.compactMap(iosSharedExprText).joined()
+    case .element(let element):
+        return element.children.map(iosSharedSubtreeText).joined()
+    case .layer(let layer):
+        return layer.children.map(iosSharedSubtreeText).joined()
+    case .fragment(let fragment):
+        return fragment.children.map(iosSharedSubtreeText).joined()
+    case .placeholder, .unsupported:
+        return ""
+    }
+}
+
+private func iosSharedControlDisplayText(_ element: ElementNode) -> String {
+    switch element.tag.lowercased() {
+    case "select":
+        for child in element.children {
+            if case .element(let option) = child, option.tag.lowercased() == "option" {
+                return iosSharedSubtreeText(child)
+            }
+        }
+        return ""
+    case "input":
+        return iosSharedExprTextOrNil(element.props["value"]) ?? iosSharedExprTextOrNil(element.props["placeholder"]) ?? ""
+    case "textarea":
+        return iosSharedExprTextOrNil(element.props["value"]) ?? iosSharedExprTextOrNil(element.props["placeholder"]) ?? iosSharedSubtreeText(.element(element))
+    default:
+        return iosSharedSubtreeText(.element(element))
+    }
+}
+
+private func iosSharedExprTextOrNil(_ expr: Expr?) -> String? {
+    guard let expr else { return nil }
+    return iosSharedExprText(expr)
+}
+
+private func iosSharedControlAppearance(_ element: ElementNode, style: SwiftUIResolvedStyle, environment: RenderEnvironment, resolver: SwiftUIStyleResolver) -> String {
+    let tag = element.tag.lowercased()
+    guard iosSharedControlTags.contains(tag) else { return "css" }
+    if tag == "input", iosSharedLiteralString(element.props["type"])?.lowercased() == "hidden" { return "css" }
+    var authorStyled = false
+    for declaration in element.style where iosSharedControlBoxProperties.contains(declaration.property) {
+        guard declaration.when == nil || resolver.conditionHolds(declaration.when!) else { continue }
+        if declaration.from?.syntax != "userAgent" { authorStyled = true }
+    }
+    if style.keyword("appearance", default: "") == "none" || authorStyled { return "css" }
+    let appearance = style.keyword("appearance", default: "")
+    if appearance == "auto" || iosSharedNativeAppearances[tag]?.contains(appearance) == true { return "native" }
+    return "css"
+}
+
+private func iosSharedScalar(_ style: SwiftUIResolvedStyle, _ property: String, axis: SwiftUILengthAxis, fontSize: Double, width: Double, height: Double, resolver: SwiftUIStyleResolver) -> Double? {
+    resolver.scalar(style.values[property], axis: axis, fontSize: fontSize, containerWidth: width, containerHeight: height)
+}
+
+private func iosSharedColor(_ style: SwiftUIResolvedStyle, _ property: String) -> UIColor? {
+    style.color(property)?.uiColor
+}
+
+private func iosSharedRoundedPath(_ rect: CGRect, radius: Double) -> UIBezierPath {
+    UIBezierPath(roundedRect: rect, cornerRadius: min(radius, rect.width / 2, rect.height / 2))
+}
+
+final class IOSSharedLayoutDiagnostics {
+    var paintedMissingGlyphCount = 0
+}
+
+/// A UIKit canvas that paints the shared layout tree exactly where
+/// `dui layout-boxes` placed it. It performs no native layout of CSS boxes or
+/// text fragments; native controls are the only child views and are positioned
+/// at the same exact rectangles.
+final class IOSSharedLayoutView: UIView {
+    var model: SourceModel
+    var tree: SharedLayoutTree
+    var environment: RenderEnvironment
+    private var resolver: SwiftUIStyleResolver
+    private var context: IOSSharedStyleContext
+    private var nativeControls: [String: UIView] = [:]
+    private let diagnostics: IOSSharedLayoutDiagnostics
+
+    init(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment, diagnostics: IOSSharedLayoutDiagnostics) {
+        self.model = model
+        self.tree = tree
+        self.environment = environment
+        self.diagnostics = diagnostics
+        let rootFontSize = model.documentStyle?.rootFontSize.map { $0.value * ($0.unit == "rem" ? 16 : 1) } ?? 16
+        resolver = SwiftUIStyleResolver(model: model, environment: environment, rootFontSize: rootFontSize)
+        context = IOSSharedStyleContext()
+        super.init(frame: CGRect(x: 0, y: 0, width: tree.viewport.width, height: tree.viewport.height))
+        isOpaque = true
+        contentMode = .redraw
+        prepareContext()
+        syncNativeControls()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var intrinsicContentSize: CGSize { CGSize(width: tree.viewport.width, height: tree.viewport.height) }
+
+    private func prepareContext() {
+        var nodes: [String: ModelNode] = [:]
+        var elements: [String: ElementNode] = [:]
+        func collect(_ node: ModelNode) {
+            nodes[node.id] = node
+            if case .element(let element) = node { elements[element.id] = element }
+            switch node {
+            case .element(let element): element.children.forEach(collect)
+            case .layer(let layer): layer.children.forEach(collect)
+            case .fragment(let fragment): fragment.children.forEach(collect)
+            case .text, .placeholder, .unsupported: break
+            }
+        }
+        let component = model.components.first(where: { $0.id == tree.component }) ?? model.components.first
+        if let component { collect(component.root) }
+
+        var inherited = SwiftUIResolvedStyle()
+        if let document = model.documentStyle {
+            inherited = resolver.resolvedStyle(declarations: document.root?.style ?? [], parent: inherited)
+            inherited = resolver.resolvedStyle(declarations: document.body?.style ?? [], parent: inherited)
+        }
+        var styles: [String: SwiftUIResolvedStyle] = [:]
+        func walk(_ node: ModelNode, parent: SwiftUIResolvedStyle) {
+            var style = parent
+            switch node {
+            case .element(let element):
+                style = resolver.resolvedStyle(declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
+                style = swiftUIApplyUserAgentDefaults(style: style, tag: element.tag, role: element.role)
+                element.children.forEach { walk($0, parent: style) }
+            case .layer(let layer):
+                style = resolver.resolvedStyle(declarations: layer.style, parent: parent)
+                layer.children.forEach { walk($0, parent: style) }
+            case .fragment(let fragment):
+                fragment.children.forEach { walk($0, parent: style) }
+            case .text, .placeholder, .unsupported:
+                break
+            }
+            styles[node.id] = style
+        }
+        if let component { walk(component.root, parent: inherited) }
+        context = IOSSharedStyleContext(styles: styles, nodes: nodes, elementNodes: elements)
+    }
+
+    private func style(for id: String) -> SwiftUIResolvedStyle {
+        context.styles[id] ?? SwiftUIResolvedStyle()
+    }
+
+    private func paintStyle(for box: SharedLayoutBox) -> SwiftUIResolvedStyle {
+        guard let element = context.elementNodes[box.id] else { return style(for: box.id) }
+        let style = style(for: box.id)
+        if iosSharedControlAppearance(element, style: style, environment: environment, resolver: resolver) == "native" {
+            var filtered = SwiftUIResolvedStyle()
+            for property in iosSharedControlTextProperties {
+                if let value = style.values[property] { filtered.values[property] = value }
+            }
+            filtered.declared = style.declared.intersection(iosSharedControlTextProperties)
+            return filtered
+        }
+        return style
+    }
+
+    private func syncNativeControls() {
+        for view in nativeControls.values { view.removeFromSuperview() }
+        nativeControls.removeAll()
+        func visit(_ box: SharedLayoutBox) {
+            if let element = context.elementNodes[box.id] {
+                let style = style(for: box.id)
+                if iosSharedControlAppearance(element, style: style, environment: environment, resolver: resolver) == "native",
+                   let control = makeNativeControl(element, box: box, style: style) {
+                    control.frame = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+                    control.autoresizingMask = []
+                    addSubview(control)
+                    nativeControls[box.id] = control
+                }
+            }
+            box.children.forEach(visit)
+        }
+        visit(tree.root)
+    }
+
+    private func makeNativeControl(_ element: ElementNode, box: SharedLayoutBox, style: SwiftUIResolvedStyle) -> UIView? {
+        let text = iosSharedControlDisplayText(element)
+        switch element.tag.lowercased() {
+        case "button":
+            let button = UIButton(type: .system)
+            button.setTitle(text, for: .normal)
+            button.isUserInteractionEnabled = false
+            return button
+        case "select":
+            let button = UIButton(type: .system)
+            button.setTitle(text, for: .normal)
+            button.isUserInteractionEnabled = false
+            return button
+        case "input":
+            let type = iosSharedLiteralString(element.props["type"])?.lowercased() ?? "text"
+            if type == "checkbox" || type == "radio" {
+                let button = UIButton(type: .system)
+                button.setTitle(text, for: .normal)
+                button.isUserInteractionEnabled = false
+                return button
+            }
+            let field = UITextField(frame: .zero)
+            field.text = text
+            field.borderStyle = .roundedRect
+            field.isEnabled = false
+            return field
+        case "textarea":
+            let view = UITextView(frame: .zero)
+            view.text = text
+            view.isEditable = false
+            view.isScrollEnabled = false
+            return view
+        case "progress", "meter":
+            let progress = UIProgressView(progressViewStyle: .bar)
+            progress.progress = Float(sharedNumberProp(element.props["value"]) ?? 0)
+            progress.observedProgress = nil
+            if let maximum = sharedNumberProp(element.props["max"]), maximum > 0 {
+                progress.progress = Float((sharedNumberProp(element.props["value"]) ?? 0) / maximum)
+            }
+            return progress
+        default:
+            return nil
+        }
+    }
+
+    private func sharedNumberProp(_ expr: Expr?) -> Double? {
+        guard case .literal(.number(let value))? = expr else { return nil }
+        return value
+    }
+
+    override func draw(_ dirtyRect: CGRect) {
+        guard let cg = UIGraphicsGetCurrentContext() else { return }
+        diagnostics.paintedMissingGlyphCount = 0
+        if let bodyBackground = documentBackgroundColor() {
+            bodyBackground.setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: tree.viewport.width, height: tree.viewport.height))
+        } else {
+            UIColor.white.setFill()
+            cg.fill(CGRect(x: 0, y: 0, width: tree.viewport.width, height: tree.viewport.height))
+        }
+        drawBox(tree.root, context: cg)
+    }
+
+    private func documentBackgroundColor() -> UIColor? {
+        guard let root = context.nodes[tree.root.id] else { return nil }
+        return iosSharedColor(style(for: root.id), "backgroundColor") ?? iosSharedColor(style(for: root.id), "background")
+    }
+
+    private func drawBox(_ box: SharedLayoutBox, context cg: CGContext) {
+        guard box.width > 0 || box.height > 0 else { return }
+        let frame = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+        let style = paintStyle(for: box)
+        let element = context.elementNodes[box.id]
+        let isNative = element.map { iosSharedControlAppearance($0, style: self.style(for: box.id), environment: environment, resolver: resolver) == "native" } ?? false
+        cg.saveGState()
+        if let opacity = optionalNumber(style, "opacity") { cg.setAlpha(max(0, min(1, opacity))) }
+        let overflowX = style.keyword("overflowX", default: "visible")
+        let overflowY = style.keyword("overflowY", default: "visible")
+        if overflowX == "hidden" || overflowX == "clip" || overflowY == "hidden" || overflowY == "clip" {
+            cg.clip(to: frame)
+        }
+        if !isNative {
+            drawElementFill(frame, style: style, context: cg)
+        }
+        if element?.tag.lowercased() == "svg", let element {
+            drawSVG(element, in: frame, style: style, context: cg)
+        }
+        if !box.textLines.isEmpty && !isNative {
+            drawFragments(box.textLines, in: frame, box: box)
+        } else if !isNative, let element, ["input", "textarea", "select"].contains(element.tag.lowercased()) {
+            drawControlText(element, in: frame, style: style)
+        }
+        for child in box.children.sorted(by: iosSharedChildOrder) {
+            // A closed html select does not paint its option elements. The selected
+            // option text is painted by the control itself instead.
+            if element?.tag.lowercased() == "select", child.tag?.lowercased() == "option" { continue }
+            drawBox(child, context: cg)
+        }
+        if !isNative {
+            drawElementBorder(frame, style: style)
+        }
+        cg.restoreGState()
+    }
+
+    private func iosSharedChildOrder(_ lhs: SharedLayoutBox, _ rhs: SharedLayoutBox) -> Bool {
+        let lz = Int(optionalNumber(style(for: lhs.id), "zIndex") ?? 0)
+        let rz = Int(optionalNumber(style(for: rhs.id), "zIndex") ?? 0)
+        if lz == rz { return false }
+        return lz < rz
+    }
+
+    private func optionalNumber(_ style: SwiftUIResolvedStyle, _ property: String) -> Double? {
+        if case .number(let value) = style.values[property] { return value }
+        return nil
+    }
+
+    private func scalar(_ style: SwiftUIResolvedStyle, _ property: String, axis: SwiftUILengthAxis, fontSize: Double, frame: CGRect) -> Double? {
+        iosSharedScalar(style, property, axis: axis, fontSize: fontSize, width: frame.width, height: frame.height, resolver: resolver)
+    }
+
+    private func drawElementFill(_ rect: CGRect, style: SwiftUIResolvedStyle, context cg: CGContext) {
+        guard rect.width > 0, rect.height > 0 else { return }
+        let fontSize = fontSize(style)
+        let radius = max(
+            scalar(style, "borderTopLeftRadius", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0,
+            scalar(style, "borderRadius", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0
+        )
+        let path = iosSharedRoundedPath(rect, radius: radius)
+        if case .fillLayers(let layers)? = style.values["fillLayers"], !layers.isEmpty {
+            cg.saveGState()
+            path.addClip()
+            let borderInsets = EdgeInsets(
+                top: scalar(style, "borderTopWidth", axis: .vertical, fontSize: fontSize, frame: rect) ?? 0,
+                leading: scalar(style, "borderLeftWidth", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0,
+                bottom: scalar(style, "borderBottomWidth", axis: .vertical, fontSize: fontSize, frame: rect) ?? 0,
+                trailing: scalar(style, "borderRightWidth", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0
+            )
+            let paddingInsets = EdgeInsets(
+                top: scalar(style, "paddingTop", axis: .vertical, fontSize: fontSize, frame: rect) ?? 0,
+                leading: scalar(style, "paddingLeft", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0,
+                bottom: scalar(style, "paddingBottom", axis: .vertical, fontSize: fontSize, frame: rect) ?? 0,
+                trailing: scalar(style, "paddingRight", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0
+            )
+            DuiFillLayerPainter(layers: layers, resolver: resolver, fontSize: fontSize, borderInsets: borderInsets, paddingInsets: paddingInsets).draw(in: rect, context: cg)
+            cg.restoreGState()
+        } else if let color = iosSharedColor(style, "backgroundColor") ?? iosSharedColor(style, "background") {
+            color.setFill()
+            path.fill()
+        }
+    }
+
+    private func drawElementBorder(_ rect: CGRect, style: SwiftUIResolvedStyle) {
+        guard rect.width > 0, rect.height > 0 else { return }
+        let fontSize = fontSize(style)
+        func edge(_ side: String) -> (width: Double, color: UIColor?, lineStyle: String) {
+            let width = scalar(style, "border\(side)Width", axis: .horizontal, fontSize: fontSize, frame: rect)
+                ?? scalar(style, "borderWidth", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0
+            let color = iosSharedColor(style, "border\(side)Color") ?? iosSharedColor(style, "borderColor") ?? .black
+            let lineStyle = style.keyword("border\(side)Style", default: style.keyword("borderStyle", default: "none"))
+            return (width, color, lineStyle)
+        }
+        let edges = [edge("Top"), edge("Right"), edge("Bottom"), edge("Left")]
+        guard let width = edges.map(\.width).max(), width > 0 else { return }
+        guard edges.allSatisfy({ $0.lineStyle != "none" && $0.lineStyle != "hidden" }) else { return }
+        let color = edges[0].color ?? .black
+        color.setStroke()
+        let radius = scalar(style, "borderRadius", axis: .horizontal, fontSize: fontSize, frame: rect) ?? 0
+        let path = iosSharedRoundedPath(rect.insetBy(dx: width / 2, dy: width / 2), radius: max(0, radius - width / 2))
+        path.lineWidth = width
+        if edges.contains(where: { $0.lineStyle == "dashed" }) {
+            path.setLineDash([width * 3, width * 2], count: 2, phase: 0)
+        } else if edges.contains(where: { $0.lineStyle == "dotted" }) {
+            path.setLineDash([width, width], count: 2, phase: 0)
+        }
+        path.stroke()
+    }
+
+    private func drawSVG(_ element: ElementNode, in rect: CGRect, style: SwiftUIResolvedStyle, context: CGContext) {
+        guard rect.width > 0, rect.height > 0 else { return }
+        let color = style.color("color")
+        DuiSVGDocument(root: element, intrinsicWidth: rect.width, intrinsicHeight: rect.height, currentColor: color).draw(in: rect, context: context)
+    }
+
+    private func drawFragments(_ fragments: [SharedTextLineFragment], in frame: CGRect, box: SharedLayoutBox) {
+        for fragment in fragments where !fragment.text.isEmpty {
+            let ownerId = fragment.nodeId ?? box.id
+            let ownerStyle = style(for: ownerId)
+            let fallback = iosSharedColor(style(for: box.id), "color") ?? .label
+            let color = iosSharedColor(ownerStyle, "color") ?? fallback
+            let decoration = ownerStyle.keyword("textDecorationLine", default: "none")
+            let attributed = CoreTextMeasure.attributedString(
+                text: fragment.text,
+                family: fragment.style.font.family,
+                size: fragment.style.font.size,
+                weight: fragment.style.font.weight,
+                italic: fragment.style.font.italic,
+                letterSpacing: fragment.style.font.letterSpacing,
+                color: color,
+                decoration: decoration == "none" ? nil : decoration
+            )
+            // The fragment baseline is exact shared-layout output. Subtract the measured
+            // ascent to obtain UIKit's upper-left string-drawing origin.
+            let measured = CoreTextMeasure.measureRun(
+                text: fragment.text,
+                family: fragment.style.font.family,
+                size: fragment.style.font.size,
+                weight: fragment.style.font.weight,
+                italic: fragment.style.font.italic,
+                letterSpacing: fragment.style.font.letterSpacing
+            )
+            diagnostics.paintedMissingGlyphCount += measured.missingGlyphs
+            let x = frame.minX + fragment.x
+            let y = frame.minY + fragment.baseline - measured.ascent
+            attributed.draw(at: CGPoint(x: x, y: y))
+        }
+    }
+
+    private func drawControlText(_ element: ElementNode, in frame: CGRect, style: SwiftUIResolvedStyle) {
+        var text = iosSharedControlDisplayText(element)
+        guard !text.isEmpty else { return }
+        switch style.keyword("textTransform", default: "none") {
+        case "uppercase": text = text.uppercased()
+        case "lowercase": text = text.lowercased()
+        case "capitalize": text = text.capitalized
+        default: break
+        }
+        let fontSize = fontSize(style)
+        let family: String
+        if case .keyword(let list) = style.values["fontFamily"] { family = list } else { family = "sans-serif" }
+        let weight = style.number("fontWeight", default: 400)
+        let italic = style.keyword("fontStyle", default: "normal") == "italic"
+        let letterSpacing = scalar(style, "letterSpacing", axis: .font, fontSize: fontSize, frame: frame) ?? 0
+        let color = iosSharedColor(style, "color") ?? .label
+        let decoration = style.keyword("textDecorationLine", default: "none")
+        let attributed = CoreTextMeasure.attributedString(
+            text: text,
+            family: family,
+            size: fontSize,
+            weight: weight,
+            italic: italic,
+            letterSpacing: letterSpacing,
+            color: color,
+            decoration: decoration == "none" ? nil : decoration
+        )
+        let measured = CoreTextMeasure.measureLayoutText(
+            text: text,
+            family: family,
+            size: fontSize,
+            weight: weight,
+            italic: italic,
+            letterSpacing: letterSpacing,
+            lineHeight: resolver.lineHeight(style.values["lineHeight"], fontSize: fontSize, containerWidth: frame.width, containerHeight: frame.height),
+            whiteSpace: style.keyword("whiteSpace", default: "normal"),
+            availableWidth: frame.width
+        )
+        let horizontalPadding = controlTextInset(element, style: style, frame: frame)
+        let maxWidth = max(0, frame.width - horizontalPadding.left - horizontalPadding.right)
+        let x: Double
+        switch style.keyword("textAlign", default: "start") {
+        case "center": x = frame.minX + horizontalPadding.left + max(0, (maxWidth - measured.width) / 2)
+        case "right", "end": x = frame.minX + frame.width - horizontalPadding.right - measured.width
+        default: x = frame.minX + horizontalPadding.left
+        }
+        diagnostics.paintedMissingGlyphCount += measured.missingGlyphs
+        let y = frame.minY + max(0, (frame.height - measured.height) / 2)
+        attributed.draw(at: CGPoint(x: x, y: y))
+    }
+
+    private func controlTextInset(_ element: ElementNode, style: SwiftUIResolvedStyle, frame: CGRect) -> (left: Double, right: Double) {
+        let fontSize = fontSize(style)
+        func scalarValue(_ name: String) -> Double {
+            scalar(style, name, axis: .horizontal, fontSize: fontSize, frame: frame) ?? 0
+        }
+        let start = scalarValue("paddingStart")
+        let end = scalarValue("paddingEnd")
+        let leftWidth = scalarValue("borderLeftWidth")
+        let rightWidth = scalarValue("borderRightWidth")
+        if style.keyword("writingDirection", default: "ltr") == "rtl" {
+            return (end + leftWidth, start + rightWidth)
+        }
+        return (start + leftWidth, end + rightWidth)
+    }
+
+    private func fontSize(_ style: SwiftUIResolvedStyle) -> Double {
+        iosSharedScalar(style, "fontSize", axis: .font, fontSize: 16, width: environment.viewportWidth, height: environment.viewportHeight, resolver: resolver) ?? 16
+    }
+}
+
+struct IOSSharedLayoutRepresentable: UIViewRepresentable {
+    let model: SourceModel
+    let tree: SharedLayoutTree
+    let environment: RenderEnvironment
+    let diagnostics: IOSSharedLayoutDiagnostics
+
+    func makeUIView(context: Context) -> IOSSharedLayoutView {
+        IOSSharedLayoutView(model: model, tree: tree, environment: environment, diagnostics: diagnostics)
+    }
+
+    func updateUIView(_ uiView: IOSSharedLayoutView, context: Context) {}
+}
