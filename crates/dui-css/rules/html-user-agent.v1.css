@@ -1,0 +1,101 @@
+/*
+ * dui user-agent cascade table v1, derived from the HTML Standard,
+ * "Rendering" (https://html.spec.whatwg.org/multipage/rendering.html).
+ * This file is original clean-room data. Each rule comment names its spec section.
+ * Form-control values that the standard leaves to the user agent use the dui
+ * Chromium baseline in browser-chromium-ua-baseline.v1.json (Chrome 158.0.8127.107 on macOS arm64,
+ * measured 2026-12-03); they are measurements, not copied browser source.
+ */
+
+/* HTML Standard 15.3.1: hidden elements */
+area, base, basefont, datalist, head, link, meta, noembed, noframes, param, rp, script, style, template, title { display: none; }
+[hidden] { display: none; }
+input[type="hidden"] { display: none !important; }
+
+/* HTML Standard 15.3.2: the page */
+html, body { display: block; }
+body { margin: 8px; }
+
+/* HTML Standard 15.3.3: flow content */
+address, article, aside, blockquote, center, details, dialog, div, dl,
+fieldset, figcaption, figure, footer, form, header, hgroup, hr, main, menu,
+nav, ol, p, pre, section, summary, ul { display: block; }
+blockquote, figure { margin: 1em 40px; }
+p { margin: 1em 0; }
+pre { font-family: monospace; white-space: pre; margin: 1em 0; }
+
+/* HTML Standard 15.3.4: phrasing content */
+a[href] { text-decoration-line: underline; }
+b, strong { font-weight: bolder; }
+address, em, i, cite, dfn, var { font-style: italic; }
+code, kbd, samp, tt { font-family: monospace; }
+sub { vertical-align: sub; line-height: normal; font-size: smaller; }
+sup { vertical-align: super; line-height: normal; font-size: smaller; }
+center { text-align: center; }
+
+/* HTML Standard 15.3.6: headings */
+h1, h2, h3, h4, h5, h6 { display: block; font-weight: 700; }
+h1 { font-size: 2em; margin: 0.67em 0; }
+h2 { font-size: 1.5em; margin: 0.83em 0; }
+h3 { font-size: 1.17em; margin: 1em 0; }
+h4 { font-size: 1em; margin: 1.33em 0; }
+h5 { font-size: 0.83em; margin: 1.67em 0; }
+h6 { font-size: 0.67em; margin: 2.33em 0; }
+
+/* HTML Standard 15.3.7: lists */
+ol, ul, menu { margin: 1em 0; padding-inline-start: 40px; }
+li { display: list-item; text-align: start; }
+dd { margin-inline-start: 40px; }
+dt { display: block; }
+
+/* HTML Standard 15.3.8: tables */
+table { display: table; box-sizing: border-box; border-collapse: separate; border-spacing: 2px; }
+caption { display: table-caption; text-align: center; }
+thead { display: table-header-group; vertical-align: middle; }
+tbody { display: table-row-group; vertical-align: middle; }
+tfoot { display: table-footer-group; vertical-align: middle; }
+tr { display: table-row; }
+td, th { display: table-cell; padding: 1px; }
+th { font-weight: 700; text-align: center; }
+
+/* HTML Standard 15.3.10 (form-control resets) and 15.5.4/15.5.6/15.5.16/15.5.17 (widget display); UA-chosen values use the Chromium baseline. */
+button, input, select, textarea {
+  display: inline-block;
+  margin: 0;
+  font-size: 13.3333px;
+  font-weight: 400;
+  font-style: normal;
+  line-height: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  vertical-align: baseline;
+  appearance: auto;
+}
+input[type="hidden"], input[type="file"], input[type="image"] { appearance: none; }
+button, input, select { font-family: Arial; }
+textarea { font-family: monospace; white-space: pre-wrap; }
+button, select { box-sizing: border-box; }
+input, textarea { box-sizing: content-box; }
+button { padding: 1px 6px; text-align: center; }
+input { padding: 1px 2px; text-align: start; }
+select, textarea { text-align: start; }
+textarea { padding: 2px; }
+input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
+textarea { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); }
+button { border-width: 2px; border-style: outset; border-color: rgb(0,0,0); }
+select { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); white-space: pre; }
+
+/* HTML Standard 15.5.16: the select element */
+optgroup, option { display: block; }
+optgroup { font-weight: bolder; }
+option { padding: 0 2px 1px; }
+
+/* HTML Standard 15.3.3: flow content */
+slot { display: contents; }
+
+/* HTML Standard 15.3.11: the hr element */
+hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }
+
+/* HTML Standard 15.3.12: the fieldset and legend elements */
+fieldset { margin-inline: 2px; padding: 0.35em 0.75em 0.625em; border-width: 2px; border-style: groove; }
+legend { display: block; padding-inline: 2px; }
