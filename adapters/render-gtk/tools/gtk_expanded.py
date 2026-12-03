@@ -934,9 +934,11 @@ class ExpandedBuilder:
             hidden=Gtk.Box(); hidden.set_visible(False); self.register(node,hidden,issues); return hidden
         widget,layout_kind,used_display=self.make_container(values,node)
         has_max=values.get("maxWidth") is not None or values.get("maxHeight") is not None
+        exact_width=isinstance(values.get("width"),dict) and values.get("width",{}).get("kind") in ("length","clamp")
+        exact_height=isinstance(values.get("height"),dict) and values.get("height",{}).get("kind") in ("length","clamp")
         constraint_box=None; constraint_manager=None
         participant=widget
-        if has_max and kind!="fragment":
+        if (has_max or exact_width or exact_height) and kind!="fragment":
             constraint_box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             constraint_manager=ExactBinLayoutManager()
             constraint_box.set_layout_manager(constraint_manager)
