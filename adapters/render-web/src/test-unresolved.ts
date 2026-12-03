@@ -373,6 +373,110 @@ function percentHeightChainModel(): Json {
   };
 }
 
+function unresolvedTextModel(): Json {
+  const opaque = { kind: "opaque", text: "projectLabel()", reads: [] };
+  const diagnostic =
+    "pure function() - unproven: the expression cannot be proven from the extracted facts";
+  const element = (id: string, tag: string, children: Json[], props?: Json) => ({
+    kind: "element",
+    id,
+    tag,
+    ...(props ? { props } : {}),
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element("unresolved-text-root", "main", [
+          element(
+            "unresolved-select",
+            "select",
+            [
+              element("select-alpha", "option", [text("select-alpha-text", "Alpha")], {
+                value: { kind: "literal", value: "alpha" },
+              }),
+              element("select-beta", "option", [text("select-beta-text", "Beta")], {
+                value: { kind: "literal", value: "beta" },
+              }),
+            ],
+            {
+              "aria-label": { kind: "literal", value: "Project" },
+              value: opaque,
+            },
+          ),
+          element("unresolved-option-select", "select", [
+            element(
+              "unresolved-option",
+              "option",
+              [
+                {
+                  kind: "placeholder",
+                  id: "unresolved-option-placeholder",
+                  reason: diagnostic,
+                  subject: "function",
+                  location,
+                },
+              ],
+              { value: { kind: "literal", value: "unknown" } },
+            ),
+          ]),
+          element("attribute-option-select", "select", [
+            element("attribute-option", "option", [], {
+              value: { kind: "literal", value: "attribute" },
+              label: opaque,
+            }),
+          ]),
+          element("unresolved-text-host", "div", [
+            {
+              kind: "text",
+              id: "unresolved-text-part",
+              parts: [
+                { kind: "literal", value: "before " },
+                opaque,
+                { kind: "literal", value: " after" },
+              ],
+              location,
+            },
+          ]),
+          element("unresolved-button", "button", [text("button-text", "Button")], {
+            "aria-label": opaque,
+            value: opaque,
+          }),
+          element("unresolved-input", "input", [], {
+            "aria-label": { kind: "literal", value: "Label" },
+            placeholder: opaque,
+          }),
+          element("unresolved-svg", "svg", [
+            element(
+              "unresolved-svg-text",
+              "text",
+              [
+                {
+                  kind: "text",
+                  id: "unresolved-svg-text-part",
+                  parts: [opaque],
+                  location,
+                },
+              ],
+              {
+                x: { kind: "literal", value: 0 },
+                y: { kind: "literal", value: 10 },
+              },
+            ),
+          ]),
+        ]),
+      },
+    ],
+  };
+}
+
 function geometryScript(): string {
   return `(() => ({
     scrollX: window.scrollX,
@@ -865,6 +969,105 @@ async function main(): Promise<void> {
       );
       assert.match(String(inherited.marked), /color/);
       await cdp.closePage(inheritPage.page);
+    }
+
+    for (const labels of [true, false] as const) {
+      const textPage = await openModel(
+        cdp,
+        scratch,
+        `unresolved-text-${labels ? "on" : "off"}`,
+        unresolvedTextModel(),
+        { component: "root", unresolvedLabels: labels },
+      );
+      const textDiagnostics = (await cdp.evaluate(
+        textPage.page,
+        `(() => {
+          const select = document.querySelector('[data-dui-node="unresolved-select"]');
+          const selected = select instanceof HTMLSelectElement ? select.selectedOptions[0] : undefined;
+          const option = document.querySelector('[data-dui-node="unresolved-option"]');
+          const attributeOption = document.querySelector('[data-dui-node="attribute-option"]');
+          const host = document.querySelector('[data-dui-node="unresolved-text-host"]');
+          const button = document.querySelector('[data-dui-node="unresolved-button"]');
+          const input = document.querySelector('[data-dui-node="unresolved-input"]');
+          const svgText = document.querySelector('[data-dui-node="unresolved-svg-text"]');
+          return {
+            selectedText: selected?.textContent ?? '',
+            selectedTitle: selected?.getAttribute('title') ?? '',
+            selectedDescription: selected?.getAttribute('aria-description') ?? '',
+            selectedDisabled: selected?.disabled === true,
+            selectValue: select instanceof HTMLSelectElement ? select.value : 'missing',
+            selectData: select instanceof HTMLElement ? select.dataset.duiUnresolved ?? '' : '',
+            selectTitle: select?.getAttribute('title') ?? '',
+            optionText: option?.textContent ?? '',
+            optionTitle: option?.getAttribute('title') ?? '',
+            optionDescription: option?.getAttribute('aria-description') ?? '',
+            attributeText: attributeOption?.textContent ?? '',
+            attributeLabel: attributeOption?.getAttribute('label'),
+            attributeData: attributeOption instanceof HTMLElement ? attributeOption.dataset.duiUnresolved ?? '' : '',
+            attributeTitle: attributeOption?.getAttribute('title') ?? '',
+            hostText: host?.textContent ?? '',
+            hostPlaceholderTitle: host?.querySelector('.dui-placeholder')?.getAttribute('title') ?? '',
+            hostPlaceholderDescription: host?.querySelector('.dui-placeholder')?.getAttribute('aria-description') ?? '',
+            buttonLabel: button?.getAttribute('aria-label'),
+            buttonValue: button?.getAttribute('value'),
+            buttonData: button instanceof HTMLElement ? button.dataset.duiUnresolved ?? '' : '',
+            buttonTitle: button?.getAttribute('title') ?? '',
+            inputPlaceholder: input?.getAttribute('placeholder'),
+            inputData: input instanceof HTMLElement ? input.dataset.duiUnresolved ?? '' : '',
+            inputTitle: input?.getAttribute('title') ?? '',
+            svgTextText: svgText?.textContent ?? '',
+            svgTextTitle: svgText?.getAttribute('title') ?? '',
+            svgTextDescription: svgText?.getAttribute('aria-description') ?? '',
+            bodyText: document.getElementById('dui-target')?.textContent ?? '',
+            visibleLabels: Array.from(document.querySelectorAll('.dui-unresolved-label'))
+              .filter((label) => label instanceof HTMLElement && !label.hidden).length,
+            markedCount: document.querySelectorAll('.dui-unresolved').length,
+          };
+        })()`,
+      )) as Json;
+      assert.equal(textDiagnostics.selectedText, "? expression");
+      assert.equal(textDiagnostics.selectValue, "");
+      assert.equal(textDiagnostics.selectedDisabled, true);
+      assert.match(String(textDiagnostics.selectedTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.selectedTitle), /unproven/);
+      assert.match(String(textDiagnostics.selectedDescription), /unproven/);
+      assert.equal(textDiagnostics.optionText, "? function");
+      assert.match(String(textDiagnostics.optionTitle), /pure function\(\)/);
+      assert.match(String(textDiagnostics.optionDescription), /the expression cannot be proven/);
+      assert.equal(textDiagnostics.attributeText, "");
+      assert.equal(textDiagnostics.attributeLabel, null);
+      assert.equal(textDiagnostics.hostText, "before ?expression after");
+      assert.match(String(textDiagnostics.hostPlaceholderTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.hostPlaceholderDescription), /unproven/);
+      assert.equal(textDiagnostics.buttonLabel, null);
+      assert.equal(textDiagnostics.buttonValue, null);
+      assert.equal(textDiagnostics.inputPlaceholder, null);
+      assert.equal(textDiagnostics.svgTextText, "? expression");
+      assert.match(String(textDiagnostics.svgTextTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.svgTextDescription), /the expression cannot be proven/);
+      assert.match(String(textDiagnostics.selectData), /value/);
+      assert.match(String(textDiagnostics.selectTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.attributeTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.buttonTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.inputTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.attributeData), /label/);
+      assert.match(String(textDiagnostics.buttonData), /aria-label/);
+      assert.match(String(textDiagnostics.buttonData), /value/);
+      assert.match(String(textDiagnostics.inputData), /placeholder/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /pure function\(\)/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /projectLabel\(\)/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /the expression cannot be proven/);
+      assert.equal(
+        Number(textDiagnostics.visibleLabels) > 0,
+        labels,
+        `visible diagnostic badges follow unresolvedLabels: ${JSON.stringify(textDiagnostics)}`,
+      );
+      assert.equal(
+        Number(textDiagnostics.markedCount) > 0,
+        labels,
+        `visible diagnostic outlines follow unresolvedLabels: ${JSON.stringify(textDiagnostics)}`,
+      );
+      await cdp.closePage(textPage.page);
     }
   } finally {
     await cdp.close();

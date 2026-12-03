@@ -19,6 +19,12 @@ type UnresolvedIssue = {
   reason: string;
 };
 
+type ExpressionProblem = {
+  text: string;
+  reason: string;
+  subject: string;
+};
+
 type RenderedElement = {
   element: HTMLElement;
   node: Json;
@@ -386,6 +392,90 @@ function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
     default:
       return undefined;
   }
+}
+
+const RESOLVABLE_EXPRESSION_KINDS = new Set([
+  "literal",
+  "undefined",
+  "slot",
+  "context",
+  "array",
+  "object",
+  "record",
+  "index",
+  "optionalIndex",
+  "conditional",
+  "unary",
+  "binary",
+  "viewportMatches",
+]);
+
+function expressionProblem(expr: Json | undefined): ExpressionProblem | undefined {
+  if (!expr || RESOLVABLE_EXPRESSION_KINDS.has(String(expr.kind))) return undefined;
+  let subject = "expression";
+  switch (expr.kind) {
+    case "template":
+    case "renderFunction":
+      subject = "render";
+      break;
+    case "nodeValue":
+      subject = "element";
+      break;
+    case "function":
+    case "call":
+    case "program":
+      subject = "function";
+      break;
+    case "registryClass":
+    case "cva":
+    case "tailwindMerge":
+      subject = "class";
+      break;
+    case "staticAsset":
+      subject = "static asset";
+      break;
+    case "viewportMedia":
+    case "viewportWidth":
+    case "viewportHeight":
+      subject = "viewport";
+      break;
+    case "project":
+    case "selectRows":
+    case "entries":
+    case "mapPairs":
+    case "item":
+    case "binding":
+    case "builtin":
+      subject = "value";
+      break;
+  }
+  const text = typeof expr.text === "string" && expr.text ? expr.text : `${subject} expression`;
+  return {
+    text,
+    reason: `${text} - unproven: the expression cannot be proven from the extracted facts`,
+    subject,
+  };
+}
+
+function placeholderLabel(subject: string): string {
+  return `? ${subject}`;
+}
+
+function addPlaceholderDiagnostics(element: HTMLElement, reason: string): void {
+  for (const attribute of ["title", "aria-description"] as const) {
+    const existing = element.getAttribute(attribute);
+    if (!existing) element.setAttribute(attribute, reason);
+    else if (!existing.split("\n").includes(reason))
+      element.setAttribute(attribute, `${existing}\n${reason}`);
+  }
+}
+
+function textOnlyElement(element: HTMLElement): boolean {
+  return (
+    element instanceof HTMLOptionElement ||
+    (element.namespaceURI === "http://www.w3.org/2000/svg" &&
+      (element.localName === "text" || element.localName === "tspan"))
+  );
 }
 
 function interactionActive(kind: string, element: HTMLElement): boolean {
@@ -1073,11 +1163,6 @@ function placeholder(reason: string, locationText: string, subject = "placeholde
   element.setAttribute("aria-label", `Unknown placeholder: ${subject}`);
   element.setAttribute("aria-description", reason);
 
-  const reasonText = document.createElement("span");
-  reasonText.className = "dui-placeholder-reason";
-  reasonText.setAttribute("aria-hidden", "true");
-  reasonText.textContent = reason;
-
   const content = document.createElement("span");
   content.className = "dui-placeholder-content";
   content.setAttribute("aria-hidden", "true");
@@ -1088,7 +1173,7 @@ function placeholder(reason: string, locationText: string, subject = "placeholde
   label.className = "dui-placeholder-subject";
   label.textContent = subject;
   content.append(glyph, label);
-  element.append(reasonText, content);
+  element.append(content);
   return element;
 }
 
@@ -1219,9 +1304,26 @@ function roleTag(node: Json): string {
   return /^[A-Za-z][A-Za-z0-9._-]*$/.test(tag) ? tag : "div";
 }
 
+function propExpressionProblems(node: Json): UnresolvedIssue[] {
+  const issues: UnresolvedIssue[] = [];
+  for (const [name, expression] of Object.entries(node.props ?? {})) {
+    if (name.startsWith("on") || name === "assetSrc") continue;
+    const problem = expressionProblem(expression as Json);
+    if (problem) {
+      issues.push({ property: name, text: problem.text, reason: problem.reason });
+    }
+  }
+  return issues;
+}
+
+function elementUnresolvedIssues(node: Json, styleIssues: UnresolvedIssue[]): UnresolvedIssue[] {
+  return [...styleIssues, ...propExpressionProblems(node)];
+}
+
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
     if (name.startsWith("on") || name === "assetSrc") continue;
+    if (expressionProblem(expression as Json)) continue;
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
     if (typeof value === "boolean") {
@@ -1242,6 +1344,26 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     if (!element.getAttribute("alt")) element.alt = "";
   }
   if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
+}
+
+function applyUnresolvedPropDiagnostics(element: HTMLElement, node: Json): void {
+  for (const issue of propExpressionProblems(node))
+    addPlaceholderDiagnostics(element, issue.reason);
+}
+
+function applyUnresolvedSelectValue(element: HTMLElement, node: Json): void {
+  if (!(element instanceof HTMLSelectElement)) return;
+  const problem = expressionProblem(node.props?.value as Json | undefined);
+  if (!problem) return;
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = placeholderLabel(problem.subject);
+  option.title = problem.reason;
+  option.setAttribute("aria-description", problem.reason);
+  option.disabled = true;
+  option.defaultSelected = true;
+  option.selected = true;
+  element.prepend(option);
 }
 
 function easingCss(easing: Json): string {
@@ -1508,12 +1630,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
         customProperties,
       );
-      entry.element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
+      const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
+      entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
-        input.unresolvedLabels && computed.unresolved.length > 0,
+        input.unresolvedLabels && unresolved.length > 0,
       );
-      updateUnresolvedLabel(entry.label, computed.unresolved, input.unresolvedLabels);
+      updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
     }
     markRegionPlaceholders(mount);
@@ -1525,30 +1648,58 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
   };
 
-  const renderNode = (node: Json, parentValues: StyleValues): Node => {
+  const renderNode = (node: Json, parentValues: StyleValues, textOnlyHost?: HTMLElement): Node => {
     if (node.kind === "text") {
-      const text = (node.parts ?? [])
-        .map((part: Json) => evaluateExpr(part, scope))
-        .filter((part: unknown) => part !== undefined && part !== null)
-        .map((part: unknown) => (typeof part === "string" ? part : JSON.stringify(part)))
-        .join("");
-      return document.createTextNode(text);
+      const fragment = document.createDocumentFragment();
+      let text = "";
+      const flushText = () => {
+        if (!text) return;
+        fragment.append(document.createTextNode(text));
+        text = "";
+      };
+      for (const part of node.parts ?? []) {
+        const problem = expressionProblem(part as Json);
+        if (problem) {
+          flushText();
+          if (textOnlyHost) {
+            addPlaceholderDiagnostics(textOnlyHost, problem.reason);
+            fragment.append(document.createTextNode(placeholderLabel(problem.subject)));
+          } else {
+            fragment.append(
+              placeholder(problem.reason, String(node.location?.file ?? ""), problem.subject),
+            );
+          }
+          continue;
+        }
+        const value = evaluateExpr(part as Json, scope);
+        if (value === undefined || value === null) continue;
+        text += typeof value === "string" ? value : JSON.stringify(value);
+      }
+      flushText();
+      return fragment;
     }
-    if (node.kind === "placeholder")
-      return placeholder(
-        String(node.reason ?? "placeholder"),
-        String(node.location?.file ?? ""),
-        typeof node.subject === "string" && node.subject ? node.subject : "placeholder",
-      );
+    if (node.kind === "placeholder") {
+      const subject =
+        typeof node.subject === "string" && node.subject ? node.subject : "placeholder";
+      const reason = String(node.reason ?? "placeholder");
+      if (textOnlyHost) {
+        addPlaceholderDiagnostics(textOnlyHost, reason);
+        return document.createTextNode(placeholderLabel(subject));
+      }
+      return placeholder(reason, String(node.location?.file ?? ""), subject);
+    }
     if (node.kind === "fragment") {
       const fragment = document.createDocumentFragment();
-      for (const child of node.children ?? []) fragment.append(renderNode(child, parentValues));
+      for (const child of node.children ?? [])
+        fragment.append(renderNode(child, parentValues, textOnlyHost));
       return fragment;
     }
     const element = createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
+    applyUnresolvedPropDiagnostics(element, node);
+    applyUnresolvedSelectValue(element, node);
 
     const computed = computeStyleValues(
       node,
@@ -1558,19 +1709,19 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       tokens,
       customProperties,
     );
+    const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const childValues = computed.values;
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
     label.hidden = true;
     rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
-    element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
-    element.classList.toggle(
-      "dui-unresolved",
-      input.unresolvedLabels && computed.unresolved.length > 0,
-    );
-    for (const child of node.children ?? []) element.append(renderNode(child, childValues));
-    updateUnresolvedLabel(label, computed.unresolved, input.unresolvedLabels);
+    element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+    element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
+    const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
+    for (const child of node.children ?? [])
+      element.append(renderNode(child, childValues, childTextOnlyHost));
+    updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
     labelLayer.append(label);
     return element;
   };
