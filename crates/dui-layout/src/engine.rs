@@ -3758,7 +3758,7 @@ mod tests {
             newline,
             token(Some(1), 10.0, false),
         ];
-        let bounds = inline_item_bounds(&tokens, 2, 200.0, 12.0, None);
+        let bounds = inline_item_bounds(&tokens, 2, 200.0, 12.0, None, false);
         let first_y = bounds[0].expect("first").1;
         let second_y = bounds[1].expect("second").1;
         assert_eq!(second_y - first_y, 12.0);
