@@ -14,6 +14,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 struct ShapedText {
     width: f64,
     ascent: f64,
+    descent: Option<f64>,
     normal_line_height: Option<f64>,
 }
 
@@ -332,6 +333,7 @@ impl TextMeasurer for FontMeasurer {
             ShapedText {
                 width,
                 ascent,
+                descent: None,
                 normal_line_height: None,
             }
         })
@@ -404,12 +406,14 @@ impl CoreTextMeasurer {
             .get("ascent")
             .and_then(serde_json::Value::as_f64)
             .unwrap_or(style.font.size * 0.8);
+        let descent = response.get("descent").and_then(serde_json::Value::as_f64);
         let normal_line_height = response
             .get("normalLineHeight")
             .and_then(serde_json::Value::as_f64);
         let measured = ShapedText {
             width,
             ascent,
+            descent,
             normal_line_height,
         };
         self.cache.insert(key, measured);
@@ -425,6 +429,11 @@ impl Drop for CoreTextMeasurer {
 }
 
 impl TextMeasurer for CoreTextMeasurer {
+    fn font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        let shaped = self.shaped_width(text, style);
+        shaped.descent.map(|descent| (shaped.ascent, descent))
+    }
+
     fn measure(
         &mut self,
         text: &str,
