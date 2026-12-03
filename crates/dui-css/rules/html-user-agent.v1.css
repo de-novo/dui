@@ -28,8 +28,8 @@ a[href] { text-decoration-line: underline; }
 b, strong { font-weight: 700; }
 address, em, i, cite, dfn, var { font-style: italic; }
 code, kbd, samp, tt { font-family: monospace; }
-sub { vertical-align: sub; font-size: 10px; }
-sup { vertical-align: super; font-size: 10px; }
+sub { vertical-align: sub; font-size: smaller; }
+sup { vertical-align: super; font-size: smaller; }
 center { text-align: center; }
 
 /* HTML Standard 15.3.6: headings */
