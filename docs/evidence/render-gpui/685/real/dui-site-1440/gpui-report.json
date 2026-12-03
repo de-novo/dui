@@ -1,0 +1,1728 @@
+{
+  "unresolved": [
+    {
+      "property": "rootFontSize",
+      "text": "document root font size",
+      "reason": "Document root font size is unproven; using the visible 16px fallback",
+      "unrenderable": false
+    },
+    {
+      "property": "colorScheme",
+      "text": "document color scheme",
+      "reason": "Document color scheme is unproven; using the visible light fallback",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "backdropBlur",
+      "text": "blur(14px)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "maxWidth",
+      "text": "64ch",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "transparent",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "transparent",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "transparent",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "transparent",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "transparent",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    }
+  ],
+  "unrenderable": [
+    {
+      "property": "colorScheme",
+      "text": "colorScheme",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "position",
+      "text": "position",
+      "reason": "unrenderable: fixed and sticky positioning have no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "zIndex",
+      "text": "zIndex",
+      "reason": "unrenderable: GPUI 0.2 Style has no z-order field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "width",
+      "text": "width",
+      "reason": "unrenderable: GPUI Length has no fit-content value",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: overflow auto has no exact GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "justifyItems",
+      "text": "justifyItems",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "width",
+      "text": "width",
+      "reason": "unrenderable: GPUI Length has no fit-content value",
+      "unrenderable": true
+    },
+    {
+      "property": "justifyItems",
+      "text": "justifyItems",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "width",
+      "text": "width",
+      "reason": "unrenderable: GPUI Length has no fit-content value",
+      "unrenderable": true
+    },
+    {
+      "property": "justifyItems",
+      "text": "justifyItems",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "width",
+      "text": "width",
+      "reason": "unrenderable: GPUI Length has no fit-content value",
+      "unrenderable": true
+    },
+    {
+      "property": "width",
+      "text": "width",
+      "reason": "unrenderable: GPUI Length has no fit-content value",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: overflow auto has no exact GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: overflow auto has no exact GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "display",
+      "text": "display",
+      "reason": "unrenderable: GPUI has no native inline or table display mode",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: overflow auto has no exact GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    }
+  ]
+}

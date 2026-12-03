@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "display",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "column"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "direction",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 120,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "fontFamily",
+            "value": {
+              "kind": "keyword",
+              "value": "monospace"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontFamily",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 13,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "fontSize",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "lineHeight",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "lineHeight",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "text",
+            "id": "dui-expand/copy",
+            "parts": [
+              {
+                "kind": "literal",
+                "value": "long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text long text "
+              }
+            ],
+            "location": {
+              "file": "fixtures/schema-catchup.tsx",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          }
+        ],
+        "location": {
+          "file": "fixtures/schema-catchup.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      },
+      "name": "Component",
+      "location": {
+        "file": "fixtures/schema-catchup.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": [],
+  "files": [
+    {
+      "path": "fixtures/schema-catchup.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "screens": [],
+  "itemSchemas": [],
+  "edges": [],
+  "diagnostics": [],
+  "motion": []
+}

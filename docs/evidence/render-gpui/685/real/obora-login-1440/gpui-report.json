@@ -1,0 +1,336 @@
+{
+  "unresolved": [
+    {
+      "property": "unmappedStyle",
+      "text": "grid",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "min-h-dvh",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "bg-background",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "grid",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "max-w-sm",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "rounded-2xl",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "bg-card",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-base",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "font-semibold",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "tracking-(--login-mark-tracking)",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "size-(--login-mark)",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "no inherited value",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "buttonClass(variant, size, variant === \"default\" && disabled, className)",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-muted-foreground",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "h-px",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "flex-1",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "bg-border",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "h-px",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "flex-1",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "bg-border",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "grid",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "no inherited value",
+      "unrenderable": false
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "no inherited value",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "buttonClass(variant, size, variant === \"default\" && disabled, className)",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "underline",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "underline-offset-4",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "underline",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "underline-offset-4",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-muted-foreground",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "no inherited value",
+      "unrenderable": false
+    },
+    {
+      "property": "borderTopColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderRightColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderBottomColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderLeftColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "shrink",
+      "text": "flex-shrink:0",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "width",
+      "text": "width:100%",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "pointer-events-none",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "absolute",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "top-1/2",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "right-2.5",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "size-4",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "-translate-y-1/2",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-subtle-foreground",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    }
+  ],
+  "unrenderable": [
+    {
+      "property": "justifyItems",
+      "text": "justifyItems",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: table/inline layout has no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing",
+      "reason": "unrenderable: GPUI text styles have no letter-spacing field",
+      "unrenderable": true
+    },
+    {
+      "property": "appearance",
+      "text": "appearance",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxShadow",
+      "text": "boxShadow",
+      "reason": "unrenderable: unsupported canonical box-shadow layer",
+      "unrenderable": true
+    },
+    {
+      "property": "appearance",
+      "text": "appearance",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "appearance",
+      "text": "appearance",
+      "reason": "unrenderable: no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: table/inline layout has no native GPUI API",
+      "unrenderable": true
+    },
+    {
+      "property": "transform",
+      "text": "transform",
+      "reason": "unrenderable: element paint transforms have no public GPUI style API",
+      "unrenderable": true
+    }
+  ]
+}

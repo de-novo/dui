@@ -10,9 +10,9 @@ use gpui::{
     AbsoluteLength, AlignContent, AlignItems, AlignSelf, App, BorderStyle, Bounds, DefiniteLength,
     Display, Element, ElementId, FlexDirection, Font, FontFallbacks, FontStyle, FontWeight,
     GlobalElementId, Hsla, InspectorElementId, IntoElement, JustifyContent, LayoutId, Length,
-    Overflow, Pixels, Point, Position, SharedString, Size, StrikethroughStyle, StyleRefinement,
-    StyledText, TextAlign, TextLayout, TextRun, UnderlineStyle, Window, WrappedLine, div, fill,
-    outline, point, px, relative, rgba, size,
+    Overflow, Pixels, Point, Position, SharedString, Size, StatefulInteractiveElement,
+    StrikethroughStyle, StyleRefinement, StyledText, TextAlign, TextLayout, TextRun,
+    UnderlineStyle, Window, WrappedLine, div, fill, outline, point, px, relative, rgba, size,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -959,7 +959,7 @@ fn parse_fill_color(text: &str) -> Option<(u8, u8, u8, u8)> {
     ))
 }
 
-fn fill_stops(paint: &Value) -> Vec<(f32, (u8, u8, u8, u8))> {
+fn fill_stops(paint: &Value) -> Vec<GradientStop> {
     let raw = paint
         .get("stops")
         .and_then(Value::as_array)
@@ -1008,7 +1008,10 @@ fn fill_stops(paint: &Value) -> Vec<(f32, (u8, u8, u8, u8))> {
     out
 }
 
-fn interpolate_fill_color(stops: &[(f32, (u8, u8, u8, u8))], position: f32) -> (u8, u8, u8, u8) {
+type FillRgba = (u8, u8, u8, u8);
+type GradientStop = (f32, FillRgba);
+
+fn interpolate_fill_color(stops: &[GradientStop], position: f32) -> FillRgba {
     if stops.is_empty() {
         return (0, 0, 0, 0);
     }
@@ -1186,7 +1189,9 @@ fn fill_image_bytes(reference: &Value, env: &RenderEnv) -> Option<Vec<u8>> {
 }
 
 thread_local! {
-    static FILL_IMAGE_CACHE: RefCell<BTreeMap<String, Option<Arc<gpui::RenderImage>>>> = RefCell::new(BTreeMap::new());
+    static FILL_IMAGE_CACHE: RefCell<BTreeMap<String, Option<Arc<gpui::RenderImage>>>> = const {
+        RefCell::new(BTreeMap::new())
+    };
 }
 
 fn fill_paint_image(
@@ -1229,6 +1234,9 @@ fn paint_fill_layers(
         .cloned()
         .unwrap_or_default();
     for layer in layers {
+        if fill_layer_unsupported_reason(&layer).is_some() {
+            continue;
+        }
         let paint = layer.get("paint").cloned().unwrap_or(Value::Null);
         let origin_area = fill_area(bounds, values, layer.get("origin"), "paddingBox");
         let clip_area = fill_area(bounds, values, layer.get("clip"), "borderBox");
@@ -1394,9 +1402,70 @@ fn fill_layers_overlay(
     canvas.into_any_element()
 }
 
+fn fill_layer_unsupported_reason(layer: &Value) -> Option<String> {
+    if let Some(repeat) = layer.get("repeat")
+        && ["x", "y"].iter().any(|axis| {
+            matches!(
+                repeat.get(axis).and_then(Value::as_str),
+                Some("space" | "round")
+            )
+        })
+    {
+        return Some(
+            "GPUI fill painting implements repeat and no-repeat exactly; space and round stay unrendered"
+                .to_owned(),
+        );
+    }
+    let paint = layer.get("paint")?;
+    if matches!(
+        paint.get("kind").and_then(Value::as_str),
+        Some("linearGradient" | "radialGradient" | "conicGradient")
+    ) {
+        for stop in paint
+            .get("stops")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            for key in ["start", "end"] {
+                if let Some(length) = stop.get(key)
+                    && length.get("unit").and_then(Value::as_str) != Some("percent")
+                {
+                    return Some(
+                        "gradient color stops in absolute lengths have no exact GPUI manual-composition mapping"
+                            .to_owned(),
+                    );
+                }
+            }
+        }
+    }
+    if matches!(
+        paint.get("kind").and_then(Value::as_str),
+        Some("radialGradient" | "conicGradient")
+    ) {
+        for axis in ["x", "y"] {
+            if paint
+                .get("center")
+                .and_then(|center| center.get(axis))
+                .and_then(|axis| axis.get("offset"))
+                .is_some()
+            {
+                return Some(
+                    "gradient center offsets have no exact GPUI manual-composition mapping"
+                        .to_owned(),
+                );
+            }
+        }
+    }
+    None
+}
+
 fn validate_fill_layers(value: &Value) -> Option<RenderIssue> {
     let layers = value.get("layers").and_then(Value::as_array)?;
     for layer in layers {
+        if let Some(reason) = fill_layer_unsupported_reason(layer) {
+            return Some(unsupported("fillLayers", &reason));
+        }
         let Some(paint) = layer.get("paint") else {
             return Some(unsupported("fillLayers", "fill layer is missing paint"));
         };
@@ -1421,19 +1490,6 @@ fn validate_fill_layers(value: &Value) -> Option<RenderIssue> {
             }
             Some("image") => {}
             _ => return Some(unsupported("fillLayers", "unknown fill paint kind")),
-        }
-        if let Some(repeat) = layer.get("repeat")
-            && ["x", "y"].iter().any(|axis| {
-                matches!(
-                    repeat.get(axis).and_then(Value::as_str),
-                    Some("space" | "round")
-                )
-            })
-        {
-            return Some(unsupported(
-                "fillLayers",
-                "GPUI fill painting implements repeat and no-repeat; space and round use visible no-repeat fallback",
-            ));
         }
     }
     None
@@ -1927,9 +1983,20 @@ fn apply_values(
                 .filter(|family| !family.is_empty())
                 .collect::<Vec<_>>();
             if let Some(first) = families.first() {
-                let mut font = gpui::font(SharedString::from(first.clone()));
+                let map_generic = |family: &str| match family {
+                    "monospace" | "ui-monospace" | "sf-mono" => "Menlo".to_owned(),
+                    "sans-serif" | "ui-sans-serif" | "system-ui" => ".SystemUIFont".to_owned(),
+                    "serif" | "ui-serif" => "Times New Roman".to_owned(),
+                    _ => family.to_owned(),
+                };
+                let mut font = gpui::font(SharedString::from(map_generic(first)));
                 if families.len() > 1 {
-                    font.fallbacks = Some(FontFallbacks::from_fonts(families[1..].to_vec()));
+                    font.fallbacks = Some(FontFallbacks::from_fonts(
+                        families[1..]
+                            .iter()
+                            .map(|family| map_generic(family))
+                            .collect(),
+                    ));
                 }
                 element = element.font(font);
             }
@@ -2859,6 +2926,25 @@ impl Element for InlineRunsElement {
     }
 }
 
+struct PlaceholderTooltip {
+    reason: String,
+    dark: bool,
+}
+
+impl Render for PlaceholderTooltip {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .p_2()
+            .max_w(px(320.0))
+            .bg(hsla(if self.dark { 0x171717ff } else { 0xffffffff }))
+            .text_color(hsla(if self.dark { 0xd4d4d4ff } else { 0x404040ff }))
+            .text_size(px(11.0))
+            .border_1()
+            .border_color(hsla(if self.dark { 0x707070ff } else { 0x737373ff }))
+            .child(self.reason.clone())
+    }
+}
+
 struct PlaceholderTextPrepaint {
     line: WrappedLine,
     line_height: Pixels,
@@ -3011,7 +3097,7 @@ fn placeholder_content_overlay(subject: String, reason: String, ink: u32) -> gpu
     canvas.into_any_element()
 }
 
-fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Div {
+fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Stateful<gpui::Div> {
     let dark = env.color_scheme == "dark";
     let ink = if dark { 0xd4d4d4ff } else { 0x525252ff };
     let border = if dark { 0x707070ff } else { 0x737373ff };
@@ -3021,7 +3107,11 @@ fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Di
         .row_start(1)
         .text_color(hsla(0x00000000))
         .child(reason.to_owned());
+    let tooltip_reason = reason.to_owned();
     let mut element = div()
+        .id(SharedString::from(format!(
+            "placeholder-{subject}-{reason}"
+        )))
         .grid()
         .grid_cols(1)
         .font(Font {
@@ -3043,7 +3133,14 @@ fn placeholder_element(reason: &str, subject: &str, env: &RenderEnv) -> gpui::Di
             subject.to_owned(),
             reason.to_owned(),
             ink,
-        ));
+        ))
+        .tooltip(move |_, cx| {
+            cx.new(|_| PlaceholderTooltip {
+                reason: tooltip_reason.clone(),
+                dark,
+            })
+            .into()
+        });
 
     element.style().max_size.width = Some(gpui_length(LengthValue::Fraction(1.0)));
     element.style().padding.top = Some(px(1.0).into());
@@ -4850,5 +4947,62 @@ mod tests {
         let error = inline_group(&children, &BTreeMap::new(), &BTreeMap::new(), &env())
             .expect_err("leading collapsible whitespace must not be faked");
         assert!(error.contains("whitespace collapsing"));
+    }
+
+    #[test]
+    fn fill_layers_decode_without_rejecting_newer_models() {
+        let value = json!({
+            "kind":"fillLayers",
+            "layers":[
+                {"paint":{"kind":"solid","color":"#ff0000"}},
+                {"paint":{"kind":"linearGradient","angle":90,"stops":[
+                    {"color":"#0000ff80"},
+                    {"color":"#0000ff00"}
+                ]},"repeat":{"x":"noRepeat","y":"noRepeat"}}
+            ]
+        });
+        let resolved = resolve_style_value(
+            &value,
+            "fillLayers",
+            &BTreeMap::new(),
+            &BTreeMap::new(),
+            &env(),
+            16.0,
+            390.0,
+            0,
+        )
+        .expect("fillLayers decode");
+        assert!(matches!(resolved, RValue::FillLayers(_)));
+        assert!(validate_fill_layers(&value).is_none());
+    }
+
+    #[test]
+    fn unsupported_fill_layer_geometry_is_marked_not_approximated() {
+        let value = json!({
+            "kind":"fillLayers",
+            "layers":[{
+                "paint":{"kind":"solid","color":"#ff0000"},
+                "repeat":{"x":"space","y":"noRepeat"}
+            }]
+        });
+        let issue = validate_fill_layers(&value).expect("space repeat must be explicit");
+        assert!(issue.unrenderable);
+        assert!(issue.reason.contains("space and round"));
+    }
+
+    #[test]
+    fn absolute_gradient_stops_are_marked_not_approximated() {
+        let value = json!({
+            "kind":"fillLayers",
+            "layers":[{
+                "paint":{"kind":"linearGradient","angle":90,"stops":[
+                    {"color":"#0000ff","start":{"value":0,"unit":"px"}},
+                    {"color":"#0000ff00","start":{"value":20,"unit":"px"}}
+                ]}
+            }]
+        });
+        let issue = validate_fill_layers(&value).expect("absolute stops must be explicit");
+        assert!(issue.unrenderable);
+        assert!(issue.reason.contains("absolute lengths"));
     }
 }
