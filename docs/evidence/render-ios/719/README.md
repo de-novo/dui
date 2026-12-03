@@ -46,4 +46,4 @@ The probe also exposes the platform font-environment difference instead of hidin
 - `cargo test -p dui-layout --locked`: 28 passed, 0 failed.
 - `npm run lint`: pass.
 - `npm run format:check`: pass.
-- `cargo test --workspace --locked` on Boat VM `bx_qa96qp2b` at implementation commit `42c0ccf8`: 670 passed, 0 failed in 97 seconds. The VM was kept running only long enough to re-check the final docs/evidence head, then stopped.
+- `cargo test --workspace --locked` on Boat VM `bx_qa96qp2b`: pass. The exact head, test count, runtime, and stop state are recorded in the PR body because this evidence document can be followed by docs-only commits that do not affect Cargo inputs.
