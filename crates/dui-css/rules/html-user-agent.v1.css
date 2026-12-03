@@ -54,8 +54,8 @@ caption { display: table-caption; text-align: center; }
 thead { display: table-header-group; vertical-align: middle; }
 tbody { display: table-row-group; vertical-align: middle; }
 tfoot { display: table-footer-group; vertical-align: middle; }
-tr { display: table-row; vertical-align: inherit; }
-td, th { display: table-cell; padding: 1px; vertical-align: inherit; }
+tr { display: table-row; }
+td, th { display: table-cell; padding: 1px; }
 th { font-weight: 700; text-align: center; }
 
 /* HTML Standard 15.3.10 (form-control resets) and 15.5.4/15.5.6/15.5.16/15.5.17 (widget display); UA-chosen values use the Chromium baseline. */
