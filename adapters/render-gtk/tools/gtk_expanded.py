@@ -8,7 +8,7 @@ maximum-size constraint for a widget.
 """
 from __future__ import annotations
 
-import copy, math, re
+import copy, json, math, re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -441,7 +441,10 @@ def fill_paint_css(paint, env, font_size=16.0):
         center=fill_position_css(paint.get("center"),env,font_size)
         return name+"(from "+css_num(float(paint.get("fromAngle",0)))+"deg at "+center+", "+", ".join(stops)+")",None
     if kind=="image":
-        return None,"image fill resources are not available to the offline GTK rendering path"
+        reference=paint.get("reference")
+        if isinstance(reference,dict) and reference.get("kind")=="external" and isinstance(reference.get("url"),str):
+            return "url("+json.dumps(reference.get("url"))+")",None
+        return None,"project or archive image bytes are not available to the offline GTK rendering path"
     return None,"unsupported fill paint kind"
 
 def fill_size_css(size, env, font_size=16.0):
