@@ -180,7 +180,13 @@ function cssColorChannels(text: string): number[] | null {
 }
 
 function colorChannels(text: string): number[] | null {
-  return hexColor(text) ?? rgbColor(text) ?? cssColorChannels(text) ?? oklchColor(text) ?? oklabColor(text);
+  return (
+    hexColor(text) ??
+    rgbColor(text) ??
+    cssColorChannels(text) ??
+    oklchColor(text) ??
+    oklabColor(text)
+  );
 }
 
 function valueText(value: Json, rootFontSize: number): string | null {
