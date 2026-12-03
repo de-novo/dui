@@ -696,6 +696,9 @@ fn lookup_path(value: &RuntimeValue, path: &[String]) -> Eval {
                 None if object.closed && index + 1 == path.len() => Some(RuntimeValue::Undefined),
                 None => None,
             },
+            RuntimeValue::String(text) if key == "length" => {
+                Some(RuntimeValue::Number(text.encode_utf16().count() as f64))
+            }
             RuntimeValue::Array(items) => {
                 if key == "length" {
                     Some(RuntimeValue::Number(items.len() as f64))
@@ -1713,8 +1716,8 @@ impl<'a> Expander<'a> {
                     let Some(number) = runtime_number(value) else {
                         return Eval::unknown();
                     };
-                    if !number.is_finite() {
-                        return Eval::unknown();
+                    if number.is_nan() {
+                        return Eval::known(RuntimeValue::Number(f64::NAN));
                     }
                     out = if name == "math.min" {
                         out.min(number)
@@ -3010,6 +3013,7 @@ impl<'a> Expander<'a> {
                         RuntimeValue::Array(_)
                             | RuntimeValue::LocalArray(_)
                             | RuntimeValue::LocalMap(_)
+                            | RuntimeValue::String(_)
                     )
                 {
                     return Eval::unknown();
@@ -3027,6 +3031,7 @@ impl<'a> Expander<'a> {
                             || key == "size"
                     }
                     RuntimeValue::LocalMap(_) => key == "size",
+                    RuntimeValue::String(_) => key == "length",
                     _ => false,
                 };
                 if !exists {
@@ -3073,7 +3078,6 @@ impl<'a> Expander<'a> {
                     "!" => Eval::known(RuntimeValue::Bool(!truthy(&value.value))),
                     "typeof" => Eval::known(RuntimeValue::String(type_of(&value.value).into())),
                     "-" => runtime_number(&value.value)
-                        .filter(|number| number.is_finite())
                         .map(|number| Eval::known(RuntimeValue::Number(-number)))
                         .unwrap_or_else(Eval::unknown),
                     _ => Eval::unknown(),
@@ -4111,6 +4115,7 @@ impl<'a> Expander<'a> {
             {
                 if matches!(existing.value, sm::StyleValue::Unresolved { .. }) {
                     existing.value = value;
+                    existing.cascade = None;
                     continue;
                 }
             }
@@ -7362,6 +7367,205 @@ mod tests {
             "{}",
             expanded_text(&expanded)
         );
+    }
+
+    #[test]
+    fn string_length_is_a_bounded_member_read() {
+        let length = json!({
+            "kind":"index",
+            "object":{"kind":"literal","value":"item:"},
+            "key":{"kind":"literal","value":"length"}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-length": length,
+            "data-slice": {
+                "kind":"builtin",
+                "name":"slice",
+                "arguments":[
+                    {"kind":"literal","value":"item:target"},
+                    {"kind":"index","object":{"kind":"literal","value":"item:"},"key":{"kind":"literal","value":"length"}}
+                ]
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid string length model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-length"),
+            Some(&sm::Expr::Literal { value: json!(5.0) })
+        );
+        assert_eq!(
+            root.props.get("data-slice"),
+            Some(&sm::Expr::Literal {
+                value: json!("target")
+            })
+        );
+    }
+
+    #[test]
+    fn unary_minus_preserves_infinity_for_bounded_intermediate_values() {
+        let negative_infinity = json!({
+            "kind":"unary",
+            "operator":"-",
+            "value":{"kind":"builtin","name":"infinity","arguments":[]}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-sign": {
+                "kind":"conditional",
+                "condition":{
+                    "kind":"binary",
+                    "operator":"<",
+                    "left":negative_infinity,
+                    "right":{"kind":"literal","value":0}
+                },
+                "consequent":{"kind":"literal","value":"negative"},
+                "alternate":{"kind":"literal","value":"other"}
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid unary model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-sign"),
+            Some(&sm::Expr::Literal {
+                value: json!("negative")
+            })
+        );
+    }
+
+    #[test]
+    fn math_extrema_accept_infinity_sentinels() {
+        let negative_infinity = json!({
+            "kind":"unary",
+            "operator":"-",
+            "value":{"kind":"builtin","name":"infinity","arguments":[]}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-max": {
+                "kind":"builtin",
+                "name":"math.max",
+                "arguments":[negative_infinity,{"kind":"literal","value":4}]
+            },
+            "data-min": {
+                "kind":"builtin",
+                "name":"math.min",
+                "arguments":[{"kind":"builtin","name":"infinity","arguments":[]},{"kind":"literal","value":4}]
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid math extrema model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-max"),
+            Some(&sm::Expr::Literal { value: json!(4.0) })
+        );
+        assert_eq!(
+            root.props.get("data-min"),
+            Some(&sm::Expr::Literal { value: json!(4.0) })
+        );
+    }
+
+    #[test]
+    fn runtime_style_objects_fold_dynamic_dimensions_and_transforms() {
+        let plus = |left: Value, right: Value| json!({"kind":"binary","operator":"+","left":left,"right":right});
+        let x = json!({"kind":"slot","slot":"root.x"});
+        let y = json!({"kind":"slot","slot":"root.y"});
+        let transform = plus(
+            plus(
+                plus(
+                    plus(
+                        json!({"kind":"literal","value":""}),
+                        json!({"kind":"literal","value":"translate("}),
+                    ),
+                    x.clone(),
+                ),
+                json!({"kind":"literal","value":"px, "}),
+            ),
+            plus(y.clone(), json!({"kind":"literal","value":"px)"})),
+        );
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "style": {
+                "kind":"object",
+                "properties":{
+                    "width":{"kind":"literal","value":320},
+                    "height":plus(x, json!({"kind":"literal","value":20})),
+                    "transform":transform,
+                }
+            }
+        });
+        let source = model(vec![component(
+            "root",
+            root_element,
+            vec![slot("root", "x", "prop"), slot("root", "y", "prop")],
+        )]);
+        sm::validate(&source).expect("valid dynamic style model");
+        let mut slots = BTreeMap::new();
+        slots.insert("root.x".to_owned(), json!(12));
+        slots.insert("root.y".to_owned(), json!(34));
+        let expanded = expand(&source, slots).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Width
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 320.0)
+        }));
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Height
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 32.0)
+        }));
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Transform
+                && matches!(&declaration.value, sm::StyleValue::Transforms { operations } if operations.iter().any(|operation| {
+                    matches!(operation, sm::TransformOperation::Translate(translate)
+                        if translate.translate.x.value == 12.0 && translate.translate.y.value == 34.0)
+                }))
+        }));
+    }
+
+    #[test]
+    fn runtime_style_replacements_drop_incomplete_cascade_evidence() {
+        let mut root_element = element("root@0", "path", vec![]);
+        root_element["props"] = json!({
+            "style": {
+                "kind":"object",
+                "properties":{"opacity":{"kind":"literal","value":0.4}}
+            }
+        });
+        root_element["style"] = json!([{
+            "property":"opacity",
+            "value":{"kind":"unresolved","text":"opacity:0.2","reason":"Cannot prove the winning built CSS cascade"},
+            "cascade":{"candidateSetId":"c000001","cssProperty":"opacity","proof":"definition-local-incomplete"},
+            "from":{"syntax":"stylesheet","text":"opacity:0.2","location":location()},
+        }]);
+        let source = model(vec![component("root", root_element, vec![])]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let opacity = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Opacity)
+            .expect("opacity declaration");
+        assert!(matches!(
+            opacity.value,
+            sm::StyleValue::Number { value } if value == 0.4
+        ));
+        assert_eq!(opacity.cascade, None);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
-> 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset` 및 파일 지원 상태이다. 내용이 다르면 영어가 기준이다.
+> 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다.
 
 > 참고: 이 문서에는 아직 영어판의 프로덕션 글꼴 리소스 추출, 원격 글꼴 실체화, 라이선스 증거 및 문서 루트 글꼴 클래스 추가 내용과 정적 HTML 어댑터·로컬 이미지 리소스 추가 내용이 반영되어 있지 않으며 규칙 기반 기본 런타임 입력 상태, built CSS 캐스케이드 후보 표와 선언별 후보 참조 및 인스턴스별 캐스케이드 결정, 문서 루트 글꼴 크기 증명, 확장된 `rootFontSize`, 확장된 `documentStyle.colorScheme`, `colorScheme` 스타일 속성 추가 내용도 반영되어 있지 않으며, 타입 유도 mock 입력 상태와 확장된 `mockValues` 증거, 확장된 요소 `classEvidence` 삼값 클래스 증거와 호출자 클래스 출처, 레지스트리 설치 패키지의 정적 데이터/버전화된 렌더링 위임 규칙, 버전화된 레지스트리 클래스 헬퍼 평가, 프로젝트 로컬 클래스 헬퍼 조합과 `extendTailwindMerge` 테마 추출, SVG/런타임 레이아웃 규칙도 반영되어 있지 않으며 뷰포트 미디어 쿼리/크기 호스트 읽기, 확장된 `viewportValues` 증거와 외부 저장소 첫 방문 스냅샷도 반영되어 있지 않으며 zustand 버전화 첫 방문 증명, 화면별 결정적 결합 mock 상태, declared > default > mock 우선순위, 요소 측정 런타임 값의 유한 영역 제어 상태, 첫 렌더 측정 기본값과 measured 출처 표시도 반영되어 있지 않으며 구조화된 null/undefined 비교와 모듈 수준 첫 방문 함수 평가, `justifyItems`, `justifySelf`, `alignSelf`, `alignContent` 속성과 스키마 확장 규칙 및 플랫폼별 대응표, 확장 placeholder의 선택적 `subject` 짧은 라벨과 색상 scheme 인식 그리기 정책도 반영되어 있지 않으며, 뷰포트 길이의 정확한 확장 뷰포트 평가와 선언별 `provenance: "viewport"` 증거도 반영되어 있지 않으며, built CSS `@property` 등록 표와 단순 `box-shadow` 목록 정규화 및 유계 로컬 mutation `program` 문 표현도 아직 반영되어 있지 않으며 유계 정규식 `regexTest`와 `appearance` 스타일 속성, Base UI Dialog의 버전화된 컴포넌트 상태 규칙도 반영되어 있지 않다.
 
