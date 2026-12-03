@@ -1,0 +1,22 @@
+[
+  {
+    "height": 40.0,
+    "id": "dui-expand/root",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/icon",
+    "tag": "svg",
+    "unresolved": [],
+    "visible": true,
+    "width": 24.0,
+    "x": 0.0,
+    "y": 0.0
+  }
+]

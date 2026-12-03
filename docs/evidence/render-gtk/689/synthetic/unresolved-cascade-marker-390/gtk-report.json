@@ -1,0 +1,29 @@
+{
+  "unresolved": [
+    {
+      "property": "color",
+      "text": "color:var(--missing)",
+      "reason": "fixture unresolved cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "color",
+      "text": "color: fixture unresolved cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "color",
+      "text": "color:var(--missing)",
+      "reason": "fixture unresolved cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "color",
+      "text": "color: fixture unresolved cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    }
+  ],
+  "unrenderable": []
+}

@@ -1,0 +1,1958 @@
+[
+  {
+    "height": 4514.7021484375,
+    "id": "dui-expand/index.html#document/0",
+    "tag": "html",
+    "unresolved": [
+      "dotRadius: CSS value after custom-property substitution requires unsupported evaluation",
+      "dotColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "fillLayers: CSS value after custom-property substitution requires unsupported evaluation",
+      "tileWidth: Cannot determine style value locally from built CSS",
+      "tileHeight: Cannot determine style value locally from built CSS"
+    ],
+    "visible": true,
+    "width": 1440.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 4514.7021484375,
+    "id": "dui-expand/index.html#document/3",
+    "tag": "body",
+    "unresolved": [
+      "dotRadius: CSS value after custom-property substitution requires unsupported evaluation",
+      "dotColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "fillLayers: CSS value after custom-property substitution requires unsupported evaluation",
+      "tileWidth: Cannot determine style value locally from built CSS",
+      "tileHeight: Cannot determine style value locally from built CSS"
+    ],
+    "visible": true,
+    "width": 1440.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 61.0,
+    "id": "dui-expand/index.html#document/5",
+    "tag": "header",
+    "unresolved": [
+      "backdropBlur: Cannot determine style value locally from built CSS",
+      "background: Cannot determine style value locally from built CSS"
+    ],
+    "visible": true,
+    "width": 1440.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 60.0,
+    "id": "dui-expand/index.html#document/7",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1120.0,
+    "x": 160.0,
+    "y": 0.0
+  },
+  {
+    "height": 31.0,
+    "id": "dui-expand/index.html#document/9",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 84.92578125,
+    "x": 180.0,
+    "y": 14.5
+  },
+  {
+    "height": 31.0,
+    "id": "dui-expand/index.html#document/11",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 35.7548828125,
+    "x": 180.0,
+    "y": 14.5
+  },
+  {
+    "height": 23.0,
+    "id": "dui-expand/index.html#document/13",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 6.982421875,
+    "x": 180.0,
+    "y": 14.5
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/16",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 41.1708984375,
+    "x": 223.7548828125,
+    "y": 18.47509765625
+  },
+  {
+    "height": 32.9248046875,
+    "id": "dui-expand/index.html#document/20",
+    "tag": "nav",
+    "unresolved": [],
+    "visible": true,
+    "width": 376.2744140625,
+    "x": 532.32568359375,
+    "y": 13.53759765625
+  },
+  {
+    "height": 32.9248046875,
+    "id": "dui-expand/index.html#document/22",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 81.83984375,
+    "x": 532.32568359375,
+    "y": 13.53759765625
+  },
+  {
+    "height": 32.9248046875,
+    "id": "dui-expand/index.html#document/25",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 83.4248046875,
+    "x": 620.16552734375,
+    "y": 13.53759765625
+  },
+  {
+    "height": 32.9248046875,
+    "id": "dui-expand/index.html#document/28",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 102.638671875,
+    "x": 709.59033203125,
+    "y": 13.53759765625
+  },
+  {
+    "height": 32.9248046875,
+    "id": "dui-expand/index.html#document/31",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 90.37109375,
+    "x": 818.22900390625,
+    "y": 13.53759765625
+  },
+  {
+    "height": 32.0,
+    "id": "dui-expand/index.html#document/35",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 84.0,
+    "x": 1176.0,
+    "y": 14.0
+  },
+  {
+    "height": 32.0,
+    "id": "dui-expand/index.html#document/37",
+    "tag": "select",
+    "unresolved": [],
+    "visible": true,
+    "width": 22.0,
+    "x": 1176.0,
+    "y": 14.0
+  },
+  {
+    "height": 32.0,
+    "id": "dui-expand/index.html#document/49",
+    "tag": "button",
+    "unresolved": [],
+    "visible": true,
+    "width": 54.0,
+    "x": 1206.0,
+    "y": 14.0
+  },
+  {
+    "height": 4372.7021484375,
+    "id": "dui-expand/index.html#document/55",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 1120.0,
+    "x": 160.0,
+    "y": 61.0
+  },
+  {
+    "height": 442.796875,
+    "id": "dui-expand/index.html#document/57",
+    "tag": "section",
+    "unresolved": [],
+    "visible": true,
+    "width": 780.0,
+    "x": 180.0,
+    "y": 109.0
+  },
+  {
+    "height": 65.798828125,
+    "id": "dui-expand/index.html#document/59",
+    "tag": "span",
+    "unresolved": [
+      "borderTopColor: Cannot determine style value locally from built CSS",
+      "borderRightColor: Cannot determine style value locally from built CSS",
+      "borderBottomColor: Cannot determine style value locally from built CSS",
+      "borderLeftColor: Cannot determine style value locally from built CSS"
+    ],
+    "visible": true,
+    "width": 255.56640625,
+    "x": 180.0,
+    "y": 109.0
+  },
+  {
+    "height": 105.599609375,
+    "id": "dui-expand/index.html#document/62",
+    "tag": "h1",
+    "unresolved": [],
+    "visible": true,
+    "width": 780.0,
+    "x": 180.0,
+    "y": 194.798828125
+  },
+  {
+    "height": 105.3984375,
+    "id": "dui-expand/index.html#document/65",
+    "tag": "p",
+    "unresolved": [
+      "maxWidth: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 780.0,
+    "x": 180.0,
+    "y": 320.3984375
+  },
+  {
+    "height": 48.0,
+    "id": "dui-expand/index.html#document/68",
+    "tag": "div",
+    "unresolved": [
+      "shadowX: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowY: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowBlur: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowSpread: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "boxShadow: CSS value after custom-property substitution requires unsupported evaluation"
+    ],
+    "visible": true,
+    "width": 780.0,
+    "x": 180.0,
+    "y": 445.796875
+  },
+  {
+    "height": 20.150390625,
+    "id": "dui-expand/index.html#document/70",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 692.0,
+    "x": 195.0,
+    "y": 459.7216796875
+  },
+  {
+    "height": 30.0,
+    "id": "dui-expand/index.html#document/73",
+    "tag": "button",
+    "unresolved": [],
+    "visible": true,
+    "width": 52.0,
+    "x": 897.0,
+    "y": 454.796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/77",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 780.0,
+    "x": 180.0,
+    "y": 513.796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/79",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 244.2841796875,
+    "x": 180.0,
+    "y": 513.796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/82",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 144.70703125,
+    "x": 434.2841796875,
+    "y": 513.796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/85",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 151.0,
+    "x": 588.9912109375,
+    "y": 513.796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/88",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 83.18359375,
+    "x": 749.9912109375,
+    "y": 513.796875
+  },
+  {
+    "height": 840.19921875,
+    "id": "dui-expand/index.html#document/93",
+    "tag": "section",
+    "unresolved": [
+      "shadowX: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowY: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowBlur: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowSpread: CSS value after custom-property substitution requires unsupported evaluation",
+      "shadowColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "boxShadow: CSS value after custom-property substitution requires unsupported evaluation"
+    ],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 591.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/95",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1046.0,
+    "x": 197.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/97",
+    "tag": "button",
+    "unresolved": [],
+    "visible": true,
+    "width": 26.0,
+    "x": 197.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/100",
+    "tag": "button",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 26.0,
+    "x": 229.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/103",
+    "tag": "button",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 26.0,
+    "x": 261.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/106",
+    "tag": "button",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 26.0,
+    "x": 293.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/109",
+    "tag": "button",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 26.0,
+    "x": 325.0,
+    "y": 608.796875
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/index.html#document/112",
+    "tag": "button",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 26.0,
+    "x": 357.0,
+    "y": 608.796875
+  },
+  {
+    "height": 654.5,
+    "id": "dui-expand/index.html#document/116",
+    "tag": "div",
+    "unresolved": [
+      "dotRadius: Cannot prove the winning built CSS cascade",
+      "dotColor: Cannot prove the winning built CSS cascade",
+      "tileWidth: Cannot prove the winning built CSS cascade",
+      "tileHeight: Cannot prove the winning built CSS cascade"
+    ],
+    "visible": true,
+    "width": 1046.0,
+    "x": 197.0,
+    "y": 662.796875
+  },
+  {
+    "height": 652.5,
+    "id": "dui-expand/index.html#document/118",
+    "tag": "img",
+    "unresolved": [],
+    "visible": true,
+    "width": 1044.0,
+    "x": 198.0,
+    "y": 663.796875
+  },
+  {
+    "height": 83.69921875,
+    "id": "dui-expand/index.html#document/121",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 589.3369140625,
+    "x": 201.0,
+    "y": 1329.296875
+  },
+  {
+    "height": 725.150390625,
+    "id": "dui-expand/index.html#document/125",
+    "tag": "section",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 1487.99609375
+  },
+  {
+    "height": 37.2001953125,
+    "id": "dui-expand/index.html#document/127",
+    "tag": "h2",
+    "unresolved": [],
+    "visible": true,
+    "width": 215.4267578125,
+    "x": 180.0,
+    "y": 1487.99609375
+  },
+  {
+    "height": 69.75,
+    "id": "dui-expand/index.html#document/130",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 583.9931640625,
+    "x": 180.0,
+    "y": 1535.1962890625
+  },
+  {
+    "height": 550.2001953125,
+    "id": "dui-expand/index.html#document/133",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 1626.9462890625
+  },
+  {
+    "height": 550.2001953125,
+    "id": "dui-expand/index.html#document/135",
+    "tag": "figure",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 180.0,
+    "y": 1626.9462890625
+  },
+  {
+    "height": 413.7001953125,
+    "id": "dui-expand/index.html#document/137",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 201.0,
+    "y": 1645.9462890625
+  },
+  {
+    "height": 360.0,
+    "id": "dui-expand/index.html#document/139",
+    "tag": "img",
+    "unresolved": [],
+    "visible": true,
+    "width": 165.69036865234375,
+    "x": 226.15481567382812,
+    "y": 1657.9462890625
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/141",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 89.537109375,
+    "x": 264.2314453125,
+    "y": 2025.9462890625
+  },
+  {
+    "height": 86.5,
+    "id": "dui-expand/index.html#document/145",
+    "tag": "figcaption",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 201.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/147",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 63.4296875,
+    "x": 201.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/150",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 137.3818359375,
+    "x": 201.0,
+    "y": 2104.4462890625
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/153",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 113.7294921875,
+    "x": 201.0,
+    "y": 2134.146484375
+  },
+  {
+    "height": 550.2001953125,
+    "id": "dui-expand/index.html#document/158",
+    "tag": "figure",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 454.0,
+    "y": 1626.9462890625
+  },
+  {
+    "height": 413.7001953125,
+    "id": "dui-expand/index.html#document/160",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 475.0,
+    "y": 1645.9462890625
+  },
+  {
+    "height": 360.0,
+    "id": "dui-expand/index.html#document/162",
+    "tag": "img",
+    "unresolved": [],
+    "visible": true,
+    "width": 165.58352661132812,
+    "x": 500.20823669433594,
+    "y": 1657.9462890625
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/164",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 89.537109375,
+    "x": 538.2314453125,
+    "y": 2025.9462890625
+  },
+  {
+    "height": 86.5,
+    "id": "dui-expand/index.html#document/168",
+    "tag": "figcaption",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 475.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/170",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 35.50390625,
+    "x": 475.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/173",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 148.44921875,
+    "x": 475.0,
+    "y": 2104.4462890625
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/176",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 113.7294921875,
+    "x": 475.0,
+    "y": 2134.146484375
+  },
+  {
+    "height": 550.2001953125,
+    "id": "dui-expand/index.html#document/181",
+    "tag": "figure",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 728.0,
+    "y": 1626.9462890625
+  },
+  {
+    "height": 413.7001953125,
+    "id": "dui-expand/index.html#document/183",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 749.0,
+    "y": 1645.9462890625
+  },
+  {
+    "height": 360.0,
+    "id": "dui-expand/index.html#document/185",
+    "tag": "img",
+    "unresolved": [],
+    "visible": true,
+    "width": 165.58352661132812,
+    "x": 774.2082366943359,
+    "y": 1657.9462890625
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/187",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 89.537109375,
+    "x": 812.2314453125,
+    "y": 2025.9462890625
+  },
+  {
+    "height": 86.5,
+    "id": "dui-expand/index.html#document/191",
+    "tag": "figcaption",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 749.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/193",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 69.0546875,
+    "x": 749.0,
+    "y": 2071.646484375
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/196",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 103.2841796875,
+    "x": 749.0,
+    "y": 2104.4462890625
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/199",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 113.7294921875,
+    "x": 749.0,
+    "y": 2134.146484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/205",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 142.1328125,
+    "x": 180.0,
+    "y": 2189.146484375
+  },
+  {
+    "height": 999.802734375,
+    "id": "dui-expand/index.html#document/209",
+    "tag": "section",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 2269.146484375
+  },
+  {
+    "height": 262.7001953125,
+    "id": "dui-expand/index.html#document/211",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 2269.146484375
+  },
+  {
+    "height": 208.7001953125,
+    "id": "dui-expand/index.html#document/213",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 620.283203125,
+    "x": 180.0,
+    "y": 2269.146484375
+  },
+  {
+    "height": 37.2001953125,
+    "id": "dui-expand/index.html#document/215",
+    "tag": "h2",
+    "unresolved": [],
+    "visible": true,
+    "width": 480.8134765625,
+    "x": 180.0,
+    "y": 2269.146484375
+  },
+  {
+    "height": 139.5,
+    "id": "dui-expand/index.html#document/218",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 620.283203125,
+    "x": 180.0,
+    "y": 2316.3466796875
+  },
+  {
+    "height": 17.25,
+    "id": "dui-expand/index.html#document/220",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 63.21875,
+    "x": 180.0,
+    "y": 2316.3466796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/225",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 636.0625,
+    "x": 180.0,
+    "y": 2493.8466796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/227",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 265.873046875,
+    "x": 180.0,
+    "y": 2493.8466796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/230",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 166.099609375,
+    "x": 455.873046875,
+    "y": 2493.8466796875
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/233",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 184.08984375,
+    "x": 631.97265625,
+    "y": 2493.8466796875
+  },
+  {
+    "height": 602.3505859375,
+    "id": "dui-expand/index.html#document/238",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 2549.8466796875
+  },
+  {
+    "height": 280.775390625,
+    "id": "dui-expand/index.html#document/240",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 180.0,
+    "y": 2549.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/242",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/244",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 201.0,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/247",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 50.9873046875,
+    "x": 457.3460388183594,
+    "y": 2570.68408203125
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/251",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2599.896484375
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/254",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2640.6962890625
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/257",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2692.0966796875
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/260",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2743.4970703125
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/262",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 201.0,
+    "y": 2763.5595703125
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/265",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 427.9075622558594,
+    "y": 2753.4970703125
+  },
+  {
+    "height": 280.775390625,
+    "id": "dui-expand/index.html#document/270",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 545.3333435058594,
+    "y": 2549.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/272",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/274",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 566.3333435058594,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/277",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 42.416015625,
+    "x": 831.2506713867188,
+    "y": 2570.68408203125
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/281",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2599.896484375
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/284",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2640.6962890625
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/287",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2670.396484375
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/290",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2743.4970703125
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/292",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 566.3333435058594,
+    "y": 2763.5595703125
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/295",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 793.2409057617188,
+    "y": 2753.4970703125
+  },
+  {
+    "height": 280.775390625,
+    "id": "dui-expand/index.html#document/300",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.33331298828125,
+    "x": 910.6666870117188,
+    "y": 2549.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/302",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/304",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 931.6666870117188,
+    "y": 2568.8466796875
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/307",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 44.216796875,
+    "x": 1194.783203125,
+    "y": 2570.68408203125
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/311",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2599.896484375
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/314",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2640.6962890625
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/317",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2670.396484375
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/320",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2743.4970703125
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/322",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 931.6666870117188,
+    "y": 2763.5595703125
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/325",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 1158.57421875,
+    "y": 2753.4970703125
+  },
+  {
+    "height": 305.5751953125,
+    "id": "dui-expand/index.html#document/330",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 180.0,
+    "y": 2846.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/332",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/334",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 201.0,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/337",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 44.4033203125,
+    "x": 463.9300231933594,
+    "y": 2867.45947265625
+  },
+  {
+    "height": 49.599609375,
+    "id": "dui-expand/index.html#document/341",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2896.671875
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/344",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 2962.271484375
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/347",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 3013.671875
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/350",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 201.0,
+    "y": 3065.072265625
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/352",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 201.0,
+    "y": 3085.134765625
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/355",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 427.9075622558594,
+    "y": 3075.072265625
+  },
+  {
+    "height": 305.5751953125,
+    "id": "dui-expand/index.html#document/360",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 545.3333435058594,
+    "y": 2846.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/362",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/364",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 566.3333435058594,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/367",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 42.556640625,
+    "x": 831.1100463867188,
+    "y": 2867.45947265625
+  },
+  {
+    "height": 49.599609375,
+    "id": "dui-expand/index.html#document/371",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2896.671875
+  },
+  {
+    "height": 21.7001953125,
+    "id": "dui-expand/index.html#document/374",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2962.271484375
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/377",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 2991.9716796875
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/380",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.3333435058594,
+    "x": 566.3333435058594,
+    "y": 3065.072265625
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/382",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 566.3333435058594,
+    "y": 3085.134765625
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/385",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 793.2409057617188,
+    "y": 3075.072265625
+  },
+  {
+    "height": 305.5751953125,
+    "id": "dui-expand/index.html#document/390",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.33331298828125,
+    "x": 910.6666870117188,
+    "y": 2846.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/392",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 23.0498046875,
+    "id": "dui-expand/index.html#document/394",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 85.78515625,
+    "x": 931.6666870117188,
+    "y": 2865.6220703125
+  },
+  {
+    "height": 19.375,
+    "id": "dui-expand/index.html#document/397",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 39.8916015625,
+    "x": 1199.1083984375,
+    "y": 2867.45947265625
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/401",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2896.671875
+  },
+  {
+    "height": 43.400390625,
+    "id": "dui-expand/index.html#document/404",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2937.4716796875
+  },
+  {
+    "height": 65.1005859375,
+    "id": "dui-expand/index.html#document/407",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 2988.8720703125
+  },
+  {
+    "height": 68.125,
+    "id": "dui-expand/index.html#document/410",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 307.33331298828125,
+    "x": 931.6666870117188,
+    "y": 3065.072265625
+  },
+  {
+    "height": 38.0,
+    "id": "dui-expand/index.html#document/412",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.3212890625,
+    "x": 931.6666870117188,
+    "y": 3085.134765625
+  },
+  {
+    "height": 58.125,
+    "id": "dui-expand/index.html#document/415",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 80.42578125,
+    "x": 1158.57421875,
+    "y": 3075.072265625
+  },
+  {
+    "height": 100.751953125,
+    "id": "dui-expand/index.html#document/421",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 546.1328125,
+    "x": 180.0,
+    "y": 3168.197265625
+  },
+  {
+    "height": 14.95,
+    "id": "dui-expand/index.html#document/423",
+    "tag": "strong",
+    "unresolved": [],
+    "visible": true,
+    "width": 75.8046875,
+    "x": 180.0,
+    "y": 3168.197265625
+  },
+  {
+    "height": 14.95,
+    "id": "dui-expand/index.html#document/426",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 149.375,
+    "x": 255.8046875,
+    "y": 3168.197265625
+  },
+  {
+    "height": 544.451171875,
+    "id": "dui-expand/index.html#document/431",
+    "tag": "section",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 3324.94921875
+  },
+  {
+    "height": 37.2001953125,
+    "id": "dui-expand/index.html#document/433",
+    "tag": "h2",
+    "unresolved": [],
+    "visible": true,
+    "width": 423.3310546875,
+    "x": 180.0,
+    "y": 3324.94921875
+  },
+  {
+    "height": 93.0,
+    "id": "dui-expand/index.html#document/436",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 608.587890625,
+    "x": 180.0,
+    "y": 3372.1494140625
+  },
+  {
+    "height": 382.2509765625,
+    "id": "dui-expand/index.html#document/439",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 3487.1494140625
+  },
+  {
+    "height": 382.2509765625,
+    "id": "dui-expand/index.html#document/441",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 180.0,
+    "y": 3487.1494140625
+  },
+  {
+    "height": 21.0498046875,
+    "id": "dui-expand/index.html#document/443",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 93.4765625,
+    "x": 201.0,
+    "y": 3506.1494140625
+  },
+  {
+    "height": 49.599609375,
+    "id": "dui-expand/index.html#document/446",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 201.0,
+    "y": 3537.19921875
+  },
+  {
+    "height": 173.6015625,
+    "id": "dui-expand/index.html#document/449",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 201.0,
+    "y": 3594.798828125
+  },
+  {
+    "height": 50.0,
+    "id": "dui-expand/index.html#document/452",
+    "tag": "pre",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 201.0,
+    "y": 3800.400390625
+  },
+  {
+    "height": 14.374999999999998,
+    "id": "dui-expand/index.html#document/453",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 67.728515625,
+    "x": 201.0,
+    "y": 3800.400390625
+  },
+  {
+    "height": 382.2509765625,
+    "id": "dui-expand/index.html#document/457",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 454.0,
+    "y": 3487.1494140625
+  },
+  {
+    "height": 21.0498046875,
+    "id": "dui-expand/index.html#document/459",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 93.4765625,
+    "x": 475.0,
+    "y": 3506.1494140625
+  },
+  {
+    "height": 49.599609375,
+    "id": "dui-expand/index.html#document/462",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 475.0,
+    "y": 3537.19921875
+  },
+  {
+    "height": 173.6015625,
+    "id": "dui-expand/index.html#document/465",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 475.0,
+    "y": 3594.798828125
+  },
+  {
+    "height": 70.0,
+    "id": "dui-expand/index.html#document/468",
+    "tag": "pre",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 475.0,
+    "y": 3780.400390625
+  },
+  {
+    "height": 14.374999999999998,
+    "id": "dui-expand/index.html#document/469",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 82.779296875,
+    "x": 475.0,
+    "y": 3780.400390625
+  },
+  {
+    "height": 382.2509765625,
+    "id": "dui-expand/index.html#document/473",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 258.0,
+    "x": 728.0,
+    "y": 3487.1494140625
+  },
+  {
+    "height": 21.0498046875,
+    "id": "dui-expand/index.html#document/475",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 113.345703125,
+    "x": 749.0,
+    "y": 3506.1494140625
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/478",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 749.0,
+    "y": 3537.19921875
+  },
+  {
+    "height": 151.9013671875,
+    "id": "dui-expand/index.html#document/481",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 749.0,
+    "y": 3569.9990234375
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/483",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 33.71484375,
+    "x": 749.0,
+    "y": 3569.9990234375
+  },
+  {
+    "height": 90.0,
+    "id": "dui-expand/index.html#document/487",
+    "tag": "pre",
+    "unresolved": [],
+    "visible": true,
+    "width": 216.0,
+    "x": 749.0,
+    "y": 3760.400390625
+  },
+  {
+    "height": 14.374999999999998,
+    "id": "dui-expand/index.html#document/488",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 233.287109375,
+    "x": 749.0,
+    "y": 3760.400390625
+  },
+  {
+    "height": 428.3017578125,
+    "id": "dui-expand/index.html#document/494",
+    "tag": "section",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 3925.400390625
+  },
+  {
+    "height": 37.2001953125,
+    "id": "dui-expand/index.html#document/496",
+    "tag": "h2",
+    "unresolved": [],
+    "visible": true,
+    "width": 405.36328125,
+    "x": 180.0,
+    "y": 3925.400390625
+  },
+  {
+    "height": 93.0,
+    "id": "dui-expand/index.html#document/499",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 644.2451171875,
+    "x": 180.0,
+    "y": 3972.6005859375
+  },
+  {
+    "height": 266.1015625,
+    "id": "dui-expand/index.html#document/502",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1080.0,
+    "x": 180.0,
+    "y": 4087.6005859375
+  },
+  {
+    "height": 266.1015625,
+    "id": "dui-expand/index.html#document/504",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 180.0,
+    "y": 4087.6005859375
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/506",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 188.68359375,
+    "x": 201.0,
+    "y": 4106.6005859375
+  },
+  {
+    "height": 151.9013671875,
+    "id": "dui-expand/index.html#document/509",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 302.7294921875,
+    "x": 201.0,
+    "y": 4139.400390625
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/511",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 67.4296875,
+    "x": 201.0,
+    "y": 4139.400390625
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/514",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 84.287109375,
+    "x": 268.4296875,
+    "y": 4139.400390625
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/517",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 84.287109375,
+    "x": 352.716796875,
+    "y": 4139.400390625
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/520",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 101.14453125,
+    "x": 437.00390625,
+    "y": 4139.400390625
+  },
+  {
+    "height": 266.1015625,
+    "id": "dui-expand/index.html#document/525",
+    "tag": "article",
+    "unresolved": [],
+    "visible": true,
+    "width": 349.3333435058594,
+    "x": 545.3333435058594,
+    "y": 4087.6005859375
+  },
+  {
+    "height": 24.7998046875,
+    "id": "dui-expand/index.html#document/527",
+    "tag": "h3",
+    "unresolved": [],
+    "visible": true,
+    "width": 290.2265625,
+    "x": 566.3333435058594,
+    "y": 4106.6005859375
+  },
+  {
+    "height": 195.3017578125,
+    "id": "dui-expand/index.html#document/530",
+    "tag": "p",
+    "unresolved": [],
+    "visible": true,
+    "width": 302.626953125,
+    "x": 566.3333435058594,
+    "y": 4139.400390625
+  },
+  {
+    "height": 16.099999999999998,
+    "id": "dui-expand/index.html#document/532",
+    "tag": "code",
+    "unresolved": [],
+    "visible": true,
+    "width": 75.8583984375,
+    "x": 566.3333435058594,
+    "y": 4139.400390625
+  },
+  {
+    "height": 81.0,
+    "id": "dui-expand/index.html#document/540",
+    "tag": "footer",
+    "unresolved": [],
+    "visible": true,
+    "width": 1440.0,
+    "x": 0.0,
+    "y": 4433.7021484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/542",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 1120.0,
+    "x": 160.0,
+    "y": 4462.7021484375
+  },
+  {
+    "height": 20.150390625,
+    "id": "dui-expand/index.html#document/544",
+    "tag": "span",
+    "unresolved": [],
+    "visible": true,
+    "width": 227.9658203125,
+    "x": 180.0,
+    "y": 4464.626953125
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/547",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 400.1025390625,
+    "x": 859.8974609375,
+    "y": 4462.7021484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/549",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 59.921875,
+    "x": 859.8974609375,
+    "y": 4462.7021484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/552",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 77.7412109375,
+    "x": 935.8193359375,
+    "y": 4462.7021484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/555",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 67.2548828125,
+    "x": 1029.560546875,
+    "y": 4462.7021484375
+  },
+  {
+    "height": 24.0,
+    "id": "dui-expand/index.html#document/558",
+    "tag": "a",
+    "unresolved": [],
+    "visible": true,
+    "width": 147.1845703125,
+    "x": 1112.8154296875,
+    "y": 4462.7021484375
+  }
+]
