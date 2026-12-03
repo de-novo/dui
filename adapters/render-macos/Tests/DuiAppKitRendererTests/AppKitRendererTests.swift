@@ -272,3 +272,98 @@ final class AppKitRendererTests: XCTestCase {
     }
 
 }
+
+@MainActor
+final class SharedLayoutRendererTests: XCTestCase {
+    private func model(_ rootJSON: String) throws -> SourceModel {
+        let json = """
+        {"schemaVersion":1,"files":[],"components":[{"id":"root","name":"Root","root":\(rootJSON)}],"tokens":[],"documentStyle":null}
+        """
+        return try JSONDecoder().decode(SourceModel.self, from: Data(json.utf8))
+    }
+
+    private func tree(_ rootJSON: String) throws -> SharedLayoutTree {
+        let json = """
+        {"component":"root","viewport":{"width":240,"height":80},"root":\(rootJSON)}
+        """
+        return try JSONDecoder().decode(SharedLayoutTree.self, from: Data(json.utf8))
+    }
+
+    func testCjkEmojiGlyphFallbackMeasurerAndPainter() throws {
+        let text = "한국어 中文 😀"
+        let family = "Dui Missing Family 31e6f42d, system-ui, sans-serif"
+        let measured = CoreTextMeasure.measureLayoutText(
+            text: text,
+            family: family,
+            size: 14,
+            weight: 500,
+            italic: false,
+            letterSpacing: 0,
+            lineHeight: 20,
+            whiteSpace: "normal",
+            availableWidth: nil
+        )
+        XCTAssertEqual(measured.missingGlyphs, 0)
+        XCTAssertGreaterThan(measured.width, 0)
+
+        let root = """
+        {"kind":"element","id":"root","tag":"main","style":[],"children":[
+          {"kind":"text","id":"copy","parts":[{"kind":"literal","value":"\(text)"}]}
+        ]}
+        """
+        let box = """
+        {"id":"root","kind":"element","tag":"main","x":0,"y":0,"width":240,"height":80,
+         "textLines":[{"line":0,"text":"\(text)","nodeId":"copy","x":4,"y":30,"width":160,"height":20,"baseline":24,
+           "style":{"font":{"family":"\(family)","size":14,"weight":500,"italic":false,"letterSpacing":0},"lineHeight":20,"whiteSpace":"normal"}}],
+         "children":[]}
+        """
+        let view = SharedLayoutView(
+            model: try model(root),
+            tree: try tree(box),
+            environment: RenderEnvironment(viewportWidth: 240, viewportHeight: 80, colorScheme: "light")
+        )
+        view.frame = NSRect(x: 0, y: 0, width: 240, height: 80)
+        let representation = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: representation)
+        XCTAssertEqual(view.paintedMissingGlyphCount, 0)
+        var darkPixels = 0
+        for y in 0..<representation.pixelsHigh {
+            for x in 0..<representation.pixelsWide {
+                guard let color = representation.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
+                if color.redComponent + color.greenComponent + color.blueComponent < 1.5 { darkPixels += 1 }
+            }
+        }
+        XCTAssertGreaterThan(darkPixels, 100)
+    }
+
+    func testControlAppearancePolicySeparatesNativeChromeFromCssBoxes() throws {
+        func controlTree(id: String, style: String) throws -> SharedLayoutView {
+            let root = """
+            {"kind":"element","id":"\(id)","tag":"button","style":\(style),"children":[
+              {"kind":"text","id":"\(id)-text","parts":[{"kind":"literal","value":"label"}]}
+            ]}
+            """
+            let box = """
+            {"id":"\(id)","kind":"element","tag":"button","x":0,"y":0,"width":120,"height":32,
+             "textLines":[{"line":0,"text":"label","nodeId":"\(id)-text","x":8,"y":8,"width":40,"height":16,"baseline":13,
+               "style":{"font":{"family":"sans-serif","size":13,"weight":400,"italic":false,"letterSpacing":0},"lineHeight":16,"whiteSpace":"normal"}}],
+             "children":[]}
+            """
+            return SharedLayoutView(
+                model: try model(root),
+                tree: try tree(box),
+                environment: RenderEnvironment(viewportWidth: 240, viewportHeight: 80)
+            )
+        }
+        let native = try controlTree(id: "native", style: """
+        [{"property":"appearance","value":{"kind":"keyword","value":"auto"},"from":{"syntax":"userAgent"}},
+         {"property":"background","value":{"kind":"color","value":"#eeeeee"},"from":{"syntax":"userAgent"}}]
+        """)
+        XCTAssertEqual(native.subviews.count, 1)
+        let styled = try controlTree(id: "styled", style: """
+        [{"property":"appearance","value":{"kind":"keyword","value":"auto"},"from":{"syntax":"userAgent"}},
+         {"property":"borderWidth","value":{"kind":"length","value":1,"unit":"px"},"from":{"syntax":"stylesheet"}}]
+        """)
+        XCTAssertEqual(styled.subviews.count, 0)
+    }
+}

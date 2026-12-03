@@ -2968,6 +2968,315 @@ fn compute_tree_layout(
     .map_err(|error| LayoutError(error.to_string()))
 }
 
+#[derive(Clone, Copy)]
+struct SvgTransform {
+    scale: f64,
+    tx: f64,
+    ty: f64,
+}
+
+fn svg_points(text: &str) -> Vec<(f64, f64)> {
+    let numbers: Vec<f64> = text
+        .split(|ch: char| ch.is_whitespace() || ch == ',')
+        .filter_map(|part| part.parse::<f64>().ok())
+        .collect();
+    numbers
+        .chunks_exact(2)
+        .map(|pair| (pair[0], pair[1]))
+        .collect()
+}
+
+fn svg_path_bounds(data: &str) -> Option<(f64, f64, f64, f64)> {
+    #[derive(Clone, Copy)]
+    enum Token {
+        Command(char),
+        Number(f64),
+    }
+    let mut tokens = Vec::new();
+    let mut chars = data.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch.is_whitespace() || ch == ',' {
+            continue;
+        }
+        if ch.is_ascii_alphabetic() {
+            tokens.push(Token::Command(ch));
+            continue;
+        }
+        if ch.is_ascii_digit() || ch == '-' || ch == '+' || ch == '.' {
+            let mut text = String::from(ch);
+            while let Some(&next) = chars.peek() {
+                if next.is_ascii_digit()
+                    || next == '.'
+                    || ((next == '-' || next == '+')
+                        && matches!(text.chars().last(), Some('e' | 'E')))
+                    || ((next == 'e' || next == 'E') && !text.contains(['e', 'E']))
+                {
+                    text.push(next);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            if let Ok(number) = text.parse::<f64>() {
+                tokens.push(Token::Number(number));
+            }
+        }
+    }
+    fn number(tokens: &[Token], index: &mut usize) -> Option<f64> {
+        match tokens.get(*index) {
+            Some(Token::Number(value)) => {
+                *index += 1;
+                Some(*value)
+            }
+            _ => None,
+        }
+    }
+    let mut points: Vec<(f64, f64)> = Vec::new();
+    let mut index = 0usize;
+    let mut command: Option<char> = None;
+    let mut x = 0.0;
+    let mut y = 0.0;
+    let mut start_x = 0.0;
+    let mut start_y = 0.0;
+    while index < tokens.len() {
+        if let Some(Token::Command(next)) = tokens.get(index) {
+            command = Some(*next);
+            index += 1;
+        }
+        let Some(cmd) = command else { break };
+        let relative = cmd.is_ascii_lowercase();
+        let upper = cmd.to_ascii_uppercase();
+        if upper == 'Z' {
+            x = start_x;
+            y = start_y;
+            command = None;
+            continue;
+        }
+        let arity = match upper {
+            'M' | 'L' | 'T' => 2,
+            'H' | 'V' => 1,
+            'S' | 'Q' => 4,
+            'C' => 6,
+            'A' => 7,
+            _ => break,
+        };
+        if index + arity > tokens.len() {
+            break;
+        }
+        match upper {
+            'M' | 'L' | 'T' => {
+                let dx = number(&tokens, &mut index)?;
+                let dy = number(&tokens, &mut index)?;
+                let nx = if relative { x + dx } else { dx };
+                let ny = if relative { y + dy } else { dy };
+                points.push((nx, ny));
+                x = nx;
+                y = ny;
+                if upper == 'M' {
+                    start_x = x;
+                    start_y = y;
+                    command = Some(if relative { 'l' } else { 'L' });
+                } else {
+                    command = Some(cmd);
+                }
+            }
+            'H' => {
+                let dx = number(&tokens, &mut index)?;
+                x = if relative { x + dx } else { dx };
+                points.push((x, y));
+                command = Some(cmd);
+            }
+            'V' => {
+                let dy = number(&tokens, &mut index)?;
+                y = if relative { y + dy } else { dy };
+                points.push((x, y));
+                command = Some(cmd);
+            }
+            'S' | 'Q' | 'C' | 'A' => {
+                let values: Option<Vec<f64>> = (0..arity).try_fold(Vec::new(), |mut values, _| {
+                    number(&tokens, &mut index).map(|value| {
+                        values.push(value);
+                        values
+                    })
+                });
+                let values = values?;
+                if upper == 'A' {
+                    let nx = if relative { x + values[5] } else { values[5] };
+                    let ny = if relative { y + values[6] } else { values[6] };
+                    points.push((nx, ny));
+                    x = nx;
+                    y = ny;
+                } else {
+                    let pair_count = if upper == 'C' { 3 } else { 2 };
+                    for pair in 0..pair_count {
+                        let dx = values[pair * 2];
+                        let dy = values[pair * 2 + 1];
+                        let nx = if relative { x + dx } else { dx };
+                        let ny = if relative { y + dy } else { dy };
+                        points.push((nx, ny));
+                        if pair + 1 == pair_count {
+                            x = nx;
+                            y = ny;
+                        }
+                    }
+                }
+                command = Some(cmd);
+            }
+            _ => break,
+        }
+    }
+    let min_x = points.iter().map(|point| point.0).reduce(f64::min)?;
+    let max_x = points.iter().map(|point| point.0).reduce(f64::max)?;
+    let min_y = points.iter().map(|point| point.1).reduce(f64::min)?;
+    let max_y = points.iter().map(|point| point.1).reduce(f64::max)?;
+    Some((min_x, min_y, max_x - min_x, max_y - min_y))
+}
+
+fn svg_shape_local_bounds(element: &sm::Element) -> Option<(f64, f64, f64, f64)> {
+    fn prop(element: &sm::Element, name: &str, fallback: f64) -> f64 {
+        number_prop(element, name)
+            .or_else(|| number_prop(element, &name.replace('_', "-")))
+            .unwrap_or(fallback)
+    }
+    match element.tag.as_str() {
+        "rect" => Some((
+            prop(element, "x", 0.0),
+            prop(element, "y", 0.0),
+            prop(element, "width", 0.0),
+            prop(element, "height", 0.0),
+        )),
+        "circle" => {
+            let radius = prop(element, "r", 0.0);
+            Some((
+                prop(element, "cx", 0.0) - radius,
+                prop(element, "cy", 0.0) - radius,
+                radius * 2.0,
+                radius * 2.0,
+            ))
+        }
+        "ellipse" => {
+            let rx = prop(element, "rx", 0.0);
+            let ry = prop(element, "ry", 0.0);
+            Some((
+                prop(element, "cx", 0.0) - rx,
+                prop(element, "cy", 0.0) - ry,
+                rx * 2.0,
+                ry * 2.0,
+            ))
+        }
+        "line" => {
+            let x1 = prop(element, "x1", 0.0);
+            let y1 = prop(element, "y1", 0.0);
+            let x2 = prop(element, "x2", 0.0);
+            let y2 = prop(element, "y2", 0.0);
+            Some((x1.min(x2), y1.min(y2), (x2 - x1).abs(), (y2 - y1).abs()))
+        }
+        "polygon" | "polyline" => {
+            let text = element.props.get("points").and_then(literal_expr)?;
+            let points = svg_points(&text);
+            let min_x = points.iter().map(|point| point.0).reduce(f64::min)?;
+            let max_x = points.iter().map(|point| point.0).reduce(f64::max)?;
+            let min_y = points.iter().map(|point| point.1).reduce(f64::min)?;
+            let max_y = points.iter().map(|point| point.1).reduce(f64::max)?;
+            Some((min_x, min_y, max_x - min_x, max_y - min_y))
+        }
+        "path" => svg_path_bounds(&element.props.get("d").and_then(literal_expr)?),
+        _ => None,
+    }
+}
+
+fn svg_transform(element: &sm::Element, width: f64, height: f64) -> SvgTransform {
+    let fallback_width = number_prop(element, "width").unwrap_or(width.max(1.0));
+    let fallback_height = number_prop(element, "height").unwrap_or(height.max(1.0));
+    let view_box = element
+        .props
+        .get("viewBox")
+        .and_then(literal_expr)
+        .and_then(|text| {
+            let parts: Vec<f64> = text
+                .split_whitespace()
+                .filter_map(|part| part.parse().ok())
+                .collect();
+            (parts.len() == 4).then(|| (parts[0], parts[1], parts[2], parts[3]))
+        })
+        .unwrap_or((0.0, 0.0, fallback_width, fallback_height));
+    let scale = (width / view_box.2.max(0.0001)).min(height / view_box.3.max(0.0001));
+    SvgTransform {
+        scale,
+        tx: (width - view_box.2 * scale) / 2.0 - view_box.0 * scale,
+        ty: (height - view_box.3 * scale) / 2.0 - view_box.1 * scale,
+    }
+}
+
+fn apply_svg_child_geometry(
+    element: &sm::Element,
+    box_node: &mut BoxNode,
+    svg_x: f64,
+    svg_y: f64,
+    transform: SvgTransform,
+) {
+    if let Some((x, y, width, height)) = svg_shape_local_bounds(element) {
+        box_node.x = svg_x + x * transform.scale + transform.tx;
+        box_node.y = svg_y + y * transform.scale + transform.ty;
+        box_node.width = width * transform.scale;
+        box_node.height = height * transform.scale;
+    }
+    for child_box in &mut box_node.children {
+        if let Some(child_element) = element.children.iter().find_map(|child| {
+            if let sm::Node::Element(candidate) = child
+                && candidate.id == child_box.id
+            {
+                Some(candidate)
+            } else {
+                None
+            }
+        }) {
+            apply_svg_child_geometry(child_element, child_box, svg_x, svg_y, transform);
+        }
+    }
+}
+
+fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
+    if let sm::Node::Element(element) = node
+        && element.id == box_node.id
+    {
+        if element.tag == "svg" {
+            let transform = svg_transform(element, box_node.width, box_node.height);
+            for child_box in &mut box_node.children {
+                if let Some(child_element) = element.children.iter().find_map(|child| {
+                    if let sm::Node::Element(candidate) = child
+                        && candidate.id == child_box.id
+                    {
+                        Some(candidate)
+                    } else {
+                        None
+                    }
+                }) {
+                    apply_svg_child_geometry(
+                        child_element,
+                        child_box,
+                        box_node.x,
+                        box_node.y,
+                        transform,
+                    );
+                }
+            }
+        }
+        for child_box in &mut box_node.children {
+            if let Some(child_node) = element.children.iter().find(|child| match child {
+                sm::Node::Element(element) => element.id == child_box.id,
+                sm::Node::Text(text) => text.id == child_box.id,
+                sm::Node::Fragment(fragment) => fragment.id == child_box.id,
+                sm::Node::Placeholder(placeholder) => placeholder.id == child_box.id,
+                sm::Node::Layer(layer) => layer.id == child_box.id,
+                _ => false,
+            }) {
+                apply_svg_geometry(child_box, child_node);
+            }
+        }
+    }
+}
+
 pub fn layout_model(
     model: &sm::SourceModel,
     input: &LayoutInput,
@@ -3074,7 +3383,8 @@ pub fn layout_model(
     let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
         return Err(LayoutError("root layout record missing".to_owned()));
     };
-    let root_box = absolute_box(&by_id, &builder.tree, root_record, 0.0, 0.0, &children);
+    let mut root_box = absolute_box(&by_id, &builder.tree, root_record, 0.0, 0.0, &children);
+    apply_svg_geometry(&mut root_box, &component.root);
     Ok(BoxTree {
         component: input.component.clone(),
         viewport: Size2 {
@@ -3920,5 +4230,38 @@ mod tests {
                 MaxTrackSizingFunction::fr(2.0),
             )
         );
+    }
+    #[test]
+    fn svg_child_boxes_use_view_box_scaled_shape_geometry() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut circle = element("circle", "circle", Vec::new());
+        circle.props.insert("cx".to_owned(), literal("12"));
+        circle.props.insert("cy".to_owned(), literal("12"));
+        circle.props.insert("r".to_owned(), literal("8.75"));
+        let mut svg = element("svg", "svg", vec![sm::Node::Element(circle)]);
+        svg.props.insert("viewBox".to_owned(), literal("0 0 24 24"));
+        svg.style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        svg.style
+            .push(declaration(sm::StyleProperty::Width, px(22.0)));
+        svg.style
+            .push(declaration(sm::StyleProperty::Height, px(22.0)));
+        let root = element("root", "main", vec![sm::Node::Element(svg)]);
+        let tree = layout_test_tree(root);
+        let circle_box = box_by_id(&tree, "circle");
+        let scale = 22.0 / 24.0;
+        assert!((circle_box.x - (12.0 - 8.75) * scale).abs() < 0.001);
+        assert!((circle_box.y - (12.0 - 8.75) * scale).abs() < 0.001);
+        assert!((circle_box.width - 17.5 * scale).abs() < 0.001);
+        assert!((circle_box.height - 17.5 * scale).abs() < 0.001);
+    }
+
+    #[test]
+    fn svg_path_bounds_follow_relative_lucide_commands() {
+        assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
     }
 }
