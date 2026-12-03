@@ -19,6 +19,7 @@ private struct EdgeValues {
 
 private class DuiBoxView: NSView {
     var fill: RGBAColor?
+    var fillLayers: StyleValue?
     var radii = CornerRadii()
     var borders = BorderEdges()
     var dotColor: RGBAColor?
@@ -37,7 +38,13 @@ private class DuiBoxView: NSView {
             fill.nsColor.setFill()
             shape.fill()
         }
-        if let dotColor, tileWidth > 0, tileHeight > 0, dotRadius > 0 {
+        if fillLayers != nil {
+            shape.addClip()
+            if let context = NSGraphicsContext.current?.cgContext {
+                DuiFillLayers.draw(fillLayers, in: rect, context: context)
+            }
+        }
+        if fillLayers == nil, let dotColor, tileWidth > 0, tileHeight > 0, dotRadius > 0 {
             dotColor.nsColor.setFill()
             var y = rect.minY + tileHeight / 2
             while y < rect.maxY {
@@ -567,6 +574,9 @@ public final class AppKitNativeModelView: NSView {
             add("grid", "grid placement", "NSGridView has no CSS track/minmax/line-placement model")
         }
         if style.keyword("position", default: "static") == "sticky" { add("position", "sticky", "AppKit has no document-scroll sticky positioning in a static capture") }
+        for reason in DuiFillLayers.unsupportedReasons(style.values["fillLayers"]) {
+            add("fillLayers", "layered fills", reason)
+        }
         if style.has("transform") { add("transform", "transform", "ordered CSS transform origins have no single native AppKit constraint equivalent") }
         if style.has("backdropBlur") { add("backdropBlur", "backdropBlur", "AppKit visual-effect materials do not expose exact per-element CSS blur radii") }
         if tag == "img" || tag == "image" || style.optionalKeyword("role") == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
@@ -1086,6 +1096,7 @@ public final class AppKitNativeModelView: NSView {
 
     private func configurePaint(_ view: DuiElementView, style: NativeResolvedStyle, fontSize: Double) {
         view.fill = style.color("background")
+        view.fillLayers = style.values["fillLayers"]
         func radius(_ name: String) -> Double { scalar(style, name, axis: .horizontal, fontSize: fontSize, fallback: "borderRadius") ?? 0 }
         view.radii.topLeft = radius("borderTopLeftRadius")
         view.radii.topRight = radius("borderTopRightRadius")

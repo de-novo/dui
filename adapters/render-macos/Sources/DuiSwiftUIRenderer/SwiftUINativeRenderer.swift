@@ -672,6 +672,7 @@ public struct SwiftUINativeModelView: View {
 
     func boxVisual(_ style: SwiftUIResolvedStyle, fontSize: Double) -> SwiftUIBoxVisual {
         var visual = SwiftUIBoxVisual(fill: style.color("background"))
+        visual.fillLayers = style.values["fillLayers"]
         func corner(_ name: String) -> Double {
             scalar(style, name, axis: .horizontal, fontSize: fontSize, fallback: "borderRadius") ?? 0
         }

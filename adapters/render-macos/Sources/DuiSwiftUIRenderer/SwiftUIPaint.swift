@@ -34,6 +34,7 @@ func duiRoundedPath(rect: CGRect, radii: CornerRadii) -> Path {
 
 struct SwiftUIBoxVisual {
     var fill: RGBAColor?
+    var fillLayers: StyleValue?
     var radii: CornerRadii = CornerRadii()
     var borders: BorderEdges = BorderEdges()
     var dotColor: RGBAColor?
@@ -53,7 +54,14 @@ struct SwiftUIBoxPaint: View {
             if let fill = visual.fill {
                 context.fill(shape, with: .color(swiftUIColor(fill)))
             }
-            if let dotColor = visual.dotColor {
+            if visual.fillLayers != nil {
+                var layered = context
+                layered.clip(to: shape)
+                layered.withCGContext { cgContext in
+                    DuiFillLayers.draw(visual.fillLayers, in: rect, context: cgContext)
+                }
+            }
+            if visual.fillLayers == nil, let dotColor = visual.dotColor {
                 drawDots(color: dotColor, in: rect, context: &context)
             }
             drawBorders(in: rect, context: &context)
