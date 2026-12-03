@@ -683,7 +683,7 @@ class ExpandedBuilder:
         width_keyword=kw(values,"width"); height_keyword=kw(values,"height")
         reqw=reqh=None
         if width_keyword == "fill":
-            reqw=max(0,parent_base)
+            reqw=outer_length("width",parent_base,True)
         elif width_keyword == "fit": pass
         elif isinstance(width_value,dict):
             reqw=outer_length("width",parent_base,True)
@@ -702,7 +702,7 @@ class ExpandedBuilder:
     def estimate_content_width(self, values, parent_base):
         fs=font_size(values,self.env); extra=self.edge_extras(values,True)
         width=values.get("width"); width_keyword=kw(values,"width")
-        if width_keyword in ("fill",): border=parent_base
+        if width_keyword in ("fill",): border=parent_base if kw(values,"boxSizing")=="border-box" else parent_base+extra
         elif isinstance(width,dict):
             raw=length_px(width,self.env,fs,parent_base)
             if raw is None: border=parent_base
@@ -912,7 +912,13 @@ class ExpandedBuilder:
         reason_label=Gtk.Label(label=reason_text)
         reason_label.set_wrap(True); reason_label.set_xalign(0.0)
         if Pango is not None:
-            try: reason_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            try:
+                reason_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                attrs=Pango.AttrList()
+                # GTK/Pango's natural 11px monospace line box is about 14px;
+                # the shared placeholder contract uses 1.4em (15.4px).
+                attrs.insert(Pango.attr_line_height_new(1.1))
+                reason_label.set_attributes(attrs)
             except Exception: pass
         reason_cls=self.cls(); reason_label.add_css_class(reason_cls)
         self.css.append(f".{reason_cls} {{ opacity: 0; font-size: 11px; font-family: monospace; }}")
@@ -967,7 +973,7 @@ class ExpandedBuilder:
             hidden=Gtk.Box(); hidden.set_visible(False); self.register(node,hidden,issues); return hidden
         widget,layout_kind,used_display=self.make_container(values,node)
         has_max=values.get("maxWidth") is not None or values.get("maxHeight") is not None
-        exact_width=isinstance(values.get("width"),dict) and values.get("width",{}).get("kind") in ("length","clamp")
+        exact_width=isinstance(values.get("width"),dict) and (values.get("width",{}).get("kind") in ("length","clamp") or kw(values,"width")=="fill")
         exact_height=isinstance(values.get("height"),dict) and values.get("height",{}).get("kind") in ("length","clamp")
         constraint_box=None; constraint_manager=None
         participant=widget
