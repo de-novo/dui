@@ -1599,7 +1599,7 @@ class ExpandedBuilder:
         elif tag=="select":
             # A collapsed HTML select is a replaced control. GTK has no DOM-select box
             # primitive inside arbitrary CSS layout, so draw its resolved control box and
-            # the first option label; option nodes stay hidden zero-sized records below.
+            # the displayed option label; option nodes stay hidden zero-sized records below.
             text=self.select_display_text(node)
             lab=Gtk.Label(label=text); lab.set_xalign(0); lab.set_halign(Gtk.Align.START); widget.append(lab)
             widget.set_hexpand(False)
