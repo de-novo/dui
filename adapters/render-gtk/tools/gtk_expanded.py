@@ -1311,6 +1311,33 @@ class ExpandedBuilder:
             return text if error is None and text is not None else ""
         return "".join(self.subtree_text(child) for child in node.get("children",[]) or [])
 
+    def select_options(self,nodes):
+        out=[]
+        for child in nodes or []:
+            if not isinstance(child,dict): continue
+            tag=(child.get("tag") or "").lower()
+            if child.get("kind")=="element" and tag=="option": out.append(child)
+            elif tag=="optgroup" or child.get("kind") in ("fragment","layer"):
+                out.extend(self.select_options(child.get("children",[]) or []))
+        return out
+
+    def select_display_text(self,node):
+        options=self.select_options(node.get("children",[]) or [])
+        if not options: return ""
+        def option_text(option): return self.subtree_text(option)
+        def option_value(option):
+            value=control_prop(option,"value",self.scope)
+            return str(value) if value is not None else option_text(option)
+        value=control_prop(node,"value",self.scope)
+        if value is not None:
+            for option in options:
+                if option_value(option)==str(value): return option_text(option)
+        for option in options:
+            selected=(option.get("props") or {}).get("selected")
+            if selected is not None and eval_expr(selected,self.scope) is not False:
+                return option_text(option)
+        return option_text(options[0])
+
     def shared_layout_issues(self,box):
         out=[]
         for text in box.get("unresolved",[]) or []:
@@ -1374,10 +1401,8 @@ class ExpandedBuilder:
         text=self.subtree_text(node) if all_text else ""
         text_leaf=all_text and bool(text)
         if tag=="select":
-            options=[c for c in children if (c.get("tag") or "").lower()=="option"]
-            if options:
-                text=self.subtree_text(options[0])
-                text_leaf=bool(text)
+            text=self.select_display_text(node)
+            text_leaf=bool(text)
         elif tag in ("input","textarea") and not children:
             text=control_display_text(node,self.scope)
             text_leaf=bool(text)
@@ -1513,8 +1538,7 @@ class ExpandedBuilder:
         children=node.get("children",[]) or []
         control_text=""
         if tag=="select":
-            options=[c for c in children if (c.get("tag") or "").lower()=="option"]
-            control_text=self.subtree_text(options[0]) if options else ""
+            control_text=self.select_display_text(node)
         elif tag in ("input","textarea") and not children:
             control_text=control_display_text(node,self.scope)
         elif children and all(ch.get("kind")=="text" for ch in children):
@@ -1576,14 +1600,7 @@ class ExpandedBuilder:
             # A collapsed HTML select is a replaced control. GTK has no DOM-select box
             # primitive inside arbitrary CSS layout, so draw its resolved control box and
             # the first option label; option nodes stay hidden zero-sized records below.
-            text=""
-            options=[c for c in node.get("children",[]) or [] if (c.get("tag") or "").lower()=="option"]
-            if options:
-                parts=[]
-                for c in options[0].get("children",[]) or []:
-                    if c.get("kind")=="text":
-                        t,_=text_content(c,self.scope); parts.append(t or "")
-                text="".join(parts)
+            text=self.select_display_text(node)
             lab=Gtk.Label(label=text); lab.set_xalign(0); lab.set_halign(Gtk.Align.START); widget.append(lab)
             widget.set_hexpand(False)
             for ch in node.get("children",[]) or []:
