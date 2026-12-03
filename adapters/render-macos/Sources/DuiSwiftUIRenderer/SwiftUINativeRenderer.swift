@@ -683,7 +683,7 @@ public struct SwiftUINativeModelView: View {
             widthPercentIsFill = true
         }
         var height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
-        if formControlBorderBox, let resolvedHeight = height {
+        if formControlBorderBox, !style.has("height"), let resolvedHeight = height {
             height = max(resolvedHeight, closedSelectMinimumBorderBoxHeight)
         }
         let minWidth = scalar(style, "minWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)

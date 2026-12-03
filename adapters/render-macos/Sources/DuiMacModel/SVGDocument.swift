@@ -86,7 +86,7 @@ public struct DuiSVGDocument {
     }
 
     private static func localBounds(_ element: ElementNode, state: SVGPaintState) -> CGRect? {
-        let strokeInset = (state.stroke != nil && state.stroke != "none" ? (state.strokeWidth ?? 1) / 2 : 0)
+        let strokeInset = 0.0
         func expand(_ rect: CGRect) -> CGRect { rect.insetBy(dx: -strokeInset, dy: -strokeInset) }
         func num(_ name: String, _ fallback: Double = 0) -> Double {
             numericProp(element.props[name]) ?? numericProp(element.props[svgAttributeName(name)]) ?? fallback
