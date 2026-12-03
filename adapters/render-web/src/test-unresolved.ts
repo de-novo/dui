@@ -738,7 +738,7 @@ async function main(): Promise<void> {
     assert.equal(svgAttributes.loweredStrokeWidth, "1.75");
     assert.equal(svgAttributes.inlineStroke, "rgb(1, 2, 3)");
     assert.equal(svgAttributes.inlineStrokeWidth, "4px");
-    assert.equal(svgAttributes.inlineStrokeDasharray, "5 4");
+    assert.equal(svgAttributes.inlineStrokeDasharray, "5px, 4px");
     assert.equal(svgAttributes.inlineOpacity, "0.72");
 
     const alignment = (await cdp.evaluate(
