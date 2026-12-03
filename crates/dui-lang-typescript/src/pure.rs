@@ -2420,6 +2420,55 @@ impl<'a> Compiler<'a> {
                     alternate: Box::new(alternate),
                 })
             }
+            "switch_statement" if tail.is_empty() => {
+                let discriminant_node = field(statement, "value").map(unwrap_expr)?;
+                let discriminant =
+                    self.expression(file, discriminant_node, lexical, host_active, depth + 1);
+                let mut cases = Vec::new();
+                let mut default = None;
+                for clause in children(field(statement, "body")?) {
+                    let (nodes, is_default) = match clause.kind() {
+                        "switch_case" => (children(clause).get(1..)?.to_vec(), false),
+                        "switch_default" => (children(clause), true),
+                        _ => return None,
+                    };
+                    if nodes
+                        .last()
+                        .is_none_or(|last| last.kind() != "return_statement")
+                    {
+                        return None;
+                    }
+                    let value =
+                        self.statements_expression(file, nodes, lexical, host_active, depth + 1)?;
+                    if is_default {
+                        if default.is_some() {
+                            return None;
+                        }
+                        default = Some(value);
+                    } else {
+                        let case_node = children(clause).first().copied()?;
+                        let case =
+                            self.expression(file, case_node, lexical, host_active, depth + 1);
+                        cases.push((case, value));
+                    }
+                }
+                if cases.is_empty() {
+                    return None;
+                }
+                let mut out = default.unwrap_or(m::Expr::Undefined);
+                for (case, value) in cases.into_iter().rev() {
+                    out = m::Expr::Conditional {
+                        condition: Box::new(m::Expr::Binary {
+                            operator: "===".into(),
+                            left: Box::new(discriminant.clone()),
+                            right: Box::new(case),
+                        }),
+                        consequent: Box::new(value),
+                        alternate: Box::new(out),
+                    };
+                }
+                Some(out)
+            }
             _ => None,
         }
     }
