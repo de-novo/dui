@@ -700,6 +700,42 @@ def resolve_document_root_font_size(model):
         except Exception: pass
     return 16.0, False
 
+
+def paint_text_fragments(cr, fragments, rgb=None, border_left=0.0, border_top=0.0):
+    from pango_measurer import configure_text_layout
+    font_options=cairo.FontOptions()
+    font_options.set_antialias(cairo.ANTIALIAS_GRAY)
+    font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+    font_options.set_hint_style(cairo.HINT_STYLE_NONE)
+    context=PangoCairo.create_context(cr)
+    PangoCairo.context_set_font_options(context,font_options)
+    context.set_round_glyph_positions(False)
+    unknown_glyphs=0
+    for fragment in fragments or []:
+        text=str(fragment.get("text") or "")
+        if not text: continue
+        style=fragment.get("style") or {}
+        font=style.get("font") or {}
+        layout=Pango.Layout(context)
+        attrs=Pango.AttrList()
+        if rgb is not None:
+            attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
+            if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
+        configure_text_layout(layout,font,style.get("lineHeight"),attrs)
+        layout.set_width(-1)
+        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+        layout.set_text(text,-1)
+        iterator=layout.get_iter()
+        layout_baseline=(iterator.get_baseline() if iterator is not None else 0)/Pango.SCALE
+        x=float(fragment.get("x") or 0.0)-border_left
+        baseline=float(fragment.get("baseline") or 0.0)-border_top
+        cr.move_to(x,baseline-layout_baseline)
+        PangoCairo.show_layout(cr,layout)
+        unknown_glyphs+=layout.get_unknown_glyphs_count()
+    return unknown_glyphs
+
+
+
 class ExpandedBuilder:
     def __init__(self, model, env):
         self.model=model; self.env=env
@@ -1295,44 +1331,11 @@ class ExpandedBuilder:
         except Exception: pass
 
         def draw(_widget,cr,_width,_height):
-            from pango_measurer import insert_text_attributes, pango_font_description
-            font_options=cairo.FontOptions()
-            font_options.set_antialias(cairo.ANTIALIAS_GRAY)
-            font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
-            font_options.set_hint_style(cairo.HINT_STYLE_NONE)
-            context=PangoCairo.create_context(cr)
-            PangoCairo.context_set_font_options(context,font_options)
-            context.set_round_glyph_positions(False)
-            for fragment in fragments or []:
-                text=str(fragment.get("text") or "")
-                if not text: continue
-                style=fragment.get("style") or {}
-                font=style.get("font") or {}
-                # Pango font descriptions are points. At the fixed 96dpi CSS
-                # reference pixel, one CSS px is 0.75pt; this conversion and
-                # the fractional unhinted context mirror pango_measurer.py.
-                description=pango_font_description(font)
-                layout=Pango.Layout(context)
-                layout.set_font_description(description)
-                attrs=Pango.AttrList()
-                if rgb is not None:
-                    attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
-                    if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
-                line_height=style.get("lineHeight")
-                insert_text_attributes(attrs,font,line_height)
-                layout.set_attributes(attrs)
-                layout.set_width(-1)
-                layout.set_wrap(Pango.WrapMode.WORD_CHAR)
-                layout.set_text(text,-1)
-                iterator=layout.get_iter()
-                layout_baseline=(iterator.get_baseline() if iterator is not None else 0)/Pango.SCALE
-                x=float(fragment.get("x") or 0.0)-border_left
-                baseline=float(fragment.get("baseline") or 0.0)-border_top
-                cr.move_to(x,baseline-layout_baseline)
-                PangoCairo.show_layout(cr,layout)
+            paint_text_fragments(cr,fragments,rgb,border_left,border_top)
 
         canvas.set_draw_func(draw)
         return canvas
+
 
     def build_shared(self,node,parent_values,box,text_covered=False):
         parent_values=parent_values or {}

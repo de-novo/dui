@@ -325,6 +325,32 @@ def check_css_font_fallback_semantics():
     ]
     assert css_font_family_list("Arial, sans-serif")==["Arial","sans-serif"]
 
+
+def check_cjk_emoji_glyph_fallback_measurer_and_painter():
+    from pango_measurer import measuring_layout
+    from gtk_expanded import paint_text_fragments
+    import cairo
+    text="한국어 中文 😀"
+    style={
+        "font":{
+            "family":"Dui Missing Family 31e6f42d, system-ui, sans-serif",
+            "size":14.0,
+            "weight":500.0,
+            "italic":False,
+            "letterSpacing":0.0,
+        },
+        "lineHeight":20.0,
+        "whiteSpace":"normal",
+    }
+    measured=measuring_layout(text,style,None)
+    measured_count=measured.get_unknown_glyphs_count()
+    assert measured_count==0, {"measurerUnknownGlyphs":measured_count}
+    surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,240,40)
+    cr=cairo.Context(surface)
+    fragment={"text":text,"x":0.0,"baseline":24.0,"style":style}
+    painted_count=paint_text_fragments(cr,[fragment])
+    assert painted_count==0, {"painterUnknownGlyphs":painted_count}
+
 def main():
     checks=[
         ("maxwidth-control",check_maxwidth_control),
@@ -343,6 +369,7 @@ def main():
         ("placeholder-subject-scheme-and-geometry",check_placeholder_subject_scheme_and_geometry),
         ("control-appearance-and-text-box-policy",check_control_appearance_and_text_box_policy),
         ("css-font-fallback-semantics",check_css_font_fallback_semantics),
+        ("cjk-emoji-glyph-fallback-measurer-and-painter",check_cjk_emoji_glyph_fallback_measurer_and_painter),
     ]
     results=[]
     for name,fn in checks:

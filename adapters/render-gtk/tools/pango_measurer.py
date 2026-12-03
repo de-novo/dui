@@ -124,28 +124,36 @@ def insert_text_attributes(attrs: Pango.AttrList, font: dict, line_height) -> No
         attrs.insert(Pango.attr_line_height_new_absolute(int(round(float(line_height) * Pango.SCALE))))
 
 
-def measure(text: str, style: dict, available_width: float | None) -> dict:
+def configure_text_layout(layout: Pango.Layout, font: dict, line_height, attrs: Pango.AttrList | None = None) -> None:
+    layout.set_font_description(pango_font_description(font))
+    attrs = attrs or Pango.AttrList()
+    insert_text_attributes(attrs, font, line_height)
+    layout.set_attributes(attrs)
+
+
+def measuring_layout(text: str, style: dict, available_width: float | None) -> Pango.Layout:
     font = style.get("font") or {}
-    size = float(font.get("size") or 16.0)
     line_height = style.get("lineHeight")
     white_space = str(style.get("whiteSpace") or "normal")
     text = normalized_text(text, white_space)
     layout = Pango.Layout(_context)
-    description = pango_font_description(font)
-    layout.set_font_description(description)
-
-    attrs = Pango.AttrList()
-    insert_text_attributes(attrs, font, line_height)
-    layout.set_attributes(attrs)
+    configure_text_layout(layout, font, line_height)
 
     nowrap = white_space in ("nowrap", "pre")
     if available_width is not None and not nowrap:
         layout.set_width(max(0, int(round(float(available_width) * Pango.SCALE))))
-        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
     else:
         layout.set_width(-1)
-        layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+    layout.set_wrap(Pango.WrapMode.WORD_CHAR)
     layout.set_text(text, -1)
+    return layout
+
+
+def measure(text: str, style: dict, available_width: float | None) -> dict:
+    font = style.get("font") or {}
+    size = float(font.get("size") or 16.0)
+    line_height = style.get("lineHeight")
+    layout = measuring_layout(text, style, available_width)
     width_units, height_units = layout.get_size()
     width = width_units / Pango.SCALE
     height = height_units / Pango.SCALE

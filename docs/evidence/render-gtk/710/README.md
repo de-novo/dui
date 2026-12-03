@@ -1,7 +1,7 @@
 # GTK font metrics and viewport clipping evidence for #708
 
-Date: 2026-12-03  
-VM: Boat `bx_pymkm5m3`, Linux aarch64, GTK 4 / Pango 1.56.3 / Xvfb, scale factor 1
+Date: 2026-12-03 (updated 2026-12-04 UTC)<br>
+VM: original capture Boat `bx_pymkm5m3`; regression recapture Boat `bx_dj93c7pv`, Linux amd64, GTK 4 / Pango 1.56.x / Xvfb, scale factor 1
 
 ## Root cause
 
@@ -10,6 +10,14 @@ The dominant compression was not a Pango point/pixel conversion error and not a 
 The fix gives the window a viewport-sized clipping child with `Gtk.Overflow.HIDDEN`. The document keeps document coordinates and is clipped like a web viewport rather than scaled. In the fixed capture the hero, controls and tab strip occupy their full CSS-pixel size; content below 920px is clipped instead of compressed.
 
 Font handling was also made explicit and shared: the measurer and painter now use one helper for Pango font descriptions, letter spacing and line-height attributes. CSS family lists are parsed as lists; `system-ui`/`ui-sans-serif` map to the platform `sans-serif` generic and `ui-monospace` to `monospace`. Pango/fontconfig skips unknown concrete families. No site, class or text is special-cased.
+
+## Korean missing-glyph regression investigation
+
+The first version of this evidence did show every Hangul syllable as a missing-glyph box in the Obora GTK capture. Controlled reproduction on `bx_dj93c7pv` did **not** find a renderer-code regression. With `fonts-noto-cjk` temporarily removed, `fc-list :lang=ko` was empty and the same input/tree rendered through both `origin/main` and this branch produced byte-identical tofu PNGs (`font-fallback-ablation.json` records both SHA-256 hashes). After installing a Korean-covering font, the unchanged branch paint path again shaped Hangul with zero unknown glyphs. The root cause was therefore that the PR capture VM lacked any Korean-covering fontconfig face, while the older #707 capture was produced in an environment that did have Korean glyph coverage. Pango cannot invent glyphs when fontconfig has no covering face.
+
+The regression prevention added here is structural and generic: measuring layout construction is exposed as `measuring_layout`, fragment painting uses the same `configure_text_layout` helper through `paint_text_fragments`, and `check_expanded.py` now fails if the string `한국어 中文 😀` has any Pango unknown glyphs in either path. This checks per-glyph fallback through a deliberately missing concrete family followed by generic families; it does not key on an application, text node, class or language-specific family name.
+
+The recaptures below use the proven Obora expanded inputs whose hashes are recorded in the #704 evidence (`ca535aa8…30f3` for 390×844 and `d437140c…038f` for 1440×920). Korean-capable font input was present on the capture VM; proprietary font binaries themselves are environment inputs and are not committed.
 
 ## Per-factor text metric table
 
@@ -47,7 +55,7 @@ Geometry report summary:
 | before | 57/187 (30.5%) | 64/187 (34.2%) | approved #707 tree/oracle comparison |
 | after, regenerated with the Linux Pango measurer | 3/187 (1.6%) | 3/187 (1.6%) | wider Linux fallback glyphs rewrap long text; positions after the first rewrap inherit vertical drift |
 
-The numeric regression is a font fallback effect in the regenerated layout, not viewport scaling: DejaVu Sans is wider than the oracle host's system-ui face, so long copy wraps earlier. This is reported rather than hidden. The visual compression defect is gone in `gtk-after.png`.
+The numeric regression is a font fallback effect in the regenerated layout, not viewport scaling: DejaVu Sans is wider than the oracle host's system-ui face, so long copy wraps earlier. This is reported rather than hidden. The visual compression defect is gone in `gtk-after.png`. The updated recapture remains at the same 3/187 within-2px and within-4px result as the original PR capture, so it is not worse geometrically.
 
 ## Obora login gate
 
@@ -55,14 +63,14 @@ The Obora captures use the unchanged approved #707 shared-layout trees so this r
 
 | viewport | oracle gate | recaptured GTK boxes within 2px of #707 GTK |
 |---|---|---|
-| 390×844 | 25/25 within 2px | 26/27; the one extra row is a zero/invisible SVG bookkeeping row outside the 25 visible oracle elements |
-| 1440×920 | 25/25 within 2px | 26/27; same bookkeeping row |
+| 390×844 | 25/25 within 2px | 31/31 exactly (worst delta 0px) |
+| 1440×920 | 25/25 within 2px | 31/31 exactly (worst delta 0px) |
 
-`chrome.png` and `gtk-after.png` are beside each other in both Obora directories.
+`chrome.png`, `gtk-after.png`, and a concatenated `side-by-side.png` are in both Obora directories. In the updated captures, `오보라`, `Google로 계속하기`, `이메일`, `인증 코드 보내기`, `한국어` and the footer text are shaped Hangul, not tofu boxes.
 
 ## Checks run on the VM
 
-- `xvfb-run -a python3 adapters/render-gtk/tools/check_expanded.py`: **16/16 pass**, including the new `css-font-fallback-semantics` regression check
+- `xvfb-run -a python3 adapters/render-gtk/tools/check_expanded.py`: **17/17 pass**, including `css-font-fallback-semantics` and the new `cjk-emoji-glyph-fallback-measurer-and-painter` regression check
 - Python compile for `pango_measurer.py`, `gtk_expanded.py`, `gtk_native.py`, `check_expanded.py`: **pass**
 - `cargo build --locked -p dui`: **pass** (used to produce the regenerated measurement tree)
 - `cargo test --workspace --locked`: not run; no Rust files changed

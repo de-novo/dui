@@ -607,6 +607,12 @@
       "unrenderable": false
     },
     {
+      "property": "colorScheme",
+      "text": "document color scheme",
+      "reason": "Document color scheme is unproven; using the visible light fallback",
+      "unrenderable": false
+    },
+    {
       "property": "rootFontSize",
       "text": "document root font size",
       "reason": "Document root font size is unproven; using the visible 16px fallback",

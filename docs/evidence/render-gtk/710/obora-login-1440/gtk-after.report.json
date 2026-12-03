@@ -121,6 +121,12 @@
       "unrenderable": false
     },
     {
+      "property": "letterSpacing",
+      "text": "letterSpacing: no proven inherited value",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
       "property": "unmappedStyle",
       "text": "underline",
       "reason": "Unsupported style syntax",
@@ -133,15 +139,159 @@
       "unrenderable": false
     },
     {
-      "property": "letterSpacing",
-      "text": "letterSpacing: no proven inherited value",
-      "reason": "shared layout used the cascade fallback without this declaration",
+      "property": "unmappedStyle",
+      "text": "underline",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "underline-offset-4",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-muted-foreground",
+      "reason": "Unsupported style syntax",
       "unrenderable": false
     },
     {
       "property": "letterSpacing",
       "text": "inherit",
       "reason": "no inherited value",
+      "unrenderable": false
+    },
+    {
+      "property": "letterSpacing",
+      "text": "letterSpacing: no proven inherited value",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderTopColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderRightColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderBottomColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderLeftColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "shrink",
+      "text": "flex-shrink:0",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "borderColor",
+      "text": "border-color:color-mix(in oklab, var(--color-white) 6%, transparent)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "width",
+      "text": "width:100%",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "pointer-events-none",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "absolute",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "top-1/2",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "right-2.5",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "size-4",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "-translate-y-1/2",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "unmappedStyle",
+      "text": "text-subtle-foreground",
+      "reason": "Unsupported style syntax",
+      "unrenderable": false
+    },
+    {
+      "property": "borderTopColor",
+      "text": "borderTopColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderRightColor",
+      "text": "borderRightColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderBottomColor",
+      "text": "borderBottomColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderLeftColor",
+      "text": "borderLeftColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shrink",
+      "text": "shrink: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderColor",
+      "text": "borderColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "width",
+      "text": "width: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
       "unrenderable": false
     },
     {
@@ -219,12 +369,6 @@
       "unrenderable": true
     },
     {
-      "property": "verticalAlign",
-      "text": "verticalAlign",
-      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
-      "unrenderable": true
-    },
-    {
       "property": "boxSizing",
       "text": "boxSizing",
       "reason": "unrenderable: no native GTK or CSS-in-GTK API",
@@ -255,9 +399,9 @@
       "unrenderable": true
     },
     {
-      "property": "verticalAlign",
-      "text": "verticalAlign",
-      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
       "unrenderable": true
     },
     {
@@ -285,6 +429,54 @@
       "unrenderable": true
     },
     {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "transform",
+      "text": "transform",
+      "reason": "unrenderable: GTK widget allocation transforms do not implement ordered CSS paint transforms",
+      "unrenderable": true
+    },
+    {
       "property": "verticalAlign",
       "text": "verticalAlign",
       "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
@@ -294,24 +486,6 @@
       "property": "boxSizing",
       "text": "boxSizing",
       "reason": "unrenderable: no native GTK or CSS-in-GTK API",
-      "unrenderable": true
-    },
-    {
-      "property": "boxSizing",
-      "text": "boxSizing",
-      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
-      "unrenderable": true
-    },
-    {
-      "property": "boxSizing",
-      "text": "boxSizing",
-      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
-      "unrenderable": true
-    },
-    {
-      "property": "verticalAlign",
-      "text": "verticalAlign",
-      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
       "unrenderable": true
     },
     {

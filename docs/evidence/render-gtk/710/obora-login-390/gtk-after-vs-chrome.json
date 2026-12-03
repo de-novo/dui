@@ -1,12 +1,12 @@
 {
-  "model": "/home/user/frag696/inputs/obora-bag-object-390.json",
-  "chrome": "/home/user/frag696/chrome/obora-390.json",
+  "model": "/home/user/vm-input/exp/obora-login-390.expanded.json",
+  "chrome": "docs/evidence/render-gtk/710/obora-login-390/chrome.json",
   "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
   "viewport": {
     "width": 390,
     "height": 844
   },
-  "boxes": "/home/user/frag696/work/obora-390/gtk-after.bounds.json",
+  "boxes": "/home/user/work710/recapture/obora-login-390/gtk-after.bounds.json",
   "alignment": {
     "mode": "identity",
     "modelElements": 27,

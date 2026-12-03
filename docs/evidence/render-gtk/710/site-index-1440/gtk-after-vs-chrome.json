@@ -1,12 +1,12 @@
 {
-  "model": "/home/user/dui708/inputs/exp/site-index-1440.json",
-  "chrome": "/home/user/dui708/inputs/chrome/site/demo-1440.json",
+  "model": "/home/user/vm-input/exp/site-index-1440.expanded.json",
+  "chrome": "docs/evidence/render-gtk/710/site-index-1440/chrome.json",
   "component": "index.html#document",
   "viewport": {
     "width": 1440,
     "height": 920
   },
-  "boxes": "/home/user/dui708/after/site-index-1440/gtk-after.bounds.json",
+  "boxes": "/home/user/work710/recapture/site-index-1440/gtk-after.bounds.json",
   "alignment": {
     "mode": "identity",
     "modelElements": 192,
