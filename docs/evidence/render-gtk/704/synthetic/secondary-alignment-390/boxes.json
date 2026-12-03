@@ -1,0 +1,72 @@
+[
+  {
+    "height": 100.0,
+    "id": "dui-expand/root",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 390.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 40.0,
+    "id": "dui-expand/grid",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 100.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 10.0,
+    "id": "dui-expand/grid-default",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 10.0,
+    "x": 45.0,
+    "y": 10.0
+  },
+  {
+    "height": 10.0,
+    "id": "dui-expand/grid-self",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 10.0,
+    "x": 90.0,
+    "y": 20.0
+  },
+  {
+    "height": 60.0,
+    "id": "dui-expand/flex",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 30.0,
+    "x": 0.0,
+    "y": 40.0
+  },
+  {
+    "height": 10.0,
+    "id": "dui-expand/flex-line-0",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 20.0,
+    "x": 0.0,
+    "y": 40.0
+  },
+  {
+    "height": 10.0,
+    "id": "dui-expand/flex-line-1",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 20.0,
+    "x": 0.0,
+    "y": 90.0
+  }
+]

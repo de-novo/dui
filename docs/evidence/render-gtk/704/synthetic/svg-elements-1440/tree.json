@@ -1,0 +1,56 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "height": 18.625,
+            "id": "dui-expand/icon-circle",
+            "kind": "element",
+            "tag": "circle",
+            "width": 0.0,
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "height": 18.625,
+            "id": "dui-expand/icon-path",
+            "kind": "element",
+            "tag": "path",
+            "width": 0.0,
+            "x": 0.0,
+            "y": 18.625
+          },
+          {
+            "height": 18.625,
+            "id": "dui-expand/icon-line",
+            "kind": "element",
+            "tag": "line",
+            "width": 24.0,
+            "x": 0.0,
+            "y": 37.25
+          }
+        ],
+        "height": 24.0,
+        "id": "dui-expand/icon",
+        "kind": "element",
+        "tag": "svg",
+        "width": 24.0,
+        "x": 0.0,
+        "y": 0.0
+      }
+    ],
+    "height": 40.0,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 80.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 920.0,
+    "width": 1440.0
+  }
+}

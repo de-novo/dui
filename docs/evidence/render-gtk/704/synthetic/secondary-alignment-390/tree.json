@@ -1,0 +1,76 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "height": 10.0,
+            "id": "dui-expand/grid-default",
+            "kind": "element",
+            "tag": "div",
+            "width": 10.0,
+            "x": 45.0,
+            "y": 10.0
+          },
+          {
+            "height": 10.0,
+            "id": "dui-expand/grid-self",
+            "kind": "element",
+            "tag": "div",
+            "width": 10.0,
+            "x": 90.0,
+            "y": 20.0
+          }
+        ],
+        "height": 40.0,
+        "id": "dui-expand/grid",
+        "kind": "element",
+        "tag": "div",
+        "width": 100.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "children": [
+          {
+            "height": 10.0,
+            "id": "dui-expand/flex-line-0",
+            "kind": "element",
+            "tag": "div",
+            "width": 20.0,
+            "x": 0.0,
+            "y": 40.0
+          },
+          {
+            "height": 10.0,
+            "id": "dui-expand/flex-line-1",
+            "kind": "element",
+            "tag": "div",
+            "width": 20.0,
+            "x": 0.0,
+            "y": 90.0
+          }
+        ],
+        "height": 60.0,
+        "id": "dui-expand/flex",
+        "kind": "element",
+        "tag": "div",
+        "width": 30.0,
+        "x": 0.0,
+        "y": 40.0
+      }
+    ],
+    "height": 100.0,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 390.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 844.0,
+    "width": 390.0
+  }
+}
