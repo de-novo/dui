@@ -279,6 +279,8 @@ An element `role` is a platform-neutral kind independent of the source spelling 
 
 `module` names an undescribed package boundary. `package` is different additive provenance: when static data from an installed registry package produced an intrinsic element, it records the exact installed `name@version` that supplied the data. It never means that package code ran.
 
+React intrinsic SVG `props` retain the source spelling used at the model boundary. Authored JSX uses React's camel-case spelling such as `strokeWidth`, while static package lowering may already provide the SVG spelling `stroke-width`; both spellings are evidence for the same SVG attribute. The web renderer owns the target conversion and applies React DOM's documented aliases when materializing SVG nodes (`strokeWidth` → `stroke-width`, `strokeLinecap` → `stroke-linecap`, `fillOpacity` → `fill-opacity`, and the other hyphenated SVG attributes). React documents the camel-case DOM prop convention and its supported SVG attribute vocabulary in [DOM Elements](https://legacy.reactjs.org/docs/dom-elements.html#all-supported-svg-attributes); [`react.dev`](https://react.dev/reference/react-dom/components/common#common-props) documents the same DOM-props convention for built-in components. This conversion is renderer behavior, not a schema rewrite, so the model does not gain a web-only prop vocabulary and native renderers continue to consume the same source facts.
+
 Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>}`, `{"truthy": true|false}` or `"otherwise"`. `otherwise` comes last. A reviewer can pick a value of `on` or an arm directly, so toggling `isOpen` or a list count changes the picture without running code.
 
 ## 6. Style
