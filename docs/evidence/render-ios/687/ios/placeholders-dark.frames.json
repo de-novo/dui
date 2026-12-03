@@ -1,0 +1,30 @@
+[
+  {
+    "height" : 140,
+    "id" : "case",
+    "width" : 280,
+    "x" : 24,
+    "y" : 30
+  },
+  {
+    "height" : 33.866666666666674,
+    "id" : "placeholder-fallback",
+    "width" : 280,
+    "x" : 24,
+    "y" : 75.86666666666667
+  },
+  {
+    "height" : 33.866666666666674,
+    "id" : "placeholder-subject",
+    "width" : 280,
+    "x" : 24,
+    "y" : 30.000000000000004
+  },
+  {
+    "height" : 844,
+    "id" : "root",
+    "width" : 390,
+    "x" : 0,
+    "y" : 0
+  }
+]
