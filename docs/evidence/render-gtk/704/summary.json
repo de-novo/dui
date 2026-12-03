@@ -1,0 +1,334 @@
+{
+  "real": [
+    {
+      "case": "obora-login-390",
+      "before": {
+        "compared": 25,
+        "within2": 4,
+        "share": 0.16,
+        "missing": 0
+      },
+      "after": {
+        "compared": 25,
+        "within2": 25,
+        "share": 1,
+        "missing": 0
+      },
+      "web": {
+        "compared": 25,
+        "within2": 22,
+        "share": 0.88,
+        "missing": 0
+      }
+    },
+    {
+      "case": "obora-login-1440",
+      "before": {
+        "compared": 25,
+        "within2": 0,
+        "share": 0,
+        "missing": 0
+      },
+      "after": {
+        "compared": 25,
+        "within2": 25,
+        "share": 1,
+        "missing": 0
+      },
+      "web": {
+        "compared": 25,
+        "within2": 22,
+        "share": 0.88,
+        "missing": 0
+      }
+    }
+  ],
+  "synthetic": [
+    {
+      "fixture": "layered-fills-390",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "layered-fills-1440",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "long-text-wrap-390",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "maxwidth-form-controls-390",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "placeholder-dark-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "placeholder-light-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "secondary-alignment-390",
+      "pass": true,
+      "matched": 7,
+      "total": 7,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "svg-elements-390",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "svg-elements-1440",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "unresolved-cascade-marker-390",
+      "pass": true,
+      "matched": 3,
+      "total": 3,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "control-appearance-button-auto-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-button-styled-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-input-styled-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-select-styled-390",
+      "pass": true,
+      "matched": 3,
+      "total": 3,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    }
+  ],
+  "syntheticBase": [
+    {
+      "fixture": "layered-fills-390",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "layered-fills-1440",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "long-text-wrap-390",
+      "pass": true,
+      "matched": 1,
+      "total": 1,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "maxwidth-form-controls-390",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "placeholder-dark-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "placeholder-light-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "secondary-alignment-390",
+      "pass": true,
+      "matched": 7,
+      "total": 7,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "svg-elements-390",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "svg-elements-1440",
+      "pass": true,
+      "matched": 5,
+      "total": 5,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    },
+    {
+      "fixture": "unresolved-cascade-marker-390",
+      "pass": true,
+      "matched": 3,
+      "total": 3,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "base"
+    }
+  ],
+  "syntheticControlAppearance": [
+    {
+      "fixture": "control-appearance-button-auto-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-button-styled-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-input-styled-390",
+      "pass": true,
+      "matched": 2,
+      "total": 2,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    },
+    {
+      "fixture": "control-appearance-select-styled-390",
+      "pass": true,
+      "matched": 3,
+      "total": 3,
+      "webOnly": [],
+      "gtkOnly": [],
+      "rc": 0,
+      "group": "control-appearance"
+    }
+  ],
+  "syntheticBasePass": 10,
+  "syntheticControlAppearancePass": 4
+}

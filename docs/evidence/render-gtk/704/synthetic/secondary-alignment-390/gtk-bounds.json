@@ -1,0 +1,51 @@
+[
+  {
+    "id": "dui-expand/flex",
+    "x": 0.0,
+    "y": 40.0,
+    "width": 30.0,
+    "height": 60.0
+  },
+  {
+    "id": "dui-expand/flex-line-0",
+    "x": 0.0,
+    "y": 40.0,
+    "width": 20.0,
+    "height": 10.0
+  },
+  {
+    "id": "dui-expand/flex-line-1",
+    "x": 0.0,
+    "y": 90.0,
+    "width": 20.0,
+    "height": 10.0
+  },
+  {
+    "id": "dui-expand/grid",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 100.0,
+    "height": 40.0
+  },
+  {
+    "id": "dui-expand/grid-default",
+    "x": 45.0,
+    "y": 10.0,
+    "width": 10.0,
+    "height": 10.0
+  },
+  {
+    "id": "dui-expand/grid-self",
+    "x": 90.0,
+    "y": 20.0,
+    "width": 10.0,
+    "height": 10.0
+  },
+  {
+    "id": "dui-expand/root",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 390.0,
+    "height": 100.0
+  }
+]

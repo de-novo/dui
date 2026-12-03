@@ -1,0 +1,16 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "height": 80.0,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 120.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 920.0,
+    "width": 1440.0
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "unresolved": [],
+  "unrenderable": [
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    }
+  ]
+}

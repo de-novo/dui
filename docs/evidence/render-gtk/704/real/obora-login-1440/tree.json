@@ -1,0 +1,310 @@
+{
+  "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "height": 19.5,
+                    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+                    "kind": "element",
+                    "tag": "circle",
+                    "width": 0.0,
+                    "x": 689.01220703125,
+                    "y": 281.875
+                  }
+                ],
+                "height": 22.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+                "kind": "element",
+                "tag": "svg",
+                "width": 22.0,
+                "x": 689.01220703125,
+                "y": 281.875
+              },
+              {
+                "height": 19.5,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+                "kind": "text",
+                "width": 33.4755859375,
+                "x": 717.51220703125,
+                "y": 283.125
+              }
+            ],
+            "height": 22.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 281.875
+          },
+          {
+            "children": [
+              {
+                "height": 20.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+                "kind": "element",
+                "tag": "span",
+                "width": 10.63671875,
+                "x": 654.99267578125,
+                "y": 324.75
+              },
+              {
+                "height": 21.091796875,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+                "kind": "text",
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 112.8779296875,
+                "x": 672.12939453125,
+                "y": 324.2041015625
+              }
+            ],
+            "height": 29.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+            "kind": "element",
+            "tag": "button",
+            "unresolved": [
+              "letterSpacing: no proven inherited value"
+            ],
+            "width": 260.0,
+            "x": 590.0,
+            "y": 320.125
+          },
+          {
+            "children": [
+              {
+                "height": 1.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+                "kind": "element",
+                "tag": "span",
+                "width": 110.41015625,
+                "x": 590.0,
+                "y": 373.25
+              },
+              {
+                "height": 16.25,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+                "kind": "text",
+                "width": 19.6796875,
+                "x": 710.16015625,
+                "y": 365.625
+              },
+              {
+                "height": 1.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+                "kind": "element",
+                "tag": "span",
+                "width": 110.41015625,
+                "x": 739.58984375,
+                "y": 373.25
+              }
+            ],
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 365.625
+          },
+          {
+            "children": [
+              {
+                "height": 16.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+                "kind": "element",
+                "tag": "label",
+                "width": 260.0,
+                "x": 590.0,
+                "y": 398.125
+              },
+              {
+                "height": 29.25,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+                "kind": "element",
+                "tag": "input",
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 260.0,
+                "x": 590.0,
+                "y": 420.625
+              }
+            ],
+            "height": 51.75,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+            "kind": "element",
+            "tag": "div",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 398.125
+          },
+          {
+            "children": [
+              {
+                "height": 4.875,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+                "kind": "element",
+                "tag": "span",
+                "width": 4.875,
+                "x": 590.0,
+                "y": 471.6875
+              },
+              {
+                "height": 16.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+                "kind": "text",
+                "width": 232.4033203125,
+                "x": 601.375,
+                "y": 466.125
+              }
+            ],
+            "height": 16.0,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+            "kind": "element",
+            "tag": "span",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 466.125
+          },
+          {
+            "height": 29.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+            "kind": "element",
+            "tag": "button",
+            "unresolved": [
+              "letterSpacing: no proven inherited value"
+            ],
+            "width": 260.0,
+            "x": 590.0,
+            "y": 498.375
+          },
+          {
+            "children": [
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+                "kind": "element",
+                "tag": "a",
+                "width": 39.359375,
+                "x": 655.6982421875,
+                "y": 545.175
+              },
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+                "kind": "element",
+                "tag": "span",
+                "width": 10.525390625,
+                "x": 695.0576171875,
+                "y": 545.175
+              },
+              {
+                "height": 13.649999999999999,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+                "kind": "element",
+                "tag": "a",
+                "width": 78.71875,
+                "x": 705.5830078125,
+                "y": 545.175
+              }
+            ],
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 543.875
+          },
+          {
+            "height": 16.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+            "kind": "element",
+            "tag": "p",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 576.375
+          },
+          {
+            "children": [
+              {
+                "height": 29.25,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+                "kind": "element",
+                "tag": "select",
+                "unresolved": [
+                  "letterSpacing: no proven inherited value"
+                ],
+                "width": 260.0,
+                "x": 590.0,
+                "y": 608.875
+              },
+              {
+                "children": [
+                  {
+                    "height": 18.0,
+                    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+                    "kind": "element",
+                    "tag": "path",
+                    "width": 0.0,
+                    "x": 828.875,
+                    "y": 617.0
+                  }
+                ],
+                "height": 13.0,
+                "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+                "kind": "element",
+                "tag": "svg",
+                "unresolved": [
+                  "borderTopColor: Cannot prove the winning built CSS cascade",
+                  "borderRightColor: Cannot prove the winning built CSS cascade",
+                  "borderBottomColor: Cannot prove the winning built CSS cascade",
+                  "borderLeftColor: Cannot prove the winning built CSS cascade",
+                  "shrink: Cannot prove the winning built CSS cascade",
+                  "borderColor: Cannot prove the winning built CSS cascade",
+                  "width: Cannot prove the winning built CSS cascade"
+                ],
+                "width": 13.0,
+                "x": 828.875,
+                "y": 617.0
+              }
+            ],
+            "height": 29.25,
+            "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+            "kind": "element",
+            "tag": "span",
+            "width": 260.0,
+            "x": 590.0,
+            "y": 608.875
+          }
+        ],
+        "height": 408.25,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+        "kind": "element",
+        "tag": "form",
+        "width": 312.0,
+        "x": 564.0,
+        "y": 255.875
+      }
+    ],
+    "height": 920.0,
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+    "kind": "element",
+    "tag": "main",
+    "width": 1440.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 920.0,
+    "width": 1440.0
+  }
+}

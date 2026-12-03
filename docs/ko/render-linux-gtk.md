@@ -3,7 +3,7 @@
 [English](../en/render-linux-gtk.md) | [简体中文](../zh-CN/render-linux-gtk.md) | 한국어
 
 
-> **오래된 번역 안내**: 영어 원문에 공유 레이아웃 모드 설명이 추가되었다. [영어 원문](../en/render-linux-gtk.md)이 기준이다.
+> **오래된 번역 안내**: 영어 원문에 공유 레이아웃 모드 설명과 폼 컨트롤 `appearance` 규칙이 추가되었다. [영어 원문](../en/render-linux-gtk.md)이 기준이다.
 
 `adapters/render-gtk`는 Linux GTK를 위한 dui 0.4 G3 어댑터다. 스키마 v1 소스 모델을 읽어 GTK 4 렌더링 기술로 그린다. 플랫폼 지원은 [`rules/render/gtk.json`](../../rules/render/gtk.json) 데이터에만 기록하며 공유 크레이트는 바꾸지 않는다.
 

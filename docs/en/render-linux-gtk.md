@@ -54,6 +54,14 @@ When a box contains additive `textLines`, shared-layout mode paints those fragme
 
 Without `--layout-tree`, the legacy path resolves units such as `rem`, `em`, viewport units, `sp`, percentages, and `clamp` into GTK logical pixels and feeds those numbers to native APIs: `Gtk.Widget.width-request`/`height-request`, widget margins, `halign`/`valign`, `hexpand`/`vexpand`, visibility, `Gtk.Box` orientation and spacing, `Gtk.Grid.attach`, `Gtk.Overlay`, and GTK CSS `min-width`/`min-height`, padding, borders, radius, background, color, and font properties through `Gtk.CssProvider`.
 
+## Form-control appearance
+
+For `button`, `input`, `textarea`, `select`, `meter` and `progress`, `appearance` chooses the paint source only; it does not choose or remove the control's semantics. When the winning model declarations include author box styling — background or fill layers, padding, border width/color/style, or radius — or when `appearance` is `none`, GTK paints one neutral container with the model's CSS box and draws no native control chrome inside it. Declarations whose provenance is `userAgent` do not count as author box styling. Width, height, margins and other layout declarations also do not count; they constrain the same outer box in either mode.
+
+The control still receives the native accessibility and interaction facts the renderer can prove: role, accessible label, sensitivity and focusability. Text inside a CSS-painted control receives only text paint properties, so a label never inherits the control's background, border or padding as a second framed box.
+
+GTK uses a native control widget only when the model requests platform appearance with `appearance: auto`, or with the compatible platform keyword (`button`, `textfield` or `menulist`), and no author box styling wins. If there is no such platform-appearance request, or the control shape is outside the bounded GTK mapping, the same neutral CSS-box painting path is used. This rule is generic over model declarations and never depends on application names, classes or text.
+
 `max-width` and `max-height` are the only custom-layout exceptions in the current supported set. GTK 4 has no native `max-width` or `max-height` API, so those cells use a documented custom `Gtk.LayoutManager` whose mapping says exactly that. Positive wrapping with `wrap` and weighted flex `shrink` are unsupported because `Gtk.FlowBox`/`Gtk.Box` did not reproduce the required CSS-flex geometry in proof captures; they are not falsely claimed as supported.
 
 This is not yet complete dui 0.4 perfect support. In particular, text layout beyond foreground color, general grid track sizing, transforms, motion, roles, `when` conditions, shadows, overflow behavior, table layout, writing direction, isolation, positive wrapping, weighted shrink, and most keyword/value-kind cells still require implementation and official-renderer proof.

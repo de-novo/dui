@@ -1,0 +1,29 @@
+[
+  {
+    "id": "dui-expand/root",
+    "tag": "main",
+    "x": 0,
+    "y": 0,
+    "width": 422,
+    "height": 68,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/control",
+    "tag": "select",
+    "x": 16,
+    "y": 16,
+    "width": 160,
+    "height": 36,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/option",
+    "tag": "option",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0,
+    "visible": false
+  }
+]

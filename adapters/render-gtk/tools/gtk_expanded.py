@@ -64,7 +64,7 @@ LAYOUT_OR_VISUAL_PROPERTIES = {
     "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor",
     "borderTopStyle", "borderRightStyle", "borderBottomStyle", "borderLeftStyle",
     "overflowX", "overflowY", "position", "top", "right", "bottom", "left",
-    "fillLayers",
+    "fillLayers", "appearance",
 }
 
 PARTIAL_REASONS = {
@@ -324,6 +324,134 @@ def apply_ua_defaults(node, computed):
         computed.values["fontWeight"] = {"kind": "number", "value": 700}
     if tag in UA_ITALIC_TAGS and "fontStyle" not in computed.declared:
         computed.values["fontStyle"] = {"kind": "keyword", "value": "italic"}
+
+CONTROL_TAGS = {"button", "input", "textarea", "select", "meter", "progress"}
+
+CONTROL_BOX_STYLE_PROPERTIES = {
+    "background", "fillLayers",
+    "paddingTop", "paddingBottom", "paddingStart", "paddingEnd",
+    "borderWidth", "borderColor", "borderStyle", "borderRadius",
+    "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
+    "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor",
+    "borderTopStyle", "borderRightStyle", "borderBottomStyle", "borderLeftStyle",
+    "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius",
+}
+
+CONTROL_NATIVE_APPEARANCES = {
+    "button": {"button"},
+    "input": {"textfield", "button"},
+    "textarea": {"textfield"},
+    "select": {"menulist"},
+}
+
+TEXT_PAINT_PROPERTIES = {
+    "color", "fontFamily", "fontSize", "fontStyle", "fontWeight",
+    "letterSpacing", "lineHeight", "lineSpacing", "fontOpticalSize",
+    "textAlign", "textDecorationLine", "textTransform", "whiteSpace",
+    "writingDirection",
+}
+
+def text_paint_values(values):
+    return {k: v for k, v in (values or {}).items() if k in TEXT_PAINT_PROPERTIES}
+
+
+_role_widget_types={}
+def role_widget_type(base, role):
+    """Return a container subclass with GTK's creation-time accessible role."""
+    if role is None: return base
+    key=(base,int(role))
+    if key not in _role_widget_types:
+        base_name=getattr(base,"__name__","Widget").replace(".","")
+        role_name=getattr(role,"value_nick",str(int(role))).replace("-","_").title().replace("_","")
+        cls=type("Dui"+role_name+base_name,(base,),{"__gtype_name__":"Dui"+role_name+base_name})
+        cls.set_accessible_role(role)
+        _role_widget_types[key]=cls
+    return _role_widget_types[key]
+
+def control_prop(node, name, scope):
+    return eval_expr((node.get("props") or {}).get(name), scope)
+
+def control_type(node, scope):
+    value = control_prop(node, "type", scope)
+    return str(value).lower() if value is not None else ""
+
+def control_disabled(node, scope):
+    return truthy(control_prop(node, "disabled", scope))
+
+def control_display_text(node, scope):
+    value = control_prop(node, "value", scope)
+    if value is None: value = control_prop(node, "placeholder", scope)
+    if value is None: return ""
+    if isinstance(value, bool): return "true" if value else "false"
+    return str(value)
+
+def control_accessible_name(node, scope, text):
+    for name in ("aria-label", "aria-labelledby", "title", "placeholder"):
+        value = control_prop(node, name, scope)
+        if value is not None and str(value): return str(value)
+    if text: return text
+    value = control_prop(node, "value", scope)
+    return str(value) if value is not None and not isinstance(value, bool) else ""
+
+def control_role(tag, node, scope):
+    input_type = control_type(node, scope) if tag == "input" else ""
+    if tag == "button" or input_type in ("button", "submit", "reset", "image"):
+        return Gtk.AccessibleRole.BUTTON
+    if input_type == "checkbox": return Gtk.AccessibleRole.CHECKBOX
+    if input_type == "radio": return Gtk.AccessibleRole.RADIO
+    if input_type == "range": return Gtk.AccessibleRole.SLIDER
+    if tag in ("input", "textarea"): return Gtk.AccessibleRole.TEXT_BOX
+    if tag == "select": return Gtk.AccessibleRole.COMBO_BOX
+    if tag == "progress": return Gtk.AccessibleRole.PROGRESS_BAR
+    if tag == "meter": return Gtk.AccessibleRole.METER
+    return None
+
+def apply_control_semantics(widget, node, scope, text=""):
+    tag = (node.get("tag") or "").lower()
+    if tag not in CONTROL_TAGS: return
+    if tag == "input" and control_type(node, scope) == "hidden": return
+    role = control_role(tag, node, scope)
+    disabled = control_disabled(node, scope)
+    try: widget.set_sensitive(not disabled)
+    except Exception: pass
+    focusable = not disabled
+    tabindex = control_prop(node, "tabindex", scope)
+    try:
+        if tabindex is not None and float(tabindex) < 0: focusable = False
+    except Exception: pass
+    try: widget.set_focusable(focusable)
+    except Exception: pass
+    try: widget.set_can_focus(focusable)
+    except Exception: pass
+    label = control_accessible_name(node, scope, text)
+    if label:
+        try: widget.update_property([Gtk.AccessibleProperty.LABEL], [label])
+        except Exception: pass
+        try: widget.set_tooltip_text(label)
+        except Exception: pass
+
+def author_box_styling(node, env, scope):
+    winners = {}
+    for declaration in node.get("style", []) or []:
+        prop = declaration.get("property")
+        if prop not in CONTROL_BOX_STYLE_PROPERTIES: continue
+        if not condition_applies(declaration.get("when"), env, scope): continue
+        winners[prop] = declaration
+    return any((declaration.get("from") or {}).get("syntax") != "userAgent" for declaration in winners.values())
+
+def control_appearance_mode(node, values, env, scope):
+    tag = (node.get("tag") or "").lower()
+    if tag not in CONTROL_TAGS: return None
+    if tag == "input" and control_type(node, scope) == "hidden": return None
+    appearance = kw(values, "appearance")
+    if appearance == "none": return "css"
+    if author_box_styling(node, env, scope): return "css"
+    if appearance == "auto" or appearance in CONTROL_NATIVE_APPEARANCES.get(tag, set()):
+        return "native"
+    return "css"
+
+def native_control_values(values):
+    return {k: v for k, v in (values or {}).items() if k not in CONTROL_BOX_STYLE_PROPERTIES}
 
 def text_content(node, scope):
     out=[]; unresolved=[]
@@ -695,22 +823,23 @@ class ExpandedBuilder:
         bottom=length_px(values.get("marginBottom"),self.env,fs,self.env.width) or 0
         widget.set_margin_start(int(round(start))); widget.set_margin_end(int(round(end)))
         widget.set_margin_top(int(round(top))); widget.set_margin_bottom(int(round(bottom)))
-    def make_container(self, values, node):
+    def make_container(self, values, node, accessible_role=None):
         display=kw(values,"display") or ua_display(node.get("tag"))
         direction=kw(values,"direction")
         if (node.get("tag") or "").lower()=="svg": return Gtk.DrawingArea(), "svg", display
-        if direction == "overlay": return Gtk.Overlay(), "overlay", display
-        if display == "grid": return Gtk.Grid(), "grid", display
+        boxtype=role_widget_type(Gtk.Box,accessible_role)
+        if direction == "overlay": return role_widget_type(Gtk.Overlay,accessible_role)(), "overlay", display
+        if display == "grid": return role_widget_type(Gtk.Grid,accessible_role)(), "grid", display
         if display in ("flex","inline-flex") or direction in ("row","column"):
             horizontal = direction != "column"
             if horizontal and kw(values,"wrap")=="wrap":
-                return Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "wrapped-flex", display
-            return Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL if horizontal else Gtk.Orientation.VERTICAL), "flex", display
+                return boxtype(orientation=Gtk.Orientation.VERTICAL), "wrapped-flex", display
+            return boxtype(orientation=Gtk.Orientation.HORIZONTAL if horizontal else Gtk.Orientation.VERTICAL), "flex", display
         children=node.get("children",[]) or []
         if children and all(node_inlineish(ch) for ch in children):
-            flow=Gtk.FlowBox(); flow.set_selection_mode(Gtk.SelectionMode.NONE); flow.set_homogeneous(False)
+            flow=role_widget_type(Gtk.FlowBox,accessible_role)(); flow.set_selection_mode(Gtk.SelectionMode.NONE); flow.set_homogeneous(False)
             return flow, "flow", display
-        return Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "block", display
+        return boxtype(orientation=Gtk.Orientation.VERTICAL), "block", display
     def add_gap(self, widget, values, kind):
         fs=font_size(values,self.env)
         gap=length_px(values.get("gap"),self.env,fs,self.env.width) or 0
@@ -942,6 +1071,59 @@ class ExpandedBuilder:
             else: widget.append(ch)
             self.apply_secondary_alignment(ch,values,kind,horizontal)
 
+    def create_native_control(self,tag,node,values,text):
+        if tag=="button":
+            children=node.get("children",[]) or []
+            if any(ch.get("kind") not in ("text",) for ch in children): return None
+            return Gtk.Button(label=text or "")
+        if tag=="input":
+            input_type=control_type(node,self.scope)
+            value=control_prop(node,"value",self.scope)
+            if input_type in ("button","submit","reset","image"):
+                return Gtk.Button(label="" if value is None else str(value))
+            if input_type in ("checkbox","radio"):
+                widget=Gtk.CheckButton()
+                try: widget.set_active(truthy(control_prop(node,"checked",self.scope)))
+                except Exception: pass
+                return widget
+            widget=Gtk.Entry()
+            if value is not None: widget.set_text(str(value))
+            placeholder=control_prop(node,"placeholder",self.scope)
+            if placeholder is not None:
+                try: widget.set_placeholder_text(str(placeholder))
+                except Exception: pass
+            return widget
+        if tag=="textarea":
+            widget=Gtk.TextView()
+            text_value=control_prop(node,"value",self.scope)
+            if text_value is not None:
+                try: widget.get_buffer().set_text(str(text_value))
+                except Exception: pass
+            return widget
+        if tag=="select":
+            widget=Gtk.ComboBoxText()
+            options=[c for c in node.get("children",[]) or [] if (c.get("tag") or "").lower()=="option"]
+            selected=0; wanted=control_prop(node,"value",self.scope)
+            for index,option in enumerate(options):
+                option_text=self.subtree_text(option)
+                option_value=control_prop(option,"value",self.scope)
+                ident=str(option_value if option_value is not None else option_text or index)
+                widget.append(ident,option_text)
+                if wanted is not None and str(wanted)==ident: selected=index
+                elif truthy(control_prop(option,"selected",self.scope)): selected=index
+            if options: widget.set_active(selected)
+            return widget
+        if tag in ("meter","progress"):
+            widget=Gtk.ProgressBar()
+            try:
+                value=float(control_prop(node,"value",self.scope) or 0)
+                low=float(control_prop(node,"min",self.scope) or 0)
+                high=float(control_prop(node,"max",self.scope) or 1)
+                widget.set_fraction(max(0,min(1,(value-low)/(high-low)))) if high!=low else widget.set_fraction(0)
+            except Exception: pass
+            return widget
+        return None
+
     def create_text_widget(self,node,values,visual=True):
         text,error=text_content(node,self.scope)
         if error: return self.create_placeholder(error,None,"opaque text")
@@ -982,7 +1164,7 @@ class ExpandedBuilder:
                 label.set_attributes(attrs)
             except Exception: pass
         if visual:
-            cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
+            cls=self.cls(); label.add_css_class(cls); self.visual_css(text_paint_values(values),cls,[])
         return label
     def create_placeholder(self,reason,node,subject=None):
         reason_text=str(reason or "placeholder")
@@ -1057,8 +1239,8 @@ class ExpandedBuilder:
         if width<=0 or height<=0: widget.set_visible(False)
         return widget
 
-    def create_shared_container(self):
-        widget=Gtk.Box()
+    def create_shared_container(self, accessible_role=None):
+        widget=role_widget_type(Gtk.Box,accessible_role)()
         manager=ExactFixedLayoutManager()
         widget.set_layout_manager(manager)
         widget._dui_exact_fixed=manager
@@ -1205,24 +1387,35 @@ class ExpandedBuilder:
             if options:
                 text=self.subtree_text(options[0])
                 text_leaf=bool(text)
+        elif tag in ("input","textarea") and not children:
+            text=control_display_text(node,self.scope)
+            text_leaf=bool(text)
+        appearance_mode=control_appearance_mode(node,values,self.env,self.scope)
+        css_accessible_role=control_role(tag,node,self.scope) if appearance_mode=="css" else None
+        native_widget=self.create_native_control(tag,node,values,text) if appearance_mode=="native" else None
         fragments=box.get("textLines") or []
         inner_text=None
-        if text_leaf and not fragments and not text_covered:
+        if native_widget is not None:
+            widget=native_widget
+            include_padding=False
+        elif text_leaf:
             # A text leaf is a two-box structure: the outer widget paints the
             # element's border/background at the layout border box, while the
             # label occupies only the content box. GTK has no box-sizing control,
             # so putting padding on the outer widget would make GTK add those
             # insets a second time.
-            widget=self.create_shared_container()
-            inner_text=self.create_shared_text_element(text,values,visual=False)
+            widget=self.create_shared_container(css_accessible_role)
+            if not fragments and not text_covered:
+                inner_text=self.create_shared_text_element(text,values,visual=True)
             include_padding=False
         elif tag=="svg":
             widget=Gtk.DrawingArea()
             include_padding=False
         else:
-            widget=self.create_shared_container()
+            widget=self.create_shared_container(css_accessible_role)
             include_padding=False
-        cls=self.cls(); widget.add_css_class(cls); self.visual_css(values,cls,issues,include_box_insets=include_padding)
+        paint_values=native_control_values(values) if native_widget is not None else values
+        cls=self.cls(); widget.add_css_class(cls); self.visual_css(paint_values,cls,issues,include_box_insets=include_padding)
         opacity=num(values,"opacity")
         if opacity is not None: widget.set_opacity(max(0,min(1,opacity)))
         overflowx=kw(values,"overflowX"); overflowy=kw(values,"overflowY")
@@ -1255,7 +1448,7 @@ class ExpandedBuilder:
                 widget.append(inner_text)
             else:
                 widget.put(inner_text,int(round(pad_left+border_left)),int(round(pad_top+border_top)))
-        if fragments:
+        if fragments and native_widget is None:
             fs=font_size(values,self.env)
             border_left=edge_width(values,"Left",self.env,fs,self.env.width)
             border_right=edge_width(values,"Right",self.env,fs,self.env.width)
@@ -1293,7 +1486,7 @@ class ExpandedBuilder:
                         self.svg_manual.append(record)
                         for vector_issue in vector_issues: self.add_issue(vector_issue)
                     pending.extend(item.get("children",[]) or [])
-        elif getattr(widget,"_dui_exact_fixed",None) is not None:
+        elif native_widget is None and getattr(widget,"_dui_exact_fixed",None) is not None:
             for child_box in box.get("children",[]) or []:
                 child_node=self.model_nodes.get(child_box.get("id"))
                 if child_node is None: continue
@@ -1304,6 +1497,7 @@ class ExpandedBuilder:
                 if (option.get("tag") or "").lower()=="option":
                     hidden=Gtk.Box(); hidden.set_visible(False)
                     self.register_shared(option,hidden,[])
+        apply_control_semantics(widget,node,self.scope,text)
         self.register_shared(node,widget,issues)
         self.meta[id(widget)]=(node,values)
         return widget
@@ -1321,7 +1515,22 @@ class ExpandedBuilder:
         display=kw(values,"display") or ua_display(node.get("tag"))
         if display=="none":
             hidden=Gtk.Box(); hidden.set_visible(False); self.register(node,hidden,issues); return hidden
-        widget,layout_kind,used_display=self.make_container(values,node)
+        tag=(node.get("tag") or "").lower()
+        appearance_mode=control_appearance_mode(node,values,self.env,self.scope)
+        css_accessible_role=control_role(tag,node,self.scope) if appearance_mode=="css" else None
+        widget,layout_kind,used_display=self.make_container(values,node,css_accessible_role)
+        children=node.get("children",[]) or []
+        control_text=""
+        if tag=="select":
+            options=[c for c in children if (c.get("tag") or "").lower()=="option"]
+            control_text=self.subtree_text(options[0]) if options else ""
+        elif tag in ("input","textarea") and not children:
+            control_text=control_display_text(node,self.scope)
+        elif children and all(ch.get("kind")=="text" for ch in children):
+            control_text=self.subtree_text(node)
+        native_widget=self.create_native_control(tag,node,values,control_text) if appearance_mode=="native" else None
+        if native_widget is not None:
+            widget=native_widget; layout_kind="native-control"
         has_max=values.get("maxWidth") is not None or values.get("maxHeight") is not None
         exact_width=isinstance(values.get("width"),dict) and (values.get("width",{}).get("kind") in ("length","clamp") or kw(values,"width")=="fill")
         exact_height=isinstance(values.get("height"),dict) and values.get("height",{}).get("kind") in ("length","clamp")
@@ -1335,7 +1544,8 @@ class ExpandedBuilder:
             widget.set_hexpand(True); widget.set_vexpand(True)
             widget.set_halign(Gtk.Align.FILL); widget.set_valign(Gtk.Align.FILL)
             participant=constraint_box
-        cls=self.cls(); widget.add_css_class(cls); self.visual_css(values,cls,issues)
+        paint_values=native_control_values(values) if native_widget is not None else values
+        cls=self.cls(); widget.add_css_class(cls); self.visual_css(paint_values,cls,issues,include_box_insets=native_widget is None)
         opacity=num(values,"opacity")
         if opacity is not None: participant.set_opacity(max(0,min(1,opacity)))
         overflowx=kw(values,"overflowX"); overflowy=kw(values,"overflowY")
@@ -1367,8 +1577,11 @@ class ExpandedBuilder:
             if parent_row: participant.set_hexpand(True); participant.set_halign(Gtk.Align.FILL)
             else: participant.set_vexpand(True); participant.set_valign(Gtk.Align.FILL)
         self.add_gap(widget,values,layout_kind)
-        tag=(node.get("tag") or "").lower()
-        if tag=="select":
+        if native_widget is not None:
+            if tag=="select":
+                for ch in children:
+                    hidden=Gtk.Box(); hidden.set_visible(False); self.register(ch,hidden,[])
+        elif tag=="select":
             # A collapsed HTML select is a replaced control. GTK has no DOM-select box
             # primitive inside arbitrary CSS layout, so draw its resolved control box and
             # the first option label; option nodes stay hidden zero-sized records below.
@@ -1384,6 +1597,10 @@ class ExpandedBuilder:
             widget.set_hexpand(False)
             for ch in node.get("children",[]) or []:
                 hidden=Gtk.Box(); hidden.set_visible(False); self.register(ch,hidden,[])
+        elif tag in ("input","textarea") and control_text:
+            lab=self.create_shared_text_element(control_text,values,visual=True)
+            lab.set_halign(Gtk.Align.START); lab.set_valign(Gtk.Align.CENTER)
+            widget.append(lab)
         elif tag=="svg":
             paint_color=vector_color(col(values,"color") or "#000000")
             svgdoc=SvgDocument(node,self.scope,eval_expr,paint_color)
@@ -1406,6 +1623,7 @@ class ExpandedBuilder:
                     pending.extend(item.get("children",[]) or [])
         else:
             self.append_children(widget,node,values,layout_kind,parent_base)
+        apply_control_semantics(widget,node,self.scope,control_text)
         self.register(node,participant,issues)
         self.meta[id(participant)]=(node,values)
         return participant
