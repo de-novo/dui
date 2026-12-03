@@ -71,7 +71,8 @@ The engine maps the expanded style data to a Taffy style tree:
 - grid and flex alignment keywords;
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
-- intrinsic image and SVG aspect ratios when width/height evidence exists.
+- intrinsic image and SVG aspect ratios when width/height evidence exists;
+- automatic table column measurement and distribution for the HTML table structure represented in the model. Table columns use min-content and max-content contributions across rows; percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
 
 The root component box is a block-level box in the viewport. Whitespace-only text nodes collapsed by CSS do not create boxes. Replaced elements and text leaves participate through measure callbacks.
 
@@ -85,7 +86,7 @@ Correct inline layout requires an inline formatting context, not a flex or block
 4. align the line with `text-align` and place inline items with baseline alignment;
 5. keep atomic inline-level boxes as inline items rather than block children.
 
-The spike implements a narrow version of this for block containers whose children are all inline text/elements. It is sufficient for the Obora login footer links, but it is not yet a complete inline formatting context: nested inline markup, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
+The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces, hard-broken for preserved newlines, and inline-item rectangles include whitespace owned by that item. It is sufficient for the Obora login footer links and simple mixed markup, but it is not yet a complete inline formatting context: atomic inline-level boxes, nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
 
 ## 7. Determinism
 
@@ -110,15 +111,20 @@ The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-ge
 
 | Screen | Measurer | Compared | within 2px (all axes) | within 4px (all axes) |
 |---|---:|---:|---:|---:|
-| Obora login, 1440×920 | font metrics | 25 | 100.0% | 100.0% |
-| Obora login, 390×844 | font metrics | 25 | 100.0% | 100.0% |
-| Obora login, 1440×920 | deterministic test | 25 | 76.0% | 92.0% |
-| dui site `index.html#document`, 1440×920 | font metrics | 187 | 5.9% | 6.4% |
-| dui site `index.html#document`, 1440×920 | deterministic test | 187 | 4.3% | 4.8% |
+| Obora login, 1440×920 | font metrics | 23/25 | 100.0% | 100.0% |
+| Obora login, 390×844 | font metrics | 23/25 | 100.0% | 100.0% |
+| dui site `index.html#document`, 1440×920 | font metrics | 187 | 8.0% | 17.6% |
+| dui site `index.html#document`, 390×844 | font metrics | 187 | 11.8% | 12.3% |
+| dui site `examples.html#document`, 1440×920 | font metrics | 62 | 11.3% | 12.9% |
+| dui site `examples.html#document`, 390×844 | font metrics | 62 | 19.4% | 35.5% |
+| dui site `architecture.html#document`, 1440×920 | font metrics | 118 | 27.1% | 50.0% |
+| dui site `architecture.html#document`, 390×844 | font metrics | 118 | 13.6% | 15.3% |
+| dui site `cli.html#document`, 1440×920 | font metrics | 110 | 13.6% | 13.6% |
+| dui site `cli.html#document`, 390×844 | font metrics | 110 | 20.9% | 21.8% |
 
 The Obora comparison is intentionally strict: all four axes must be within the threshold. render-web is about 92% within 2px on Obora at main. The spike exceeds that number on this screen, but this is not yet renderer parity: the result depends on macOS font fallback, several narrow SVG and inline-item calculations in the spike harness, and only one application screen.
 
-The static-site result is low because many winning declarations are unresolved in the expanded model. In particular unproven grid templates and sizing declarations change the entire document height. The first viewport is structurally aligned after whitespace collapsing, but lower sections diverge. The correct next step is stronger cascade proof and complete grid/inline semantics, not heuristics that invent undeclared values.
+The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are text measurement and incomplete inline formatting rather than box-tree alignment. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, font fallback metrics, atomic inline layout, margin collapsing, and full CSS table row-height distribution are the next semantic steps.
 
 ## 10. Rollout per renderer
 
