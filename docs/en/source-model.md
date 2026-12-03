@@ -25,7 +25,11 @@ A bounded local raster or vector image keeps its source `src` fact and gains an 
 
 Pass `--built-css FILE` to read one explicit bundled stylesheet inside the project. Automatic extraction uses every `.css` file in `dist/` (or in `build/` when `dist/` is absent). It combines them in the order the page applies them: stylesheet links in the built HTML, in document order, then CSS named by JS chunk preload or dependency lists, or by `.vite/manifest.json` when present. File names and hashes never establish order; a byte-identical copy only identifies a file already named by the build output. Diagnostics list the files used and any unproven order. Files whose relative order is unproven share cascade source order, so a cross-file conflict at otherwise equal rank stays unresolved rather than inventing a winner.
 
-Static HTML uses the same shared `dui-css` built-CSS evidence as the TypeScript path. Linked project stylesheets and `<style>` blocks become one ordered `builtCssCascade` table in document order; inline `style` attributes remain declarations with inline origin. The HTML adapter records static class, id, attribute and element evidence plus cascade references on elements, but does not choose stylesheet winners itself. `dui expand` evaluates those shared rules per expanded instance, including custom properties, logical properties in a proven writing direction, gaps, grid track values it can represent, and supported typed values. A potentially winning rule with an unknown condition, unsupported selector, unsupported value or unproven custom-property chain stays unresolved rather than a guess. Inherited or browser-default computed values remain outside extractor output.
+Static HTML uses the same shared `dui-css` built-CSS evidence as the TypeScript path. Linked project stylesheets and `<style>` blocks become one ordered `builtCssCascade` table in document order; inline `style` attributes remain declarations with inline origin. The HTML adapter records static class, id, attribute and element evidence plus cascade references on elements, but does not choose stylesheet winners itself. `dui expand` evaluates those shared rules per expanded instance, including custom properties, logical properties in a proven writing direction, gaps, grid track values it can represent, and supported typed values. A potentially winning rule with an unknown condition, unsupported selector, unsupported value or unproven custom-property chain stays unresolved rather than a guess. Inherited computed values remain outside extractor output. Browser default values are not copied from a browser; expansion applies the versioned user-agent origin described below.
+
+Static HTML and TypeScript extraction share the same embedded HTML user-agent cascade data in `dui-css` (`rules/html-user-agent.v1.css`). The table is clean-room data derived from the HTML Standard Rendering section, and every rule in that file names the section it represents. Expansion evaluates it as the user-agent cascade origin together with the project's built-CSS table. The order is UA normal, author normal, author important, then UA important; layer, specificity and source order compete only inside one band. A UA declaration therefore wins over an inherited value but loses to an applicable author declaration. Declarations produced from this origin use additive `from.syntax` value `userAgent`; their location refers to the versioned synthetic CSS source-file fact added to expanded artifacts.
+
+Values that the HTML Standard leaves to the user agent are not copied from browser source. The initial engine baseline is Chromium-only and is recorded with measurement provenance in `rules/browser-chromium-ua-baseline.v1.json` (engine, implementation, measurement date and `getComputedStyle` method). Other engine baselines remain separate work. Values outside the neutral model stay unresolved rather than being invented.
 
 The same stylesheet read can add optional top-level `documentStyle` context with `root` and `body` typography declarations. Only document-anchored selectors participate: `html`, `body`, `:root`, their supported compound selectors, and a direct child or descendant of `html`. Importance, layers, specificity, source order and the supplied root attribute decide the winner. Escaped generated utility classes are decoded before that test, so a utility such as `.text-\[17px\]` does not make the document cascade uncertain unless the class is proven on the document root. Font, color, background, color scheme, font family and line height are proven when the winning declarations and their custom-property chain are known. A supported width-dependent winner is emitted as an ordered conditional declaration rather than evaluated away. When a selector, at-rule or cascade result cannot be proven, the declaration is explicit `unresolved` rather than a guess. Bare class or ID selectors that give no document anchor do not participate.
 
@@ -295,7 +299,7 @@ Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>
 
 The model has one `gap`. Both CSS and inline TSX can express it as `1.5rem 1.5rem`. Unequal values and individual `row-gap` or `column-gap` declarations retain their unresolved source.
 
-An element's `style` is a list of declarations. Each has a `property`, a `value`, an optional `when` condition and `from`, the source of the declaration: `syntax` (`class`, `inline`, `modifier`, `stylesheet`, `theme`), its `text` (one class, one inline entry, one modifier) and its `location`. Declarations apply in order. Among those whose conditions hold, the later one wins.
+An element's `style` is a list of declarations. Each has a `property`, a `value`, an optional `when` condition and `from`, the source of the declaration: `syntax` (`class`, `inline`, `modifier`, `stylesheet`, `theme`, `userAgent`), its `text` (one class, one inline entry, one modifier) and its `location`. Declarations apply in order. Among those whose conditions hold, the later one wins.
 
 | Group | Properties | Values |
 | --- | --- | --- |
@@ -310,12 +314,15 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | Color | `color`, `background`, `borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | any keyword |
-| | `fontSize`, `letterSpacing` | length |
+| | `fontSize` | length |
+| | `letterSpacing` | length or `normal` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
-| | `lineHeight` | length or number |
+| | `lineHeight` | length, number or `normal` |
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
+
+`display` accepts `grid`, `flex`, `inline-flex`, `block`, `inline`, `inline-block`, `inline-grid`, `contents`, `table`, `table-cell`, `table-row`, `table-row-group`, `table-header-group`, `table-footer-group`, `table-caption`, `list-item` and `none`. The table display keywords are neutral box roles; native renderers may approximate unsupported table internals but must not treat absence as evidence of one.
 
 The additive v1 style vocabulary adds these properties. As with the original vocabulary, `unresolved` is accepted everywhere and `inherit` remains the universal keyword; an absent property means "not specified" and has no new default.
 
