@@ -777,6 +777,18 @@ class ExpandedBuilder:
             measured=widget.measure(Gtk.Orientation.HORIZONTAL,-1)
             return max(1,int(math.ceil(measured[1])))
         except Exception: return 1
+    def natural_height(self,widget):
+        try:
+            _reqw,reqh=widget.get_size_request()
+            if reqh>0: return reqh
+            measured=widget.measure(Gtk.Orientation.VERTICAL,-1)
+            return max(1,int(math.ceil(measured[1])))
+        except Exception: return 1
+    def fixed_spacer(self,horizontal,size):
+        spacer=Gtk.Box()
+        if horizontal: spacer.set_size_request(max(0,int(round(size))),0)
+        else: spacer.set_size_request(0,max(0,int(round(size))))
+        return spacer
     def append_children(self, widget, node, values, kind, parent_base=None):
         entries=[]; parent_row=False
         if isinstance(widget,Gtk.Box) and kind!="wrapped-flex": parent_row=widget.get_orientation()==Gtk.Orientation.HORIZONTAL
@@ -827,7 +839,28 @@ class ExpandedBuilder:
                 line_widgets.append(row)
             align_content=kw(values,"alignContent","start")
             horizontal=False
-            sequence=self.justified_sequence(line_widgets,horizontal,align_content)
+            sequence=None
+            explicit_height=length_px(values.get("height"),self.env,fs,self.env.height)
+            if explicit_height is not None and kw(values,"height") not in ("auto","fit","fill") and len(line_widgets)>0:
+                heights=[self.natural_height(line) for line in line_widgets]
+                extra=max(0.0,explicit_height-sum(heights)-row_gap*max(0,len(line_widgets)-1))
+                def fixed(size): return self.fixed_spacer(False,size)
+                if align_content=="end": sequence=[fixed(extra)]+line_widgets
+                elif align_content=="center":
+                    half=extra/2; sequence=[fixed(half)]+line_widgets+[fixed(half)]
+                elif align_content=="spaceBetween" and len(line_widgets)>1:
+                    sequence=[line_widgets[0]]
+                    for line in line_widgets[1:]: sequence += [fixed(extra/(len(line_widgets)-1)),line]
+                elif align_content=="spaceAround":
+                    unit=extra/len(line_widgets); sequence=[fixed(unit/2)]
+                    for index,line in enumerate(line_widgets):
+                        sequence.append(line)
+                        sequence.append(fixed(unit if index+1<len(line_widgets) else unit/2))
+                elif align_content=="spaceEvenly":
+                    unit=extra/(len(line_widgets)+1); sequence=[fixed(unit)]
+                    for line in line_widgets: sequence += [line,fixed(unit)]
+            if sequence is None:
+                sequence=self.justified_sequence(line_widgets,horizontal,align_content)
             if align_content=="stretch":
                 for line in line_widgets: line.set_vexpand(True); line.set_valign(Gtk.Align.FILL)
             widget.set_spacing(int(round(row_gap)))
@@ -954,7 +987,9 @@ class ExpandedBuilder:
             try: participant.set_overflow(Gtk.Overflow.HIDDEN)
             except Exception: pass
         if kw(values,"writingDirection")=="rtl":
-            try: widget.set_direction(Gtk.TextDirection.RTL)
+            try:
+                widget.set_direction(Gtk.TextDirection.RTL)
+                if participant is not widget: participant.set_direction(Gtk.TextDirection.RTL)
             except Exception: pass
         reqw=reqh=None
         if kind!="fragment": reqw,reqh=self.sizing(widget,values,False,parent_base)
