@@ -26,6 +26,7 @@ dui-lang-typescript = { path = "crates/dui-lang-typescript" }
 tree-sitter = "0.25.10"
 tree-sitter-css = "0.25.0"
 tree-sitter-html = "0.23.2"
+tree-sitter-javascript = "0.25.0"
 html-escape = "0.2.15"
 tree-sitter-typescript = "0.23.2"
 base64 = "0.22"
