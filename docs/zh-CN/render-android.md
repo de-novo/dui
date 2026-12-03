@@ -6,7 +6,7 @@
 
 ## 状态
 
-已在 Android emulator 上使用原生 Compose layout 运行官方渲染器证明。**1,382 个单元中有 217 个为 supported**：1,357 个 style 单元中的 211 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,165 个因为尚未实现完整的原生 layout 语义探针而为 unsupported。
+已在 Android emulator 上使用原生 Compose layout 运行官方渲染器证明。**1,447 个单元中有 217 个为 supported**：1,422 个 style 单元中的 211 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,230 个因为尚未实现完整的原生 layout 语义探针而为 unsupported。
 
 测得的渲染器环境为 `dui-compose-api37` AVD，模拟器设备 `emu64a16k`，型号 `sdk_gphone16k_arm64`，Android 17/API 37 `arm64-v8a`；物理面板为 1080x2400、density 420；捕获 viewport 为 density override 160（比例因子 1.0）下的 390x844 和 1440x920；font scale 为 1.0，`sp` 单元另用 1.3。捕获产物和 `proof-report.json` 生成在 `adapters/render-android/build/captures/`，不会提交。
 
@@ -14,13 +14,23 @@
 
 | 路径 | 用途 |
 |---|---|
-| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和 `crates/dui-core/src/source_model/validate.rs` 中的 `accepts` 表以程序方式派生完整单元列表。当前列表有 1,382 个不重复单元。 |
+| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和 `crates/dui-core/src/source_model/validate.rs` 中的 `accepts` 表以程序方式派生完整单元列表。当前列表有 1,447 个不重复单元。 |
 | `tools/generate_fixtures.py` | 写出 `fixtures/cells.json`（一个 schema-v1 模型，每个单元都有可独立寻址的组件）和 `fixtures/expectations.json`。 |
 | `tools/generate_column.py` | 写出诚实的 bootstrap 列文件，并验证它与派生单元列表保持同步。 |
 | `tools/model-validator/` | 通过 `dui_core::source_model::SourceModel::from_json` 验证 fixture 的小型 Rust 命令。它有自己的 workspace 表和 lock 文件。 |
 | `app/` | Gradle Android 项目。`MainActivity` 从 intent extra 读取模型路径和组件 id；Compose 渲染器解析声明、token、条件、长度、flex/grid 类布局、绘制顺序、文本、transform 和确定性 motion 输入。这个实现是脚手架，不是支持证明。 |
 | `tools/check.py` | 验证列文件和 fixture；当启动卷剩余空间少于 20 GiB 时拒绝重型证明。磁盘充足且有已启动模拟器时，它会构建并安装 APK 且运行捕获循环。语义探针实现在 harness 中显式表示；PNG 存在本身永远不是证明。 |
 | `rules/render/android.json` | 平台列文件。平台差异只作为这里的数据存在，而不是 `dui-core` 中的分支。 |
+
+## Schema v1 绘制追赶
+
+Compose 渲染器直接消费新增的 schema-v1 绘制字段：
+
+- 固有 `svg` 元素在未声明显式尺寸时保留其固有视口尺寸，将 `viewBox` 内容缩放到该视口，并绘制有界的 `path`、`circle`、`ellipse`、`line`、`polygon`、`polyline` 和 `rect` 几何；不支持的 SVG 绘制或几何保持不渲染，并带未解析属性标记；
+- placeholder 节点优先使用新增的 `subject` 作为短标签，缺省回退为 `placeholder`；placeholder 的填充、边框、斜纹、符号和文字颜色依次跟随显式调用方方案、展开文档方案，然后回退到浅色；
+- `fillLayers` 在 `drawBehind` 中按自底向上的图层顺序绘制。纯色、非重复线性渐变、有界圆形或居中 farthest-corner 椭圆径向渐变以及锥形渐变映射到 Compose shader。Compose 能表达时，应用精确 tile 尺寸、对齐位置、`repeat`/`noRepeat` 以及 border/padding/content origin 和 clip 盒。
+
+Compose 没有适用于任意 shader paint 的精确通用重复或 space/round tile 模式，没有 cover/contain 尺寸所需的固有渐变比例，展开模型渲染器中也没有项目或 URL 图像引用的离线图像字节。这些输入不会被近似：图层保持不渲染，所属元素保留虚线未解析属性轮廓和计数徽标。
 
 ## 命令
 
@@ -47,13 +57,14 @@ DUI_MODEL_VALIDATOR=adapters/render-android/tools/model-validator/target/debug/d
 
 ## 已知 source-model 验证器边界
 
-三个派生的公共规则单元目前无法放入可通过验证的 fixture：
+四个派生的公共规则单元目前无法放入可通过验证的 fixture：
 
 - `style.gridTemplateColumns=inherit`
 - `style.gridTemplateRows=inherit`
 - `style.transform=inherit`
+- `style.fillLayers=inherit`
 
-设计规则说 `inherit` 对每个属性都允许。合并后的 `accepts` 实现对两个 grid track 属性和 `transform` 提前返回，没有接受 `inherit` 关键字。由于本平台线程不得编辑 `crates/`，生成器把这三个目标声明留在 fixture 之外，这些单元保持 unsupported。这是需要在本 PR 之外解决的核心验证器不一致；适配器没有隐藏它。
+设计规则说 `inherit` 对每个属性都允许。合并后的 `accepts` 实现对两个 grid track 属性、`transform` 和 `fillLayers` 提前返回，没有接受 `inherit` 关键字。由于本平台线程不得编辑 `crates/`，生成器把这四个目标声明留在 fixture 之外，这些单元保持 unsupported。这是需要在本 PR 之外解决的核心验证器不一致；适配器没有隐藏它。
 
 ## 证明纪律
 

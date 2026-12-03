@@ -67,6 +67,18 @@ fn width_rule(id: &str, ast: Value, order: u32, width: f64) -> Value {
 }
 
 fn model(root: Value, rules: Vec<Value>, layers: Vec<Value>) -> sm::SourceModel {
+    model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        rules,
+        layers,
+    )
+}
+
+fn model_components(
+    components: Vec<Value>,
+    rules: Vec<Value>,
+    layers: Vec<Value>,
+) -> sm::SourceModel {
     let rule_ids: Vec<Value> = rules.iter().map(|rule| rule["id"].clone()).collect();
     let match_limits: Vec<String> = rules
         .iter()
@@ -85,7 +97,7 @@ fn model(root: Value, rules: Vec<Value>, layers: Vec<Value>) -> sm::SourceModel 
     serde_json::from_value(json!({
         "schemaVersion":1,"extractor":{"name":"test","version":"0"},
         "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
-        "components":[{"id":"root","name":"root","location":location(),"root":root}],
+        "components":components,
         "builtCssCascade":{"version":1,"layers":layers,"rules":rules,
             "candidateSets":[{"id":"c000001","ruleIds":rule_ids}],
             "matchLimits":match_limits,},
@@ -2287,4 +2299,174 @@ fn autofocus_focusability_uses_contenteditable_and_inert_evidence() {
             "contenteditable=false or an inert target cannot be the autofocus target"
         );
     }
+}
+
+#[test]
+fn closed_finite_class_evidence_preserves_maybe_alternatives() {
+    fn slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop",
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["props"]["className"] = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"child.capture","path":[]},
+        "consequent":{"kind":"literal","value":"capture-frame"},
+        "alternate":{"kind":"literal","value":"model-frame-shell"},
+    });
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[slot("child","capture")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},"location":location(),
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let source = model_components(
+        vec![child, root_component],
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["capture-frame"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    assert!(
+        matches!(width(child), Some(sm::StyleValue::Unresolved { .. })),
+        "a closed finite maybe class is uncertain, not proven absent: {child:#?}"
+    );
+}
+
+#[test]
+fn pseudo_element_subject_rules_never_style_the_originating_element() {
+    let pseudo_ast = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"before","element":true}]}]});
+    let mut pseudo_rule = width_rule("r2", pseudo_ast, 2, 42.0);
+    pseudo_rule["matchLimits"] = json!(["pseudo-element:before"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            pseudo_rule,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the pseudo-element rule must be excluded even when it is later in source order"
+    );
+}
+
+#[test]
+fn exact_instance_class_closure_proves_unpassed_caller_classes_absent() {
+    fn slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop",
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "base",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["props"]["className"] = json!({"kind":"array","items":[
+        {"kind":"literal","value":"base"},
+        {"kind":"slot","slot":"child.className"},
+    ]});
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[slot("child","className")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},"location":location(),
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let source = model_components(
+        vec![child, root_component],
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["base"])]}), 1, 10.0),
+            width_rule("r2", json!({"compounds":[class(&["caller"])]}), 2, 42.0),
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    assert!(
+        matches!(width(child), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "an omitted className prop closes the exact-instance class list: {child:#?}"
+    );
+}
+
+#[test]
+fn has_stays_unknown_when_the_relevant_subtree_is_unproven() {
+    let mut has_rule = rule(
+        "r2",
+        ".card:has(.inside)",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["inside"])]}]}]}]}),
+        [0, 3, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    has_rule["matchLimits"] = json!([":has()"]);
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child","location":location(),
+    });
+    let target_decl = declaration("width", "width");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![placeholder],
+        vec![target_decl],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            has_rule,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(
+            width(&target(&expanded.model)),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "an unproven subtree must keep :has unknown rather than proving it false"
+    );
 }

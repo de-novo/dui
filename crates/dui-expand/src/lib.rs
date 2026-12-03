@@ -7891,6 +7891,7 @@ mod tests {
     fn empty_built_css_cascade() -> sm::BuiltCssCascade {
         sm::BuiltCssCascade {
             version: 1,
+            support_baseline: None,
             layers: Vec::new(),
             rules: Vec::new(),
             registered_properties: Vec::new(),

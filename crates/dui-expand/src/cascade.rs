@@ -581,13 +581,11 @@ fn build_tree(
                             matches!(source, sm::Node::Element(source_element) if ["className", "class"].iter().any(|name| source_element.props.contains_key(*name)))
                         })
                         && !class_value_proven;
-                    if *closed && !source_class_unproven {
-                        let known = match &classes {
-                            ClassEvidence::Closed(classes)
-                            | ClassEvidence::PartiallyKnown(classes) => classes.clone(),
-                            ClassEvidence::Finite { yes, .. } => yes.clone(),
-                        };
-                        classes = ClassEvidence::Closed(known);
+                    if *closed
+                        && !source_class_unproven
+                        && let ClassEvidence::PartiallyKnown(known) = &classes
+                    {
+                        classes = ClassEvidence::Closed(known.clone());
                     }
                 }
                 let index = elements.len();
@@ -1940,7 +1938,11 @@ fn rule_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
-    let mut state = match_complex(&rule.selector_ast, tree, element, 0);
+    let mut state = if dui_css::rule_targets_pseudo_element(rule) {
+        Tri::No
+    } else {
+        match_complex(&rule.selector_ast, tree, element, 0)
+    };
     let mut reasons = Vec::new();
     if rule.selector_ast.parse_error {
         reasons.push("unsupported selector syntax".into());
@@ -4293,6 +4295,7 @@ fn inferred_candidate_rule_ids(
     table
         .rules
         .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
         .filter(|rule| contribution(rule, &properties, Some(css_property)).is_some())
         .map(|rule| rule.id.clone())
         .collect()
@@ -5834,6 +5837,7 @@ pub(crate) fn decide_built_css_cascade(
             .clone()
             .unwrap_or_else(|| sm::BuiltCssCascade {
                 version: 1,
+                support_baseline: None,
                 layers: Vec::new(),
                 rules: Vec::new(),
                 registered_properties: Vec::new(),

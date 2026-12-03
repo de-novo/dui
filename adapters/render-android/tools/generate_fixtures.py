@@ -125,11 +125,44 @@ def transforms(op: str | None = None) -> dict[str, Any]:
     return {"kind": "transforms", "operations": selected}
 
 
+def fill_layers() -> dict[str, Any]:
+    return {
+        "kind": "fillLayers",
+        "layers": [
+            {
+                "paint": {"kind": "solid", "color": "#ffff00"},
+                "size": {"kind": "auto"},
+                "position": {"x": {"alignment": 0}, "y": {"alignment": 0}},
+                "repeat": {"x": "repeat", "y": "repeat"},
+                "origin": "paddingBox",
+                "clip": "borderBox",
+            },
+            {
+                "paint": {
+                    "kind": "linearGradient",
+                    "angle": 90,
+                    "stops": [
+                        {"color": "#ff0000", "start": {"value": 0, "unit": "percent"}},
+                        {"color": "#0000ff", "start": {"value": 100, "unit": "percent"}},
+                    ],
+                },
+                "size": {"kind": "explicit", "width": {"value": 48, "unit": "px"}, "height": {"value": 32, "unit": "px"}},
+                "position": {"x": {"alignment": 0}, "y": {"alignment": 0}},
+                "repeat": {"x": "noRepeat", "y": "noRepeat"},
+                "origin": "paddingBox",
+                "clip": "borderBox",
+            },
+        ],
+    }
+
+
 def representative_value(property_name: str, rule: Any) -> dict[str, Any]:
     if rule.tracks:
         return tracks()
     if rule.transforms:
         return transforms()
+    if rule.fill_layers:
+        return fill_layers()
     if rule.color:
         return color("#336699")
     if rule.text:
@@ -195,6 +228,8 @@ def value_for_cell(cell: str, rule: Any) -> dict[str, Any]:
         return transforms()
     if value_name.startswith("transforms:"):
         return transforms(value_name.split(":", 1)[1])
+    if value_name == "fillLayers":
+        return fill_layers()
     if value_name == "inherit":
         return keyword("inherit")
     if value_name == "token":
@@ -290,7 +325,7 @@ def scenario_tree(prefix: str, property_name: str | None, value: dict[str, Any] 
     if property_name in ("color", "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign", "textDecorationLine", "verticalAlign", "textTransform", "whiteSpace", "fontOpticalSize", "lineSpacing"):
         target_children = [text_node(f"{prefix}-text", "Aa fixture text")]
     target_styles = target_base_styles(property_name or "")
-    validator_inherit_gap = property_name in ("gridTemplateColumns", "gridTemplateRows", "transform") and value == keyword("inherit")
+    validator_inherit_gap = property_name in ("gridTemplateColumns", "gridTemplateRows", "transform", "fillLayers") and value == keyword("inherit")
     if property_name is not None and value is not None and not validator_inherit_gap:
         target_styles.append(declaration(property_name, value))
     target = element(f"{prefix}-target", target_styles, target_children, role="container")

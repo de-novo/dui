@@ -22,6 +22,7 @@ fn build() -> CascadeTable {
         return CascadeTable {
             model: dui_core::source_model::BuiltCssCascade {
                 version: HTML_USER_AGENT_VERSION,
+                support_baseline: None,
                 layers: Vec::new(),
                 rules: Vec::new(),
                 registered_properties: Vec::new(),

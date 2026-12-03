@@ -3046,6 +3046,14 @@ impl<'a> Sheet<'a> {
         if self.cascade.model.rules.is_empty() {
             return None;
         }
+        let pseudo_rule_ids: BTreeSet<&str> = self
+            .cascade
+            .model
+            .rules
+            .iter()
+            .filter(|rule| dui_css::rule_targets_pseudo_element(rule))
+            .map(|rule| rule.id.as_str())
+            .collect();
         let mut candidates = Vec::new();
         for index in candidate_indexes {
             let rule = internal_rules.get(*index)?;
@@ -3055,7 +3063,11 @@ impl<'a> Sheet<'a> {
                 rule.source.location.end,
             );
             if let Some(ids) = self.cascade.ids.get(&key) {
-                candidates.extend(ids.iter().cloned());
+                candidates.extend(
+                    ids.iter()
+                        .filter(|id| !pseudo_rule_ids.contains(id.as_str()))
+                        .cloned(),
+                );
             }
         }
         candidates.sort();

@@ -45,6 +45,7 @@ sealed interface StyleValue {
     data class UnresolvedVal(val text: String, val reason: String, val refinement: StyleValue?) : StyleValue
     data class TracksVal(val tracks: List<GridTrack>) : StyleValue
     data class TransformsVal(val operations: List<TransformOperation>) : StyleValue
+    data class FillLayersVal(val value: FillLayersValue) : StyleValue
     data class TokenVal(val token: String, val resolved: StyleValue?) : StyleValue
 }
 
@@ -64,6 +65,37 @@ data class TransformOperation(
     val yNumber: Float? = null,
     val degrees: Float? = null,
 )
+
+data class FillStop(val color: String, val start: LengthValue? = null, val end: LengthValue? = null)
+data class FillAxisPosition(val alignment: Float, val offset: LengthValue? = null)
+data class FillPosition(val x: FillAxisPosition, val y: FillAxisPosition)
+
+sealed interface FillPaint {
+    data class Solid(val color: String) : FillPaint
+    data class LinearGradient(val angle: Float, val stops: List<FillStop>, val repeating: Boolean) : FillPaint
+    data class RadialGradient(
+        val shape: String,
+        val extent: String,
+        val center: FillPosition,
+        val stops: List<FillStop>,
+        val repeating: Boolean,
+    ) : FillPaint
+    data class ConicGradient(val fromAngle: Float, val center: FillPosition, val stops: List<FillStop>, val repeating: Boolean) : FillPaint
+    data class Image(val referenceKind: String, val referenceText: String) : FillPaint
+    data class Unsupported(val kind: String) : FillPaint
+}
+
+data class FillSize(val kind: String, val width: LengthValue? = null, val height: LengthValue? = null)
+data class FillRepeat(val x: String, val y: String)
+data class FillLayer(
+    val paint: FillPaint,
+    val size: FillSize? = null,
+    val position: FillPosition? = null,
+    val repeat: FillRepeat? = null,
+    val clip: String? = null,
+    val origin: String? = null,
+)
+data class FillLayersValue(val layers: List<FillLayer>)
 
 sealed interface Expr {
     data class Literal(val value: JsonValue) : Expr
@@ -105,6 +137,7 @@ data class DuiNode(
     val children: List<DuiNode> = emptyList(),
     val parts: List<Expr> = emptyList(),
     val reason: String? = null,
+    val subject: String? = null,
 )
 
 data class DuiComponent(val id: String, val name: String, val root: DuiNode)
@@ -266,6 +299,7 @@ data class DuiModel(
                     (0 until array.length()).map { index -> parseExpr(array.getJSONObject(index)) }
                 }.orEmpty(),
                 reason = json.optString("reason").ifEmpty { null },
+                subject = json.optString("subject").ifEmpty { null },
             )
         }
 
@@ -283,6 +317,82 @@ data class DuiModel(
         }
 
         private fun parseLength(json: JSONObject) = LengthValue(json.getDouble("value").toFloat(), json.getString("unit"))
+
+        private fun parseOptionalLength(json: JSONObject?, key: String): LengthValue? = json?.optJSONObject(key)?.let { parseLength(it) }
+
+        private fun parseFillAxis(json: JSONObject?): FillAxisPosition = FillAxisPosition(
+            alignment = json?.optDouble("alignment", 0.0)?.toFloat() ?: 0f,
+            offset = json?.optJSONObject("offset")?.let { parseLength(it) },
+        )
+
+        private fun parseFillPosition(json: JSONObject?): FillPosition? = json?.let {
+            FillPosition(parseFillAxis(it.optJSONObject("x")), parseFillAxis(it.optJSONObject("y")))
+        }
+
+        private fun parseFillStops(array: JSONArray?): List<FillStop> = array?.let { stops ->
+            (0 until stops.length()).map { index ->
+                val stop = stops.getJSONObject(index)
+                FillStop(stop.getString("color"), parseOptionalLength(stop, "start"), parseOptionalLength(stop, "end"))
+            }
+        }.orEmpty()
+
+        private fun parseFillPaint(json: JSONObject?): FillPaint {
+            if (json == null) return FillPaint.Unsupported("missing")
+            return when (val kind = json.optString("kind")) {
+                "solid" -> FillPaint.Solid(json.optString("color"))
+                "linearGradient" -> FillPaint.LinearGradient(
+                    angle = json.optDouble("angle", 0.0).toFloat(),
+                    stops = parseFillStops(json.optJSONArray("stops")),
+                    repeating = json.optBoolean("repeating", false),
+                )
+                "radialGradient" -> FillPaint.RadialGradient(
+                    shape = json.optString("shape"),
+                    extent = json.optString("extent"),
+                    center = parseFillPosition(json.optJSONObject("center")) ?: FillPosition(FillAxisPosition(0.5f), FillAxisPosition(0.5f)),
+                    stops = parseFillStops(json.optJSONArray("stops")),
+                    repeating = json.optBoolean("repeating", false),
+                )
+                "conicGradient" -> FillPaint.ConicGradient(
+                    fromAngle = json.optDouble("fromAngle", 0.0).toFloat(),
+                    center = parseFillPosition(json.optJSONObject("center")) ?: FillPosition(FillAxisPosition(0.5f), FillAxisPosition(0.5f)),
+                    stops = parseFillStops(json.optJSONArray("stops")),
+                    repeating = json.optBoolean("repeating", false),
+                )
+                "image" -> {
+                    val reference = json.optJSONObject("reference")
+                    val referenceKind = reference?.optString("kind").orEmpty().ifEmpty { "unknown" }
+                    val referenceText = reference?.optString("path")?.ifEmpty { null }
+                        ?: reference?.optString("asset")?.ifEmpty { null }
+                        ?: reference?.optString("url")?.ifEmpty { null }
+                        ?: referenceKind
+                    FillPaint.Image(referenceKind, referenceText)
+                }
+                else -> FillPaint.Unsupported(kind.ifEmpty { "unknown" })
+            }
+        }
+
+        private fun parseFillLayers(json: JSONObject): StyleValue {
+            val array = json.optJSONArray("layers") ?: return StyleValue.UnresolvedVal(json.toString(), "fillLayers value has no layers array", null)
+            val layers = (0 until array.length()).map { index ->
+                val layer = array.getJSONObject(index)
+                val sizeJson = layer.optJSONObject("size")
+                FillLayer(
+                    paint = parseFillPaint(layer.optJSONObject("paint")),
+                    size = sizeJson?.let {
+                        FillSize(
+                            kind = it.optString("kind", "auto"),
+                            width = parseOptionalLength(it, "width"),
+                            height = parseOptionalLength(it, "height"),
+                        )
+                    },
+                    position = parseFillPosition(layer.optJSONObject("position")),
+                    repeat = layer.optJSONObject("repeat")?.let { FillRepeat(it.optString("x", "repeat"), it.optString("y", "repeat")) },
+                    clip = layer.optString("clip").ifEmpty { null },
+                    origin = layer.optString("origin").ifEmpty { null },
+                )
+            }
+            return StyleValue.FillLayersVal(FillLayersValue(layers))
+        }
 
         private fun parseTrack(value: Any): GridTrack = when (value) {
             is String -> GridTrack(value)
@@ -302,6 +412,7 @@ data class DuiModel(
             "number" -> StyleValue.NumberVal(json.getDouble("value").toFloat())
             "keyword" -> StyleValue.KeywordVal(json.getString("value"))
             "unresolved" -> StyleValue.UnresolvedVal(json.getString("text"), json.getString("reason"), json.optJSONObject("refinement")?.let { parseStyleValue(it) })
+            "fillLayers" -> parseFillLayers(json)
             "tracks" -> StyleValue.TracksVal(json.getJSONArray("tracks").let { array -> (0 until array.length()).map { parseTrack(array.get(it)) } })
             "transforms" -> StyleValue.TransformsVal(json.getJSONArray("operations").let { array ->
                 (0 until array.length()).map { index ->
