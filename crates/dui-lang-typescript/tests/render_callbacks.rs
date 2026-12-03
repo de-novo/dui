@@ -240,6 +240,39 @@ export default function App({bag}: {bag: {error: string | null}}) {
 }
 
 #[test]
+fn const_object_destructuring_inlines_bounded_call_results() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function counts(items: {done: boolean}[]) {
+  return {
+    done: items.filter((item) => item.done).length,
+    total: items.length,
+  };
+}
+export default function App({items}: {items: {done: boolean}[]}) {
+  const { done, total } = counts(items);
+  return <p>{done}/{total}</p>;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid destructured pure call read");
+    let text = serde_json::to_string(&model).expect("model json");
+    assert!(
+        !text.contains("counts(items);\n  return"),
+        "destructured result stayed opaque: {text}"
+    );
+    assert!(text.contains("\"name\":\"filter\""), "{text}");
+    assert!(
+        text.contains("\"key\":{\"kind\":\"literal\",\"value\":\"done\"}"),
+        "{text}"
+    );
+}
+
+#[test]
 fn method_signature_component_props_accept_conditional_jsx_arms() {
     let fixture = tempfile::tempdir().expect("temporary fixture");
     std::fs::write(
