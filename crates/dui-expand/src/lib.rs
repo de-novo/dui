@@ -826,11 +826,15 @@ fn replace_pure(input: &str, pattern: &RuntimeValue, replacement: &str) -> Optio
     let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern") else {
         return None;
     };
+    if !input.is_ascii() {
+        return None;
+    }
+    let regex = regex::Regex::new(pattern).ok()?;
     let global = matches!(object.fields.get("global"), Some(RuntimeValue::Bool(true)));
     if global {
-        Some(input.replace(pattern, replacement))
+        Some(regex.replace_all(input, replacement).into_owned())
     } else {
-        Some(input.replacen(pattern, replacement, 1))
+        Some(regex.replace(input, replacement).into_owned())
     }
 }
 
@@ -897,6 +901,51 @@ fn js_string(value: &RuntimeValue) -> Option<String> {
         }
         _ => None,
     }
+}
+
+fn url_create_pure(input: &RuntimeValue, base: Option<&RuntimeValue>) -> Option<RuntimeValue> {
+    let input = runtime_string(input)?;
+    let parsed = if let Some(base) = base {
+        let base_text = match base {
+            RuntimeValue::String(value) => Some(value.clone()),
+            RuntimeValue::Object(object) => match object.fields.get("href") {
+                Some(RuntimeValue::String(value)) => Some(value.clone()),
+                _ => None,
+            },
+            _ => None,
+        }?;
+        let base = url::Url::parse(&base_text).ok()?;
+        base.join(&input).ok()?
+    } else {
+        url::Url::parse(&input).ok()?
+    };
+    let mut fields = BTreeMap::new();
+    let insert = |fields: &mut BTreeMap<String, RuntimeValue>, key: &str, value: String| {
+        fields.insert(key.into(), RuntimeValue::String(value));
+    };
+    insert(&mut fields, "href", parsed.as_str().to_owned());
+    insert(&mut fields, "origin", parsed.origin().ascii_serialization());
+    insert(&mut fields, "pathname", parsed.path().to_owned());
+    insert(
+        &mut fields,
+        "search",
+        parsed
+            .query()
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default(),
+    );
+    insert(
+        &mut fields,
+        "hash",
+        parsed
+            .fragment()
+            .map(|fragment| format!("#{fragment}"))
+            .unwrap_or_default(),
+    );
+    Some(RuntimeValue::Object(Rc::new(RuntimeObject {
+        fields,
+        closed: true,
+    })))
 }
 
 fn json_stringify_pure(value: &RuntimeValue, in_array: bool) -> Option<String> {
@@ -1448,6 +1497,23 @@ fn expr_has_viewport_read(expr: &sm::Expr) -> bool {
                         })
                     })
             }
+            sm::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                init.iter().any(|statement| {
+                    expr_has_viewport_read(&sm::Expr::Program {
+                        statements: vec![statement.clone()],
+                    })
+                }) || condition.as_ref().is_some_and(expr_has_viewport_read)
+                    || update.iter().chain(body.iter()).any(|statement| {
+                        expr_has_viewport_read(&sm::Expr::Program {
+                            statements: vec![statement.clone()],
+                        })
+                    })
+            }
             sm::ProgramStatement::Continue | sm::ProgramStatement::Break => false,
             sm::ProgramStatement::Return { value } => {
                 value.as_ref().is_some_and(expr_has_viewport_read)
@@ -1834,6 +1900,17 @@ impl<'a> Expander<'a> {
                     Some(None) => Eval::known(RuntimeValue::Null),
                     None => Eval::unknown(),
                 }
+            }
+            "url.create" => {
+                let Some(input) = values.first() else {
+                    return Eval::unknown();
+                };
+                if values.len() > 2 {
+                    return Eval::unknown();
+                }
+                url_create_pure(input, values.get(1))
+                    .map(Eval::known)
+                    .unwrap_or_else(Eval::unknown)
             }
             "urlSearchParams" => {
                 let input = match values.first() {
@@ -2426,6 +2503,51 @@ impl<'a> Expander<'a> {
                             ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
                         }
                         index += 1;
+                    }
+                }
+                sm::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    env.push(BTreeMap::new());
+                    let init_flow = self.program_statements(init, scope, env, budget);
+                    if !matches!(init_flow, ProgramFlow::Normal) {
+                        env.pop();
+                        return ProgramFlow::Fail;
+                    }
+                    let mut iterations = 0usize;
+                    let result = loop {
+                        if !Self::program_spend(budget) || iterations >= 16_384 {
+                            break ProgramFlow::Fail;
+                        }
+                        if let Some(condition) = condition {
+                            let condition = self.program_expression(condition, scope, env, budget);
+                            if !condition.known {
+                                break ProgramFlow::Fail;
+                            }
+                            if !truthy(&condition.value) {
+                                break ProgramFlow::Normal;
+                            }
+                        }
+                        env.push(BTreeMap::new());
+                        let body_flow = self.program_statements(body, scope, env, budget);
+                        env.pop();
+                        match body_flow {
+                            ProgramFlow::Normal | ProgramFlow::Continue => {}
+                            ProgramFlow::Break => break ProgramFlow::Normal,
+                            ProgramFlow::Return(_) | ProgramFlow::Fail => break body_flow,
+                        }
+                        let update_flow = self.program_statements(update, scope, env, budget);
+                        if !matches!(update_flow, ProgramFlow::Normal) {
+                            break ProgramFlow::Fail;
+                        }
+                        iterations += 1;
+                    };
+                    env.pop();
+                    if !matches!(result, ProgramFlow::Normal) {
+                        return result;
                     }
                 }
                 sm::ProgramStatement::Continue => return ProgramFlow::Continue,
@@ -3826,7 +3948,7 @@ impl<'a> Expander<'a> {
     }
 
     fn rewrite_expr(&mut self, expr: &sm::Expr, scope: &Scope) -> sm::Expr {
-        let mut budget = 16_384;
+        let mut budget = 262_144;
         let value = self.eval_expr(expr, scope, None, &mut budget);
         if value.known
             && let Some(json) = runtime_json(&value.value)
@@ -3876,6 +3998,137 @@ impl<'a> Expander<'a> {
         }
     }
 
+    fn dynamic_transform(raw: &str) -> Option<sm::StyleValue> {
+        let mut operations = Vec::new();
+        for part in raw
+            .split(')')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+        {
+            let Some(open) = part.find('(') else {
+                return None;
+            };
+            let name = part[..open].trim();
+            let args = part[open + 1..]
+                .split(|c| c == ',' || c == ' ')
+                .filter(|arg| !arg.is_empty())
+                .collect::<Vec<_>>();
+            let px = |raw: &str| {
+                raw.trim()
+                    .strip_suffix("px")
+                    .unwrap_or(raw.trim())
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite())
+                    .map(|value| sm::Length {
+                        value,
+                        unit: sm::LengthUnit::Px,
+                    })
+            };
+            let operation = match (name, args.as_slice()) {
+                ("translate", [x]) => sm::TransformOperation::Translate(sm::TranslateOperation {
+                    translate: sm::TranslateAxes {
+                        x: px(x)?,
+                        y: sm::Length {
+                            value: 0.,
+                            unit: sm::LengthUnit::Px,
+                        },
+                    },
+                }),
+                ("translate", [x, y]) => {
+                    sm::TransformOperation::Translate(sm::TranslateOperation {
+                        translate: sm::TranslateAxes {
+                            x: px(x)?,
+                            y: px(y)?,
+                        },
+                    })
+                }
+                ("scale", [x]) | ("scale", [x, _]) if args.len() <= 2 => {
+                    let x = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
+                    let y = if args.len() == 2 {
+                        args[1]
+                            .trim()
+                            .parse::<f64>()
+                            .ok()
+                            .filter(|v| v.is_finite())?
+                    } else {
+                        x
+                    };
+                    sm::TransformOperation::Scale(sm::ScaleOperation {
+                        scale: sm::ScaleAxes { x, y },
+                    })
+                }
+                _ => return None,
+            };
+            operations.push(operation);
+        }
+        (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
+    }
+
+    fn apply_runtime_style_object(
+        style: &mut Vec<sm::StyleDeclaration>,
+        unresolved: &mut Vec<sm::UnresolvedStyle>,
+        object: &RuntimeObject,
+        location: &sm::Location,
+    ) {
+        for (key, value) in &object.fields {
+            let Some((property, value)) = (match (key.as_str(), value) {
+                ("width", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Width,
+                    sm::StyleValue::Length {
+                        value: *value,
+                        unit: sm::LengthUnit::Px,
+                    },
+                )),
+                ("height", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Height,
+                    sm::StyleValue::Length {
+                        value: *value,
+                        unit: sm::LengthUnit::Px,
+                    },
+                )),
+                ("opacity", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Opacity,
+                    sm::StyleValue::Number { value: *value },
+                )),
+                ("transform", RuntimeValue::String(raw)) => {
+                    Self::dynamic_transform(raw).map(|value| (sm::StyleProperty::Transform, value))
+                }
+                _ => None,
+            }) else {
+                continue;
+            };
+            unresolved.retain(|item| {
+                !(item.syntax == sm::StyleSyntax::Inline
+                    && item
+                        .text
+                        .trim_start()
+                        .starts_with(&format!("{}:", key.to_lowercase())))
+            });
+            if let Some(existing) = style
+                .iter_mut()
+                .find(|declaration| declaration.property == property)
+            {
+                if matches!(existing.value, sm::StyleValue::Unresolved { .. }) {
+                    existing.value = value;
+                    continue;
+                }
+            }
+            style.push(sm::StyleDeclaration {
+                property,
+                value,
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Inline,
+                    text: key.clone(),
+                    location: location.clone(),
+                },
+            });
+        }
+    }
+
     fn evaluate_element_props(
         &mut self,
         props: &BTreeMap<String, sm::Expr>,
@@ -3885,7 +4138,7 @@ impl<'a> Expander<'a> {
         let mut out: BTreeMap<String, RuntimeValue> = BTreeMap::new();
         let mut attrs_closed = true;
         for source in prop_sources {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(source, scope, None, &mut budget);
             if value.known
                 && let Some(entries) = Self::object_entries(&value.value)
@@ -3914,7 +4167,7 @@ impl<'a> Expander<'a> {
             }
         }
         for (name, expr) in props {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if !value.known || matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
                 continue;
@@ -4194,7 +4447,7 @@ impl<'a> Expander<'a> {
             } else if let Some(value) = self.values.slots.get(&slot.id) {
                 Eval::known(json_runtime(value))
             } else if let Some(initial) = &slot.initial {
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let evaluated = self.eval_expr(initial, &scope, None, &mut budget);
                 if evaluated.known
                     && expr_has_viewport_read(initial)
@@ -4288,7 +4541,7 @@ impl<'a> Expander<'a> {
         let mut class_values: BTreeMap<String, class_expr::ClassText> = BTreeMap::new();
         let mut open_props = false;
         for source in &instance.prop_sources {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let record = self.eval_expr(source, scope, None, &mut budget);
             if record.known
                 && let Some(entries) = Self::object_entries(&record.value)
@@ -4324,7 +4577,7 @@ impl<'a> Expander<'a> {
             }
         }
         for (key, expr) in &instance.props {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if !value.known {
                 prop_unproven.insert(key.clone(), self.unproven_detail(expr, scope, 0));
@@ -4414,7 +4667,7 @@ impl<'a> Expander<'a> {
             }
         };
         for expr in &text.parts {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if value.known {
                 match &value.value {
@@ -4542,6 +4795,20 @@ impl<'a> Expander<'a> {
         } else {
             self.expand_nodes(children, scope, stack)
         };
+        let dynamic_style = resolved.remove("style").and_then(|value| match value {
+            RuntimeValue::Object(object) => Some(object),
+            _ => None,
+        });
+        let mut resolved_style = self.rewrite_declarations(style, scope);
+        let mut unresolved_style = unresolved_style.to_vec();
+        if let Some(object) = dynamic_style.as_deref() {
+            Self::apply_runtime_style_object(
+                &mut resolved_style,
+                &mut unresolved_style,
+                object,
+                location,
+            );
+        }
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: id.to_owned(),
@@ -4551,8 +4818,8 @@ impl<'a> Expander<'a> {
             package,
             props: Self::props_model(resolved),
             class_evidence,
-            style: self.rewrite_declarations(style, scope),
-            unresolved_style: unresolved_style.to_vec(),
+            style: resolved_style,
+            unresolved_style,
             children: expanded_children,
             location: location.clone(),
         })]
@@ -4563,7 +4830,7 @@ impl<'a> Expander<'a> {
             sm::Node::Fragment(fragment) => {
                 let mut inner = scope.clone();
                 if let Some(provides) = &fragment.provides {
-                    let mut budget = 16_384;
+                    let mut budget = 262_144;
                     let value = self.eval_expr(&provides.value, scope, None, &mut budget);
                     let mut contexts = scope
                         .contexts
@@ -4607,7 +4874,7 @@ impl<'a> Expander<'a> {
             sm::Node::Text(text) => self.expand_text(text, scope),
             sm::Node::Branch(branch) => {
                 self.report.expanded_branches += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let value = self.eval_expr(&branch.on, scope, None, &mut budget);
                 if !value.known {
                     let reason = self.unproven_expr_reason(&branch.on, scope);
@@ -4623,7 +4890,7 @@ impl<'a> Expander<'a> {
             }
             sm::Node::List(list) => {
                 self.report.expanded_lists += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let value = self.eval_expr(&list.source, scope, Some(200), &mut budget);
                 if !value.known {
                     let reason = self.unproven_expr_reason(&list.source, scope);
@@ -4664,7 +4931,7 @@ impl<'a> Expander<'a> {
             }
             sm::Node::Invoke(invoke) => {
                 self.report.expanded_invocations += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let callee = self.eval_expr(&invoke.callee, scope, None, &mut budget);
                 let callable = if callee.known {
                     match &callee.value {
@@ -4729,7 +4996,7 @@ impl<'a> Expander<'a> {
                 self.expand_nodes(&callable.nodes, &nested, stack)
             }
             sm::Node::CreateElement(create) => {
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let tag_value = self.eval_expr(&create.tag, scope, None, &mut budget);
                 if create.render_delegate {
                     if tag_value.known
@@ -4737,7 +5004,7 @@ impl<'a> Expander<'a> {
                     {
                         let (delegated, _) = self.evaluate_element_props(&create.props, &[], scope);
                         let class_unproven = create.props.get("className").is_some_and(|expr| {
-                            let mut budget = 16_384;
+                            let mut budget = 262_144;
                             !self.eval_expr(expr, scope, None, &mut budget).known
                         });
                         let content = content.clone();
@@ -6964,6 +7231,55 @@ mod tests {
         let expanded = expand(&source, BTreeMap::new()).expect("expansion");
         assert!(
             expanded_text(&expanded).contains(r#""kind":"literal","value":"1-2-3""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
+    fn local_program_classic_for_loops_evaluate_with_bounded_updates() {
+        let assign = |name: &str, value: sm::Expr| sm::ProgramStatement::Assign {
+            name: name.into(),
+            value,
+        };
+        let plus = |left: sm::Expr, right: sm::Expr| sm::Expr::Binary {
+            operator: "+".into(),
+            left: Box::new(left),
+            right: Box::new(right),
+        };
+        let program = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "total".into(),
+                    },
+                    value: Some(number(0.0)),
+                    mutable: true,
+                },
+                sm::ProgramStatement::For {
+                    init: vec![sm::ProgramStatement::Declare {
+                        pattern: sm::BindingPattern::Identifier { name: "i".into() },
+                        value: Some(number(0.0)),
+                        mutable: true,
+                    }],
+                    condition: Some(sm::Expr::Binary {
+                        operator: "<".into(),
+                        left: Box::new(binding("i")),
+                        right: Box::new(number(4.0)),
+                    }),
+                    update: vec![assign("i", plus(binding("i"), number(1.0)))],
+                    body: vec![assign("total", plus(binding("total"), binding("i")))],
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(binding("total")),
+                },
+            ],
+        };
+        let source = program_text_model(program);
+        sm::validate(&source).expect("valid classic-for model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"6""#),
             "{}",
             expanded_text(&expanded)
         );

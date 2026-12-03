@@ -824,6 +824,7 @@
                 "setAdd",
                 "setHas",
                 "map.create",
+                "url.create",
                 "get",
                 "urlSearchParams",
                 "urlSearchParams.get",
@@ -4133,6 +4134,39 @@
             },
             "source": {
               "$ref": "#/$defs/expr"
+            },
+            "body": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "init",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "for"
+            },
+            "init": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            },
+            "condition": {
+              "$ref": "#/$defs/expr"
+            },
+            "update": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
             },
             "body": {
               "type": "array",

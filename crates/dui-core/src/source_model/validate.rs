@@ -1470,6 +1470,7 @@ impl<'a> Check<'a> {
                         | "setAdd"
                         | "setHas"
                         | "map.create"
+                        | "url.create"
                         | "get"
                         | "urlSearchParams"
                         | "urlSearchParams.get"
@@ -1717,6 +1718,46 @@ impl<'a> Check<'a> {
                         self.non_empty(&statement_pointer, name);
                         loop_scope.bindings.insert(name);
                     }
+                    self.program_statements(
+                        &format!("{statement_pointer}/body"),
+                        body,
+                        &loop_scope,
+                    );
+                }
+                super::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    let mut loop_scope = inner.clone();
+                    self.program_statements(
+                        &format!("{statement_pointer}/init"),
+                        init,
+                        &loop_scope,
+                    );
+                    // The scoped validator above cannot report back the names introduced by
+                    // a classic loop initializer. Re-read the declarative shapes here so the
+                    // condition, update, and body resolve the same lexical loop variables.
+                    for statement in init {
+                        if let super::ProgramStatement::Declare { pattern, .. } = statement {
+                            for name in binding_names(pattern) {
+                                loop_scope.bindings.insert(name);
+                            }
+                        }
+                    }
+                    if let Some(condition) = condition {
+                        self.expr(
+                            &format!("{statement_pointer}/condition"),
+                            condition,
+                            &loop_scope,
+                        );
+                    }
+                    self.program_statements(
+                        &format!("{statement_pointer}/update"),
+                        update,
+                        &loop_scope,
+                    );
                     self.program_statements(
                         &format!("{statement_pointer}/body"),
                         body,
@@ -2553,6 +2594,19 @@ impl FeatureScan {
                 }
                 super::ProgramStatement::ForOf { source, body, .. } => {
                     self.expr(&format!("{statement_pointer}/source"), source);
+                    self.program(&format!("{statement_pointer}/body"), body);
+                }
+                super::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    self.program(&format!("{statement_pointer}/init"), init);
+                    if let Some(condition) = condition {
+                        self.expr(&format!("{statement_pointer}/condition"), condition);
+                    }
+                    self.program(&format!("{statement_pointer}/update"), update);
                     self.program(&format!("{statement_pointer}/body"), body);
                 }
                 super::ProgramStatement::Continue | super::ProgramStatement::Break => {}

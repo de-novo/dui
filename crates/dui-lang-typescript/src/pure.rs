@@ -7,8 +7,8 @@ use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
-const MAX_WORK: usize = 2048;
-const MAX_DEPTH: usize = 64;
+const MAX_WORK: usize = 8192;
+const MAX_DEPTH: usize = 128;
 const MAX_STATEMENTS: usize = 64;
 const MAX_RECURSION_UNROLL: usize = 3;
 
@@ -380,27 +380,6 @@ fn regex_test_object(pattern: &str, flags: &str) -> Option<m::Expr> {
     Some(m::Expr::Object { properties })
 }
 
-fn fixed_regex_literal(pattern: &str) -> Option<String> {
-    const META: &str = "\\.^$*+?()[]{}|";
-    let mut out = String::new();
-    let mut chars = pattern.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            let escaped = chars.next()?;
-            if escaped == '/' || META.contains(escaped) {
-                out.push(escaped);
-            } else {
-                return None;
-            }
-        } else if META.contains(c) {
-            return None;
-        } else {
-            out.push(c);
-        }
-    }
-    (!out.is_empty()).then_some(out)
-}
-
 fn program_statement_has_opaque(statement: &m::ProgramStatement) -> bool {
     match statement {
         m::ProgramStatement::Declare { value, .. } => value.as_ref().is_some_and(has_opaque),
@@ -417,6 +396,17 @@ fn program_statement_has_opaque(statement: &m::ProgramStatement) -> bool {
         }
         m::ProgramStatement::ForOf { source, body, .. } => {
             has_opaque(source) || body.iter().any(program_statement_has_opaque)
+        }
+        m::ProgramStatement::For {
+            init,
+            condition,
+            update,
+            body,
+        } => {
+            init.iter().any(program_statement_has_opaque)
+                || condition.as_ref().is_some_and(has_opaque)
+                || update.iter().any(program_statement_has_opaque)
+                || body.iter().any(program_statement_has_opaque)
         }
         m::ProgramStatement::Continue | m::ProgramStatement::Break => false,
         m::ProgramStatement::Return { value } => value.as_ref().is_some_and(has_opaque),
@@ -1290,6 +1280,10 @@ impl<'a> Compiler<'a> {
                     })
                     .unwrap_or_default();
                 match name {
+                    "URL" if matches!(arguments.len(), 1 | 2) => m::Expr::Builtin {
+                        name: "url.create".into(),
+                        arguments,
+                    },
                     "URLSearchParams" if arguments.len() <= 1 => m::Expr::Builtin {
                         name: "urlSearchParams".into(),
                         arguments,
@@ -1328,13 +1322,10 @@ impl<'a> Compiler<'a> {
             return Some(self.expression(file, node, lexical, host_active, depth + 1));
         }
         let pattern = file.text(field(node, "pattern")?);
-        let fixed = fixed_regex_literal(pattern)?;
         let flags = field(node, "flags")
             .map(|flags| file.text(flags))
             .unwrap_or("");
-        if flags.chars().any(|flag| flag != 'g') {
-            return None;
-        }
+        regex_test_object(pattern, flags)?;
         let mut properties = BTreeMap::new();
         properties.insert(
             "$duiPureRegex".into(),
@@ -1343,7 +1334,7 @@ impl<'a> Compiler<'a> {
         properties.insert(
             "pattern".into(),
             m::Expr::Literal {
-                value: fixed.into(),
+                value: pattern.into(),
             },
         );
         properties.insert(
@@ -1471,7 +1462,11 @@ impl<'a> Compiler<'a> {
                 }
                 return None;
             }
+            let optional_method = field(function, "optional_chain").is_some();
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
+            if optional_method && property != "find" {
+                return None;
+            }
             match property {
                 "get" if argument_nodes.len() == 1 => {
                     return Some(m::Expr::Builtin {
@@ -1570,10 +1565,24 @@ impl<'a> Compiler<'a> {
                     if is_opaque(&callback) {
                         return None;
                     }
-                    return Some(m::Expr::Builtin {
+                    let call = m::Expr::Builtin {
                         name: property.into(),
-                        arguments: vec![receiver, callback],
-                    });
+                        arguments: vec![receiver.clone(), callback],
+                    };
+                    if optional_method {
+                        return Some(m::Expr::Conditional {
+                            condition: Box::new(m::Expr::Binary {
+                                operator: "!=".into(),
+                                left: Box::new(receiver),
+                                right: Box::new(m::Expr::Literal {
+                                    value: serde_json::Value::Null,
+                                }),
+                            }),
+                            consequent: Box::new(call),
+                            alternate: Box::new(m::Expr::Undefined),
+                        });
+                    }
+                    return Some(call);
                 }
                 "reduce" if matches!(argument_nodes.len(), 1 | 2) => {
                     let callback =
@@ -1829,6 +1838,204 @@ impl<'a> Compiler<'a> {
                     out.push(m::ProgramStatement::ForOf {
                         pattern,
                         source,
+                        body,
+                    });
+                }
+                "try_statement" => {
+                    // Bounded operations do not have a general throw channel. Compiling the
+                    // try body and rejecting exceptional/unknown evaluation is conservative:
+                    // inputs that rely on the catch arm stay unproven, while inputs for which
+                    // no operation throws keep their exact JavaScript result. Finally blocks
+                    // have additional control-flow merging rules and remain outside the subset.
+                    if children(statement)
+                        .iter()
+                        .any(|child| child.kind() == "finally_clause")
+                    {
+                        return None;
+                    }
+                    let body = field(statement, "body")?;
+                    if body.kind() != "statement_block" {
+                        return None;
+                    }
+                    let statements = self.program_statements(
+                        file,
+                        children(body),
+                        lexical.clone(),
+                        host_active,
+                        depth + 1,
+                    )?;
+                    out.extend(statements);
+                }
+                "switch_statement" => {
+                    let discriminant_node = field(statement, "value").map(unwrap_expr)?;
+                    let discriminant =
+                        self.expression(file, discriminant_node, &lexical, host_active, depth + 1);
+                    fn case_statements<'n>(
+                        file: &File,
+                        clause: Ast<'n>,
+                        skip_value: bool,
+                    ) -> Option<Vec<Ast<'n>>> {
+                        let nodes = children(clause);
+                        let nodes = if skip_value {
+                            nodes.get(1..)?.to_vec()
+                        } else {
+                            nodes
+                        };
+                        let last = nodes.last()?;
+                        if last.kind() == "return_statement" {
+                            return Some(nodes);
+                        }
+                        if last.kind() == "break_statement" {
+                            return Some(nodes[..nodes.len() - 1].to_vec());
+                        }
+                        // A case that falls through observes the next case's statements. That
+                        // control flow is outside this bounded subset rather than something to
+                        // approximate as independent branches.
+                        let _ = file;
+                        None
+                    }
+                    let mut cases = Vec::new();
+                    let mut default = None;
+                    for clause in children(field(statement, "body")?) {
+                        match clause.kind() {
+                            "switch_case" => {
+                                let value_node = children(clause).first().copied()?;
+                                let value = self.expression(
+                                    file,
+                                    value_node,
+                                    &lexical,
+                                    host_active,
+                                    depth + 1,
+                                );
+                                let nodes = case_statements(file, clause, true)?;
+                                let body = self.program_statements(
+                                    file,
+                                    nodes,
+                                    lexical.clone(),
+                                    host_active,
+                                    depth + 1,
+                                )?;
+                                cases.push((value, body));
+                            }
+                            "switch_default" => {
+                                if default.is_some() {
+                                    return None;
+                                }
+                                let nodes = case_statements(file, clause, false)?;
+                                default = Some(self.program_statements(
+                                    file,
+                                    nodes,
+                                    lexical.clone(),
+                                    host_active,
+                                    depth + 1,
+                                )?);
+                            }
+                            _ => return None,
+                        }
+                    }
+                    let mut alternate = default.unwrap_or_default();
+                    for (value, consequent) in cases.into_iter().rev() {
+                        alternate = vec![m::ProgramStatement::If {
+                            condition: m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(discriminant.clone()),
+                                right: Box::new(value),
+                            },
+                            consequent,
+                            alternate,
+                        }];
+                    }
+                    if let Some(statement) = alternate.into_iter().next() {
+                        out.push(statement);
+                    }
+                }
+                "for_statement" => {
+                    let mut loop_lexical = lexical.clone();
+                    let mut init = Vec::new();
+                    if let Some(initializer) = field(statement, "initializer") {
+                        if matches!(
+                            initializer.kind(),
+                            "lexical_declaration" | "variable_declaration"
+                        ) {
+                            if !initializer
+                                .child(0)
+                                .is_some_and(|token| matches!(file.text(token), "const" | "let"))
+                            {
+                                return None;
+                            }
+                            let mutable = initializer
+                                .child(0)
+                                .is_some_and(|token| file.text(token) == "let");
+                            for declarator in children(initializer) {
+                                if declarator.kind() != "variable_declarator" {
+                                    return None;
+                                }
+                                let pattern_node = field(declarator, "name")?;
+                                let (pattern, names) = binding_pattern(file, pattern_node)?;
+                                let value_node = field(declarator, "value").map(unwrap_expr);
+                                let value = value_node.map(|value| {
+                                    self.expression(
+                                        file,
+                                        value,
+                                        &loop_lexical,
+                                        host_active,
+                                        depth + 1,
+                                    )
+                                });
+                                init.push(m::ProgramStatement::Declare {
+                                    pattern,
+                                    value,
+                                    mutable,
+                                });
+                                for name in &names {
+                                    loop_lexical = value_node.map_or_else(
+                                        || loop_lexical.with(name),
+                                        |value| {
+                                            lexical_after_value(file, &loop_lexical, name, value)
+                                        },
+                                    );
+                                }
+                            }
+                        } else {
+                            init.push(self.program_expression_statement(
+                                file,
+                                unwrap_expr(initializer),
+                                &loop_lexical,
+                                host_active,
+                                depth + 1,
+                            )?);
+                        }
+                    }
+                    let condition = field(statement, "condition").map(|condition| {
+                        self.expression(file, condition, &loop_lexical, host_active, depth + 1)
+                    });
+                    let mut update = Vec::new();
+                    if let Some(increment) = field(statement, "increment") {
+                        update.push(self.program_expression_statement(
+                            file,
+                            unwrap_expr(increment),
+                            &loop_lexical,
+                            host_active,
+                            depth + 1,
+                        )?);
+                    }
+                    let body_node = field(statement, "body")?;
+                    let body_nodes = if body_node.kind() == "statement_block" {
+                        children(body_node)
+                    } else {
+                        vec![body_node]
+                    };
+                    let body = self.program_statements(
+                        file,
+                        body_nodes,
+                        loop_lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    out.push(m::ProgramStatement::For {
+                        init,
+                        condition,
+                        update,
                         body,
                     });
                 }

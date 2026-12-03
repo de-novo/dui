@@ -1425,6 +1425,48 @@ fn slots(
             if pat.kind() == "identifier" && jsx_locals::declaration_is_proven_jsx(file, var) {
                 continue;
             }
+            if pat.kind() == "object_pattern"
+                && value.kind() != "identifier"
+                && let Some(base) = derived_expr(file, &out, props_object, value, 0)
+                    .or_else(|| pure_slot_expr(files, file, &out, value))
+            {
+                for (prop, local, default, bind) in destructured_props(file, pat) {
+                    if out.iter().any(|slot| slot.name == local) {
+                        continue;
+                    }
+                    let indexed = m::Expr::Index {
+                        object: Box::new(base.clone()),
+                        key: Box::new(m::Expr::Literal { value: prop.into() }),
+                    };
+                    let initial = if let Some(default) = default {
+                        m::Expr::Conditional {
+                            condition: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(indexed.clone()),
+                                right: Box::new(m::Expr::Undefined),
+                            }),
+                            consequent: Box::new(default_expr(file, &out, props_object, default)),
+                            alternate: Box::new(indexed),
+                        }
+                    } else {
+                        indexed
+                    };
+                    out.push(m::Slot {
+                        id: format!("{id}.{local}"),
+                        name: local.clone(),
+                        kind: m::SlotKind::External,
+                        ty: unknown(),
+                        optional: true,
+                        initial: Some(initial),
+                        first_visit: None,
+                        measurement: None,
+                        source: Some(file.text(bind).into()),
+                        origin: m::Origin::Syntax,
+                        location: file.loc(bind),
+                    });
+                }
+                continue;
+            }
             if pat.kind() == "identifier"
                 && !matches!(
                     value.kind(),
@@ -3158,6 +3200,19 @@ fn collect_program_cascade_set_ids(statements: &[m::ProgramStatement], ids: &mut
                 collect_expr_cascade_set_ids(source, ids);
                 collect_program_cascade_set_ids(body, ids);
             }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                collect_program_cascade_set_ids(init, ids);
+                if let Some(condition) = condition {
+                    collect_expr_cascade_set_ids(condition, ids);
+                }
+                collect_program_cascade_set_ids(update, ids);
+                collect_program_cascade_set_ids(body, ids);
+            }
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
             m::ProgramStatement::Return { value } => {
                 if let Some(value) = value {
@@ -3402,6 +3457,19 @@ fn for_each_program_cascade_reference_mut(
             }
             m::ProgramStatement::ForOf { source, body, .. } => {
                 for_each_expr_cascade_reference_mut(source, visit);
+                for_each_program_cascade_reference_mut(body, visit);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                for_each_program_cascade_reference_mut(init, visit);
+                if let Some(condition) = condition {
+                    for_each_expr_cascade_reference_mut(condition, visit);
+                }
+                for_each_program_cascade_reference_mut(update, visit);
                 for_each_program_cascade_reference_mut(body, visit);
             }
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}

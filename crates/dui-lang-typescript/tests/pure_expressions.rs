@@ -708,6 +708,63 @@ export default function App({items}: {items: Item[]}) {
 }
 
 #[test]
+fn bounded_programs_cover_classic_loops_switch_url_and_render_scope_destructuring() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo } from "react";
+function routePath(port: string, raw: string) {
+  let out = "";
+  for (let i = 0; i < 2; i += 1) {
+    out += `${i}`;
+  }
+  switch (port) {
+    case "left":
+      out += "L";
+      break;
+    default:
+      out += "R";
+      break;
+  }
+  try {
+    const url = new URL(raw, "https://example.test/base/");
+    out += url.pathname;
+  } catch {
+    out += "bad";
+  }
+  return `${out}:${JSON.stringify([raw])}`;
+}
+export default function App() {
+  const layout = useMemo(() => ({ metrics: { column: 320, row: 420 } }), []);
+  const { column, row } = layout.metrics;
+  const value = useMemo(() => routePath("left", `/cards/${column + row}`), [column, row]);
+  return <main>{value}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"kind\":\"program\"",
+        "\"kind\":\"for\"",
+        "\"name\":\"url.create\"",
+        "\"name\":\"json.stringify\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "value")
+        .expect("value slot");
+    let initial = serde_json::to_string(&slot.initial).expect("initial json");
+    assert!(!initial.contains("\"kind\":\"opaque\""), "{initial}");
+}
+
+#[test]
 fn empty_map_state_initializer_compiles_in_render_scope() {
     let dir = tempfile::tempdir().expect("fixture");
     write(

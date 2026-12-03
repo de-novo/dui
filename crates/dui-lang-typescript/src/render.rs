@@ -1159,6 +1159,19 @@ fn reidentify_program(statements: &mut [m::ProgramStatement], old_prefix: &str, 
                 reidentify_expr(source, old_prefix, new_prefix);
                 reidentify_program(body, old_prefix, new_prefix);
             }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                reidentify_program(init, old_prefix, new_prefix);
+                if let Some(condition) = condition {
+                    reidentify_expr(condition, old_prefix, new_prefix);
+                }
+                reidentify_program(update, old_prefix, new_prefix);
+                reidentify_program(body, old_prefix, new_prefix);
+            }
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
             m::ProgramStatement::Return { value } => {
                 if let Some(value) = value {
@@ -1350,6 +1363,25 @@ fn push_program_direct_reads(
                 push_direct_reads_in_scope(source, bound, reads);
                 let mut inner = bound.clone();
                 push_binding_pattern_names(pattern, &mut inner);
+                push_program_direct_reads(body, &inner, reads);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                push_program_direct_reads(init, bound, reads);
+                let mut inner = bound.clone();
+                for statement in init {
+                    if let m::ProgramStatement::Declare { pattern, .. } = statement {
+                        push_binding_pattern_names(pattern, &mut inner);
+                    }
+                }
+                if let Some(condition) = condition {
+                    push_direct_reads_in_scope(condition, &inner, reads);
+                }
+                push_program_direct_reads(update, &inner, reads);
                 push_program_direct_reads(body, &inner, reads);
             }
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
@@ -5490,6 +5522,11 @@ impl Context<'_> {
                     && self.modules.apply(self.file, *value, &mut el)
                 {
                     continue;
+                }
+                if key == "style"
+                    && let Some(value) = parts.get(1)
+                {
+                    el.props.insert(key.into(), self.expr(unwrap_expr(*value)));
                 }
                 style::attribute(
                     self.file,

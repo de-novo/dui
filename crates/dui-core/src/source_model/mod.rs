@@ -724,6 +724,16 @@ pub enum ProgramStatement {
         source: Expr,
         body: Vec<ProgramStatement>,
     },
+    /// A bounded classic `for` loop. `init` and `update` use the same statement forms as
+    /// the enclosing program; evaluation rejects control-flow statements in either part.
+    For {
+        init: Vec<ProgramStatement>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        condition: Option<Expr>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        update: Vec<ProgramStatement>,
+        body: Vec<ProgramStatement>,
+    },
     Continue,
     Break,
     Return {
