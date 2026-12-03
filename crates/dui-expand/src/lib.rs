@@ -4220,6 +4220,9 @@ impl<'a> Expander<'a> {
                         unit: sm::LengthUnit::Px,
                     },
                 )),
+                ("width", RuntimeValue::String(raw)) => dui_css::value::length(raw)
+                    .filter(|value| matches!(value, sm::StyleValue::Length { .. }))
+                    .map(|value| (sm::StyleProperty::Width, value)),
                 ("height", RuntimeValue::Number(value)) => Some((
                     sm::StyleProperty::Height,
                     sm::StyleValue::Length {
@@ -4227,6 +4230,9 @@ impl<'a> Expander<'a> {
                         unit: sm::LengthUnit::Px,
                     },
                 )),
+                ("height", RuntimeValue::String(raw)) => dui_css::value::length(raw)
+                    .filter(|value| matches!(value, sm::StyleValue::Length { .. }))
+                    .map(|value| (sm::StyleProperty::Height, value)),
                 ("opacity", RuntimeValue::Number(value)) => Some((
                     sm::StyleProperty::Opacity,
                     sm::StyleValue::Number { value: *value },
@@ -7700,12 +7706,17 @@ mod tests {
         let mut root_element = element("root@0", "div", vec![]);
         root_element["props"] = json!({
             "style": {
-                "kind":"object",
-                "properties":{
-                    "width":{"kind":"literal","value":320},
-                    "height":plus(x, json!({"kind":"literal","value":20})),
-                    "transform":transform,
-                }
+                "kind":"conditional",
+                "condition":{"kind":"slot","slot":"root.x"},
+                "consequent":{
+                    "kind":"object",
+                    "properties":{
+                        "width":{"kind":"literal","value":"320px"},
+                        "height":plus(x, json!({"kind":"literal","value":20})),
+                        "transform":transform,
+                    }
+                },
+                "alternate":{"kind":"undefined"}
             }
         });
         let source = model(vec![component(
