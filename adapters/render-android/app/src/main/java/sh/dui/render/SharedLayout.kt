@@ -12,7 +12,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
@@ -20,7 +19,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.max
@@ -298,7 +299,11 @@ fun DuiSharedLayoutScene(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().duiBoxPaint(BoxVisual(fill = canvas))) {
+    SharedFixedBox(
+        width = tree.viewportWidth,
+        height = tree.viewportHeight,
+        modifier = Modifier.fillMaxSize().duiBoxPaint(BoxVisual(fill = canvas)).clipToBounds(),
+    ) {
         SharedBoxView(
             box = tree.root,
             parentX = 0.0,
@@ -418,6 +423,51 @@ private fun controlAppearance(element: DuiNode, style: ResolvedStyle, resolver: 
 }
 
 @Composable
+private fun SharedFixedBox(
+    width: Double,
+    height: Double,
+    modifier: Modifier,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content, modifier = modifier) { measurables, _ ->
+        val widthPx = width.dp.roundToPx()
+        val heightPx = height.dp.roundToPx()
+        val childConstraints = Constraints(
+            minWidth = 0,
+            minHeight = 0,
+            maxWidth = Constraints.Infinity,
+            maxHeight = Constraints.Infinity,
+        )
+        val placeables = measurables.map { it.measure(childConstraints) }
+        layout(widthPx, heightPx) {
+            placeables.forEach { it.place(0, 0) }
+        }
+    }
+}
+
+@Composable
+private fun SharedFillBox(
+    width: Double,
+    height: Double,
+    content: @Composable () -> Unit,
+) {
+    Layout(content = content) { measurables, _ ->
+        val widthPx = width.dp.roundToPx()
+        val heightPx = height.dp.roundToPx()
+        val childConstraints = Constraints(
+            minWidth = 0,
+            minHeight = 0,
+            maxWidth = widthPx,
+            maxHeight = heightPx,
+        )
+        val placeables = measurables.map { it.measure(childConstraints) }
+        layout(widthPx, heightPx) {
+            placeables.forEach { it.place(0, 0) }
+        }
+    }
+}
+
+@Composable
 private fun SharedBoxView(
     box: SharedLayoutBox,
     parentX: Double,
@@ -442,31 +492,32 @@ private fun SharedBoxView(
     val overflowHidden = style.keyword("overflowX", "visible") in setOf("hidden", "clip") || style.keyword("overflowY", "visible") in setOf("hidden", "clip")
     var modifier: Modifier = Modifier
         .offset(x = (box.x - parentX).dp, y = (box.y - parentY).dp)
-        .requiredSize(box.width.dp, box.height.dp)
     if (opacity < 1f) modifier = modifier.alpha(opacity)
     if (!isNative) modifier = modifier.duiBoxPaint(visual)
     if (overflowHidden) modifier = modifier.clipToBounds()
 
-    Box(modifier = modifier) {
-        if (isNative && element != null) {
-            SharedNativeControl(element, controlDisplayText(element))
-        } else {
-            if (isSvg) {
-                val document = DuiSvgDocument(element!!.tag ?: "svg", element.props, element.children, currentColor = style.color("color") ?: androidx.compose.ui.graphics.Color.Black)
-                DuiSvgCanvas(document, null, density)
-            } else if ((tag == "img" || tag == "image") && element != null) {
-                PlaceholderBox(
-                    "image resource loading is outside the expanded-model renderer",
-                    subject = tag,
-                    dark = resolver.environment.colorScheme == "dark",
-                    centerLabel = true,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            if (box.textLines.isNotEmpty()) {
-                SharedTextFragments(box, index, resolver, density)
-            } else if (element != null && tag in setOf("input", "textarea", "select")) {
-                SharedControlText(element, box, style, index, resolver, density)
+    SharedFixedBox(width = box.width, height = box.height, modifier = modifier) {
+        SharedFillBox(width = box.width, height = box.height) {
+            if (isNative && element != null) {
+                SharedNativeControl(element, controlDisplayText(element))
+            } else {
+                if (isSvg) {
+                    val document = DuiSvgDocument(element!!.tag ?: "svg", element.props, element.children, currentColor = style.color("color") ?: androidx.compose.ui.graphics.Color.Black)
+                    DuiSvgCanvas(document, null, density)
+                } else if ((tag == "img" || tag == "image") && element != null) {
+                    PlaceholderBox(
+                        "image resource loading is outside the expanded-model renderer",
+                        subject = tag,
+                        dark = resolver.environment.colorScheme == "dark",
+                        centerLabel = true,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                if (box.textLines.isNotEmpty()) {
+                    SharedTextFragments(box, index, resolver, density)
+                } else if (element != null && tag in setOf("input", "textarea", "select")) {
+                    SharedControlText(element, box, style, index, resolver, density)
+                }
             }
         }
         val orderedChildren = box.children.withIndex().sortedWith(
@@ -488,7 +539,9 @@ private fun SharedBoxView(
             )
         }
         if (unresolvedLabels && box.unresolved.isNotEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().duiDashedIssueOutline())
+            SharedFillBox(width = box.width, height = box.height) {
+                Box(modifier = Modifier.fillMaxSize().duiDashedIssueOutline())
+            }
         }
     }
 }
