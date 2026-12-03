@@ -86,6 +86,12 @@ node adapters/render-gpui/scripts/capture.mjs \
 
 Proof output files are build artifacts under `adapters/render-gpui/target/` and are intentionally not committed. The committed fixtures, assertions, check commands, and column entries are the repeatable proof inputs.
 
+## Shared layout mode
+
+Since the shared-layout rollout ([layout](layout.md) §10) the viewer computes geometry with `dui-layout` instead of its own Taffy tree. Text is measured with GPUI's own text system, so the fonts used for measuring and painting agree. The binary paints every box and `textLines` fragment at its exact shared-layout coordinates in one canvas pass — no re-layout, re-wrapping or re-alignment — and writes `--bounds-out` directly from the box tree. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-`none` `appearance`. The readiness line reports `layoutMode` (`shared` or `legacy`) and a `glyphCoverage` object counting missing `.notdef` glyphs across fixed Hangul, CJK and emoji probes plus all measured and painted runs. `--layout-mode legacy` keeps the pre-rollout path for before/after evidence, and the renderer falls back to it with a stderr warning when shared layout fails. Placeholder strips export no geometry box, matching the legacy recorder and the web oracle.
+
+`dui-layout` change in this rollout (additive, minimal): placeholder nodes are modeled as the canonical height-fixed single-line strip renderers actually paint (`nowrap`, one 12px line box plus the 4px vertical insets — 16px total), because the canonical strip's content is absolutely positioned and never wraps.
+
 ## Known implementation gaps
 
 - GPUI has a Taffy-backed subset of flexbox and grid layout, but it is not a browser CSS engine. Many CSS-like values in the source model have no direct GPUI API and require exact adapter-level implementation before they can be considered.
