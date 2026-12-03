@@ -884,38 +884,7 @@ fn representative_budget(
     depth: usize,
     budget: &mut usize,
 ) -> Option<Value> {
-    if depth > 7 || *budget == 0 {
-        return None;
-    }
-    *budget -= 1;
-    match shape.get("kind").and_then(Value::as_str)? {
-        "literal" => shape.get("value").cloned(),
-        "boolean" => Some(json!(true)),
-        "number" => Some(json!(1)),
-        "string" => Some(json!(format!("mock {name}"))),
-        "array" => representative_budget(shape.get("item")?, name, depth + 1, budget)
-            .map(|item| json!([item])),
-        "object" => {
-            let mut object = Map::new();
-            for field in shape.get("fields")?.as_array()? {
-                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
-                    continue;
-                };
-                if let Some(value) =
-                    representative_budget(field.get("shape")?, field_name, depth + 1, budget)
-                {
-                    object.insert(field_name.to_owned(), value);
-                }
-            }
-            Some(Value::Object(object))
-        }
-        "union" => shape
-            .get("members")?
-            .as_array()?
-            .iter()
-            .find_map(|member| representative_budget(member, name, depth + 1, budget)),
-        _ => None,
-    }
+    representative_value_budget(shape, name, depth, budget, None)
 }
 
 fn indexed_representative_budget(
@@ -925,17 +894,30 @@ fn indexed_representative_budget(
     budget: &mut usize,
     index: usize,
 ) -> Option<Value> {
+    representative_value_budget(shape, name, depth, budget, Some(index))
+}
+
+fn representative_value_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+    item_index: Option<usize>,
+) -> Option<Value> {
     if depth > 7 || *budget == 0 {
         return None;
     }
     *budget -= 1;
     match shape.get("kind").and_then(Value::as_str)? {
         "literal" => shape.get("value").cloned(),
-        "boolean" => Some(json!(index % 2 == 1)),
-        "number" => Some(json!(index)),
-        "string" => Some(json!(format!("mock {name} {index}"))),
+        "boolean" => Some(json!(item_index.is_none_or(|index| index % 2 == 1))),
+        "number" => Some(json!(item_index.unwrap_or(1))),
+        "string" => Some(json!(match item_index {
+            Some(index) => format!("mock {name} {index}"),
+            None => format!("mock {name}"),
+        })),
         "array" => {
-            indexed_representative_budget(shape.get("item")?, name, depth + 1, budget, index)
+            representative_value_budget(shape.get("item")?, name, depth + 1, budget, item_index)
                 .map(|item| json!([item]))
         }
         "object" => {
@@ -944,12 +926,12 @@ fn indexed_representative_budget(
                 let Some(field_name) = field.get("name").and_then(Value::as_str) else {
                     continue;
                 };
-                if let Some(value) = indexed_representative_budget(
+                if let Some(value) = representative_value_budget(
                     field.get("shape")?,
                     field_name,
                     depth + 1,
                     budget,
-                    index,
+                    item_index,
                 ) {
                     object.insert(field_name.to_owned(), value);
                 }
@@ -961,6 +943,11 @@ fn indexed_representative_budget(
             if members.is_empty() {
                 return None;
             }
+            let Some(index) = item_index else {
+                return members.iter().find_map(|member| {
+                    representative_value_budget(member, name, depth + 1, budget, None)
+                });
+            };
             if members
                 .iter()
                 .all(|member| member.get("kind").and_then(Value::as_str) == Some("literal"))
@@ -979,28 +966,28 @@ fn indexed_representative_budget(
             } else {
                 non_null
             };
-            let values = candidates
-                .into_iter()
-                .filter_map(|member| {
-                    indexed_representative_budget(member, name, depth + 1, budget, index)
-                })
-                .collect::<Vec<_>>();
-            if !values.is_empty() {
-                return values.get((index - 1) % values.len()).cloned();
+            if !candidates.is_empty() {
+                for offset in 0..candidates.len() {
+                    let member = candidates[(index - 1 + offset) % candidates.len()];
+                    if let Some(value) =
+                        representative_value_budget(member, name, depth + 1, budget, item_index)
+                    {
+                        return Some(value);
+                    }
+                }
             }
-            members
-                .iter()
-                .filter_map(|member| {
-                    indexed_representative_budget(member, name, depth + 1, budget, index)
-                })
-                .next()
+            members.iter().find_map(|member| {
+                representative_value_budget(member, name, depth + 1, budget, item_index)
+            })
         }
         _ => None,
     }
 }
 
+const MOCK_GENERATION_WORK_BUDGET: usize = 512;
+
 fn shape_variants(shape: &Value, name: &str, depth: usize) -> Vec<(String, Value)> {
-    let mut budget = 512usize;
+    let mut budget = MOCK_GENERATION_WORK_BUDGET;
     shape_variants_budget(shape, name, depth, &mut budget)
 }
 
@@ -1047,9 +1034,16 @@ fn shape_variants_budget(
             ) {
                 variants.push(("one".into(), json!([item])));
                 let item_shape = shape.get("item").unwrap_or(&Value::Null);
+                let mut many_budget = MOCK_GENERATION_WORK_BUDGET * 3;
                 let many = (1..=3)
                     .map(|index| {
-                        indexed_representative_budget(item_shape, name, depth + 1, budget, index)
+                        indexed_representative_budget(
+                            item_shape,
+                            name,
+                            depth + 1,
+                            &mut many_budget,
+                            index,
+                        )
                     })
                     .collect::<Option<Vec<_>>>();
                 if let Some(items) = many {
@@ -2121,6 +2115,26 @@ mod tests {
         assert_ne!(many[0], many[1]);
         assert_ne!(many[1], many[2]);
         assert_eq!(shape_variants(&list, "organizations", 0), variants);
+    }
+
+    #[test]
+    fn wide_array_items_keep_a_many_variant_within_the_work_bound() {
+        let fields = (0..200)
+            .map(|index| json!({"name":format!("field{index}"),"shape":{"kind":"string"}}))
+            .collect::<Vec<_>>();
+        let list = json!({"kind":"array","item":{"kind":"object","fields":fields}});
+        let variants = shape_variants(&list, "rows", 0);
+        let one = variants
+            .iter()
+            .find(|(name, _)| name == "one")
+            .expect("one variant");
+        assert_eq!(one.1[0]["field0"], json!("mock field0"));
+        let many = variants
+            .iter()
+            .find(|(name, _)| name == "many")
+            .expect("wide object arrays still have a many variant");
+        assert_eq!(many.1[0]["field199"], json!("mock field199 1"));
+        assert_eq!(many.1[2]["field199"], json!("mock field199 3"));
     }
 
     #[test]
