@@ -2471,3 +2471,57 @@ fn has_stays_unknown_when_the_relevant_subtree_is_unproven() {
         "an unproven subtree must keep :has unknown rather than proving it false"
     );
 }
+
+#[test]
+fn is_certain_branch_survives_a_cross_component_has_branch() {
+    let declaration = json!({
+        "property":"direction",
+        "value":{"kind":"keyword","value":"row"},
+        "when":{"maxWidth":{"value":768,"unit":"px"}},
+        "from":{"syntax":"stylesheet","text":"flex-direction:row","location":location()},
+    });
+    let instance = json!({
+        "kind":"instance","id":"child@0","component":"child","props":{},"children":[],"location":location(),
+    });
+    let root = element("root@0", "main", "a", vec![instance], vec![declaration]);
+    let child_root = element("child-root@0", "span", "b", vec![], vec![]);
+    let ast = json!({"compounds":[{"pseudoClasses":[{"name":"is","selectors":[
+        {"compounds":[class(&["a"])]},
+        {"compounds":[{"classes":["a"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["b"])]}]}]}]},
+    ]}]}]});
+    let mut media_rule = rule(
+        "r1",
+        ":is(.a,.a:has(.b))",
+        ast,
+        [0, 2, 0],
+        None,
+        1,
+        false,
+        "flex-direction",
+        vec![json!({"cssProperty":"flex-direction","value":{"kind":"keyword","value":"column"}})],
+        json!(null),
+    );
+    media_rule["when"] = json!([{"query":"(width<=768px)","maxWidth":{"value":768,"unit":"px"}}]);
+    let source = model_components(
+        vec![
+            json!({"id":"root","name":"root","location":location(),"root":root}),
+            json!({"id":"child","name":"child","location":location(),"root":child_root}),
+        ],
+        vec![media_rule],
+        vec![],
+    );
+
+    let narrow = expand(&source, Some(390.0));
+    let sm::Node::Element(narrow_root) = &narrow.model.components[0].root else {
+        panic!("root")
+    };
+    let direction = narrow_root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Direction)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(direction, Some(sm::StyleValue::Keyword { value }) if value == "column"),
+        "{narrow_root:#?}"
+    );
+}

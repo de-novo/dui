@@ -2,7 +2,9 @@
 use super::{P, V, modules, shorthand, uniform_gap};
 use crate::syntax::{File, children, first};
 use dui_core::source_model as m;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 use tree_sitter::Node as Ast;
 
 pub(crate) use dui_css::candidate::intern_candidate_set;
@@ -366,7 +368,7 @@ impl Subject<'_> {
             Self::PseudoElement => true,
             Self::Tag(tag) => !tag.eq_ignore_ascii_case(&el.tag),
             Self::Class(class) => {
-                !spread && classes.is_some_and(|s| !s.split_ascii_whitespace().any(|v| v == class))
+                classes.is_some_and(|s| !s.split_ascii_whitespace().any(|v| v == class))
             }
             Self::Attribute(key) => !spread && !el.props.contains_key(*key),
             Self::Id(id) => {
@@ -1557,15 +1559,14 @@ impl<'a> Sheet<'a> {
             let mut yes_weight = None;
             let mut maybe_weight = None;
             for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
-                if interaction_selector(selector.text)
-                    || selector.subject.excludes(classes, el, spread)
-                {
+                if selector.subject.excludes(classes, el, spread) {
                     continue;
                 }
                 match contextual_specificity_in_chain(
                     selector.text,
                     classes,
                     el,
+                    spread,
                     ancestors,
                     ancestors_complete,
                 ) {
@@ -1574,7 +1575,7 @@ impl<'a> Sheet<'a> {
                     }
                     Some(None) => {}
                     None => {
-                        let weight = simple_selector_weight(selector.text).unwrap_or(u32::MAX);
+                        let weight = parsed_selector_specificity(selector.text).unwrap_or(u32::MAX);
                         maybe_weight =
                             Some(maybe_weight.map_or(weight, |old: u32| old.max(weight)));
                     }
@@ -1708,9 +1709,6 @@ impl<'a> Sheet<'a> {
             let mut yes_weight = None;
             let mut maybe_weight = None;
             for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
-                if interaction_selector(selector.text) {
-                    continue;
-                }
                 if scheme.is_none()
                     && (theme_rule_selector(selector.text, "dark")
                         || theme_rule_selector(selector.text, "light"))
@@ -1829,8 +1827,7 @@ impl<'a> Sheet<'a> {
             }
             for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
                 let text = selector.text.trim();
-                if interaction_selector(text)
-                    || text == "*"
+                if text == "*"
                     || Self::pseudo_element_component(text)
                     || Self::document_root_component(text)
                 {
@@ -3264,9 +3261,6 @@ impl<'a> Sheet<'a> {
             let mut rule_exact: Option<CascadeRank> = None;
             let mut rule_unknown = None;
             for selector in &self.selectors[rule.selectors] {
-                if interaction_selector(selector.text) {
-                    continue;
-                }
                 let mutable_root_attribute = document_scope
                     && (selector.text.starts_with("html[") || selector.text.starts_with(":root["));
                 let theme_class_match = theme_variant_class(selector.text).is_some_and(|class| {
@@ -3283,6 +3277,7 @@ impl<'a> Sheet<'a> {
                     selector.text,
                     classes,
                     el,
+                    spread,
                     ancestors,
                     ancestors_complete,
                 ) {
@@ -3294,7 +3289,7 @@ impl<'a> Sheet<'a> {
                     outcome => {
                         let weight = outcome
                             .flatten()
-                            .or_else(|| simple_selector_weight(selector.text))
+                            .or_else(|| parsed_selector_specificity(selector.text))
                             .unwrap_or(u32::MAX);
                         let candidate = cascade_rank(rule, weight);
                         if rule_unknown.is_none_or(|r| candidate >= r) {
@@ -3318,24 +3313,8 @@ impl<'a> Sheet<'a> {
         let mut unknown = None;
         let mut unknown_rank = None;
         for (candidate, rule) in unknown_rules {
-            let contextual = self.selectors[rule.selectors]
-                .iter()
-                .any(|selector| contextual_selector(selector.text));
-            let theme_class_match = self.selectors[rule.selectors].iter().any(|selector| {
-                theme_variant_class(selector.text).is_some_and(|class| {
-                    classes
-                        .is_some_and(|list| list.split_ascii_whitespace().any(|item| item == class))
-                })
-            });
             let can_challenge = rank.is_none_or(|winner| candidate >= winner);
-            let keep = can_challenge
-                && (selector_inputs_open
-                    || theme_class_match
-                    || rule.uncertain
-                    || ((contextual || document_scope)
-                        && (candidate.0 || Some(candidate) >= rank))
-                    || (classes.is_none() && (candidate.0 || rank.is_none())));
-            if keep && unknown_rank.is_none_or(|current| candidate >= current) {
+            if can_challenge && unknown_rank.is_none_or(|current| candidate >= current) {
                 unknown_rank = Some(candidate);
                 unknown = Some(rule);
             }
@@ -4244,83 +4223,6 @@ fn document_selector(
     }
 }
 
-fn contextual_selector(sel: &str) -> bool {
-    let mut depth = 0usize;
-    let mut index = 0;
-    while index < sel.len() {
-        if sel.as_bytes()[index] == b'\\' {
-            index += css_escape_len(sel, index);
-            continue;
-        }
-        let Some(c) = sel[index..].chars().next() else {
-            break;
-        };
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            '>' | '+' | '~' if depth == 0 => return true,
-            c if c.is_ascii_whitespace() && depth == 0 => return true,
-            _ => {}
-        }
-        index += c.len_utf8();
-    }
-    false
-}
-
-// Matching an ancestor can be uncertain while its selector weight is still exact.
-fn simple_selector_weight(sel: &str) -> Option<u32> {
-    sel.split(|c: char| c == '>' || c.is_ascii_whitespace())
-        .filter(|s| !s.is_empty())
-        .try_fold(0u32, |sum, token| {
-            let weight = if token == "*" {
-                0
-            } else if token.strip_prefix('.').is_some_and(ident) {
-                1024
-            } else if ident(token) {
-                1
-            } else {
-                return None;
-            };
-            sum.checked_add(weight)
-        })
-}
-
-fn interaction_selector(sel: &str) -> bool {
-    let mut escaped = false;
-    let mut chars = sel.chars().peekable();
-    while let Some(c) = chars.next() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if c != ':' {
-            continue;
-        }
-        let name: String = chars
-            .by_ref()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
-            .collect();
-        if matches!(
-            name.as_str(),
-            "hover"
-                | "active"
-                | "focus"
-                | "focus-visible"
-                | "focus-within"
-                | "disabled"
-                | "enabled"
-                | "checked"
-        ) {
-            return true;
-        }
-    }
-    false
-}
-
 // Unknown siblings (expressions, fragments or component instances) may emit elements.
 fn edge_child(file: &File, node: Ast<'_>, first_child: bool) -> Option<bool> {
     let parent = node.parent()?.child_by_field_name("open_tag")?;
@@ -4523,208 +4425,537 @@ fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
     (ancestors, false)
 }
 
-fn ancestor_compound_specificity(sel: &str, ancestor: &StaticAncestor) -> Option<Option<u32>> {
-    if sel.is_empty() || contextual_selector(sel) {
-        return None;
-    }
-    let mut rest = sel;
-    let mut weight = 0u32;
-    if let Some(after) = rest.strip_prefix('*') {
-        rest = after;
-    } else {
-        let end = rest
-            .find(|c| matches!(c, '.' | '#' | '[' | ':'))
-            .unwrap_or(rest.len());
-        if end > 0 {
-            let tag = &rest[..end];
-            if !ident(tag) {
-                return None;
-            }
-            if !tag.eq_ignore_ascii_case(&ancestor.tag) {
-                return Some(None);
-            }
-            weight = weight.saturating_add(1);
-            rest = &rest[end..];
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum SelectorState {
+    No,
+    Maybe,
+    Yes,
+}
+
+impl SelectorState {
+    fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::No, _) | (_, Self::No) => Self::No,
+            (Self::Yes, Self::Yes) => Self::Yes,
+            _ => Self::Maybe,
         }
     }
-    while !rest.is_empty() {
-        if let Some(class) = rest.strip_prefix('.') {
-            let end = unescaped_end(class);
-            let raw = &class[..end];
-            if raw.is_empty() {
-                return None;
-            }
-            let required = css_ident(raw)?;
-            let Some(classes) = ancestor.classes.as_deref() else {
-                return None;
-            };
-            if !classes
-                .split_ascii_whitespace()
-                .any(|actual| actual == required)
-            {
-                return Some(None);
-            }
-            weight = weight.saturating_add(1024);
-            rest = &class[end..];
-        } else if let Some(after) = rest.strip_prefix(':') {
-            let Some((name, contents, consumed)) = pseudo_contents(after) else {
-                return None;
-            };
-            if contents.is_some() {
-                return None;
-            }
-            if name == "root" {
-                if !ancestor.tag.eq_ignore_ascii_case("html") {
-                    return Some(None);
+
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::No, Self::No) => Self::No,
+            _ => Self::Maybe,
+        }
+    }
+
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Maybe => Self::Maybe,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct SelectorElementEvidence {
+    tag: String,
+    classes: BTreeSet<String>,
+    classes_open: bool,
+    attrs: BTreeMap<String, Option<String>>,
+    attrs_open: bool,
+    first_child: Option<bool>,
+    last_child: Option<bool>,
+}
+
+fn scalar_attribute_text(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        serde_json::Value::Bool(true) => Some(String::new()),
+        serde_json::Value::Bool(false) => Some("false".into()),
+        _ => None,
+    }
+}
+
+fn target_selector_element(
+    classes: Option<&str>,
+    el: &m::Element,
+    spread: bool,
+) -> SelectorElementEvidence {
+    let mut attrs = BTreeMap::new();
+    for (name, expr) in &el.props {
+        if matches!(name.as_str(), "children" | "style" | "className" | "class")
+            || name.starts_with("on")
+            || name.starts_with("...")
+        {
+            continue;
+        }
+        let name = if name == "htmlFor" { "for" } else { name };
+        match expr {
+            m::Expr::Literal { value } => {
+                if !value.is_null() {
+                    attrs.insert(
+                        name.to_owned(),
+                        Some(scalar_attribute_text(value).unwrap_or_else(|| value.to_string())),
+                    );
                 }
-                weight = weight.saturating_add(1024);
-                rest = &after[consumed..];
-                continue;
             }
-            if name == "host" {
-                return Some(None);
+            _ => {
+                attrs.insert(name.to_owned(), None);
             }
-            let edge = match name.as_str() {
-                "first-child" => ancestor.first_child,
-                "last-child" => ancestor.last_child,
-                _ => return None,
+        }
+    }
+    SelectorElementEvidence {
+        tag: el.tag.clone(),
+        classes: classes
+            .unwrap_or("")
+            .split_ascii_whitespace()
+            .map(str::to_owned)
+            .collect(),
+        classes_open: classes.is_none(),
+        attrs,
+        attrs_open: spread,
+        first_child: None,
+        last_child: None,
+    }
+}
+
+fn ancestor_selector_element(ancestor: &StaticAncestor) -> SelectorElementEvidence {
+    SelectorElementEvidence {
+        tag: ancestor.tag.clone(),
+        classes: ancestor
+            .classes
+            .as_deref()
+            .unwrap_or("")
+            .split_ascii_whitespace()
+            .map(str::to_owned)
+            .collect(),
+        classes_open: ancestor.classes.is_none(),
+        attrs: BTreeMap::new(),
+        attrs_open: true,
+        first_child: ancestor.first_child,
+        last_child: ancestor.last_child,
+    }
+}
+
+fn attribute_state(
+    element: &SelectorElementEvidence,
+    selector: &m::CssAttributeSelector,
+) -> SelectorState {
+    let actual = if selector.name == "class" {
+        if element.classes.is_empty() {
+            if element.classes_open {
+                return SelectorState::Maybe;
+            }
+            None
+        } else {
+            Some(
+                element
+                    .classes
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            )
+        }
+    } else {
+        match element.attrs.get(&selector.name) {
+            Some(Some(value)) => Some(value.clone()),
+            Some(None) => return SelectorState::Maybe,
+            None => None,
+        }
+    };
+    let Some(actual) = actual else {
+        return if element.attrs_open {
+            SelectorState::Maybe
+        } else {
+            SelectorState::No
+        };
+    };
+    let Some(operator) = selector.operator else {
+        return SelectorState::Yes;
+    };
+    let expected = selector.value.as_deref().unwrap_or("");
+    let (actual_text, expected_text) = if selector.case_insensitive {
+        (actual.to_ascii_lowercase(), expected.to_ascii_lowercase())
+    } else {
+        (actual, expected.to_owned())
+    };
+    let matched = match operator {
+        m::CssAttributeOperator::Equals => actual_text == expected_text,
+        m::CssAttributeOperator::Includes => {
+            !expected_text.is_empty()
+                && actual_text
+                    .split_ascii_whitespace()
+                    .any(|part| part == expected_text)
+        }
+        m::CssAttributeOperator::DashMatch => {
+            actual_text == expected_text
+                || actual_text
+                    .strip_prefix(&expected_text)
+                    .is_some_and(|rest| rest.starts_with('-'))
+        }
+        m::CssAttributeOperator::Prefix => {
+            !expected_text.is_empty() && actual_text.starts_with(&expected_text)
+        }
+        m::CssAttributeOperator::Suffix => {
+            !expected_text.is_empty() && actual_text.ends_with(&expected_text)
+        }
+        m::CssAttributeOperator::Substring => {
+            !expected_text.is_empty() && actual_text.contains(&expected_text)
+        }
+    };
+    if matched {
+        SelectorState::Yes
+    } else {
+        SelectorState::No
+    }
+}
+
+fn presence_attribute_state(element: &SelectorElementEvidence, name: &str) -> SelectorState {
+    attribute_state(
+        element,
+        &m::CssAttributeSelector {
+            name: name.into(),
+            operator: None,
+            value: None,
+            case_insensitive: false,
+        },
+    )
+}
+
+fn autofocus_evidence_state(element: &SelectorElementEvidence) -> SelectorState {
+    presence_attribute_state(element, "autofocus")
+        .or(presence_attribute_state(element, "autoFocus"))
+}
+
+fn match_selector_pseudo(
+    pseudo: &m::CssPseudoClass,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if pseudo.element
+        || matches!(
+            pseudo.name.as_str(),
+            "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+        )
+    {
+        return SelectorState::No;
+    }
+    let element = &chain[position];
+    match pseudo.name.as_str() {
+        "host" => SelectorState::No,
+        "focus" => autofocus_evidence_state(element),
+        "focus-visible" => match autofocus_evidence_state(element) {
+            SelectorState::No => SelectorState::No,
+            _ => SelectorState::Maybe,
+        },
+        "focus-within" => SelectorState::Maybe,
+        "hover" | "active" | "target" | "visited" | "link" => SelectorState::No,
+        "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => SelectorState::No,
+        "root" => {
+            if element.tag.eq_ignore_ascii_case("html") {
+                SelectorState::Yes
+            } else {
+                SelectorState::No
+            }
+        }
+        "first-child" | "last-child" => {
+            let edge = if pseudo.name == "first-child" {
+                element.first_child
+            } else {
+                element.last_child
             };
             match edge {
-                Some(true) => weight = weight.saturating_add(1024),
-                Some(false) => return Some(None),
-                None => return None,
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
             }
-            rest = &after[consumed..];
+        }
+        "only-child" => {
+            let first = match element.first_child {
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
+            };
+            let last = match element.last_child {
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
+            };
+            first.and(last)
+        }
+        "disabled" | "enabled" => {
+            let disabled = presence_attribute_state(element, "disabled");
+            let supported = matches!(
+                element.tag.as_str(),
+                "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+            );
+            let state = if supported {
+                disabled
+            } else {
+                SelectorState::No
+            };
+            if pseudo.name == "disabled" {
+                state
+            } else {
+                state.not()
+            }
+        }
+        "checked" => presence_attribute_state(element, "checked"),
+        "is" | "where" => {
+            if pseudo.selectors.is_empty() {
+                return SelectorState::Maybe;
+            }
+            pseudo
+                .selectors
+                .iter()
+                .fold(SelectorState::No, |state, selector| {
+                    state.or(match_selector_complex(
+                        selector,
+                        chain,
+                        position,
+                        complete,
+                        depth + 1,
+                    ))
+                })
+        }
+        "not" => {
+            if pseudo.selectors.is_empty() {
+                return SelectorState::Maybe;
+            }
+            pseudo
+                .selectors
+                .iter()
+                .fold(SelectorState::No, |state, selector| {
+                    state.or(match_selector_complex(
+                        selector,
+                        chain,
+                        position,
+                        complete,
+                        depth + 1,
+                    ))
+                })
+                .not()
+        }
+        "has" => SelectorState::Maybe,
+        _ => SelectorState::Maybe,
+    }
+}
+
+fn match_selector_compound(
+    compound: &m::CssSelectorCompound,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 {
+        return SelectorState::Maybe;
+    }
+    let element = &chain[position];
+    let mut result = SelectorState::Yes;
+    if let Some(tag) = &compound.tag {
+        result = result.and(if element.tag.eq_ignore_ascii_case(tag) {
+            SelectorState::Yes
         } else {
-            return None;
+            SelectorState::No
+        });
+    }
+    for class in &compound.classes {
+        result = result.and(if element.classes.contains(class) {
+            SelectorState::Yes
+        } else if element.classes_open {
+            SelectorState::Maybe
+        } else {
+            SelectorState::No
+        });
+    }
+    for id in &compound.ids {
+        result = result.and(attribute_state(
+            element,
+            &m::CssAttributeSelector {
+                name: "id".into(),
+                operator: Some(m::CssAttributeOperator::Equals),
+                value: Some(id.clone()),
+                case_insensitive: false,
+            },
+        ));
+    }
+    for attribute in &compound.attributes {
+        result = result.and(attribute_state(element, attribute));
+    }
+    for pseudo in &compound.pseudo_classes {
+        result = result.and(match_selector_pseudo(
+            pseudo,
+            chain,
+            position,
+            complete,
+            depth + 1,
+        ));
+    }
+    result
+}
+
+fn match_selector_left(
+    selector: &m::CssSelectorAst,
+    chain: &[SelectorElementEvidence],
+    complete: bool,
+    compound_index: usize,
+    ancestor_start: usize,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 {
+        return SelectorState::Maybe;
+    }
+    let Some(combinator) = selector.combinators.get(compound_index).copied() else {
+        return SelectorState::Maybe;
+    };
+    let compound = &selector.compounds[compound_index];
+    let rest = |position: usize,
+                chain: &[SelectorElementEvidence],
+                complete: bool,
+                depth: usize|
+     -> SelectorState {
+        if compound_index == 0 {
+            SelectorState::Yes
+        } else {
+            match_selector_left(
+                selector,
+                chain,
+                complete,
+                compound_index - 1,
+                position + 1,
+                depth + 1,
+            )
+        }
+    };
+    match combinator {
+        m::CssCombinator::Child => {
+            if ancestor_start >= chain.len() {
+                return if complete {
+                    SelectorState::No
+                } else {
+                    SelectorState::Maybe
+                };
+            }
+            let position = ancestor_start;
+            let own = match_selector_compound(compound, chain, position, complete, depth + 1);
+            if own == SelectorState::No {
+                return SelectorState::No;
+            }
+            own.and(rest(position, chain, complete, depth + 1))
+        }
+        m::CssCombinator::Descendant => {
+            let mut result = SelectorState::No;
+            for position in ancestor_start..chain.len() {
+                let own = match_selector_compound(compound, chain, position, complete, depth + 1);
+                if own == SelectorState::No {
+                    continue;
+                }
+                result = result.or(own.and(rest(position, chain, complete, depth + 1)));
+                if result == SelectorState::Yes {
+                    break;
+                }
+            }
+            if result != SelectorState::Yes && !complete {
+                result = result.or(SelectorState::Maybe);
+            }
+            result
+        }
+        m::CssCombinator::AdjacentSibling | m::CssCombinator::GeneralSibling => {
+            SelectorState::Maybe
         }
     }
-    Some(Some(weight))
+}
+
+fn match_selector_complex(
+    selector: &m::CssSelectorAst,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
+        return SelectorState::Maybe;
+    }
+    let own = match_selector_compound(
+        selector
+            .compounds
+            .last()
+            .expect("nonempty selector has a subject"),
+        chain,
+        position,
+        complete,
+        depth + 1,
+    );
+    if own == SelectorState::No || selector.compounds.len() == 1 {
+        return own;
+    }
+    let rest = match_selector_left(
+        selector,
+        chain,
+        complete,
+        selector.compounds.len() - 2,
+        position + 1,
+        depth + 1,
+    );
+    own.and(rest)
+}
+
+type ParsedSelector = (m::CssSelectorAst, [u32; 3]);
+
+thread_local! {
+    static PARSED_SELECTORS: RefCell<BTreeMap<String, Rc<ParsedSelector>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+fn parsed_selector(sel: &str) -> Rc<ParsedSelector> {
+    PARSED_SELECTORS.with(|cache| {
+        if let Some(parsed) = cache.borrow().get(sel) {
+            return parsed.clone();
+        }
+        let (ast, specificity, _) = dui_css::parse_selector(sel);
+        let parsed = Rc::new((ast, specificity));
+        cache.borrow_mut().insert(sel.to_owned(), parsed.clone());
+        parsed
+    })
+}
+
+fn packed_specificity(parts: [u32; 3]) -> u32 {
+    parts[0]
+        .saturating_mul(1024 * 1024)
+        .saturating_add(parts[1].saturating_mul(1024))
+        .saturating_add(parts[2])
+}
+
+fn parsed_selector_specificity(sel: &str) -> Option<u32> {
+    let (ast, specificity) = &*parsed_selector(sel);
+    (!ast.parse_error).then_some(packed_specificity(*specificity))
 }
 
 fn contextual_specificity_in_chain(
     sel: &str,
     classes: Option<&str>,
     el: &m::Element,
+    spread: bool,
     ancestors: &[StaticAncestor],
     ancestors_complete: bool,
 ) -> Option<Option<u32>> {
-    #[derive(Clone, Copy, Eq, PartialEq)]
-    enum State {
-        Yes,
-        No,
-        Maybe,
-    }
-    fn and(left: State, right: State) -> State {
-        match (left, right) {
-            (State::No, _) | (_, State::No) => State::No,
-            (State::Yes, State::Yes) => State::Yes,
-            _ => State::Maybe,
-        }
-    }
-    fn or(left: State, right: State) -> State {
-        match (left, right) {
-            (State::Yes, _) | (_, State::Yes) => State::Yes,
-            (State::Maybe, _) | (_, State::Maybe) => State::Maybe,
-            (State::No, State::No) => State::No,
-        }
-    }
-    fn compound_state(result: Option<Option<u32>>) -> State {
-        match result {
-            Some(Some(_)) => State::Yes,
-            Some(None) => State::No,
-            None => State::Maybe,
-        }
-    }
-    fn rec(
-        parts: &[(String, Option<Combinator>)],
-        ancestors: &[StaticAncestor],
-        complete: bool,
-        part: isize,
-        index: usize,
-        weights: &mut [Option<u32>],
-    ) -> State {
-        if part < 0 {
-            return State::Yes;
-        }
-        let compound_index = part as usize;
-        let Some(relationship) = parts[compound_index + 1].1 else {
-            return State::Maybe;
-        };
-        let compound = &parts[compound_index].0;
-        match relationship {
-            Combinator::Child => {
-                let Some(ancestor) = ancestors.get(index) else {
-                    return if complete { State::No } else { State::Maybe };
-                };
-                let matched = ancestor_compound_specificity(compound, ancestor);
-                if let Some(Some(weight)) = matched {
-                    weights[compound_index] = Some(weight);
-                }
-                and(
-                    compound_state(matched),
-                    rec(parts, ancestors, complete, part - 1, index + 1, weights),
-                )
-            }
-            Combinator::Descendant => {
-                let mut result = State::No;
-                for next in index..ancestors.len() {
-                    let matched = ancestor_compound_specificity(compound, &ancestors[next]);
-                    if let Some(Some(weight)) = matched {
-                        weights[compound_index] = Some(weight);
-                    }
-                    let state = compound_state(matched);
-                    if state != State::No {
-                        let candidate = and(
-                            state,
-                            rec(parts, ancestors, complete, part - 1, next + 1, weights),
-                        );
-                        result = or(result, candidate);
-                    }
-                }
-                if result != State::Yes && !complete {
-                    result = or(result, State::Maybe);
-                }
-                result
-            }
-            Combinator::Adjacent | Combinator::Sibling => State::Maybe,
-        }
-    }
-
-    if let Some(result) = specificity(sel, classes, el) {
-        return Some(result);
-    }
-    let parts = selector_parts(sel)?;
-    if parts.iter().any(|(_, combinator)| {
-        matches!(combinator, Some(Combinator::Adjacent | Combinator::Sibling))
-    }) {
+    let (ast, specificity) = &*parsed_selector(sel);
+    if ast.parse_error {
         return None;
     }
-    let (target, _) = parts.last()?;
-    let mut weight = match specificity(target, classes, el)? {
-        Some(weight) => weight,
-        None => return Some(None),
-    };
-    if parts.len() == 1 {
-        return Some(Some(weight));
-    }
-    let mut weights = vec![None; parts.len()];
-    match rec(
-        &parts,
-        ancestors,
-        ancestors_complete,
-        parts.len() as isize - 2,
-        0,
-        &mut weights,
-    ) {
-        State::Yes => {
-            for value in weights.into_iter().take(parts.len() - 1) {
-                weight = weight.saturating_add(value?);
-            }
-            Some(Some(weight))
-        }
-        State::No => Some(None),
-        State::Maybe => None,
+    let mut chain = vec![target_selector_element(classes, el, spread)];
+    chain.extend(ancestors.iter().map(ancestor_selector_element));
+    match match_selector_complex(ast, &chain, 0, ancestors_complete, 0) {
+        SelectorState::Yes => Some(Some(packed_specificity(*specificity))),
+        SelectorState::No => Some(None),
+        SelectorState::Maybe => None,
     }
 }
 
@@ -4737,160 +4968,8 @@ fn contextual_specificity(
     open: Ast<'_>,
 ) -> Option<Option<u32>> {
     let (ancestors, complete) = static_ancestors(file, open);
-    contextual_specificity_in_chain(sel, classes, el, &ancestors, complete)
-}
-
-/// Match one compound selector (no combinators). This covers the common stylesheet form
-/// `.a.b`, `tag.a`, `#id.a` and data attributes without treating their conjunction as unknown.
-fn unescaped_end(text: &str) -> usize {
-    let mut escaped = false;
-    for (index, c) in text.char_indices() {
-        if escaped {
-            escaped = false;
-        } else if c == '\\' {
-            escaped = true;
-        } else if matches!(c, '.' | '#' | '[' | ':') {
-            return index;
-        }
-    }
-    text.len()
-}
-
-fn compound_specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
-    if sel.is_empty() || contextual_selector(sel) {
-        return None;
-    }
-    if sel == ":root" {
-        return Some(el.tag.eq_ignore_ascii_case("html").then_some(1024));
-    }
-    if sel == "html:root" {
-        return Some(el.tag.eq_ignore_ascii_case("html").then_some(1025));
-    }
-    if sel == ":host" {
-        return Some(None);
-    }
-    let mut rest = sel;
-    let mut weight = 0u32;
-    let mut required_class = Vec::new();
-    if let Some(end) = rest.find(['.', '#', '[']) {
-        let tag = &rest[..end];
-        if !tag.is_empty() {
-            if tag == "*" {
-                // Universal selector.
-            } else if ident(tag) && tag.eq_ignore_ascii_case(&el.tag) {
-                weight += 1;
-            } else if ident(tag) {
-                return Some(None);
-            } else {
-                return None;
-            }
-        }
-        rest = &rest[end..];
-    } else if !rest.is_empty() {
-        if rest == "*" {
-            return Some(Some(0));
-        }
-        if !ident(rest) {
-            return None;
-        }
-        return Some(rest.eq_ignore_ascii_case(&el.tag).then_some(1));
-    }
-    while !rest.is_empty() {
-        if let Some(class) = rest.strip_prefix('.') {
-            let end = unescaped_end(class);
-            let raw = &class[..end];
-            if raw.is_empty() {
-                return None;
-            }
-            required_class.push(css_ident(raw)?);
-            weight += 1024;
-            rest = &class[end..];
-        } else if let Some(id) = rest.strip_prefix('#') {
-            let end = unescaped_end(id);
-            let raw = &id[..end];
-            if !ident(raw) {
-                return None;
-            }
-            let Some(m::Expr::Literal { value }) = el.props.get("id") else {
-                return Some(None);
-            };
-            if value.as_str() != Some(raw) {
-                return Some(None);
-            }
-            weight += 1024 * 1024;
-            rest = &id[end..];
-        } else if let Some(attribute) = rest.strip_prefix('[') {
-            let end = attribute.find(']')?;
-            let name = &attribute[..end];
-            if !name.starts_with("data-") || !ident(name) {
-                return None;
-            }
-            let present = match el.props.get(name) {
-                None => false,
-                Some(m::Expr::Literal { value }) => !value.is_null(),
-                Some(_) => return None,
-            };
-            if !present {
-                return Some(None);
-            }
-            weight += 1024;
-            rest = &attribute[end + 1..];
-        } else {
-            return None;
-        }
-    }
-    if required_class.is_empty() {
-        return Some(Some(weight));
-    }
-    let classes = classes?;
-    let matched = required_class.iter().all(|class| {
-        classes
-            .split_ascii_whitespace()
-            .any(|actual| actual == class)
-    });
-    Some(matched.then_some(weight))
-}
-
-// Outer None means the selector may match, but its outcome is unknown.
-fn specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
-    if let Some(result) = compound_specificity(sel, classes, el) {
-        return Some(result);
-    }
-    if let Some((tag, class)) = sel.split_once('.')
-        && ident(tag)
-        && ident(class)
-    {
-        if !tag.eq_ignore_ascii_case(&el.tag) {
-            return Some(None);
-        }
-        return Some(
-            classes?
-                .split_ascii_whitespace()
-                .any(|c| c == class)
-                .then_some(1025),
-        );
-    }
-    let (matches, weight) = if let Some(class) = sel.strip_prefix('.').filter(|c| ident(c)) {
-        (classes?.split_ascii_whitespace().any(|v| v == class), 1024)
-    } else if let Some(attr) = sel
-        .strip_prefix('[')
-        .and_then(|s| s.strip_suffix(']'))
-        .filter(|s| s.starts_with("data-") && ident(s))
-    {
-        let present = match el.props.get(attr) {
-            None => false,
-            Some(m::Expr::Literal { value }) => !value.is_null(),
-            Some(_) => return None,
-        };
-        (present, 1024)
-    } else if sel == "*" {
-        (true, 0)
-    } else if ident(sel) {
-        (sel.eq_ignore_ascii_case(&el.tag), 1)
-    } else {
-        return None;
-    };
-    Some(matches.then_some(weight))
+    let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
+    contextual_specificity_in_chain(sel, classes, el, spread, &ancestors, complete)
 }
 
 #[cfg(test)]
