@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const adapterRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const binary = path.join(adapterRoot, "target/debug/dui-render-gpui");
+const binary = process.env.GPUI_BINARY ?? path.join(adapterRoot, "target/debug/dui-render-gpui");
 if (!fs.existsSync(binary)) {
   console.error(`GPUI fixture binary not found: ${binary}`);
   process.exit(2);
@@ -19,16 +19,7 @@ async function boundsFor(fixture, width = 390, height = 844) {
   const out = path.join(adapterRoot, "target", `${fixture}.bounds.json`);
   const child = spawn(
     binary,
-    [
-      "--input",
-      input,
-      "--width",
-      String(width),
-      "--height",
-      String(height),
-      "--bounds-out",
-      out,
-    ],
+    ["--input", input, "--width", String(width), "--height", String(height), "--bounds-out", out],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
   let stdout = "";
@@ -72,14 +63,23 @@ if (!wrapTarget) failures.push("layout-wrap-390: missing node:wrap-target");
 else {
   assertNear(wrapTarget.width, 390, 1, "layout-wrap-390 target width", failures);
   if (wrapTarget.height <= 22) {
-    failures.push(`layout-wrap-390 target height: expected wrapped text above 22px, got ${wrapTarget.height}`);
+    failures.push(
+      `layout-wrap-390 target height: expected wrapped text above 22px, got ${wrapTarget.height}`,
+    );
   }
 }
 
 const max = await boundsFor("layout-max-width.json", 390, 844);
 const maxTarget = max.get("node:max-target");
 if (!maxTarget) failures.push("layout-max-width: missing node:max-target");
-else assertNear(maxTarget.width, 240, 1, "layout-max-width content-box maxWidth plus padding", failures);
+else
+  assertNear(
+    maxTarget.width,
+    240,
+    1,
+    "layout-max-width content-box maxWidth plus padding",
+    failures,
+  );
 
 const fallback = await boundsFor("fallback-inheritance.json", 390, 844);
 for (const id of ["node:inherited-link", "node:ua-link"]) {

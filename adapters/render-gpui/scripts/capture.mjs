@@ -22,6 +22,9 @@ const output = option("--out", path.join(adapterRoot, "target/capture.png"));
 const binary = option("--binary", path.join(adapterRoot, "target/debug/dui-render-gpui"));
 const assertion = option("--assert", undefined);
 const colorScheme = option("--color-scheme", undefined);
+const reportOut = option("--report-out", undefined);
+const boundsOut = option("--bounds-out", undefined);
+const assetDir = option("--asset-dir", undefined);
 const x = Number(option("--x", "24"));
 const y = Number(option("--y", "96"));
 
@@ -38,6 +41,9 @@ const binaryArgs = ["--input", input, "--width", String(width), "--height", Stri
 if (colorScheme !== undefined) {
   binaryArgs.push("--color-scheme", colorScheme);
 }
+if (reportOut !== undefined) binaryArgs.push("--report-out", reportOut);
+if (boundsOut !== undefined) binaryArgs.push("--bounds-out", boundsOut);
+if (assetDir !== undefined) binaryArgs.push("--asset-dir", assetDir);
 const child = spawn(binary, binaryArgs, {
   stdio: ["ignore", "pipe", "pipe"],
 });

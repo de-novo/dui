@@ -1,0 +1,58 @@
+[
+  {
+    "fixture": "layered-fills-390",
+    "compared": 1,
+    "within2px": 1,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "layered-fills-1440",
+    "compared": 1,
+    "within2px": 1,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "svg-elements-390",
+    "compared": 5,
+    "within2px": 5,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "svg-elements-1440",
+    "compared": 5,
+    "within2px": 5,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "placeholder-light-390",
+    "compared": 2,
+    "within2px": 2,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "placeholder-dark-390",
+    "compared": 2,
+    "within2px": 2,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "unresolved-cascade-marker-390",
+    "compared": 3,
+    "within2px": 3,
+    "gpuiOnly": 0,
+    "pass": true
+  },
+  {
+    "fixture": "long-text-wrap-390",
+    "compared": 1,
+    "within2px": 1,
+    "gpuiOnly": 0,
+    "pass": true
+  }
+]
