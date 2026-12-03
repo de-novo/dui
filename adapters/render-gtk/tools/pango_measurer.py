@@ -32,26 +32,22 @@ _context.set_round_glyph_positions(False)
 def normalized_text(text: str, white_space: str) -> str:
     if white_space in ("pre", "pre-wrap"):
         return text
-    lines = text.split("\n") if white_space == "pre-line" else [text]
-    normalized_lines = []
-    for line in lines:
-        out = []
-        pending_space = False
-        for ch in line:
-            if ch.isspace() and ch != "\n":
-                pending_space = True
-                continue
-            if pending_space and out:
+    out = []
+    pending_space = False
+    for ch in text:
+        if ch == "\n" and white_space == "pre-line":
+            out.append(ch)
+            pending_space = False
+        elif ch.isspace():
+            pending_space = True
+        else:
+            if pending_space:
                 out.append(" ")
             pending_space = False
             out.append(ch)
-        if pending_space and out:
-            out.append(" ")
-        value = "".join(out)
-        if line[:1].isspace() and value and not value.startswith(" "):
-            value = " " + value
-        normalized_lines.append(value)
-    return "\n".join(normalized_lines)
+    if pending_space:
+        out.append(" ")
+    return "".join(out)
 
 
 def css_font_families(value: str) -> str:
