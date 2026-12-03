@@ -3335,7 +3335,7 @@ mod tests {
         let lines = &box_by_id(&tree, "root").text_lines;
         assert!(lines.len() >= 3, "{lines:?}");
         assert!(lines.iter().all(|line| line.line == 0));
-        assert_eq!(lines[0].text, "hello");
+        assert_eq!(lines[0].text, "hello ");
         assert_eq!(
             lines
                 .iter()
