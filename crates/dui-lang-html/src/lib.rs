@@ -1020,6 +1020,7 @@ fn document_style(
             color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
+            mount_ancestors: vec![],
         })
     }
 }

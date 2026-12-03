@@ -286,6 +286,7 @@ fn expand_component(
                 height: Some(height),
                 initial_font_size: 16.0,
                 color_scheme: None,
+                media: dui_expand::MediaEnvironment::default(),
             }),
             root_font_size: None,
         },

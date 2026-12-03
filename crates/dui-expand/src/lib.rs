@@ -17,6 +17,25 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+/// User and device media features selected for expansion. The default is the Chrome
+/// desktop baseline used by the verification oracle.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MediaEnvironment {
+    pub hover: sm::MediaHover,
+    pub pointer: sm::MediaPointer,
+    pub prefers_reduced_motion: sm::MediaReducedMotion,
+}
+
+impl Default for MediaEnvironment {
+    fn default() -> Self {
+        Self {
+            hover: sm::MediaHover::Hover,
+            pointer: sm::MediaPointer::Fine,
+            prefers_reduced_motion: sm::MediaReducedMotion::NoPreference,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Viewport {
     pub width: f64,
@@ -25,6 +44,8 @@ pub struct Viewport {
     /// Document colour scheme proven from source before expansion. Viewport media
     /// evaluation treats its absence as unproven rather than assuming light or dark.
     pub color_scheme: Option<sm::ColorScheme>,
+    /// Selectable user/device media state. It defaults to the Chrome desktop baseline.
+    pub media: MediaEnvironment,
 }
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -7039,6 +7060,7 @@ mod tests {
                     height: Some(844.0),
                     initial_font_size: 16.0,
                     color_scheme: None,
+                    media: MediaEnvironment::default(),
                 }),
                 root_font_size: override_size,
             },

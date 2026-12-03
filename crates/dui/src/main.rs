@@ -279,6 +279,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut font_size: Option<f64> = None;
     let mut out_path: Option<&Path> = None;
     let mut cascade_report_path: Option<&Path> = None;
+    let mut media = dui_expand::MediaEnvironment::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
@@ -333,12 +334,42 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 return Err(failure(2, "missing value for --cascade-report"));
             };
             cascade_report_path = Some(Path::new(value));
+        } else if arg == "--media-env" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --media-env"));
+            };
+            let Some((name, selected)) = value.split_once('=') else {
+                return Err(failure(2, "expected --media-env NAME=VALUE"));
+            };
+            match (name, selected) {
+                ("hover", "none") => media.hover = dui_core::source_model::MediaHover::None,
+                ("hover", "hover") => media.hover = dui_core::source_model::MediaHover::Hover,
+                ("pointer", "none") => media.pointer = dui_core::source_model::MediaPointer::None,
+                ("pointer", "coarse") => {
+                    media.pointer = dui_core::source_model::MediaPointer::Coarse
+                }
+                ("pointer", "fine") => media.pointer = dui_core::source_model::MediaPointer::Fine,
+                ("prefers-reduced-motion", "no-preference") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::NoPreference
+                }
+                ("prefers-reduced-motion", "reduce") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::Reduce
+                }
+                _ => {
+                    return Err(failure(
+                        2,
+                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, or prefers-reduced-motion=no-preference|reduce",
+                    ));
+                }
+            }
         } else if model_path.is_none() {
             model_path = Some(Path::new(arg));
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--out FILE] [--cascade-report FILE]",
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--out FILE] [--cascade-report FILE]",
             ));
         }
     }
@@ -366,6 +397,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         height,
         initial_font_size: font_size.unwrap_or(16.0),
         color_scheme: None,
+        media,
     });
     let expanded = dui_expand::expand_model(
         &model,

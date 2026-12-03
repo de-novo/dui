@@ -860,6 +860,24 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// Static mount ancestor chain from the entry HTML document, ordered outermost-first
+    /// from `html` through the element passed to the UI root mount. Absent means the chain
+    /// is unproven; present entries are closed facts of the parsed document.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mount_ancestors: Vec<DocumentElementFacts>,
+}
+
+/// Static facts of one element in the entry HTML document. `classes` is the parsed class
+/// attribute as a set; `attributes` includes every static attribute, including `class`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentElementFacts {
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, String>,
+    pub location: Location,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1045,6 +1063,28 @@ pub struct BuiltCssRule {
     pub declarations: Vec<BuiltCssDeclaration>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaHover {
+    None,
+    Hover,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaPointer {
+    None,
+    Coarse,
+    Fine,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaReducedMotion {
+    NoPreference,
+    Reduce,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssMediaCondition {
@@ -1055,7 +1095,17 @@ pub struct BuiltCssMediaCondition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_width: Option<Length>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_height: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_height: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_scheme: Option<ColorScheme>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hover: Option<MediaHover>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pointer: Option<MediaPointer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefers_reduced_motion: Option<MediaReducedMotion>,
     /// Media logic/features that were recognized but are not compile-time proof input.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unsupported: Vec<String>,
@@ -2158,6 +2208,25 @@ impl Node {
             Self::Branch(node) => node.arms.iter().flat_map(|arm| &arm.children).collect(),
             Self::RenderFunction(node) => node.children.iter().collect(),
             Self::CreateElement(node) => node.children.iter().collect(),
+            Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+
+    /// Mutable direct child nodes, including every branch arm.
+    pub fn children_mut(&mut self) -> Vec<&mut Node> {
+        match self {
+            Self::Fragment(node) => node.children.iter_mut().collect(),
+            Self::Element(node) => node.children.iter_mut().collect(),
+            Self::Layer(node) => node.children.iter_mut().collect(),
+            Self::Instance(node) => node.children.iter_mut().collect(),
+            Self::List(node) => node.children.iter_mut().collect(),
+            Self::Branch(node) => node
+                .arms
+                .iter_mut()
+                .flat_map(|arm| &mut arm.children)
+                .collect(),
+            Self::RenderFunction(node) => node.children.iter_mut().collect(),
+            Self::CreateElement(node) => node.children.iter_mut().collect(),
             Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
         }
     }

@@ -26,6 +26,7 @@ fn main() {
                 height: None,
                 initial_font_size: 16.0,
                 color_scheme: None,
+                media: dui_expand::MediaEnvironment::default(),
             }),
             root_font_size: None,
         },

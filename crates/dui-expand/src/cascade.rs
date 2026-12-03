@@ -32,6 +32,9 @@ pub struct BuiltCssCascadeRowReport {
     pub rule_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reasons: Vec<String>,
+    /// Definition-local blockers recorded by extraction for this declaration.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incompleteness: Vec<sm::BuiltCssCascadeIncompleteness>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -495,11 +498,55 @@ fn add_synthetic(
     index
 }
 
+fn static_document_facts(
+    fact: &sm::DocumentElementFacts,
+) -> (
+    ClassEvidence,
+    BTreeMap<String, String>,
+    BTreeSet<String>,
+    bool,
+) {
+    (
+        ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
+        fact.attributes.clone(),
+        BTreeSet::new(),
+        false,
+    )
+}
+
+fn add_static_synthetic(
+    elements: &mut Vec<ElementRecord>,
+    fact: &sm::DocumentElementFacts,
+    parent: Option<usize>,
+) -> usize {
+    let index = elements.len();
+    elements.push(ElementRecord {
+        tag: fact.tag.to_ascii_lowercase(),
+        classes: ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
+        attrs: fact.attributes.clone(),
+        unknown_attrs: BTreeSet::new(),
+        attrs_open: false,
+        dynamic_class: false,
+        parent,
+        children: Vec::new(),
+        positional_unknown: false,
+        children_unknown: false,
+        rendered: Tri::Maybe,
+        inline_display: false,
+        empty: Tri::Yes,
+    });
+    if let Some(parent) = parent {
+        elements[parent].children.push(index);
+    }
+    index
+}
+
 fn build_tree(
     root: &sm::Node,
     source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
+    mount_ancestors: &[sm::DocumentElementFacts],
 ) -> ElementTree {
     let mut elements = Vec::new();
     let mut root_classes = BTreeSet::new();
@@ -526,8 +573,15 @@ fn build_tree(
         BTreeSet::new(),
         Some(html),
     );
-    let (html_classes, html_attrs, html_unknown, html_open) =
-        document_node_facts(source_index, "html");
+    let chain_html = mount_ancestors
+        .iter()
+        .find(|fact| fact.tag.eq_ignore_ascii_case("html"));
+    let chain_body = mount_ancestors
+        .iter()
+        .find(|fact| fact.tag.eq_ignore_ascii_case("body"));
+    let (html_classes, html_attrs, html_unknown, html_open) = chain_html
+        .map(static_document_facts)
+        .unwrap_or_else(|| document_node_facts(source_index, "html"));
     elements[html].classes = html_classes;
     match &mut elements[html].classes {
         ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
@@ -544,12 +598,23 @@ fn build_tree(
     elements[html].attrs = html_attrs;
     elements[html].unknown_attrs = html_unknown;
     elements[html].attrs_open = html_open;
-    let (body_classes, body_attrs, body_unknown, body_open) =
-        document_node_facts(source_index, "body");
+    let (body_classes, body_attrs, body_unknown, body_open) = chain_body
+        .map(static_document_facts)
+        .unwrap_or_else(|| document_node_facts(source_index, "body"));
     elements[body].classes = body_classes;
     elements[body].attrs = body_attrs;
     elements[body].unknown_attrs = body_unknown;
     elements[body].attrs_open = body_open;
+    let mut mount_parent = body;
+    if chain_html.is_some() && chain_body.is_some() {
+        let body_position = mount_ancestors
+            .iter()
+            .position(|fact| fact.tag.eq_ignore_ascii_case("body"))
+            .unwrap_or(1);
+        for fact in mount_ancestors.iter().skip(body_position + 1) {
+            mount_parent = add_static_synthetic(&mut elements, fact, Some(mount_parent));
+        }
+    }
     let mut by_id = BTreeMap::new();
     let mut uncertain_children: BTreeMap<usize, bool> = BTreeMap::new();
 
@@ -819,7 +884,7 @@ fn build_tree(
     } else {
         visit(
             root,
-            body,
+            mount_parent,
             &mut elements,
             &mut by_id,
             source_index,
@@ -1709,6 +1774,91 @@ fn media_state(
             } else {
                 state = state.and(Tri::Maybe);
                 reasons.push("viewport width is not available".into());
+            }
+        }
+    }
+    if let Some(min) = &condition.min_height {
+        if let Some(viewport) = viewport {
+            match viewport.height {
+                Some(height) => match length_px(min, viewport.initial_font_size) {
+                    Some(px) => state = state.and(if height >= px { Tri::Yes } else { Tri::No }),
+                    None => {
+                        state = state.and(Tri::Maybe);
+                        reasons.push("media min-height unit is not compile-time evidence".into());
+                    }
+                },
+                None => {
+                    state = state.and(Tri::Maybe);
+                    reasons.push("viewport height is not available".into());
+                }
+            }
+        } else {
+            state = state.and(Tri::Maybe);
+            reasons.push("viewport height is not available".into());
+        }
+    }
+    if let Some(max) = &condition.max_height {
+        if let Some(viewport) = viewport {
+            match viewport.height {
+                Some(height) => match length_px(max, viewport.initial_font_size) {
+                    Some(px) => state = state.and(if height <= px { Tri::Yes } else { Tri::No }),
+                    None => {
+                        state = state.and(Tri::Maybe);
+                        reasons.push("media max-height unit is not compile-time evidence".into());
+                    }
+                },
+                None => {
+                    state = state.and(Tri::Maybe);
+                    reasons.push("viewport height is not available".into());
+                }
+            }
+        } else {
+            state = state.and(Tri::Maybe);
+            reasons.push("viewport height is not available".into());
+        }
+    }
+    if let Some(expected) = condition.hover {
+        match viewport {
+            Some(viewport) => {
+                state = state.and(if viewport.media.hover == expected {
+                    Tri::Yes
+                } else {
+                    Tri::No
+                })
+            }
+            None => {
+                state = state.and(Tri::Maybe);
+                reasons.push("media hover environment is not available".into());
+            }
+        }
+    }
+    if let Some(expected) = condition.pointer {
+        match viewport {
+            Some(viewport) => {
+                state = state.and(if viewport.media.pointer == expected {
+                    Tri::Yes
+                } else {
+                    Tri::No
+                })
+            }
+            None => {
+                state = state.and(Tri::Maybe);
+                reasons.push("media pointer environment is not available".into());
+            }
+        }
+    }
+    if let Some(expected) = condition.prefers_reduced_motion {
+        match viewport {
+            Some(viewport) => {
+                state = state.and(if viewport.media.prefers_reduced_motion == expected {
+                    Tri::Yes
+                } else {
+                    Tri::No
+                })
+            }
+            None => {
+                state = state.and(Tri::Maybe);
+                reasons.push("media reduced-motion environment is not available".into());
             }
         }
     }
@@ -4967,6 +5117,7 @@ fn collect_decisions(
                     outcome,
                     rule_id,
                     reasons,
+                    incompleteness: reference.incompleteness.clone(),
                 });
                 node_decisions.push((
                     style_index,
@@ -5012,6 +5163,7 @@ fn collect_decisions(
                             outcome: "winner",
                             rule_id: Some(rule_id.clone()),
                             reasons: Vec::new(),
+                            incompleteness: reference.incompleteness.clone(),
                         });
                         node_decisions.push((
                             usize::MAX,
@@ -5180,6 +5332,7 @@ fn collect_user_agent_decisions(
                     outcome: "winner",
                     rule_id: Some(rule_id.clone()),
                     reasons: Vec::new(),
+                    incompleteness: reference.incompleteness.clone(),
                 });
                 node_decisions.push((
                     usize::MAX,
@@ -5305,7 +5458,42 @@ fn apply_decisions(
 
 #[cfg(test)]
 mod tests {
-    use super::{normalize_font_family_list, shorthand_covers};
+    use super::{Tri, media_state, normalize_font_family_list, shorthand_covers};
+
+    #[test]
+    fn desktop_media_baseline_decides_height_and_user_device_features() {
+        let condition = dui_core::source_model::BuiltCssMediaCondition {
+            query: "(height<=480px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)".into(),
+            min_width: None,
+            max_width: None,
+            min_height: None,
+            max_height: Some(dui_core::source_model::Length {
+                value: 480.0,
+                unit: dui_core::source_model::LengthUnit::Px,
+            }),
+            color_scheme: None,
+            hover: Some(dui_core::source_model::MediaHover::Hover),
+            pointer: Some(dui_core::source_model::MediaPointer::Fine),
+            prefers_reduced_motion: Some(
+                dui_core::source_model::MediaReducedMotion::NoPreference,
+            ),
+            unsupported: vec![],
+        };
+        let viewport = crate::Viewport {
+            width: 1440.0,
+            height: Some(480.0),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: crate::MediaEnvironment::default(),
+        };
+        assert_eq!(media_state(&condition, Some(viewport), None).0, Tri::Yes);
+        let mut reduced = viewport;
+        reduced.media.prefers_reduced_motion = dui_core::source_model::MediaReducedMotion::Reduce;
+        assert_eq!(media_state(&condition, Some(reduced), None).0, Tri::No);
+        let mut tall = viewport;
+        tall.height = Some(481.0);
+        assert_eq!(media_state(&condition, Some(tall), None).0, Tri::No);
+    }
 
     #[test]
     fn place_shorthands_cover_their_alignment_longhands() {
@@ -5775,7 +5963,18 @@ fn decide_with_merged_table(
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     clear_custom_value_cache();
-    let mut tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
+    let mount_ancestors = source_model
+        .document_style
+        .as_ref()
+        .map(|document| document.mount_ancestors.as_slice())
+        .unwrap_or(&[]);
+    let mut tree = build_tree(
+        root,
+        &source_index,
+        color_scheme,
+        dom_attrs_closed,
+        mount_ancestors,
+    );
     compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
