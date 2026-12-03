@@ -331,6 +331,7 @@ private final class DuiFlexContainerView: NSView {
     var crossGap = 0.0
     var justify = "start"
     var align = "stretch"
+    var alignContent = "stretch"
     var children: [Child] = []
 
     override var isFlipped: Bool { true }
@@ -377,7 +378,46 @@ private final class DuiFlexContainerView: NSView {
         let availableMain = horizontal ? size.width : size.height
         let availableCross = horizontal ? size.height : size.width
         var cursor: CGFloat = 0
+        var lineCount = 0
+        var naturalCross: CGFloat = 0
+        var probeMain: CGFloat = 0
+        var probeCross: CGFloat = 0
+        for child in children {
+            let measured = measure(child, crossLimit: availableCross)
+            let m = margins(child.style)
+            let main = horizontal ? measured.width : measured.height
+            let needed = main + m.mainStart + m.mainEnd + (probeCross == 0 ? 0 : gap)
+            if wrapping, probeCross > 0, probeMain + needed > availableMain {
+                lineCount += 1
+                naturalCross += probeCross + (lineCount > 1 ? crossGap : 0)
+                probeMain = main + m.mainStart + m.mainEnd
+                probeCross = (horizontal ? measured.height : measured.width) + m.crossStart + m.crossEnd
+            } else {
+                probeMain += needed
+                probeCross = max(probeCross, (horizontal ? measured.height : measured.width) + m.crossStart + m.crossEnd)
+            }
+        }
+        if probeCross > 0 {
+            lineCount += 1
+            naturalCross += probeCross + (lineCount > 1 ? crossGap : 0)
+        }
+        let freeCross = max(0, availableCross - naturalCross)
         var lineCross: CGFloat = 0
+        var distributedCrossGap = crossGap
+        if wrapping, lineCount > 1, freeCross > 0 {
+            switch alignContent {
+            case "center": lineCross = freeCross / 2
+            case "end": lineCross = freeCross
+            case "spaceBetween": distributedCrossGap += freeCross / CGFloat(lineCount - 1)
+            case "spaceAround":
+                distributedCrossGap += freeCross / CGFloat(lineCount)
+                lineCross = distributedCrossGap / 2
+            case "spaceEvenly":
+                distributedCrossGap += freeCross / CGFloat(lineCount + 1)
+                lineCross = distributedCrossGap
+            default: break
+            }
+        }
         var lineCrossMax: CGFloat = 0
         var lineItems: [(child: Child, size: CGSize, margins: (mainStart: CGFloat, mainEnd: CGFloat, crossStart: CGFloat, crossEnd: CGFloat), main: CGFloat)] = []
 
@@ -413,7 +453,9 @@ private final class DuiFlexContainerView: NSView {
                 if horizontal { childSize.width = item.main } else { childSize.height = item.main }
                 var crossPos = lineCross + item.margins.crossStart
                 let crossLimit = max(0, min(availableCross, lineCrossMax) - item.margins.crossStart - item.margins.crossEnd)
-                switch align {
+                let selfAlign = item.child.style.keyword("alignSelf", default: "auto")
+                let effectiveAlign = selfAlign == "auto" ? align : selfAlign
+                switch effectiveAlign {
                 case "center": crossPos = lineCross + max(0, (lineCrossMax - (horizontal ? childSize.height : childSize.width)) / 2)
                 case "end": crossPos = lineCross + max(0, lineCrossMax - (horizontal ? childSize.height : childSize.width) - item.margins.crossEnd)
                 case "stretch":
@@ -425,7 +467,7 @@ private final class DuiFlexContainerView: NSView {
                 item.child.view.frame = CGRect(x: x, y: y, width: childSize.width, height: childSize.height)
                 mainCursor += item.main + item.margins.mainStart + item.margins.mainEnd + itemGap
             }
-            lineCross += lineCrossMax + crossGap
+            lineCross += lineCrossMax + distributedCrossGap
             cursor = max(cursor, mainCursor - itemGap)
             lineItems = []
             lineCrossMax = 0
@@ -625,6 +667,8 @@ public final class AppKitNativeModelView: NSView {
         for reason in DuiFillLayers.unsupportedReasons(style.values["fillLayers"]) {
             add("fillLayers", "layered fills", reason)
         }
+        if style.keyword("justifyItems", default: "") == "baseline" { add("justifyItems", "baseline", "NSGridView has no cross-cell first/last baseline placement") }
+        if ["baseline", "stretch"].contains(style.keyword("alignContent", default: "")) { add("alignContent", style.keyword("alignContent", default: ""), "AppKit custom flex line distribution cannot exact stretch or shared baselines") }
         if style.has("transform") { add("transform", "transform", "ordered CSS transform origins have no single native AppKit constraint equivalent") }
         if style.has("backdropBlur") { add("backdropBlur", "backdropBlur", "AppKit visual-effect materials do not expose exact per-element CSS blur radii") }
         if tag == "img" || tag == "image" || style.optionalKeyword("role") == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
@@ -923,6 +967,7 @@ public final class AppKitNativeModelView: NSView {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
+        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -1018,16 +1063,27 @@ public final class AppKitNativeModelView: NSView {
         grid.yPlacement = .top
         grid.rowSpacing = CGFloat(scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0)
         grid.columnSpacing = CGFloat(scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
+        let containerJustify = style.keyword("justifyItems", default: "stretch")
         for child in children {
             let row = grid.addRow(with: [child.view])
             let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
             row.topPadding = CGFloat(margins.top)
             row.bottomPadding = CGFloat(margins.bottom)
+            let selfJustify = child.style.keyword("justifySelf", default: "auto")
+            let effectiveJustify = selfJustify == "auto" ? containerJustify : selfJustify
+            if let cell = row.cell(at: 0) as? NSGridCell {
+                cell.xPlacement = switch effectiveJustify {
+                case "center": .center
+                case "end": .trailing
+                case "stretch": .fill
+                default: .leading
+                }
+            }
             let widthValue = child.style.values["width"]
             var multiplier: CGFloat? = nil
             if case .length(let length)? = widthValue, length.unit == "percent" {
                 multiplier = CGFloat(length.value / 100)
-            } else if child.style.keyword("width", default: "") == "fill" || !child.style.has("width") {
+            } else if child.style.keyword("width", default: "") == "fill" || (!child.style.has("width") && effectiveJustify == "stretch") {
                 multiplier = 1
             }
             if let multiplier {
@@ -1081,6 +1137,7 @@ public final class AppKitNativeModelView: NSView {
         view.crossGap = CGFloat((view.horizontal ? scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) : scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize)) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
         view.justify = style.keyword("justifyContent", default: "start")
         view.align = style.keyword("alignItems", default: "stretch")
+        view.alignContent = style.keyword("alignContent", default: "stretch")
         view.children = ordered(input).map { DuiFlexContainerView.Child(view: $0.view, style: $0.style) }
         for child in view.children { view.addSubview(child.view) }
         return view

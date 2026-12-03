@@ -459,6 +459,7 @@ public struct SwiftUINativeModelView: View {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
+        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -510,16 +511,32 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
             })
         case "grid":
-            // Implicit/auto-flow CSS grids in expanded input have one column and stretch
-            // their items. SwiftUI Grid greedily distributes extra space and centers cells,
-            // while VStack is the native single-column container with the needed geometry.
+            // Implicit/auto-flow grids are one-column in the current expanded input. Inline-axis
+            // cell placement is therefore representable with a full-width per-cell frame.
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
-                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
+                ForEach(Array(gridAlignedViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
             })
         default:
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
             })
+        }
+    }
+
+    private func gridAlignedViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
+        let container = style.keyword("justifyItems", default: "stretch")
+        return children.map { child in
+            let value = child.style.keyword("justifySelf", default: "auto")
+            let effective = value == "auto" ? container : value
+            let alignment: Alignment = switch effective {
+            case "center": .center
+            case "end": .trailing
+            default: .leading
+            }
+            if effective == "stretch" || child.style.has("width") {
+                return AnyView(child.view.frame(maxWidth: .infinity, alignment: alignment))
+            }
+            return AnyView(child.view.frame(maxWidth: .infinity, alignment: alignment))
         }
     }
 
@@ -748,6 +765,8 @@ public struct SwiftUINativeModelView: View {
         if style.has("isolation") { add("isolation", style.keyword("isolation", default: ""), "SwiftUI has no explicit CSS stacking-context isolation API") }
         if style.has("borderCollapse") { add("borderCollapse", style.keyword("borderCollapse", default: ""), "SwiftUI has no CSS table border-collapse model") }
         if style.has("verticalAlign") { add("verticalAlign", style.keyword("verticalAlign", default: ""), "SwiftUI has no inline-level vertical-align outside text baselines") }
+        if ["baseline"].contains(style.keyword("justifyItems", default: "")) { add("justifyItems", style.keyword("justifyItems", default: ""), "SwiftUI grid-cell alignment has no first/last baseline sharing") }
+        if ["baseline"].contains(style.keyword("alignContent", default: "")) || style.keyword("alignContent", default: "") == "stretch" { add("alignContent", style.keyword("alignContent", default: ""), "SwiftUI custom flex line distribution cannot exact stretch or shared baselines") }
         if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
         if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style
