@@ -7,5 +7,7 @@ mod engine;
 mod measure;
 mod style;
 
-pub use engine::{BoxNode, BoxTree, LayoutError, LayoutInput, LayoutMeasurer, layout_model};
+pub use engine::{
+    BoxNode, BoxTree, LayoutError, LayoutInput, LayoutMeasurer, TextLineFragment, layout_model,
+};
 pub use measure::{DeterministicTextMeasurer, TextFont, TextMeasure, TextMeasurer, TextStyle};

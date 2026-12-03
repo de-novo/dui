@@ -50,10 +50,18 @@ Output:
 
 ```text
 BoxTree
-└── BoxNode { id, kind, tag, x, y, width, height, unresolved, children }
+└── BoxNode {
+      id, kind, tag, x, y, width, height, unresolved,
+      textLines: [
+        { line, text, nodeId?, x, y, width, height, baseline, style }
+      ],
+      children
+    }
 ```
 
-Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
+Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. `textLines` is additive output for text leaves: each fragment is one shaped text run on one line after wrapping, white-space handling, inline-item merging, and line alignment. Its `x`, `y`, `width`, `height`, and `baseline` are relative to the containing box's border-box origin, so the renderer can paint the fragment at `box.x + fragment.x` and `box.y + fragment.baseline` without wrapping or aligning it again. `nodeId` identifies the inline source node when a line contains mixed inline runs; adjacent compatible runs from one node may be merged. Consumers that do not paint text fragments can ignore the field.
+
+Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
 
 ## 4. Cascade and unresolved values
 
@@ -93,7 +101,9 @@ Correct inline layout requires an inline formatting context, not a flex or block
 4. align the line with `text-align` and place inline items with baseline alignment;
 5. keep atomic inline-level boxes as inline items rather than block children.
 
-The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces and after hyphens, and hard-broken for preserved newlines. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block` stay single unbreakable inline items and their padding and border contribute to the inline item rectangle. For `line-height: normal`, a measurer-supplied line box replaces the numeric fallback when available; the macOS verification measurer computes it from shaped ascent and descent, including fallback fonts. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
+The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at style boundaries and narrow soft-wrap opportunities (spaces, hyphens, and CJK boundaries), measured with mixed inline styles through the caller's `TextMeasurer`, and hard-broken for preserved newlines. `white-space: pre` and `nowrap` suppress the corresponding breaks. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block` stay single unbreakable inline items and their padding and border contribute to the inline item rectangle. For `line-height: normal`, a measurer-supplied line box replaces the numeric fallback when available; the macOS verification measurer computes it from shaped ascent and descent, including fallback fonts.
+
+The same inline-line layout that measures the leaf also emits the additive `textLines` fragments described above. Line positions include `text-align`; direct text in a flex or inline-flex leaf also follows the single flex item's main/cross alignment because the engine does not materialize a separate anonymous flex-item box. Fragments on one line share the maximum baseline of their runs so mixed font-weight, font-family, or fallback-font runs do not drift vertically. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, per-run CSS baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
 
 ## 7. Determinism
 
@@ -105,10 +115,10 @@ Font rasterization is not part of layout. Platform measurers must return determi
 
 Evidence considered:
 
-| Option | Evidence | Consequence |
-|---|---|---|
-| Taffy 0.16.0 (MIT) | Implements block, flex, grid, absolute positioning, box model, percentages and min/max constraints. Actively shaped as a renderer-independent layout library. The spike reached high fidelity on the Obora screen once whitespace, intrinsic aspect ratios, flex text measurement and translations were represented. | Recommended for phase 1 behind the `dui-layout` input/output boundary. |
-| Clean-room engine | Would avoid dependency risk and allow exact control of missing CSS semantics. However block/flex/grid plus absolute positioning and fragmentation is a large multi-year semantic surface. A partial clean-room implementation would still need correctness tests against browsers and would delay renderer convergence. | Not recommended as the first implementation. Keep the boundary narrow enough that a later clean-room replacement is possible. |
+| Option             | Evidence                                                                                                                                                                                                                                                                                                                | Consequence                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Taffy 0.16.0 (MIT) | Implements block, flex, grid, absolute positioning, box model, percentages and min/max constraints. Actively shaped as a renderer-independent layout library. The spike reached high fidelity on the Obora screen once whitespace, intrinsic aspect ratios, flex text measurement and translations were represented.    | Recommended for phase 1 behind the `dui-layout` input/output boundary.                                                        |
+| Clean-room engine  | Would avoid dependency risk and allow exact control of missing CSS semantics. However block/flex/grid plus absolute positioning and fragmentation is a large multi-year semantic surface. A partial clean-room implementation would still need correctness tests against browsers and would delay renderer convergence. | Not recommended as the first implementation. Keep the boundary narrow enough that a later clean-room replacement is possible. |
 
 Taffy's MIT licence satisfies the permissive-license rule. Using its public API is not copying browser or project code. No browser code or Taffy implementation code is copied into dui. The semantic mismatch risk is real: Taffy is not a complete CSS inline layout engine, and CSS grid implicit-track/browser details need audit. Those gaps should be handled in dui's mapping layer, upstreamed as reproducible cases where appropriate, or covered by a narrow clean-room inline formatting module. They do not justify replacing the whole constraint solver in phase 1.
 
@@ -116,18 +126,18 @@ Taffy's MIT licence satisfies the permissive-license rule. Using its public API 
 
 The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The controlled comparison below uses the same expanded models and engine for both harness measurers. "fontdb" is the original fontdb/rustybuzz harness measurer; "Core Text" is the macOS verification measurer. The text-run oracle itself is explicit verification only: `scripts/extract-text-cases.mts` and `scripts/measure-text-chrome.mts` extract rendered text cases and measure them in Chrome, while the production-candidate measurement path under test is the Swift/Core Text helper.
 
-| Screen | Compared | fontdb within 2px / 4px | Core Text within 2px / 4px |
-|---|---:|---:|---:|
-| Obora login, 1440×920 | 25/25 | 100.0% / 100.0% | 100.0% / 100.0% |
-| Obora login, 390×844 | 25/25 | 100.0% / 100.0% | 100.0% / 100.0% |
-| dui site `index.html#document`, 1440×920 | 187 | 32.6% / 36.4% | 55.1% / 89.3% |
-| dui site `index.html#document`, 390×844 | 187 | 29.4% / 32.1% | 34.2% / 34.2% |
-| dui site `examples.html#document`, 1440×920 | 62 | 56.5% / 59.7% | 61.3% / 64.5% |
-| dui site `examples.html#document`, 390×844 | 62 | 19.4% / 56.5% | 25.8% / 62.9% |
-| dui site `architecture.html#document`, 1440×920 | 118 | 14.4% / 17.8% | 17.8% / 18.6% |
-| dui site `architecture.html#document`, 390×844 | 118 | 16.1% / 17.8% | 18.6% / 18.6% |
-| dui site `cli.html#document`, 1440×920 | 110 | 10.9% / 13.6% | 14.5% / 15.5% |
-| dui site `cli.html#document`, 390×844 | 110 | 26.4% / 27.3% | 24.5% / 24.5% |
+| Screen                                          | Compared | fontdb within 2px / 4px | Core Text within 2px / 4px |
+| ----------------------------------------------- | -------: | ----------------------: | -------------------------: |
+| Obora login, 1440×920                           |    25/25 |         100.0% / 100.0% |            100.0% / 100.0% |
+| Obora login, 390×844                            |    25/25 |         100.0% / 100.0% |            100.0% / 100.0% |
+| dui site `index.html#document`, 1440×920        |      187 |           32.6% / 36.4% |              55.1% / 89.3% |
+| dui site `index.html#document`, 390×844         |      187 |           29.4% / 32.1% |              34.2% / 34.2% |
+| dui site `examples.html#document`, 1440×920     |       62 |           56.5% / 59.7% |              61.3% / 64.5% |
+| dui site `examples.html#document`, 390×844      |       62 |           19.4% / 56.5% |              25.8% / 62.9% |
+| dui site `architecture.html#document`, 1440×920 |      118 |           14.4% / 17.8% |              17.8% / 18.6% |
+| dui site `architecture.html#document`, 390×844  |      118 |           16.1% / 17.8% |              18.6% / 18.6% |
+| dui site `cli.html#document`, 1440×920          |      110 |           10.9% / 13.6% |              14.5% / 15.5% |
+| dui site `cli.html#document`, 390×844           |      110 |           26.4% / 27.3% |              24.5% / 24.5% |
 
 The Obora comparison is intentionally strict: all four axes must be within the threshold. render-web is about 92% within 2px on Obora at main. The spike exceeds that number on this screen, but this is not yet renderer parity: the result depends on macOS font fallback, several narrow SVG and inline-item calculations in the spike harness, and only one application screen.
 

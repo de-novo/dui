@@ -104,6 +104,7 @@ fn flatten(node: &BoxNode, out: &mut Vec<Value>) {
         "height": node.height,
         "visible": node.width > 0.0 && node.height > 0.0,
         "unresolved": node.unresolved,
+        "textLines": node.text_lines,
     }));
     for child in &node.children {
         flatten(child, out);
