@@ -1029,11 +1029,94 @@ const SVG_TAGS = new Set([
   "tspan",
 ]);
 
+const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
+  accentHeight: "accent-height",
+  alignmentBaseline: "alignment-baseline",
+  arabicForm: "arabic-form",
+  baselineShift: "baseline-shift",
+  capHeight: "cap-height",
+  clipPath: "clip-path",
+  clipRule: "clip-rule",
+  colorInterpolation: "color-interpolation",
+  colorInterpolationFilters: "color-interpolation-filters",
+  colorProfile: "color-profile",
+  colorRendering: "color-rendering",
+  dominantBaseline: "dominant-baseline",
+  enableBackground: "enable-background",
+  fillOpacity: "fill-opacity",
+  fillRule: "fill-rule",
+  floodColor: "flood-color",
+  floodOpacity: "flood-opacity",
+  fontFamily: "font-family",
+  fontSize: "font-size",
+  fontSizeAdjust: "font-size-adjust",
+  fontStretch: "font-stretch",
+  fontStyle: "font-style",
+  fontVariant: "font-variant",
+  fontWeight: "font-weight",
+  glyphName: "glyph-name",
+  glyphOrientationHorizontal: "glyph-orientation-horizontal",
+  glyphOrientationVertical: "glyph-orientation-vertical",
+  horizAdvX: "horiz-adv-x",
+  horizOriginX: "horiz-origin-x",
+  imageRendering: "image-rendering",
+  letterSpacing: "letter-spacing",
+  lightingColor: "lighting-color",
+  markerEnd: "marker-end",
+  markerMid: "marker-mid",
+  markerStart: "marker-start",
+  maskType: "mask-type",
+  overlinePosition: "overline-position",
+  overlineThickness: "overline-thickness",
+  paintOrder: "paint-order",
+  pointerEvents: "pointer-events",
+  renderingIntent: "rendering-intent",
+  shapeRendering: "shape-rendering",
+  stopColor: "stop-color",
+  stopOpacity: "stop-opacity",
+  strikethroughPosition: "strikethrough-position",
+  strikethroughThickness: "strikethrough-thickness",
+  strokeDasharray: "stroke-dasharray",
+  strokeDashoffset: "stroke-dashoffset",
+  strokeLinecap: "stroke-linecap",
+  strokeLinejoin: "stroke-linejoin",
+  strokeMiterlimit: "stroke-miterlimit",
+  strokeOpacity: "stroke-opacity",
+  strokeWidth: "stroke-width",
+  textAnchor: "text-anchor",
+  textDecoration: "text-decoration",
+  textRendering: "text-rendering",
+  transformOrigin: "transform-origin",
+  underlinePosition: "underline-position",
+  underlineThickness: "underline-thickness",
+  unicodeBidi: "unicode-bidi",
+  unicodeRange: "unicode-range",
+  unitsPerEm: "units-per-em",
+  vAlphabetic: "v-alphabetic",
+  vHanging: "v-hanging",
+  vIdeographic: "v-ideographic",
+  vMathematical: "v-mathematical",
+  vectorEffect: "vector-effect",
+  vertAdvY: "vert-adv-y",
+  vertOriginX: "vert-origin-x",
+  vertOriginY: "vert-origin-y",
+  wordSpacing: "word-spacing",
+  writingMode: "writing-mode",
+  xHeight: "x-height",
+};
+
 function createElementForTag(tag: string): HTMLElement {
   if (SVG_TAGS.has(tag)) {
     return document.createElementNS("http://www.w3.org/2000/svg", tag) as unknown as HTMLElement;
   }
   return document.createElement(tag);
+}
+
+function domAttributeName(element: HTMLElement, name: string): string {
+  if (name === "className") return "class";
+  if (name === "htmlFor") return "for";
+  if (element instanceof SVGElement) return SVG_ATTRIBUTE_NAMES[name] ?? name;
+  return name;
 }
 
 function roleTag(node: Json): string {
@@ -1057,11 +1140,11 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
     if (typeof value === "boolean") {
-      if (value) element.setAttribute(name, "");
+      if (value) element.setAttribute(domAttributeName(element, name), "");
       if (name === "disabled" && "disabled" in element)
         (element as HTMLButtonElement).disabled = value;
     } else if (typeof value === "string" || typeof value === "number") {
-      element.setAttribute(name, String(value));
+      element.setAttribute(domAttributeName(element, name), String(value));
       if (name === "value" && "value" in element)
         (element as HTMLInputElement).value = String(value);
     }

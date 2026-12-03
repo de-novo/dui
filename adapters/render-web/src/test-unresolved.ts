@@ -160,6 +160,47 @@ function fixtureModel(rootBackground: Json[]): Json {
             },
             {
               kind: "element",
+              id: "svg-probe",
+              tag: "svg",
+              props: {
+                viewBox: { kind: "literal", value: "0 0 24 24" },
+                width: { kind: "literal", value: 22 },
+                height: { kind: "literal", value: 22 },
+              },
+              children: [
+                {
+                  kind: "element",
+                  id: "svg-circle-probe",
+                  tag: "circle",
+                  props: {
+                    cx: { kind: "literal", value: 12 },
+                    cy: { kind: "literal", value: 12 },
+                    r: { kind: "literal", value: 8.75 },
+                    fill: { kind: "literal", value: "none" },
+                    stroke: { kind: "literal", value: "currentColor" },
+                    strokeWidth: { kind: "literal", value: 2.5 },
+                    strokeLinecap: { kind: "literal", value: "round" },
+                    fillOpacity: { kind: "literal", value: 0.5 },
+                  },
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-lowered-probe",
+                  tag: "path",
+                  props: {
+                    d: { kind: "literal", value: "m6 9 6 6 6-6" },
+                    "stroke-width": { kind: "literal", value: 1.75 },
+                  },
+                  children: [],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
               id: "grid-alignment",
               tag: "div",
               style: [
@@ -346,6 +387,31 @@ async function main(): Promise<void> {
     assert.equal(diagnostics.rootTile, "20px 20px");
     assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
     assert.equal(diagnostics.rootFontMarked, false);
+
+    const svgAttributes = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const svg = document.querySelector('[data-dui-node="svg-probe"]');
+        const circle = document.querySelector('[data-dui-node="svg-circle-probe"]');
+        const lowered = document.querySelector('[data-dui-node="svg-lowered-probe"]');
+        return {
+          viewBox: svg?.getAttribute('viewBox'),
+          strokeWidth: circle?.getAttribute('stroke-width'),
+          camelStrokeWidth: circle?.getAttribute('strokeWidth'),
+          strokeLinecap: circle?.getAttribute('stroke-linecap'),
+          fillOpacity: circle?.getAttribute('fill-opacity'),
+          computedStrokeWidth: circle ? getComputedStyle(circle).strokeWidth : '',
+          loweredStrokeWidth: lowered?.getAttribute('stroke-width'),
+        };
+      })()`,
+    )) as Json;
+    assert.equal(svgAttributes.viewBox, "0 0 24 24");
+    assert.equal(svgAttributes.strokeWidth, "2.5");
+    assert.equal(svgAttributes.camelStrokeWidth, null);
+    assert.equal(svgAttributes.strokeLinecap, "round");
+    assert.equal(svgAttributes.fillOpacity, "0.5");
+    assert.equal(svgAttributes.computedStrokeWidth, "2.5px");
+    assert.equal(svgAttributes.loweredStrokeWidth, "1.75");
 
     const alignment = (await cdp.evaluate(
       on.page,
