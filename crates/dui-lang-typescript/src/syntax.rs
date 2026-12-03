@@ -68,6 +68,20 @@ pub fn unwrap_expr(mut n: Ast<'_>) -> Ast<'_> {
     }
     n
 }
+impl dui_css::Stylesheet for File {
+    fn path(&self) -> &str {
+        &self.path
+    }
+
+    fn src(&self) -> &str {
+        &self.src
+    }
+
+    fn tree(&self) -> &Tree {
+        &self.tree
+    }
+}
+
 impl File {
     pub fn text(&self, n: Ast<'_>) -> &str {
         &self.src[n.byte_range()]

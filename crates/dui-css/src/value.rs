@@ -1,0 +1,635 @@
+//! Platform-neutral CSS scalar, shorthand, and alignment value parsing.
+
+use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
+
+pub fn with_alpha(value: &str, fraction: f64) -> Option<V> {
+    if !(0.0..=1.0).contains(&fraction) {
+        return None;
+    }
+    let alpha = match value.len() {
+        7 => 255,
+        9 => u8::from_str_radix(&value[7..], 16).ok()?,
+        _ => return None,
+    };
+    Some(V::Color {
+        value: format!(
+            "{}{:02x}",
+            &value[..7],
+            (f64::from(alpha) * fraction).round() as u8
+        ),
+    })
+}
+
+pub fn color(s: &str) -> Option<V> {
+    let s = s.trim();
+    if let Some(h) = s.strip_prefix('#') {
+        if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let hex = match h.len() {
+            3 | 4 => h.chars().flat_map(|c| [c, c]).collect(),
+            6 | 8 => h.to_owned(),
+            _ => return None,
+        };
+        return Some(V::Color {
+            value: format!("#{}", hex.to_ascii_lowercase()),
+        });
+    }
+    oklch_color(s)
+}
+
+fn oklch_color(s: &str) -> Option<V> {
+    let inner = s.strip_prefix("oklch(")?.strip_suffix(')')?;
+    let mut alpha_parts = inner.split('/');
+    let color_part = alpha_parts.next()?;
+    let alpha = match alpha_parts.next().map(str::trim) {
+        None => 1.,
+        Some(raw) if raw.ends_with('%') => raw.strip_suffix('%')?.parse::<f64>().ok()? / 100.,
+        Some(raw) => raw.parse::<f64>().ok()?,
+    };
+    if alpha_parts.next().is_some() || !(0.0..=1.0).contains(&alpha) {
+        return None;
+    }
+    let mut parts = color_part.split_ascii_whitespace();
+    let raw_l = parts.next()?;
+    let lightness = if let Some(percent) = raw_l.strip_suffix('%') {
+        percent.parse::<f64>().ok()? / 100.
+    } else {
+        raw_l.parse::<f64>().ok()?
+    };
+    let chroma = parts.next()?.parse::<f64>().ok()?;
+    let hue = parts
+        .next()?
+        .trim_end_matches("deg")
+        .parse::<f64>()
+        .ok()?
+        .to_radians();
+    let a = chroma * hue.cos();
+    let b = chroma * hue.sin();
+    let l = (lightness + 0.3963377774 * a + 0.2158037573 * b).powi(3);
+    let m = (lightness - 0.1055613458 * a - 0.0638541729 * b).powi(3);
+    let ss = (lightness - 0.0894841775 * a - 1.2914855480 * b).powi(3);
+    let linear = [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * ss,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * ss,
+        -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * ss,
+    ];
+    let mut hex = String::from("#");
+    for channel in linear {
+        let gamma = if channel <= 0.0031308 {
+            12.92 * channel
+        } else {
+            1.055 * channel.powf(1. / 2.4) - 0.055
+        };
+        hex.push_str(&format!(
+            "{:02x}",
+            (gamma.clamp(0., 1.) * 255.).round() as u8
+        ));
+    }
+    if alpha < 1. {
+        hex.push_str(&format!("{:02x}", (alpha * 255.).round() as u8));
+    }
+    Some(V::Color { value: hex })
+}
+pub fn numeric_length(s: &str) -> Option<m::Length> {
+    let s = s.trim();
+    if s == "0" {
+        return Some(m::Length {
+            value: 0.,
+            unit: m::LengthUnit::Px,
+        });
+    }
+    for (suffix, unit) in [
+        ("svw", m::LengthUnit::Svw),
+        ("svh", m::LengthUnit::Svh),
+        ("lvw", m::LengthUnit::Lvw),
+        ("lvh", m::LengthUnit::Lvh),
+        ("dvw", m::LengthUnit::Dvw),
+        ("dvh", m::LengthUnit::Dvh),
+        ("vmin", m::LengthUnit::Vmin),
+        ("vmax", m::LengthUnit::Vmax),
+        ("vw", m::LengthUnit::Vw),
+        ("vh", m::LengthUnit::Vh),
+        ("rem", m::LengthUnit::Rem),
+        ("em", m::LengthUnit::Em),
+        ("px", m::LengthUnit::Px),
+        ("%", m::LengthUnit::Percent),
+    ] {
+        if let Some(value) = s
+            .strip_suffix(suffix)
+            .and_then(|v| v.parse::<f64>().ok())
+            .filter(|n| n.is_finite())
+        {
+            return Some(m::Length { value, unit });
+        }
+    }
+    None
+}
+
+// Parse a bounded clamp() of three literal lengths. Nested or calculated expressions stay unsupported.
+fn clamp_length(s: &str) -> Option<V> {
+    let inner = s.trim().strip_prefix("clamp(")?.strip_suffix(')')?;
+    let parts: Vec<_> = inner.split(',').collect();
+    let [min, preferred, max] = parts.as_slice() else {
+        return None;
+    };
+    Some(V::Clamp {
+        min: numeric_length(min)?,
+        preferred: numeric_length(preferred)?,
+        max: numeric_length(max)?,
+    })
+}
+
+pub fn length(s: &str) -> Option<V> {
+    if s.trim_start().starts_with("clamp(") {
+        return clamp_length(s);
+    }
+    numeric_length(s).map(|length| V::Length {
+        value: length.value,
+        unit: length.unit,
+    })
+}
+
+fn viewport_unit(unit: m::LengthUnit) -> bool {
+    matches!(
+        unit,
+        m::LengthUnit::Vw
+            | m::LengthUnit::Vh
+            | m::LengthUnit::Svw
+            | m::LengthUnit::Svh
+            | m::LengthUnit::Lvw
+            | m::LengthUnit::Lvh
+            | m::LengthUnit::Dvw
+            | m::LengthUnit::Dvh
+            | m::LengthUnit::Vmin
+            | m::LengthUnit::Vmax
+    )
+}
+
+fn needs_refinement(value: &V) -> bool {
+    match value {
+        V::Length { unit, .. } => viewport_unit(*unit),
+        V::Clamp { .. } => true,
+        V::Color { .. }
+        | V::Number { .. }
+        | V::Keyword { .. }
+        | V::Tracks { .. }
+        | V::Transforms { .. }
+        | V::FillLayers { .. }
+        | V::Token { .. }
+        | V::Unresolved { .. } => false,
+    }
+}
+
+// New v1 value shapes stay optional refinements beside the unresolved fallback so
+// consumers written before the shapes existed keep the fallback they already handled.
+pub fn export_value(value: V, text: &str) -> V {
+    if !needs_refinement(&value) {
+        return value;
+    }
+    V::Unresolved {
+        text: text.into(),
+        reason: "Viewport or clamp length is only available as a typed refinement".into(),
+        refinement: Some(Box::new(value)),
+    }
+}
+
+/// Split a CSS component value on whitespace, keeping parenthesized calc()/var() contents intact.
+pub fn css_components(raw: &str) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    for (index, c) in raw.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                if depth == 0 {
+                    return None;
+                }
+                depth -= 1;
+            }
+            c if c.is_whitespace() && depth == 0 => {
+                if let Some(first) = start.take() {
+                    parts.push(&raw[first..index]);
+                }
+            }
+            _ => {
+                if start.is_none() {
+                    start = Some(index);
+                }
+            }
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    if let Some(first) = start {
+        parts.push(&raw[first..]);
+    }
+    Some(parts)
+}
+
+/// Parse the bounded two-dimensional CSS `translate` property into the model transform value.
+pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
+    let parts = css_components(raw.trim())?;
+    let zero = || m::Length {
+        value: 0.,
+        unit: m::LengthUnit::Px,
+    };
+    let (x, y) = match parts.as_slice() {
+        [x] => (parse_length(x)?, zero()),
+        [x, y] => (parse_length(x)?, parse_length(y)?),
+        _ => return None,
+    };
+    Some(V::Transforms {
+        operations: vec![m::TransformOperation::Translate(m::TranslateOperation {
+            translate: m::TranslateAxes { x, y },
+        })],
+    })
+}
+
+pub fn nonnegative_length(value: &V) -> bool {
+    match value {
+        V::Length { value, .. } => *value >= 0.,
+        V::Clamp {
+            min,
+            preferred,
+            max,
+        } => min.value >= 0. && preferred.value >= 0. && max.value >= 0.,
+        V::Color { .. }
+        | V::Number { .. }
+        | V::Keyword { .. }
+        | V::Tracks { .. }
+        | V::Transforms { .. }
+        | V::FillLayers { .. }
+        | V::Token { .. }
+        | V::Unresolved { .. } => false,
+    }
+}
+pub fn letter_spacing(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if raw.parse::<f64>().ok() == Some(0.) {
+        return Some(V::Length {
+            value: 0.,
+            unit: m::LengthUnit::Px,
+        });
+    }
+    length(raw)
+}
+
+pub fn line_height(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if let Ok(value) = raw.parse::<f64>() {
+        return (value.is_finite() && value >= 0.).then_some(V::Number { value });
+    }
+    length(raw).filter(nonnegative_length)
+}
+
+pub fn size_property(name: &str) -> Option<P> {
+    Some(match name {
+        "width" => P::Width,
+        "height" => P::Height,
+        "border-width" => P::BorderWidth,
+        "min-width" => P::MinWidth,
+        "max-width" => P::MaxWidth,
+        "min-height" => P::MinHeight,
+        "max-height" => P::MaxHeight,
+        _ => return None,
+    })
+}
+pub fn size_value(property: P, raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if property == P::BorderWidth {
+        return uniform_length(raw, 4, false);
+    }
+    if raw.eq_ignore_ascii_case("fit-content") && matches!(property, P::Width | P::Height) {
+        return Some(V::Keyword {
+            value: "fit".into(),
+        });
+    }
+    if raw.eq_ignore_ascii_case("auto") && !matches!(property, P::MaxWidth | P::MaxHeight) {
+        return Some(V::Keyword {
+            value: "auto".into(),
+        });
+    }
+    if raw.parse::<f64>().ok() == Some(0.) {
+        return Some(V::Length {
+            value: 0.,
+            unit: m::LengthUnit::Px,
+        });
+    }
+    length(raw).filter(nonnegative_length)
+}
+pub fn grow_factor(raw: &str) -> Option<V> {
+    raw.trim()
+        .parse::<f64>()
+        .ok()
+        .filter(|n| n.is_finite() && *n >= 0.)
+        .map(|value| V::Number { value })
+}
+
+// A scalar model property can preserve shorthand only if all sides agree.
+fn uniform_length(raw: &str, max_values: usize, allow_percent: bool) -> Option<V> {
+    let parse = |word: &str| {
+        if word.parse::<f64>().ok() == Some(0.) {
+            return Some(V::Length {
+                value: 0.,
+                unit: m::LengthUnit::Px,
+            });
+        }
+        length(word).filter(|v| {
+            nonnegative_length(v)
+                && (allow_percent
+                    || !matches!(v, V::Length { unit, .. } if *unit == m::LengthUnit::Percent))
+        })
+    };
+    let mut words = raw.split_ascii_whitespace();
+    let first = parse(words.next()?)?;
+    for (index, word) in words.enumerate() {
+        if index + 1 >= max_values || parse(word)? != first {
+            return None;
+        }
+    }
+    Some(first)
+}
+
+pub fn uniform_gap(raw: &str) -> Option<V> {
+    uniform_length(raw, 2, true)
+}
+
+pub const PADDING: &[P] = &[
+    P::PaddingTop,
+    P::PaddingEnd,
+    P::PaddingBottom,
+    P::PaddingStart,
+];
+// Both spellings use CSS property names here. Start/end stay logical, including in RTL.
+pub fn spacing(name: &str) -> Option<&'static [P]> {
+    Some(match name {
+        "padding" => PADDING,
+        "padding-inline" => &[P::PaddingStart, P::PaddingEnd],
+        "padding-block" => &[P::PaddingTop, P::PaddingBottom],
+        "padding-top" => &[P::PaddingTop],
+        "padding-bottom" => &[P::PaddingBottom],
+        "padding-inline-start" => &[P::PaddingStart],
+        "padding-inline-end" => &[P::PaddingEnd],
+        "margin" => &[P::MarginTop, P::MarginEnd, P::MarginBottom, P::MarginStart],
+        "margin-inline" => &[P::MarginStart, P::MarginEnd],
+        "margin-block" => &[P::MarginTop, P::MarginBottom],
+        "margin-top" => &[P::MarginTop],
+        "margin-bottom" => &[P::MarginBottom],
+        "margin-inline-start" => &[P::MarginStart],
+        "margin-inline-end" => &[P::MarginEnd],
+        _ => return None,
+    })
+}
+
+pub fn spacing_value(name: &str, raw: &str) -> Option<V> {
+    if name.starts_with("margin") && raw == "auto" {
+        return Some(V::Keyword {
+            value: "auto".into(),
+        });
+    }
+    let value = if raw == "0" {
+        V::Length {
+            value: 0.,
+            unit: m::LengthUnit::Px,
+        }
+    } else {
+        length(raw)?
+    };
+    if name.starts_with("padding") && !nonnegative_length(&value) {
+        return None;
+    }
+    Some(value)
+}
+
+// Physical left/right only have a direction-independent logical mapping when equal.
+pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    if matches!(
+        name,
+        "padding-inline" | "margin-inline" | "padding-block" | "margin-block"
+    ) && raw.trim().starts_with("calc(")
+        && raw.trim().ends_with(')')
+    {
+        let value = spacing_value(name, raw.trim())?;
+        return Some(
+            spacing(name)?
+                .iter()
+                .copied()
+                .map(|p| (p, value.clone()))
+                .collect(),
+        );
+    }
+    if matches!(
+        name,
+        "padding-inline" | "margin-inline" | "padding-block" | "margin-block"
+    ) {
+        let mut words = raw.split_ascii_whitespace();
+        let start = spacing_value(name, words.next()?)?;
+        let end = match words.next() {
+            Some(word) => spacing_value(name, word)?,
+            None => start.clone(),
+        };
+        if words.next().is_some() {
+            return None;
+        }
+        return Some(spacing(name)?.iter().copied().zip([start, end]).collect());
+    }
+    if !matches!(name, "margin" | "padding") {
+        return None;
+    }
+    let values: Vec<_> = raw
+        .split_ascii_whitespace()
+        .map(|word| spacing_value(name, word))
+        .collect::<Option<_>>()?;
+    let sides = match values.as_slice() {
+        [vertical, horizontal] => [vertical, horizontal, vertical, horizontal],
+        [top, horizontal, bottom] => [top, horizontal, bottom, horizontal],
+        [top, right, bottom, left] if right == left => [top, right, bottom, left],
+        _ => return None,
+    };
+    Some(
+        spacing(name)?
+            .iter()
+            .copied()
+            .zip(sides.into_iter().cloned())
+            .collect(),
+    )
+}
+
+pub fn alignment_keyword(name: &str, value: &str) -> Option<&'static str> {
+    match (name, value) {
+        (
+            "align-items" | "justify-items" | "align-self" | "justify-self",
+            "start" | "flex-start",
+        ) => Some("start"),
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "end" | "flex-end") => {
+            Some("end")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "center") => {
+            Some("center")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "stretch") => {
+            Some("stretch")
+        }
+        ("align-items" | "justify-items" | "align-self" | "justify-self", "baseline") => {
+            Some("baseline")
+        }
+        ("align-self" | "justify-self", "auto") => Some("auto"),
+        ("justify-content" | "align-content", "start" | "flex-start") => Some("start"),
+        ("justify-content" | "align-content", "end" | "flex-end") => Some("end"),
+        ("justify-content" | "align-content", "center") => Some("center"),
+        ("align-content", "stretch") => Some("stretch"),
+        ("align-content", "baseline") => Some("baseline"),
+        ("justify-content" | "align-content", "space-between") => Some("spaceBetween"),
+        ("justify-content" | "align-content", "space-around") => Some("spaceAround"),
+        ("justify-content" | "align-content", "space-evenly") => Some("spaceEvenly"),
+        _ => None,
+    }
+}
+
+pub fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(Vec<P>, V)> {
+    let property = match name {
+        "align-items" => P::AlignItems,
+        "justify-items" => P::JustifyItems,
+        "justify-self" => P::JustifySelf,
+        "align-self" => P::AlignSelf,
+        "align-content" => P::AlignContent,
+        "justify-content" => P::JustifyContent,
+        "flex-direction" => P::Direction,
+        "flex-wrap" => P::Wrap,
+        _ => return None,
+    };
+    let value = literal.map(str::trim).map(str::to_ascii_lowercase);
+    let keyword = match name {
+        "flex-direction" => match value.as_deref() {
+            Some(v @ ("row" | "column")) => Some(v),
+            _ => None,
+        },
+        "flex-wrap" => match value.as_deref() {
+            Some(v @ ("wrap" | "nowrap")) => Some(v),
+            _ => None,
+        },
+        _ => value.as_deref().and_then(|v| alignment_keyword(name, v)),
+    };
+    let value = match keyword {
+        Some(v) => V::Keyword { value: v.into() },
+        None => V::Unresolved {
+            text: source.into(),
+            reason: "Unsupported flex layout value".into(),
+            refinement: None,
+        },
+    };
+    Some((vec![property], value))
+}
+
+pub fn unresolved_alignment(raw: &str) -> V {
+    V::Unresolved {
+        text: raw.into(),
+        reason: "Unsupported alignment shorthand value".into(),
+        refinement: None,
+    }
+}
+
+/// Decompose the CSS place-* shorthands. A missing second value repeats the first.
+/// Values outside the simple keyword subset stay unresolved on both longhands rather
+/// than guessing how multi-keyword baseline or overflow-position grammar splits.
+pub fn alignment_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    let (first, second) = match name {
+        "place-items" => (P::AlignItems, P::JustifyItems),
+        "place-self" => (P::AlignSelf, P::JustifySelf),
+        "place-content" => (P::AlignContent, P::JustifyContent),
+        _ => return None,
+    };
+    let first_css = match name {
+        "place-items" => "align-items",
+        "place-self" => "align-self",
+        _ => "align-content",
+    };
+    let second_css = match name {
+        "place-items" => "justify-items",
+        "place-self" => "justify-self",
+        _ => "justify-content",
+    };
+    let words: Vec<_> = raw.split_ascii_whitespace().collect();
+    let parsed = match words.as_slice() {
+        [one] => Some((*one, *one)),
+        [first_value, second_value] => Some((*first_value, *second_value)),
+        _ => None,
+    }
+    .filter(|(a, b)| {
+        alignment_keyword(first_css, a).is_some() && alignment_keyword(second_css, b).is_some()
+    });
+    if let Some((a, b)) = parsed {
+        return Some(vec![
+            (
+                first,
+                V::Keyword {
+                    value: alignment_keyword(first_css, a)?.into(),
+                },
+            ),
+            (
+                second,
+                V::Keyword {
+                    value: alignment_keyword(second_css, b)?.into(),
+                },
+            ),
+        ]);
+    }
+    let unresolved = unresolved_alignment(raw);
+    Some(vec![(first, unresolved.clone()), (second, unresolved)])
+}
+
+pub fn css_ident(raw: &str) -> Option<String> {
+    let mut out = String::new();
+    let mut index = 0;
+    while index < raw.len() {
+        let c = raw[index..].chars().next()?;
+        if c != '\\' {
+            out.push(c);
+            index += c.len_utf8();
+            continue;
+        }
+        index += 1;
+        let first = raw[index..].chars().next()?;
+        if matches!(first, '\n' | '\r' | '\x0c') {
+            return None;
+        }
+        if first.is_ascii_hexdigit() {
+            let digits_start = index;
+            let mut digits = 0;
+            while digits < 6 {
+                let Some(c) = raw[index..].chars().next() else {
+                    break;
+                };
+                if !c.is_ascii_hexdigit() {
+                    break;
+                }
+                index += c.len_utf8();
+                digits += 1;
+            }
+            let value = u32::from_str_radix(&raw[digits_start..index], 16).ok()?;
+            out.push(if value == 0 {
+                '\u{fffd}'
+            } else {
+                char::from_u32(value).unwrap_or('\u{fffd}')
+            });
+            let mut chars = raw[index..].chars();
+            match chars.next() {
+                Some('\r') => {
+                    index += 1;
+                    if chars.next() == Some('\n') {
+                        index += 1;
+                    }
+                }
+                Some(c) if c.is_ascii_whitespace() => index += c.len_utf8(),
+                _ => {}
+            }
+        } else {
+            out.push(first);
+            index += first.len_utf8();
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}

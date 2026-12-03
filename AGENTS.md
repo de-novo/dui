@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Entry point for AI coding agents (and humans) working on `de-novo/dui`. Read this first, then follow the links.
-Updated: 2026-11-27 · Stage: v0.2.0 workspace crates (`dui-core`, `dui-ports`, `dui-storage`, `dui-app`, `dui`) & fact-only core ready · Next goal: the [default pipeline](docs/en/roadmap.md#default-pipeline) (AST model, approximate renderer)
+Updated: 2026-11-27 · Stage: v0.2.0 workspace crates (`dui-core`, `dui-css`, `dui-ports`, `dui-storage`, `dui-app`, `dui`) & fact-only core ready · Next goal: the [default pipeline](docs/en/roadmap.md#default-pipeline) (AST model, approximate renderer)
 
 ## Mission
 
@@ -71,7 +71,8 @@ The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture s
 4. **Dependency direction** ([Architecture §6](docs/en/architecture.md#6-dependency-direction-and-enforcement)):
    - `dui-core` depends on nothing in the workspace.
    - `dui-ports` depends only on `dui-core`.
-   - Each adapter depends only on `dui-ports` / `dui-core`, never on another adapter.
+   - `dui-css` depends only on `dui-core` and has no I/O, clock, or randomness.
+   - Each adapter depends only on `dui-ports` / `dui-core`, never on another adapter; language adapters may additionally depend on `dui-css`.
    - `dui-app` depends on no concrete adapter.
    - Only `dui-cli` wires concrete adapters and produces a binary.
 5. Denied lints: `unwrap_used`, `wildcard_enum_match_arm`; `iter_over_hash_type` in the core. Do not loosen a lint or a check to make it pass; fix the code.

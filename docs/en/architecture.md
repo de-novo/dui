@@ -245,6 +245,7 @@ dui/
 │   │       ├── rules/         # RulePack parsing (TryFrom) + symbol matching
 │   │       ├── session/       # Decider: Command, Event, Effect, SessionState, decide, evolve
 │   │       └── hash.rs        # canonical content hashing, ordering helpers
+│   ├── dui-css/               # pure CSS parsing, values and cascade evidence tables
 │   ├── dui-ports/             # TypeOracle, Host, Renderer + typed request / response contracts
 │   ├── dui-app/               # imperative shell: Effect interpreter, content-hash cache, store, shared CLI / MCP use cases
 │   ├── dui-cli/               # the only binary `dui`: composition root, CLI, MCP server, embedded canvas server
@@ -268,9 +269,10 @@ dui/
 | Unit | Responsibility | May depend on (workspace) |
 |---|---|---|
 | `dui-core` | Pure functional core: `model`, `pipeline`, `rules`, `session`, `hash` | nothing |
+| `dui-css` | Pure CSS stylesheet parsing, value parsing, cascade-evidence table construction, and multi-file combining; no I/O, clock, or randomness | `dui-core` |
 | `dui-ports` | The 3 port traits + typed contracts (`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
 | `crates/adapters/*` | One concrete port implementation each | `dui-ports`, `dui-core` (types) — **never another adapter** |
-| `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, never in another language adapter | `dui-core` — **never another adapter** |
+| `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, shared CSS evidence in `dui-css`, never in another language adapter | `dui-core`, `dui-ports`, `dui-css` — **never another adapter** |
 | `dui-app` | Effect interpreter, cache, store, use cases shared by CLI and MCP; works against port traits only | `dui-core`, `dui-ports` — **no concrete adapters** |
 | `dui-cli` | Single binary `dui`; wires concrete adapters (composition root); CLI (JSON output, stable exit codes, no prompts), MCP server, embedded canvas server | everything above |
 | `xtask` | Generates the 3-language framework tables and the CI matrix from `stacks.toml`; enforces dependency boundaries and the license allowlist | not linked into `dui` |
@@ -286,28 +288,36 @@ New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-
 ```mermaid
 flowchart BT
   core[dui-core]
+  css[dui-css] --> core
   ports[dui-ports] --> core
-  lts[dui-lang-ts] --> ports
+  lts[dui-lang-typescript] --> css
+  lts --> core
+  lhtml[dui-lang-html] --> css
+  lhtml --> core
   hv[dui-host-vite] --> ports
   rc[dui-render-chromium] --> ports
   app[dui-app] --> ports
   app --> core
   cli[dui-cli] --> app
   cli --> lts
+  cli --> lhtml
   cli --> hv
   cli --> rc
 ```
 
 Arrows point from the user to the provider. Adapters have no arrows between them. Only `dui-cli` knows concrete adapters.
 
+Maintainer decision (2026-12-03): `dui-css` is a core-level shared library, not an adapter. The TypeScript and static HTML web adapters must use one CSS parser and cascade-evidence implementation because otherwise every CSS improvement diverges between web inputs. JSX/TSX or HTML source evidence and file reading remain in the language adapters; evaluation of the versioned cascade evidence remains in `dui-expand`.
+
 ### 6.2 Automated checks (CI fails on any violation)
 
 1. **Workspace lints**: `unwrap_used` and `wildcard_enum_match_arm` denied everywhere; `iter_over_hash_type` denied in `dui-core`.
 2. **Core purity**: `clippy.toml` `disallowed-methods` / `disallowed-types` block `std::fs`, `std::net`, `std::process`, `std::env`, `SystemTime::now`, `Instant::now` and similar in `dui-core`.
-3. **Dependency graph** (`cargo xtask check-deps`, reading `cargo metadata`):
+3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
+   - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
    - `dui-ports` depends only on `dui-core` inside the workspace;
-   - each adapter depends only on `dui-ports` / `dui-core` inside the workspace;
+   - each adapter depends only on `dui-ports` / `dui-core` inside the workspace; language adapters may additionally depend on `dui-css`;
    - `dui-app` depends on no adapter;
    - only `dui-cli` produces a binary.
 4. **Licenses** (`cargo xtask check-licenses`, plus `cargo-deny` for Rust and an equivalent check for the pnpm workspace): direct and transitive dependencies must be MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, or Zlib. Build-only exception: unmodified `lightningcss` (MPL-2.0) and its official platform binaries may be installed transitively by Vite and Tailwind to process CSS. Build tooling may also install unmodified `tslib` (0BSD) as an optional transitive development dependency. Exclude their code and binaries from browser assets, the Rust executable, and release archives. All other dependencies follow the allowlist.

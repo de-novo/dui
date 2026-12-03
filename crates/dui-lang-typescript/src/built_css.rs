@@ -4,6 +4,8 @@
 //! evidence; hashes only prove that a copied artifact is byte-identical to the file named by the
 //! build's HTML or JavaScript.
 use dui_core::source_model as m;
+pub(crate) use dui_css::{BuiltCssSegment, remap_location, segment_for};
+use dui_css::{StylesheetSource, combine_sources, line_starts};
 use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -698,15 +700,6 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
     Some(BuiltCssInput { files, diagnostics })
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct BuiltCssSegment {
-    pub path: String,
-    pub start: u32,
-    pub end: u32,
-    pub order_tied: bool,
-    pub order_group: u32,
-}
-
 pub(crate) struct ConcatenatedBuiltCss {
     pub file: std::sync::Arc<crate::syntax::File>,
     pub segments: Vec<BuiltCssSegment>,
@@ -721,9 +714,6 @@ pub(crate) fn concatenate(
     files: &BTreeMap<String, std::sync::Arc<crate::syntax::File>>,
     input: &BuiltCssInput,
 ) -> Result<ConcatenatedBuiltCss, String> {
-    let mut src = String::new();
-    let mut segments = Vec::new();
-    let mut line_maps = Vec::new();
     if let [ordered] = input.files.as_slice() {
         let path = project_path(&ordered.path);
         let file = files
@@ -731,7 +721,7 @@ pub(crate) fn concatenate(
             .ok_or_else(|| format!("built CSS file was not loaded: {path}"))?
             .clone();
         let end = file.src.len() as u32;
-        line_maps.push(line_starts(&file.src));
+        let line_map = line_starts(&file.src);
         return Ok(ConcatenatedBuiltCss {
             file,
             segments: vec![BuiltCssSegment {
@@ -741,82 +731,35 @@ pub(crate) fn concatenate(
                 order_tied: ordered.order_tied,
                 order_group: ordered.order_group,
             }],
-            line_maps,
+            line_maps: vec![line_map],
         });
     }
+
+    let mut loaded = Vec::new();
     for ordered in &input.files {
         let path = project_path(&ordered.path);
         let file = files
             .get(&path)
-            .ok_or_else(|| format!("built CSS file was not loaded: {path}"))?;
-        let start = src.len();
-        src.push_str(&file.src);
-        let end = src.len();
-        src.push('\n');
-        line_maps.push(line_starts(&file.src));
-        segments.push(BuiltCssSegment {
+            .ok_or_else(|| format!("built CSS file was not loaded: {path}"))?
+            .clone();
+        loaded.push((path, file, ordered));
+    }
+    let sources: Vec<_> = loaded
+        .iter()
+        .map(|(path, file, ordered)| StylesheetSource {
             path,
-            start: start as u32,
-            end: end as u32,
+            src: &file.src,
             order_tied: ordered.order_tied,
             order_group: ordered.order_group,
-        });
-    }
-    let sha256 = format!("{:x}", Sha256::digest(src.as_bytes()));
+        })
+        .collect();
+    let combined = combine_sources(&sources)?;
     let mut parser = tree_sitter::Parser::new();
-    let mut file = crate::syntax::parse_file("<dui-built-css>.css", src, &mut parser)?;
-    file.sha256 = sha256;
+    let mut file = crate::syntax::parse_file("<dui-built-css>.css", combined.src, &mut parser)?;
+    file.sha256 = combined.sha256;
     Ok(ConcatenatedBuiltCss {
         file: std::sync::Arc::new(file),
-        segments,
-        line_maps,
+        segments: combined.segments,
+        line_maps: combined.line_maps,
     })
-}
-
-pub(crate) fn segment_for(segments: &[BuiltCssSegment], byte: u32) -> Option<usize> {
-    segments
-        .iter()
-        .position(|segment| byte >= segment.start && byte < segment.end)
-}
-
-pub(crate) fn remap_location(
-    segments: &[BuiltCssSegment],
-    location: &mut m::Location,
-    sources: &[BTreeMap<usize, (u32, u32)>],
-) {
-    let Some(index) = segment_for(segments, location.start) else {
-        return;
-    };
-    let segment = &segments[index];
-    let start = location.start.saturating_sub(segment.start);
-    let end = location.end.saturating_sub(segment.start);
-    let (line, column) = sources[index]
-        .range(..=start as usize)
-        .next_back()
-        .map(|(_, position)| *position)
-        .unwrap_or((1, 1));
-    location.file = segment.path.clone();
-    location.start = start;
-    location.end = end;
-    location.line = line;
-    location.column = column;
-}
-
-pub(crate) fn line_starts(src: &str) -> BTreeMap<usize, (u32, u32)> {
-    // Maps a byte offset to its one-based line and column. Column is Unicode characters,
-    // matching syntax::File::loc.
-    let mut out = BTreeMap::new();
-    let mut line = 1u32;
-    let mut column = 1u32;
-    for (byte, ch) in src.char_indices() {
-        out.insert(byte, (line, column));
-        if ch == '\n' {
-            line += 1;
-            column = 1;
-        } else {
-            column += 1;
-        }
-    }
-    out.insert(src.len(), (line, column));
-    out
 }

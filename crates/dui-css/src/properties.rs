@@ -1,0 +1,318 @@
+//! Built-CSS property coverage and shorthand expansion facts.
+
+use crate::value::spacing;
+use dui_core::source_model::{StyleProperty as P, StyleValue as V};
+use std::collections::BTreeMap;
+
+// Each supported property uses the same value parser as a source stylesheet.
+pub const DIRECT: &[(&str, P)] = &[
+    ("appearance", P::Appearance),
+    ("translate", P::Transform),
+    ("order", P::Order),
+    ("text-align", P::TextAlign),
+    ("border-collapse", P::BorderCollapse),
+    ("vertical-align", P::VerticalAlign),
+    ("text-transform", P::TextTransform),
+    ("white-space", P::WhiteSpace),
+    ("backdrop-filter", P::BackdropBlur),
+    ("border-style", P::BorderStyle),
+    ("border-top-width", P::BorderTopWidth),
+    ("border-top-color", P::BorderTopColor),
+    ("border-top-style", P::BorderTopStyle),
+    ("border-right-width", P::BorderRightWidth),
+    ("border-right-color", P::BorderRightColor),
+    ("border-right-style", P::BorderRightStyle),
+    ("border-bottom-width", P::BorderBottomWidth),
+    ("border-bottom-color", P::BorderBottomColor),
+    ("border-bottom-style", P::BorderBottomStyle),
+    ("border-left-width", P::BorderLeftWidth),
+    ("border-left-color", P::BorderLeftColor),
+    ("border-left-style", P::BorderLeftStyle),
+    ("position", P::Position),
+    ("top", P::Top),
+    ("right", P::Right),
+    ("bottom", P::Bottom),
+    ("left", P::Left),
+    ("z-index", P::ZIndex),
+    ("background-image", P::FillLayers),
+    ("background-image", P::DotRadius),
+    ("background-image", P::DotColor),
+    ("background-size", P::TileWidth),
+    ("background-size", P::TileHeight),
+    ("box-shadow", P::BoxShadow),
+    ("box-shadow", P::ShadowX),
+    ("box-shadow", P::ShadowY),
+    ("box-shadow", P::ShadowBlur),
+    ("box-shadow", P::ShadowSpread),
+    ("box-shadow", P::ShadowColor),
+    ("box-sizing", P::BoxSizing),
+    ("border-top-left-radius", P::BorderTopLeftRadius),
+    ("border-top-right-radius", P::BorderTopRightRadius),
+    ("border-bottom-right-radius", P::BorderBottomRightRadius),
+    ("border-bottom-left-radius", P::BorderBottomLeftRadius),
+    ("display", P::Display),
+    ("grid-template-columns", P::GridColumnMinimum),
+    ("overflow-x", P::OverflowX),
+    ("gap", P::Gap),
+    ("row-gap", P::RowGap),
+    ("column-gap", P::ColumnGap),
+    ("flex-shrink", P::Shrink),
+    ("flex-basis", P::FlexBasis),
+    ("color", P::Color),
+    ("color-scheme", P::ColorScheme),
+    ("background-color", P::Background),
+    ("border-color", P::BorderColor),
+    ("border-width", P::BorderWidth),
+    ("border-radius", P::BorderRadius),
+    ("opacity", P::Opacity),
+    ("font-family", P::FontFamily),
+    ("text-decoration-line", P::TextDecorationLine),
+    ("font-size", P::FontSize),
+    ("font-weight", P::FontWeight),
+    ("line-height", P::LineHeight),
+    ("letter-spacing", P::LetterSpacing),
+    ("width", P::Width),
+    ("height", P::Height),
+    ("min-width", P::MinWidth),
+    ("max-width", P::MaxWidth),
+    ("min-height", P::MinHeight),
+    ("max-height", P::MaxHeight),
+    ("flex-direction", P::Direction),
+    ("align-items", P::AlignItems),
+    ("justify-items", P::JustifyItems),
+    ("justify-self", P::JustifySelf),
+    ("align-self", P::AlignSelf),
+    ("align-content", P::AlignContent),
+    ("justify-content", P::JustifyContent),
+    ("flex-wrap", P::Wrap),
+    ("flex-grow", P::Grow),
+    ("padding-top", P::PaddingTop),
+    ("padding-bottom", P::PaddingBottom),
+    ("padding-inline-start", P::PaddingStart),
+    ("padding-inline-end", P::PaddingEnd),
+    ("margin-top", P::MarginTop),
+    ("margin-bottom", P::MarginBottom),
+    ("margin-inline-start", P::MarginStart),
+    ("margin-inline-end", P::MarginEnd),
+];
+
+pub fn flex_basis(raw: &str) -> Option<V> {
+    if matches!(
+        raw,
+        "auto" | "min-content" | "max-content" | "content" | "fit-content"
+    ) {
+        return Some(V::Keyword { value: raw.into() });
+    }
+    crate::value::size_value(P::Width, raw)
+        .filter(|v| matches!(v, V::Length { .. } | V::Clamp { .. }))
+}
+
+pub const BORDER_STYLES: &[&str] = &[
+    "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
+];
+pub const EDGES: &[(&str, [P; 3])] = &[
+    (
+        "border-top",
+        [P::BorderTopWidth, P::BorderTopColor, P::BorderTopStyle],
+    ),
+    (
+        "border-right",
+        [
+            P::BorderRightWidth,
+            P::BorderRightColor,
+            P::BorderRightStyle,
+        ],
+    ),
+    (
+        "border-bottom",
+        [
+            P::BorderBottomWidth,
+            P::BorderBottomColor,
+            P::BorderBottomStyle,
+        ],
+    ),
+    (
+        "border-left",
+        [P::BorderLeftWidth, P::BorderLeftColor, P::BorderLeftStyle],
+    ),
+];
+pub fn edge_properties(name: &str) -> Option<Vec<P>> {
+    let general = [P::BorderWidth, P::BorderColor, P::BorderStyle];
+    let part = match name {
+        "border" => None,
+        "border-width" => Some(0),
+        "border-color" => Some(1),
+        "border-style" => Some(2),
+        _ => {
+            for (side, props) in EDGES {
+                if name == *side {
+                    return Some(general.into_iter().chain(*props).collect());
+                }
+                if let Some(suffix) = name.strip_prefix(side) {
+                    let i = match suffix {
+                        "-width" => 0,
+                        "-color" => 1,
+                        "-style" => 2,
+                        _ => continue,
+                    };
+                    return Some(vec![general[i], props[i]]);
+                }
+            }
+            return None;
+        }
+    };
+    Some(match part {
+        None => general
+            .into_iter()
+            .chain(EDGES.iter().flat_map(|(_, props)| *props))
+            .collect(),
+        Some(i) => std::iter::once(general[i])
+            .chain(EDGES.iter().map(|(_, props)| props[i]))
+            .collect(),
+    })
+}
+
+pub fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
+    let mut args = raw
+        .strip_prefix("color-mix(")?
+        .strip_suffix(')')?
+        .split(',')
+        .map(str::trim);
+    if !matches!(args.next()?, "in srgb" | "in oklab" | "in oklch") {
+        return None;
+    }
+    let (base, weight) = args.next()?.rsplit_once(' ')?;
+    if args.next()? != "transparent" || args.next().is_some() {
+        return None;
+    }
+    let fraction = weight.strip_suffix('%')?.parse::<f64>().ok()? / 100.;
+    if !(0.0..=1.0).contains(&fraction) {
+        return None;
+    }
+    let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
+        vars.get(key)?.as_ref()?
+    } else {
+        base
+    };
+    let V::Color { value } = crate::value::color(base)? else {
+        return None;
+    };
+    crate::value::with_alpha(&value, fraction)
+}
+pub fn css_words(raw: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    for (index, c) in raw.char_indices() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            c if c.is_ascii_whitespace() && depth == 0 => {
+                if let Some(from) = start.take() {
+                    out.push(&raw[from..index]);
+                }
+            }
+            _ => {}
+        }
+        if !c.is_ascii_whitespace() && start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(from) = start {
+        out.push(&raw[from..]);
+    }
+    out
+}
+
+pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
+    let tokens = css_words(raw);
+    match tokens.as_slice() {
+        [a] => Some([a, a, a, a]),
+        [a, b] => Some([a, b, a, b]),
+        [a, b, c] => Some([a, b, c, b]),
+        [a, b, c, d] => Some([a, b, c, d]),
+        _ => None,
+    }
+}
+pub fn affected(name: &str) -> Vec<P> {
+    match name {
+        "gap" | "grid-gap" => return vec![P::Gap, P::RowGap, P::ColumnGap],
+        "row-gap" | "grid-row-gap" => return vec![P::Gap, P::RowGap],
+        "column-gap" | "grid-column-gap" => return vec![P::Gap, P::ColumnGap],
+        _ => {}
+    }
+    match name {
+        "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
+        "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
+        "background-position" | "background-repeat" | "background-origin" | "background-clip" => {
+            return vec![P::FillLayers];
+        }
+        "box-shadow" => {
+            return vec![P::BoxShadow];
+        }
+        "inset" => return vec![P::Top, P::Right, P::Bottom, P::Left],
+        "border-radius" => {
+            return vec![
+                P::BorderRadius,
+                P::BorderTopLeftRadius,
+                P::BorderTopRightRadius,
+                P::BorderBottomRightRadius,
+                P::BorderBottomLeftRadius,
+            ];
+        }
+        _ => {}
+    }
+    if name.starts_with("border-")
+        && name.ends_with("-radius")
+        && let Some((_, corner)) = DIRECT
+            .iter()
+            .find(|(css, _)| *css == name && *css != "border-radius")
+    {
+        return vec![P::BorderRadius, *corner];
+    }
+    if let Some(edges) = edge_properties(name) {
+        return edges;
+    }
+    if let Some(props) = spacing(name) {
+        return props.to_vec();
+    }
+    if let Some((_, prop)) = DIRECT.iter().find(|(css, _)| *css == name) {
+        return vec![*prop];
+    }
+    match name {
+        "overflow" => vec![P::OverflowX],
+        "background" => vec![
+            P::Background,
+            P::FillLayers,
+            P::DotRadius,
+            P::DotColor,
+            P::TileWidth,
+            P::TileHeight,
+        ],
+        "border" | "border-top" | "border-bottom" | "border-left" | "border-right"
+        | "border-inline" | "border-block" => vec![P::BorderWidth, P::BorderColor],
+        "text-decoration" => vec![P::TextDecorationLine],
+        "font" => vec![P::FontSize, P::LineHeight, P::FontFamily, P::FontWeight],
+        "flex" => vec![P::Grow, P::Shrink, P::FlexBasis],
+        "flex-flow" => vec![P::Direction, P::Wrap],
+        "place-items" => vec![P::AlignItems, P::JustifyItems],
+        "place-self" => vec![P::AlignSelf, P::JustifySelf],
+        "place-content" => vec![P::AlignContent, P::JustifyContent],
+        "padding-block" | "padding-block-start" | "padding-block-end" => {
+            vec![P::PaddingTop, P::PaddingBottom]
+        }
+        "padding-left" | "padding-right" => vec![P::PaddingStart, P::PaddingEnd],
+        "margin-block" | "margin-block-start" | "margin-block-end" => {
+            vec![P::MarginTop, P::MarginBottom]
+        }
+        "margin-left" | "margin-right" => vec![P::MarginStart, P::MarginEnd],
+        "inline-size" | "block-size" => vec![P::Width, P::Height],
+        "min-inline-size" | "min-block-size" => vec![P::MinWidth, P::MinHeight],
+        "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
+        "all" => DIRECT.iter().map(|(_, p)| *p).collect(),
+        n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
+        n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
+        n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
+        _ => vec![],
+    }
+}
