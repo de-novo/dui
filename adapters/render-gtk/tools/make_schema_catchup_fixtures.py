@@ -35,11 +35,11 @@ write("long-text-wrap",el("root","main",[decl("display",K("flex")),decl("directi
 input_box=el("input","input",[decl("boxSizing",K("border-box")),decl("width",L(100,"percent")),decl("height",L(36)),decl("paddingStart",L(12)),decl("paddingEnd",L(12)),decl("borderWidth",L(1)),decl("borderColor",C("#333333")),decl("borderStyle",K("solid")),decl("background",C("#ffffff"))])
 select_box=el("select","select",[decl("boxSizing",K("border-box")),decl("width",L(100,"percent")),decl("height",L(36)),decl("marginTop",L(8)),decl("borderWidth",L(1)),decl("borderColor",C("#333333")),decl("borderStyle",K("solid"))],[el("option","option",[],[text("option-text","English")])])
 form=el("form","form",[decl("display",K("grid")),decl("width",L(100,"percent")),decl("maxWidth",L(384)),decl("paddingStart",L(32)),decl("paddingEnd",L(32))],[input_box,select_box])
-write("maxwidth-form-controls",el("root","main",[decl("display",K("grid")),decl("paddingStart",L(16)),decl("paddingEnd",L(16))],[form]))
+write("maxwidth-form-controls",el("root","main",[decl("display",K("grid")),decl("width",K("fill")),decl("paddingStart",L(16)),decl("paddingEnd",L(16))],[form]))
 
 unresolved={"kind":"unresolved","text":"color:var(--missing)","reason":"fixture unresolved cascade"}
-link=el("link","a",[decl("color",unresolved)],[text("link-text","link")])
-target=el("target","div",[decl("width",L(120)),decl("height",L(30)),decl("color",unresolved)],[text("target-text","visible text")])
+link=el("link","a",[decl("width",L(40)),decl("height",L(16)),decl("color",unresolved)])
+target=el("target","div",[decl("width",L(120)),decl("height",L(30)),decl("color",unresolved)])
 write("unresolved-cascade-marker",el("root","main",[decl("display",K("flex")),decl("direction",K("column")),*font],[link,target]))
 
 svg=el("icon","svg",props={"viewBox":lit("0 0 24 24"),"width":lit(24),"height":lit(24)},children=[
@@ -67,7 +67,7 @@ fill={"kind":"fillLayers","layers":[
 ]}
 write("layered-fills",el("root","main",[decl("width",L(120)),decl("height",L(80)),decl("fillLayers",fill)]))
 
-reason="a long diagnostic reason that stays in the tooltip rather than becoming visible content"
+reason="diagnostic reason hidden from the visible label"
 for scheme in ("light","dark"):
     bg=C("#ffffff" if scheme=="light" else "#000000")
     write("placeholder-"+scheme,el("root","main",[decl("display",K("flex")),decl("direction",K("column")),decl("width",L(260)),decl("background",bg)],[ph("placeholder",reason,"package export"),el("after","div",[decl("width",L(20)),decl("height",L(10))])]),scheme)

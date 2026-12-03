@@ -24,6 +24,17 @@
             }
           },
           {
+            "property": "width",
+            "value": {
+              "kind": "keyword",
+              "value": "fill"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "width"
+            }
+          },
+          {
             "property": "paddingStart",
             "value": {
               "kind": "length",

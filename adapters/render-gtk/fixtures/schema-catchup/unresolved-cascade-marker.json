@@ -77,6 +77,30 @@
             "tag": "a",
             "style": [
               {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 40,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              },
+              {
                 "property": "color",
                 "value": {
                   "kind": "unresolved",
@@ -89,18 +113,7 @@
                 }
               }
             ],
-            "children": [
-              {
-                "kind": "text",
-                "id": "dui-expand/link-text",
-                "parts": [
-                  {
-                    "kind": "literal",
-                    "value": "link"
-                  }
-                ]
-              }
-            ]
+            "children": []
           },
           {
             "kind": "element",
@@ -144,18 +157,7 @@
                 }
               }
             ],
-            "children": [
-              {
-                "kind": "text",
-                "id": "dui-expand/target-text",
-                "parts": [
-                  {
-                    "kind": "literal",
-                    "value": "visible text"
-                  }
-                ]
-              }
-            ]
+            "children": []
           }
         ]
       }

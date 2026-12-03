@@ -1159,7 +1159,9 @@ def collect_bounds(canvas,builder):
         target=rec.get("widget")
         if target is None: continue
         ok,bounds=target.compute_bounds(canvas)
-        if not ok: continue
+        if not ok:
+            if not target.get_visible(): boxes.append({"id":rec["id"],"x":0.0,"y":0.0,"width":0.0,"height":0.0})
+            continue
         x,y,w,h=rect_tuple(bounds)
         boxes.append({"id":rec["id"],"x":x,"y":y,"width":w,"height":h})
     byid={box["id"]:box for box in boxes}

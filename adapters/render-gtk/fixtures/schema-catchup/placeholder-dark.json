@@ -62,7 +62,7 @@
           {
             "kind": "placeholder",
             "id": "dui-expand/placeholder",
-            "reason": "a long diagnostic reason that stays in the tooltip rather than becoming visible content",
+            "reason": "diagnostic reason hidden from the visible label",
             "subject": "package export"
           },
           {
