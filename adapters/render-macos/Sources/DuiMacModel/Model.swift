@@ -243,10 +243,29 @@ public struct UnsupportedNode: Decodable {
     }
 }
 
+public struct StyleProvenance: Decodable {
+    public let syntax: String
+    public let text: String?
+
+    enum CodingKeys: String, CodingKey { case syntax, text }
+
+    public init(from decoder: Decoder) throws {
+        if let single = try? decoder.singleValueContainer(), let syntax = try? single.decode(String.self) {
+            self.syntax = syntax
+            text = nil
+            return
+        }
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        syntax = try container.decodeIfPresent(String.self, forKey: .syntax) ?? "unknown"
+        text = try container.decodeIfPresent(String.self, forKey: .text)
+    }
+}
+
 public struct StyleDeclaration: Decodable {
     public let property: String
     public let value: StyleValue
     public let when: Condition?
+    public let from: StyleProvenance?
 }
 
 public indirect enum StyleValue: Decodable {

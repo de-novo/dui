@@ -97,8 +97,9 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 ## Repository layout
 
 - `Sources/DuiMacRenderHost`: capture host executable
-- `Sources/DuiMacModel`: schema-v1 decoding, layout, text measurement and paint primitives
-- `Sources/DuiSwiftUIRenderer`: SwiftUI primitive drawing
+- `Sources/DuiCoreTextMeasurer`: Core Text JSON-lines measurer executable for `dui layout-boxes --measurer`
+- `Sources/DuiMacModel`: schema-v1 decoding, shared-layout painting, text measurement and paint primitives
+- `Sources/DuiSwiftUIRenderer`: SwiftUI primitive drawing and shared-layout host
 - `Sources/DuiAppKitRenderer`: AppKit primitive drawing
 - `fixtures/cells`: schema-v1 fixtures and per-viewport assertions
 - `scripts`: deterministic cell derivation and fixture generation
@@ -109,6 +110,27 @@ Build products, capture output, logs and validator build output are intentionall
 
 ## Layout path
 
-Geometry is produced by framework layout APIs rather than the adapter's former shared frame engine. SwiftUI uses `HStack(spacing:)`, `VStack(spacing:)`, `ZStack`, `.frame(width:height:minWidth:maxWidth:minHeight:maxHeight)`, `.padding`, alignment, and `.offset` for relative-position offsets. AppKit uses `NSLayoutConstraint` and anchor relationships on real `NSView` objects, including spacing, padding, margin, size, and relative-offset constants, with layer-backed drawing. Shared adapter code only decodes the model and resolves scalar units such as `rem`, `em`, viewport units, `sp`, percentages, and `clamp` before feeding numbers to those native APIs. The capture host does not invoke `DuiMacModel/Layout.swift`.
+Explicit verification captures can use the shared layout tree produced by `dui layout-boxes`. The caller passes the tree path in the capture job as `layoutTree`. In this mode the window content paints every box and every `textLines` fragment at the supplied CSS-pixel coordinates. SwiftUI only hosts an exact-position AppKit canvas; it does not re-wrap, re-align, or re-layout the text. AppKit uses the same canvas implementation directly.
 
-No custom adapter frame layout exception is currently claimed for a supported cell. If a future value has no native equivalent, its mapping must name that missing API explicitly or the cell remains unsupported.
+The shared mode measures text with `dui-coretext-measurer`, a JSON-lines Core Text program in the same Swift package. The measurer, the `layout_spike` verification helper, and fragment painting use the same `CoreTextMeasure` implementation for family resolution, optical sizing behavior, weight and italic conversion, kerning, Korean/CJK fallback, emoji fallback, and `line-height: normal` metrics. The fallback segmentation is written from Apple Core Text font-cascade behavior and is shared rather than copied into the verifier.
+
+CSS-styled controls are painted as boxes. Native AppKit chrome is inserted only when the control is a native-capable form element, its effective appearance is `auto` or a native macOS appearance value, and every winning box-impacting declaration came from the user-agent sheet. Author box, border, background, fill, padding or radius declarations keep the control on the CSS-painted path while text paint properties still apply. A closed `select` paints its selected text rather than its child `option` boxes.
+
+When a capture job omits `layoutTree`, the legacy SwiftUI/AppKit native-layout path remains available as the fallback compatibility mode for existing cell fixtures. This mirrors the GTK rollout: existing schema-cell checks continue to exercise the old path unless a caller explicitly supplies shared boxes.
+
+The additive `dui-layout` change for this rollout is SVG child geometry. `circle`, `ellipse`, `line`, `path`, `polygon`, `polyline` and `rect` child boxes are transformed from `viewBox` coordinates into the SVG viewport using the same uniform fit the painter uses. Without those boxes the shared renderer would know the outer SVG rectangle but not the geometry evidence for the shapes inside it. The implementation is additive and does not change text, block, flex, grid or table layout.
+
+Build and use the measurer for one expanded model:
+
+```sh
+cd adapters/render-macos
+swift build
+cd ../..
+target/debug/dui layout-boxes expanded.json \
+  --component 'component#id' \
+  --width 390 --height 844 \
+  --measurer "$PWD/adapters/render-macos/.build/debug/dui-coretext-measurer" \
+  --tree-out tree.json --out boxes.json
+```
+
+`tree.json` is the renderer input; `boxes.json` is the flattened geometry evidence consumed by `scripts/compare-geometry.mts --boxes`.
