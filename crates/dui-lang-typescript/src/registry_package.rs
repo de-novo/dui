@@ -222,7 +222,6 @@ pub(crate) struct RegistryPackages {
     lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
-    component_state_rules: BTreeMap<String, String>,
     zustand_create_rules: BTreeMap<String, String>,
     class_rules: Vec<ClassHelperRule>,
     lucide_provider: bool,
@@ -456,12 +455,10 @@ fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
         let rules = render_delegation_rules();
-        let component_state_rules = component_state_rules();
         let store_rules = store_rules();
         let mut lucide = BTreeMap::new();
         let mut installed = BTreeMap::new();
         let mut render_rules = BTreeMap::new();
-        let mut component_rules = BTreeMap::new();
         let mut zustand_create_rules = BTreeMap::new();
         let lucide_provider = files.values().any(|file| {
             file.bindings
@@ -519,17 +516,6 @@ impl RegistryPackages {
                         render_rules.insert(file.path.clone(), rule.id.clone());
                     }
                 }
-                for rule in &component_state_rules {
-                    if module == &rule.module
-                        && let Some(version) = installed
-                            .get(&file.path)
-                            .and_then(|packages| packages.get(rule.package.as_str()))
-                        && semver(version)
-                            .is_some_and(|version| in_component_state_range(version, rule))
-                    {
-                        component_rules.insert(file.path.clone(), rule.id.clone());
-                    }
-                }
                 for rule in &store_rules {
                     if module == &rule.module
                         && symbol == &rule.symbol
@@ -547,7 +533,6 @@ impl RegistryPackages {
             lucide,
             installed,
             render_rules,
-            component_state_rules: component_rules,
             zustand_create_rules,
             class_rules: class_helper_rules(),
             lucide_provider,
@@ -574,13 +559,28 @@ impl RegistryPackages {
             .map(|rule| (rule.as_str(), format!("render-delegation:{rule}")))
     }
 
-    pub(crate) fn component_state_rule(&self, path: &str, module: &str, rule_id: &str) -> bool {
-        self.component_state_rules.get(path).is_some_and(|rule| {
-            rule == rule_id
-                && component_state_rules()
-                    .iter()
-                    .any(|candidate| &candidate.id == rule && candidate.module == module)
+    fn consistent_installed_version(&self, path: &str, package: &str) -> Option<&str> {
+        self.installed_version(path, package).or_else(|| {
+            let mut versions = self
+                .installed
+                .values()
+                .filter_map(|packages| packages.get(package).map(String::as_str));
+            let first = versions.next()?;
+            versions.all(|version| version == first).then_some(first)
         })
+    }
+
+    pub(crate) fn component_state_rule(&self, path: &str, module: &str, rule_id: &str) -> bool {
+        let rules = component_state_rules();
+        let Some(rule) = rules
+            .iter()
+            .find(|rule| rule.id == rule_id && rule.module == module)
+        else {
+            return false;
+        };
+        self.consistent_installed_version(path, &rule.package)
+            .and_then(semver)
+            .is_some_and(|version| in_component_state_range(version, rule))
     }
 
     pub(crate) fn zustand_create_rule(&self, path: &str) -> bool {
@@ -622,8 +622,12 @@ impl RegistryPackages {
             out.push_str(&provenance);
             out.push(';');
         }
-        if let Some(rule) = self.component_state_rules.get(path) {
-            out.push_str(&format!("component-state:{rule};"));
+        for rule in component_state_rules() {
+            if let Some(version) = self.consistent_installed_version(path, &rule.package)
+                && semver(version).is_some_and(|version| in_component_state_range(version, &rule))
+            {
+                out.push_str(&format!("component-state:{}:{};", rule.id, version));
+            }
         }
         if let Some(rule) = self.zustand_create_rules.get(path) {
             out.push_str(&format!("store:{rule};"));

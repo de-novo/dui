@@ -4813,8 +4813,6 @@ impl Context<'_> {
         }
         self.named_element(n, id, name)
     }
-    /// Read one open-state prop through ordinary JSX attribute ordering. A later spread may
-    /// override an earlier named value only when the object is proven to contain that key.
     fn dialog_prop_expr(&self, open: Ast<'_>, key: &str) -> m::Expr {
         let mut value = m::Expr::Undefined;
         for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
@@ -4833,7 +4831,20 @@ impl Context<'_> {
             else {
                 continue;
             };
-            let object = self.expr(object_node);
+            let object = if matches!(
+                object_node.kind(),
+                "identifier" | "shorthand_property_identifier"
+            ) && let Some(slot) = self.slots.iter().find(|slot| {
+                slot.kind == m::SlotKind::Prop
+                    && slot.name.strip_prefix("...") == Some(self.file.text(object_node))
+            }) {
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                }
+            } else {
+                self.expr(object_node)
+            };
             let key_expr = m::Expr::Literal { value: key.into() };
             let contains = m::Expr::Binary {
                 operator: "in".into(),
@@ -4867,18 +4878,23 @@ impl Context<'_> {
         }
     }
 
-    /// Lower the documented Base UI dialog open-state contract without running package code.
-    /// The root supplies its open value to descendant parts; portal, backdrop and popup exist
-    /// only for the proven-open arm. Unknown values remain ordinary expansion placeholders.
-    fn base_ui_dialog_node(&self, open: Ast<'_>, el: m::Element) -> Option<m::Node> {
-        let module = el.module.as_deref()?;
-        let part = base_ui_dialog_part(module, &el.tag)?;
-        let registry = self.registry?;
-        if !registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE) {
-            return None;
+    fn base_ui_dialog_node(&self, open: Ast<'_>, el: m::Element) -> Result<m::Node, m::Element> {
+        let matches_rule = el
+            .module
+            .as_deref()
+            .and_then(|module| base_ui_dialog_part(module, &el.tag).map(|part| (module, part)))
+            .is_some_and(|(module, _)| {
+                self.registry.is_some_and(|registry| {
+                    registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE)
+                })
+            });
+        if !matches_rule {
+            return Err(el);
         }
+        let part = base_ui_dialog_part(el.module.as_deref().unwrap_or_default(), &el.tag)
+            .unwrap_or_default();
         match part {
-            "Root" => Some(m::Node::Fragment(m::Fragment {
+            "Root" => Ok(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue {
                     context: BASE_UI_DIALOG_CONTEXT.into(),
                     value: self.dialog_open_expr(open),
@@ -4892,7 +4908,7 @@ impl Context<'_> {
             })),
             "Portal" | "Backdrop" | "Popup" => {
                 let location = el.location.clone();
-                Some(m::Node::Branch(m::Branch {
+                Ok(m::Node::Branch(m::Branch {
                     id: format!("{}.open", el.id),
                     on: m::Expr::Context {
                         context: BASE_UI_DIALOG_CONTEXT.into(),
@@ -4911,7 +4927,7 @@ impl Context<'_> {
                     location,
                 }))
             }
-            _ => None,
+            _ => Err(el),
         }
     }
 
@@ -5612,10 +5628,9 @@ impl Context<'_> {
             })
         } else {
             el.prop_sources = prop_sources;
-            if let Some(node) = self.base_ui_dialog_node(open, el.clone()) {
-                node
-            } else {
-                m::Node::Element(el)
+            match self.base_ui_dialog_node(open, el) {
+                Ok(node) => node,
+                Err(el) => m::Node::Element(el),
             }
         }
     }
