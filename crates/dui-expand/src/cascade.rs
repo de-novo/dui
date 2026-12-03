@@ -581,13 +581,11 @@ fn build_tree(
                             matches!(source, sm::Node::Element(source_element) if ["className", "class"].iter().any(|name| source_element.props.contains_key(*name)))
                         })
                         && !class_value_proven;
-                    if *closed && !source_class_unproven {
-                        let known = match &classes {
-                            ClassEvidence::Closed(classes)
-                            | ClassEvidence::PartiallyKnown(classes) => classes.clone(),
-                            ClassEvidence::Finite { yes, .. } => yes.clone(),
-                        };
-                        classes = ClassEvidence::Closed(known);
+                    if *closed
+                        && !source_class_unproven
+                        && let ClassEvidence::PartiallyKnown(known) = &classes
+                    {
+                        classes = ClassEvidence::Closed(known.clone());
                     }
                 }
                 let index = elements.len();

@@ -2302,6 +2302,59 @@ fn autofocus_focusability_uses_contenteditable_and_inert_evidence() {
 }
 
 #[test]
+fn closed_finite_class_evidence_preserves_maybe_alternatives() {
+    fn slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop",
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["props"]["className"] = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"child.capture","path":[]},
+        "consequent":{"kind":"literal","value":"capture-frame"},
+        "alternate":{"kind":"literal","value":"model-frame-shell"},
+    });
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[slot("child","capture")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},"location":location(),
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let source = model_components(
+        vec![child, root_component],
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["capture-frame"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    assert!(
+        matches!(width(child), Some(sm::StyleValue::Unresolved { .. })),
+        "a closed finite maybe class is uncertain, not proven absent: {child:#?}"
+    );
+}
+
+#[test]
 fn pseudo_element_subject_rules_never_style_the_originating_element() {
     let pseudo_ast = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"before","element":true}]}]});
     let mut pseudo_rule = width_rule("r2", pseudo_ast, 2, 42.0);
