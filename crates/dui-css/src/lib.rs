@@ -14,7 +14,7 @@ mod source;
 pub mod value;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
-pub use cascade::{CascadeTable, css_property, parse_file};
+pub use cascade::{CascadeTable, css_property, expand_declaration, parse_file, split_declarations, typed_value};
 pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
     finish_concatenated_cascade, line_starts, remap_location, segment_for,
