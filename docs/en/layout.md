@@ -74,7 +74,12 @@ The engine maps the expanded style data to a Taffy style tree:
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
 - intrinsic image and SVG aspect ratios when width/height evidence exists;
-- automatic table column measurement and distribution for the HTML table structure represented in the model. Table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+- CSS table display types for the table structure represented in the model:
+  - `table` and `inline-table` establish table layout. Row groups, rows, cells and captions are recognized from their display values rather than depending on HTML tag names or on display being absent.
+  - `table-column` and `table-column-group` produce no box. The first header group is ordered before ordinary rows and the first footer group after them; captions use the default top position.
+  - Consecutive `table-cell` boxes without a row parent are wrapped in anonymous row (and, when needed, anonymous table) objects that structure layout but do not appear in the output box tree.
+  - Automatic table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+  - Table support remains structural rather than complete CSS fragmentation and painting: fixed table layout, column spans, row spans, border-spacing and border conflict resolution, column style propagation, `caption-side`, cell baselines and `vertical-align`, and the outer inline-placement behavior of `inline-table` remain open.
 
 The root component box is a block-level box in the viewport. Whitespace-only text nodes collapsed by CSS do not create boxes. Replaced elements and text leaves participate through measure callbacks.
 
