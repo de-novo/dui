@@ -22,6 +22,7 @@ async function main(): Promise<void> {
   const height = numberOption("--height", 844);
   const out = resolve(option("--out") ?? resolve(adapterRoot, "out/render-model.png"));
   const htmlOut = option("--html-out") ? resolve(option("--html-out")!) : undefined;
+  const boxesOut = option("--boxes-out") ? resolve(option("--boxes-out")!) : undefined;
   const component = option("--component") ?? "";
   const slotsPath = option("--slots");
   const slots = slotsPath ? JSON.parse(readFileSync(slotsPath, "utf8")) : {};
@@ -53,6 +54,27 @@ async function main(): Promise<void> {
       true,
     );
     writeFileSync(out, await cdp.screenshot(page));
+    if (boxesOut) {
+      const boxes = await cdp.evaluate(
+        page,
+        `[...document.querySelectorAll("[data-dui-node]")].map((element) => {
+          const rect = element.getBoundingClientRect();
+          const computed = getComputedStyle(element);
+          return {
+            id: element.getAttribute("data-dui-node"),
+            tag: element.localName,
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+            visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
+          };
+        })`,
+        false,
+      );
+      mkdirSync(dirname(boxesOut), { recursive: true });
+      writeFileSync(boxesOut, `${JSON.stringify(boxes, null, 2)}\n`);
+    }
     await cdp.closePage(page);
   } finally {
     await cdp.close();
