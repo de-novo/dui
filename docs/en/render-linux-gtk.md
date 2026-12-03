@@ -6,16 +6,16 @@ English | [简体中文](../zh-CN/render-linux-gtk.md) | [한국어](../ko/rende
 
 ## Renderer environment
 
-| Item | Value |
-|---|---|
-| Official renderer | GTK 4, rasterized through a `GskCairoRenderer` render node |
-| Container image | `debian:trixie-slim` |
-| GTK | 4.18.6+ds-2 |
-| Cairo | 1.18.4 |
-| Pango | 1.56.3 |
-| Display | Xvfb inside a local Linux/aarch64 Docker container |
-| Scale factor | 1 |
-| Fixture font scale | 1.5 |
+| Item               | Value                                                      |
+| ------------------ | ---------------------------------------------------------- |
+| Official renderer  | GTK 4, rasterized through a `GskCairoRenderer` render node |
+| Container image    | `debian:trixie-slim`                                       |
+| GTK                | 4.18.6+ds-2                                                |
+| Cairo              | 1.18.4                                                     |
+| Pango              | 1.56.3                                                     |
+| Display            | Xvfb inside a local Linux/aarch64 Docker container         |
+| Scale factor       | 1                                                          |
+| Fixture font scale | 1.5                                                        |
 
 The host used for the initial implementation was macOS arm64. Because it is not Linux, GTK runs in the pinned local container above. No Boat or remote VM is used.
 
@@ -48,7 +48,11 @@ The current column reports 427 supported cells out of 1382. The remaining 955 ce
 
 ## Layout path
 
-The schema-cell proof path still uses GTK widget layout, not adapter-computed frames. For expanded-model captures, the renderer also has an explicit shared-layout mode: `dui layout-boxes` writes a `dui-layout` box tree using Pango text measurement, and `gtk_capture.py --layout-tree` paints widgets at those exact boxes with an absolute allocation manager. In that mode GTK remains responsible for fills, borders, text, images, SVG and native control painting, but GTK container layout no longer chooses box geometry. Without `--layout-tree`, the legacy path resolves units such as `rem`, `em`, viewport units, `sp`, percentages, and `clamp` into GTK logical pixels and feeds those numbers to native APIs: `Gtk.Widget.width-request`/`height-request`, widget margins, `halign`/`valign`, `hexpand`/`vexpand`, visibility, `Gtk.Box` orientation and spacing, `Gtk.Grid.attach`, `Gtk.Overlay`, and GTK CSS `min-width`/`min-height`, padding, borders, radius, background, color, and font properties through `Gtk.CssProvider`.
+The schema-cell proof path still uses GTK widget layout, not adapter-computed frames. For expanded-model captures, the renderer also has an explicit shared-layout mode: `dui layout-boxes` writes a `dui-layout` box tree using Pango text measurement, and `gtk_capture.py --layout-tree` paints widgets at those exact boxes with an absolute allocation manager. In that mode GTK remains responsible for fills, borders, text, images, SVG and native control painting, but GTK container layout no longer chooses box geometry.
+
+When a box contains additive `textLines`, shared-layout mode paints those fragments directly with a small Pango/Cairo canvas. The fragment position and baseline are box-relative CSS-pixel values produced by the same Pango measurer used for layout. The canvas disables wrapping and uses fractional, unhinted advances, fragment foreground color, font family/size/weight/style, letter spacing, line height, and grayscale antialiasing. GTK therefore does not re-wrap text or apply a second text-alignment decision inside the widget. If a box has no `textLines` (for older consumers or non-text boxes), the previous widget text path remains the fallback.
+
+Without `--layout-tree`, the legacy path resolves units such as `rem`, `em`, viewport units, `sp`, percentages, and `clamp` into GTK logical pixels and feeds those numbers to native APIs: `Gtk.Widget.width-request`/`height-request`, widget margins, `halign`/`valign`, `hexpand`/`vexpand`, visibility, `Gtk.Box` orientation and spacing, `Gtk.Grid.attach`, `Gtk.Overlay`, and GTK CSS `min-width`/`min-height`, padding, borders, radius, background, color, and font properties through `Gtk.CssProvider`.
 
 `max-width` and `max-height` are the only custom-layout exceptions in the current supported set. GTK 4 has no native `max-width` or `max-height` API, so those cells use a documented custom `Gtk.LayoutManager` whose mapping says exactly that. Positive wrapping with `wrap` and weighted flex `shrink` are unsupported because `Gtk.FlowBox`/`Gtk.Box` did not reproduce the required CSS-flex geometry in proof captures; they are not falsely claimed as supported.
 
