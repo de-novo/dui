@@ -1,6 +1,7 @@
 # GPUI 渲染器
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
+> **过期翻译占位**：本文档自英文版共享布局更新后尚未同步。请以[英文原文](../en/render-gpui.md)为准；英文是权威来源。
 
 > 状态：dui 0.4 G3 实验实现。1382 个单元中 377 个已有官方渲染器证明，1005 个仍为 unsupported。
 

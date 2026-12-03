@@ -1,0 +1,205 @@
+[
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+    "x": 0.0,
+    "y": 0.0,
+    "width": 390.0,
+    "height": 844.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+    "x": 39.0,
+    "y": 188.375,
+    "width": 312.0,
+    "height": 467.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+    "x": 65.0,
+    "y": 312.875,
+    "width": 260.0,
+    "height": 16.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+    "x": 65.0,
+    "y": 320.5,
+    "width": 110.41063,
+    "height": 1.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+    "x": 185.16063,
+    "y": 312.875,
+    "width": 19.67875,
+    "height": 16.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+    "x": 214.58939,
+    "y": 320.5,
+    "width": 110.41063,
+    "height": 1.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+    "x": 65.0,
+    "y": 345.375,
+    "width": 260.0,
+    "height": 66.5
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+    "x": 65.0,
+    "y": 345.375,
+    "width": 260.0,
+    "height": 16.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+    "x": 65.0,
+    "y": 367.875,
+    "width": 260.0,
+    "height": 44.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+    "x": 65.0,
+    "y": 428.125,
+    "width": 260.0,
+    "height": 16.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+    "x": 65.0,
+    "y": 433.6875,
+    "width": 4.875,
+    "height": 4.875
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+    "x": 65.0,
+    "y": 214.375,
+    "width": 260.0,
+    "height": 22.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+    "x": 76.375,
+    "y": 428.125,
+    "width": 234.27188,
+    "height": 16.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+    "x": 65.0,
+    "y": 460.375,
+    "width": 260.0,
+    "height": 44.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+    "x": 65.0,
+    "y": 520.625,
+    "width": 260.0,
+    "height": 16.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+    "x": 131.22324,
+    "y": 521.925,
+    "width": 39.3575,
+    "height": 13.65
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+    "x": 170.58075,
+    "y": 521.925,
+    "width": 9.481018,
+    "height": 13.65
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+    "x": 180.06177,
+    "y": 521.925,
+    "width": 78.715,
+    "height": 13.65
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+    "x": 164.0775,
+    "y": 214.375,
+    "width": 22.0,
+    "height": 22.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+    "x": 65.0,
+    "y": 553.125,
+    "width": 260.0,
+    "height": 16.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+    "x": 65.0,
+    "y": 585.625,
+    "width": 260.0,
+    "height": 44.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+    "x": 65.0,
+    "y": 585.625,
+    "width": 260.0,
+    "height": 44.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+    "x": 303.875,
+    "y": 601.125,
+    "width": 13.0,
+    "height": 13.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+    "x": 307.125,
+    "y": 606.0,
+    "width": 6.5,
+    "height": 3.25
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+    "x": 167.05667,
+    "y": 217.35417,
+    "width": 16.041666,
+    "height": 16.041666
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+    "x": 192.5775,
+    "y": 215.625,
+    "width": 33.345,
+    "height": 19.5
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+    "x": 65.0,
+    "y": 252.625,
+    "width": 260.0,
+    "height": 44.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+    "x": 131.51309,
+    "y": 264.625,
+    "width": 10.889648,
+    "height": 20.0
+  },
+  {
+    "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+    "x": 148.90274,
+    "y": 264.625,
+    "width": 109.584175,
+    "height": 20.0
+  }
+]
