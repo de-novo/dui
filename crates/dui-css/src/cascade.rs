@@ -2699,6 +2699,43 @@ mod tests {
     }
 
     #[test]
+    fn range_media_and_empty_var_fallbacks_do_not_lose_rule_bodies() {
+        let css = "@media (width>=40rem){.range-min{width:1px}}@media (width<=768px){.range-max{width:2px}}.empty-fallback{width:var(--missing, );color:red}.after{color:blue}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        assert_eq!(table.rules.len(), 4, "{table:?}");
+        assert_eq!(
+            table.rules[0].when[0].min_width,
+            Some(m::Length {
+                value: 40.0,
+                unit: m::LengthUnit::Rem
+            })
+        );
+        assert_eq!(
+            table.rules[1].when[0].max_width,
+            Some(m::Length {
+                value: 768.0,
+                unit: m::LengthUnit::Px
+            })
+        );
+        assert!(
+            table.rules[2]
+                .declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "width")
+        );
+        assert!(
+            table.rules[2]
+                .declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "color")
+        );
+        assert_eq!(table.rules[3].selector, ".after");
+    }
+
+    #[test]
     fn table_round_trip_keeps_rules_and_declaration_metadata() {
         let css = "@layer theme { .card, .panel > .card { border: 1px solid var(--line); color: rgb(1,2,3) !important; } }\n";
         let file =

@@ -5458,7 +5458,10 @@ fn apply_decisions(
 
 #[cfg(test)]
 mod tests {
-    use super::{Tri, media_state, normalize_font_family_list, shorthand_covers};
+    use super::{
+        Tri, add_static_synthetic, attr_state, media_state, normalize_font_family_list,
+        shorthand_covers,
+    };
 
     #[test]
     fn desktop_media_baseline_decides_height_and_user_device_features() {
@@ -5493,6 +5496,40 @@ mod tests {
         let mut tall = viewport;
         tall.height = Some(481.0);
         assert_eq!(media_state(&condition, Some(tall), None).0, Tri::No);
+    }
+
+    #[test]
+    fn static_mount_attributes_are_closed_facts_for_selector_matching() {
+        let mut attributes = std::collections::BTreeMap::new();
+        attributes.insert("lang".to_owned(), "en".to_owned());
+        let fact = dui_core::source_model::DocumentElementFacts {
+            tag: "html".into(),
+            classes: vec![],
+            attributes,
+            location: dui_core::source_model::Location {
+                file: "index.html".into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 40,
+            },
+        };
+        let mut elements = Vec::new();
+        let html = add_static_synthetic(&mut elements, &fact, None);
+        let dark_theme = dui_core::source_model::CssAttributeSelector {
+            name: "data-theme".into(),
+            operator: Some(dui_core::source_model::CssAttributeOperator::Equals),
+            value: Some("dark".into()),
+            case_insensitive: false,
+        };
+        let english = dui_core::source_model::CssAttributeSelector {
+            name: "lang".into(),
+            operator: Some(dui_core::source_model::CssAttributeOperator::Equals),
+            value: Some("en".into()),
+            case_insensitive: false,
+        };
+        assert_eq!(attr_state(&elements[html], &dark_theme), Tri::No);
+        assert_eq!(attr_state(&elements[html], &english), Tri::Yes);
     }
 
     #[test]

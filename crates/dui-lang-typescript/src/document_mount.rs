@@ -296,7 +296,7 @@ pub(crate) fn mount_ancestors(
 
 #[cfg(test)]
 mod tests {
-    use super::{MountTarget, mount_argument_target};
+    use super::{MountTarget, mount_ancestors, mount_argument_target};
 
     #[test]
     fn direct_mount_arguments_are_recognized() {
@@ -315,6 +315,39 @@ mod tests {
         assert_eq!(
             mount_argument_target("document.querySelector('.root')"),
             None
+        );
+    }
+
+    #[test]
+    fn entry_html_mount_chain_preserves_static_classes_and_attributes() {
+        let entry = crate::syntax::parse_file(
+            "src/main.tsx",
+            "import { createRoot } from 'react-dom/client'; createRoot(document.getElementById('root')!).render(null);".into(),
+            &mut tree_sitter::Parser::new(),
+        )
+        .expect("tsx parse");
+        let chain = mount_ancestors(
+            "index.html",
+            "<html lang=\"en\" class=\"boot\"><body data-layout=\"app\"><div id=\"root\" class=\"mount\"></div></body></html>",
+            &entry,
+        );
+        assert_eq!(chain.len(), 3);
+        assert_eq!(chain[0].tag, "html");
+        assert_eq!(chain[0].classes, vec!["boot"]);
+        assert_eq!(
+            chain[0].attributes.get("lang").map(String::as_str),
+            Some("en")
+        );
+        assert_eq!(chain[1].tag, "body");
+        assert_eq!(
+            chain[1].attributes.get("data-layout").map(String::as_str),
+            Some("app")
+        );
+        assert_eq!(chain[2].tag, "div");
+        assert_eq!(chain[2].classes, vec!["mount"]);
+        assert_eq!(
+            chain[2].attributes.get("id").map(String::as_str),
+            Some("root")
         );
     }
 }
