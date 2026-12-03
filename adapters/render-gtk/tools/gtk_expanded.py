@@ -1159,7 +1159,7 @@ class ExpandedBuilder:
                 label.set_attributes(attrs)
             except Exception: pass
         if visual:
-            cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
+            cls=self.cls(); label.add_css_class(cls); self.visual_css(text_paint_values(values),cls,[])
         return label
     def create_placeholder(self,reason,node,subject=None):
         reason_text=str(reason or "placeholder")
@@ -1279,7 +1279,7 @@ class ExpandedBuilder:
 
     def create_shared_text_element(self,text,values,visual=True):
         node={"kind":"text","parts":[{"kind":"literal","value":text}]}
-        return self.create_text_widget(node,text_paint_values(values),visual)
+        return self.create_text_widget(node,values,visual)
 
     def build_shared(self,node,parent_values,box):
         parent_values=parent_values or {}
