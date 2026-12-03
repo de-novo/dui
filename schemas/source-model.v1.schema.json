@@ -824,6 +824,7 @@
                 "setAdd",
                 "setHas",
                 "map.create",
+                "url.create",
                 "get",
                 "urlSearchParams",
                 "urlSearchParams.get",
@@ -836,6 +837,7 @@
                 "includes",
                 "at",
                 "join",
+                "json.stringify",
                 "math.round",
                 "round",
                 "math.abs",
@@ -846,7 +848,10 @@
                 "math.max",
                 "math.hypot",
                 "boolean",
-                "string"
+                "string",
+                "reverse",
+                "keys",
+                "size"
               ]
             },
             "arguments": {
@@ -1152,6 +1157,23 @@
             "sha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "statements"
+          ],
+          "properties": {
+            "kind": {
+              "const": "program"
+            },
+            "statements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
             }
           }
         }
@@ -2674,6 +2696,26 @@
               }
             }
           }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "kind": {
+              "const": "array"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
+            "rest": {
+              "$ref": "#/$defs/text"
+            }
+          }
         }
       ]
     },
@@ -3989,6 +4031,240 @@
           }
         }
       }
+    },
+    "programStatement": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "pattern",
+            "mutable"
+          ],
+          "properties": {
+            "kind": {
+              "const": "declare"
+            },
+            "pattern": {
+              "$ref": "#/$defs/bindingPattern"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            },
+            "mutable": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "assign"
+            },
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "expression"
+          ],
+          "properties": {
+            "kind": {
+              "const": "evaluate"
+            },
+            "expression": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "condition",
+            "consequent"
+          ],
+          "properties": {
+            "kind": {
+              "const": "if"
+            },
+            "condition": {
+              "$ref": "#/$defs/expr"
+            },
+            "consequent": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            },
+            "alternate": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "pattern",
+            "source",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "forOf"
+            },
+            "pattern": {
+              "$ref": "#/$defs/bindingPattern"
+            },
+            "source": {
+              "$ref": "#/$defs/expr"
+            },
+            "body": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "init",
+            "body"
+          ],
+          "properties": {
+            "kind": {
+              "const": "for"
+            },
+            "init": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            },
+            "condition": {
+              "$ref": "#/$defs/expr"
+            },
+            "update": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            },
+            "body": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/programStatement"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "continue"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "break"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "return"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "push"
+            },
+            "target": {
+              "$ref": "#/$defs/expr"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "setAdd"
+            },
+            "target": {
+              "$ref": "#/$defs/expr"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "key",
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "mapSet"
+            },
+            "target": {
+              "$ref": "#/$defs/expr"
+            },
+            "key": {
+              "$ref": "#/$defs/expr"
+            },
+            "value": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        }
+      ]
     }
   }
 }

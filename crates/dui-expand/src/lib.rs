@@ -13,6 +13,7 @@ mod viewport;
 use dui_core::source_model as sm;
 use serde::Serialize;
 use serde_json::{Map, Value};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -435,6 +436,11 @@ enum RuntimeValue {
     Number(f64),
     String(String),
     Array(Vec<RuntimeValue>),
+    /// Arrays and maps created inside a bounded local program. The shared cell is
+    /// intentional: it is exactly JavaScript's local object identity, while remaining
+    /// confined to one deterministic expansion evaluation.
+    LocalArray(Rc<RefCell<Vec<RuntimeValue>>>),
+    LocalMap(Rc<RefCell<Vec<(RuntimeValue, RuntimeValue)>>>),
     Object(Rc<RuntimeObject>),
     NodeContent(Rc<NodeContent>),
     FunctionContent(Rc<FunctionContent>),
@@ -484,6 +490,23 @@ impl Eval {
             value: RuntimeValue::Unknown,
         }
     }
+}
+
+#[derive(Clone, Debug)]
+struct ProgramBinding {
+    value: RuntimeValue,
+    mutable: bool,
+}
+
+type ProgramEnv = Vec<BTreeMap<String, ProgramBinding>>;
+
+#[derive(Debug)]
+enum ProgramFlow {
+    Normal,
+    Break,
+    Continue,
+    Return(RuntimeValue),
+    Fail,
 }
 
 #[derive(Clone, Debug)]
@@ -545,6 +568,21 @@ fn runtime_json(value: &RuntimeValue) -> Option<Value> {
             }
             Some(Value::Array(out))
         }
+        RuntimeValue::LocalArray(items) => {
+            runtime_json(&RuntimeValue::Array(items.borrow().clone()))
+        }
+        RuntimeValue::LocalMap(entries) => {
+            let entries = entries
+                .borrow()
+                .iter()
+                .map(|(key, value)| {
+                    Some(Value::Array(vec![runtime_json(key)?, runtime_json(value)?]))
+                })
+                .collect::<Option<Vec<_>>>()?;
+            let mut out = Map::new();
+            out.insert("$duiPureMap".into(), Value::Array(entries));
+            Some(Value::Object(out))
+        }
         RuntimeValue::Object(object) => {
             let mut out = Map::new();
             for (key, value) in &object.fields {
@@ -566,6 +604,8 @@ fn truthy(value: &RuntimeValue) -> bool {
         RuntimeValue::Number(value) => *value != 0.0 && !value.is_nan(),
         RuntimeValue::String(value) => !value.is_empty(),
         RuntimeValue::Array(_)
+        | RuntimeValue::LocalArray(_)
+        | RuntimeValue::LocalMap(_)
         | RuntimeValue::Object(_)
         | RuntimeValue::NodeContent(_)
         | RuntimeValue::FunctionContent(_)
@@ -611,6 +651,30 @@ fn same_json(left: &RuntimeValue, right: &RuntimeValue) -> bool {
         (RuntimeValue::Array(a), RuntimeValue::Array(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_json(a, b))
         }
+        (RuntimeValue::LocalArray(a), RuntimeValue::LocalArray(b)) => {
+            Rc::ptr_eq(a, b)
+                || same_json(
+                    &RuntimeValue::Array(a.borrow().clone()),
+                    &RuntimeValue::Array(b.borrow().clone()),
+                )
+        }
+        (RuntimeValue::LocalArray(a), RuntimeValue::Array(b))
+        | (RuntimeValue::Array(b), RuntimeValue::LocalArray(a)) => same_json(
+            &RuntimeValue::Array(a.borrow().clone()),
+            &RuntimeValue::Array(b.clone()),
+        ),
+        (RuntimeValue::LocalMap(a), RuntimeValue::LocalMap(b)) => {
+            if Rc::ptr_eq(a, b) {
+                true
+            } else {
+                let a = a.borrow();
+                let b = b.borrow();
+                a.len() == b.len()
+                    && a.iter()
+                        .zip(b.iter())
+                        .all(|((ak, av), (bk, bv))| same_json(ak, bk) && same_json(av, bv))
+            }
+        }
         (RuntimeValue::Object(a), RuntimeValue::Object(b)) => {
             a.fields.len() == b.fields.len()
                 && a.fields
@@ -632,6 +696,9 @@ fn lookup_path(value: &RuntimeValue, path: &[String]) -> Eval {
                 None if object.closed && index + 1 == path.len() => Some(RuntimeValue::Undefined),
                 None => None,
             },
+            RuntimeValue::String(text) if key == "length" => {
+                Some(RuntimeValue::Number(text.encode_utf16().count() as f64))
+            }
             RuntimeValue::Array(items) => {
                 if key == "length" {
                     Some(RuntimeValue::Number(items.len() as f64))
@@ -640,6 +707,19 @@ fn lookup_path(value: &RuntimeValue, path: &[String]) -> Eval {
                 } else {
                     None
                 }
+            }
+            RuntimeValue::LocalArray(items) => {
+                let items = items.borrow();
+                if key == "length" || key == "size" {
+                    Some(RuntimeValue::Number(items.len() as f64))
+                } else if let Ok(index) = key.parse::<usize>() {
+                    items.get(index).cloned()
+                } else {
+                    None
+                }
+            }
+            RuntimeValue::LocalMap(entries) if key == "size" => {
+                Some(RuntimeValue::Number(entries.borrow().len() as f64))
             }
             _ => None,
         };
@@ -658,6 +738,14 @@ fn lookup_path(value: &RuntimeValue, path: &[String]) -> Eval {
 fn object_get<'a>(value: &'a RuntimeValue, key: &str) -> Option<&'a RuntimeValue> {
     match value {
         RuntimeValue::Object(object) => object.fields.get(key),
+        _ => None,
+    }
+}
+
+fn array_items(value: &RuntimeValue) -> Option<Vec<RuntimeValue>> {
+    match value {
+        RuntimeValue::Array(items) => Some(items.clone()),
+        RuntimeValue::LocalArray(items) => Some(items.borrow().clone()),
         _ => None,
     }
 }
@@ -741,11 +829,15 @@ fn replace_pure(input: &str, pattern: &RuntimeValue, replacement: &str) -> Optio
     let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern") else {
         return None;
     };
+    if !input.is_ascii() {
+        return None;
+    }
+    let regex = regex::Regex::new(pattern).ok()?;
     let global = matches!(object.fields.get("global"), Some(RuntimeValue::Bool(true)));
     if global {
-        Some(input.replace(pattern, replacement))
+        Some(regex.replace_all(input, replacement).into_owned())
     } else {
-        Some(input.replacen(pattern, replacement, 1))
+        Some(regex.replace(input, replacement).into_owned())
     }
 }
 
@@ -814,6 +906,85 @@ fn js_string(value: &RuntimeValue) -> Option<String> {
     }
 }
 
+fn url_create_pure(input: &RuntimeValue, base: Option<&RuntimeValue>) -> Option<RuntimeValue> {
+    let input = runtime_string(input)?;
+    let parsed = if let Some(base) = base {
+        let base_text = match base {
+            RuntimeValue::String(value) => Some(value.clone()),
+            RuntimeValue::Object(object) => match object.fields.get("href") {
+                Some(RuntimeValue::String(value)) => Some(value.clone()),
+                _ => None,
+            },
+            _ => None,
+        }?;
+        let base = url::Url::parse(&base_text).ok()?;
+        base.join(&input).ok()?
+    } else {
+        url::Url::parse(&input).ok()?
+    };
+    let mut fields = BTreeMap::new();
+    let insert = |fields: &mut BTreeMap<String, RuntimeValue>, key: &str, value: String| {
+        fields.insert(key.into(), RuntimeValue::String(value));
+    };
+    insert(&mut fields, "href", parsed.as_str().to_owned());
+    insert(&mut fields, "origin", parsed.origin().ascii_serialization());
+    insert(&mut fields, "pathname", parsed.path().to_owned());
+    insert(
+        &mut fields,
+        "search",
+        parsed
+            .query()
+            .map(|query| format!("?{query}"))
+            .unwrap_or_default(),
+    );
+    insert(
+        &mut fields,
+        "hash",
+        parsed
+            .fragment()
+            .map(|fragment| format!("#{fragment}"))
+            .unwrap_or_default(),
+    );
+    Some(RuntimeValue::Object(Rc::new(RuntimeObject {
+        fields,
+        closed: true,
+    })))
+}
+
+fn json_stringify_pure(value: &RuntimeValue, in_array: bool) -> Option<String> {
+    match value {
+        RuntimeValue::Undefined => in_array.then(|| "null".to_owned()),
+        RuntimeValue::Null => Some("null".into()),
+        RuntimeValue::Bool(value) => Some(value.to_string()),
+        RuntimeValue::String(value) => serde_json::to_string(value).ok(),
+        RuntimeValue::Number(value) => {
+            if !value.is_finite() {
+                return Some("null".into());
+            }
+            if *value == 0.0 {
+                return Some("0".into());
+            }
+            serde_json::Number::from_f64(*value).map(|number| number.to_string())
+        }
+        RuntimeValue::Array(items) => {
+            let mut parts = Vec::with_capacity(items.len());
+            for item in items {
+                parts.push(json_stringify_pure(item, true)?);
+            }
+            Some(format!("[{}]", parts.join(",")))
+        }
+        RuntimeValue::LocalArray(items) => {
+            let items = items.borrow();
+            let mut parts = Vec::with_capacity(items.len());
+            for item in items.iter() {
+                parts.push(json_stringify_pure(item, true)?);
+            }
+            Some(format!("[{}]", parts.join(",")))
+        }
+        _ => None,
+    }
+}
+
 fn js_number(value: &RuntimeValue) -> Option<f64> {
     match value {
         RuntimeValue::Undefined => Some(f64::NAN),
@@ -835,7 +1006,11 @@ fn js_number(value: &RuntimeValue) -> Option<f64> {
 fn type_of(value: &RuntimeValue) -> &'static str {
     match value {
         RuntimeValue::Unknown | RuntimeValue::Undefined => "undefined",
-        RuntimeValue::Null | RuntimeValue::Array(_) | RuntimeValue::Object(_) => "object",
+        RuntimeValue::Null
+        | RuntimeValue::Array(_)
+        | RuntimeValue::LocalArray(_)
+        | RuntimeValue::LocalMap(_)
+        | RuntimeValue::Object(_) => "object",
         RuntimeValue::Bool(_) => "boolean",
         RuntimeValue::Number(_) => "number",
         RuntimeValue::String(_) => "string",
@@ -912,19 +1087,10 @@ fn url_params_marker(input: String) -> RuntimeValue {
     marker_object("$duiUrlSearchParams", RuntimeValue::String(input))
 }
 
-fn map_marker(entries: Vec<(RuntimeValue, RuntimeValue)>) -> RuntimeValue {
-    marker_object(
-        "$duiPureMap",
-        RuntimeValue::Array(
-            entries
-                .into_iter()
-                .map(|(key, value)| RuntimeValue::Array(vec![key, value]))
-                .collect(),
-        ),
-    )
-}
-
 fn map_entries(value: &RuntimeValue) -> Option<Vec<(RuntimeValue, RuntimeValue)>> {
+    if let RuntimeValue::LocalMap(entries) = value {
+        return Some(entries.borrow().clone());
+    }
     let RuntimeValue::Object(object) = value else {
         return None;
     };
@@ -971,6 +1137,7 @@ fn expr_label(expr: &sm::Expr) -> String {
         sm::Expr::Undefined => "undefined".to_owned(),
         sm::Expr::Entries { source } | sm::Expr::MapPairs { source } => expr_label(source),
         sm::Expr::Function { .. } => "pure function".to_owned(),
+        sm::Expr::Program { .. } => "local program".to_owned(),
         sm::Expr::Call { callee, .. } => format!("{}()", expr_label(callee)),
         sm::Expr::Builtin { name, .. } => name.clone(),
         sm::Expr::SelectRows { source, first, .. } => {
@@ -1099,6 +1266,7 @@ fn placeholder_subject(expr: &sm::Expr) -> String {
         sm::Expr::Literal { .. } => "value".to_owned(),
         sm::Expr::StaticAsset { .. } => "static asset".to_owned(),
         sm::Expr::Function { .. } => "function".to_owned(),
+        sm::Expr::Program { .. } => "value".to_owned(),
         sm::Expr::Call { callee, .. } => placeholder_subject(callee),
         sm::Expr::Builtin { .. } => "value".to_owned(),
         sm::Expr::Undefined => "undefined".to_owned(),
@@ -1301,6 +1469,70 @@ fn expr_has_viewport_read(expr: &sm::Expr) -> bool {
             expr_has_viewport_read(source)
         }
         sm::Expr::Function { body, .. } => expr_has_viewport_read(body),
+        sm::Expr::Program { statements } => statements.iter().any(|statement| match statement {
+            sm::ProgramStatement::Declare { value, .. } => {
+                value.as_ref().is_some_and(expr_has_viewport_read)
+            }
+            sm::ProgramStatement::Assign { value, .. } => expr_has_viewport_read(value),
+            sm::ProgramStatement::Evaluate { expression } => expr_has_viewport_read(expression),
+            sm::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                expr_has_viewport_read(condition)
+                    || consequent.iter().any(|statement| {
+                        expr_has_viewport_read(&sm::Expr::Program {
+                            statements: vec![statement.clone()],
+                        })
+                    })
+                    || alternate.iter().any(|statement| {
+                        expr_has_viewport_read(&sm::Expr::Program {
+                            statements: vec![statement.clone()],
+                        })
+                    })
+            }
+            sm::ProgramStatement::ForOf { source, body, .. } => {
+                expr_has_viewport_read(source)
+                    || body.iter().any(|statement| {
+                        expr_has_viewport_read(&sm::Expr::Program {
+                            statements: vec![statement.clone()],
+                        })
+                    })
+            }
+            sm::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                init.iter().any(|statement| {
+                    expr_has_viewport_read(&sm::Expr::Program {
+                        statements: vec![statement.clone()],
+                    })
+                }) || condition.as_ref().is_some_and(expr_has_viewport_read)
+                    || update.iter().chain(body.iter()).any(|statement| {
+                        expr_has_viewport_read(&sm::Expr::Program {
+                            statements: vec![statement.clone()],
+                        })
+                    })
+            }
+            sm::ProgramStatement::Continue | sm::ProgramStatement::Break => false,
+            sm::ProgramStatement::Return { value } => {
+                value.as_ref().is_some_and(expr_has_viewport_read)
+            }
+            sm::ProgramStatement::Push { target, values } => {
+                expr_has_viewport_read(target) || values.iter().any(expr_has_viewport_read)
+            }
+            sm::ProgramStatement::SetAdd { target, value } => {
+                expr_has_viewport_read(target) || expr_has_viewport_read(value)
+            }
+            sm::ProgramStatement::MapSet { target, key, value } => {
+                expr_has_viewport_read(target)
+                    || expr_has_viewport_read(key)
+                    || expr_has_viewport_read(value)
+            }
+        }),
         sm::Expr::Call { callee, arguments } => {
             expr_has_viewport_read(callee) || arguments.iter().any(expr_has_viewport_read)
         }
@@ -1369,6 +1601,32 @@ impl<'a> Expander<'a> {
                         if value.known {
                             scope.bindings.insert(name.clone(), value.value);
                         }
+                    }
+                }
+            }
+            sm::BindingPattern::Array { items, rest } => {
+                let values = argument
+                    .filter(|argument| argument.known)
+                    .and_then(|argument| array_items(&argument.value));
+                for (index, name) in items.iter().enumerate() {
+                    scope.bindings.remove(name);
+                    if let Some(values) = &values {
+                        scope.bindings.insert(
+                            name.clone(),
+                            values
+                                .get(index)
+                                .cloned()
+                                .unwrap_or(RuntimeValue::Undefined),
+                        );
+                    }
+                }
+                if let Some(rest) = rest {
+                    scope.bindings.remove(rest);
+                    if let Some(values) = &values {
+                        scope.bindings.insert(
+                            rest.clone(),
+                            RuntimeValue::Array(values.iter().skip(items.len()).cloned().collect()),
+                        );
                     }
                 }
             }
@@ -1458,8 +1716,8 @@ impl<'a> Expander<'a> {
                     let Some(number) = runtime_number(value) else {
                         return Eval::unknown();
                     };
-                    if !number.is_finite() {
-                        return Eval::unknown();
+                    if number.is_nan() {
+                        return Eval::known(RuntimeValue::Number(f64::NAN));
                     }
                     out = if name == "math.min" {
                         out.min(number)
@@ -1515,13 +1773,17 @@ impl<'a> Expander<'a> {
             "array.isArray" => values
                 .first()
                 .map(|value| {
-                    Eval::known(RuntimeValue::Bool(matches!(value, RuntimeValue::Array(_))))
+                    Eval::known(RuntimeValue::Bool(matches!(
+                        value,
+                        RuntimeValue::Array(_) | RuntimeValue::LocalArray(_)
+                    )))
                 })
                 .unwrap_or_else(Eval::unknown),
-            "spread" => match values.first() {
-                Some(RuntimeValue::Array(items)) => Eval::known(spread_marker(items.clone())),
-                _ => Eval::unknown(),
-            },
+            "spread" => values
+                .first()
+                .and_then(array_items)
+                .map(|items| Eval::known(spread_marker(items)))
+                .unwrap_or_else(Eval::unknown),
             "array" => {
                 let mut out = Vec::new();
                 for value in &values {
@@ -1535,24 +1797,24 @@ impl<'a> Expander<'a> {
                         out.push(value.clone());
                     }
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             "set" => {
                 let mut out: Vec<RuntimeValue> = Vec::new();
                 if let Some(value) = values.first() {
-                    let RuntimeValue::Array(items) = value else {
+                    let Some(items) = array_items(value) else {
                         return Eval::unknown();
                     };
                     for item in items {
-                        if !out.iter().any(|existing| same_json(existing, item)) {
+                        if !out.iter().any(|existing| same_json(existing, &item)) {
                             out.push(item.clone());
                         }
                     }
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             "setAdd" => {
-                let Some(RuntimeValue::Array(items)) = values.first() else {
+                let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
                 };
                 let Some(value) = values.get(1) else {
@@ -1562,7 +1824,7 @@ impl<'a> Expander<'a> {
                 if !out.iter().any(|existing| same_json(existing, value)) {
                     out.push(value.clone());
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             "setHas" => {
                 let Some(receiver) = values.first() else {
@@ -1576,7 +1838,7 @@ impl<'a> Expander<'a> {
                         entries.iter().any(|(key, _)| same_json(key, value)),
                     ));
                 }
-                let RuntimeValue::Array(items) = receiver else {
+                let Some(items) = array_items(receiver) else {
                     return Eval::unknown();
                 };
                 Eval::known(RuntimeValue::Bool(
@@ -1586,11 +1848,11 @@ impl<'a> Expander<'a> {
             "map.create" => {
                 let mut out: Vec<(RuntimeValue, RuntimeValue)> = Vec::new();
                 if let Some(value) = values.first() {
-                    let RuntimeValue::Array(entries) = value else {
+                    let Some(entries) = array_items(value) else {
                         return Eval::unknown();
                     };
                     for entry in entries {
-                        let RuntimeValue::Array(pair) = entry else {
+                        let Some(pair) = array_items(&entry) else {
                             return Eval::unknown();
                         };
                         if pair.len() != 2 {
@@ -1605,7 +1867,7 @@ impl<'a> Expander<'a> {
                         }
                     }
                 }
-                Eval::known(map_marker(out))
+                Eval::known(RuntimeValue::LocalMap(Rc::new(RefCell::new(out))))
             }
             "get" => {
                 let Some(receiver) = values.first() else {
@@ -1642,6 +1904,17 @@ impl<'a> Expander<'a> {
                     None => Eval::unknown(),
                 }
             }
+            "url.create" => {
+                let Some(input) = values.first() else {
+                    return Eval::unknown();
+                };
+                if values.len() > 2 {
+                    return Eval::unknown();
+                }
+                url_create_pure(input, values.get(1))
+                    .map(Eval::known)
+                    .unwrap_or_else(Eval::unknown)
+            }
             "urlSearchParams" => {
                 let input = match values.first() {
                     None | Some(RuntimeValue::Undefined) => String::new(),
@@ -1671,7 +1944,7 @@ impl<'a> Expander<'a> {
                 }
             }
             "find" | "map" | "filter" | "some" | "every" | "flatMap" => {
-                let Some(RuntimeValue::Array(items)) = values.first() else {
+                let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
                 };
                 let Some(RuntimeValue::PureFunction(callback)) = values.get(1) else {
@@ -1707,6 +1980,7 @@ impl<'a> Expander<'a> {
                         "map" => out.push(result.value),
                         "flatMap" => match result.value {
                             RuntimeValue::Array(nested) => out.extend(nested),
+                            RuntimeValue::LocalArray(nested) => out.extend(nested.borrow().clone()),
                             value => out.push(value),
                         },
                         "filter" if truthy(&result.value) => out.push(item.clone()),
@@ -1717,11 +1991,11 @@ impl<'a> Expander<'a> {
                     "find" => Eval::known(RuntimeValue::Undefined),
                     "some" => Eval::known(RuntimeValue::Bool(false)),
                     "every" => Eval::known(RuntimeValue::Bool(true)),
-                    _ => Eval::known(RuntimeValue::Array(out)),
+                    _ => Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out)))),
                 }
             }
             "reduce" => {
-                let Some(RuntimeValue::Array(items)) = values.first() else {
+                let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
                 };
                 let Some(RuntimeValue::PureFunction(callback)) = values.get(1) else {
@@ -1763,7 +2037,7 @@ impl<'a> Expander<'a> {
                 Eval::known(acc)
             }
             "sort" | "toSorted" => {
-                let Some(RuntimeValue::Array(items)) = values.first() else {
+                let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -1815,10 +2089,11 @@ impl<'a> Expander<'a> {
                         cursor -= 1;
                     }
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             "includes" => match values.first() {
-                Some(RuntimeValue::Array(items)) => {
+                Some(value) if array_items(value).is_some() => {
+                    let items = array_items(value).unwrap_or_default();
                     let Some(expected) = values.get(1) else {
                         return Eval::unknown();
                     };
@@ -1841,8 +2116,8 @@ impl<'a> Expander<'a> {
                 if index.fract() != 0.0 {
                     return Eval::unknown();
                 }
-                match values.first() {
-                    Some(RuntimeValue::Array(items)) => {
+                match values.first().map(|value| (value, array_items(value))) {
+                    Some((_, Some(items))) => {
                         let len = items.len() as isize;
                         let index = *index as isize;
                         let index = if index < 0 { len + index } else { index };
@@ -1853,7 +2128,7 @@ impl<'a> Expander<'a> {
                                 .unwrap_or(RuntimeValue::Undefined),
                         )
                     }
-                    Some(RuntimeValue::String(text)) => {
+                    Some((RuntimeValue::String(text), _)) => {
                         let units: Vec<u16> = text.encode_utf16().collect();
                         let len = units.len() as isize;
                         let index = *index as isize;
@@ -1870,8 +2145,20 @@ impl<'a> Expander<'a> {
                     _ => Eval::unknown(),
                 }
             }
+            "json.stringify" => {
+                let Some(value) = values.first() else {
+                    return Eval::unknown();
+                };
+                match json_stringify_pure(value, false) {
+                    Some(value) => Eval::known(RuntimeValue::String(value)),
+                    None if matches!(value, RuntimeValue::Undefined) => {
+                        Eval::known(RuntimeValue::Undefined)
+                    }
+                    None => Eval::unknown(),
+                }
+            }
             "join" => {
-                let Some(RuntimeValue::Array(items)) = values.first() else {
+                let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
                 };
                 let separator = match values.get(1) {
@@ -1883,7 +2170,7 @@ impl<'a> Expander<'a> {
                 for item in items {
                     if matches!(item, RuntimeValue::Null | RuntimeValue::Undefined) {
                         parts.push(String::new());
-                    } else if let Some(value) = js_string(item) {
+                    } else if let Some(value) = js_string(&item) {
                         parts.push(value);
                     } else {
                         return Eval::unknown();
@@ -1902,8 +2189,8 @@ impl<'a> Expander<'a> {
                     None => None,
                     _ => return Eval::unknown(),
                 };
-                match values.first() {
-                    Some(RuntimeValue::Array(items)) => {
+                match values.first().map(|value| (value, array_items(value))) {
+                    Some((_, Some(items))) => {
                         let len = items.len() as isize;
                         let clamp = |value: isize| {
                             if value < 0 {
@@ -1914,18 +2201,46 @@ impl<'a> Expander<'a> {
                         };
                         let start = clamp(start) as usize;
                         let end = clamp(end.unwrap_or(len)) as usize;
-                        Eval::known(RuntimeValue::Array(if end > start {
-                            items[start..end].to_vec()
-                        } else {
-                            vec![]
-                        }))
+                        Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                            if end > start {
+                                items[start..end].to_vec()
+                            } else {
+                                vec![]
+                            },
+                        ))))
                     }
-                    Some(RuntimeValue::String(input)) => string_slice_utf16(input, start, end)
+                    Some((RuntimeValue::String(input), _)) => string_slice_utf16(input, start, end)
                         .map(|value| Eval::known(RuntimeValue::String(value)))
                         .unwrap_or_else(Eval::unknown),
                     _ => Eval::unknown(),
                 }
             }
+            "reverse" => values
+                .first()
+                .and_then(array_items)
+                .map(|mut items| {
+                    items.reverse();
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
+                })
+                .unwrap_or_else(Eval::unknown),
+            "keys" => values
+                .first()
+                .and_then(map_entries)
+                .map(|entries| {
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                        entries.into_iter().map(|(key, _)| key).collect(),
+                    ))))
+                })
+                .unwrap_or_else(Eval::unknown),
+            "size" => match values.first() {
+                Some(value) if map_entries(value).is_some() => Eval::known(RuntimeValue::Number(
+                    map_entries(value).unwrap_or_default().len() as f64,
+                )),
+                Some(value) => array_items(value)
+                    .map(|items| Eval::known(RuntimeValue::Number(items.len() as f64)))
+                    .unwrap_or_else(Eval::unknown),
+                None => Eval::unknown(),
+            },
             _ => Eval::unknown(),
         }
     }
@@ -1955,6 +2270,385 @@ impl<'a> Expander<'a> {
                 component: options.component.clone(),
                 ..ExpandReport::default()
             },
+        }
+    }
+
+    fn program_scope(scope: &Scope, env: &ProgramEnv) -> Scope {
+        let mut out = scope.clone();
+        for frame in env {
+            for (name, binding) in frame {
+                out.bindings.insert(name.clone(), binding.value.clone());
+            }
+        }
+        out
+    }
+
+    fn program_binding<'b>(env: &'b ProgramEnv, name: &str) -> Option<&'b ProgramBinding> {
+        env.iter().rev().find_map(|frame| frame.get(name))
+    }
+
+    fn program_bind_pattern(
+        env: &mut ProgramEnv,
+        pattern: &sm::BindingPattern,
+        value: RuntimeValue,
+        mutable: bool,
+    ) -> bool {
+        let Some(frame) = env.last_mut() else {
+            return false;
+        };
+        match pattern {
+            sm::BindingPattern::Identifier { name } => {
+                frame.insert(name.clone(), ProgramBinding { value, mutable });
+            }
+            sm::BindingPattern::Object { properties } => {
+                for (key, name) in properties {
+                    let value = lookup_path(&value, std::slice::from_ref(key));
+                    if !value.known {
+                        return false;
+                    }
+                    frame.insert(
+                        name.clone(),
+                        ProgramBinding {
+                            value: value.value,
+                            mutable,
+                        },
+                    );
+                }
+            }
+            sm::BindingPattern::Array { items, rest } => {
+                let Some(values) = array_items(&value) else {
+                    return false;
+                };
+                for (index, name) in items.iter().enumerate() {
+                    frame.insert(
+                        name.clone(),
+                        ProgramBinding {
+                            value: values
+                                .get(index)
+                                .cloned()
+                                .unwrap_or(RuntimeValue::Undefined),
+                            mutable,
+                        },
+                    );
+                }
+                if let Some(rest) = rest {
+                    frame.insert(
+                        rest.clone(),
+                        ProgramBinding {
+                            value: RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                                values.iter().skip(items.len()).cloned().collect(),
+                            ))),
+                            mutable,
+                        },
+                    );
+                }
+            }
+        }
+        true
+    }
+
+    fn program_expression(
+        &mut self,
+        expr: &sm::Expr,
+        scope: &Scope,
+        env: &ProgramEnv,
+        budget: &mut usize,
+    ) -> Eval {
+        // A direct binding preserves object identity. This is what lets `const copy = local`
+        // share the same local collection while an input array stays an immutable input value.
+        if let sm::Expr::Binding { name, path } = expr
+            && path.is_empty()
+            && let Some(binding) = Self::program_binding(env, name)
+        {
+            return Eval::known(binding.value.clone());
+        }
+        let inner = Self::program_scope(scope, env);
+        self.eval_expr(expr, &inner, None, budget)
+    }
+
+    fn program_spend(budget: &mut usize) -> bool {
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
+        true
+    }
+
+    fn program_statements(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        env: &mut ProgramEnv,
+        budget: &mut usize,
+    ) -> ProgramFlow {
+        for statement in statements {
+            if !Self::program_spend(budget) {
+                return ProgramFlow::Fail;
+            }
+            match statement {
+                sm::ProgramStatement::Declare {
+                    pattern,
+                    value,
+                    mutable,
+                } => {
+                    let value = if let Some(value) = value {
+                        self.program_expression(value, scope, env, budget)
+                    } else {
+                        Eval::known(RuntimeValue::Undefined)
+                    };
+                    if !value.known
+                        || !Self::program_bind_pattern(env, pattern, value.value, *mutable)
+                    {
+                        return ProgramFlow::Fail;
+                    }
+                }
+                sm::ProgramStatement::Assign { name, value } => {
+                    let value = self.program_expression(value, scope, env, budget);
+                    if !value.known {
+                        return ProgramFlow::Fail;
+                    }
+                    let Some(binding) = env.iter_mut().rev().find_map(|frame| frame.get_mut(name))
+                    else {
+                        return ProgramFlow::Fail;
+                    };
+                    if !binding.mutable {
+                        return ProgramFlow::Fail;
+                    }
+                    binding.value = value.value;
+                }
+                sm::ProgramStatement::Evaluate { expression } => {
+                    let value = self.program_expression(expression, scope, env, budget);
+                    if !value.known {
+                        return ProgramFlow::Fail;
+                    }
+                }
+                sm::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    let condition = self.program_expression(condition, scope, env, budget);
+                    if !condition.known {
+                        return ProgramFlow::Fail;
+                    }
+                    env.push(BTreeMap::new());
+                    let flow = self.program_statements(
+                        if truthy(&condition.value) {
+                            consequent
+                        } else {
+                            alternate
+                        },
+                        scope,
+                        env,
+                        budget,
+                    );
+                    env.pop();
+                    if !matches!(flow, ProgramFlow::Normal) {
+                        return flow;
+                    }
+                }
+                sm::ProgramStatement::ForOf {
+                    pattern,
+                    source,
+                    body,
+                } => {
+                    let source = self.program_expression(source, scope, env, budget);
+                    if !source.known {
+                        return ProgramFlow::Fail;
+                    }
+                    let snapshot = match &source.value {
+                        RuntimeValue::Array(items) => Some(items.clone()),
+                        _ => None,
+                    };
+                    let mut index = 0usize;
+                    loop {
+                        if !Self::program_spend(budget) || index > 16_384 {
+                            return ProgramFlow::Fail;
+                        }
+                        let item = match &source.value {
+                            RuntimeValue::LocalArray(items) => {
+                                let items = items.borrow();
+                                if index >= items.len() {
+                                    break;
+                                }
+                                items[index].clone()
+                            }
+                            RuntimeValue::LocalMap(entries) => {
+                                let entries = entries.borrow();
+                                if index >= entries.len() {
+                                    break;
+                                }
+                                let (key, value) = entries[index].clone();
+                                RuntimeValue::LocalArray(Rc::new(RefCell::new(vec![key, value])))
+                            }
+                            RuntimeValue::Array(_) => {
+                                let Some(items) = &snapshot else {
+                                    return ProgramFlow::Fail;
+                                };
+                                if index >= items.len() {
+                                    break;
+                                }
+                                items[index].clone()
+                            }
+                            _ => return ProgramFlow::Fail,
+                        };
+                        env.push(BTreeMap::new());
+                        let bound = Self::program_bind_pattern(env, pattern, item, false);
+                        let flow = if bound {
+                            self.program_statements(body, scope, env, budget)
+                        } else {
+                            ProgramFlow::Fail
+                        };
+                        env.pop();
+                        match flow {
+                            ProgramFlow::Normal | ProgramFlow::Continue => {}
+                            ProgramFlow::Break => break,
+                            ProgramFlow::Return(_) | ProgramFlow::Fail => return flow,
+                        }
+                        index += 1;
+                    }
+                }
+                sm::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    env.push(BTreeMap::new());
+                    let init_flow = self.program_statements(init, scope, env, budget);
+                    if !matches!(init_flow, ProgramFlow::Normal) {
+                        env.pop();
+                        return ProgramFlow::Fail;
+                    }
+                    let mut iterations = 0usize;
+                    let result = loop {
+                        if !Self::program_spend(budget) || iterations >= 16_384 {
+                            break ProgramFlow::Fail;
+                        }
+                        if let Some(condition) = condition {
+                            let condition = self.program_expression(condition, scope, env, budget);
+                            if !condition.known {
+                                break ProgramFlow::Fail;
+                            }
+                            if !truthy(&condition.value) {
+                                break ProgramFlow::Normal;
+                            }
+                        }
+                        env.push(BTreeMap::new());
+                        let body_flow = self.program_statements(body, scope, env, budget);
+                        env.pop();
+                        match body_flow {
+                            ProgramFlow::Normal | ProgramFlow::Continue => {}
+                            ProgramFlow::Break => break ProgramFlow::Normal,
+                            ProgramFlow::Return(_) | ProgramFlow::Fail => break body_flow,
+                        }
+                        let update_flow = self.program_statements(update, scope, env, budget);
+                        if !matches!(update_flow, ProgramFlow::Normal) {
+                            break ProgramFlow::Fail;
+                        }
+                        iterations += 1;
+                    };
+                    env.pop();
+                    if !matches!(result, ProgramFlow::Normal) {
+                        return result;
+                    }
+                }
+                sm::ProgramStatement::Continue => return ProgramFlow::Continue,
+                sm::ProgramStatement::Break => return ProgramFlow::Break,
+                sm::ProgramStatement::Return { value } => {
+                    let value = if let Some(value) = value {
+                        self.program_expression(value, scope, env, budget)
+                    } else {
+                        Eval::known(RuntimeValue::Undefined)
+                    };
+                    return if value.known {
+                        ProgramFlow::Return(value.value)
+                    } else {
+                        ProgramFlow::Fail
+                    };
+                }
+                sm::ProgramStatement::Push { target, values } => {
+                    let target = self.program_expression(target, scope, env, budget);
+                    if !target.known {
+                        return ProgramFlow::Fail;
+                    }
+                    let RuntimeValue::LocalArray(items) = target.value else {
+                        return ProgramFlow::Fail;
+                    };
+                    let mut pushed = Vec::with_capacity(values.len());
+                    for value in values {
+                        let value = self.program_expression(value, scope, env, budget);
+                        if !value.known {
+                            return ProgramFlow::Fail;
+                        }
+                        pushed.push(value.value);
+                    }
+                    let mut items = items.borrow_mut();
+                    if items.len() + pushed.len() > 16_384 {
+                        return ProgramFlow::Fail;
+                    }
+                    items.extend(pushed);
+                }
+                sm::ProgramStatement::SetAdd { target, value } => {
+                    let target = self.program_expression(target, scope, env, budget);
+                    let value = self.program_expression(value, scope, env, budget);
+                    if !target.known || !value.known {
+                        return ProgramFlow::Fail;
+                    }
+                    let RuntimeValue::LocalArray(items) = target.value else {
+                        return ProgramFlow::Fail;
+                    };
+                    let mut items = items.borrow_mut();
+                    if items.len() >= 16_384 {
+                        return ProgramFlow::Fail;
+                    }
+                    if !items.iter().any(|item| same_json(item, &value.value)) {
+                        items.push(value.value);
+                    }
+                }
+                sm::ProgramStatement::MapSet { target, key, value } => {
+                    let target = self.program_expression(target, scope, env, budget);
+                    let key = self.program_expression(key, scope, env, budget);
+                    let value = self.program_expression(value, scope, env, budget);
+                    if !target.known || !key.known || !value.known {
+                        return ProgramFlow::Fail;
+                    }
+                    let RuntimeValue::LocalMap(entries) = target.value else {
+                        return ProgramFlow::Fail;
+                    };
+                    let mut entries = entries.borrow_mut();
+                    if entries.len() >= 16_384
+                        && !entries
+                            .iter()
+                            .any(|(entry, _)| same_json(entry, &key.value))
+                    {
+                        return ProgramFlow::Fail;
+                    }
+                    if let Some((_, existing)) = entries
+                        .iter_mut()
+                        .find(|(entry, _)| same_json(entry, &key.value))
+                    {
+                        *existing = value.value;
+                    } else {
+                        entries.push((key.value, value.value));
+                    }
+                }
+            }
+        }
+        ProgramFlow::Normal
+    }
+
+    fn eval_program(
+        &mut self,
+        statements: &[sm::ProgramStatement],
+        scope: &Scope,
+        budget: &mut usize,
+    ) -> Eval {
+        let mut env = vec![BTreeMap::new()];
+        match self.program_statements(statements, scope, &mut env, budget) {
+            ProgramFlow::Return(value) => Eval::known(value),
+            ProgramFlow::Normal => Eval::known(RuntimeValue::Undefined),
+            _ => Eval::unknown(),
         }
     }
 
@@ -2035,7 +2729,7 @@ impl<'a> Expander<'a> {
                 if !rows.known {
                     return rows;
                 }
-                let RuntimeValue::Array(rows) = &rows.value else {
+                let Some(rows) = array_items(&rows.value) else {
                     return Eval::unknown();
                 };
                 if rows.len() > 2048 {
@@ -2046,7 +2740,7 @@ impl<'a> Expander<'a> {
                     return Eval::unknown();
                 }
                 let mut matches = Vec::new();
-                for row in rows {
+                for row in &rows {
                     let actual = lookup_path(row, std::slice::from_ref(field));
                     if !actual.known || !is_scalar(&actual.value) {
                         return Eval::unknown();
@@ -2062,7 +2756,7 @@ impl<'a> Expander<'a> {
                 if *first {
                     Eval::known(RuntimeValue::Undefined)
                 } else {
-                    Eval::known(RuntimeValue::Array(matches))
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(matches))))
                 }
             }
             sm::Expr::MapPairs { source } => {
@@ -2070,7 +2764,7 @@ impl<'a> Expander<'a> {
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2078,7 +2772,7 @@ impl<'a> Expander<'a> {
                 }
                 let mut pairs: Vec<(String, RuntimeValue)> = Vec::new();
                 for entry in items {
-                    let RuntimeValue::Array(pair) = entry else {
+                    let Some(pair) = array_items(&entry) else {
                         return Eval::unknown();
                     };
                     if pair.len() != 2 {
@@ -2112,7 +2806,7 @@ impl<'a> Expander<'a> {
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2128,14 +2822,14 @@ impl<'a> Expander<'a> {
                     }
                     out.push(result.value);
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             sm::Expr::Entries { source } => {
                 let source = self.eval_expr(source, scope, None, budget);
                 if !source.known {
                     return source;
                 }
-                let RuntimeValue::Array(items) = &source.value else {
+                let Some(items) = array_items(&source.value) else {
                     return Eval::unknown();
                 };
                 if items.len() > 2048 {
@@ -2143,7 +2837,7 @@ impl<'a> Expander<'a> {
                 }
                 let mut fields = BTreeMap::new();
                 for entry in items {
-                    let RuntimeValue::Array(pair) = entry else {
+                    let Some(pair) = array_items(&entry) else {
                         return Eval::unknown();
                     };
                     if pair.len() != 2 {
@@ -2159,6 +2853,7 @@ impl<'a> Expander<'a> {
                     closed: false,
                 })))
             }
+            sm::Expr::Program { statements } => self.eval_program(statements, scope, budget),
             sm::Expr::Function { parameters, body } => {
                 Eval::known(RuntimeValue::PureFunction(Rc::new(PureFunction {
                     parameters: parameters.clone(),
@@ -2226,7 +2921,7 @@ impl<'a> Expander<'a> {
                     }
                     out.push(value.value);
                 }
-                Eval::known(RuntimeValue::Array(out))
+                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
             sm::Expr::Context { context, path } => {
                 let Some(contexts) = &scope.contexts else {
@@ -2313,7 +3008,13 @@ impl<'a> Expander<'a> {
                     return Eval::unknown();
                 };
                 if !is_object(&object_value.value)
-                    && !matches!(object_value.value, RuntimeValue::Array(_))
+                    && !matches!(
+                        object_value.value,
+                        RuntimeValue::Array(_)
+                            | RuntimeValue::LocalArray(_)
+                            | RuntimeValue::LocalMap(_)
+                            | RuntimeValue::String(_)
+                    )
                 {
                     return Eval::unknown();
                 }
@@ -2323,12 +3024,22 @@ impl<'a> Expander<'a> {
                         key.parse::<usize>().ok().is_some_and(|i| i < items.len())
                             || key == "length"
                     }
+                    RuntimeValue::LocalArray(items) => {
+                        let items = items.borrow();
+                        key.parse::<usize>().ok().is_some_and(|i| i < items.len())
+                            || key == "length"
+                            || key == "size"
+                    }
+                    RuntimeValue::LocalMap(_) => key == "size",
+                    RuntimeValue::String(_) => key == "length",
                     _ => false,
                 };
                 if !exists {
                     let missing_is_undefined = match &object_value.value {
                         RuntimeValue::Object(object) => object.closed,
-                        RuntimeValue::Array(_) => key.parse::<usize>().is_ok(),
+                        RuntimeValue::Array(_) | RuntimeValue::LocalArray(_) => {
+                            key.parse::<usize>().is_ok()
+                        }
                         _ => false,
                     };
                     if !missing_is_undefined {
@@ -2367,7 +3078,6 @@ impl<'a> Expander<'a> {
                     "!" => Eval::known(RuntimeValue::Bool(!truthy(&value.value))),
                     "typeof" => Eval::known(RuntimeValue::String(type_of(&value.value).into())),
                     "-" => runtime_number(&value.value)
-                        .filter(|number| number.is_finite())
                         .map(|number| Eval::known(RuntimeValue::Number(-number)))
                         .unwrap_or_else(Eval::unknown),
                     _ => Eval::unknown(),
@@ -2558,17 +3268,33 @@ impl<'a> Expander<'a> {
                         }))
                     }
                     ">" | ">=" | "<" | "<=" => {
-                        let (Some(a), Some(b)) = (
-                            runtime_number(&left_value.value),
-                            runtime_number(&right_value.value),
-                        ) else {
-                            return Eval::unknown();
-                        };
-                        let value = match operator.as_str() {
-                            ">" => a > b,
-                            ">=" => a >= b,
-                            "<" => a < b,
-                            _ => a <= b,
+                        let value = if let (RuntimeValue::String(a), RuntimeValue::String(b)) =
+                            (&left_value.value, &right_value.value)
+                        {
+                            let a = a.encode_utf16().collect::<Vec<_>>();
+                            let b = b.encode_utf16().collect::<Vec<_>>();
+                            match operator.as_str() {
+                                ">" => a > b,
+                                ">=" => a >= b,
+                                "<" => a < b,
+                                _ => a <= b,
+                            }
+                        } else {
+                            let (Some(a), Some(b)) =
+                                (js_number(&left_value.value), js_number(&right_value.value))
+                            else {
+                                return Eval::unknown();
+                            };
+                            if a.is_nan() || b.is_nan() {
+                                false
+                            } else {
+                                match operator.as_str() {
+                                    ">" => a > b,
+                                    ">=" => a >= b,
+                                    "<" => a < b,
+                                    _ => a <= b,
+                                }
+                            }
                         };
                         Eval::known(RuntimeValue::Bool(value))
                     }
@@ -3226,7 +3952,7 @@ impl<'a> Expander<'a> {
     }
 
     fn rewrite_expr(&mut self, expr: &sm::Expr, scope: &Scope) -> sm::Expr {
-        let mut budget = 16_384;
+        let mut budget = 262_144;
         let value = self.eval_expr(expr, scope, None, &mut budget);
         if value.known
             && let Some(json) = runtime_json(&value.value)
@@ -3276,6 +4002,138 @@ impl<'a> Expander<'a> {
         }
     }
 
+    fn dynamic_transform(raw: &str) -> Option<sm::StyleValue> {
+        let mut operations = Vec::new();
+        for part in raw
+            .split(')')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+        {
+            let Some(open) = part.find('(') else {
+                return None;
+            };
+            let name = part[..open].trim();
+            let args = part[open + 1..]
+                .split(|c| c == ',' || c == ' ')
+                .filter(|arg| !arg.is_empty())
+                .collect::<Vec<_>>();
+            let px = |raw: &str| {
+                raw.trim()
+                    .strip_suffix("px")
+                    .unwrap_or(raw.trim())
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| value.is_finite())
+                    .map(|value| sm::Length {
+                        value,
+                        unit: sm::LengthUnit::Px,
+                    })
+            };
+            let operation = match (name, args.as_slice()) {
+                ("translate", [x]) => sm::TransformOperation::Translate(sm::TranslateOperation {
+                    translate: sm::TranslateAxes {
+                        x: px(x)?,
+                        y: sm::Length {
+                            value: 0.,
+                            unit: sm::LengthUnit::Px,
+                        },
+                    },
+                }),
+                ("translate", [x, y]) => {
+                    sm::TransformOperation::Translate(sm::TranslateOperation {
+                        translate: sm::TranslateAxes {
+                            x: px(x)?,
+                            y: px(y)?,
+                        },
+                    })
+                }
+                ("scale", [x]) | ("scale", [x, _]) if args.len() <= 2 => {
+                    let x = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
+                    let y = if args.len() == 2 {
+                        args[1]
+                            .trim()
+                            .parse::<f64>()
+                            .ok()
+                            .filter(|v| v.is_finite())?
+                    } else {
+                        x
+                    };
+                    sm::TransformOperation::Scale(sm::ScaleOperation {
+                        scale: sm::ScaleAxes { x, y },
+                    })
+                }
+                _ => return None,
+            };
+            operations.push(operation);
+        }
+        (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
+    }
+
+    fn apply_runtime_style_object(
+        style: &mut Vec<sm::StyleDeclaration>,
+        unresolved: &mut Vec<sm::UnresolvedStyle>,
+        object: &RuntimeObject,
+        location: &sm::Location,
+    ) {
+        for (key, value) in &object.fields {
+            let Some((property, value)) = (match (key.as_str(), value) {
+                ("width", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Width,
+                    sm::StyleValue::Length {
+                        value: *value,
+                        unit: sm::LengthUnit::Px,
+                    },
+                )),
+                ("height", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Height,
+                    sm::StyleValue::Length {
+                        value: *value,
+                        unit: sm::LengthUnit::Px,
+                    },
+                )),
+                ("opacity", RuntimeValue::Number(value)) => Some((
+                    sm::StyleProperty::Opacity,
+                    sm::StyleValue::Number { value: *value },
+                )),
+                ("transform", RuntimeValue::String(raw)) => {
+                    Self::dynamic_transform(raw).map(|value| (sm::StyleProperty::Transform, value))
+                }
+                _ => None,
+            }) else {
+                continue;
+            };
+            unresolved.retain(|item| {
+                !(item.syntax == sm::StyleSyntax::Inline
+                    && item
+                        .text
+                        .trim_start()
+                        .starts_with(&format!("{}:", key.to_lowercase())))
+            });
+            if let Some(existing) = style
+                .iter_mut()
+                .find(|declaration| declaration.property == property)
+            {
+                if matches!(existing.value, sm::StyleValue::Unresolved { .. }) {
+                    existing.value = value;
+                    existing.cascade = None;
+                    continue;
+                }
+            }
+            style.push(sm::StyleDeclaration {
+                property,
+                value,
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Inline,
+                    text: key.clone(),
+                    location: location.clone(),
+                },
+            });
+        }
+    }
+
     fn evaluate_element_props(
         &mut self,
         props: &BTreeMap<String, sm::Expr>,
@@ -3285,7 +4143,7 @@ impl<'a> Expander<'a> {
         let mut out: BTreeMap<String, RuntimeValue> = BTreeMap::new();
         let mut attrs_closed = true;
         for source in prop_sources {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(source, scope, None, &mut budget);
             if value.known
                 && let Some(entries) = Self::object_entries(&value.value)
@@ -3314,7 +4172,7 @@ impl<'a> Expander<'a> {
             }
         }
         for (name, expr) in props {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if !value.known || matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
                 continue;
@@ -3594,7 +4452,7 @@ impl<'a> Expander<'a> {
             } else if let Some(value) = self.values.slots.get(&slot.id) {
                 Eval::known(json_runtime(value))
             } else if let Some(initial) = &slot.initial {
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let evaluated = self.eval_expr(initial, &scope, None, &mut budget);
                 if evaluated.known
                     && expr_has_viewport_read(initial)
@@ -3689,7 +4547,7 @@ impl<'a> Expander<'a> {
         let mut class_values: BTreeMap<String, class_expr::ClassText> = BTreeMap::new();
         let mut open_props = false;
         for source in &instance.prop_sources {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let record = self.eval_expr(source, scope, None, &mut budget);
             if record.known
                 && let Some(entries) = Self::object_entries(&record.value)
@@ -3725,7 +4583,7 @@ impl<'a> Expander<'a> {
             }
         }
         for (key, expr) in &instance.props {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if !value.known {
                 prop_unproven.insert(key.clone(), self.unproven_detail(expr, scope, 0));
@@ -3815,7 +4673,7 @@ impl<'a> Expander<'a> {
             }
         };
         for expr in &text.parts {
-            let mut budget = 16_384;
+            let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
             if value.known {
                 match &value.value {
@@ -3842,6 +4700,8 @@ impl<'a> Expander<'a> {
                         continue;
                     }
                     RuntimeValue::Array(_)
+                    | RuntimeValue::LocalArray(_)
+                    | RuntimeValue::LocalMap(_)
                     | RuntimeValue::Object(_)
                     | RuntimeValue::FunctionContent(_)
                     | RuntimeValue::PureFunction(_) => {}
@@ -3851,7 +4711,10 @@ impl<'a> Expander<'a> {
             if !value.known
                 || matches!(
                     value.value,
-                    RuntimeValue::Array(_) | RuntimeValue::Object(_)
+                    RuntimeValue::Array(_)
+                        | RuntimeValue::LocalArray(_)
+                        | RuntimeValue::LocalMap(_)
+                        | RuntimeValue::Object(_)
                 )
             {
                 flush(&mut out, &mut parts);
@@ -3938,6 +4801,20 @@ impl<'a> Expander<'a> {
         } else {
             self.expand_nodes(children, scope, stack)
         };
+        let dynamic_style = resolved.remove("style").and_then(|value| match value {
+            RuntimeValue::Object(object) => Some(object),
+            _ => None,
+        });
+        let mut resolved_style = self.rewrite_declarations(style, scope);
+        let mut unresolved_style = unresolved_style.to_vec();
+        if let Some(object) = dynamic_style.as_deref() {
+            Self::apply_runtime_style_object(
+                &mut resolved_style,
+                &mut unresolved_style,
+                object,
+                location,
+            );
+        }
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: id.to_owned(),
@@ -3947,8 +4824,8 @@ impl<'a> Expander<'a> {
             package,
             props: Self::props_model(resolved),
             class_evidence,
-            style: self.rewrite_declarations(style, scope),
-            unresolved_style: unresolved_style.to_vec(),
+            style: resolved_style,
+            unresolved_style,
             children: expanded_children,
             location: location.clone(),
         })]
@@ -3959,7 +4836,7 @@ impl<'a> Expander<'a> {
             sm::Node::Fragment(fragment) => {
                 let mut inner = scope.clone();
                 if let Some(provides) = &fragment.provides {
-                    let mut budget = 16_384;
+                    let mut budget = 262_144;
                     let value = self.eval_expr(&provides.value, scope, None, &mut budget);
                     let mut contexts = scope
                         .contexts
@@ -4003,7 +4880,7 @@ impl<'a> Expander<'a> {
             sm::Node::Text(text) => self.expand_text(text, scope),
             sm::Node::Branch(branch) => {
                 self.report.expanded_branches += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let value = self.eval_expr(&branch.on, scope, None, &mut budget);
                 if !value.known {
                     let reason = self.unproven_expr_reason(&branch.on, scope);
@@ -4019,23 +4896,19 @@ impl<'a> Expander<'a> {
             }
             sm::Node::List(list) => {
                 self.report.expanded_lists += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let value = self.eval_expr(&list.source, scope, Some(200), &mut budget);
-                let RuntimeValue::Array(items) = &value.value else {
-                    let reason = if value.known {
-                        format!(
-                            "{} - not expandable as a list: evaluates to a non-array value",
-                            expr_label(&list.source)
-                        )
-                    } else {
-                        self.unproven_expr_reason(&list.source, scope)
-                    };
-                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
-                };
                 if !value.known {
                     let reason = self.unproven_expr_reason(&list.source, scope);
                     return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
                 }
+                let Some(items) = array_items(&value.value) else {
+                    let reason = format!(
+                        "{} - not expandable as a list: evaluates to a non-array value",
+                        expr_label(&list.source)
+                    );
+                    return vec![self.placeholder_for_expr(reason, &list.source, &list.location)];
+                };
                 let mut out = Vec::new();
                 for item in items.iter().take(200) {
                     let mut nested = scope.clone();
@@ -4064,7 +4937,7 @@ impl<'a> Expander<'a> {
             }
             sm::Node::Invoke(invoke) => {
                 self.report.expanded_invocations += 1;
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let callee = self.eval_expr(&invoke.callee, scope, None, &mut budget);
                 let callable = if callee.known {
                     match &callee.value {
@@ -4121,12 +4994,15 @@ impl<'a> Expander<'a> {
                                 }
                             }
                         }
+                        sm::BindingPattern::Array { .. } => {
+                            Self::bind_pure_parameter(&mut nested, parameter, argument.cloned())
+                        }
                     }
                 }
                 self.expand_nodes(&callable.nodes, &nested, stack)
             }
             sm::Node::CreateElement(create) => {
-                let mut budget = 16_384;
+                let mut budget = 262_144;
                 let tag_value = self.eval_expr(&create.tag, scope, None, &mut budget);
                 if create.render_delegate {
                     if tag_value.known
@@ -4134,7 +5010,7 @@ impl<'a> Expander<'a> {
                     {
                         let (delegated, _) = self.evaluate_element_props(&create.props, &[], scope);
                         let class_unproven = create.props.get("className").is_some_and(|expr| {
-                            let mut budget = 16_384;
+                            let mut budget = 262_144;
                             !self.eval_expr(expr, scope, None, &mut budget).known
                         });
                         let content = content.clone();
@@ -6325,6 +7201,586 @@ mod tests {
                 .as_ref()
                 .and_then(|document| document.color_scheme),
             None
+        );
+    }
+
+    fn program_text_model(program: sm::Expr) -> sm::SourceModel {
+        let program = serde_json::to_value(program).expect("program json");
+        model(vec![component(
+            "root",
+            text("root@0", vec![program]),
+            vec![slot("root", "items", "external")],
+        )])
+    }
+
+    fn expanded_text(expanded: &ExpandedModel) -> String {
+        serde_json::to_string(&root_component(&expanded.model).root).expect("root json")
+    }
+
+    fn binding(name: &str) -> sm::Expr {
+        sm::Expr::Binding {
+            name: name.into(),
+            path: vec![],
+        }
+    }
+
+    fn number(value: f64) -> sm::Expr {
+        sm::Expr::Literal {
+            value: serde_json::Number::from_f64(value).expect("finite").into(),
+        }
+    }
+
+    fn text_literal(value: &str) -> sm::Expr {
+        sm::Expr::Literal {
+            value: value.into(),
+        }
+    }
+
+    fn builtin(name: &str, arguments: Vec<sm::Expr>) -> sm::Expr {
+        sm::Expr::Builtin {
+            name: name.into(),
+            arguments,
+        }
+    }
+
+    #[test]
+    fn local_programs_iterate_live_queues_and_mutate_only_local_collections() {
+        let program = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "queue".into(),
+                    },
+                    value: Some(sm::Expr::Array {
+                        items: vec![number(1.0), number(1.0)],
+                    }),
+                    mutable: false,
+                },
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier { name: "out".into() },
+                    value: Some(sm::Expr::Array { items: vec![] }),
+                    mutable: false,
+                },
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "seen".into(),
+                    },
+                    value: Some(builtin("set", vec![])),
+                    mutable: false,
+                },
+                sm::ProgramStatement::ForOf {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "item".into(),
+                    },
+                    source: binding("queue"),
+                    body: vec![
+                        sm::ProgramStatement::If {
+                            condition: builtin("setHas", vec![binding("seen"), binding("item")]),
+                            consequent: vec![sm::ProgramStatement::Continue],
+                            alternate: vec![],
+                        },
+                        sm::ProgramStatement::SetAdd {
+                            target: binding("seen"),
+                            value: binding("item"),
+                        },
+                        sm::ProgramStatement::Push {
+                            target: binding("out"),
+                            values: vec![binding("item")],
+                        },
+                        sm::ProgramStatement::If {
+                            condition: sm::Expr::Binary {
+                                operator: "<".into(),
+                                left: Box::new(binding("item")),
+                                right: Box::new(number(3.0)),
+                            },
+                            consequent: vec![sm::ProgramStatement::Push {
+                                target: binding("queue"),
+                                values: vec![sm::Expr::Binary {
+                                    operator: "+".into(),
+                                    left: Box::new(binding("item")),
+                                    right: Box::new(number(1.0)),
+                                }],
+                            }],
+                            alternate: vec![],
+                        },
+                    ],
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(builtin("join", vec![binding("out"), text_literal("-")])),
+                },
+            ],
+        };
+        let source = program_text_model(program);
+        sm::validate(&source).expect("valid program model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"1-2-3""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
+    fn local_program_classic_for_loops_evaluate_with_bounded_updates() {
+        let assign = |name: &str, value: sm::Expr| sm::ProgramStatement::Assign {
+            name: name.into(),
+            value,
+        };
+        let plus = |left: sm::Expr, right: sm::Expr| sm::Expr::Binary {
+            operator: "+".into(),
+            left: Box::new(left),
+            right: Box::new(right),
+        };
+        let program = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "total".into(),
+                    },
+                    value: Some(number(0.0)),
+                    mutable: true,
+                },
+                sm::ProgramStatement::For {
+                    init: vec![sm::ProgramStatement::Declare {
+                        pattern: sm::BindingPattern::Identifier { name: "i".into() },
+                        value: Some(number(0.0)),
+                        mutable: true,
+                    }],
+                    condition: Some(sm::Expr::Binary {
+                        operator: "<".into(),
+                        left: Box::new(binding("i")),
+                        right: Box::new(number(4.0)),
+                    }),
+                    update: vec![assign("i", plus(binding("i"), number(1.0)))],
+                    body: vec![assign("total", plus(binding("total"), binding("i")))],
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(binding("total")),
+                },
+            ],
+        };
+        let source = program_text_model(program);
+        sm::validate(&source).expect("valid classic-for model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"6""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
+    fn string_length_is_a_bounded_member_read() {
+        let length = json!({
+            "kind":"index",
+            "object":{"kind":"literal","value":"item:"},
+            "key":{"kind":"literal","value":"length"}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-length": length,
+            "data-slice": {
+                "kind":"builtin",
+                "name":"slice",
+                "arguments":[
+                    {"kind":"literal","value":"item:target"},
+                    {"kind":"index","object":{"kind":"literal","value":"item:"},"key":{"kind":"literal","value":"length"}}
+                ]
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid string length model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-length"),
+            Some(&sm::Expr::Literal { value: json!(5.0) })
+        );
+        assert_eq!(
+            root.props.get("data-slice"),
+            Some(&sm::Expr::Literal {
+                value: json!("target")
+            })
+        );
+    }
+
+    #[test]
+    fn unary_minus_preserves_infinity_for_bounded_intermediate_values() {
+        let negative_infinity = json!({
+            "kind":"unary",
+            "operator":"-",
+            "value":{"kind":"builtin","name":"infinity","arguments":[]}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-sign": {
+                "kind":"conditional",
+                "condition":{
+                    "kind":"binary",
+                    "operator":"<",
+                    "left":negative_infinity,
+                    "right":{"kind":"literal","value":0}
+                },
+                "consequent":{"kind":"literal","value":"negative"},
+                "alternate":{"kind":"literal","value":"other"}
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid unary model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-sign"),
+            Some(&sm::Expr::Literal {
+                value: json!("negative")
+            })
+        );
+    }
+
+    #[test]
+    fn math_extrema_accept_infinity_sentinels() {
+        let negative_infinity = json!({
+            "kind":"unary",
+            "operator":"-",
+            "value":{"kind":"builtin","name":"infinity","arguments":[]}
+        });
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "data-max": {
+                "kind":"builtin",
+                "name":"math.max",
+                "arguments":[negative_infinity,{"kind":"literal","value":4}]
+            },
+            "data-min": {
+                "kind":"builtin",
+                "name":"math.min",
+                "arguments":[{"kind":"builtin","name":"infinity","arguments":[]},{"kind":"literal","value":4}]
+            }
+        });
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid math extrema model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-max"),
+            Some(&sm::Expr::Literal { value: json!(4.0) })
+        );
+        assert_eq!(
+            root.props.get("data-min"),
+            Some(&sm::Expr::Literal { value: json!(4.0) })
+        );
+    }
+
+    #[test]
+    fn runtime_style_objects_fold_dynamic_dimensions_and_transforms() {
+        let plus = |left: Value, right: Value| json!({"kind":"binary","operator":"+","left":left,"right":right});
+        let x = json!({"kind":"slot","slot":"root.x"});
+        let y = json!({"kind":"slot","slot":"root.y"});
+        let transform = plus(
+            plus(
+                plus(
+                    plus(
+                        json!({"kind":"literal","value":""}),
+                        json!({"kind":"literal","value":"translate("}),
+                    ),
+                    x.clone(),
+                ),
+                json!({"kind":"literal","value":"px, "}),
+            ),
+            plus(y.clone(), json!({"kind":"literal","value":"px)"})),
+        );
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "style": {
+                "kind":"object",
+                "properties":{
+                    "width":{"kind":"literal","value":320},
+                    "height":plus(x, json!({"kind":"literal","value":20})),
+                    "transform":transform,
+                }
+            }
+        });
+        let source = model(vec![component(
+            "root",
+            root_element,
+            vec![slot("root", "x", "prop"), slot("root", "y", "prop")],
+        )]);
+        sm::validate(&source).expect("valid dynamic style model");
+        let mut slots = BTreeMap::new();
+        slots.insert("root.x".to_owned(), json!(12));
+        slots.insert("root.y".to_owned(), json!(34));
+        let expanded = expand(&source, slots).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Width
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 320.0)
+        }));
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Height
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 32.0)
+        }));
+        assert!(root.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Transform
+                && matches!(&declaration.value, sm::StyleValue::Transforms { operations } if operations.iter().any(|operation| {
+                    matches!(operation, sm::TransformOperation::Translate(translate)
+                        if translate.translate.x.value == 12.0 && translate.translate.y.value == 34.0)
+                }))
+        }));
+    }
+
+    #[test]
+    fn runtime_style_replacements_drop_incomplete_cascade_evidence() {
+        let mut root_element = element("root@0", "path", vec![]);
+        root_element["props"] = json!({
+            "style": {
+                "kind":"object",
+                "properties":{"opacity":{"kind":"literal","value":0.4}}
+            }
+        });
+        root_element["style"] = json!([{
+            "property":"opacity",
+            "value":{"kind":"unresolved","text":"opacity:0.2","reason":"Cannot prove the winning built CSS cascade"},
+            "cascade":{"candidateSetId":"c000001","cssProperty":"opacity","proof":"definition-local-incomplete"},
+            "from":{"syntax":"stylesheet","text":"opacity:0.2","location":location()},
+        }]);
+        let source = model(vec![component("root", root_element, vec![])]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let opacity = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Opacity)
+            .expect("opacity declaration");
+        assert!(matches!(
+            opacity.value,
+            sm::StyleValue::Number { value } if value == 0.4
+        ));
+        assert_eq!(opacity.cascade, None);
+    }
+
+    #[test]
+    fn local_program_mutation_of_inputs_stays_unproven() {
+        let call = sm::Expr::Call {
+            callee: Box::new(sm::Expr::Function {
+                parameters: vec![sm::BindingPattern::Identifier {
+                    name: "items".into(),
+                }],
+                body: Box::new(sm::Expr::Program {
+                    statements: vec![
+                        sm::ProgramStatement::Push {
+                            target: binding("items"),
+                            values: vec![number(2.0)],
+                        },
+                        sm::ProgramStatement::Return {
+                            value: Some(text_literal("mutated")),
+                        },
+                    ],
+                }),
+            }),
+            arguments: vec![sm::Expr::Slot {
+                slot: "root.items".into(),
+                path: vec![],
+            }],
+        };
+        let source = program_text_model(call);
+        sm::validate(&source).expect("valid escape model");
+        let mut slots = BTreeMap::new();
+        slots.insert("root.items".to_owned(), json!([1]));
+        let expanded = expand(&source, slots).expect("expansion");
+        assert!(!expanded_text(&expanded).contains("mutated"));
+        assert_eq!(expanded.report.placeholders, 1);
+    }
+
+    #[test]
+    fn local_program_loops_are_step_bounded_and_deterministic() {
+        let program = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "queue".into(),
+                    },
+                    value: Some(sm::Expr::Array {
+                        items: vec![number(1.0)],
+                    }),
+                    mutable: false,
+                },
+                sm::ProgramStatement::ForOf {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "item".into(),
+                    },
+                    source: binding("queue"),
+                    body: vec![sm::ProgramStatement::Push {
+                        target: binding("queue"),
+                        values: vec![binding("item")],
+                    }],
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(text_literal("done")),
+                },
+            ],
+        };
+        let source = program_text_model(program.clone());
+        sm::validate(&source).expect("valid bounded model");
+        let first = expand(&source, BTreeMap::new()).expect("first expansion");
+        let second = expand(&source, BTreeMap::new()).expect("second expansion");
+        assert_eq!(first.report.placeholders, 1);
+        assert_eq!(second.report.placeholders, 1);
+        assert_eq!(
+            serde_json::to_string(&first.model).expect("first json"),
+            serde_json::to_string(&second.model).expect("second json")
+        );
+    }
+
+    #[test]
+    fn local_program_callbacks_observe_live_captured_map_mutation() {
+        let xy = |x: f64, y: f64| {
+            let mut properties = BTreeMap::new();
+            properties.insert("x".to_owned(), number(x));
+            properties.insert("y".to_owned(), number(y));
+            sm::Expr::Object { properties }
+        };
+        let get = |target: sm::Expr, key: sm::Expr| builtin("get", vec![target, key]);
+        let index_x = |value: sm::Expr| sm::Expr::Index {
+            object: Box::new(value),
+            key: Box::new(text_literal("x")),
+        };
+        let pair = |key: &str, value: sm::Expr| sm::Expr::Array {
+            items: vec![text_literal(key), value],
+        };
+        let callback_body = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "offset".into(),
+                    },
+                    value: Some(get(binding("offsets"), binding("id"))),
+                    mutable: false,
+                },
+                sm::ProgramStatement::ForOf {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "child".into(),
+                    },
+                    source: get(binding("children"), binding("id")),
+                    body: vec![
+                        sm::ProgramStatement::Declare {
+                            pattern: sm::BindingPattern::Identifier {
+                                name: "local".into(),
+                            },
+                            value: Some(get(binding("offsets"), binding("child"))),
+                            mutable: false,
+                        },
+                        sm::ProgramStatement::MapSet {
+                            target: binding("offsets"),
+                            key: binding("child"),
+                            value: {
+                                let mut properties = BTreeMap::new();
+                                properties.insert(
+                                    "x".to_owned(),
+                                    sm::Expr::Binary {
+                                        operator: "+".into(),
+                                        left: Box::new(index_x(binding("offset"))),
+                                        right: Box::new(index_x(binding("local"))),
+                                    },
+                                );
+                                properties.insert(
+                                    "y".to_owned(),
+                                    sm::Expr::Binary {
+                                        operator: "+".into(),
+                                        left: Box::new(index_x(binding("offset"))),
+                                        right: Box::new(index_x(binding("local"))),
+                                    },
+                                );
+                                sm::Expr::Object { properties }
+                            },
+                        },
+                    ],
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(index_x(get(binding("offsets"), binding("id")))),
+                },
+            ],
+        };
+        let program = sm::Expr::Program {
+            statements: vec![
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "offsets".into(),
+                    },
+                    value: Some(builtin("map.create", vec![])),
+                    mutable: false,
+                },
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "children".into(),
+                    },
+                    value: Some(builtin(
+                        "map.create",
+                        vec![sm::Expr::Array {
+                            items: vec![
+                                pair(
+                                    "a",
+                                    sm::Expr::Array {
+                                        items: vec![text_literal("b")],
+                                    },
+                                ),
+                                pair("b", sm::Expr::Array { items: vec![] }),
+                            ],
+                        }],
+                    )),
+                    mutable: false,
+                },
+                sm::ProgramStatement::MapSet {
+                    target: binding("offsets"),
+                    key: text_literal("a"),
+                    value: xy(1.0, 1.0),
+                },
+                sm::ProgramStatement::MapSet {
+                    target: binding("offsets"),
+                    key: text_literal("b"),
+                    value: xy(2.0, 2.0),
+                },
+                sm::ProgramStatement::Declare {
+                    pattern: sm::BindingPattern::Identifier {
+                        name: "nodes".into(),
+                    },
+                    value: Some(builtin(
+                        "map",
+                        vec![
+                            sm::Expr::Array {
+                                items: vec![text_literal("a"), text_literal("b")],
+                            },
+                            sm::Expr::Function {
+                                parameters: vec![sm::BindingPattern::Identifier {
+                                    name: "id".into(),
+                                }],
+                                body: Box::new(callback_body),
+                            },
+                        ],
+                    )),
+                    mutable: false,
+                },
+                sm::ProgramStatement::Return {
+                    value: Some(builtin("join", vec![binding("nodes"), text_literal(",")])),
+                },
+            ],
+        };
+        let source = program_text_model(program);
+        sm::validate(&source).expect("valid capture model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"1,3""#),
+            "{}",
+            expanded_text(&expanded)
         );
     }
 }
