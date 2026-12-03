@@ -49,4 +49,5 @@ The static-site capture is evidence only. The shared layout documentation still 
 - `npm run lint`: pass.
 - `npm run format:check`: pass.
 - `cargo test -p dui-layout --locked`: 28 passed, 0 failed.
+- `cargo test --workspace --locked` on Boat VM `bx_84bywn4e`: pass (exit 0). The fork ran 1061 seconds and was stopped immediately afterward.
 - `cargo clippy -p dui-layout --locked --all-targets --no-deps -- -D warnings`: blocked by pre-existing `too_many_arguments` warnings in the pre-existing `leaf` and `leaf_with_measure_insets` functions. Workspace clippy is additionally blocked by pre-existing `collapsible_if` warnings in `dui-core`.
