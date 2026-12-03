@@ -214,7 +214,10 @@ impl TextMeasurer for FontMeasurer {
                 ascent: 0.0,
             };
         }
-        let line_height = style.line_height.max(style.font.size);
+        let line_height = style
+            .line_height
+            .unwrap_or(style.font.size * 1.2)
+            .max(style.font.size);
         let preserve = style.white_space.starts_with("pre");
         let nowrap = style.white_space == "nowrap" || style.white_space == "pre";
         let normalized = if preserve {

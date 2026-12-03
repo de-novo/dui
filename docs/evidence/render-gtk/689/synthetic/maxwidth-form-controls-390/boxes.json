@@ -1,0 +1,42 @@
+[
+  {
+    "height": 80.0,
+    "id": "dui-expand/root",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 422.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 80.0,
+    "id": "dui-expand/form",
+    "tag": "form",
+    "unresolved": [],
+    "visible": true,
+    "width": 448.0,
+    "x": 16.0,
+    "y": 0.0
+  },
+  {
+    "height": 36.0,
+    "id": "dui-expand/input",
+    "tag": "input",
+    "unresolved": [],
+    "visible": true,
+    "width": 384.0,
+    "x": 48.0,
+    "y": 0.0
+  },
+  {
+    "height": 36.0,
+    "id": "dui-expand/select",
+    "tag": "select",
+    "unresolved": [],
+    "visible": true,
+    "width": 384.0,
+    "x": 48.0,
+    "y": 44.0
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "id": "dui-expand/root",
+    "x": 0,
+    "y": 0,
+    "width": 422,
+    "height": 80
+  },
+  {
+    "id": "dui-expand/form",
+    "x": 16,
+    "y": 0,
+    "width": 448,
+    "height": 80
+  },
+  {
+    "id": "dui-expand/input",
+    "x": 48,
+    "y": 0,
+    "width": 384,
+    "height": 36
+  },
+  {
+    "id": "dui-expand/select",
+    "x": 48,
+    "y": 44,
+    "width": 384,
+    "height": 36
+  },
+  {
+    "id": "dui-expand/option",
+    "x": 0,
+    "y": 0,
+    "width": 0,
+    "height": 0
+  }
+]
