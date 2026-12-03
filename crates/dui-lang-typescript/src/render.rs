@@ -4878,29 +4878,22 @@ impl Context<'_> {
         }
     }
 
-    fn base_ui_dialog_node(&self, open: Ast<'_>, el: m::Element) -> Result<m::Node, m::Element> {
-        let matches_rule = el
-            .module
-            .as_deref()
-            .and_then(|module| base_ui_dialog_part(module, &el.tag).map(|part| (module, part)))
-            .is_some_and(|(module, _)| {
-                self.registry.is_some_and(|registry| {
-                    registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE)
-                })
-            });
-        if !matches_rule {
-            return Err(el);
+    fn base_ui_dialog_node(&self, open: Ast<'_>, el: &m::Element) -> Option<m::Node> {
+        let module = el.module.as_deref()?;
+        let part = base_ui_dialog_part(module, &el.tag)?;
+        if !self.registry.is_some_and(|registry| {
+            registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE)
+        }) {
+            return None;
         }
-        let part = base_ui_dialog_part(el.module.as_deref().unwrap_or_default(), &el.tag)
-            .unwrap_or_default();
         match part {
-            "Root" => Ok(m::Node::Fragment(m::Fragment {
+            "Root" => Some(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue {
                     context: BASE_UI_DIALOG_CONTEXT.into(),
                     value: self.dialog_open_expr(open),
                 }),
                 id: format!("{}.open-state", el.id),
-                children: vec![m::Node::Element(el)],
+                children: vec![m::Node::Element(el.clone())],
                 location: open
                     .parent()
                     .map(|node| self.file.loc(node))
@@ -4908,7 +4901,7 @@ impl Context<'_> {
             })),
             "Portal" | "Backdrop" | "Popup" => {
                 let location = el.location.clone();
-                Ok(m::Node::Branch(m::Branch {
+                Some(m::Node::Branch(m::Branch {
                     id: format!("{}.open", el.id),
                     on: m::Expr::Context {
                         context: BASE_UI_DIALOG_CONTEXT.into(),
@@ -4917,7 +4910,7 @@ impl Context<'_> {
                     arms: vec![
                         m::Arm {
                             when: m::Match::Truthy(true),
-                            children: vec![m::Node::Element(el)],
+                            children: vec![m::Node::Element(el.clone())],
                         },
                         m::Arm {
                             when: m::Match::Truthy(false),
@@ -4927,7 +4920,7 @@ impl Context<'_> {
                     location,
                 }))
             }
-            _ => Err(el),
+            _ => None,
         }
     }
 
@@ -5628,10 +5621,8 @@ impl Context<'_> {
             })
         } else {
             el.prop_sources = prop_sources;
-            match self.base_ui_dialog_node(open, el) {
-                Ok(node) => node,
-                Err(el) => m::Node::Element(el),
-            }
+            self.base_ui_dialog_node(open, &el)
+                .unwrap_or_else(|| m::Node::Element(el))
         }
     }
 }
