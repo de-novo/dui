@@ -1142,6 +1142,28 @@ pub fn expand_declaration(
                 longhands.push(longhand(&property, token));
             }
         }
+        "grid-area" => {
+            if let Some(lines) = crate::value::grid_area_lines(value) {
+                for (property, token) in [
+                    ("grid-row-start", lines[0]),
+                    ("grid-column-start", lines[1]),
+                    ("grid-row-end", lines[2]),
+                    ("grid-column-end", lines[3]),
+                ] {
+                    longhands.push(longhand(property, token));
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "grid-row-start".into(),
+                        "grid-column-start".into(),
+                        "grid-row-end".into(),
+                        "grid-column-end".into(),
+                    ],
+                );
+            }
+        }
         "gap" | "grid-gap" => {
             let words = css_words(value);
             let row = words.first().copied().unwrap_or(value);
@@ -1456,6 +1478,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridColumnStart => "grid-column-start",
+        P::GridColumnEnd => "grid-column-end",
+        P::GridRowStart => "grid-row-start",
+        P::GridRowEnd => "grid-row-end",
         P::BoxShadow
         | P::ShadowX
         | P::ShadowY
@@ -1469,14 +1495,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
-        P::GridColumnStart
-        | P::GridColumnSpan
-        | P::GridRowStart
-        | P::GridRowSpan
-        | P::TransformOriginX
-        | P::TransformOriginY
-        | P::FontOpticalSize
-        | P::LineSpacing => return None,
+        P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::GridColumnSpan | P::GridRowSpan | P::FontOpticalSize | P::LineSpacing => return None,
     })
 }
 
@@ -1569,6 +1589,54 @@ mod tests {
                 end: text.len() as u32,
             },
         }
+    }
+
+    #[test]
+    fn grid_template_tracks_parse_minmax_before_calculation_classification() {
+        for property in ["grid-template-rows"] {
+            let declaration = expand_declaration(
+                property,
+                "minmax(0,1fr) auto auto",
+                false,
+                source(&format!("{property}: minmax(0,1fr) auto auto;")),
+            );
+            let value = &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value;
+            let m::StyleValue::Tracks { tracks } = value else {
+                panic!("expected grid tracks for {property}, got {value:?}")
+            };
+            assert_eq!(tracks.len(), 3);
+            assert!(matches!(tracks[0], m::GridTrack::MinMax(_)));
+        }
+    }
+
+    #[test]
+    fn grid_area_expands_numeric_line_longhands() {
+        let declaration =
+            expand_declaration("grid-area", "1/1/-1", false, source("grid-area: 1/1/-1;"));
+        let value = |property: &str| {
+            &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        };
+        assert_eq!(
+            value("grid-row-start"),
+            &m::StyleValue::Number { value: 1. }
+        );
+        assert_eq!(value("grid-row-end"), &m::StyleValue::Number { value: -1. });
+        assert_eq!(
+            value("grid-column-end"),
+            &m::StyleValue::Keyword {
+                value: "auto".into()
+            }
+        );
     }
 
     #[test]

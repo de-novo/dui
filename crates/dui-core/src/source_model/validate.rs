@@ -2200,8 +2200,10 @@ impl FeatureScan {
                 | P::GridTemplateColumns
                 | P::GridTemplateRows
                 | P::GridColumnStart
+                | P::GridColumnEnd
                 | P::GridColumnSpan
                 | P::GridRowStart
+                | P::GridRowEnd
                 | P::GridRowSpan
                 | P::Transform
                 | P::TransformOriginX
@@ -2687,6 +2689,22 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::Token { .. } => false,
             };
         }
+        P::GridColumnEnd | P::GridRowEnd => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value != 0.0
+                }
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
         P::GridColumnSpan | P::GridRowSpan => {
             return match value {
                 StyleValue::Number { value } => {
@@ -2923,8 +2941,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::GridTemplateColumns
         | P::GridTemplateRows
         | P::GridColumnStart
+        | P::GridColumnEnd
         | P::GridColumnSpan
         | P::GridRowStart
+        | P::GridRowEnd
         | P::GridRowSpan
         | P::Transform
         | P::FillLayers => {
