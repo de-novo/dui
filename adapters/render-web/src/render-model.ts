@@ -33,7 +33,13 @@ async function main(): Promise<void> {
   const unresolvedLabels = !process.argv.includes("--no-unresolved-labels");
   const html = pageHtml(
     model,
-    { component, slots, ...(colorScheme ? { colorScheme } : {}), unresolvedLabels },
+    {
+      component,
+      slots,
+      ...(colorScheme ? { colorScheme } : {}),
+      unresolvedLabels,
+      assetBaseUrl: pathToFileURL(`${dirname(resolve(modelPath))}/`).href,
+    },
     browserJs,
     debugUnresolved,
   );
