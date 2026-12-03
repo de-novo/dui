@@ -3862,13 +3862,71 @@ fn normalize_font_family_list(raw: &str) -> Option<String> {
     Some(parts.join(", "))
 }
 
+fn has_top_level_slash(text: &str) -> bool {
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for character in text.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            '/' if depth == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn evaluate_shorthand_components(text: &str, viewport: Option<Viewport>) -> String {
+    split_top_level_whitespace(text)
+        .into_iter()
+        .map(|token| {
+            let lower = token.to_ascii_lowercase();
+            let math_function = ["calc(", "min(", "max(", "clamp("]
+                .iter()
+                .any(|prefix| lower.starts_with(prefix));
+            if !math_function || has_top_level_slash(token) {
+                return token.to_owned();
+            }
+            parse_substituted_value(token, viewport)
+                .filter(|value| {
+                    matches!(
+                        value,
+                        sm::StyleValue::Length { .. } | sm::StyleValue::Number { .. }
+                    )
+                })
+                .and_then(|value| style_value_css_text(&value))
+                .unwrap_or_else(|| token.to_owned())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 fn decomposed_shorthand_value(
     declaration_css_property: &str,
     text: &str,
     css_properties: &BTreeSet<String>,
     from: &sm::StyleSource,
+    viewport: Option<Viewport>,
 ) -> Option<sm::StyleValue> {
-    let expanded = dui_css::expand_declaration(declaration_css_property, text, false, from.clone());
+    let evaluated = evaluate_shorthand_components(text, viewport);
+    let expanded =
+        dui_css::expand_declaration(declaration_css_property, &evaluated, false, from.clone());
     expanded
         .longhands
         .iter()
@@ -3948,6 +4006,7 @@ fn resolve_custom_properties(
                         &text,
                         css_properties,
                         &from,
+                        viewport,
                     )
                     .unwrap_or_else(|| sm::StyleValue::Unresolved {
                         text: text.clone(),
