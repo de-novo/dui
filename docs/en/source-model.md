@@ -443,6 +443,8 @@ The JSON Schema checks shapes, enums, patterns and required fields. The Rust rea
 
 `PlaceholderSubject` is the additive reader feature for placeholder `subject`; older readers may ignore the label but must never treat the full reason as display text.
 
+That rule is platform-neutral and applies to every text carrier: unresolved expressions in text parts, option labels, a select's displayed value, attribute-derived labels and button labels, and placeholder nodes are drawn as a neutral placeholder label or as empty content with the unresolved marker. Diagnostic text is metadata only: it may appear in the accessible description, tooltip and expansion report, never as app content. Where a platform control cannot contain placeholder markup, such as an HTML `option`, the renderer uses a short neutral placeholder label as the control text and carries the full reason in the control's accessible metadata. Diagnostic-label toggles may hide separate marker chrome, but no mode makes diagnostic text app content.
+
 Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` is equivalent to `from_json_with_capabilities` with `ReaderCapabilities::current()`. A reader declares additive features in `ReaderCapabilities`; `ReaderCapabilities::base()` declares none, and validation reports `unsupported additive feature` errors rather than silently ignoring fields. `SourceModel::required_features()` reports the additive features a document uses. This is reader negotiation only. Platform capability and loss data stay outside the schema in shared rule-pack JSON records that point at v1 field paths.
 
 
