@@ -1,0 +1,443 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-control-appearance-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "grid"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "display",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "keyword",
+              "value": "fill"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          },
+          {
+            "property": "paddingTop",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingTop",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          },
+          {
+            "property": "paddingBottom",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingBottom",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingStart",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "paddingEnd",
+              "location": {
+                "file": "fixtures/schema-catchup.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 0
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "dui-expand/control",
+            "tag": "button",
+            "style": [
+              {
+                "property": "appearance",
+                "value": {
+                  "kind": "keyword",
+                  "value": "auto"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "appearance",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "boxSizing",
+                "value": {
+                  "kind": "keyword",
+                  "value": "border-box"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "boxSizing",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 160,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 36,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#f8fafc"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "background",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 1,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderWidth",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#334155"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "borderRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderRadius",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "paddingTop",
+                "value": {
+                  "kind": "length",
+                  "value": 0,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingTop",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "paddingBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 0,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingBottom",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "paddingStart",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingStart",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              },
+              {
+                "property": "paddingEnd",
+                "value": {
+                  "kind": "length",
+                  "value": 12,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingEnd",
+                  "location": {
+                    "file": "fixtures/schema-catchup.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 0
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "text",
+                "id": "dui-expand/control-text",
+                "parts": [
+                  {
+                    "kind": "literal",
+                    "value": "Continue"
+                  }
+                ],
+                "location": {
+                  "file": "fixtures/schema-catchup.tsx",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 0
+                }
+              }
+            ],
+            "location": {
+              "file": "fixtures/schema-catchup.tsx",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 0
+            }
+          }
+        ],
+        "location": {
+          "file": "fixtures/schema-catchup.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 0
+        }
+      },
+      "name": "Component",
+      "location": {
+        "file": "fixtures/schema-catchup.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 0
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": [],
+  "files": [
+    {
+      "path": "fixtures/schema-catchup.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "screens": [],
+  "itemSchemas": [],
+  "edges": [],
+  "diagnostics": [],
+  "motion": []
+}

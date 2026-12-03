@@ -10,7 +10,7 @@ import json, sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parent))
 import gtk_native as gtk_renderer
-from gtk_expanded import ExpandedBuilder, ExpandedEnv, compute_style
+from gtk_expanded import ExpandedBuilder, ExpandedEnv, compute_style, control_role
 
 def L(v,u="px"): return {"kind":"length","value":v,"unit":u}
 def K(v): return {"kind":"keyword","value":v}
@@ -252,6 +252,68 @@ def check_placeholder_subject_scheme_and_geometry():
     assert near_count(imlight,(245,245,245))>100, near_count(imlight,(245,245,245))
     assert near_count(imdark,(38,38,38))>100, near_count(imdark,(38,38,38))
 
+def check_control_appearance_and_text_box_policy():
+    def sdecl(prop,value,syntax):
+        out=decl(prop,value); out["from"]["syntax"]=syntax; return out
+    native_button=el("native-button","button",[
+        sdecl("appearance",K("auto"),"userAgent"),
+        sdecl("background",C("#eeeeee"),"userAgent"),
+        sdecl("borderWidth",L(1),"userAgent"),
+    ],[text("native")])
+    styled_text=text("styled"); styled_text["id"]="styled-text"
+    styled_button=el("styled-button","button",[
+        sdecl("appearance",K("auto"),"userAgent"),
+        sdecl("background",C("#00000000"),"stylesheet"),
+        sdecl("borderWidth",L(1),"stylesheet"),
+        sdecl("borderColor",C("#333333"),"stylesheet"),
+        sdecl("borderStyle",K("solid"),"stylesheet"),
+        sdecl("borderRadius",L(999),"stylesheet"),
+        sdecl("paddingStart",L(12),"stylesheet"),
+    ],[el("styled-mark","span",[],[text("G")]),styled_text])
+    styled_input=el("styled-input","input",[
+        sdecl("appearance",K("auto"),"userAgent"),
+        sdecl("borderWidth",L(1),"stylesheet"),
+        sdecl("borderColor",C("#333333"),"stylesheet"),
+        sdecl("borderStyle",K("solid"),"stylesheet"),
+    ],props={"value":{"kind":"literal","value":"value"},"aria-label":{"kind":"literal","value":"field"}})
+    none_button=el("none-button","button",[sdecl("appearance",K("none"),"stylesheet")],[text("none")])
+    styled_select=el("styled-select","select",[
+        sdecl("appearance",K("auto"),"userAgent"),sdecl("borderRadius",L(8),"stylesheet"),
+    ],[el("styled-option","option",[],[text("one")])])
+    root=el("root","main",[decl("width",L(240))],[native_button,styled_button,styled_input,none_button,styled_select])
+    gtk_renderer.init_gtk()
+    m=model(root); m["documentStyle"]={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"}
+    builder=ExpandedBuilder(m,ExpandedEnv(240,200,color_scheme="light"))
+    builder.build_canvas()
+    from gi.repository import Gtk
+    records={r["id"]:r for r in builder.records}
+    assert isinstance(records["native-button"]["widget"],Gtk.Button), type(records["native-button"]["widget"])
+    assert not isinstance(records["styled-button"]["widget"],Gtk.Button), type(records["styled-button"]["widget"])
+    assert not isinstance(records["none-button"]["widget"],Gtk.Button), type(records["none-button"]["widget"])
+    assert not isinstance(records["styled-input"]["widget"],Gtk.Entry), type(records["styled-input"]["widget"])
+    assert not isinstance(records["styled-select"]["widget"],Gtk.ComboBoxText), type(records["styled-select"]["widget"])
+    assert control_role("button",styled_button,builder.scope)==Gtk.AccessibleRole.BUTTON
+    assert control_role("input",styled_input,builder.scope)==Gtk.AccessibleRole.TEXT_BOX
+    assert control_role("select",styled_select,builder.scope)==Gtk.AccessibleRole.COMBO_BOX
+    assert records["styled-button"]["widget"].get_accessible_role()==Gtk.AccessibleRole.BUTTON
+    assert records["styled-input"]["widget"].get_accessible_role()==Gtk.AccessibleRole.TEXT_BOX
+    assert records["styled-select"]["widget"].get_accessible_role()==Gtk.AccessibleRole.COMBO_BOX
+    assert records["styled-button"]["widget"].get_focusable()
+    labels=[]
+    pending=[records["styled-button"]["widget"]]
+    while pending:
+        item=pending.pop(0)
+        if isinstance(item,Gtk.Label): labels.append(item)
+        child=item.get_first_child()
+        while child is not None:
+            pending.append(child); child=child.get_next_sibling()
+    text_widget=next(label for label in labels if label.get_text()=="styled")
+    classes=text_widget.get_css_classes()
+    rules="\n".join(rule for rule in builder.css if any("."+cls in rule for cls in classes))
+    assert "background" not in rules and "border-" not in rules and "padding-" not in rules, rules
+    report=builder.report()
+    assert not any(x.get("property")=="appearance" for x in report["unrenderable"]+report["unresolved"]), report
+
 def main():
     checks=[
         ("maxwidth-control",check_maxwidth_control),
@@ -268,6 +330,7 @@ def main():
         ("svg-icon-strokes",check_svg_icon_strokes),
         ("fill-layers-painter-order-and-fallback",check_fill_layers_painter_order_and_fallback),
         ("placeholder-subject-scheme-and-geometry",check_placeholder_subject_scheme_and_geometry),
+        ("control-appearance-and-text-box-policy",check_control_appearance_and_text_box_policy),
     ]
     results=[]
     for name,fn in checks:
