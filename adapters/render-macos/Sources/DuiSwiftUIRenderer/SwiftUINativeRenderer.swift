@@ -511,6 +511,22 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
             })
         case "grid":
+            if let tracks = fixedGridTracks(style) {
+                var rows: [[RenderedNode]] = []
+                for child in ordered {
+                    if rows.isEmpty || rows[rows.count - 1].count == tracks.count { rows.append([]) }
+                    rows[rows.count - 1].append(child)
+                }
+                return AnyView(VStack(alignment: .leading, spacing: rowGap) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                        HStack(alignment: .top, spacing: columnGap) {
+                            ForEach(Array(row.enumerated()), id: \.offset) { column, child in
+                                gridCellView(child, containerStyle: style, width: tracks[column])
+                            }
+                        }
+                    }
+                })
+            }
             // Implicit/auto-flow grids are one-column in the current expanded input. Inline-axis
             // cell placement is therefore representable with a full-width per-cell frame.
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
@@ -521,6 +537,28 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
             })
         }
+    }
+
+    private func fixedGridTracks(_ style: SwiftUIResolvedStyle) -> [CGFloat]? {
+        guard case .tracks(let tracks)? = style.values["gridTemplateColumns"], !tracks.isEmpty else { return nil }
+        var widths: [CGFloat] = []
+        for track in tracks {
+            guard case .length(let length) = track, length.unit == "px" else { return nil }
+            widths.append(CGFloat(length.value))
+        }
+        return widths
+    }
+
+    private func gridCellView(_ child: RenderedNode, containerStyle: SwiftUIResolvedStyle, width: CGFloat) -> AnyView {
+        let container = containerStyle.keyword("justifyItems", default: "stretch")
+        let own = child.style.keyword("justifySelf", default: "auto")
+        let effective = own == "auto" ? container : own
+        let alignment: Alignment = switch effective {
+        case "center": .center
+        case "end": .trailing
+        default: .leading
+        }
+        return AnyView(child.view.frame(width: width, alignment: alignment))
     }
 
     private func gridAlignedViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
@@ -747,8 +785,8 @@ public struct SwiftUINativeModelView: View {
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")
         }
-        if style.has("gridTemplateColumns") || style.has("gridTemplateRows") || style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") {
-            add("grid", "grid placement", "SwiftUI Grid has no API for explicit CSS tracks and line placement")
+        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
+            add("grid", "grid placement", "SwiftUI supports only fixed pixel column tracks in the native grid path")
         }
         let position = style.keyword("position", default: "static")
         if position == "sticky" {

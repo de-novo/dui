@@ -660,8 +660,8 @@ public final class AppKitNativeModelView: NSView {
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "AppKit stack layout has no exact CSS \(display) layout")
         }
-        if style.has("gridTemplateColumns") || style.has("gridTemplateRows") || style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") {
-            add("grid", "grid placement", "NSGridView has no CSS track/minmax/line-placement model")
+        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
+            add("grid", "grid placement", "NSGridView supports only fixed pixel column tracks in the native grid path")
         }
         if style.keyword("position", default: "static") == "sticky" { add("position", "sticky", "AppKit has no document-scroll sticky positioning in a static capture") }
         for reason in DuiFillLayers.unsupportedReasons(style.values["fillLayers"]) {
@@ -1055,6 +1055,16 @@ public final class AppKitNativeModelView: NSView {
         return stack
     }
 
+    private func fixedGridTracks(_ style: NativeResolvedStyle) -> [CGFloat]? {
+        guard case .tracks(let tracks)? = style.values["gridTemplateColumns"], !tracks.isEmpty else { return nil }
+        var widths: [CGFloat] = []
+        for track in tracks {
+            guard case .length(let length) = track, length.unit == "px" else { return nil }
+            widths.append(CGFloat(length.value))
+        }
+        return widths
+    }
+
     private func gridContainer(style: NativeResolvedStyle, children input: [RenderedNode], fontSize: Double) -> NSView {
         let children = ordered(input)
         let grid = NSGridView()
@@ -1063,38 +1073,46 @@ public final class AppKitNativeModelView: NSView {
         grid.yPlacement = .top
         grid.rowSpacing = CGFloat(scalar(style, "rowGap", axis: .vertical, fontSize: fontSize) ?? scalar(style, "gap", axis: .vertical, fontSize: fontSize) ?? 0)
         grid.columnSpacing = CGFloat(scalar(style, "columnGap", axis: .horizontal, fontSize: fontSize) ?? scalar(style, "gap", axis: .horizontal, fontSize: fontSize) ?? 0)
+        let tracks = fixedGridTracks(style) ?? [0]
         let containerJustify = style.keyword("justifyItems", default: "stretch")
-        for child in children {
-            let row = grid.addRow(with: [child.view])
-            let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
-            row.topPadding = CGFloat(margins.top)
-            row.bottomPadding = CGFloat(margins.bottom)
-            let selfJustify = child.style.keyword("justifySelf", default: "auto")
-            let effectiveJustify = selfJustify == "auto" ? containerJustify : selfJustify
-            if let cell = row.cell(at: 0) as? NSGridCell {
+        var rowViews: [NSView] = []
+        var rowChildren: [RenderedNode] = []
+        func flushRow() {
+            guard !rowViews.isEmpty else { return }
+            let row = grid.addRow(with: rowViews)
+            for (column, child) in rowChildren.enumerated() {
+                let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
+                row.topPadding = max(row.topPadding, CGFloat(margins.top))
+                row.bottomPadding = max(row.bottomPadding, CGFloat(margins.bottom))
+                let selfJustify = child.style.keyword("justifySelf", default: "auto")
+                let effectiveJustify = selfJustify == "auto" ? containerJustify : selfJustify
+                let cell = row.cell(at: column)
                 cell.xPlacement = switch effectiveJustify {
                 case "center": .center
                 case "end": .trailing
                 case "stretch": .fill
                 default: .leading
                 }
+                let widthValue = child.style.values["width"]
+                if case .length(let length)? = widthValue, length.unit == "percent" {
+                    let constraint = child.view.widthAnchor.constraint(equalTo: grid.widthAnchor, multiplier: CGFloat(length.value / 100))
+                    constraint.priority = .defaultHigh
+                    constraint.isActive = true
+                } else if tracks[column] > 0, effectiveJustify == "stretch", !child.style.has("width") {
+                    child.view.widthAnchor.constraint(equalToConstant: tracks[column]).isActive = true
+                } else if tracks[column] > 0 {
+                    child.view.widthAnchor.constraint(lessThanOrEqualToConstant: tracks[column]).isActive = true
+                }
             }
-            let widthValue = child.style.values["width"]
-            var multiplier: CGFloat? = nil
-            if case .length(let length)? = widthValue, length.unit == "percent" {
-                multiplier = CGFloat(length.value / 100)
-            } else if child.style.keyword("width", default: "") == "fill" || (!child.style.has("width") && effectiveJustify == "stretch") {
-                multiplier = 1
-            }
-            if let multiplier {
-                // Grid cells express percentage and stretch widths natively. The equality stays
-                // below required min/max constraints so max-width can clamp a 100% width exactly
-                // like the CSS box-sizing rules require.
-                let constraint = child.view.widthAnchor.constraint(equalTo: grid.widthAnchor, multiplier: multiplier)
-                constraint.priority = .defaultHigh
-                constraint.isActive = true
-            }
+            rowViews = []
+            rowChildren = []
         }
+        for child in children {
+            rowViews.append(child.view)
+            rowChildren.append(child)
+            if rowViews.count == tracks.count { flushRow() }
+        }
+        flushRow()
         return grid
     }
 
