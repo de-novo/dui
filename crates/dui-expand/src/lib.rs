@@ -8059,7 +8059,11 @@ mod tests {
             vec![
                 button,
                 element("root@input", "input", vec![]),
-                element("root@select", "select", vec![]),
+                element(
+                    "root@select",
+                    "select",
+                    vec![element("root@option", "option", vec![])],
+                ),
                 element("root@textarea", "textarea", vec![]),
             ],
         );
@@ -8093,6 +8097,13 @@ mod tests {
         );
         assert!(
             matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "monospace")
+        );
+        let option = find_element(root, "option").expect("option");
+        assert!(
+            matches!(style_value(option, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "block")
+        );
+        assert!(
+            matches!(style_value(option, sm::StyleProperty::PaddingBottom), sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 1.0)
         );
 
         let mut authored_button = element("root@button", "button", vec![]);
