@@ -999,6 +999,12 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
     match node {
         sm::Node::Text(_) => true,
         sm::Node::Element(element) => {
+            if matches!(
+                element.tag.as_str(),
+                "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "use"
+            ) {
+                return false;
+            }
             let style = compute_style(&element.style, inherited, env);
             let display = keyword(&style.values, sm::StyleProperty::Display)
                 .unwrap_or_else(|| default_display(&element.tag));
@@ -1629,7 +1635,14 @@ impl<'a> Builder<'a> {
             None
         };
         let mut children = Vec::new();
-        let taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        if element.tag == "svg"
+            && let Some((natural_width, natural_height)) = intrinsic
+            && natural_width > 0.0
+            && natural_height > 0.0
+        {
+            taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+        }
         let child_parent_placeholder = None;
         self.child_item_context
             .push(matches!(taffy_style.display, Display::Flex | Display::Grid));
@@ -2516,6 +2529,23 @@ mod tests {
         assert!(columns[0].min_content < columns[0].max_content);
         assert!(columns[1].min_content < columns[1].max_content);
         assert_eq!(columns[0].max_content, columns[1].max_content);
+    }
+
+    #[test]
+    fn svg_graphics_elements_are_not_inline_text_items() {
+        let circle = sm::Node::Element(element("c", "circle", Vec::new()));
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        assert!(!inline_level(&circle, &inherited, env));
     }
 
     #[test]

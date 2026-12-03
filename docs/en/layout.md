@@ -111,8 +111,8 @@ The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-ge
 
 | Screen | Measurer | Compared | within 2px (all axes) | within 4px (all axes) |
 |---|---:|---:|---:|---:|
-| Obora login, 1440×920 | font metrics | 23/25 | 100.0% | 100.0% |
-| Obora login, 390×844 | font metrics | 23/25 | 100.0% | 100.0% |
+| Obora login, 1440×920 | font metrics | 25/25 | 100.0% | 100.0% |
+| Obora login, 390×844 | font metrics | 25/25 | 100.0% | 100.0% |
 | dui site `index.html#document`, 1440×920 | font metrics | 187 | 8.0% | 17.6% |
 | dui site `index.html#document`, 390×844 | font metrics | 187 | 11.8% | 12.3% |
 | dui site `examples.html#document`, 1440×920 | font metrics | 62 | 11.3% | 12.9% |
