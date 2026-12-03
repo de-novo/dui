@@ -123,12 +123,7 @@ struct DuiSVGDocument {
             let state = paintState(for: element, inherited: inherited)
             let elementTransform = transform.concatenating(parseTransform(Self.stringProp(element.props["transform"])) ?? .identity)
             if let path = shapePath(element), state.fill != "none" || state.stroke != "none" {
-                var measured = path.boundingBoxOfPath
-                if state.stroke != "none", state.strokeWidth > 0 {
-                    let stroked = path.copy(strokingWithWidth: CGFloat(state.strokeWidth), lineCap: state.lineCap, lineJoin: state.lineJoin, miterLimit: 10)
-                    measured = measured.union(stroked.boundingBoxOfPath)
-                }
-                frames[element.id] = measured.applying(elementTransform)
+                frames[element.id] = path.boundingBoxOfPath.applying(elementTransform)
             }
             measure(children: element.children, inherited: state, transform: elementTransform, frames: &frames, unsupported: &unsupported)
         }

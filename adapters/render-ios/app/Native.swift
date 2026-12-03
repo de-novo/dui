@@ -186,7 +186,7 @@ public struct SwiftUINativeModelView: View {
             if let module = element.module {
                 var placeholderStyle = SwiftUIResolvedStyle()
                 placeholderStyle.issues.append(RenderIssue(property: "element", text: element.tag, reason: "external package component from \(module) has no expanded platform implementation", unrenderable: true))
-                let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(element.tag)", subject: element.tag, dark: environment.colorScheme == "dark").duiFrameReporter(id: element.id))
+                let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(element.tag)", subject: element.tag, dark: environment.colorScheme == "dark", fillsWidth: placement.stretchHorizontal || placement.fillWidthProposal, fillsHeight: placement.stretchVertical || placement.fillHeightProposal).duiFrameReporter(id: element.id))
                 return attachLayoutInfo(rendered, id: element.id, style: placeholderStyle, intrinsic: true)
             }
             let style = styleForElement(element, parent: parent)
@@ -223,12 +223,12 @@ public struct SwiftUINativeModelView: View {
             }
             return attachLayoutInfo(AnyView(content), id: fragment.id, style: SwiftUIResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: placeholder.reason, subject: placeholder.subject ?? "placeholder", dark: environment.colorScheme == "dark").duiFrameReporter(id: placeholder.id))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: placeholder.reason, subject: placeholder.subject ?? "placeholder", dark: environment.colorScheme == "dark", fillsWidth: placement.stretchHorizontal || placement.fillWidthProposal, fillsHeight: placement.stretchVertical || placement.fillHeightProposal).duiFrameReporter(id: placeholder.id))
             return attachLayoutInfo(rendered, id: placeholder.id, style: SwiftUIResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = SwiftUIResolvedStyle()
             style.issues.append(RenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark"))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark", fillsWidth: placement.stretchHorizontal || placement.fillWidthProposal, fillsHeight: placement.stretchVertical || placement.fillHeightProposal))
             return attachLayoutInfo(rendered, id: unsupported.id, style: style, intrinsic: true)
         }
     }
@@ -409,7 +409,7 @@ public struct SwiftUINativeModelView: View {
         let stretchHorizontal = explicitGridStretch || (!horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
         let stretchVertical = explicitGridStretch || (horizontalLayout(direction) && style.keyword("alignItems", default: "stretch") == "stretch")
 
-        let inlineFlow = direction == "block" && !separated.remainder.isEmpty && separated.remainder.allSatisfy { presentation in
+        let inlineFlow = direction == "block" && separated.remainder.count > 1 && separated.remainder.allSatisfy { presentation in
             isInlinePresentation(presentation.node, style: presentation.style)
         }
         let normalChildren: [RenderedNode] = separated.remainder.compactMap { child in

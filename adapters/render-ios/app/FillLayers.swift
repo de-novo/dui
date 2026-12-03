@@ -267,6 +267,9 @@ struct DuiFillLayerPainter {
             var data: Data?
             if url.isFileURL {
                 data = try? Data(contentsOf: url)
+            } else if url.scheme == "data", let comma = url.absoluteString.firstIndex(of: ",") {
+                let payload = String(url.absoluteString[url.absoluteString.index(after: comma)...])
+                data = Data(base64Encoded: payload)
             } else if ["http", "https"].contains(url.scheme) {
                 let semaphore = DispatchSemaphore(value: 0)
                 var responseData: Data?

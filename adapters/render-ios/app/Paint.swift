@@ -151,6 +151,8 @@ struct SwiftUIPlaceholderBox: View {
     let reason: String
     var subject: String = "placeholder"
     var dark: Bool = false
+    var fillsWidth: Bool = false
+    var fillsHeight: Bool = false
 
     private var ink: Color { swiftUIColor(RGBAColor(hex: dark ? "#d4d4d4" : "#525252")!) }
     private var border: Color { swiftUIColor(RGBAColor(hex: dark ? "#707070" : "#737373")!) }
@@ -162,7 +164,7 @@ struct SwiftUIPlaceholderBox: View {
             Text(reason)
                 .font(.system(size: 11, weight: .regular, design: .monospaced))
                 .lineSpacing(4.4)
-                .fixedSize(horizontal: true, vertical: true)
+                .fixedSize(horizontal: !fillsWidth, vertical: true)
                 .hidden()
             HStack(spacing: 3) {
                 Text("?")
@@ -179,8 +181,11 @@ struct SwiftUIPlaceholderBox: View {
             }
             .foregroundStyle(ink)
             .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+            .frame(maxWidth: fillsWidth ? .infinity : nil, maxHeight: fillsHeight ? .infinity : nil)
         }
         .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+        .padding(.vertical, fillsWidth ? 0.6 : 0)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, maxHeight: fillsHeight ? .infinity : nil)
         .background {
             Canvas { context, size in
                 let rect = CGRect(origin: .zero, size: size)
