@@ -279,6 +279,8 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut height: Option<f64> = None;
     let mut font_size: Option<f64> = None;
     let mut out_path: Option<&Path> = None;
+    let mut cascade_report_path: Option<&Path> = None;
+    let mut media = dui_expand::MediaEnvironment::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
@@ -328,12 +330,47 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 return Err(failure(2, "missing value for --out"));
             };
             out_path = Some(Path::new(value));
+        } else if arg == "--cascade-report" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --cascade-report"));
+            };
+            cascade_report_path = Some(Path::new(value));
+        } else if arg == "--media-env" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --media-env"));
+            };
+            let Some((name, selected)) = value.split_once('=') else {
+                return Err(failure(2, "expected --media-env NAME=VALUE"));
+            };
+            match (name, selected) {
+                ("hover", "none") => media.hover = dui_core::source_model::MediaHover::None,
+                ("hover", "hover") => media.hover = dui_core::source_model::MediaHover::Hover,
+                ("pointer", "none") => media.pointer = dui_core::source_model::MediaPointer::None,
+                ("pointer", "coarse") => {
+                    media.pointer = dui_core::source_model::MediaPointer::Coarse
+                }
+                ("pointer", "fine") => media.pointer = dui_core::source_model::MediaPointer::Fine,
+                ("prefers-reduced-motion", "no-preference") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::NoPreference
+                }
+                ("prefers-reduced-motion", "reduce") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::Reduce
+                }
+                _ => {
+                    return Err(failure(
+                        2,
+                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, or prefers-reduced-motion=no-preference|reduce",
+                    ));
+                }
+            }
         } else if model_path.is_none() {
             model_path = Some(Path::new(arg));
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--out FILE]",
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--out FILE] [--cascade-report FILE]",
             ));
         }
     }
@@ -361,6 +398,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         height,
         initial_font_size: font_size.unwrap_or(16.0),
         color_scheme: None,
+        media,
     });
     let expanded = dui_expand::expand_model(
         &model,
@@ -374,6 +412,16 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     .map_err(|e| failure(3, &e.to_string()))?;
     let model_json =
         serde_json::to_vec_pretty(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+    if let Some(cascade_report_path) = cascade_report_path {
+        let report_json = serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
+            .map_err(|e| failure(3, &e.to_string()))?;
+        if let Some(parent) = cascade_report_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+        }
+        fs::write(cascade_report_path, report_json).map_err(|e| failure(3, &e.to_string()))?;
+    }
     if let Some(out_path) = out_path {
         if let Some(parent) = out_path.parent()
             && !parent.as_os_str().is_empty()
@@ -1287,6 +1335,85 @@ fn main() -> ExitCode {
         println!("{body}");
     }
     ExitCode::from(code)
+}
+
+#[cfg(test)]
+mod expand_command_tests {
+    use super::run_with;
+    use std::path::Path;
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().expect("parent")).expect("mkdir");
+        std::fs::write(file, text).expect(path);
+    }
+
+    #[test]
+    fn cascade_report_is_opt_in_and_does_not_change_expand_output() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        write(
+            dir.path(),
+            "src/App.tsx",
+            r#"
+export default function Screen({flag}: any) {
+  return <div className={flag ? "fixed" : "fixed tint"}>Copy</div>;
+}
+"#,
+        );
+        write(
+            dir.path(),
+            "built.css",
+            ".fixed { position: fixed; }
+.tint { color: rgb(1, 2, 3); }
+",
+        );
+        let model = dui_lang_typescript::extract_with_css(
+            dir.path(),
+            Path::new("src/App.tsx"),
+            Some(Path::new("built.css")),
+        )
+        .expect("extract");
+        let component = model.components[0].id.clone();
+        let model_path = dir.path().join("model.json");
+        std::fs::write(&model_path, model.to_json().expect("model json")).expect("write model");
+        let out = dir.path().join("expanded.json");
+        let report = dir.path().join("cascade-report.json");
+        let args = |extra: &[&str]| {
+            let mut args = vec![
+                "expand".into(),
+                model_path.clone().into_os_string(),
+                "--component".into(),
+                component.clone().into(),
+                "--width".into(),
+                "1440".into(),
+                "--height".into(),
+                "920".into(),
+                "--out".into(),
+                out.clone().into_os_string(),
+            ];
+            args.extend(extra.iter().map(std::ffi::OsString::from));
+            args
+        };
+        let before = run_with(args(&[])).expect("expand without report");
+        assert!(!report.exists());
+        let after = run_with(args(&[
+            "--cascade-report",
+            report.to_str().expect("report path"),
+        ]))
+        .expect("expand with report");
+        assert_eq!(before, after, "the opt-in report must not change stdout");
+        let report_json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&report).expect("cascade report"))
+                .expect("report json");
+        let rows = report_json["rows"].as_array().expect("rows");
+        assert!(!rows.is_empty());
+        assert!(rows.iter().all(|row| {
+            row["nodeId"].is_string()
+                && row["property"].is_string()
+                && row["cssProperty"].is_string()
+                && row["outcome"].is_string()
+        }));
+    }
 }
 
 #[cfg(test)]

@@ -220,6 +220,7 @@ impl<'a> Check<'a> {
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
                 && document.display_classes.is_empty()
+                && document.mount_ancestors.is_empty()
             {
                 self.error(
                     "/documentStyle",
@@ -247,6 +248,32 @@ impl<'a> Check<'a> {
                         self.document_declaration(
                             &format!("/documentStyle/{name}/style/{index}"),
                             declaration,
+                        );
+                    }
+                }
+            }
+            for (index, element) in document.mount_ancestors.iter().enumerate() {
+                let pointer = format!("/documentStyle/mountAncestors/{index}");
+                self.non_empty(format!("{pointer}/tag"), &element.tag);
+                self.location(&format!("{pointer}/location"), &element.location);
+                let mut sorted = element.classes.clone();
+                sorted.sort();
+                if sorted != element.classes
+                    || element
+                        .classes
+                        .iter()
+                        .any(|class| class.is_empty() || class.contains(char::is_whitespace))
+                {
+                    self.error(
+                        format!("{pointer}/classes"),
+                        "expected sorted non-empty class names",
+                    );
+                }
+                for name in element.attributes.keys() {
+                    if name.is_empty() || name.contains(char::is_whitespace) {
+                        self.error(
+                            format!("{pointer}/attributes"),
+                            "expected non-empty attribute names",
                         );
                     }
                 }

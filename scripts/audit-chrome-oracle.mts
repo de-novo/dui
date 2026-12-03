@@ -356,11 +356,79 @@ function comparableValue(
   return { value: valueText(value, rootFontSize), unresolved: false, comparable: true };
 }
 
+function splitTopLevel(text: string, separator: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === "(") depth += 1;
+    else if (c === ")") depth = Math.max(0, depth - 1);
+    else if (c === separator && depth === 0) {
+      out.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  out.push(text.slice(start).trim());
+  return out.filter(Boolean);
+}
+
+type ShadowLayer = {
+  inset: boolean;
+  lengths: number[];
+  color: number[] | null;
+};
+
+function shadowLayer(text: string): ShadowLayer | null {
+  const colorMatch = /(?:rgba?|oklab|oklch|color)\([^()]*\)|#[0-9a-fA-F]{3,8}\b/i.exec(text);
+  const color = colorMatch ? colorChannels(colorMatch[0]) : null;
+  const withoutColor = colorMatch ? text.replace(colorMatch[0], " ") : text;
+  const lengths = [...withoutColor.matchAll(/(^|\s)(-?[\d.]+)px\b/g)].map((match) =>
+    parseFloat(match[2]),
+  );
+  if (lengths.length < 2 || lengths.length > 4) return null;
+  while (lengths.length < 4) lengths.push(0);
+  return {
+    inset: /\binset\b/i.test(withoutColor),
+    lengths,
+    color,
+  };
+}
+
+function boxShadowComparable(expected: string, actual: string): boolean | null {
+  if (!/\dpx\b/.test(expected) || !/\dpx\b/.test(actual)) return null;
+  const expectedLayers = splitTopLevel(expected, ",").map(shadowLayer);
+  const actualLayers = splitTopLevel(actual, ",").map(shadowLayer);
+  if (
+    expectedLayers.some((layer) => layer === null) ||
+    actualLayers.some((layer) => layer === null)
+  )
+    return null;
+  if (expectedLayers.length !== actualLayers.length) return false;
+  return expectedLayers.every((expectedLayer, index) => {
+    const actualLayer = actualLayers[index];
+    if (!expectedLayer || !actualLayer) return false;
+    if (expectedLayer.inset !== actualLayer.inset) return false;
+    if (expectedLayer.lengths.length !== actualLayer.lengths.length) return false;
+    if (
+      expectedLayer.lengths.some(
+        (length, lengthIndex) => Math.abs(length - actualLayer.lengths[lengthIndex]) > 0.51,
+      )
+    )
+      return false;
+    if (expectedLayer.color && actualLayer.color)
+      return rgbDistance(expectedLayer.color, actualLayer.color) <= 2.5;
+    return (expectedLayer.color === null) === (actualLayer.color === null);
+  });
+}
+
 function chromeComparable(expected: string | null, actual: string | undefined): boolean | null {
   if (expected === null || actual === undefined) return null;
   const expectedColor = colorChannels(expected);
   const actualColor = colorChannels(actual);
   if (expectedColor && actualColor) return rgbDistance(expectedColor, actualColor) <= 2.5;
+  const shadow = boxShadowComparable(expected, actual);
+  if (shadow !== null) return shadow;
   const number = /^(-?[\d.]+)px$/.exec(expected);
   if (number && /^(-?[\d.]+)px$/.test(actual)) {
     return Math.abs(parseFloat(number[1]) - parseFloat(actual)) <= 0.51;

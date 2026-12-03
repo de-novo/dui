@@ -423,7 +423,12 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
         query: compact.into(),
         min_width: None,
         max_width: None,
+        min_height: None,
+        max_height: None,
         color_scheme: None,
+        hover: None,
+        pointer: None,
+        prefers_reduced_motion: None,
         unsupported: vec![],
     };
     let lower = compact.to_ascii_lowercase();
@@ -444,15 +449,24 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
         if let Some((name, value)) = inner.split_once(':') {
             let name = name.trim();
             let value = value.trim();
-            if matches!(name, "min-width" | "max-width" | "width") {
+            if matches!(
+                name,
+                "min-width" | "max-width" | "width" | "min-height" | "max-height" | "height"
+            ) {
                 if let Some(m::Length { value, unit }) = crate::value::length(value).into_length() {
-                    let width = Some(m::Length { value, unit });
+                    let length = Some(m::Length { value, unit });
                     match name {
-                        "min-width" => out.min_width = width,
-                        "max-width" => out.max_width = width,
+                        "min-width" => out.min_width = length,
+                        "max-width" => out.max_width = length,
+                        "width" => {
+                            out.min_width = length.clone();
+                            out.max_width = length;
+                        }
+                        "min-height" => out.min_height = length,
+                        "max-height" => out.max_height = length,
                         _ => {
-                            out.min_width = width.clone();
-                            out.max_width = width;
+                            out.min_height = length.clone();
+                            out.max_height = length;
                         }
                     }
                 } else {
@@ -464,10 +478,35 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
                     "dark" => out.color_scheme = Some(m::ColorScheme::Dark),
                     _ => out.unsupported.push(format!("media-feature:{inner}")),
                 }
+            } else if name == "hover" {
+                match value {
+                    "none" => out.hover = Some(m::MediaHover::None),
+                    "hover" => out.hover = Some(m::MediaHover::Hover),
+                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                }
+            } else if name == "pointer" {
+                match value {
+                    "none" => out.pointer = Some(m::MediaPointer::None),
+                    "coarse" => out.pointer = Some(m::MediaPointer::Coarse),
+                    "fine" => out.pointer = Some(m::MediaPointer::Fine),
+                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                }
+            } else if name == "prefers-reduced-motion" {
+                match value {
+                    "no-preference" => {
+                        out.prefers_reduced_motion = Some(m::MediaReducedMotion::NoPreference)
+                    }
+                    "reduce" => out.prefers_reduced_motion = Some(m::MediaReducedMotion::Reduce),
+                    _ => out.unsupported.push(format!("media-feature:{inner}")),
+                }
             } else {
                 out.unsupported.push(format!("media-feature:{inner}"));
             }
-        } else if let Some(range) = inner.strip_prefix("width") {
+        } else if let Some((feature, range)) = inner
+            .strip_prefix("width")
+            .map(|range| ("width", range))
+            .or_else(|| inner.strip_prefix("height").map(|range| ("height", range)))
+        {
             let range = range.trim_start();
             let parsed = [">=", "<=", ">", "<", "="].into_iter().find_map(|op| {
                 range.strip_prefix(op).and_then(|raw| {
@@ -477,27 +516,32 @@ fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
                 })
             });
             if let Some((op, length)) = parsed {
+                let (min, max) = if feature == "width" {
+                    (&mut out.min_width, &mut out.max_width)
+                } else {
+                    (&mut out.min_height, &mut out.max_height)
+                };
                 match op {
-                    ">=" => out.min_width = Some(length),
-                    "<=" => out.max_width = Some(length),
+                    ">=" => *min = Some(length),
+                    "<=" => *max = Some(length),
                     ">" => {
-                        out.min_width = Some(m::Length {
+                        *min = Some(m::Length {
                             value: length.value.next_up(),
                             unit: length.unit,
                         })
                     }
                     "<" => {
-                        out.max_width = Some(m::Length {
+                        *max = Some(m::Length {
                             value: length.value.next_down(),
                             unit: length.unit,
                         })
                     }
                     _ => {
-                        out.min_width = Some(m::Length {
+                        *min = Some(m::Length {
                             value: length.value,
                             unit: length.unit,
                         });
-                        out.max_width = Some(length);
+                        *max = Some(length);
                     }
                 }
             } else {
@@ -2619,6 +2663,76 @@ mod tests {
             declaration.longhands[0].value,
             m::StyleValue::Number { value: 0.0 }
         );
+    }
+
+    #[test]
+    fn media_environment_features_are_recognized() {
+        let css = "@media (height<=480px) and (width>=480px){.x{width:1px}}@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce){.x{width:2px}}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        let first = &table.rules[0].when[0];
+        assert_eq!(
+            first.max_height,
+            Some(m::Length {
+                value: 480.0,
+                unit: m::LengthUnit::Px
+            })
+        );
+        assert_eq!(
+            first.min_width,
+            Some(m::Length {
+                value: 480.0,
+                unit: m::LengthUnit::Px
+            })
+        );
+        assert!(first.unsupported.is_empty(), "{first:?}");
+        let second = &table.rules[1].when[0];
+        assert_eq!(second.hover, Some(m::MediaHover::Hover));
+        assert_eq!(second.pointer, Some(m::MediaPointer::Fine));
+        assert_eq!(
+            second.prefers_reduced_motion,
+            Some(m::MediaReducedMotion::Reduce)
+        );
+        assert!(second.unsupported.is_empty(), "{second:?}");
+    }
+
+    #[test]
+    fn range_media_and_empty_var_fallbacks_do_not_lose_rule_bodies() {
+        let css = "@media (width>=40rem){.range-min{width:1px}}@media (width<=768px){.range-max{width:2px}}.empty-fallback{width:var(--missing, );color:red}.after{color:blue}";
+        let file =
+            crate::parse_stylesheet("bundle.css", css.into(), &mut tree_sitter::Parser::new())
+                .expect("css parse");
+        let table = parse_file(&file).model;
+        assert_eq!(table.rules.len(), 4, "{table:?}");
+        assert_eq!(
+            table.rules[0].when[0].min_width,
+            Some(m::Length {
+                value: 40.0,
+                unit: m::LengthUnit::Rem
+            })
+        );
+        assert_eq!(
+            table.rules[1].when[0].max_width,
+            Some(m::Length {
+                value: 768.0,
+                unit: m::LengthUnit::Px
+            })
+        );
+        assert!(
+            table.rules[2]
+                .declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "width")
+        );
+        assert!(
+            table.rules[2]
+                .declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "color")
+        );
+        assert_eq!(table.rules[3].selector, ".after");
     }
 
     #[test]

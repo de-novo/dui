@@ -2064,6 +2064,7 @@ impl<'a> Sheet<'a> {
             color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
+            mount_ancestors: vec![],
         })
     }
 
