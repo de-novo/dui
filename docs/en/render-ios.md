@@ -36,7 +36,13 @@ Beyond the conservative cell matrix, the renderer consumes these additive schema
 
 ## Layout path
 
-Geometry is produced by native SwiftUI layout APIs. The adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.offset` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
+The explicit expanded-model capture harness has two modes. A job without `layoutTree` keeps the legacy native-layout path: the adapter resolves schema units to numbers, then feeds those numbers into SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing and alignment, `Grid`, `.offset`, and `.zIndex`. The three currently supported proof cells use `.frame(width:)`, `.frame(height:)`, `.background(Color)`, and `.offset` for absolute fixture placement. There is no custom adapter layout exception in a supported cell. Broad exploratory rendering also uses those native primitives; properties without a proven native mapping remain `unsupported`.
+
+A job with `layoutTree` is the shared-layout verification path. `dui layout-boxes` computes the tree outside the simulator with `adapters/render-macos/.build/debug/dui-coretext-measurer` as the JSON-lines measurer. The iOS host compiles the same Apple `CoreTextMeasure.swift` implementation and the same shared-layout schema types as the macOS verification renderer rather than forking them into a UIKit copy. It paints each supplied box and each `textLines` fragment at the supplied coordinates; it does not re-layout, re-wrap, or re-align CSS boxes or text fragments. CSS-styled controls are painted as CSS boxes. Native UIKit chrome is used only for controls proven unstyled with `appearance: auto` (or a platform-native appearance keyword). This remains explicit simulator verification, never the default `dui map` or `dui open` path.
+
+iOS and macOS share Core Text font resolution and fallback, but not the exact font environment: the simulator uses UIKit system fonts while macOS uses AppKit system fonts, and platform font versions can differ. The shared implementation therefore does not claim cross-platform pixel equality. The glyph probe records the iOS measurements beside the macOS measurer output in the PR evidence instead of hiding that difference.
+
+`python3 adapters/render-ios/tools/test_glyph_coverage.py` is the simulator glyph-coverage proof. It measures and paints `한국어 中文 😀` with an intentionally missing first family and requires zero missing glyphs in both operations plus visible non-background glyph pixels.
 
 ## Locked proof metric
 

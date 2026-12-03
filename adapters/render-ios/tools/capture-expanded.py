@@ -20,6 +20,10 @@ def render_jobs(jobs, keep_outputs=True):
             model = pathlib.Path(job["model"]).resolve()
             fixture = fixtures / f"expanded-{index}.json"
             shutil.copy2(model, fixture)
+            layout_fixture = None
+            if "layoutTree" in job:
+                layout_fixture = fixtures / f"expanded-{index}.layout.json"
+                shutil.copy2(pathlib.Path(job["layoutTree"]).resolve(), layout_fixture)
             for stale in ("ready.json", "frames.json"):
                 try: (docs / stale).unlink()
                 except FileNotFoundError: pass
@@ -37,6 +41,10 @@ def render_jobs(jobs, keep_outputs=True):
                 "unresolvedLabels": job.get("unresolvedLabels", True),
                 "frameExport": True,
             }
+            if layout_fixture is not None:
+                payload["layoutTree"] = layout_fixture.name
+            if job.get("glyphCoverageProbe"):
+                payload["glyphCoverageProbe"] = True
             check.write_atomic(docs / "control.json", json.dumps(payload).encode())
             end = time.time() + 20
             ready = None
@@ -57,6 +65,11 @@ def render_jobs(jobs, keep_outputs=True):
             frames_out.parent.mkdir(parents=True, exist_ok=True)
             subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", str(png_out)], check=True, stdout=subprocess.DEVNULL)
             shutil.copy2(docs / "frames.json", frames_out)
+            diagnostics_out = job.get("diagnostics")
+            if diagnostics_out:
+                diagnostics_path = pathlib.Path(diagnostics_out).resolve()
+                diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(docs / "ready.json", diagnostics_path)
             results.append({"cell": payload["cell"], "png": str(png_out), "frames": str(frames_out), "device": "iPhone 14 (390x844 logical, 1170x2532 @3x)"})
     finally:
         subprocess.run(["xcrun","simctl","terminate",udid,check.BUNDLE],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
