@@ -1,0 +1,4314 @@
+{
+  "compared": 192,
+  "gpuiOnly": [],
+  "differing": [
+    {
+      "id": "dui-expand/index.html#document/0",
+      "deltas": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 11859
+      },
+      "maxAbsDelta": 11859,
+      "web": {
+        "id": "dui-expand/index.html#document/0",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/0",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 12779
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/3",
+      "deltas": {
+        "x": 0,
+        "y": 19.5,
+        "width": 0,
+        "height": 11820
+      },
+      "maxAbsDelta": 11820,
+      "web": {
+        "id": "dui-expand/index.html#document/3",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/3",
+        "x": 0,
+        "y": 19.5,
+        "width": 1440,
+        "height": 12740
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/5",
+      "deltas": {
+        "x": 0,
+        "y": 39,
+        "width": 0,
+        "height": 100
+      },
+      "maxAbsDelta": 100,
+      "web": {
+        "id": "dui-expand/index.html#document/5",
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 61
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/5",
+        "x": 0,
+        "y": 39,
+        "width": 1440,
+        "height": 161
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/7",
+      "deltas": {
+        "x": 0,
+        "y": 58.5,
+        "width": 0,
+        "height": 61.5
+      },
+      "maxAbsDelta": 61.5,
+      "web": {
+        "id": "dui-expand/index.html#document/7",
+        "x": 160,
+        "y": 0,
+        "width": 1120,
+        "height": 60
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/7",
+        "x": 160,
+        "y": 58.5,
+        "width": 1120,
+        "height": 121.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/9",
+      "deltas": {
+        "x": 52,
+        "y": 73.5,
+        "width": 177.109375,
+        "height": 31
+      },
+      "maxAbsDelta": 177.109375,
+      "web": {
+        "id": "dui-expand/index.html#document/9",
+        "x": 180,
+        "y": 14.5,
+        "width": 81.890625,
+        "height": 31
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/9",
+        "x": 232,
+        "y": 88,
+        "width": 259,
+        "height": 62
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/11",
+      "deltas": {
+        "x": 116,
+        "y": 73.5,
+        "width": -6.15625,
+        "height": 31
+      },
+      "maxAbsDelta": 116,
+      "web": {
+        "id": "dui-expand/index.html#document/11",
+        "x": 180,
+        "y": 14.5,
+        "width": 33.15625,
+        "height": 31
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/11",
+        "x": 296,
+        "y": 88,
+        "width": 27,
+        "height": 62
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/13",
+      "deltas": {
+        "x": 88.34375,
+        "y": 100.5,
+        "width": 21.5,
+        "height": 8
+      },
+      "maxAbsDelta": 100.5,
+      "web": {
+        "id": "dui-expand/index.html#document/13",
+        "x": 207.65625,
+        "y": 18.5,
+        "width": 5.5,
+        "height": 23
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/13",
+        "x": 296,
+        "y": 119,
+        "width": 27,
+        "height": 31
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/16",
+      "deltas": {
+        "x": 173.84375,
+        "y": 89.03125,
+        "width": 2.265625,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 173.84375,
+      "web": {
+        "id": "dui-expand/index.html#document/16",
+        "x": 221.15625,
+        "y": 18.46875,
+        "width": 40.734375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/16",
+        "x": 395,
+        "y": 107.5,
+        "width": 43,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/20",
+      "deltas": {
+        "x": 53.5,
+        "y": 52.96875,
+        "width": -24.5625,
+        "height": 72.578125
+      },
+      "maxAbsDelta": 72.578125,
+      "web": {
+        "id": "dui-expand/index.html#document/20",
+        "x": 505.5,
+        "y": 13.53125,
+        "width": 366.5625,
+        "height": 32.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/20",
+        "x": 559,
+        "y": 66.5,
+        "width": 342,
+        "height": 105.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/22",
+      "deltas": {
+        "x": 117.5,
+        "y": 61.46875,
+        "width": -2.734375,
+        "height": 0.078125
+      },
+      "maxAbsDelta": 117.5,
+      "web": {
+        "id": "dui-expand/index.html#document/22",
+        "x": 505.5,
+        "y": 13.53125,
+        "width": 79.734375,
+        "height": 32.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/22",
+        "x": 623,
+        "y": 75,
+        "width": 77,
+        "height": 33
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/25",
+      "deltas": {
+        "x": 165.765625,
+        "y": 61.46875,
+        "width": -1.328125,
+        "height": 0.078125
+      },
+      "maxAbsDelta": 165.765625,
+      "web": {
+        "id": "dui-expand/index.html#document/25",
+        "x": 591.234375,
+        "y": 13.53125,
+        "width": 81.328125,
+        "height": 32.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/25",
+        "x": 757,
+        "y": 75,
+        "width": 80,
+        "height": 33
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/28",
+      "deltas": {
+        "x": -88.5625,
+        "y": 116.96875,
+        "width": -6.484375,
+        "height": 0.078125
+      },
+      "maxAbsDelta": 116.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/28",
+        "x": 678.5625,
+        "y": 13.53125,
+        "width": 99.484375,
+        "height": 32.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/28",
+        "x": 590,
+        "y": 130.5,
+        "width": 93,
+        "height": 33
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/31",
+      "deltas": {
+        "x": -44.046875,
+        "y": 116.96875,
+        "width": -0.015625,
+        "height": 0.078125
+      },
+      "maxAbsDelta": 116.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/31",
+        "x": 784.046875,
+        "y": 13.53125,
+        "width": 88.015625,
+        "height": 32.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/31",
+        "x": 740,
+        "y": 130.5,
+        "width": 88,
+        "height": 33
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/35",
+      "deltas": {
+        "x": -146.65625,
+        "y": 80.5,
+        "width": 103.65625,
+        "height": 17.5
+      },
+      "maxAbsDelta": 146.65625,
+      "web": {
+        "id": "dui-expand/index.html#document/35",
+        "x": 1115.65625,
+        "y": 14,
+        "width": 144.34375,
+        "height": 32
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/35",
+        "x": 969,
+        "y": 94.5,
+        "width": 248,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/37",
+      "deltas": {
+        "x": -93.65625,
+        "y": 89.5,
+        "width": -44,
+        "height": 0
+      },
+      "maxAbsDelta": 93.65625,
+      "web": {
+        "id": "dui-expand/index.html#document/37",
+        "x": 1115.65625,
+        "y": 14,
+        "width": 84,
+        "height": 32
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/37",
+        "x": 1022,
+        "y": 103.5,
+        "width": 40,
+        "height": 32
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/39",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/42",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/45",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/49",
+      "deltas": {
+        "x": -84.65625,
+        "y": 89.5,
+        "width": -2.34375,
+        "height": 0
+      },
+      "maxAbsDelta": 89.5,
+      "web": {
+        "id": "dui-expand/index.html#document/49",
+        "x": 1207.65625,
+        "y": 14,
+        "width": 52.34375,
+        "height": 32
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/49",
+        "x": 1123,
+        "y": 103.5,
+        "width": 50,
+        "height": 32
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/55",
+      "deltas": {
+        "x": 0,
+        "y": 158.5,
+        "width": 0,
+        "height": 8771.171875
+      },
+      "maxAbsDelta": 8771.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/55",
+        "x": 160,
+        "y": 61,
+        "width": 1120,
+        "height": 3594.328125
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/55",
+        "x": 160,
+        "y": 219.5,
+        "width": 1120,
+        "height": 12365.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/57",
+      "deltas": {
+        "x": 0,
+        "y": 178,
+        "width": 0,
+        "height": 494.625
+      },
+      "maxAbsDelta": 494.625,
+      "web": {
+        "id": "dui-expand/index.html#document/57",
+        "x": 180,
+        "y": 109,
+        "width": 780,
+        "height": 352.875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/57",
+        "x": 180,
+        "y": 287,
+        "width": 780,
+        "height": 847.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/59",
+      "deltas": {
+        "x": 0,
+        "y": 247.5,
+        "width": 536.078125,
+        "height": 37.40625
+      },
+      "maxAbsDelta": 536.078125,
+      "web": {
+        "id": "dui-expand/index.html#document/59",
+        "x": 180,
+        "y": 109,
+        "width": 243.921875,
+        "height": 28.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/59",
+        "x": 180,
+        "y": 356.5,
+        "width": 780,
+        "height": 66
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/62",
+      "deltas": {
+        "x": 0,
+        "y": 354.40625,
+        "width": 0,
+        "height": -0.09375
+      },
+      "maxAbsDelta": 354.40625,
+      "web": {
+        "id": "dui-expand/index.html#document/62",
+        "x": 180,
+        "y": 157.59375,
+        "width": 780,
+        "height": 105.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/62",
+        "x": 180,
+        "y": 512,
+        "width": 780,
+        "height": 105.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/65",
+      "deltas": {
+        "x": 0,
+        "y": 423.8125,
+        "width": 0,
+        "height": -33.6875
+      },
+      "maxAbsDelta": 423.8125,
+      "web": {
+        "id": "dui-expand/index.html#document/65",
+        "x": 180,
+        "y": 283.1875,
+        "width": 780,
+        "height": 52.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/65",
+        "x": 180,
+        "y": 707,
+        "width": 780,
+        "height": 19
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/68",
+      "deltas": {
+        "x": 0,
+        "y": 485.125,
+        "width": 0,
+        "height": -30
+      },
+      "maxAbsDelta": 485.125,
+      "web": {
+        "id": "dui-expand/index.html#document/68",
+        "x": 180,
+        "y": 355.875,
+        "width": 780,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/68",
+        "x": 180,
+        "y": 841,
+        "width": 780,
+        "height": 18
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/70",
+      "deltas": {
+        "x": 55,
+        "y": 470.203125,
+        "width": -194.5625,
+        "height": -0.140625
+      },
+      "maxAbsDelta": 470.203125,
+      "web": {
+        "id": "dui-expand/index.html#document/70",
+        "x": 195,
+        "y": 369.796875,
+        "width": 691.5625,
+        "height": 20.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/70",
+        "x": 250,
+        "y": 840,
+        "width": 497,
+        "height": 20
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/73",
+      "deltas": {
+        "x": -84.5625,
+        "y": 470.125,
+        "width": 38.5625,
+        "height": 0
+      },
+      "maxAbsDelta": 470.125,
+      "web": {
+        "id": "dui-expand/index.html#document/73",
+        "x": 896.5625,
+        "y": 364.875,
+        "width": 52.4375,
+        "height": 30
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/73",
+        "x": 812,
+        "y": 835,
+        "width": 91,
+        "height": 30
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/77",
+      "deltas": {
+        "x": 0,
+        "y": 531.625,
+        "width": 0,
+        "height": 71
+      },
+      "maxAbsDelta": 531.625,
+      "web": {
+        "id": "dui-expand/index.html#document/77",
+        "x": 180,
+        "y": 423.875,
+        "width": 780,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/77",
+        "x": 180,
+        "y": 955.5,
+        "width": 780,
+        "height": 109
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/79",
+      "deltas": {
+        "x": 55,
+        "y": 537.625,
+        "width": 32.828125,
+        "height": 0
+      },
+      "maxAbsDelta": 537.625,
+      "web": {
+        "id": "dui-expand/index.html#document/79",
+        "x": 180,
+        "y": 423.875,
+        "width": 233.171875,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/79",
+        "x": 235,
+        "y": 961.5,
+        "width": 266,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/82",
+      "deltas": {
+        "x": 142.828125,
+        "y": 537.625,
+        "width": -10.5,
+        "height": 0
+      },
+      "maxAbsDelta": 537.625,
+      "web": {
+        "id": "dui-expand/index.html#document/82",
+        "x": 423.171875,
+        "y": 423.875,
+        "width": 140.5,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/82",
+        "x": 566,
+        "y": 961.5,
+        "width": 130,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/85",
+      "deltas": {
+        "x": 187.328125,
+        "y": 537.625,
+        "width": -6.796875,
+        "height": 0
+      },
+      "maxAbsDelta": 537.625,
+      "web": {
+        "id": "dui-expand/index.html#document/85",
+        "x": 573.671875,
+        "y": 423.875,
+        "width": 146.796875,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/85",
+        "x": 761,
+        "y": 961.5,
+        "width": 140,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/88",
+      "deltas": {
+        "x": -550.46875,
+        "y": 597.125,
+        "width": 42.125,
+        "height": 0
+      },
+      "maxAbsDelta": 597.125,
+      "web": {
+        "id": "dui-expand/index.html#document/88",
+        "x": 730.46875,
+        "y": 423.875,
+        "width": 77.875,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/88",
+        "x": 180,
+        "y": 1021,
+        "width": 120,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/93",
+      "deltas": {
+        "x": 0,
+        "y": 691.625,
+        "width": 0,
+        "height": -401.0625
+      },
+      "maxAbsDelta": 691.625,
+      "web": {
+        "id": "dui-expand/index.html#document/93",
+        "x": 180,
+        "y": 501.875,
+        "width": 1080,
+        "height": 771.5625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/93",
+        "x": 180,
+        "y": 1193.5,
+        "width": 1080,
+        "height": 370.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/95",
+      "deltas": {
+        "x": 0,
+        "y": 711.125,
+        "width": 0,
+        "height": 120.859375
+      },
+      "maxAbsDelta": 711.125,
+      "web": {
+        "id": "dui-expand/index.html#document/95",
+        "x": 197,
+        "y": 518.875,
+        "width": 1046,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/95",
+        "x": 197,
+        "y": 1230,
+        "width": 1046,
+        "height": 155
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/97",
+      "deltas": {
+        "x": 51,
+        "y": 711.125,
+        "width": 38.15625,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 711.125,
+      "web": {
+        "id": "dui-expand/index.html#document/97",
+        "x": 197,
+        "y": 518.875,
+        "width": 121.84375,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/97",
+        "x": 248,
+        "y": 1230,
+        "width": 160,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/100",
+      "deltas": {
+        "x": 140.15625,
+        "y": 711.125,
+        "width": 33.765625,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 711.125,
+      "web": {
+        "id": "dui-expand/index.html#document/100",
+        "x": 324.84375,
+        "y": 518.875,
+        "width": 140.234375,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/100",
+        "x": 465,
+        "y": 1230,
+        "width": 174,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/103",
+      "deltas": {
+        "x": 224.921875,
+        "y": 711.125,
+        "width": 36.171875,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 711.125,
+      "web": {
+        "id": "dui-expand/index.html#document/103",
+        "x": 471.078125,
+        "y": 518.875,
+        "width": 107.828125,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/103",
+        "x": 696,
+        "y": 1230,
+        "width": 144,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/106",
+      "deltas": {
+        "x": 312.09375,
+        "y": 711.125,
+        "width": 29.046875,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 711.125,
+      "web": {
+        "id": "dui-expand/index.html#document/106",
+        "x": 584.90625,
+        "y": 518.875,
+        "width": 182.953125,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/106",
+        "x": 897,
+        "y": 1230,
+        "width": 212,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/109",
+      "deltas": {
+        "x": -576.859375,
+        "y": 791.625,
+        "width": 36.65625,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 791.625,
+      "web": {
+        "id": "dui-expand/index.html#document/109",
+        "x": 773.859375,
+        "y": 518.875,
+        "width": 127.34375,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/109",
+        "x": 197,
+        "y": 1310.5,
+        "width": 164,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/112",
+      "deltas": {
+        "x": -489.203125,
+        "y": 791.625,
+        "width": 32.578125,
+        "height": 40.359375
+      },
+      "maxAbsDelta": 791.625,
+      "web": {
+        "id": "dui-expand/index.html#document/112",
+        "x": 907.203125,
+        "y": 518.875,
+        "width": 142.421875,
+        "height": 34.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/112",
+        "x": 418,
+        "y": 1310.5,
+        "width": 175,
+        "height": 74.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/116",
+      "deltas": {
+        "x": 0,
+        "y": 850.984375,
+        "width": 0,
+        "height": -598.5
+      },
+      "maxAbsDelta": 850.984375,
+      "web": {
+        "id": "dui-expand/index.html#document/116",
+        "x": 197,
+        "y": 567.015625,
+        "width": 1046,
+        "height": 654.5
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/116",
+        "x": 197,
+        "y": 1418,
+        "width": 1046,
+        "height": 56
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/118",
+      "deltas": {
+        "x": 0,
+        "y": 870.484375,
+        "width": 0,
+        "height": -637
+      },
+      "maxAbsDelta": 870.484375,
+      "web": {
+        "id": "dui-expand/index.html#document/118",
+        "x": 198,
+        "y": 568.015625,
+        "width": 1044,
+        "height": 652.5
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/118",
+        "x": 198,
+        "y": 1438.5,
+        "width": 1044,
+        "height": 15.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/121",
+      "deltas": {
+        "x": 0,
+        "y": 272.484375,
+        "width": 0,
+        "height": -1.421875
+      },
+      "maxAbsDelta": 272.484375,
+      "web": {
+        "id": "dui-expand/index.html#document/121",
+        "x": 201,
+        "y": 1233.515625,
+        "width": 1038,
+        "height": 20.921875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/121",
+        "x": 201,
+        "y": 1506,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/125",
+      "deltas": {
+        "x": 0,
+        "y": 365.5625,
+        "width": 0,
+        "height": 2793.390625
+      },
+      "maxAbsDelta": 2793.390625,
+      "web": {
+        "id": "dui-expand/index.html#document/125",
+        "x": 180,
+        "y": 1329.4375,
+        "width": 1080,
+        "height": 678.609375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/125",
+        "x": 180,
+        "y": 1695,
+        "width": 1080,
+        "height": 3472
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/127",
+      "deltas": {
+        "x": 0,
+        "y": 385.0625,
+        "width": 0,
+        "height": 0.3125
+      },
+      "maxAbsDelta": 385.0625,
+      "web": {
+        "id": "dui-expand/index.html#document/127",
+        "x": 180,
+        "y": 1329.4375,
+        "width": 1080,
+        "height": 37.1875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/127",
+        "x": 180,
+        "y": 1714.5,
+        "width": 1080,
+        "height": 37.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/130",
+      "deltas": {
+        "x": 0,
+        "y": 404.375,
+        "width": 0,
+        "height": -4.25
+      },
+      "maxAbsDelta": 404.375,
+      "web": {
+        "id": "dui-expand/index.html#document/130",
+        "x": 180,
+        "y": 1376.625,
+        "width": 1080,
+        "height": 23.25
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/130",
+        "x": 180,
+        "y": 1781,
+        "width": 1080,
+        "height": 19
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/133",
+      "deltas": {
+        "x": 0,
+        "y": 420.125,
+        "width": 0,
+        "height": 2700.328125
+      },
+      "maxAbsDelta": 2700.328125,
+      "web": {
+        "id": "dui-expand/index.html#document/133",
+        "x": 180,
+        "y": 1421.875,
+        "width": 1080,
+        "height": 550.171875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/133",
+        "x": 180,
+        "y": 1842,
+        "width": 1080,
+        "height": 3250.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/135",
+      "deltas": {
+        "x": 0,
+        "y": 485.625,
+        "width": 730.671875,
+        "height": 435.328125
+      },
+      "maxAbsDelta": 730.671875,
+      "web": {
+        "id": "dui-expand/index.html#document/135",
+        "x": 180,
+        "y": 1421.875,
+        "width": 349.328125,
+        "height": 550.171875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/135",
+        "x": 180,
+        "y": 1907.5,
+        "width": 1080,
+        "height": 985.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/137",
+      "deltas": {
+        "x": 0,
+        "y": 547.125,
+        "width": 730.671875,
+        "height": 172.8125
+      },
+      "maxAbsDelta": 730.671875,
+      "web": {
+        "id": "dui-expand/index.html#document/137",
+        "x": 201,
+        "y": 1440.875,
+        "width": 307.328125,
+        "height": 413.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/137",
+        "x": 201,
+        "y": 1988,
+        "width": 1038,
+        "height": 586.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/139",
+      "deltas": {
+        "x": -58.8125,
+        "y": 604.625,
+        "width": 848.3125,
+        "height": 0
+      },
+      "maxAbsDelta": 848.3125,
+      "web": {
+        "id": "dui-expand/index.html#document/139",
+        "x": 271.8125,
+        "y": 1452.875,
+        "width": 165.6875,
+        "height": 360
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/139",
+        "x": 213,
+        "y": 2057.5,
+        "width": 1014,
+        "height": 360
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/141",
+      "deltas": {
+        "x": -98.671875,
+        "y": 662.125,
+        "width": 928.015625,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 928.015625,
+      "web": {
+        "id": "dui-expand/index.html#document/141",
+        "x": 311.671875,
+        "y": 1820.875,
+        "width": 85.984375,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/141",
+        "x": 213,
+        "y": 2483,
+        "width": 1014,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/145",
+      "deltas": {
+        "x": 0,
+        "y": 781.4375,
+        "width": 730.671875,
+        "height": 77.515625
+      },
+      "maxAbsDelta": 781.4375,
+      "web": {
+        "id": "dui-expand/index.html#document/145",
+        "x": 201,
+        "y": 1866.5625,
+        "width": 307.328125,
+        "height": 86.484375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/145",
+        "x": 201,
+        "y": 2648,
+        "width": 1038,
+        "height": 164
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/147",
+      "deltas": {
+        "x": 0,
+        "y": 800.9375,
+        "width": 730.671875,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 800.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/147",
+        "x": 201,
+        "y": 1866.5625,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/147",
+        "x": 201,
+        "y": 2667.5,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/150",
+      "deltas": {
+        "x": 0,
+        "y": 820.140625,
+        "width": 730.671875,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 820.140625,
+      "web": {
+        "id": "dui-expand/index.html#document/150",
+        "x": 201,
+        "y": 1899.359375,
+        "width": 307.328125,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/150",
+        "x": 201,
+        "y": 2719.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/153",
+      "deltas": {
+        "x": 0,
+        "y": 839.453125,
+        "width": 928.640625,
+        "height": 0
+      },
+      "maxAbsDelta": 928.640625,
+      "web": {
+        "id": "dui-expand/index.html#document/153",
+        "x": 201,
+        "y": 1929.046875,
+        "width": 109.359375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/153",
+        "x": 201,
+        "y": 2768.5,
+        "width": 1038,
+        "height": 24
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/158",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1552.625,
+        "width": 730.671875,
+        "height": 435.328125
+      },
+      "maxAbsDelta": 1552.625,
+      "web": {
+        "id": "dui-expand/index.html#document/158",
+        "x": 545.328125,
+        "y": 1421.875,
+        "width": 349.328125,
+        "height": 550.171875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/158",
+        "x": 180,
+        "y": 2974.5,
+        "width": 1080,
+        "height": 985.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/160",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1614.125,
+        "width": 730.671875,
+        "height": 172.8125
+      },
+      "maxAbsDelta": 1614.125,
+      "web": {
+        "id": "dui-expand/index.html#document/160",
+        "x": 566.328125,
+        "y": 1440.875,
+        "width": 307.328125,
+        "height": 413.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/160",
+        "x": 201,
+        "y": 3055,
+        "width": 1038,
+        "height": 586.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/162",
+      "deltas": {
+        "x": -424.203125,
+        "y": 1671.625,
+        "width": 848.421875,
+        "height": 0
+      },
+      "maxAbsDelta": 1671.625,
+      "web": {
+        "id": "dui-expand/index.html#document/162",
+        "x": 637.203125,
+        "y": 1452.875,
+        "width": 165.578125,
+        "height": 360
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/162",
+        "x": 213,
+        "y": 3124.5,
+        "width": 1014,
+        "height": 360
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/164",
+      "deltas": {
+        "x": -464,
+        "y": 1729.125,
+        "width": 928.015625,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 1729.125,
+      "web": {
+        "id": "dui-expand/index.html#document/164",
+        "x": 677,
+        "y": 1820.875,
+        "width": 85.984375,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/164",
+        "x": 213,
+        "y": 3550,
+        "width": 1014,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/168",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1848.4375,
+        "width": 730.671875,
+        "height": 77.515625
+      },
+      "maxAbsDelta": 1848.4375,
+      "web": {
+        "id": "dui-expand/index.html#document/168",
+        "x": 566.328125,
+        "y": 1866.5625,
+        "width": 307.328125,
+        "height": 86.484375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/168",
+        "x": 201,
+        "y": 3715,
+        "width": 1038,
+        "height": 164
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/170",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1867.9375,
+        "width": 730.671875,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 1867.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/170",
+        "x": 566.328125,
+        "y": 1866.5625,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/170",
+        "x": 201,
+        "y": 3734.5,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/173",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1887.140625,
+        "width": 730.671875,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 1887.140625,
+      "web": {
+        "id": "dui-expand/index.html#document/173",
+        "x": 566.328125,
+        "y": 1899.359375,
+        "width": 307.328125,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/173",
+        "x": 201,
+        "y": 3786.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/176",
+      "deltas": {
+        "x": -365.328125,
+        "y": 1906.453125,
+        "width": 928.640625,
+        "height": 0
+      },
+      "maxAbsDelta": 1906.453125,
+      "web": {
+        "id": "dui-expand/index.html#document/176",
+        "x": 566.328125,
+        "y": 1929.046875,
+        "width": 109.359375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/176",
+        "x": 201,
+        "y": 3835.5,
+        "width": 1038,
+        "height": 24
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/181",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2619.625,
+        "width": 730.65625,
+        "height": 435.328125
+      },
+      "maxAbsDelta": 2619.625,
+      "web": {
+        "id": "dui-expand/index.html#document/181",
+        "x": 910.65625,
+        "y": 1421.875,
+        "width": 349.34375,
+        "height": 550.171875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/181",
+        "x": 180,
+        "y": 4041.5,
+        "width": 1080,
+        "height": 985.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/183",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2681.125,
+        "width": 730.65625,
+        "height": 172.8125
+      },
+      "maxAbsDelta": 2681.125,
+      "web": {
+        "id": "dui-expand/index.html#document/183",
+        "x": 931.65625,
+        "y": 1440.875,
+        "width": 307.34375,
+        "height": 413.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/183",
+        "x": 201,
+        "y": 4122,
+        "width": 1038,
+        "height": 586.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/185",
+      "deltas": {
+        "x": -789.53125,
+        "y": 2738.625,
+        "width": 848.421875,
+        "height": 0
+      },
+      "maxAbsDelta": 2738.625,
+      "web": {
+        "id": "dui-expand/index.html#document/185",
+        "x": 1002.53125,
+        "y": 1452.875,
+        "width": 165.578125,
+        "height": 360
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/185",
+        "x": 213,
+        "y": 4191.5,
+        "width": 1014,
+        "height": 360
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/187",
+      "deltas": {
+        "x": -829.328125,
+        "y": 2796.125,
+        "width": 928.015625,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 2796.125,
+      "web": {
+        "id": "dui-expand/index.html#document/187",
+        "x": 1042.328125,
+        "y": 1820.875,
+        "width": 85.984375,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/187",
+        "x": 213,
+        "y": 4617,
+        "width": 1014,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/191",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2915.4375,
+        "width": 730.65625,
+        "height": 77.515625
+      },
+      "maxAbsDelta": 2915.4375,
+      "web": {
+        "id": "dui-expand/index.html#document/191",
+        "x": 931.65625,
+        "y": 1866.5625,
+        "width": 307.34375,
+        "height": 86.484375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/191",
+        "x": 201,
+        "y": 4782,
+        "width": 1038,
+        "height": 164
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/193",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2934.9375,
+        "width": 730.65625,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 2934.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/193",
+        "x": 931.65625,
+        "y": 1866.5625,
+        "width": 307.34375,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/193",
+        "x": 201,
+        "y": 4801.5,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/196",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2954.140625,
+        "width": 730.65625,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 2954.140625,
+      "web": {
+        "id": "dui-expand/index.html#document/196",
+        "x": 931.65625,
+        "y": 1899.359375,
+        "width": 307.34375,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/196",
+        "x": 201,
+        "y": 4853.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/199",
+      "deltas": {
+        "x": -730.65625,
+        "y": 2973.453125,
+        "width": 928.640625,
+        "height": 0
+      },
+      "maxAbsDelta": 2973.453125,
+      "web": {
+        "id": "dui-expand/index.html#document/199",
+        "x": 931.65625,
+        "y": 1929.046875,
+        "width": 109.359375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/199",
+        "x": 201,
+        "y": 4902.5,
+        "width": 1038,
+        "height": 24
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/205",
+      "deltas": {
+        "x": 0,
+        "y": 3139.953125,
+        "width": 943.328125,
+        "height": 0
+      },
+      "maxAbsDelta": 3139.953125,
+      "web": {
+        "id": "dui-expand/index.html#document/205",
+        "x": 180,
+        "y": 1984.046875,
+        "width": 136.671875,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/205",
+        "x": 180,
+        "y": 5124,
+        "width": 1080,
+        "height": 24
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/209",
+      "deltas": {
+        "x": 0,
+        "y": 3178.453125,
+        "width": 0,
+        "height": 3878.234375
+      },
+      "maxAbsDelta": 3878.234375,
+      "web": {
+        "id": "dui-expand/index.html#document/209",
+        "x": 180,
+        "y": 2064.046875,
+        "width": 1080,
+        "height": 785.265625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/209",
+        "x": 180,
+        "y": 5242.5,
+        "width": 1080,
+        "height": 4663.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/211",
+      "deltas": {
+        "x": 0,
+        "y": 3197.953125,
+        "width": 0,
+        "height": 41.3125
+      },
+      "maxAbsDelta": 3197.953125,
+      "web": {
+        "id": "dui-expand/index.html#document/211",
+        "x": 180,
+        "y": 2064.046875,
+        "width": 1080,
+        "height": 170.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/211",
+        "x": 180,
+        "y": 5262,
+        "width": 1080,
+        "height": 212
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/213",
+      "deltas": {
+        "x": 203.5,
+        "y": 3197.953125,
+        "width": -407,
+        "height": 29.8125
+      },
+      "maxAbsDelta": 3197.953125,
+      "web": {
+        "id": "dui-expand/index.html#document/213",
+        "x": 180,
+        "y": 2064.046875,
+        "width": 1080,
+        "height": 116.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/213",
+        "x": 383.5,
+        "y": 5262,
+        "width": 673,
+        "height": 146.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/215",
+      "deltas": {
+        "x": 203.5,
+        "y": 3217.453125,
+        "width": -407,
+        "height": 0.3125
+      },
+      "maxAbsDelta": 3217.453125,
+      "web": {
+        "id": "dui-expand/index.html#document/215",
+        "x": 180,
+        "y": 2064.046875,
+        "width": 1080,
+        "height": 37.1875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/215",
+        "x": 383.5,
+        "y": 5281.5,
+        "width": 673,
+        "height": 37.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/218",
+      "deltas": {
+        "x": 203.5,
+        "y": 3236.765625,
+        "width": -407,
+        "height": -28.5
+      },
+      "maxAbsDelta": 3236.765625,
+      "web": {
+        "id": "dui-expand/index.html#document/218",
+        "x": 180,
+        "y": 2111.234375,
+        "width": 1080,
+        "height": 47.5
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/218",
+        "x": 383.5,
+        "y": 5348,
+        "width": 673,
+        "height": 19
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/220",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/225",
+      "deltas": {
+        "x": 0,
+        "y": 3228.265625,
+        "width": 381.0625,
+        "height": 11.5
+      },
+      "maxAbsDelta": 3228.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/225",
+        "x": 180,
+        "y": 2196.734375,
+        "width": 606.9375,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/225",
+        "x": 180,
+        "y": 5425,
+        "width": 988,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/227",
+      "deltas": {
+        "x": 64,
+        "y": 3234.265625,
+        "width": 39.765625,
+        "height": 0
+      },
+      "maxAbsDelta": 3234.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/227",
+        "x": 180,
+        "y": 2196.734375,
+        "width": 254.234375,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/227",
+        "x": 244,
+        "y": 5431,
+        "width": 294,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/230",
+      "deltas": {
+        "x": 167.765625,
+        "y": 3234.265625,
+        "width": 44.90625,
+        "height": 0
+      },
+      "maxAbsDelta": 3234.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/230",
+        "x": 444.234375,
+        "y": 2196.734375,
+        "width": 157.09375,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/230",
+        "x": 612,
+        "y": 5431,
+        "width": 202,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/233",
+      "deltas": {
+        "x": 276.671875,
+        "y": 3234.265625,
+        "width": 49.390625,
+        "height": 0
+      },
+      "maxAbsDelta": 3234.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/233",
+        "x": 611.328125,
+        "y": 2196.734375,
+        "width": 175.609375,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/233",
+        "x": 888,
+        "y": 5431,
+        "width": 225,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/238",
+      "deltas": {
+        "x": 0,
+        "y": 3258.765625,
+        "width": 0,
+        "height": 3780.203125
+      },
+      "maxAbsDelta": 3780.203125,
+      "web": {
+        "id": "dui-expand/index.html#document/238",
+        "x": 180,
+        "y": 2252.734375,
+        "width": 1080,
+        "height": 540.296875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/238",
+        "x": 180,
+        "y": 5511.5,
+        "width": 1080,
+        "height": 4320.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/240",
+      "deltas": {
+        "x": 0,
+        "y": 3324.265625,
+        "width": 730.671875,
+        "height": 370.59375
+      },
+      "maxAbsDelta": 3324.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/240",
+        "x": 180,
+        "y": 2252.734375,
+        "width": 349.328125,
+        "height": 238.90625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/240",
+        "x": 180,
+        "y": 5577,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/242",
+      "deltas": {
+        "x": 0,
+        "y": 3381.765625,
+        "width": 730.671875,
+        "height": 26.453125
+      },
+      "maxAbsDelta": 3381.765625,
+      "web": {
+        "id": "dui-expand/index.html#document/242",
+        "x": 201,
+        "y": 2271.734375,
+        "width": 307.328125,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/242",
+        "x": 201,
+        "y": 5653.5,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/244",
+      "deltas": {
+        "x": 247,
+        "y": 3395.265625,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 3395.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/244",
+        "x": 201,
+        "y": 2271.734375,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/244",
+        "x": 448,
+        "y": 5667,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/247",
+      "deltas": {
+        "x": 497.5,
+        "y": 3394.9375,
+        "width": -4.328125,
+        "height": 0.125
+      },
+      "maxAbsDelta": 3394.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/247",
+        "x": 459,
+        "y": 2273.5625,
+        "width": 49.328125,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/247",
+        "x": 956.5,
+        "y": 5668.5,
+        "width": 45,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/251",
+      "deltas": {
+        "x": 0,
+        "y": 3466.21875,
+        "width": 730.671875,
+        "height": 0.203125
+      },
+      "maxAbsDelta": 3466.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/251",
+        "x": 201,
+        "y": 2302.78125,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/251",
+        "x": 201,
+        "y": 5769,
+        "width": 1038,
+        "height": 25
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/254",
+      "deltas": {
+        "x": 0,
+        "y": 3523.421875,
+        "width": 730.671875,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 3523.421875,
+      "web": {
+        "id": "dui-expand/index.html#document/254",
+        "x": 201,
+        "y": 2343.578125,
+        "width": 307.328125,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/254",
+        "x": 201,
+        "y": 5867,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/257",
+      "deltas": {
+        "x": 0,
+        "y": 3581.234375,
+        "width": 730.671875,
+        "height": -21.375
+      },
+      "maxAbsDelta": 3581.234375,
+      "web": {
+        "id": "dui-expand/index.html#document/257",
+        "x": 201,
+        "y": 2373.265625,
+        "width": 307.328125,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/257",
+        "x": 201,
+        "y": 5954.5,
+        "width": 1038,
+        "height": 22
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/260",
+      "deltas": {
+        "x": 0,
+        "y": 3617.359375,
+        "width": 730.671875,
+        "height": 20
+      },
+      "maxAbsDelta": 3617.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/260",
+        "x": 201,
+        "y": 2424.640625,
+        "width": 307.328125,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/260",
+        "x": 201,
+        "y": 6042,
+        "width": 1038,
+        "height": 68
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/262",
+      "deltas": {
+        "x": 196.5,
+        "y": 3627.359375,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 3627.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/262",
+        "x": 201,
+        "y": 2434.640625,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/262",
+        "x": 397.5,
+        "y": 6062,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/265",
+      "deltas": {
+        "x": 489.03125,
+        "y": 3610.359375,
+        "width": 54.140625,
+        "height": 34
+      },
+      "maxAbsDelta": 3610.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/265",
+        "x": 434.46875,
+        "y": 2441.640625,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/265",
+        "x": 923.5,
+        "y": 6052,
+        "width": 128,
+        "height": 58
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/270",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4040.265625,
+        "width": 730.671875,
+        "height": 370.59375
+      },
+      "maxAbsDelta": 4040.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/270",
+        "x": 545.328125,
+        "y": 2252.734375,
+        "width": 349.328125,
+        "height": 238.90625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/270",
+        "x": 180,
+        "y": 6293,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/272",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4097.765625,
+        "width": 730.671875,
+        "height": 26.953125
+      },
+      "maxAbsDelta": 4097.765625,
+      "web": {
+        "id": "dui-expand/index.html#document/272",
+        "x": 566.328125,
+        "y": 2271.734375,
+        "width": 307.328125,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/272",
+        "x": 201,
+        "y": 6369.5,
+        "width": 1038,
+        "height": 50
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/274",
+      "deltas": {
+        "x": -116.828125,
+        "y": 4111.265625,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 4111.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/274",
+        "x": 566.328125,
+        "y": 2271.734375,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/274",
+        "x": 449.5,
+        "y": 6383,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/277",
+      "deltas": {
+        "x": 128.84375,
+        "y": 4110.9375,
+        "width": -3,
+        "height": -0.375
+      },
+      "maxAbsDelta": 4110.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/277",
+        "x": 832.65625,
+        "y": 2273.5625,
+        "width": 41,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/277",
+        "x": 961.5,
+        "y": 6384.5,
+        "width": 38,
+        "height": 19
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/281",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4182.21875,
+        "width": 730.671875,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 4182.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/281",
+        "x": 566.328125,
+        "y": 2302.78125,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/281",
+        "x": 201,
+        "y": 6485,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/284",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4239.421875,
+        "width": 730.671875,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 4239.421875,
+      "web": {
+        "id": "dui-expand/index.html#document/284",
+        "x": 566.328125,
+        "y": 2343.578125,
+        "width": 307.328125,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/284",
+        "x": 201,
+        "y": 6583,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/287",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4297.234375,
+        "width": 730.671875,
+        "height": -21.375
+      },
+      "maxAbsDelta": 4297.234375,
+      "web": {
+        "id": "dui-expand/index.html#document/287",
+        "x": 566.328125,
+        "y": 2373.265625,
+        "width": 307.328125,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/287",
+        "x": 201,
+        "y": 6670.5,
+        "width": 1038,
+        "height": 22
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/290",
+      "deltas": {
+        "x": -365.328125,
+        "y": 4333.359375,
+        "width": 730.671875,
+        "height": 20
+      },
+      "maxAbsDelta": 4333.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/290",
+        "x": 566.328125,
+        "y": 2424.640625,
+        "width": 307.328125,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/290",
+        "x": 201,
+        "y": 6758,
+        "width": 1038,
+        "height": 68
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/292",
+      "deltas": {
+        "x": -168.828125,
+        "y": 4343.359375,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 4343.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/292",
+        "x": 566.328125,
+        "y": 2434.640625,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/292",
+        "x": 397.5,
+        "y": 6778,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/295",
+      "deltas": {
+        "x": 123.703125,
+        "y": 4326.359375,
+        "width": 54.140625,
+        "height": 34
+      },
+      "maxAbsDelta": 4326.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/295",
+        "x": 799.796875,
+        "y": 2441.640625,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/295",
+        "x": 923.5,
+        "y": 6768,
+        "width": 128,
+        "height": 58
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/300",
+      "deltas": {
+        "x": -730.65625,
+        "y": 4756.265625,
+        "width": 730.65625,
+        "height": 370.59375
+      },
+      "maxAbsDelta": 4756.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/300",
+        "x": 910.65625,
+        "y": 2252.734375,
+        "width": 349.34375,
+        "height": 238.90625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/300",
+        "x": 180,
+        "y": 7009,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/302",
+      "deltas": {
+        "x": -730.65625,
+        "y": 4813.765625,
+        "width": 730.65625,
+        "height": 26.953125
+      },
+      "maxAbsDelta": 4813.765625,
+      "web": {
+        "id": "dui-expand/index.html#document/302",
+        "x": 931.65625,
+        "y": 2271.734375,
+        "width": 307.34375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/302",
+        "x": 201,
+        "y": 7085.5,
+        "width": 1038,
+        "height": 50
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/304",
+      "deltas": {
+        "x": -482.15625,
+        "y": 4827.265625,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 4827.265625,
+      "web": {
+        "id": "dui-expand/index.html#document/304",
+        "x": 931.65625,
+        "y": 2271.734375,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/304",
+        "x": 449.5,
+        "y": 7099,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/307",
+      "deltas": {
+        "x": -234.703125,
+        "y": 4826.9375,
+        "width": -4.796875,
+        "height": -0.375
+      },
+      "maxAbsDelta": 4826.9375,
+      "web": {
+        "id": "dui-expand/index.html#document/307",
+        "x": 1196.203125,
+        "y": 2273.5625,
+        "width": 42.796875,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/307",
+        "x": 961.5,
+        "y": 7100.5,
+        "width": 38,
+        "height": 19
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/311",
+      "deltas": {
+        "x": -730.65625,
+        "y": 4898.21875,
+        "width": 730.65625,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 4898.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/311",
+        "x": 931.65625,
+        "y": 2302.78125,
+        "width": 307.34375,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/311",
+        "x": 201,
+        "y": 7201,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/314",
+      "deltas": {
+        "x": -730.65625,
+        "y": 4955.421875,
+        "width": 730.65625,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 4955.421875,
+      "web": {
+        "id": "dui-expand/index.html#document/314",
+        "x": 931.65625,
+        "y": 2343.578125,
+        "width": 307.34375,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/314",
+        "x": 201,
+        "y": 7299,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/317",
+      "deltas": {
+        "x": -730.65625,
+        "y": 5013.234375,
+        "width": 730.65625,
+        "height": -21.375
+      },
+      "maxAbsDelta": 5013.234375,
+      "web": {
+        "id": "dui-expand/index.html#document/317",
+        "x": 931.65625,
+        "y": 2373.265625,
+        "width": 307.34375,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/317",
+        "x": 201,
+        "y": 7386.5,
+        "width": 1038,
+        "height": 22
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/320",
+      "deltas": {
+        "x": -730.65625,
+        "y": 5049.359375,
+        "width": 730.65625,
+        "height": 20
+      },
+      "maxAbsDelta": 5049.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/320",
+        "x": 931.65625,
+        "y": 2424.640625,
+        "width": 307.34375,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/320",
+        "x": 201,
+        "y": 7474,
+        "width": 1038,
+        "height": 68
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/322",
+      "deltas": {
+        "x": -534.15625,
+        "y": 5059.359375,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 5059.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/322",
+        "x": 931.65625,
+        "y": 2434.640625,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/322",
+        "x": 397.5,
+        "y": 7494,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/325",
+      "deltas": {
+        "x": -241.640625,
+        "y": 5042.359375,
+        "width": 54.140625,
+        "height": 34
+      },
+      "maxAbsDelta": 5042.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/325",
+        "x": 1165.140625,
+        "y": 2441.640625,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/325",
+        "x": 923.5,
+        "y": 7484,
+        "width": 128,
+        "height": 58
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/330",
+      "deltas": {
+        "x": 0,
+        "y": 5217.359375,
+        "width": 730.671875,
+        "height": 324.109375
+      },
+      "maxAbsDelta": 5217.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/330",
+        "x": 180,
+        "y": 2507.640625,
+        "width": 349.328125,
+        "height": 285.390625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/330",
+        "x": 180,
+        "y": 7725,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/332",
+      "deltas": {
+        "x": 0,
+        "y": 5274.859375,
+        "width": 730.671875,
+        "height": 26.453125
+      },
+      "maxAbsDelta": 5274.859375,
+      "web": {
+        "id": "dui-expand/index.html#document/332",
+        "x": 201,
+        "y": 2526.640625,
+        "width": 307.328125,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/332",
+        "x": 201,
+        "y": 7801.5,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/334",
+      "deltas": {
+        "x": 248.5,
+        "y": 5288.359375,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 5288.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/334",
+        "x": 201,
+        "y": 2526.640625,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/334",
+        "x": 449.5,
+        "y": 7815,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/337",
+      "deltas": {
+        "x": 496.15625,
+        "y": 5288.03125,
+        "width": -4.984375,
+        "height": 0.125
+      },
+      "maxAbsDelta": 5288.03125,
+      "web": {
+        "id": "dui-expand/index.html#document/337",
+        "x": 465.34375,
+        "y": 2528.46875,
+        "width": 42.984375,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/337",
+        "x": 961.5,
+        "y": 7816.5,
+        "width": 38,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/341",
+      "deltas": {
+        "x": 0,
+        "y": 5359.3125,
+        "width": 730.671875,
+        "height": -25.09375
+      },
+      "maxAbsDelta": 5359.3125,
+      "web": {
+        "id": "dui-expand/index.html#document/341",
+        "x": 201,
+        "y": 2557.6875,
+        "width": 307.328125,
+        "height": 49.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/341",
+        "x": 201,
+        "y": 7917,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/344",
+      "deltas": {
+        "x": 0,
+        "y": 5391.71875,
+        "width": 730.671875,
+        "height": -21.375
+      },
+      "maxAbsDelta": 5391.71875,
+      "web": {
+        "id": "dui-expand/index.html#document/344",
+        "x": 201,
+        "y": 2623.28125,
+        "width": 307.328125,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/344",
+        "x": 201,
+        "y": 8015,
+        "width": 1038,
+        "height": 22
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/347",
+      "deltas": {
+        "x": 0,
+        "y": 5427.84375,
+        "width": 730.671875,
+        "height": -21.875
+      },
+      "maxAbsDelta": 5427.84375,
+      "web": {
+        "id": "dui-expand/index.html#document/347",
+        "x": 201,
+        "y": 2674.65625,
+        "width": 307.328125,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/347",
+        "x": 201,
+        "y": 8102.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/350",
+      "deltas": {
+        "x": 0,
+        "y": 5463.96875,
+        "width": 730.671875,
+        "height": 20
+      },
+      "maxAbsDelta": 5463.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/350",
+        "x": 201,
+        "y": 2726.03125,
+        "width": 307.328125,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/350",
+        "x": 201,
+        "y": 8190,
+        "width": 1038,
+        "height": 68
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/352",
+      "deltas": {
+        "x": 196.5,
+        "y": 5473.96875,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 5473.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/352",
+        "x": 201,
+        "y": 2736.03125,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/352",
+        "x": 397.5,
+        "y": 8210,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/355",
+      "deltas": {
+        "x": 489.03125,
+        "y": 5456.96875,
+        "width": 54.140625,
+        "height": 34
+      },
+      "maxAbsDelta": 5456.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/355",
+        "x": 434.46875,
+        "y": 2743.03125,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/355",
+        "x": 923.5,
+        "y": 8200,
+        "width": 128,
+        "height": 58
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/360",
+      "deltas": {
+        "x": -365.328125,
+        "y": 5933.359375,
+        "width": 730.671875,
+        "height": 324.109375
+      },
+      "maxAbsDelta": 5933.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/360",
+        "x": 545.328125,
+        "y": 2507.640625,
+        "width": 349.328125,
+        "height": 285.390625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/360",
+        "x": 180,
+        "y": 8441,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/362",
+      "deltas": {
+        "x": -365.328125,
+        "y": 5990.859375,
+        "width": 730.671875,
+        "height": 26.453125
+      },
+      "maxAbsDelta": 5990.859375,
+      "web": {
+        "id": "dui-expand/index.html#document/362",
+        "x": 566.328125,
+        "y": 2526.640625,
+        "width": 307.328125,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/362",
+        "x": 201,
+        "y": 8517.5,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/364",
+      "deltas": {
+        "x": -116.828125,
+        "y": 6004.359375,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 6004.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/364",
+        "x": 566.328125,
+        "y": 2526.640625,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/364",
+        "x": 449.5,
+        "y": 8531,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/367",
+      "deltas": {
+        "x": 128.984375,
+        "y": 6004.03125,
+        "width": -3.140625,
+        "height": 0.125
+      },
+      "maxAbsDelta": 6004.03125,
+      "web": {
+        "id": "dui-expand/index.html#document/367",
+        "x": 832.515625,
+        "y": 2528.46875,
+        "width": 41.140625,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/367",
+        "x": 961.5,
+        "y": 8532.5,
+        "width": 38,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/371",
+      "deltas": {
+        "x": -365.328125,
+        "y": 6075.3125,
+        "width": 730.671875,
+        "height": -24.59375
+      },
+      "maxAbsDelta": 6075.3125,
+      "web": {
+        "id": "dui-expand/index.html#document/371",
+        "x": 566.328125,
+        "y": 2557.6875,
+        "width": 307.328125,
+        "height": 49.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/371",
+        "x": 201,
+        "y": 8633,
+        "width": 1038,
+        "height": 25
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/374",
+      "deltas": {
+        "x": -365.328125,
+        "y": 6107.71875,
+        "width": 730.671875,
+        "height": 0.3125
+      },
+      "maxAbsDelta": 6107.71875,
+      "web": {
+        "id": "dui-expand/index.html#document/374",
+        "x": 566.328125,
+        "y": 2623.28125,
+        "width": 307.328125,
+        "height": 21.6875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/374",
+        "x": 201,
+        "y": 8731,
+        "width": 1038,
+        "height": 22
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/377",
+      "deltas": {
+        "x": -365.328125,
+        "y": 6165.53125,
+        "width": 730.671875,
+        "height": -21.875
+      },
+      "maxAbsDelta": 6165.53125,
+      "web": {
+        "id": "dui-expand/index.html#document/377",
+        "x": 566.328125,
+        "y": 2652.96875,
+        "width": 307.328125,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/377",
+        "x": 201,
+        "y": 8818.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/380",
+      "deltas": {
+        "x": -365.328125,
+        "y": 6179.96875,
+        "width": 730.671875,
+        "height": 20.5
+      },
+      "maxAbsDelta": 6179.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/380",
+        "x": 566.328125,
+        "y": 2726.03125,
+        "width": 307.328125,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/380",
+        "x": 201,
+        "y": 8906,
+        "width": 1038,
+        "height": 68.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/382",
+      "deltas": {
+        "x": -168.828125,
+        "y": 6189.96875,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 6189.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/382",
+        "x": 566.328125,
+        "y": 2736.03125,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/382",
+        "x": 397.5,
+        "y": 8926,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/385",
+      "deltas": {
+        "x": 123.703125,
+        "y": 6172.96875,
+        "width": 54.140625,
+        "height": 34.5
+      },
+      "maxAbsDelta": 6172.96875,
+      "web": {
+        "id": "dui-expand/index.html#document/385",
+        "x": 799.796875,
+        "y": 2743.03125,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/385",
+        "x": 923.5,
+        "y": 8916,
+        "width": 128,
+        "height": 58.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/390",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6648.859375,
+        "width": 730.65625,
+        "height": 324.109375
+      },
+      "maxAbsDelta": 6648.859375,
+      "web": {
+        "id": "dui-expand/index.html#document/390",
+        "x": 910.65625,
+        "y": 2507.640625,
+        "width": 349.34375,
+        "height": 285.390625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/390",
+        "x": 180,
+        "y": 9156.5,
+        "width": 1080,
+        "height": 609.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/392",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6706.359375,
+        "width": 730.65625,
+        "height": 26.453125
+      },
+      "maxAbsDelta": 6706.359375,
+      "web": {
+        "id": "dui-expand/index.html#document/392",
+        "x": 931.65625,
+        "y": 2526.640625,
+        "width": 307.34375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/392",
+        "x": 201,
+        "y": 9233,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/394",
+      "deltas": {
+        "x": -481.65625,
+        "y": 6719.859375,
+        "width": -5.59375,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 6719.859375,
+      "web": {
+        "id": "dui-expand/index.html#document/394",
+        "x": 931.65625,
+        "y": 2526.640625,
+        "width": 83.59375,
+        "height": 23.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/394",
+        "x": 450,
+        "y": 9246.5,
+        "width": 78,
+        "height": 23
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/397",
+      "deltas": {
+        "x": -237.296875,
+        "y": 6719.53125,
+        "width": -2.703125,
+        "height": 0.125
+      },
+      "maxAbsDelta": 6719.53125,
+      "web": {
+        "id": "dui-expand/index.html#document/397",
+        "x": 1200.296875,
+        "y": 2528.46875,
+        "width": 38.703125,
+        "height": 19.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/397",
+        "x": 963,
+        "y": 9248,
+        "width": 36,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/401",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6790.8125,
+        "width": 730.65625,
+        "height": 0.203125
+      },
+      "maxAbsDelta": 6790.8125,
+      "web": {
+        "id": "dui-expand/index.html#document/401",
+        "x": 931.65625,
+        "y": 2557.6875,
+        "width": 307.34375,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/401",
+        "x": 201,
+        "y": 9348.5,
+        "width": 1038,
+        "height": 25
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/404",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6848.015625,
+        "width": 730.65625,
+        "height": -21.875
+      },
+      "maxAbsDelta": 6848.015625,
+      "web": {
+        "id": "dui-expand/index.html#document/404",
+        "x": 931.65625,
+        "y": 2598.484375,
+        "width": 307.34375,
+        "height": 43.375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/404",
+        "x": 201,
+        "y": 9446.5,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/407",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6884.140625,
+        "width": 730.65625,
+        "height": -43.5625
+      },
+      "maxAbsDelta": 6884.140625,
+      "web": {
+        "id": "dui-expand/index.html#document/407",
+        "x": 931.65625,
+        "y": 2649.859375,
+        "width": 307.34375,
+        "height": 65.0625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/407",
+        "x": 201,
+        "y": 9534,
+        "width": 1038,
+        "height": 21.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/410",
+      "deltas": {
+        "x": -730.65625,
+        "y": 6895.46875,
+        "width": 730.65625,
+        "height": 20
+      },
+      "maxAbsDelta": 6895.46875,
+      "web": {
+        "id": "dui-expand/index.html#document/410",
+        "x": 931.65625,
+        "y": 2726.03125,
+        "width": 307.34375,
+        "height": 48
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/410",
+        "x": 201,
+        "y": 9621.5,
+        "width": 1038,
+        "height": 68
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/412",
+      "deltas": {
+        "x": -534.15625,
+        "y": 6905.46875,
+        "width": 56.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 6905.46875,
+      "web": {
+        "id": "dui-expand/index.html#document/412",
+        "x": 931.65625,
+        "y": 2736.03125,
+        "width": 139.90625,
+        "height": 38
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/412",
+        "x": 397.5,
+        "y": 9641.5,
+        "width": 196,
+        "height": 38
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/415",
+      "deltas": {
+        "x": -241.640625,
+        "y": 6888.46875,
+        "width": 54.140625,
+        "height": 34
+      },
+      "maxAbsDelta": 6888.46875,
+      "web": {
+        "id": "dui-expand/index.html#document/415",
+        "x": 1165.140625,
+        "y": 2743.03125,
+        "width": 73.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/415",
+        "x": 923.5,
+        "y": 9631.5,
+        "width": 128,
+        "height": 58
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/421",
+      "deltas": {
+        "x": 0,
+        "y": 7058.46875,
+        "width": 0,
+        "height": -20.78125
+      },
+      "maxAbsDelta": 7058.46875,
+      "web": {
+        "id": "dui-expand/index.html#document/421",
+        "x": 180,
+        "y": 2809.03125,
+        "width": 1080,
+        "height": 40.28125
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/421",
+        "x": 180,
+        "y": 9867.5,
+        "width": 1080,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/423",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/426",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/431",
+      "deltas": {
+        "x": 0,
+        "y": 7076.6875,
+        "width": 0,
+        "height": 1389.46875
+      },
+      "maxAbsDelta": 7076.6875,
+      "web": {
+        "id": "dui-expand/index.html#document/431",
+        "x": 180,
+        "y": 2905.3125,
+        "width": 1080,
+        "height": 363.03125
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/431",
+        "x": 180,
+        "y": 9982,
+        "width": 1080,
+        "height": 1752.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/433",
+      "deltas": {
+        "x": 0,
+        "y": 7096.1875,
+        "width": 0,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 7096.1875,
+      "web": {
+        "id": "dui-expand/index.html#document/433",
+        "x": 180,
+        "y": 2905.3125,
+        "width": 1080,
+        "height": 37.1875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/433",
+        "x": 180,
+        "y": 10001.5,
+        "width": 1080,
+        "height": 37
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/436",
+      "deltas": {
+        "x": 0,
+        "y": 7115.5,
+        "width": 0,
+        "height": -3.75
+      },
+      "maxAbsDelta": 7115.5,
+      "web": {
+        "id": "dui-expand/index.html#document/436",
+        "x": 180,
+        "y": 2952.5,
+        "width": 1080,
+        "height": 23.25
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/436",
+        "x": 180,
+        "y": 10068,
+        "width": 1080,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/439",
+      "deltas": {
+        "x": 0,
+        "y": 7131.25,
+        "width": 0,
+        "height": 1315.40625
+      },
+      "maxAbsDelta": 7131.25,
+      "web": {
+        "id": "dui-expand/index.html#document/439",
+        "x": 180,
+        "y": 2997.75,
+        "width": 1080,
+        "height": 270.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/439",
+        "x": 180,
+        "y": 10129,
+        "width": 1080,
+        "height": 1586
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/441",
+      "deltas": {
+        "x": 0,
+        "y": 7196.75,
+        "width": 730.671875,
+        "height": 159.90625
+      },
+      "maxAbsDelta": 7196.75,
+      "web": {
+        "id": "dui-expand/index.html#document/441",
+        "x": 180,
+        "y": 2997.75,
+        "width": 349.328125,
+        "height": 270.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/441",
+        "x": 180,
+        "y": 10194.5,
+        "width": 1080,
+        "height": 430.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/443",
+      "deltas": {
+        "x": 0,
+        "y": 7246.25,
+        "width": 0.515625,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 7246.25,
+      "web": {
+        "id": "dui-expand/index.html#document/443",
+        "x": 201,
+        "y": 3016.75,
+        "width": 93.484375,
+        "height": 21.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/443",
+        "x": 201,
+        "y": 10263,
+        "width": 94,
+        "height": 21
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/446",
+      "deltas": {
+        "x": 0,
+        "y": 7296.203125,
+        "width": 730.671875,
+        "height": 0.203125
+      },
+      "maxAbsDelta": 7296.203125,
+      "web": {
+        "id": "dui-expand/index.html#document/446",
+        "x": 201,
+        "y": 3047.796875,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/446",
+        "x": 201,
+        "y": 10344,
+        "width": 1038,
+        "height": 25
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/449",
+      "deltas": {
+        "x": 0,
+        "y": 7345.40625,
+        "width": 730.671875,
+        "height": -67.25
+      },
+      "maxAbsDelta": 7345.40625,
+      "web": {
+        "id": "dui-expand/index.html#document/449",
+        "x": 201,
+        "y": 3080.59375,
+        "width": 307.328125,
+        "height": 86.75
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/449",
+        "x": 201,
+        "y": 10426,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/452",
+      "deltas": {
+        "x": 0,
+        "y": 7307.65625,
+        "width": 730.671875,
+        "height": -0.5
+      },
+      "maxAbsDelta": 7307.65625,
+      "web": {
+        "id": "dui-expand/index.html#document/452",
+        "x": 201,
+        "y": 3199.34375,
+        "width": 307.328125,
+        "height": 50
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/452",
+        "x": 201,
+        "y": 10507,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/453",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/457",
+      "deltas": {
+        "x": -365.328125,
+        "y": 7709.25,
+        "width": 730.671875,
+        "height": 160.40625
+      },
+      "maxAbsDelta": 7709.25,
+      "web": {
+        "id": "dui-expand/index.html#document/457",
+        "x": 545.328125,
+        "y": 2997.75,
+        "width": 349.328125,
+        "height": 270.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/457",
+        "x": 180,
+        "y": 10707,
+        "width": 1080,
+        "height": 431
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/459",
+      "deltas": {
+        "x": -365.328125,
+        "y": 7758.75,
+        "width": 0.515625,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 7758.75,
+      "web": {
+        "id": "dui-expand/index.html#document/459",
+        "x": 566.328125,
+        "y": 3016.75,
+        "width": 93.484375,
+        "height": 21.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/459",
+        "x": 201,
+        "y": 10775.5,
+        "width": 94,
+        "height": 21
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/462",
+      "deltas": {
+        "x": -365.328125,
+        "y": 7808.703125,
+        "width": 730.671875,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 7808.703125,
+      "web": {
+        "id": "dui-expand/index.html#document/462",
+        "x": 566.328125,
+        "y": 3047.796875,
+        "width": 307.328125,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/462",
+        "x": 201,
+        "y": 10856.5,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/465",
+      "deltas": {
+        "x": -365.328125,
+        "y": 7857.90625,
+        "width": 730.671875,
+        "height": -67.25
+      },
+      "maxAbsDelta": 7857.90625,
+      "web": {
+        "id": "dui-expand/index.html#document/465",
+        "x": 566.328125,
+        "y": 3080.59375,
+        "width": 307.328125,
+        "height": 86.75
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/465",
+        "x": 201,
+        "y": 10938.5,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/468",
+      "deltas": {
+        "x": -365.328125,
+        "y": 7840.15625,
+        "width": 730.671875,
+        "height": -20.5
+      },
+      "maxAbsDelta": 7840.15625,
+      "web": {
+        "id": "dui-expand/index.html#document/468",
+        "x": 566.328125,
+        "y": 3179.34375,
+        "width": 307.328125,
+        "height": 70
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/468",
+        "x": 201,
+        "y": 11019.5,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/469",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/473",
+      "deltas": {
+        "x": -730.65625,
+        "y": 8221.25,
+        "width": 730.65625,
+        "height": 159.90625
+      },
+      "maxAbsDelta": 8221.25,
+      "web": {
+        "id": "dui-expand/index.html#document/473",
+        "x": 910.65625,
+        "y": 2997.75,
+        "width": 349.34375,
+        "height": 270.59375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/473",
+        "x": 180,
+        "y": 11219,
+        "width": 1080,
+        "height": 430.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/475",
+      "deltas": {
+        "x": -730.65625,
+        "y": 8270.75,
+        "width": 0.65625,
+        "height": -0.046875
+      },
+      "maxAbsDelta": 8270.75,
+      "web": {
+        "id": "dui-expand/index.html#document/475",
+        "x": 931.65625,
+        "y": 3016.75,
+        "width": 113.34375,
+        "height": 21.046875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/475",
+        "x": 201,
+        "y": 11287.5,
+        "width": 114,
+        "height": 21
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/478",
+      "deltas": {
+        "x": -730.65625,
+        "y": 8320.703125,
+        "width": 730.65625,
+        "height": 0.203125
+      },
+      "maxAbsDelta": 8320.703125,
+      "web": {
+        "id": "dui-expand/index.html#document/478",
+        "x": 931.65625,
+        "y": 3047.796875,
+        "width": 307.34375,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/478",
+        "x": 201,
+        "y": 11368.5,
+        "width": 1038,
+        "height": 25
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/481",
+      "deltas": {
+        "x": -730.65625,
+        "y": 8369.90625,
+        "width": 730.65625,
+        "height": -46.5625
+      },
+      "maxAbsDelta": 8369.90625,
+      "web": {
+        "id": "dui-expand/index.html#document/481",
+        "x": 931.65625,
+        "y": 3080.59375,
+        "width": 307.34375,
+        "height": 66.0625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/481",
+        "x": 201,
+        "y": 11450.5,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/483",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/487",
+      "deltas": {
+        "x": -730.65625,
+        "y": 8352.15625,
+        "width": 730.65625,
+        "height": -20.5
+      },
+      "maxAbsDelta": 8352.15625,
+      "web": {
+        "id": "dui-expand/index.html#document/487",
+        "x": 931.65625,
+        "y": 3179.34375,
+        "width": 307.34375,
+        "height": 70
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/487",
+        "x": 201,
+        "y": 11531.5,
+        "width": 1038,
+        "height": 49.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/488",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/494",
+      "deltas": {
+        "x": 0,
+        "y": 8485.65625,
+        "width": 0,
+        "height": 425.015625
+      },
+      "maxAbsDelta": 8485.65625,
+      "web": {
+        "id": "dui-expand/index.html#document/494",
+        "x": 180,
+        "y": 3324.34375,
+        "width": 1080,
+        "height": 250.984375
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/494",
+        "x": 180,
+        "y": 11810,
+        "width": 1080,
+        "height": 676
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/496",
+      "deltas": {
+        "x": 0,
+        "y": 8505.15625,
+        "width": 0,
+        "height": -0.1875
+      },
+      "maxAbsDelta": 8505.15625,
+      "web": {
+        "id": "dui-expand/index.html#document/496",
+        "x": 180,
+        "y": 3324.34375,
+        "width": 1080,
+        "height": 37.1875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/496",
+        "x": 180,
+        "y": 11829.5,
+        "width": 1080,
+        "height": 37
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/499",
+      "deltas": {
+        "x": 0,
+        "y": 8524.46875,
+        "width": 0,
+        "height": -3.75
+      },
+      "maxAbsDelta": 8524.46875,
+      "web": {
+        "id": "dui-expand/index.html#document/499",
+        "x": 180,
+        "y": 3371.53125,
+        "width": 1080,
+        "height": 23.25
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/499",
+        "x": 180,
+        "y": 11896,
+        "width": 1080,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/502",
+      "deltas": {
+        "x": 0,
+        "y": 8540.21875,
+        "width": 0,
+        "height": 350.953125
+      },
+      "maxAbsDelta": 8540.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/502",
+        "x": 180,
+        "y": 3416.78125,
+        "width": 1080,
+        "height": 158.546875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/502",
+        "x": 180,
+        "y": 11957,
+        "width": 1080,
+        "height": 509.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/504",
+      "deltas": {
+        "x": 0,
+        "y": 8605.71875,
+        "width": 548,
+        "height": -10.046875
+      },
+      "maxAbsDelta": 8605.71875,
+      "web": {
+        "id": "dui-expand/index.html#document/504",
+        "x": 180,
+        "y": 3416.78125,
+        "width": 532,
+        "height": 158.546875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/504",
+        "x": 180,
+        "y": 12022.5,
+        "width": 1080,
+        "height": 148.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/506",
+      "deltas": {
+        "x": 0,
+        "y": 8625.21875,
+        "width": 548,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 8625.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/506",
+        "x": 201,
+        "y": 3435.78125,
+        "width": 490,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/506",
+        "x": 201,
+        "y": 12061,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/509",
+      "deltas": {
+        "x": 0,
+        "y": 8644.421875,
+        "width": 548,
+        "height": -47.5625
+      },
+      "maxAbsDelta": 8644.421875,
+      "web": {
+        "id": "dui-expand/index.html#document/509",
+        "x": 201,
+        "y": 3468.578125,
+        "width": 490,
+        "height": 67.0625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/509",
+        "x": 201,
+        "y": 12113,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/511",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/514",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/517",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/520",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/525",
+      "deltas": {
+        "x": -548,
+        "y": 8835.71875,
+        "width": 548,
+        "height": -10.046875
+      },
+      "maxAbsDelta": 8835.71875,
+      "web": {
+        "id": "dui-expand/index.html#document/525",
+        "x": 728,
+        "y": 3416.78125,
+        "width": 532,
+        "height": 158.546875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/525",
+        "x": 180,
+        "y": 12252.5,
+        "width": 1080,
+        "height": 148.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/527",
+      "deltas": {
+        "x": -548,
+        "y": 8855.21875,
+        "width": 548,
+        "height": -0.296875
+      },
+      "maxAbsDelta": 8855.21875,
+      "web": {
+        "id": "dui-expand/index.html#document/527",
+        "x": 749,
+        "y": 3435.78125,
+        "width": 490,
+        "height": 24.796875
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/527",
+        "x": 201,
+        "y": 12291,
+        "width": 1038,
+        "height": 24.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/530",
+      "deltas": {
+        "x": -548,
+        "y": 8874.421875,
+        "width": 548,
+        "height": -68.25
+      },
+      "maxAbsDelta": 8874.421875,
+      "web": {
+        "id": "dui-expand/index.html#document/530",
+        "x": 749,
+        "y": 3468.578125,
+        "width": 490,
+        "height": 87.75
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/530",
+        "x": 201,
+        "y": 12343,
+        "width": 1038,
+        "height": 19.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/532",
+      "missingInGpui": true
+    },
+    {
+      "id": "dui-expand/index.html#document/540",
+      "deltas": {
+        "x": 0,
+        "y": 8948.671875,
+        "width": 0,
+        "height": 55
+      },
+      "maxAbsDelta": 8948.671875,
+      "web": {
+        "id": "dui-expand/index.html#document/540",
+        "x": 0,
+        "y": 3655.328125,
+        "width": 1440,
+        "height": 81
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/540",
+        "x": 0,
+        "y": 12604,
+        "width": 1440,
+        "height": 136
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/542",
+      "deltas": {
+        "x": 0,
+        "y": 8968.171875,
+        "width": 0,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/542",
+        "x": 160,
+        "y": 3684.328125,
+        "width": 1120,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/542",
+        "x": 160,
+        "y": 12652.5,
+        "width": 1120,
+        "height": 40.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/544",
+      "deltas": {
+        "x": 68.5,
+        "y": 8976.25,
+        "width": -11.578125,
+        "height": -0.140625
+      },
+      "maxAbsDelta": 8976.25,
+      "web": {
+        "id": "dui-expand/index.html#document/544",
+        "x": 180,
+        "y": 3686.25,
+        "width": 218.578125,
+        "height": 20.140625
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/544",
+        "x": 248.5,
+        "y": 12662.5,
+        "width": 207,
+        "height": 20
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/547",
+      "deltas": {
+        "x": -309.578125,
+        "y": 8968.171875,
+        "width": 248.578125,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/547",
+        "x": 872.578125,
+        "y": 3684.328125,
+        "width": 387.421875,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/547",
+        "x": 563,
+        "y": 12652.5,
+        "width": 636,
+        "height": 40.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/549",
+      "deltas": {
+        "x": -256.578125,
+        "y": 8968.171875,
+        "width": 0.109375,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/549",
+        "x": 872.578125,
+        "y": 3684.328125,
+        "width": 57.890625,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/549",
+        "x": 616,
+        "y": 12652.5,
+        "width": 58,
+        "height": 40.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/552",
+      "deltas": {
+        "x": -203.46875,
+        "y": 8968.171875,
+        "width": -4.703125,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/552",
+        "x": 946.46875,
+        "y": 3684.328125,
+        "width": 74.703125,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/552",
+        "x": 743,
+        "y": 12652.5,
+        "width": 70,
+        "height": 40.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/555",
+      "deltas": {
+        "x": -155.171875,
+        "y": 8968.171875,
+        "width": 1.03125,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/555",
+        "x": 1037.171875,
+        "y": 3684.328125,
+        "width": 64.96875,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/555",
+        "x": 882,
+        "y": 12652.5,
+        "width": 66,
+        "height": 40.5
+      }
+    },
+    {
+      "id": "dui-expand/index.html#document/558",
+      "deltas": {
+        "x": -101.140625,
+        "y": 8968.171875,
+        "width": -4.859375,
+        "height": 16.5
+      },
+      "maxAbsDelta": 8968.171875,
+      "web": {
+        "id": "dui-expand/index.html#document/558",
+        "x": 1118.140625,
+        "y": 3684.328125,
+        "width": 141.859375,
+        "height": 24
+      },
+      "gpui": {
+        "id": "dui-expand/index.html#document/558",
+        "x": 1017,
+        "y": 12652.5,
+        "width": 137,
+        "height": 40.5
+      }
+    }
+  ]
+}

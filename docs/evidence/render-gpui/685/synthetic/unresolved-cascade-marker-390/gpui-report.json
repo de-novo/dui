@@ -1,0 +1,17 @@
+{
+  "unresolved": [
+    {
+      "property": "color",
+      "text": "color:var(--missing)",
+      "reason": "fixture unresolved cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "color",
+      "text": "color:var(--missing)",
+      "reason": "fixture unresolved cascade",
+      "unrenderable": false
+    }
+  ],
+  "unrenderable": []
+}

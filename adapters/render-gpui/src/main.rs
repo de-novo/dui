@@ -4,7 +4,8 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    BoundsRecorder, RenderEnv, analyze_model, render_model_with_bounds, resolve_document_color_scheme,
+    BoundsRecorder, RenderEnv, analyze_model, render_model_with_bounds,
+    resolve_document_color_scheme,
 };
 use gpui::prelude::*;
 use gpui::{
