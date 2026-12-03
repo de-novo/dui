@@ -3310,18 +3310,15 @@ fn collect_decisions(
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
             let closed_classes = match &tree.element(element_index).classes {
                 ClassEvidence::Closed(classes) => Some(classes),
-                ClassEvidence::Finite { yes, maybe } if maybe.is_empty() => Some(yes),
+                ClassEvidence::Finite { yes, .. } => Some(yes),
                 _ => None,
             };
             let dynamic_closed = tree.element(element_index).dynamic_class
                 && closed_classes.is_some()
-                && element.class_evidence.as_ref().is_some_and(|evidence| {
-                    evidence.closed
-                        && !evidence
-                            .classes
-                            .iter()
-                            .any(|class| class.presence == sm::ElementClassPresence::Maybe)
-                });
+                && element
+                    .class_evidence
+                    .as_ref()
+                    .is_some_and(|evidence| evidence.closed);
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
