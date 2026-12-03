@@ -1,5 +1,6 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
 mod built_css;
+mod canvas_camera;
 mod catalog;
 mod catalog_preview;
 mod class_initial_state;
@@ -4415,7 +4416,8 @@ fn extract_in_context_impl(
                     .render_rule(&file.path)
                     .map(|(rule, _)| rule.to_owned()),
             };
-            let root = component_root(&mut cx, f, format!("{id}@0"));
+            let mut root = component_root(&mut cx, f, format!("{id}@0"));
+            canvas_camera::apply(&cx, f, &mut root);
             let mut initials = cx.collection_initials(f);
             let mut factories = cx.factory_initials(referenced);
             for slot in &mut slot_values {

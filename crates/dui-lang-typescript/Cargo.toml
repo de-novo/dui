@@ -18,4 +18,5 @@ brotli-decompressor.workspace = true
 ouroboros.workspace = true
 
 [dev-dependencies]
+dui-expand.workspace = true
 tempfile.workspace = true

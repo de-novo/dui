@@ -699,6 +699,7 @@ fn mock_candidates(model: &SourceModel, include_first_visit: bool) -> Vec<(Strin
             }
             let runtime_read = slot.kind == SlotKind::Query
                 || slot.kind == SlotKind::Route
+                || slot.measurement.is_some()
                 || slot
                     .initial
                     .as_ref()
@@ -875,6 +876,7 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
         input.measured_control = !depends_on_finite;
         input.finite_domain = domain;
     }
+    out.sort_by(|left, right| right.measured_control.cmp(&left.measured_control));
     out
 }
 
@@ -2179,6 +2181,137 @@ mod tests {
     }
 
     #[test]
+    fn measured_hook_with_compiled_first_visit_keeps_compiler_type_query() {
+        let dir = tempfile::tempdir().expect("project");
+        fs::write(
+            dir.path().join("App.tsx"),
+            r#"
+import {useLayoutEffect,useState} from 'react';
+type PanelWidth = 'wide'|'medium'|'narrow'|'mobile';
+function usePanelWidth(): PanelWidth {
+  const [width,setWidth]=useState<PanelWidth>('wide');
+  useLayoutEffect(()=>{
+    const observer=new ResizeObserver((entries)=>{
+      const px=entries[0].contentRect.width;
+      setWidth(px >= 1200 ? 'wide' : px >= 900 ? 'medium' : px >= 640 ? 'narrow' : 'mobile');
+    });
+    observer.observe(document.documentElement);
+    return ()=>observer.disconnect();
+  },[]);
+  return width;
+}
+export default function Panel(){
+  const width=usePanelWidth();
+  return <main data-width={width} />
+}
+"#,
+        )
+        .expect("app");
+        let model =
+            dui_lang_typescript::extract(dir.path(), Path::new("App.tsx")).expect("extract");
+        let panel = model
+            .components
+            .iter()
+            .find(|component| component.name == "Panel")
+            .expect("Panel");
+        let panel_id = panel.id.clone();
+        let width = panel
+            .slots
+            .iter()
+            .find(|slot| slot.name == "width")
+            .expect("width slot");
+        let width_id = width.id.clone();
+        let location = serde_json::to_value(&width.location).expect("location json");
+        let initial = serde_json::to_string(width.initial.as_ref().expect("compiled initial"))
+            .expect("initial json");
+        assert!(initial.contains("\"kind\":\"call\""), "{initial}");
+        assert!(initial.contains("\"kind\":\"function\""), "{initial}");
+        assert!(initial.contains("\"value\":\"wide\""), "{initial}");
+        assert!(!initial.contains("\"kind\":\"opaque\""), "{initial}");
+        assert_eq!(
+            width
+                .measurement
+                .as_ref()
+                .and_then(|measurement| measurement.first_render.as_ref()),
+            Some(&Expr::Literal {
+                value: json!("wide")
+            })
+        );
+        let mut raw = serde_json::to_value(&model).expect("model json");
+        raw["screens"] = json!([{
+            "id":"route:/",
+            "name":"Panel",
+            "route":"/",
+            "component":panel_id,
+            "origin":"syntax",
+            "location":location.clone(),
+        }]);
+        let noise_slots = (0..384)
+            .map(|index| {
+                json!({
+                    "id":format!("src/noise.tsx#Noise.flag{index}"),
+                    "name":format!("flag{index}"),
+                    "kind":"external",
+                    "type":{"kind":"boolean"},
+                    "origin":"syntax",
+                    "location":location.clone(),
+                })
+            })
+            .collect::<Vec<_>>();
+        raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .insert(
+                0,
+                json!({
+                    "id":"src/noise.tsx#Noise",
+                    "name":"Noise",
+                    "location":location.clone(),
+                    "slots":noise_slots,
+                    "root":{
+                        "kind":"element",
+                        "id":"src/noise.tsx#Noise@0",
+                        "tag":"main",
+                        "children":[],
+                        "location":location.clone(),
+                    },
+                }),
+            );
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        assert!(
+            type_queries(&model)
+                .iter()
+                .any(|query| query["id"] == json!(width_id)),
+            "a measured slot remains runtime-controlled even when its first visit compiles"
+        );
+        let oracle = json!({"inputTypes":[{
+            "id":width_id.clone(),
+            "type":"PanelWidth",
+            "shape":{"kind":"union","members":[
+                {"kind":"literal","value":"wide"},
+                {"kind":"literal","value":"medium"},
+                {"kind":"literal","value":"narrow"},
+                {"kind":"literal","value":"mobile"}
+            ]}
+        }]});
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let state = &inputs["states"]["mock:Panel.width-mobile"];
+        assert_eq!(state["slots"][width_id.as_str()], json!("mobile"));
+        assert!(
+            state["provenance"]["slots"][width_id.as_str()]
+                .as_str()
+                .expect("provenance")
+                .starts_with("measured: type PanelWidth at App.tsx:")
+        );
+        assert_eq!(
+            inputs["states"]["default"]["slots"][width_id.as_str()],
+            json!("wide")
+        );
+    }
+
+    #[test]
     fn measured_finite_domains_generate_controls_defaults_and_combined_variants() {
         let mut raw: Value = serde_json::from_str(include_str!(
             "../../dui-expand/tests/fixtures/obora-shaped-model.json"
@@ -2211,6 +2344,7 @@ mod tests {
                 "name": "width",
                 "kind": "external",
                 "type": {"kind":"unknown"},
+                "initial": {"kind":"literal","value":"wide"},
                 "measurement": {"kind":"element","dependsOn":[shell_px],"firstRender":{"kind":"literal","value":"wide"}},
                 "origin": "syntax",
                 "location": location.clone(),
