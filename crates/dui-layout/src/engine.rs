@@ -3325,7 +3325,14 @@ mod tests {
         let lines = &box_by_id(&tree, "root").text_lines;
         assert!(lines.len() >= 3, "{lines:?}");
         assert!(lines.iter().all(|line| line.line == 0));
-        assert_eq!(lines[0].text, "hello ");
+        assert_eq!(lines[0].text, "hello");
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<String>(),
+            "hello bold tail"
+        );
         assert!(lines.iter().any(|line| line.text == "bold"
             && line.style.font.weight == 700.0
             && line.x > lines[0].x));
