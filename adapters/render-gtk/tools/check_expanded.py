@@ -20,8 +20,10 @@ def decl(p,v,when=None):
     d={"property":p,"value":v,"from":{"syntax":"test","text":p}}
     if when: d["when"]=when
     return d
-def el(id,tag,style=None,children=None):
-    return {"kind":"element","id":id,"tag":tag,"style":style or [],"children":children or []}
+def el(id,tag,style=None,children=None,props=None):
+    out={"kind":"element","id":id,"tag":tag,"style":style or [],"children":children or []}
+    if props: out["props"]=props
+    return out
 def text(s): return {"kind":"text","parts":[{"kind":"literal","value":s}]}
 def model(root):
     return {"schemaVersion":1,"extractor":{"name":"test","version":"0"},"components":[{"id":"test#Component","root":root}],"documentStyle":{},"tokens":[]}
@@ -242,8 +244,13 @@ def check_placeholder_subject_scheme_and_geometry():
     imlight=Image.open(io.BytesIO(fs["png"])).convert("RGB")
     imdark=Image.open(io.BytesIO(fdark["png"])).convert("RGB")
     # The placeholder fill follows the proven scheme: light is near-white, dark is a low-contrast dark fill.
-    assert sum(imlight.getpixel((4,4)))>600, imlight.getpixel((4,4))
-    assert sum(imdark.getpixel((4,4)))<240, imdark.getpixel((4,4))
+    def near_count(im,target,tolerance=8):
+        return sum(
+            1 for y in range(2,32) for x in range(2,180)
+            if max(abs(im.getpixel((x,y))[channel]-target[channel]) for channel in range(3))<=tolerance
+        )
+    assert near_count(imlight,(245,245,245))>100, near_count(imlight,(245,245,245))
+    assert near_count(imdark,(38,38,38))>100, near_count(imdark,(38,38,38))
 
 def main():
     checks=[
