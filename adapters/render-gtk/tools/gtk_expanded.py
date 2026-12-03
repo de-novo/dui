@@ -1215,11 +1215,24 @@ def composite_badges_png(data,bounds,builder,enabled=True,text_bounds=None):
             draw.line((x0,y,x0,min(y+3,y1)),fill=color,width=1); y+=5
             draw.line((x1,y,x1,min(y+3,y1)),fill=color,width=1); y+=5
     vw,vh=img.size; gap=2
-    text_bounds=text_bounds or []
-    def overlaps(a,b):
-        return a[0]<b[0]+b[2] and a[2]>b[0] and a[1]<b[1]+b[3] and a[3]>b[1]
+    # Text bounds arrive as x/y/width/height. Normalize them once and bin them
+    # into a coarse spatial grid; large real screens can otherwise turn the
+    # glyph-avoidance scan into a quadratic per-badge search.
+    text_rects=[(x,y,x+w,y+h) for x,y,w,h in (text_bounds or [])]
+    grid_size=32
+    occupied=set()
+    for x0,y0,x1,y1 in text_rects:
+        if x1<=x0 or y1<=y0: continue
+        for gx in range(int(math.floor(x0/grid_size)),int(math.floor((x1-1)/grid_size))+1):
+            for gy in range(int(math.floor(y0/grid_size)),int(math.floor((y1-1)/grid_size))+1):
+                occupied.add((gx,gy))
     def glyph_free(rect):
-        return not any(overlaps(rect,tb) for tb in text_bounds)
+        x0,y0,x1,y1=rect
+        if x1<=x0 or y1<=y0: return False
+        for gx in range(int(math.floor(x0/grid_size)),int(math.floor((x1-1)/grid_size))+1):
+            for gy in range(int(math.floor(y0/grid_size)),int(math.floor((y1-1)/grid_size))+1):
+                if (gx,gy) in occupied: return False
+        return True
     def ink_in(rect):
         x0,y0,x1,y1=[int(round(v)) for v in rect]
         if x1<=x0 or y1<=y0: return 10**9
