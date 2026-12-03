@@ -1,0 +1,14 @@
+[
+  {
+    "cell": "site-index-390-fixed",
+    "png": "/Users/denovo/.t3/scratch/android726/captures/site-index-390-fixed.png",
+    "frames": "/Users/denovo/.t3/scratch/android726/captures/site-index-390-fixed.frames.json",
+    "device": "Android emulator 390x844 logical px, wm density 160 (dp == px)"
+  },
+  {
+    "cell": "obora-390-fixed",
+    "png": "/Users/denovo/.t3/scratch/android726/captures/obora-390-fixed.png",
+    "frames": "/Users/denovo/.t3/scratch/android726/captures/obora-390-fixed.frames.json",
+    "device": "Android emulator 390x844 logical px, wm density 160 (dp == px)"
+  }
+]
