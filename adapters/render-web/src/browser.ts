@@ -44,8 +44,8 @@ type MotionRecord = {
 const RENDERER_CSS = `
 .dui-overlay{display:grid}
 .dui-overlay>*{grid-area:1/1}
-.dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
-.dui-placeholder-reason{visibility:hidden}
+.dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;min-width:20px;min-height:16px;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
+.dui-placeholder-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);visibility:hidden}
 .dui-placeholder-content{position:absolute;inset:1px calc(4px + var(--dui-placeholder-badge-end)) 1px calc(4px + var(--dui-placeholder-badge-start));display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}
 .dui-placeholder-region .dui-placeholder-content{justify-content:center}
 .dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}
