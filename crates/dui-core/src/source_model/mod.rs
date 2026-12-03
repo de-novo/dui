@@ -953,6 +953,10 @@ pub struct DocumentElementStyle {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssCascade {
     pub version: u32,
+    /// Fixed browser-engine support baseline used to evaluate engine-dependent
+    /// `@supports` evidence. Absent in models written before this additive field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub support_baseline: Option<BuiltCssSupportBaseline>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub layers: Vec<BuiltCssLayer>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -967,6 +971,23 @@ pub struct BuiltCssCascade {
     /// Union of every unsupported selector, media or at-rule feature in the table.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_limits: Vec<String>,
+}
+
+/// Browser engine whose versioned clean-room support data proved or disproved
+/// engine-dependent CSS feature queries. Other engines are future additive states.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssSupportEngine {
+    Chromium,
+}
+
+/// Versioned support-data provenance for cascade evaluation. The data is built into
+/// the extractor; consumers never fetch or execute a browser to establish it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssSupportBaseline {
+    pub engine: BuiltCssSupportEngine,
+    pub data_version: String,
 }
 
 /// A valid CSS `@property` registration. `syntax` is the descriptor string contents,

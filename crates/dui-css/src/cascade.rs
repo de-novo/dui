@@ -23,6 +23,10 @@ pub fn parse_file<S: Stylesheet + ?Sized>(file: &S) -> CascadeTable {
     let mut out = CascadeTable {
         model: m::BuiltCssCascade {
             version: 1,
+            support_baseline: Some(m::BuiltCssSupportBaseline {
+                engine: m::BuiltCssSupportEngine::Chromium,
+                data_version: crate::supports::SUPPORT_DATA_VERSION.into(),
+            }),
             layers: vec![],
             rules: vec![],
             registered_properties: vec![],
@@ -92,11 +96,33 @@ fn walk<S: Stylesheet + ?Sized>(
                 walk(file, block, &nested, layers, serial, order, out);
             }
         }
-        "supports_statement" | "scope_statement" | "container_statement" => {
-            let name = match node.kind() {
-                "supports_statement" => "@supports",
-                "scope_statement" => "@scope",
-                _ => "@container",
+        "supports_statement" => {
+            let parts = children(node);
+            let state = parts
+                .iter()
+                .find(|child| child.kind() != "block")
+                .map(|query| crate::supports::evaluate_supports(file.text(*query)))
+                .unwrap_or(crate::supports::SupportFact::Unknown);
+            // A proven-false query contributes no rules. A proven-true query imposes no
+            // extra uncertainty. Unknown support facts remain explicit blockers.
+            if state == crate::supports::SupportFact::No {
+                return;
+            }
+            let mut nested = context.clone();
+            if state == crate::supports::SupportFact::Unknown {
+                nested.limits.insert("@supports".into());
+            }
+            for child in parts {
+                if child.kind() == "block" {
+                    walk(file, child, &nested, layers, serial, order, out);
+                }
+            }
+        }
+        "scope_statement" | "container_statement" => {
+            let name = if node.kind() == "scope_statement" {
+                "@scope"
+            } else {
+                "@container"
             };
             let mut nested = context.clone();
             nested.limits.insert(name.into());
@@ -873,6 +899,28 @@ pub(crate) fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BT
     }
     let weight = specificity(&ast);
     (ast, weight, limits)
+}
+
+/// Returns whether the rightmost subject compound is explicitly a pseudo-element.
+/// Pseudo-element boxes are not the originating element's own box, so these rules must
+/// not participate in element-property candidate sets. Legacy single-colon spellings of
+/// the original pseudo-elements are included; unrecognised or nested forms stay
+/// conservative element candidates rather than being silently dropped.
+pub fn selector_subject_is_pseudo_element(ast: &m::CssSelectorAst) -> bool {
+    ast.compounds.last().is_some_and(|compound| {
+        compound.pseudo_classes.iter().any(|pseudo| {
+            pseudo.element
+                || matches!(
+                    pseudo.name.as_str(),
+                    "before" | "after" | "first-line" | "first-letter" | "selection"
+                )
+        })
+    })
+}
+
+/// Returns whether one cascade rule's subject is a pseudo-element rather than an element.
+pub fn rule_targets_pseudo_element(rule: &m::BuiltCssRule) -> bool {
+    selector_subject_is_pseudo_element(&rule.selector_ast)
 }
 
 fn specificity(ast: &m::CssSelectorAst) -> [u32; 3] {
@@ -2186,21 +2234,37 @@ mod tests {
     }
 
     #[test]
-    fn supports_rules_are_emitted_with_explicit_match_limits() {
+    fn supports_rules_use_versioned_engine_evidence() {
         let file = crate::parse_stylesheet(
             "bundle.css",
-            "@supports (display: grid) { .a { color: red; } }\n".into(),
+            concat!(
+                "@supports (display: grid) { .yes { color: red; } }\n",
+                "@supports (margin-trim: inline) { .no { color: red; } }\n",
+                "@supports (unlisted-feature: yes) { .unknown { color: red; } }\n",
+            )
+            .into(),
             &mut tree_sitter::Parser::new(),
         )
         .expect("css parse");
         let table = parse_file(&file).model;
-        assert_eq!(table.rules.len(), 1);
+        assert_eq!(table.rules.len(), 2);
+        assert_eq!(table.rules[0].selector, ".yes");
         assert!(
-            table.rules[0]
+            table.rules[0].match_limits.is_empty(),
+            "proven-true support queries impose no blocker: {:?}",
+            table.rules[0].match_limits
+        );
+        assert_eq!(table.rules[1].selector, ".unknown");
+        assert!(
+            table.rules[1]
                 .match_limits
-                .contains(&"@supports".to_string())
+                .contains(&"@supports".to_string()),
+            "unlisted support facts stay unknown"
         );
         assert!(table.match_limits.contains(&"@supports".to_string()));
+        let baseline = table.support_baseline.expect("support provenance");
+        assert_eq!(baseline.engine, m::BuiltCssSupportEngine::Chromium);
+        assert_eq!(baseline.data_version, crate::supports::SUPPORT_DATA_VERSION);
     }
 
     fn source(text: &str) -> m::StyleSource {

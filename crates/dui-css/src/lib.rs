@@ -11,11 +11,13 @@ pub mod evaluation;
 pub mod fill;
 pub mod properties;
 mod source;
+pub mod supports;
 pub mod value;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{
-    CascadeTable, css_property, expand_declaration, parse_file, split_declarations, typed_value,
+    CascadeTable, css_property, expand_declaration, parse_file, rule_targets_pseudo_element,
+    selector_subject_is_pseudo_element, split_declarations, typed_value,
 };
 pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
@@ -23,3 +25,4 @@ pub use combine::{
 };
 pub use declaration::declaration;
 pub use source::{Stylesheet, StylesheetFile, children, parse_stylesheet};
+pub use supports::{SupportFact, evaluate_supports};

@@ -1940,7 +1940,11 @@ fn rule_state(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> (Tri, Vec<String>) {
-    let mut state = match_complex(&rule.selector_ast, tree, element, 0);
+    let mut state = if dui_css::rule_targets_pseudo_element(rule) {
+        Tri::No
+    } else {
+        match_complex(&rule.selector_ast, tree, element, 0)
+    };
     let mut reasons = Vec::new();
     if rule.selector_ast.parse_error {
         reasons.push("unsupported selector syntax".into());
@@ -4280,6 +4284,7 @@ fn inferred_candidate_rule_ids(
     table
         .rules
         .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
         .filter(|rule| contribution(rule, &properties, Some(css_property)).is_some())
         .map(|rule| rule.id.clone())
         .collect()

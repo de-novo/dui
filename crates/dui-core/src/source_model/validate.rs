@@ -807,6 +807,12 @@ impl<'a> Check<'a> {
     }
 
     fn built_css_cascade(&mut self, cascade: &super::BuiltCssCascade) {
+        if let Some(baseline) = &cascade.support_baseline {
+            self.non_empty(
+                "/builtCssCascade/supportBaseline/dataVersion",
+                &baseline.data_version,
+            );
+        }
         if cascade.version != 1 {
             self.error(
                 "/builtCssCascade/version",
