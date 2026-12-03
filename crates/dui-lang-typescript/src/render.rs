@@ -3407,6 +3407,55 @@ impl Context<'_> {
         if let Some(read) = self.binding(n) {
             return read;
         }
+        if n.kind() == "object" {
+            let parts = children(n);
+            let mut base = None;
+            let mut start = 0;
+            if let Some(first_part) = parts.first()
+                && first_part.kind() == "spread_element"
+                && let Some(value) = first(*first_part)
+            {
+                base = Some(Box::new(self.expr(value)));
+                start = 1;
+            }
+            let mut properties = BTreeMap::new();
+            let mut supported = true;
+            for child in parts.iter().skip(start) {
+                match child.kind() {
+                    "pair" => {
+                        let Some(key) =
+                            field(*child, "key").and_then(|key| object_key(self.file, key))
+                        else {
+                            supported = false;
+                            break;
+                        };
+                        let Some(value) = field(*child, "value") else {
+                            supported = false;
+                            break;
+                        };
+                        properties.insert(key, self.expr(value));
+                    }
+                    "shorthand_property_identifier" => {
+                        let key = self.file.text(*child).to_owned();
+                        properties.insert(key, self.expr(*child));
+                    }
+                    _ => {
+                        supported = false;
+                        break;
+                    }
+                }
+            }
+            if supported {
+                return if let Some(base) = base {
+                    m::Expr::Record {
+                        base: Some(base),
+                        fields: properties,
+                    }
+                } else {
+                    m::Expr::Object { properties }
+                };
+            }
+        }
         if let Some(value) = self.static_value(n) {
             return m::Expr::Literal { value };
         }

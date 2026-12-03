@@ -92,6 +92,59 @@ export default function App({row}: {row: {key: string}}) {
 }
 
 #[test]
+fn object_expressions_in_render_preserve_item_and_local_constant_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+type Placed = { screen: { id: string }; frameHeight: number; position: { x: number; y: number } };
+export default function App({items, heights, cardWidth}: {items: Placed[]; heights: ReadonlyMap<string, number>; cardWidth: number}) {
+  return <main>{items.map((placed) => {
+    const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+    return <section key={placed.screen.id} style={{
+      width: cardWidth,
+      height,
+      transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
+    }} />;
+  })}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let mut queue = vec![&component.root];
+    let mut style = None;
+    while let Some(node) = queue.pop() {
+        if let m::Node::Element(element) = node
+            && element.tag == "section"
+        {
+            style = element.props.get("style");
+        }
+        queue.extend(node.children());
+    }
+    let Some(m::Expr::Object { properties }) = style else {
+        panic!(
+            "style must remain an evaluative object: {}",
+            model_text(&model)
+        );
+    };
+    assert!(properties.contains_key("height"));
+    assert!(properties.contains_key("transform"));
+    let text = serde_json::to_string(&properties["height"]).expect("height json");
+    assert!(text.contains("\"kind\":\"item\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+    let text = serde_json::to_string(&properties["transform"]).expect("transform json");
+    assert!(text.contains("\"kind\":\"item\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+}
+
+#[test]
 fn module_constants_object_parameters_and_recursion_are_bounded() {
     let dir = tempfile::tempdir().expect("fixture");
     write(
