@@ -3,7 +3,6 @@
 //! The data is deliberately sparse: only exact normalized facts listed in the clean-room
 //! data file are proven. Everything else stays unknown rather than being approximated.
 
-use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -49,33 +48,48 @@ struct SupportData {
     selectors: BTreeMap<String, bool>,
 }
 
-fn boolean_map(value: Option<&Value>) -> BTreeMap<String, bool> {
-    value
-        .and_then(Value::as_object)
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|(key, value)| value.as_bool().map(|fact| (key.clone(), fact)))
-                .collect()
-        })
-        .unwrap_or_default()
+fn boolean_section(text: &str, section: &str) -> BTreeMap<String, bool> {
+    let mut out = BTreeMap::new();
+    let mut inside = false;
+    for line in text.lines() {
+        let line = line.trim();
+        if !inside {
+            inside = line == format!("\"{section}\": {{");
+            continue;
+        }
+        if line.starts_with('}') {
+            break;
+        }
+        let Some((key, value)) = line.trim_end_matches(',').split_once(": ") else {
+            continue;
+        };
+        let key = key.trim_matches('"');
+        if value == "true" {
+            out.insert(key.to_owned(), true);
+        } else if value == "false" {
+            out.insert(key.to_owned(), false);
+        }
+    }
+    out
+}
+
+fn json_string_field<'a>(text: &'a str, field: &str) -> Option<&'a str> {
+    let needle = format!("\"{field}\": \"");
+    let start = text.find(&needle)? + needle.len();
+    let end = text[start..].find('"')? + start;
+    Some(&text[start..end])
 }
 
 fn load_support_data() -> SupportData {
-    let parsed = serde_json::from_str::<Value>(include_str!(
-        "../../../rules/browser-chromium-support.v1.json"
-    ));
-    let Ok(value) = parsed else {
-        return SupportData::default();
-    };
-    if value.get("engine").and_then(Value::as_str) != Some(SUPPORT_ENGINE)
-        || value.get("dataVersion").and_then(Value::as_str) != Some(SUPPORT_DATA_VERSION)
+    let text = include_str!("../../../rules/browser-chromium-support.v1.json");
+    if json_string_field(text, "engine") != Some(SUPPORT_ENGINE)
+        || json_string_field(text, "dataVersion") != Some(SUPPORT_DATA_VERSION)
     {
         return SupportData::default();
     }
     SupportData {
-        declarations: boolean_map(value.get("declarations")),
-        selectors: boolean_map(value.get("selectors")),
+        declarations: boolean_section(text, "declarations"),
+        selectors: boolean_section(text, "selectors"),
     }
 }
 
