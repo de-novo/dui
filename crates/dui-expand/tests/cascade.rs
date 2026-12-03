@@ -1098,6 +1098,59 @@ fn var_shorthand_applies_omitted_longhand_resets_after_substitution() {
 }
 
 #[test]
+fn text_decoration_inherit_uses_the_parent_computed_value() {
+    let parent_rule = rule(
+        "r1",
+        ".shell",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration-line",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+        ],
+        json!(null),
+    );
+    let inherit_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"inherit"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "a",
+        "card",
+        vec![],
+        vec![declaration("textDecorationLine", "text-decoration-line")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![parent_rule, inherit_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let line = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextDecorationLine);
+    assert!(
+        matches!(line.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "{target:#?}"
+    );
+}
+
+#[test]
 fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
     let uncertain = uncertain_universal_custom_rule(
         "r1",
