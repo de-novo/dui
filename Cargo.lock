@@ -224,6 +224,7 @@ dependencies = [
  "dui-expand",
  "dui-lang-html",
  "dui-lang-typescript",
+ "dui-layout",
  "dui-ports",
  "dui-storage",
  "png",

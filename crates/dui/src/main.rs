@@ -12,6 +12,7 @@ mod host;
 mod html_map;
 mod interrupt;
 mod ios;
+mod layout_boxes;
 mod live;
 mod mcp;
 mod native_capture;
@@ -880,6 +881,11 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
         && cmd == "expand"
     {
         return expand_command(tail);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "layout-boxes"
+    {
+        return layout_boxes::layout_boxes_command(tail);
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "audit"

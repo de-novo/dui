@@ -1,0 +1,252 @@
+{
+  "ok": true,
+  "threshold": 2.0,
+  "matched": 5,
+  "total": 5,
+  "webOnly": [],
+  "gtkOnly": [],
+  "worst": [
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 40
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 80.0,
+        "height": 40.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-path",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-path",
+        "x": 6,
+        "y": 9,
+        "width": 12,
+        "height": 6
+      },
+      "gtk": {
+        "id": "dui-expand/icon-path",
+        "x": 6.0,
+        "y": 9.0,
+        "width": 12.0,
+        "height": 6.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-line",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-line",
+        "x": 4,
+        "y": 20,
+        "width": 16,
+        "height": 0
+      },
+      "gtk": {
+        "id": "dui-expand/icon-line",
+        "x": 4.0,
+        "y": 20.0,
+        "width": 16.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-circle",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-circle",
+        "x": 4,
+        "y": 4,
+        "width": 16,
+        "height": 16
+      },
+      "gtk": {
+        "id": "dui-expand/icon-circle",
+        "x": 4.0,
+        "y": 4.0,
+        "width": 16.0,
+        "height": 16.0
+      }
+    },
+    {
+      "id": "dui-expand/icon",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon",
+        "x": 0,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      },
+      "gtk": {
+        "id": "dui-expand/icon",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 24.0,
+        "height": 24.0
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "x": 0,
+        "y": 0,
+        "width": 80,
+        "height": 40
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 80.0,
+        "height": 40.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-path",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-path",
+        "x": 6,
+        "y": 9,
+        "width": 12,
+        "height": 6
+      },
+      "gtk": {
+        "id": "dui-expand/icon-path",
+        "x": 6.0,
+        "y": 9.0,
+        "width": 12.0,
+        "height": 6.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-line",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-line",
+        "x": 4,
+        "y": 20,
+        "width": 16,
+        "height": 0
+      },
+      "gtk": {
+        "id": "dui-expand/icon-line",
+        "x": 4.0,
+        "y": 20.0,
+        "width": 16.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/icon-circle",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon-circle",
+        "x": 4,
+        "y": 4,
+        "width": 16,
+        "height": 16
+      },
+      "gtk": {
+        "id": "dui-expand/icon-circle",
+        "x": 4.0,
+        "y": 4.0,
+        "width": 16.0,
+        "height": 16.0
+      }
+    },
+    {
+      "id": "dui-expand/icon",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/icon",
+        "x": 0,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      },
+      "gtk": {
+        "id": "dui-expand/icon",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 24.0,
+        "height": 24.0
+      }
+    }
+  ]
+}

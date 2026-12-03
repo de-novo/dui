@@ -2598,10 +2598,12 @@ impl Context<'_> {
                     let Some(value) = field(declarator, "value") else {
                         return Some(None);
                     };
-                    return Some(
-                        self.binding(value)
-                            .map(|base| Self::append_static_key(base, key)),
-                    );
+                    let base = self.binding(value).or_else(|| {
+                        self.structured_operand_at(unwrap_expr(value), 0)
+                            .or_else(|| self.pure_expression(unwrap_expr(value)))
+                            .filter(|expr| self.inlined_reads_in_scope(expr))
+                    });
+                    return Some(base.map(|base| Self::append_static_key(base, key)));
                 }
             }
         }

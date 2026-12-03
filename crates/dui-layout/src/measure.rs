@@ -14,7 +14,7 @@ pub struct TextFont {
 #[serde(rename_all = "camelCase")]
 pub struct TextStyle {
     pub font: TextFont,
-    pub line_height: f64,
+    pub line_height: Option<f64>,
     pub white_space: String,
 }
 
@@ -116,7 +116,7 @@ impl TextMeasurer for DeterministicTextMeasurer {
             .iter()
             .map(|line| width_of(line))
             .fold(0.0f64, f64::max);
-        let line_height = style.line_height.max(size);
+        let line_height = style.line_height.unwrap_or(size * 1.2).max(size);
         TextMeasure {
             width: max_width,
             height: line_height * lines.len() as f64,
@@ -138,7 +138,7 @@ mod tests {
                 italic: false,
                 letter_spacing: 0.0,
             },
-            line_height,
+            line_height: Some(line_height),
             white_space: "normal".to_owned(),
         }
     }
