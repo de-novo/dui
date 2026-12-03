@@ -17,6 +17,7 @@ struct Job: Decodable {
     let motionTimeMs: Double?
     let unresolvedLabels: Bool?
     let boundsOutput: String?
+    let layoutTree: String?
 }
 
 struct Manifest: Decodable {
@@ -104,9 +105,20 @@ for (index, job) in manifest.jobs.enumerated() {
                 motionTimeMs: job.motionTimeMs ?? 0
             )
             window.setContentSize(NSSize(width: job.width, height: job.height))
-            let swiftUIFrameStore = renderer == "swiftui" && job.boundsOutput != nil ? DuiSwiftUIRenderer.DuiFrameStore() : nil
-            let appKitFrameStore = renderer == "appkit" && job.boundsOutput != nil ? DuiMacModel.DuiMacFrameStore() : nil
-            if renderer == "swiftui" {
+            var sharedTree: SharedLayoutTree?
+            if let layoutTreePath = job.layoutTree {
+                sharedTree = try JSONDecoder().decode(SharedLayoutTree.self, from: Data(contentsOf: URL(fileURLWithPath: layoutTreePath)))
+            }
+            let useSharedLayout = sharedTree != nil
+            let swiftUIFrameStore = renderer == "swiftui" && !useSharedLayout && job.boundsOutput != nil ? DuiSwiftUIRenderer.DuiFrameStore() : nil
+            let appKitFrameStore = renderer == "appkit" && !useSharedLayout && job.boundsOutput != nil ? DuiMacModel.DuiMacFrameStore() : nil
+            if let sharedTree {
+                if renderer == "swiftui" {
+                    window.contentView = NSHostingView(rootView: SwiftUISharedLayoutView(model: model, tree: sharedTree, environment: environment))
+                } else {
+                    window.contentView = SharedLayoutView(model: model, tree: sharedTree, environment: environment)
+                }
+            } else if renderer == "swiftui" {
                 window.contentView = NSHostingView(rootView: SwiftUINativeModelView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: swiftUIFrameStore))
             } else {
                 window.contentView = DuiAppKitNativeRenderer.makeView(model: model, environment: environment, unresolvedLabels: job.unresolvedLabels ?? true, frameStore: appKitFrameStore)
@@ -119,7 +131,9 @@ for (index, job) in manifest.jobs.enumerated() {
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
                 let data: Data?
-                if let swiftUIFrameStore {
+                if let sharedTree {
+                    data = try encoder.encode(SharedLayoutFlatten.boxes(sharedTree))
+                } else if let swiftUIFrameStore {
                     data = try encoder.encode(swiftUIFrameStore.snapshot())
                 } else if let appKitFrameStore {
                     if let native = window.contentView as? AppKitNativeModelView { native.publishFrames() }
@@ -150,7 +164,7 @@ for (index, job) in manifest.jobs.enumerated() {
                     throw HostError.captureFailed(job.output, process.terminationStatus)
                 }
                 let conversion = Process()
-                conversion.executableURL = URL(fileURLWithPath: "/usr/sbin/sips")
+                conversion.executableURL = URL(fileURLWithPath: "/usr/bin/sips")
                 conversion.arguments = ["-m", "/System/Library/ColorSync/Profiles/sRGB Profile.icc", job.output]
                 try conversion.run()
                 conversion.waitUntilExit()

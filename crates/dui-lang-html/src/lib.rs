@@ -15,6 +15,8 @@ use std::{
 };
 use tree_sitter::{Node as Ast, Parser};
 
+mod scripts;
+
 /// A local image or media file materialized for an archive. `path` is project-relative source
 /// evidence; `asset` is the content-addressed archive name.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -671,6 +673,7 @@ struct Build<'a> {
     overlay_screens: Vec<(usize, String, String)>,
     skip_dialogs: BTreeSet<usize>,
     overlay_mode: bool,
+    script_facts: scripts::ScriptFacts,
 }
 
 impl Build<'_> {
@@ -744,6 +747,27 @@ impl Build<'_> {
         for (name, value) in &node.attrs {
             props.insert(name.clone(), literal(value));
         }
+        if let Some(facts) = self.script_facts.attrs.get(&index) {
+            for (name, fact) in facts {
+                match fact {
+                    scripts::AttrFact::Value(value) => {
+                        props.insert(name.clone(), literal(value));
+                    }
+                    scripts::AttrFact::Unknown(reason) => {
+                        props.insert(
+                            name.clone(),
+                            m::Expr::Opaque {
+                                text: reason.clone(),
+                                reads: vec![],
+                            },
+                        );
+                    }
+                    scripts::AttrFact::Removed => {
+                        props.insert(name.clone(), m::Expr::Undefined);
+                    }
+                }
+            }
+        }
         if tag == "img"
             && let Some(src) = node.attrs.get("src").and_then(Value::as_str)
             && let Some(asset) = asset_for(
@@ -790,10 +814,25 @@ impl Build<'_> {
             style.extend(inline_style);
             unresolved_style.extend(inline_unresolved);
         }
-        let children = element_children(self.dom, index)
-            .into_iter()
-            .filter_map(|child| self.convert(child))
-            .collect();
+        let children = if let Some(fact) = self.script_facts.text.get(&index) {
+            let part = match fact {
+                scripts::TextFact::Value(text) => literal(&Value::String(text.clone())),
+                scripts::TextFact::Unknown(reason) => m::Expr::Opaque {
+                    text: reason.clone(),
+                    reads: vec![],
+                },
+            };
+            vec![m::Node::Text(m::Text {
+                id: format!("{}#e{}/textContent", self.dom.path, node.location.start),
+                parts: vec![part],
+                location: node.location.clone(),
+            })]
+        } else {
+            element_children(self.dom, index)
+                .into_iter()
+                .filter_map(|child| self.convert(child))
+                .collect()
+        };
         Some(m::Node::Element(m::Element {
             prop_sources: vec![],
             id: format!("{}#e{}", self.dom.path, node.location.start),
@@ -1096,6 +1135,8 @@ fn extract_document(
             (index, id, slugged)
         })
         .collect();
+    let script_facts =
+        scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
     let mut build = Build {
         site_root,
         site_prefix,
@@ -1108,6 +1149,7 @@ fn extract_document(
         overlay_screens: dialog_meta.clone(),
         skip_dialogs: dialogs.into_iter().collect(),
         overlay_mode: false,
+        script_facts,
     };
     let document = document_style(&build, html, body);
     let root_index = html.or(body).unwrap_or(0);
@@ -1375,7 +1417,8 @@ pub fn extract_with_assets_in_root(
 /// Extract a source model and bounded local media assets from a static HTML entry.
 ///
 /// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
-/// breadth-first from literal anchors; scripts never execute. Stylesheet facts come from local
+/// breadth-first from literal anchors. Page scripts are analysed with the bounded first-visit
+/// semantics documented for the source model; no browser or page process runs. Stylesheet facts come from local
 /// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
 pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
     extract_with_assets_in_root(project, project, entry)
@@ -1802,6 +1845,164 @@ mod tests {
         assert!(
             extract_with_assets_in_root(project, outside.path(), Path::new("index.html")).is_err()
         );
+    }
+
+    fn find_element_by_id<'a>(node: &'a m::Node, id: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if element.props.get("id").is_some_and(
+            |expr| matches!(expr, m::Expr::Literal { value } if value.as_str() == Some(id)),
+        ) {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_element_by_id(child, id))
+    }
+
+    fn find_tag<'a>(node: &'a m::Node, tag: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if element.tag == tag {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_tag(child, tag))
+    }
+
+    fn element_text(element: &m::Element) -> String {
+        element
+            .children
+            .iter()
+            .filter_map(|child| match child {
+                m::Node::Text(text) => Some(text),
+                _ => None,
+            })
+            .flat_map(|text| text.parts.iter())
+            .filter_map(|part| match part {
+                m::Expr::Literal { value } => value.as_str().map(str::to_owned),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn script_fixture(script: Option<&str>, script_after_button: bool) -> m::Element {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        let button = r#"<button id="tab" class="tab-btn" aria-selected="false">Original</button>"#;
+        let script_tag = script
+            .map(|_| r#"<script src="./fixture.js"></script>"#)
+            .unwrap_or("");
+        if let Some(source) = script {
+            fs::write(root.join("fixture.js"), source).expect("script");
+        }
+        let (before, after) = if script_after_button {
+            (button, script_tag)
+        } else {
+            (script_tag, button)
+        };
+        fs::write(
+            root.join("index.html"),
+            format!("<!doctype html><html><body>{before}{after}</body></html>"),
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document");
+        find_element_by_id(&component.root, "tab")
+            .or_else(|| find_tag(&component.root, "button"))
+            .expect("tab")
+            .clone()
+    }
+
+    #[test]
+    fn proves_listener_only_script_mutations_are_not_first_visit() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+tab.addEventListener("click", () => {
+  tab.setAttribute("aria-selected", "true");
+  tab.textContent = "Clicked";
+});"##,
+            ),
+            true,
+        );
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("false".into())))
+        );
+        assert_eq!(element_text(&element), "Original");
+    }
+
+    #[test]
+    fn evaluates_bounded_domcontentloaded_mutations() {
+        let element = script_fixture(
+            Some(
+                r##"document.addEventListener("DOMContentLoaded", () => {
+  const tab = document.querySelector("#tab");
+  tab.setAttribute("aria-selected", "true");
+  tab.textContent = "Ready";
+});"##,
+            ),
+            false,
+        );
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("true".into())))
+        );
+        assert_eq!(element_text(&element), "Ready");
+    }
+
+    #[test]
+    fn keeps_unbounded_load_time_mutations_unknown() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+while (true) {
+  tab.setAttribute("aria-selected", "true");
+}"##,
+            ),
+            true,
+        );
+        assert!(matches!(
+            element.props.get("aria-selected"),
+            Some(m::Expr::Opaque { .. })
+        ));
+    }
+
+    #[test]
+    fn keeps_unparsed_scripts_unknown() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+tab.setAttribute("aria-selected", "true");
+if ({"##,
+            ),
+            true,
+        );
+        assert!(matches!(
+            element.props.get("aria-selected"),
+            Some(m::Expr::Opaque { .. })
+        ));
+    }
+
+    #[test]
+    fn keeps_static_attributes_proven_when_there_is_no_script() {
+        let element = script_fixture(None, true);
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("false".into())))
+        );
+        assert_eq!(element_text(&element), "Original");
     }
 
     fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {
