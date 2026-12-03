@@ -50,6 +50,7 @@ tempfile = "3"
 fontdb = "0.23.0"
 rustybuzz = "0.20.1"
 taffy = "=0.16.0"
+unicode-linebreak = "0.1.5"
 
 # Image decoding, pixel comparison and hashing run for every capture; unoptimized they are
 # 20–27× slower, and checks and local runs use the development build (#332).

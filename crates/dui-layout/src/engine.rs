@@ -24,6 +24,21 @@ pub struct LayoutInput {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TextLineFragment {
+    pub line: usize,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub baseline: f64,
+    pub style: TextStyle,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct BoxNode {
     pub id: String,
     pub kind: String,
@@ -35,6 +50,8 @@ pub struct BoxNode {
     pub height: f64,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_lines: Vec<TextLineFragment>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
@@ -86,20 +103,26 @@ struct InlineItem {
     horizontal_start: f64,
     horizontal_end: f64,
     vertical_extras: f64,
+    style: TextStyle,
 }
 
 #[derive(Clone, Debug)]
 struct InlineChar {
     ch: char,
     item: Option<usize>,
+    node_id: Option<String>,
     style: TextStyle,
 }
 
 #[derive(Clone, Debug)]
 struct InlineSegment {
     item: Option<usize>,
+    node_id: Option<String>,
+    text: String,
     width: f64,
     height: f64,
+    ascent: f64,
+    style: TextStyle,
 }
 
 #[derive(Clone, Debug)]
@@ -108,6 +131,7 @@ struct InlineToken {
     width: f64,
     line_height: f64,
     space: bool,
+    preserved_space: bool,
     hard_break: bool,
 }
 
@@ -122,6 +146,7 @@ struct Record {
     inline_items: Vec<InlineItem>,
     inline_tokens: Vec<InlineToken>,
     inline_align: Option<String>,
+    inline_no_wrap: bool,
     translate_x: Option<sm::Length>,
     translate_y: Option<sm::Length>,
     order: i64,
@@ -1082,6 +1107,7 @@ fn inline_content_for(
                         chars.push(InlineChar {
                             ch,
                             item: containing_item,
+                            node_id: Some(text.id.clone()),
                             style: style.clone(),
                         });
                     }
@@ -1091,7 +1117,8 @@ fn inline_content_for(
                     let item = containing_item.or_else(|| {
                         let display = keyword(&style.values, sm::StyleProperty::Display)
                             .unwrap_or_else(|| default_display(&element.tag));
-                        let font_size = text_style(&style, env).font.size;
+                        let item_text_style = text_style(&style, env);
+                        let font_size = item_text_style.font.size;
                         let horizontal_start = [
                             sm::StyleProperty::PaddingStart,
                             sm::StyleProperty::BorderLeftWidth,
@@ -1132,6 +1159,7 @@ fn inline_content_for(
                             horizontal_start,
                             horizontal_end,
                             vertical_extras,
+                            style: item_text_style,
                         });
                         Some(items.len() - 1)
                     });
@@ -1162,6 +1190,7 @@ fn inline_content_for(
             let mut end = start + 1;
             while end < chars.len()
                 && chars[end].item == chars[start].item
+                && chars[end].node_id == chars[start].node_id
                 && chars[end].style == chars[start].style
             {
                 end += 1;
@@ -1174,12 +1203,16 @@ fn inline_content_for(
             }
             segments.push(InlineSegment {
                 item: chars[start].item,
+                node_id: chars[start].node_id.clone(),
+                text,
                 width: measured.width,
                 height: if style.line_height.is_none() {
                     measured.height
                 } else {
                     style.font.size * 1.2
                 },
+                ascent: measured.ascent,
+                style: style.clone(),
             });
             start = end;
         }
@@ -1191,6 +1224,12 @@ fn inline_content_for(
                 .map(|part| effective_line_height(&part.style))
                 .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+            preserved_space: chars.iter().any(|part| {
+                part.ch.is_whitespace()
+                    && part.ch != '\n'
+                    && part.ch != '\r'
+                    && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
+            }),
             segments,
             space,
         }
@@ -1203,9 +1242,27 @@ fn inline_content_for(
     let mut normalized: Vec<InlineChar> = Vec::new();
     let mut pending_space: Option<InlineChar> = None;
     for mut part in chars {
-        let preserve = part.style.white_space.starts_with("pre");
-        if !preserve && part.ch.is_whitespace() {
-            if !normalized.is_empty() && pending_space.is_none() {
+        let preserve_spaces = matches!(part.style.white_space.as_str(), "pre" | "pre-wrap");
+        let preserve_newlines = preserve_spaces || part.style.white_space == "pre-line";
+        if matches!(part.ch, '\n' | '\r') {
+            if preserve_newlines {
+                if let Some(space) = pending_space.take() {
+                    normalized.push(space);
+                }
+                normalized.push(part);
+            } else if !normalized.is_empty() && pending_space.is_none() {
+                part.ch = ' ';
+                pending_space = Some(part);
+            }
+            continue;
+        }
+        if part.ch.is_whitespace() {
+            if preserve_spaces {
+                if let Some(space) = pending_space.take() {
+                    normalized.push(space);
+                }
+                normalized.push(part);
+            } else if !normalized.is_empty() && pending_space.is_none() {
                 part.ch = ' ';
                 pending_space = Some(part);
             }
@@ -1215,6 +1272,27 @@ fn inline_content_for(
             normalized.push(space);
         }
         normalized.push(part);
+    }
+
+    let normalized_text: String = normalized.iter().map(|part| part.ch).collect();
+    let mut byte_positions = Vec::new();
+    let mut byte_offset = 0usize;
+    for (index, part) in normalized.iter().enumerate() {
+        byte_positions.push((byte_offset, index));
+        byte_offset += part.ch.len_utf8();
+    }
+    byte_positions.push((byte_offset, normalized.len()));
+    let mut break_before = std::collections::BTreeSet::new();
+    for (offset, _break_type) in unicode_linebreak::linebreaks(&normalized_text) {
+        if offset == 0 || offset == byte_offset {
+            continue;
+        }
+        if let Some((_, index)) = byte_positions
+            .iter()
+            .find(|(position, _)| *position == offset)
+        {
+            break_before.insert(*index);
+        }
     }
 
     let mut tokens = Vec::new();
@@ -1236,6 +1314,7 @@ fn inline_content_for(
             let mut token = measured_token(&normalized[index..end], measurer, false);
             let item = &items[item_index];
             let outer_height = token.line_height + item.vertical_extras;
+            let item_style = item.style.clone();
             for segment in &mut token.segments {
                 if segment.item == Some(item_index) {
                     segment.height = outer_height;
@@ -1246,16 +1325,24 @@ fn inline_content_for(
                     0,
                     InlineSegment {
                         item: Some(item_index),
+                        node_id: None,
+                        text: String::new(),
                         width: item.horizontal_start,
                         height: outer_height,
+                        ascent: 0.0,
+                        style: item_style.clone(),
                     },
                 );
             }
             if item.horizontal_end > 0.0 {
                 token.segments.push(InlineSegment {
                     item: Some(item_index),
+                    node_id: None,
+                    text: String::new(),
                     width: item.horizontal_end,
                     height: outer_height,
+                    ascent: 0.0,
+                    style: item_style,
                 });
             }
             token.width = token.segments.iter().map(|segment| segment.width).sum();
@@ -1272,6 +1359,18 @@ fn inline_content_for(
             }
             tokens.push(measured_token(&[part], measurer, true));
         } else {
+            if break_before.contains(&index) && !word.is_empty() {
+                let same_atomic_item = part
+                    .item
+                    .filter(|item_index| items[*item_index].atomic)
+                    .is_some_and(|item_index| {
+                        word.last().and_then(|last| last.item) == Some(item_index)
+                    });
+                if !same_atomic_item {
+                    tokens.push(measured_token(&word, measurer, false));
+                    word.clear();
+                }
+            }
             let break_after = part.ch == '-';
             word.push(part);
             if break_after {
@@ -1636,7 +1735,8 @@ impl<'a> Builder<'a> {
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("div")));
-        let no_wrap = matches!(display, "inline-flex");
+        let no_wrap = matches!(display, "inline-flex")
+            || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
         let preserve_boundary_space = self.child_item_context.last().copied().unwrap_or(false)
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
@@ -1675,6 +1775,7 @@ impl<'a> Builder<'a> {
             inline_items,
             inline_tokens,
             inline_align,
+            inline_no_wrap: no_wrap,
             translate_x: translation_lengths(style).0,
             translate_y: translation_lengths(style).1,
             order: number(&style.values, sm::StyleProperty::Order)
@@ -1706,6 +1807,9 @@ impl<'a> Builder<'a> {
                 {
                     return Vec::new();
                 }
+                let (items, inline_tokens) =
+                    inline_content_for(std::slice::from_ref(node), &style, self.env, self.measurer);
+                let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
                 vec![self.leaf(
                     text.id.clone(),
                     "text".to_owned(),
@@ -1714,9 +1818,9 @@ impl<'a> Builder<'a> {
                     content,
                     text_style(&style, self.env),
                     None,
-                    Vec::new(),
-                    Vec::new(),
-                    None,
+                    items,
+                    inline_tokens,
+                    align,
                     parent,
                 )]
             }
@@ -1857,6 +1961,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_no_wrap: false,
             translate_x: None,
             translate_y: None,
             order: 0,
@@ -1910,6 +2015,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_no_wrap: false,
             translate_x: None,
             translate_y: None,
             order: 0,
@@ -2051,7 +2157,7 @@ impl<'a> Builder<'a> {
         if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
-            let (items, inline_tokens) = if inline_group && !all_text {
+            let (items, inline_tokens) = if inline_group {
                 inline_content_for(&element.children, &style, self.env, self.measurer)
             } else {
                 (Vec::new(), Vec::new())
@@ -2197,6 +2303,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_no_wrap: false,
             translate_x: translation_lengths(&style).0,
             translate_y: translation_lengths(&style).1,
             order: number(&style.values, sm::StyleProperty::Order)
@@ -2224,157 +2331,78 @@ impl<'a> Builder<'a> {
     }
 }
 
-fn measure_inline_tokens(
-    tokens: &[InlineToken],
-    width_limit: Option<f64>,
-    min_content: bool,
-    no_wrap: bool,
-    fallback_line_height: f64,
-) -> (f64, f64) {
-    if tokens.is_empty() {
-        return (0.0, 0.0);
-    }
-    let max_content_width = tokens.iter().map(|token| token.width).sum::<f64>();
-    if no_wrap {
-        let line_height = tokens
-            .iter()
-            .map(|token| token.line_height)
-            .fold(fallback_line_height, f64::max);
-        return (max_content_width, line_height);
-    }
-    if min_content {
-        let width = tokens
-            .iter()
-            .filter(|token| !token.space)
-            .map(|token| token.width)
-            .fold(0.0f64, f64::max);
-        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height);
-    }
-    let Some(limit) = width_limit else {
-        let line_height = tokens
-            .iter()
-            .map(|token| token.line_height)
-            .fold(fallback_line_height, f64::max);
-        return (max_content_width, line_height);
-    };
-    if !limit.is_finite() {
-        let line_height = tokens
-            .iter()
-            .map(|token| token.line_height)
-            .fold(fallback_line_height, f64::max);
-        return (max_content_width, line_height);
-    }
-
-    let mut lines = 0usize;
-    let mut max_width = 0.0f64;
-    let mut total_height = 0.0f64;
-    let mut line_width = 0.0f64;
-    let mut line_height = fallback_line_height;
-    let mut pending_space = 0.0f64;
-    let mut has_content = false;
-    let finish_line = |lines: &mut usize,
-                       max_width: &mut f64,
-                       total_height: &mut f64,
-                       line_width: &mut f64,
-                       line_height: &mut f64,
-                       has_content: &mut bool| {
-        if *has_content {
-            *lines += 1;
-            *max_width = max_width.max(*line_width);
-            *total_height += *line_height;
-            *line_width = 0.0;
-            *line_height = fallback_line_height;
-            *has_content = false;
-        }
-    };
-    for token in tokens {
-        if token.hard_break {
-            finish_line(
-                &mut lines,
-                &mut max_width,
-                &mut total_height,
-                &mut line_width,
-                &mut line_height,
-                &mut has_content,
-            );
-            pending_space = 0.0;
-            continue;
-        }
-        if token.space {
-            if has_content {
-                pending_space += token.width;
-            }
-            continue;
-        }
-        let mut space_before = if has_content { pending_space } else { 0.0 };
-        if has_content && line_width + space_before + token.width > limit + 0.01 {
-            finish_line(
-                &mut lines,
-                &mut max_width,
-                &mut total_height,
-                &mut line_width,
-                &mut line_height,
-                &mut has_content,
-            );
-            space_before = 0.0;
-        }
-        line_width += space_before + token.width;
-        line_height = line_height.max(token.line_height);
-        pending_space = 0.0;
-        has_content = true;
-    }
-    finish_line(
-        &mut lines,
-        &mut max_width,
-        &mut total_height,
-        &mut line_width,
-        &mut line_height,
-        &mut has_content,
-    );
-    (max_width, total_height)
+#[derive(Clone, Debug)]
+struct InlineLineEntry {
+    token: Option<usize>,
+    width: f64,
 }
 
-fn inline_item_bounds(
-    tokens: &[InlineToken],
-    item_count: usize,
+#[derive(Clone, Debug)]
+struct InlineLine {
+    entries: Vec<InlineLineEntry>,
     width: f64,
-    container_line_height: f64,
-    align: Option<&str>,
-) -> Vec<Option<(f64, f64, f64, f64)>> {
-    #[derive(Clone, Copy)]
-    struct Entry {
-        token: Option<usize>,
-        width: f64,
-    }
-    struct Line {
-        entries: Vec<Entry>,
-        width: f64,
-        line_height: f64,
-    }
+    line_height: f64,
+}
 
-    let width_limit = width.max(0.0);
-    let mut lines: Vec<Line> = Vec::new();
-    let mut entries: Vec<Entry> = Vec::new();
+fn layout_inline_tokens(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    no_wrap: bool,
+    fallback_line_height: f64,
+) -> Vec<InlineLine> {
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let unlimited = no_wrap || width_limit.is_none_or(|width| !width.is_finite());
+    let limit = width_limit.unwrap_or(f64::INFINITY);
+    let mut lines: Vec<InlineLine> = Vec::new();
+    let mut entries: Vec<InlineLineEntry> = Vec::new();
     let mut line_width = 0.0;
-    let mut line_height = container_line_height;
+    let mut line_height = fallback_line_height;
     let mut pending_space = 0.0;
     let mut pending_space_token = None::<usize>;
+
+    fn finish_line(
+        lines: &mut Vec<InlineLine>,
+        entries: &mut Vec<InlineLineEntry>,
+        width: &mut f64,
+        line_height: &mut f64,
+        fallback_line_height: f64,
+    ) {
+        if !entries.is_empty() {
+            lines.push(InlineLine {
+                entries: std::mem::take(entries),
+                width: *width,
+                line_height: *line_height,
+            });
+        }
+        *width = 0.0;
+        *line_height = fallback_line_height;
+    }
+
     for (index, token) in tokens.iter().enumerate() {
         if token.hard_break {
-            if !entries.is_empty() {
-                lines.push(Line {
-                    entries: std::mem::take(&mut entries),
-                    width: line_width,
-                    line_height,
-                });
-            }
-            line_width = 0.0;
-            line_height = container_line_height;
+            finish_line(
+                &mut lines,
+                &mut entries,
+                &mut line_width,
+                &mut line_height,
+                fallback_line_height,
+            );
             pending_space = 0.0;
             pending_space_token = None;
             continue;
         }
-        if token.space {
+        if unlimited {
+            entries.push(InlineLineEntry {
+                token: Some(index),
+                width: token.width,
+            });
+            line_width += token.width;
+            line_height = line_height.max(token.line_height);
+            continue;
+        }
+        if token.space && !token.preserved_space {
             if !entries.is_empty() {
                 if pending_space == 0.0 {
                     pending_space_token = Some(index);
@@ -2389,50 +2417,80 @@ fn inline_item_bounds(
             pending_space
         };
         if !entries.is_empty()
-            && width_limit > 0.0
-            && line_width + space_before + token.width > width_limit + 0.01
+            && limit > 0.0
+            && line_width + space_before + token.width > limit + 0.01
         {
-            lines.push(Line {
-                entries: std::mem::take(&mut entries),
-                width: line_width,
-                line_height,
-            });
-            line_width = 0.0;
-            line_height = container_line_height;
+            finish_line(
+                &mut lines,
+                &mut entries,
+                &mut line_width,
+                &mut line_height,
+                fallback_line_height,
+            );
             pending_space = 0.0;
             pending_space_token = None;
             space_before = 0.0;
         }
         if space_before > 0.0 {
-            let attributed_space = pending_space_token.filter(|token_index| {
-                tokens[*token_index]
-                    .segments
-                    .iter()
-                    .any(|segment| segment.item.is_some())
-            });
-            entries.push(Entry {
-                token: attributed_space,
+            entries.push(InlineLineEntry {
+                token: pending_space_token,
                 width: space_before,
             });
             line_width += space_before;
             pending_space = 0.0;
             pending_space_token = None;
         }
-        entries.push(Entry {
+        entries.push(InlineLineEntry {
             token: Some(index),
             width: token.width,
         });
         line_width += token.width;
         line_height = line_height.max(token.line_height);
     }
-    if !entries.is_empty() {
-        lines.push(Line {
-            entries,
-            width: line_width,
-            line_height,
-        });
-    }
+    finish_line(
+        &mut lines,
+        &mut entries,
+        &mut line_width,
+        &mut line_height,
+        fallback_line_height,
+    );
+    lines
+}
 
+fn measure_inline_tokens(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    min_content: bool,
+    no_wrap: bool,
+    fallback_line_height: f64,
+) -> (f64, f64) {
+    if tokens.is_empty() {
+        return (0.0, 0.0);
+    }
+    if min_content && !no_wrap {
+        let width = tokens
+            .iter()
+            .filter(|token| !token.space || token.preserved_space)
+            .map(|token| token.width)
+            .fold(0.0f64, f64::max);
+        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height);
+    }
+    let lines = layout_inline_tokens(tokens, width_limit, no_wrap, fallback_line_height);
+    let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
+    let height = lines.iter().map(|line| line.line_height).sum();
+    (width, height)
+}
+
+fn inline_item_bounds(
+    tokens: &[InlineToken],
+    item_count: usize,
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
+    let width_limit = width.max(0.0);
     let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
     let mut line_y = 0.0;
     for line in &lines {
@@ -2469,6 +2527,76 @@ fn inline_item_bounds(
         line_y += line.line_height;
     }
     bounds
+}
+
+fn inline_text_fragments(
+    tokens: &[InlineToken],
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+) -> Vec<TextLineFragment> {
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
+    let width_limit = width.max(0.0);
+    let mut fragments = Vec::new();
+    let mut line_y = 0.0;
+    for (line_index, line) in lines.iter().enumerate() {
+        let mut cursor = match align {
+            Some("center") => (width_limit - line.width) / 2.0,
+            Some("right") | Some("end") => width_limit - line.width,
+            _ => 0.0,
+        }
+        .max(0.0);
+        for entry in &line.entries {
+            if let Some(token_index) = entry.token {
+                let token = &tokens[token_index];
+                let mut segment_x = cursor;
+                for segment in &token.segments {
+                    if !segment.text.is_empty() {
+                        let segment_top =
+                            line_y + (line.line_height - segment.height).max(0.0) / 2.0;
+                        fragments.push(TextLineFragment {
+                            line: line_index,
+                            text: segment.text.clone(),
+                            node_id: segment.node_id.clone(),
+                            x: segment_x,
+                            y: line_y,
+                            width: segment.width,
+                            height: line.line_height,
+                            baseline: segment_top + segment.ascent,
+                            style: segment.style.clone(),
+                        });
+                    }
+                    segment_x += segment.width;
+                }
+            }
+            cursor += entry.width;
+        }
+        line_y += line.line_height;
+    }
+
+    let mut merged: Vec<TextLineFragment> = Vec::new();
+    for fragment in fragments {
+        if let Some(last) = merged.last_mut() {
+            let adjacent = (last.x + last.width - fragment.x).abs() <= 0.01;
+            let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
+            if last.line == fragment.line
+                && last.node_id == fragment.node_id
+                && last.style == fragment.style
+                && (last.y - fragment.y).abs() <= 0.01
+                && same_baseline
+                && adjacent
+            {
+                let end = (last.x + last.width).max(fragment.x + fragment.width);
+                last.text.push_str(&fragment.text);
+                last.width = end - last.x;
+                last.height = last.height.max(fragment.height);
+                continue;
+            }
+        }
+        merged.push(fragment);
+    }
+    merged
 }
 
 fn append_child_box(
@@ -2529,6 +2657,7 @@ fn absolute_box(
         width,
         height,
         unresolved: record.unresolved.clone(),
+        text_lines: Vec::new(),
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -2536,13 +2665,17 @@ fn absolute_box(
             append_child_box(records, tree, *child, x, y, children, &mut out.children);
         }
     }
-    if !record.inline_items.is_empty() {
-        let content_x = x + f64::from(layout.border.left) + f64::from(layout.padding.left);
-        let content_y = y + f64::from(layout.border.top) + f64::from(layout.padding.top);
+    if !record.inline_tokens.is_empty() {
+        let border_left = f64::from(layout.border.left);
+        let border_top = f64::from(layout.border.top);
+        let padding_left = f64::from(layout.padding.left);
+        let padding_top = f64::from(layout.padding.top);
+        let content_x = x + border_left + padding_left;
+        let content_y = y + border_top + padding_top;
         let content_width = (out.width
-            - f64::from(layout.border.left)
+            - border_left
             - f64::from(layout.border.right)
-            - f64::from(layout.padding.left)
+            - padding_left
             - f64::from(layout.padding.right))
         .max(0.0);
         let container_line_height = record
@@ -2550,26 +2683,47 @@ fn absolute_box(
             .iter()
             .map(|token| token.line_height)
             .fold(0.0f64, f64::max);
-        let bounds = inline_item_bounds(
+        let fragment_x = border_left + padding_left;
+        let fragment_y = border_top + padding_top;
+        out.text_lines = inline_text_fragments(
             &record.inline_tokens,
-            record.inline_items.len(),
             content_width,
             container_line_height,
             record.inline_align.as_deref(),
-        );
-        for (index, item) in record.inline_items.iter().enumerate() {
-            if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
-                out.children.push(BoxNode {
-                    id: item.id.clone(),
-                    kind: "element".to_owned(),
-                    tag: item.tag.clone(),
-                    x: content_x + left,
-                    y: content_y + top,
-                    width: right - left,
-                    height: bottom - top,
-                    unresolved: item.unresolved.clone(),
-                    children: Vec::new(),
-                });
+            record.inline_no_wrap,
+        )
+        .into_iter()
+        .map(|mut fragment| {
+            fragment.x += fragment_x;
+            fragment.y += fragment_y;
+            fragment.baseline += fragment_y;
+            fragment
+        })
+        .collect();
+        if !record.inline_items.is_empty() {
+            let bounds = inline_item_bounds(
+                &record.inline_tokens,
+                record.inline_items.len(),
+                content_width,
+                container_line_height,
+                record.inline_align.as_deref(),
+                record.inline_no_wrap,
+            );
+            for (index, item) in record.inline_items.iter().enumerate() {
+                if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
+                    out.children.push(BoxNode {
+                        id: item.id.clone(),
+                        kind: "element".to_owned(),
+                        tag: item.tag.clone(),
+                        x: content_x + left,
+                        y: content_y + top,
+                        width: right - left,
+                        height: bottom - top,
+                        unresolved: item.unresolved.clone(),
+                        text_lines: Vec::new(),
+                        children: Vec::new(),
+                    });
+                }
             }
         }
     }
@@ -2689,7 +2843,7 @@ fn compute_tree_layout(
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
                     let fallback_line_height = effective_line_height(&context.style);
-                    let mut measured = if context.inline_tokens.is_empty() {
+                    let measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
                         let (width, height) = measure_inline_tokens(
@@ -2705,10 +2859,6 @@ fn compute_tree_layout(
                             ascent: fallback_line_height * 0.8,
                         }
                     };
-                    if min_content && measured.width > 0.0 {
-                        measured =
-                            measurer.measure(&context.text, &context.style, Some(measured.width));
-                    }
                     Size {
                         width: known_dimensions
                             .width
@@ -2846,16 +2996,35 @@ mod tests {
     use super::*;
     use crate::measure::DeterministicTextMeasurer;
 
+    fn test_text_style() -> TextStyle {
+        TextStyle {
+            font: TextFont {
+                family: "test".to_owned(),
+                size: 10.0,
+                weight: 400.0,
+                italic: false,
+                letter_spacing: 0.0,
+            },
+            line_height: Some(12.0),
+            white_space: "normal".to_owned(),
+        }
+    }
+
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
             segments: vec![InlineSegment {
                 item,
+                node_id: None,
+                text: "x".to_owned(),
                 width,
                 height: 10.0,
+                ascent: 8.0,
+                style: test_text_style(),
             }],
             width,
             line_height: 12.0,
             space,
+            preserved_space: false,
             hard_break: false,
         }
     }
@@ -3030,7 +3199,7 @@ mod tests {
             token(Some(0), 4.0, true),
             token(Some(2), 10.0, false),
         ];
-        let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None);
+        let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None, false);
         let (x, _, right, _) = bounds[0].expect("separator bounds");
         assert_eq!(right - x, 13.0);
     }
@@ -3056,6 +3225,119 @@ mod tests {
         let (width, height) = measure_inline_tokens(&tokens, Some(35.0), false, false, 12.0);
         assert_eq!(width, 30.0);
         assert_eq!(height, 24.0);
+    }
+
+    fn sized_text_root(id: &str, value: &str, width: f64) -> sm::Element {
+        let mut root = element(id, "div", vec![text("copy", value)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(width)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        root
+    }
+
+    #[test]
+    fn text_line_fragments_wrap_at_soft_spaces() {
+        let tree = layout_test_tree(sized_text_root("root", "aa bb cc", 20.0));
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["aa", "bb", "cc"]
+        );
+        assert_eq!(
+            lines.iter().map(|line| line.line).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
+    }
+
+    #[test]
+    fn text_line_fragments_apply_center_alignment() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style
+            .push(declaration(sm::StyleProperty::TextAlign, keyword("center")));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 44.8).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_apply_right_alignment() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style
+            .push(declaration(sm::StyleProperty::TextAlign, keyword("right")));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 89.6).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_preserve_pre_lines_and_nowrap_stays_one_line() {
+        let mut pre = sized_text_root("pre-root", "a\nb", 30.0);
+        pre.style
+            .push(declaration(sm::StyleProperty::WhiteSpace, keyword("pre")));
+        let tree = layout_test_tree(pre);
+        let pre_lines = &box_by_id(&tree, "pre-root").text_lines;
+        assert_eq!(
+            pre_lines
+                .iter()
+                .map(|line| (line.line, line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(0, "a"), (1, "b")]
+        );
+
+        let mut nowrap = sized_text_root("nowrap-root", "aa bb cc", 20.0);
+        nowrap.style.push(declaration(
+            sm::StyleProperty::WhiteSpace,
+            keyword("nowrap"),
+        ));
+        let tree = layout_test_tree(nowrap);
+        let nowrap_lines = &box_by_id(&tree, "nowrap-root").text_lines;
+        assert_eq!(nowrap_lines.len(), 1);
+        assert_eq!(nowrap_lines[0].text, "aa bb cc");
+    }
+
+    #[test]
+    fn text_line_fragments_keep_mixed_inline_runs_on_one_line() {
+        let mut strong = element("strong", "strong", vec![text("strong-text", "bold")]);
+        strong.style.push(declaration(
+            sm::StyleProperty::FontWeight,
+            sm::StyleValue::Number { value: 700.0 },
+        ));
+        let mut root = element(
+            "root",
+            "div",
+            vec![
+                text("plain-before", "hello "),
+                sm::Node::Element(strong),
+                text("plain-after", " tail"),
+            ],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert!(lines.len() >= 3, "{lines:?}");
+        assert!(lines.iter().all(|line| line.line == 0));
+        assert_eq!(lines[0].text, "hello ");
+        assert!(lines.iter().any(|line| line.text == "bold"
+            && line.style.font.weight == 700.0
+            && line.x > lines[0].x));
+    }
+
+    #[test]
+    fn text_line_fragments_wrap_cjk_text_at_unicode_opportunities() {
+        let tree = layout_test_tree(sized_text_root("root", "漢字漢字", 35.0));
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(lines[0].text.chars().count(), 3);
+        assert_eq!(lines[1].text.chars().count(), 1);
     }
 
     #[test]

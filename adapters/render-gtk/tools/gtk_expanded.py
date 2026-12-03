@@ -9,6 +9,8 @@ maximum-size constraint for a widget.
 from __future__ import annotations
 
 import copy, json, math, re
+
+import cairo
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,9 +18,12 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gsk, Graphene
 try:
-    from gi.repository import Pango
+    gi.require_version("Pango", "1.0")
+    gi.require_version("PangoCairo", "1.0")
+    from gi.repository import Pango, PangoCairo
 except Exception:  # pragma: no cover - introspection always exists on the VM
     Pango = None
+    PangoCairo = None
 
 from gtk_native import css_color, css_num
 from gtk_svg import SvgDocument, vector_color
@@ -1099,11 +1104,75 @@ class ExpandedBuilder:
         node={"kind":"text","parts":[{"kind":"literal","value":text}]}
         return self.create_text_widget(node,values,visual)
 
+    def create_fragment_canvas(self,fragments,values,border_left=0.0,border_top=0.0):
+        if Pango is None or PangoCairo is None: return None
+        color=col(values,"color")
+        rgb=pango_rgb(color.get("value") if isinstance(color,dict) else color)
+        canvas=Gtk.DrawingArea()
+        try: canvas.set_can_target(False)
+        except Exception: pass
+
+        def draw(_widget,cr,_width,_height):
+            try:
+                from pango_measurer import css_font_families
+            except Exception:
+                css_font_families=lambda value: str(value or "sans-serif")
+            font_options=cairo.FontOptions()
+            font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+            font_options.set_hint_style(cairo.HINT_STYLE_NONE)
+            context=PangoCairo.create_context(cr)
+            PangoCairo.context_set_font_options(context,font_options)
+            context.set_round_glyph_positions(False)
+            for fragment in fragments or []:
+                text=str(fragment.get("text") or "")
+                if not text: continue
+                style=fragment.get("style") or {}
+                font=style.get("font") or {}
+                size=float(font.get("size") or 16.0)
+                description=Pango.FontDescription(css_font_families(str(font.get("family") or "sans-serif")))
+                # Pango font descriptions are points. At the fixed 96dpi CSS
+                # reference pixel, one CSS px is 0.75pt; this conversion and
+                # the fractional unhinted context mirror pango_measurer.py.
+                description.set_size(max(1,int(round(size*0.75*Pango.SCALE))))
+                try: description.set_weight(int(round(float(font.get("weight") or 400))))
+                except Exception: pass
+                if font.get("italic"): description.set_style(Pango.Style.ITALIC)
+                layout=Pango.Layout(context)
+                layout.set_font_description(description)
+                attrs=Pango.AttrList()
+                if rgb is not None:
+                    attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
+                    if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
+                letter_spacing=float(font.get("letterSpacing") or 0.0)
+                if letter_spacing:
+                    attrs.insert(Pango.attr_letter_spacing_new(int(round(letter_spacing*Pango.SCALE))))
+                line_height=style.get("lineHeight")
+                if isinstance(line_height,(int,float)) and float(line_height)>0:
+                    attrs.insert(Pango.attr_line_height_new_absolute(int(round(float(line_height)*Pango.SCALE))))
+                layout.set_attributes(attrs)
+                layout.set_width(-1)
+                layout.set_wrap(Pango.WrapMode.WORD_CHAR)
+                layout.set_text(text,-1)
+                iterator=layout.get_iter()
+                layout_baseline=(iterator.get_baseline() if iterator is not None else 0)/Pango.SCALE
+                x=float(fragment.get("x") or 0.0)-border_left
+                baseline=float(fragment.get("baseline") or 0.0)-border_top
+                cr.move_to(x,baseline-layout_baseline)
+                PangoCairo.show_layout(cr,layout)
+
+        canvas.set_draw_func(draw)
+        return canvas
+
     def build_shared(self,node,parent_values,box):
         parent_values=parent_values or {}
         kind=node.get("kind")
         if kind=="text":
-            widget=self.create_text_widget(node,parent_values)
+            widget=None
+            fragments=box.get("textLines") or []
+            if fragments:
+                widget=self.create_fragment_canvas(fragments,parent_values)
+            if widget is None:
+                widget=self.create_text_widget(node,parent_values)
             self.shared_exact(widget,box)
             self.register_shared(node,widget,self.shared_layout_issues(box))
             return widget
@@ -1133,8 +1202,9 @@ class ExpandedBuilder:
             if options:
                 text=self.subtree_text(options[0])
                 text_leaf=bool(text)
+        fragments=box.get("textLines") or []
         inner_text=None
-        if text_leaf:
+        if text_leaf and not fragments:
             # A text leaf is a two-box structure: the outer widget paints the
             # element's border/background at the layout border box, while the
             # label occupies only the content box. GTK has no box-sizing control,
@@ -1182,6 +1252,24 @@ class ExpandedBuilder:
                 widget.append(inner_text)
             else:
                 widget.put(inner_text,int(round(pad_left+border_left)),int(round(pad_top+border_top)))
+        if fragments:
+            fs=font_size(values,self.env)
+            border_left=edge_width(values,"Left",self.env,fs,self.env.width)
+            border_right=edge_width(values,"Right",self.env,fs,self.env.width)
+            border_top=edge_width(values,"Top",self.env,fs,self.env.width)
+            border_bottom=edge_width(values,"Bottom",self.env,fs,self.env.width)
+            try:
+                outer_w=float(box.get("width",0)); outer_h=float(box.get("height",0))
+            except Exception:
+                outer_w=outer_h=0.0
+            canvas=self.create_fragment_canvas(fragments,values,border_left,border_top)
+            if canvas is not None:
+                canvas_w=max(0,outer_w-border_left-border_right)
+                canvas_h=max(0,outer_h-border_top-border_bottom)
+                manager=getattr(widget,"_dui_exact_fixed",None)
+                if manager is not None:
+                    manager.put(canvas,0,0,canvas_w,canvas_h)
+                    widget.append(canvas)
         if tag=="svg":
             paint_color=vector_color(col(values,"color") or "#000000")
             svgdoc=SvgDocument(node,self.scope,eval_expr,paint_color)
