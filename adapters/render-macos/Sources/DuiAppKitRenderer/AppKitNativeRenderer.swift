@@ -140,6 +140,54 @@ private final class DuiElementView: DuiBoxView {
     }
 }
 
+
+private final class DuiSVGMeasurementView: NSView {
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+private final class DuiSVGContentView: NSView {
+    let document: DuiSVGDocument
+    let image: NSImage?
+    var measurementViews: [String: NSView] = [:]
+
+    init(document: DuiSVGDocument) {
+        self.document = document
+        image = NSImage(data: Data(document.xml.utf8))
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        for (id, _) in document.childFrames {
+            let child = DuiSVGMeasurementView()
+            child.alphaValue = 0
+            addSubview(child)
+            measurementViews[id] = child
+        }
+    }
+
+    required init?(coder: NSCoder) { nil }
+    override var isFlipped: Bool { true }
+    override var isOpaque: Bool { false }
+    override var intrinsicContentSize: NSSize { document.intrinsicSize }
+
+    override func layout() {
+        super.layout()
+        let base = document.intrinsicSize
+        guard base.width > 0, base.height > 0, bounds.width > 0, bounds.height > 0 else { return }
+        let scale = min(bounds.width / base.width, bounds.height / base.height)
+        let ox = (bounds.width - base.width * scale) / 2
+        let oy = (bounds.height - base.height * scale) / 2
+        for (id, rect) in document.childFrames {
+            measurementViews[id]?.frame = CGRect(x: ox + rect.minX * scale, y: oy + rect.minY * scale, width: rect.width * scale, height: rect.height * scale)
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let image else { return }
+        image.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
+}
+
 private final class DuiUnresolvedOverlayView: NSView {
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
@@ -705,7 +753,14 @@ public final class AppKitNativeModelView: NSView {
         }
         let custom = usesCustomFlexLayout(style: effectiveStyle, childStyles: normal.map(\.1))
         let content: NSView
-        if tag.lowercased() == "select" {
+        var svgDocument: DuiSVGDocument?
+        if tag.lowercased() == "svg" {
+            let document = DuiSVGDocument(tag: tag, props: props, children: children)
+            svgDocument = document
+            let svg = DuiSVGContentView(document: document)
+            for (id, measurement) in svg.measurementViews { register(id, view: measurement) }
+            content = svg
+        } else if tag.lowercased() == "select" {
             content = selectControlContent(props: props, children: children, style: childParent, parentFontSize: fontSize)
         } else if custom, direction == "row" || direction == "column" {
             content = flexContainer(direction: direction, style: effectiveStyle, children: renderedNormal, fontSize: fontSize)
@@ -728,6 +783,14 @@ public final class AppKitNativeModelView: NSView {
         }
 
         applySizing(to: view, style: style, insets: insets, fontSize: fontSize, formControlBorderBox: tag.lowercased() == "select")
+        if let svgDocument {
+            if !style.has("width") {
+                view.widthAnchor.constraint(equalToConstant: svgDocument.intrinsicSize.width + insets.horizontal).isActive = true
+            }
+            if !style.has("height") {
+                view.heightAnchor.constraint(equalToConstant: svgDocument.intrinsicSize.height + insets.vertical).isActive = true
+            }
+        }
         attachUnresolvedOverlay(to: view, style: style)
         return view
     }

@@ -356,7 +356,9 @@ public struct SwiftUINativeModelView: View {
         }
 
         var content: AnyView
-        if isSelect {
+        if tag.lowercased() == "svg" {
+            content = AnyView(SwiftUISVGContent(document: DuiSVGDocument(tag: tag, props: props, children: children), frameStore: frameStore))
+        } else if isSelect {
             content = selectControlView(props: props, children: children, style: childParent, parentFontSize: fontSize)
         } else if direction == "block", separated.matches.isEmpty,
                   let inline = inlineConcatenation(children, parent: childParent, parentFontSize: fontSize) {
@@ -396,7 +398,7 @@ public struct SwiftUINativeModelView: View {
             padding: padding,
             border: border,
             fontSize: fontSize,
-            placement: placement,
+            placement: tag.lowercased() == "svg" ? PlacementContext(suppressMargins: placement.suppressMargins, suppressPositionOffsets: placement.suppressPositionOffsets) : placement,
             intrinsicContentWidth: isSelect && !style.has("width") ? selectIntrinsicContentWidth(children: children, style: style, parentFontSize: fontSize) : nil,
             formControlBorderBox: isSelect,
             defaultInlineLevel: isInlineLevelTag(tag)

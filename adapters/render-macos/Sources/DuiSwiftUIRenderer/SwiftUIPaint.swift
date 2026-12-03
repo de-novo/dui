@@ -132,6 +132,47 @@ struct SwiftUIBoxPaint: View {
     }
 }
 
+
+struct SwiftUISVGContent: View {
+    let document: DuiSVGDocument
+    var frameStore: DuiFrameStore?
+
+    var body: some View {
+        let image = NSImage(data: Data(document.xml.utf8))
+        ZStack(alignment: .topLeading) {
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .frame(width: document.intrinsicSize.width, height: document.intrinsicSize.height)
+            }
+        }
+        .frame(width: document.intrinsicSize.width, height: document.intrinsicSize.height, alignment: .topLeading)
+        .background {
+            GeometryReader { proxy in
+                Color.clear.onAppear {
+                    guard let frameStore else { return }
+                    let origin = proxy.frame(in: .named("dui-swiftui-root")).origin
+                    let base = document.intrinsicSize
+                    let actual = proxy.size
+                    let scale = min(actual.width / max(0.0001, base.width), actual.height / max(0.0001, base.height))
+                    let ox = (actual.width - base.width * scale) / 2
+                    let oy = (actual.height - base.height * scale) / 2
+                    var frames: [String: CGRect] = [:]
+                    for (id, rect) in document.childFrames {
+                        frames[id] = CGRect(
+                            x: origin.x + ox + rect.minX * scale,
+                            y: origin.y + oy + rect.minY * scale,
+                            width: rect.width * scale,
+                            height: rect.height * scale
+                        )
+                    }
+                    frameStore.update(frames)
+                }
+            }
+        }
+    }
+}
+
 struct SwiftUIPlaceholderBox: View {
     let reason: String
     var subject: String = "placeholder"
