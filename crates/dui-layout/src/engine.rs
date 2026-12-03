@@ -2167,7 +2167,7 @@ impl<'a> Builder<'a> {
         if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
-            let (items, inline_tokens) = if inline_group {
+            let (items, inline_tokens) = if inline_group || all_text {
                 inline_content_for(&element.children, &style, self.env, self.measurer)
             } else {
                 (Vec::new(), Vec::new())

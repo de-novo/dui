@@ -123,10 +123,12 @@ def measure(text: str, style: dict, available_width: float | None) -> dict:
     width = width_units / Pango.SCALE
     height = height_units / Pango.SCALE
     effective_line = float(line_height) if isinstance(line_height, (int, float)) and float(line_height) > 0 else max(size * 1.2, float(height) / max(1, layout.get_line_count()))
+    iterator = layout.get_iter()
+    ascent = (iterator.get_baseline() / Pango.SCALE) if iterator is not None else effective_line * 0.8
     return {
         "width": float(width),
         "height": float(height),
-        "ascent": effective_line * 0.8,
+        "ascent": float(ascent),
     }
 
 
