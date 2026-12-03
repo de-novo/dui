@@ -11,6 +11,7 @@ pub mod evaluation;
 pub mod fill;
 pub mod properties;
 mod source;
+pub mod ua;
 pub mod value;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};

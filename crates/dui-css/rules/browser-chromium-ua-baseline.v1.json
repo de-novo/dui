@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "engine": "chromium",
+  "implementation": "Google Chrome 158.0.8127.107",
+  "platform": "macOS arm64 (Darwin 25.5.0)",
+  "measured": "2026-12-03",
+  "method": "getComputedStyle on unattached-then-appended button/input/select/textarea elements in a real Chrome document; values are baseline measurements for properties the HTML Standard leaves to the user agent",
+  "properties": {
+    "fontFamily": { "button": "Arial", "input": "Arial", "select": "Arial", "textarea": "monospace" },
+    "fontSize": { "button": "13.3333px", "input": "13.3333px", "select": "13.3333px", "textarea": "13.3333px" },
+    "lineHeight": { "button": "normal", "input": "normal", "select": "normal", "textarea": "normal" },
+    "appearance": { "button": "auto", "input": "auto", "select": "auto", "textarea": "auto" }
+  }
+}

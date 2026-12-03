@@ -5830,6 +5830,23 @@ pub fn expand_model(
                 .to_owned(),
         );
     }
+    let web_input = matches!(
+        model.extractor.name.as_str(),
+        "dui-lang-html" | "dui-lang-typescript"
+    );
+    if web_input
+        && !output
+            .files
+            .iter()
+            .any(|file| file.path == dui_css::ua::html_user_agent_source_file().path)
+    {
+        output
+            .files
+            .push(dui_css::ua::html_user_agent_source_file());
+        output
+            .files
+            .sort_by(|left, right| left.path.cmp(&right.path));
+    }
     viewport::resolve_viewport_lengths(&mut output, options.viewport);
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
@@ -7869,6 +7886,261 @@ mod tests {
             expanded_text(&expanded).contains(r#""kind":"literal","value":"1,3""#),
             "{}",
             expanded_text(&expanded)
+        );
+    }
+    fn empty_built_css_cascade() -> sm::BuiltCssCascade {
+        sm::BuiltCssCascade {
+            version: 1,
+            layers: Vec::new(),
+            rules: Vec::new(),
+            registered_properties: Vec::new(),
+            candidate_sets: Vec::new(),
+            match_limits: Vec::new(),
+        }
+    }
+
+    fn find_element<'a>(node: &'a sm::Node, tag: &str) -> Option<&'a sm::Element> {
+        match node {
+            sm::Node::Element(element) => {
+                if element.tag == tag {
+                    return Some(element);
+                }
+                element
+                    .children
+                    .iter()
+                    .find_map(|child| find_element(child, tag))
+            }
+            sm::Node::Layer(layer) => layer
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::Fragment(fragment) => fragment
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::Instance(instance) => instance
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::Branch(branch) => branch
+                .arms
+                .iter()
+                .flat_map(|arm| arm.children.iter())
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::List(list) => list
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::RenderFunction(function) => function
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::CreateElement(create) => create
+                .children
+                .iter()
+                .find_map(|child| find_element(child, tag)),
+            sm::Node::Text(_)
+            | sm::Node::Outlet(_)
+            | sm::Node::Invoke(_)
+            | sm::Node::Placeholder(_) => None,
+        }
+    }
+
+    fn style_value(element: &sm::Element, property: sm::StyleProperty) -> &sm::StyleValue {
+        &element
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .unwrap_or_else(|| panic!("missing {property:?} on {}", element.tag))
+            .value
+    }
+
+    #[test]
+    fn html_user_agent_origin_covers_blocks_headings_lists_tables_and_hidden() {
+        let mut hidden = element("root@hidden", "div", vec![]);
+        hidden["props"] = json!({"hidden":{"kind":"literal","value":true}});
+        let tree = element(
+            "root@0",
+            "div",
+            vec![
+                element("root@h1", "h1", vec![]),
+                element("root@p", "p", vec![]),
+                element("root@ul", "ul", vec![element("root@li", "li", vec![])]),
+                element(
+                    "root@table",
+                    "table",
+                    vec![element(
+                        "root@tbody",
+                        "tbody",
+                        vec![element(
+                            "root@tr",
+                            "tr",
+                            vec![element("root@th", "th", vec![])],
+                        )],
+                    )],
+                ),
+                hidden,
+            ],
+        );
+        let mut source = model(vec![component("root", tree, vec![])]);
+        source.extractor.name = "dui-lang-html".into();
+        source.built_css_cascade = Some(empty_built_css_cascade());
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let root = &root_component(&expanded.model).root;
+        for (tag, display) in [
+            ("div", "block"),
+            ("h1", "block"),
+            ("p", "block"),
+            ("ul", "block"),
+            ("li", "list-item"),
+            ("table", "table"),
+            ("tbody", "table-row-group"),
+            ("tr", "table-row"),
+            ("th", "table-cell"),
+        ] {
+            let element = find_element(root, tag).expect(tag);
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == display),
+                "{tag} display"
+            );
+        }
+        let h1 = find_element(root, "h1").expect("h1");
+        assert!(
+            matches!(style_value(h1, sm::StyleProperty::FontWeight), sm::StyleValue::Number { value } if *value == 700.0)
+        );
+        assert!(
+            matches!(style_value(h1, sm::StyleProperty::FontSize), sm::StyleValue::Length { value, unit: sm::LengthUnit::Em } if *value == 2.0)
+        );
+        let p = find_element(root, "p").expect("p");
+        assert!(
+            matches!(style_value(p, sm::StyleProperty::MarginTop), sm::StyleValue::Length { value, unit: sm::LengthUnit::Em } if *value == 1.0)
+        );
+        let ul = find_element(root, "ul").expect("ul");
+        assert!(
+            matches!(style_value(ul, sm::StyleProperty::PaddingStart), sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 40.0)
+        );
+        let th = find_element(root, "th").expect("th");
+        assert!(
+            matches!(style_value(th, sm::StyleProperty::TextAlign), sm::StyleValue::Keyword { value } if value == "center")
+        );
+        let sm::Node::Element(root_element) = root else {
+            panic!("root element")
+        };
+        let Some(sm::Node::Element(hidden_element)) = root_element.children.get(4) else {
+            panic!("hidden element must remain the fifth child")
+        };
+        assert!(
+            matches!(style_value(hidden_element, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "none")
+        );
+    }
+
+    #[test]
+    fn html_user_agent_form_controls_reset_inheritance_and_yield_to_author() {
+        let mut button = element("root@button", "button", vec![]);
+        button["props"] = json!({"type":{"kind":"literal","value":"button"}});
+        let tree = element(
+            "root@0",
+            "div",
+            vec![
+                button,
+                element("root@input", "input", vec![]),
+                element("root@select", "select", vec![]),
+                element("root@textarea", "textarea", vec![]),
+            ],
+        );
+        let mut styled = tree.clone();
+        styled["style"] = json!([style_declaration(
+            "lineHeight",
+            json!({"kind":"length","value":24,"unit":"px"})
+        )]);
+        let mut source = model(vec![component("root", styled, vec![])]);
+        source.extractor.name = "dui-lang-html".into();
+        source.built_css_cascade = Some(empty_built_css_cascade());
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let root = &root_component(&expanded.model).root;
+        for tag in ["button", "input", "select", "textarea"] {
+            let element = find_element(root, tag).expect(tag);
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "inline-block"),
+                "{tag} display"
+            );
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::LineHeight), sm::StyleValue::Keyword { value } if value == "normal"),
+                "{tag} line-height"
+            );
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::FontSize), sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 13.3333).abs() < 0.001),
+                "{tag} font size"
+            );
+        }
+        assert!(
+            matches!(style_value(find_element(root, "button").expect("button"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "Arial")
+        );
+        assert!(
+            matches!(style_value(find_element(root, "textarea").expect("textarea"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "monospace")
+        );
+
+        let mut authored_button = element("root@button", "button", vec![]);
+        authored_button["style"] = json!([style_declaration(
+            "lineHeight",
+            json!({"kind":"number","value":1.2})
+        )]);
+        let authored_tree = element("root@0", "div", vec![authored_button]);
+        let mut authored = model(vec![component("root", authored_tree, vec![])]);
+        authored.extractor.name = "dui-lang-html".into();
+        authored.built_css_cascade = Some(empty_built_css_cascade());
+        let expanded = expand(&authored, BTreeMap::new()).expect("expansion");
+        let button = find_element(&root_component(&expanded.model).root, "button").expect("button");
+        assert!(
+            matches!(style_value(button, sm::StyleProperty::LineHeight), sm::StyleValue::Number { value } if *value == 1.2)
+        );
+
+        let mut hidden_input = element("root@hidden-input", "input", vec![]);
+        hidden_input["props"] = json!({"type":{"kind":"literal","value":"hidden"}});
+        hidden_input["style"] = json!([style_declaration(
+            "display",
+            json!({"kind":"keyword","value":"block"})
+        )]);
+        let hidden_tree = element("root@0", "div", vec![hidden_input]);
+        let mut hidden_model = model(vec![component("root", hidden_tree, vec![])]);
+        hidden_model.extractor.name = "dui-lang-html".into();
+        hidden_model.built_css_cascade = Some(empty_built_css_cascade());
+        let expanded = expand(&hidden_model, BTreeMap::new()).expect("expansion");
+        let input = find_element(&root_component(&expanded.model).root, "input").expect("input");
+        let displays: Vec<_> = input
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == sm::StyleProperty::Display)
+            .collect();
+        assert!(
+            displays.len() >= 2,
+            "inline display and UA-important display must both stay explicit"
+        );
+        assert!(
+            matches!(displays.last().map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "none")
+        );
+
+        let bare_tree = element(
+            "root@0",
+            "div",
+            vec![element("root@button", "button", vec![])],
+        );
+        let mut bare = model(vec![component("root", bare_tree, vec![])]);
+        bare.extractor.name = "dui-lang-html".into();
+        let expanded = expand(&bare, BTreeMap::new()).expect("expansion without author CSS");
+        let root = &root_component(&expanded.model).root;
+        assert!(
+            matches!(style_value(find_element(root, "div").expect("div"), sm::StyleProperty::Display), sm::StyleValue::Keyword { value } if value == "block")
+        );
+        assert!(
+            matches!(style_value(find_element(root, "button").expect("button"), sm::StyleProperty::LineHeight), sm::StyleValue::Keyword { value } if value == "normal")
+        );
+        assert!(
+            expanded
+                .model
+                .files
+                .iter()
+                .any(|file| file.path == dui_css::ua::HTML_USER_AGENT_PATH)
         );
     }
 }

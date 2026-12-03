@@ -1769,7 +1769,7 @@ fn layer_rank(table: &sm::BuiltCssCascade, layer: Option<&str>, important: bool)
     }
 }
 
-type Rank = (bool, i64, [u32; 3], u32);
+type Rank = (u8, i64, [u32; 3], u32);
 
 #[derive(Clone)]
 struct Contribution<'a> {
@@ -1993,8 +1993,21 @@ fn rank(
     rule: &sm::BuiltCssRule,
     contribution: &Contribution<'_>,
 ) -> Rank {
+    let user_agent = rule
+        .declarations
+        .first()
+        .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent);
+    // CSS origin order, without a user origin: UA normal < author normal <
+    // author important < UA important. Layer, specificity and order compete only
+    // inside one origin/importance band.
+    let origin_importance = match (user_agent, contribution.important) {
+        (true, false) => 0,
+        (false, false) => 1,
+        (false, true) => 2,
+        (true, true) => 3,
+    };
     (
-        contribution.important,
+        origin_importance,
         layer_rank(table, rule.layer.as_deref(), contribution.important),
         rule.specificity,
         rule.source_order,
@@ -4883,6 +4896,168 @@ fn collect_decisions(
     }
 }
 
+fn user_agent_model_property(css_property: &str) -> Option<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    match css_property {
+        "padding-left" => Some(P::PaddingStart),
+        "padding-right" => Some(P::PaddingEnd),
+        "margin-left" => Some(P::MarginStart),
+        "margin-right" => Some(P::MarginEnd),
+        _ => model_property_for_css_property(css_property),
+    }
+}
+
+fn user_agent_properties() -> &'static [(sm::StyleProperty, String)] {
+    static PROPERTIES: std::sync::OnceLock<Vec<(sm::StyleProperty, String)>> =
+        std::sync::OnceLock::new();
+    PROPERTIES.get_or_init(|| {
+        let mut out = BTreeSet::new();
+        for rule in &dui_css::ua::html_user_agent_cascade().model.rules {
+            for declaration in &rule.declarations {
+                for longhand in declaration
+                    .longhands
+                    .iter()
+                    .chain(declaration.omitted_longhand_resets.iter())
+                {
+                    if let Some(property) = user_agent_model_property(&longhand.css_property)
+                        && let Some(css_property) = style_css_property(property)
+                    {
+                        out.insert((property, css_property.to_owned()));
+                    }
+                }
+            }
+        }
+        out.into_iter().collect()
+    })
+}
+
+fn user_agent_has_important_candidate(css_property: &str) -> bool {
+    dui_css::ua::html_user_agent_cascade()
+        .model
+        .rules
+        .iter()
+        .any(|rule| {
+            rule.important
+                && rule.declarations.iter().any(|declaration| {
+                    declaration
+                        .longhands
+                        .iter()
+                        .any(|longhand| longhand.css_property == css_property)
+                        || shorthand_covers(&declaration.css_property, css_property)
+                })
+        })
+}
+
+fn winner_is_important(table: &sm::BuiltCssCascade, decision: &Decision) -> bool {
+    match decision {
+        Decision::Winner { rule_id, .. } => table
+            .rules
+            .iter()
+            .find(|rule| &rule.id == rule_id)
+            .is_some_and(|rule| rule.important),
+        Decision::Absent | Decision::Unresolved { .. } => false,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_user_agent_decisions(
+    node: &sm::Node,
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    decisions: &mut BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
+    rows: &mut Vec<BuiltCssCascadeRowReport>,
+    counts: &mut (u64, u64, u64),
+) {
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        let node_decisions = decisions.entry(element.id.clone()).or_default();
+        for &(property, ref css_property) in user_agent_properties() {
+            let has_possible = element
+                .style
+                .iter()
+                .enumerate()
+                .any(|(index, declaration)| {
+                    if declaration.property != property
+                        || style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
+                            == Tri::No
+                    {
+                        return false;
+                    }
+                    !node_decisions
+                        .iter()
+                        .any(|(decision_index, _, _, decision)| {
+                            *decision_index == index && matches!(decision, Decision::Absent)
+                        })
+                });
+            let important_can_beat_existing =
+                has_possible && user_agent_has_important_candidate(&css_property);
+            if has_possible && !important_can_beat_existing {
+                continue;
+            }
+            let rule_ids = inferred_candidate_rule_ids(table, &css_property);
+            if rule_ids.is_empty() {
+                continue;
+            }
+            let Some((reference, _)) = inferred_reference(property) else {
+                continue;
+            };
+            let decision = decide_declaration(
+                table,
+                direction_rule_ids.clone(),
+                writing_mode_rule_ids.clone(),
+                property,
+                &reference,
+                Some(rule_ids),
+                tree,
+                element_index,
+                viewport,
+                color_scheme,
+            );
+            if has_possible && !winner_is_important(table, &decision) {
+                continue;
+            }
+            if let Decision::Winner { rule_id, from, .. } = &decision
+                && from.syntax == sm::StyleSyntax::UserAgent
+            {
+                counts.0 += 1;
+                rows.push(BuiltCssCascadeRowReport {
+                    node_id: element.id.clone(),
+                    property,
+                    css_property: reference.css_property.clone(),
+                    outcome: "winner",
+                    rule_id: Some(rule_id.clone()),
+                    reasons: Vec::new(),
+                });
+                node_decisions.push((
+                    usize::MAX,
+                    property,
+                    reference.css_property.clone(),
+                    decision,
+                ));
+            }
+        }
+    }
+    for child in node.children() {
+        collect_user_agent_decisions(
+            child,
+            table,
+            direction_rule_ids.clone(),
+            writing_mode_rule_ids.clone(),
+            tree,
+            viewport,
+            color_scheme,
+            decisions,
+            rows,
+            counts,
+        );
+    }
+}
+
 fn apply_decisions(
     node: &mut sm::Node,
     decisions: &BTreeMap<String, Vec<(usize, sm::StyleProperty, String, Decision)>>,
@@ -5040,6 +5215,9 @@ fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
             .into(),
         }),
         "font-weight" => Some(sm::StyleValue::Number { value: 400.0 }),
+        "line-height" => Some(sm::StyleValue::Keyword {
+            value: "normal".into(),
+        }),
         "text-align" => Some(sm::StyleValue::Keyword {
             value: "start".into(),
         }),
@@ -5437,17 +5615,16 @@ fn resolve_inherited_keywords_node(
     }
 }
 
-pub(crate) fn decide_built_css_cascade(
+fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
+    merged_table: sm::BuiltCssCascade,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
 ) -> BuiltCssCascadeReport {
     let mut report = BuiltCssCascadeReport::default();
-    let Some(table) = &source_model.built_css_cascade else {
-        return report;
-    };
+    let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     clear_custom_value_cache();
     let mut tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
@@ -5460,6 +5637,19 @@ pub(crate) fn decide_built_css_cascade(
     collect_decisions(
         root,
         table,
+        direction_rule_ids.clone(),
+        writing_mode_rule_ids.clone(),
+        &tree,
+        viewport,
+        color_scheme,
+        &mut decisions,
+        &mut report.rows,
+        &mut counts,
+        &mut residue,
+    );
+    collect_user_agent_decisions(
+        root,
+        table,
         direction_rule_ids,
         writing_mode_rule_ids,
         &tree,
@@ -5468,7 +5658,6 @@ pub(crate) fn decide_built_css_cascade(
         &mut decisions,
         &mut report.rows,
         &mut counts,
-        &mut residue,
     );
     apply_decisions(root, &decisions);
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
@@ -5478,6 +5667,51 @@ pub(crate) fn decide_built_css_cascade(
     report.still_unresolved = counts.2;
     report.still_unresolved_by_reason = residue;
     report
+}
+
+pub(crate) fn decide_built_css_cascade(
+    root: &mut sm::Node,
+    source_model: &sm::SourceModel,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    dom_attrs_closed: &BTreeMap<String, bool>,
+) -> BuiltCssCascadeReport {
+    let web_input = matches!(
+        source_model.extractor.name.as_str(),
+        "dui-lang-html" | "dui-lang-typescript"
+    );
+    if source_model.built_css_cascade.is_none() && !web_input {
+        return BuiltCssCascadeReport::default();
+    }
+    let mut merged_table =
+        source_model
+            .built_css_cascade
+            .clone()
+            .unwrap_or_else(|| sm::BuiltCssCascade {
+                version: 1,
+                layers: Vec::new(),
+                rules: Vec::new(),
+                registered_properties: Vec::new(),
+                candidate_sets: Vec::new(),
+                match_limits: Vec::new(),
+            });
+    if web_input {
+        merged_table.rules.extend(
+            dui_css::ua::html_user_agent_cascade()
+                .model
+                .rules
+                .iter()
+                .cloned(),
+        );
+    }
+    decide_with_merged_table(
+        root,
+        source_model,
+        merged_table,
+        viewport,
+        color_scheme,
+        dom_attrs_closed,
+    )
 }
 
 #[cfg(test)]

@@ -1213,6 +1213,8 @@ pub enum StyleSyntax {
     Stylesheet,
     /// Theme objects and design-token files.
     Theme,
+    /// User-agent declarations supplied by the embedding engine rather than the project.
+    UserAgent,
 }
 
 /// Style the adapter saw but could not map onto neutral properties.
