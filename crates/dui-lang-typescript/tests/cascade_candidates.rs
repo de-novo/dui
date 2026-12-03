@@ -311,3 +311,70 @@ fn physical_inline_padding_is_not_copied_to_a_logical_side_at_definition_time() 
         }
     }
 }
+
+#[test]
+fn pseudo_element_rules_are_not_element_property_candidates() {
+    let model = fixture(
+        tempfile::tempdir().expect("temp").path(),
+        ".card { color: red; }\n.card::before { color: blue; }\n.shell .card { color: green; }\n",
+    );
+    let root = screen_root(&model);
+    let declaration = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::Color)
+        .expect("color");
+    let reference = declaration.cascade.as_ref().expect("cascade reference");
+    let table = model.built_css_cascade.as_ref().expect("table");
+    let selectors: Vec<_> = candidate_rule_ids(table, reference)
+        .iter()
+        .map(|id| {
+            table
+                .rules
+                .iter()
+                .find(|rule| &rule.id == id)
+                .expect("rule")
+                .selector
+                .as_str()
+        })
+        .collect();
+    assert!(selectors.contains(&".card"), "{selectors:?}");
+    assert!(selectors.contains(&".shell .card"), "{selectors:?}");
+    assert!(
+        !selectors.contains(&".card::before"),
+        "a pseudo-element subject must not block the originating element proof: {selectors:?}"
+    );
+}
+
+#[test]
+fn supports_queries_use_the_versioned_chromium_baseline() {
+    let model = fixture(
+        tempfile::tempdir().expect("temp").path(),
+        concat!(
+            "@supports (display: grid) { .card { color: red; } }\n",
+            "@supports (margin-trim: inline) { .card { color: blue; } }\n",
+            "@supports (unlisted-feature: yes) { .card { color: green; } }\n",
+        ),
+    );
+    let table = model.built_css_cascade.as_ref().expect("table");
+    let selectors: Vec<_> = table
+        .rules
+        .iter()
+        .map(|rule| rule.selector.as_str())
+        .collect();
+    assert_eq!(selectors, vec![".card", ".card"]);
+    assert!(
+        table.rules[0].match_limits.is_empty(),
+        "proven-true support is ordinary cascade evidence: {table:#?}"
+    );
+    assert!(
+        table.rules[1]
+            .match_limits
+            .iter()
+            .any(|limit| limit == "@supports"),
+        "unlisted support facts stay explicitly unknown: {table:#?}"
+    );
+    let baseline = table.support_baseline.as_ref().expect("support baseline");
+    assert_eq!(baseline.engine, m::BuiltCssSupportEngine::Chromium);
+    assert!(!baseline.data_version.is_empty());
+}

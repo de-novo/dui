@@ -1,0 +1,29 @@
+[
+  {
+    "id": "root",
+    "tag": "div",
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844,
+    "visible": true
+  },
+  {
+    "id": "resolved-target",
+    "tag": "div",
+    "x": 30,
+    "y": 30,
+    "width": 120,
+    "height": 60,
+    "visible": true
+  },
+  {
+    "id": "unresolved-target",
+    "tag": "div",
+    "x": 30,
+    "y": 110,
+    "width": 120,
+    "height": 60,
+    "visible": true
+  }
+]

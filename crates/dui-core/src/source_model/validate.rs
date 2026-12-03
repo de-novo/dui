@@ -807,6 +807,12 @@ impl<'a> Check<'a> {
     }
 
     fn built_css_cascade(&mut self, cascade: &super::BuiltCssCascade) {
+        if let Some(baseline) = &cascade.support_baseline {
+            self.non_empty(
+                "/builtCssCascade/supportBaseline/dataVersion",
+                &baseline.data_version,
+            );
+        }
         if cascade.version != 1 {
             self.error(
                 "/builtCssCascade/version",
@@ -2740,6 +2746,10 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "table",
                 "table-cell",
                 "table-row",
+                "table-row-group",
+                "table-header-group",
+                "table-footer-group",
+                "table-caption",
                 "list-item",
                 "none",
             ]),
@@ -2849,12 +2859,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::PaddingStart
         | P::PaddingEnd
         | P::FontSize
-        | P::LetterSpacing
         | P::BorderRadius
         | P::BorderWidth
         | P::TransformOriginX
         | P::TransformOriginY
         | P::LineSpacing => (true, false, false, Some(&[])),
+        P::LetterSpacing => (true, false, false, Some(&["normal"])),
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }
@@ -2864,7 +2874,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
-        P::LineHeight => (true, true, false, Some(&[])),
+        P::LineHeight => (true, true, false, Some(&["normal"])),
         P::TextDecorationLine => (
             false,
             false,

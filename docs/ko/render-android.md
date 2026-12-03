@@ -6,7 +6,7 @@
 
 ## 상태
 
-Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,382개 셀 중 217개가 supported**다. style 셀 1,357개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,165개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
+Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,447개 셀 중 217개가 supported**다. style 셀 1,422개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,230개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
 
 측정한 렌더러 환경은 `dui-compose-api37` AVD, 에뮬레이터 device `emu64a16k`, 모델 `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`다. 물리 패널은 density 420의 1080x2400이고, 캡처 viewport는 density override 160(배율 1.0)의 390x844와 1440x920이다. font scale은 1.0이며 `sp` 셀에는 1.3도 사용한다. 캡처 결과물과 `proof-report.json`은 `adapters/render-android/build/captures/` 아래에 생성되며 커밋하지 않는다.
 
@@ -14,13 +14,23 @@ Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러
 
 | 경로 | 목적 |
 |---|---|
-| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 `crates/dui-core/src/source_model/validate.rs`의 `accepts` 표에서 전체 셀 목록을 프로그램으로 파생한다. 현재 목록은 중복 없는 셀 1,382개다. |
+| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 `crates/dui-core/src/source_model/validate.rs`의 `accepts` 표에서 전체 셀 목록을 프로그램으로 파생한다. 현재 목록은 중복 없는 셀 1,447개다. |
 | `tools/generate_fixtures.py` | 셀마다 독립적으로 지정할 수 있는 컴포넌트를 담은 schema-v1 모델 하나인 `fixtures/cells.json`과 `fixtures/expectations.json`을 쓴다. |
 | `tools/generate_column.py` | 정직한 bootstrap 열을 쓰고 파생된 셀 목록과 동기화되는지 확인한다. |
 | `tools/model-validator/` | `dui_core::source_model::SourceModel::from_json`으로 픽스처를 검증하는 작은 Rust 명령이다. 자체 workspace 표와 lock 파일을 가진다. |
 | `app/` | Gradle Android 프로젝트다. `MainActivity`는 intent extra에서 모델 경로와 컴포넌트 id를 읽는다. Compose 렌더러는 선언, 토큰, 조건, 길이, flex/grid류 배치, 페인트 순서, 텍스트, transform, 결정적 motion 입력을 해석한다. 이 구현은 스캐폴드이며 지원 증명이 아니다. |
 | `tools/check.py` | 열과 픽스처를 검증한 뒤 부팅 볼륨 여유가 20 GiB 미만이면 무거운 증명을 거부한다. 디스크와 부팅된 에뮬레이터가 있으면 APK를 빌드하고 설치하고 캡처 루프를 실행한다. 의미 프로브 구현은 하네스에 명시되어 있다. PNG 존재는 절대 증명이 아니다. |
 | `rules/render/android.json` | 플랫폼 열이다. 플랫폼 차이는 `dui-core`의 분기가 아니라 여기 데이터로 둔다. |
+
+## Schema v1 페인팅 따라잡기
+
+Compose 렌더러는 추가된 schema-v1 페인팅 필드를 직접 소비한다:
+
+- 고유 `svg` 요소는 명시적 크기 선언이 없을 때 고유 뷰포트 크기를 유지하고, `viewBox` 내용을 해당 뷰포트에 맞게 scale하며, bounded `path`, `circle`, `ellipse`, `line`, `polygon`, `polyline`, `rect` 기하를 그린다. 지원하지 않는 SVG 페인트나 기하는 렌더링하지 않고 unresolved-property marker를 유지한다;
+- placeholder 노드는 추가된 `subject`를 짧은 레이블로 우선 사용하고 없으면 `placeholder`로 fallback한다. placeholder의 fill, border, hatch, glyph, ink 색상은 명시적 호출자 scheme, 확장 문서 scheme, light 순서를 따른다;
+- `fillLayers`는 `drawBehind`에서 bottom-to-top 레이어 순서로 그린다. solid fill, 반복하지 않는 linear gradient, bounded circular 또는 centered farthest-corner elliptical radial gradient, conic gradient는 Compose shader로 매핑한다. Compose가 표현할 수 있는 경우 정확한 tile 크기, 정렬 위치, `repeat`/`noRepeat`, border/padding/content origin 및 clip box를 적용한다.
+
+Compose에는 임의 shader paint에 대한 정확한 일반 반복 또는 space/round tile 모드가 없고, cover/contain sizing에 필요한 intrinsic gradient ratio가 없으며, expanded-model 렌더러에는 project 또는 URL image reference의 오프라인 이미지 바이트가 없다. 이러한 입력은 근사하지 않는다. 레이어는 렌더링하지 않고 소유 요소는 dashed unresolved-property outline과 count badge를 유지한다.
 
 ## 명령
 
@@ -47,13 +57,14 @@ DUI_MODEL_VALIDATOR=adapters/render-android/tools/model-validator/target/debug/d
 
 ## 알려진 source-model 검증기 경계
 
-파생된 공통 규칙 셀 세 개는 현재 검증되는 픽스처로 표현할 수 없다:
+파생된 공통 규칙 셀 네 개는 현재 검증되는 픽스처로 표현할 수 없다:
 
 - `style.gridTemplateColumns=inherit`
 - `style.gridTemplateRows=inherit`
 - `style.transform=inherit`
+- `style.fillLayers=inherit`
 
-설계 규칙은 `inherit`이 모든 속성에 허용된다고 말한다. 병합된 `accepts` 구현은 두 grid track 속성과 `transform`에서 `inherit` 키워드를 허용하지 않은 채 early return한다. 이 플랫폼 스레드는 `crates/`를 고칠 수 없으므로 생성기는 이 세 대상 선언을 픽스처에서 빼고 셀은 미지원으로 둔다. 이것은 이 PR 밖에서 해결해야 할 코어 검증기 불일치이며 어댑터가 숨기지 않는다.
+설계 규칙은 `inherit`이 모든 속성에 허용된다고 말한다. 병합된 `accepts` 구현은 두 grid track 속성, `transform`, `fillLayers`에서 `inherit` 키워드를 허용하지 않은 채 early return한다. 이 플랫폼 스레드는 `crates/`를 고칠 수 없으므로 생성기는 이 네 대상 선언을 픽스처에서 빼고 셀은 미지원으로 둔다. 이것은 이 PR 밖에서 해결해야 할 코어 검증기 불일치이며 어댑터가 숨기지 않는다.
 
 ## 증명 원칙
 
