@@ -50,7 +50,14 @@ def normalized_text(text: str, white_space: str) -> str:
     return "".join(out)
 
 
-def css_font_families(value: str) -> str:
+CSS_GENERIC_FAMILY_ALIASES = {
+    "system-ui": "sans-serif",
+    "ui-sans-serif": "sans-serif",
+    "ui-monospace": "monospace",
+}
+
+
+def css_font_family_list(value: str) -> list[str]:
     families = []
     current = []
     quote = None
@@ -80,16 +87,21 @@ def css_font_families(value: str) -> str:
         else:
             current.append(ch)
     commit()
-    return ",".join(families) or "sans-serif"
+
+    normalized = []
+    for family in families:
+        mapped = CSS_GENERIC_FAMILY_ALIASES.get(family.casefold(), family)
+        if mapped not in normalized:
+            normalized.append(mapped)
+    return normalized or ["sans-serif"]
 
 
-def measure(text: str, style: dict, available_width: float | None) -> dict:
-    font = style.get("font") or {}
+def css_font_families(value: str) -> str:
+    return ",".join(css_font_family_list(value))
+
+
+def pango_font_description(font: dict) -> Pango.FontDescription:
     size = float(font.get("size") or 16.0)
-    line_height = style.get("lineHeight")
-    white_space = str(style.get("whiteSpace") or "normal")
-    text = normalized_text(text, white_space)
-    layout = Pango.Layout(_context)
     family = str(font.get("family") or "sans-serif")
     description = Pango.FontDescription(css_font_families(family))
     # Pango font descriptions are points. GTK CSS px are CSS pixels; at the
@@ -101,14 +113,29 @@ def measure(text: str, style: dict, available_width: float | None) -> dict:
         pass
     if font.get("italic"):
         description.set_style(Pango.Style.ITALIC)
-    layout.set_font_description(description)
+    return description
 
-    attrs = Pango.AttrList()
+
+def insert_text_attributes(attrs: Pango.AttrList, font: dict, line_height) -> None:
     letter_spacing = float(font.get("letterSpacing") or 0.0)
     if letter_spacing:
         attrs.insert(Pango.attr_letter_spacing_new(int(round(letter_spacing * Pango.SCALE))))
     if isinstance(line_height, (int, float)) and float(line_height) > 0:
         attrs.insert(Pango.attr_line_height_new_absolute(int(round(float(line_height) * Pango.SCALE))))
+
+
+def measure(text: str, style: dict, available_width: float | None) -> dict:
+    font = style.get("font") or {}
+    size = float(font.get("size") or 16.0)
+    line_height = style.get("lineHeight")
+    white_space = str(style.get("whiteSpace") or "normal")
+    text = normalized_text(text, white_space)
+    layout = Pango.Layout(_context)
+    description = pango_font_description(font)
+    layout.set_font_description(description)
+
+    attrs = Pango.AttrList()
+    insert_text_attributes(attrs, font, line_height)
     layout.set_attributes(attrs)
 
     nowrap = white_space in ("nowrap", "pre")

@@ -314,6 +314,17 @@ def check_control_appearance_and_text_box_policy():
     report=builder.report()
     assert not any(x.get("property")=="appearance" for x in report["unrenderable"]+report["unresolved"]), report
 
+
+def check_css_font_fallback_semantics():
+    from pango_measurer import css_font_family_list
+    assert css_font_family_list('-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif')==[
+        "-apple-system","BlinkMacSystemFont","Inter","Segoe UI","sans-serif",
+    ]
+    assert css_font_family_list('ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace')==[
+        "monospace","SF Mono","JetBrains Mono","Menlo","Consolas",
+    ]
+    assert css_font_family_list("Arial, sans-serif")==["Arial","sans-serif"]
+
 def main():
     checks=[
         ("maxwidth-control",check_maxwidth_control),
@@ -331,6 +342,7 @@ def main():
         ("fill-layers-painter-order-and-fallback",check_fill_layers_painter_order_and_fallback),
         ("placeholder-subject-scheme-and-geometry",check_placeholder_subject_scheme_and_geometry),
         ("control-appearance-and-text-box-policy",check_control_appearance_and_text_box_policy),
+        ("css-font-fallback-semantics",check_css_font_fallback_semantics),
     ]
     results=[]
     for name,fn in checks:

@@ -1295,10 +1295,7 @@ class ExpandedBuilder:
         except Exception: pass
 
         def draw(_widget,cr,_width,_height):
-            try:
-                from pango_measurer import css_font_families
-            except Exception:
-                css_font_families=lambda value: str(value or "sans-serif")
+            from pango_measurer import insert_text_attributes, pango_font_description
             font_options=cairo.FontOptions()
             font_options.set_antialias(cairo.ANTIALIAS_GRAY)
             font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
@@ -1311,27 +1308,18 @@ class ExpandedBuilder:
                 if not text: continue
                 style=fragment.get("style") or {}
                 font=style.get("font") or {}
-                size=float(font.get("size") or 16.0)
-                description=Pango.FontDescription(css_font_families(str(font.get("family") or "sans-serif")))
                 # Pango font descriptions are points. At the fixed 96dpi CSS
                 # reference pixel, one CSS px is 0.75pt; this conversion and
                 # the fractional unhinted context mirror pango_measurer.py.
-                description.set_size(max(1,int(round(size*0.75*Pango.SCALE))))
-                try: description.set_weight(int(round(float(font.get("weight") or 400))))
-                except Exception: pass
-                if font.get("italic"): description.set_style(Pango.Style.ITALIC)
+                description=pango_font_description(font)
                 layout=Pango.Layout(context)
                 layout.set_font_description(description)
                 attrs=Pango.AttrList()
                 if rgb is not None:
                     attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
                     if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
-                letter_spacing=float(font.get("letterSpacing") or 0.0)
-                if letter_spacing:
-                    attrs.insert(Pango.attr_letter_spacing_new(int(round(letter_spacing*Pango.SCALE))))
                 line_height=style.get("lineHeight")
-                if isinstance(line_height,(int,float)) and float(line_height)>0:
-                    attrs.insert(Pango.attr_line_height_new_absolute(int(round(float(line_height)*Pango.SCALE))))
+                insert_text_attributes(attrs,font,line_height)
                 layout.set_attributes(attrs)
                 layout.set_width(-1)
                 layout.set_wrap(Pango.WrapMode.WORD_CHAR)
