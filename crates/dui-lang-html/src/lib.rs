@@ -1980,6 +1980,22 @@ while (true) {
     }
 
     #[test]
+    fn keeps_unparsed_scripts_unknown() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+tab.setAttribute("aria-selected", "true");
+if ({"##,
+            ),
+            true,
+        );
+        assert!(matches!(
+            element.props.get("aria-selected"),
+            Some(m::Expr::Opaque { .. })
+        ));
+    }
+
+    #[test]
     fn keeps_static_attributes_proven_when_there_is_no_script() {
         let element = script_fixture(None, true);
         assert_eq!(

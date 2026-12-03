@@ -207,8 +207,14 @@ struct ScriptInput {
     project_path: String,
     source: String,
     defer: bool,
+    async_script: bool,
     cutoff: usize,
     location: m::Location,
+}
+
+struct CollectedScripts {
+    inputs: Vec<ScriptInput>,
+    unproven: Option<String>,
 }
 
 struct Interpreter<'a> {
@@ -2462,8 +2468,9 @@ fn collect_scripts(
     site_prefix: &str,
     dom: &Dom,
     diagnostics: &mut Vec<m::Diagnostic>,
-) -> Vec<ScriptInput> {
+) -> CollectedScripts {
     let mut out = Vec::new();
+    let mut unproven = None;
     for node in &dom.nodes {
         if node.tag.as_deref() != Some("script") || !script_type(&node.attrs) {
             continue;
@@ -2484,13 +2491,18 @@ fn collect_scripts(
                     .and_then(|path| fs::read_to_string(path).ok())
                 {
                     Some(text) => source = Some(text),
-                    None => diagnostics.push(m::Diagnostic {
-                        code: "missing-script".into(),
-                        message: format!(
+                    None => {
+                        unproven = Some(format!(
                             "local script `{src}` could not be resolved inside the project"
-                        ),
-                        location: Some(node.location.clone()),
-                    }),
+                        ));
+                        diagnostics.push(m::Diagnostic {
+                            code: "missing-script".into(),
+                            message: format!(
+                                "local script `{src}` could not be resolved inside the project"
+                            ),
+                            location: Some(node.location.clone()),
+                        });
+                    }
                 }
             }
         } else if let Some((start, end)) = node.raw_text_range {
@@ -2510,6 +2522,7 @@ fn collect_scripts(
             project_path: script_path,
             source,
             defer: defer || async_script,
+            async_script,
             cutoff: if defer || async_script {
                 usize::MAX
             } else {
@@ -2519,7 +2532,10 @@ fn collect_scripts(
         });
     }
     out.sort_by_key(|script| script.location.start);
-    out
+    CollectedScripts {
+        inputs: out,
+        unproven,
+    }
 }
 
 pub(crate) fn analyze_first_visit_scripts(
@@ -2528,8 +2544,8 @@ pub(crate) fn analyze_first_visit_scripts(
     dom: &Dom,
     diagnostics: &mut Vec<m::Diagnostic>,
 ) -> ScriptFacts {
-    let inputs = collect_scripts(site_root, site_prefix, dom, diagnostics);
-    if inputs.is_empty() {
+    let collected = collect_scripts(site_root, site_prefix, dom, diagnostics);
+    if collected.inputs.is_empty() && collected.unproven.is_none() {
         return ScriptFacts::default();
     }
     let mut parser = Parser::new();
@@ -2540,28 +2556,28 @@ pub(crate) fn analyze_first_visit_scripts(
         return ScriptFacts::default();
     }
     let mut parsed = Vec::new();
-    for input in inputs {
+    let mut unparsed = false;
+    for input in collected.inputs {
         match parser.parse(&input.source, None) {
             Some(tree) if !tree.root_node().has_error() => parsed.push((input, tree)),
-            _ => diagnostics.push(m::Diagnostic {
-                code: "unparsed-script".into(),
-                message: format!(
-                    "{}: script did not parse completely; its DOM effects stay unproven",
-                    input.project_path
-                ),
-                location: Some(input.location.clone()),
-            }),
+            _ => {
+                unparsed = true;
+                diagnostics.push(m::Diagnostic {
+                    code: "unparsed-script".into(),
+                    message: format!(
+                        "{}: script did not parse completely; its DOM effects stay unproven",
+                        input.project_path
+                    ),
+                    location: Some(input.location.clone()),
+                });
+            }
         }
     }
-    if parsed.is_empty() {
+    if parsed.is_empty() && !unparsed && collected.unproven.is_none() {
         return ScriptFacts::default();
     }
     let mut interpreter = Interpreter::new(dom);
-    let mut async_unproven = false;
     for (input, tree) in &parsed {
-        if input.defer && input.cutoff != usize::MAX {
-            async_unproven = true;
-        }
         if !input.defer {
             interpreter.run_script(tree, input.source.as_str(), input.cutoff);
         }
@@ -2571,7 +2587,13 @@ pub(crate) fn analyze_first_visit_scripts(
             interpreter.run_script(tree, input.source.as_str(), input.cutoff);
         }
     }
-    if async_unproven {
+    if let Some(reason) = collected.unproven {
+        interpreter.global_unknown_effect(reason);
+    }
+    if unparsed {
+        interpreter.global_unknown_effect("a document script did not parse completely");
+    }
+    if parsed.iter().any(|(input, _)| input.async_script) {
         interpreter.global_unknown_effect("async script execution order is unproven");
     }
     // Event callbacks registered for parsing completion run after deferred scripts; ordinary
