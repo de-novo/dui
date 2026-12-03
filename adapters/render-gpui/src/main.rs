@@ -156,7 +156,7 @@ fn main() {
                             outcome_write.borrow_mut().probe_missing = layout.probe_missing;
                             if let Some(context) = shared_paint_context(&model, &effective_env) {
                                 if let Some(path) = bounds_out.as_ref() {
-                                    let boxes = flatten_boxes(&layout.tree);
+                                    let boxes = flatten_boxes(&layout.tree, Some(&context));
                                     if let Ok(json) = serde_json::to_string_pretty(&boxes) {
                                         if let Some(parent) = path.parent()
                                             && !parent.as_os_str().is_empty()

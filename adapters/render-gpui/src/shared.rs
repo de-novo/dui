@@ -15,39 +15,68 @@ use dui_layout::{
 };
 use gpui::prelude::*;
 use gpui::{
-    App, BorderStyle, Bounds, Corners, Edges, Font, FontStyle, FontWeight, Hsla, Pixels, Point,
-    SharedString, TextRun, UnderlineStyle, StrikethroughStyle, Window, WindowTextSystem, fill, point,
-    px, size,
+    App, BorderStyle, Bounds, Corners, Edges, Font, FontFallbacks, FontStyle, FontWeight, Hsla,
+    Pixels, Point, SharedString, StrikethroughStyle, TextRun, UnderlineStyle, Window,
+    WindowTextSystem, fill, point, px, size,
 };
 use serde_json::Value;
-use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// Map a CSS family stack onto the first usable GPUI family name. The same mapping is
-/// used for measurement and painting so the two font choices can never drift apart.
-fn shared_family_name(stack: &str) -> String {
+fn shared_family_names(stack: &str) -> Vec<String> {
+    let mut families = Vec::new();
     for raw in stack.split(',') {
         let name = raw.trim().trim_matches('"').trim_matches('\'');
         if name.is_empty() {
             continue;
         }
         let lower = name.to_ascii_lowercase();
-        return match lower.as_str() {
+        let mapped = match lower.as_str() {
             "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
             | "sans-serif" => ".SystemUIFont".to_owned(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => "Menlo".to_owned(),
             "serif" | "ui-serif" => "Times New Roman".to_owned(),
             _ => name.to_owned(),
         };
+        if !families.iter().any(|family: &String| family == &mapped) {
+            families.push(mapped);
+        }
     }
-    ".SystemUIFont".to_owned()
+    if families.is_empty() {
+        families.push(".SystemUIFont".to_owned());
+    }
+    families
 }
 
-fn shared_gpui_font(family: &str, weight: f64, italic: bool) -> Font {
+const PLATFORM_TEXT_FALLBACKS: &[&str] = &[
+    ".SystemUIFont",
+    "Helvetica",
+    "Arial",
+    "Apple SD Gothic Neo",
+    "AppleGothic",
+    "Hiragino Sans",
+    "Hiragino Sans GB",
+    "Arial Unicode MS",
+    "Apple Color Emoji",
+    "Menlo",
+    "Times New Roman",
+];
+
+fn shared_text_families(stack: &str) -> Vec<String> {
+    let mut families = shared_family_names(stack);
+    for fallback in PLATFORM_TEXT_FALLBACKS {
+        if !families.iter().any(|family| family == fallback) {
+            families.push((*fallback).to_owned());
+        }
+    }
+    families
+}
+
+fn exact_gpui_font(family: &str, weight: f64, italic: bool) -> Font {
     Font {
-        family: shared_family_name(family).into(),
+        family: family.to_owned().into(),
         features: Default::default(),
         fallbacks: None,
         weight: FontWeight(weight as f32),
@@ -57,6 +86,135 @@ fn shared_gpui_font(family: &str, weight: f64, italic: bool) -> Font {
             FontStyle::Normal
         },
     }
+}
+
+fn cascading_gpui_font(family: &str, weight: f64, italic: bool, families: &[String]) -> Font {
+    let mut font = exact_gpui_font(family, weight, italic);
+    let fallbacks = families
+        .iter()
+        .filter(|candidate| *candidate != family)
+        .cloned()
+        .collect::<Vec<_>>();
+    if !fallbacks.is_empty() {
+        font.fallbacks = Some(FontFallbacks::from_fonts(fallbacks));
+    }
+    font
+}
+
+thread_local! {
+    static FONT_FAMILY_NAMES: RefCell<Option<Rc<BTreeSet<String>>>> = const { RefCell::new(None) };
+    static FONT_SUPPORT: RefCell<BTreeMap<(String, u32, bool, char), bool>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
+    FONT_FAMILY_NAMES.with(|slot| {
+        let names = {
+            let mut slot = slot.borrow_mut();
+            if slot.is_none() {
+                let names = text_system
+                    .all_font_names()
+                    .into_iter()
+                    .map(|name| name.to_ascii_lowercase())
+                    .collect::<BTreeSet<_>>();
+                *slot = Some(Rc::new(names));
+            }
+            slot.as_ref().cloned()
+        };
+        names.is_some_and(|names| names.contains(&family.to_ascii_lowercase()))
+    })
+}
+
+fn font_supports_char(
+    text_system: &WindowTextSystem,
+    family: &str,
+    weight: f64,
+    italic: bool,
+    character: char,
+) -> bool {
+    if !family_is_available(text_system, family) {
+        return false;
+    }
+    let key = (
+        family.to_ascii_lowercase(),
+        (weight as f32).to_bits(),
+        italic,
+        character,
+    );
+    FONT_SUPPORT.with(|cache| {
+        if let Some(supported) = cache.borrow().get(&key) {
+            return *supported;
+        }
+        let font = exact_gpui_font(family, weight, italic);
+        let supported = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let font_id = text_system.resolve_font(&font);
+            text_system.advance(font_id, px(16.0), character).is_ok()
+        }))
+        .unwrap_or(false);
+        cache.borrow_mut().insert(key, supported);
+        supported
+    })
+}
+
+fn joins_neighboring_glyphs(character: char) -> bool {
+    matches!(
+        character,
+        '\u{0300}'..='\u{036f}'
+            | '\u{1ab0}'..='\u{1aff}'
+            | '\u{1dc0}'..='\u{1dff}'
+            | '\u{20d0}'..='\u{20ff}'
+            | '\u{fe00}'..='\u{fe0f}'
+            | '\u{200c}'
+            | '\u{200d}'
+    )
+}
+
+fn fallback_text_runs(
+    text_system: &WindowTextSystem,
+    text: &str,
+    family: &str,
+    weight: f64,
+    italic: bool,
+) -> Vec<TextRun> {
+    if text.is_empty() {
+        return Vec::new();
+    }
+    let families = shared_text_families(family);
+    let mut pieces: Vec<(String, String)> = Vec::new();
+    let mut current_family: Option<String> = None;
+    let mut current_text = String::new();
+    for character in text.chars() {
+        let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
+            current_family.clone()
+        } else {
+            families
+                .iter()
+                .find(|family| font_supports_char(text_system, family, weight, italic, character))
+                .cloned()
+        };
+        if selected != current_family && !current_text.is_empty() {
+            pieces.push((
+                current_family
+                    .clone()
+                    .unwrap_or_else(|| families[0].clone()),
+                std::mem::take(&mut current_text),
+            ));
+        }
+        current_family = selected;
+        current_text.push(character);
+    }
+    if !current_text.is_empty() {
+        pieces.push((
+            current_family.unwrap_or_else(|| families[0].clone()),
+            current_text,
+        ));
+    }
+    pieces
+        .into_iter()
+        .map(|(family, piece)| {
+            let font = cascading_gpui_font(&family, weight, italic, &families);
+            text_run(font, piece.len())
+        })
+        .collect()
 }
 
 /// Glyph-coverage evidence collected while shaping text for measurement or painting.
@@ -113,23 +271,21 @@ impl GpuiTextMeasurer {
         if text.is_empty() {
             return (0.0, 0.0, 0.0);
         }
-        let font = shared_gpui_font(
+        let size = style.font.size.max(0.0) as f32;
+        let runs = fallback_text_runs(
+            &self.text_system,
+            text,
             &style.font.family,
             style.font.weight,
             style.font.italic,
         );
-        let size = style.font.size.max(0.0) as f32;
-        let run = text_run(font, text.len());
-        let line = self.text_system.shape_line(
-            SharedString::from(text.to_owned()),
-            px(size),
-            &[run],
-            None,
-        );
+        let line =
+            self.text_system
+                .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.
-        let width = f32::from(line.width) as f64
-            + style.font.letter_spacing * text.chars().count() as f64;
+        let width =
+            f32::from(line.width) as f64 + style.font.letter_spacing * text.chars().count() as f64;
         (
             width,
             f32::from(line.ascent) as f64,
@@ -183,7 +339,11 @@ impl TextMeasurer for GpuiTextMeasurer {
             match style.line_height {
                 None => {
                     let normal = ascent.round() + descent.round();
-                    if normal > 0.0 { normal } else { (size * 1.2).max(size) }
+                    if normal > 0.0 {
+                        normal
+                    } else {
+                        (size * 1.2).max(size)
+                    }
                 }
                 Some(explicit) => explicit.max(size),
             }
@@ -312,32 +472,85 @@ pub fn layout_shared(
     })
 }
 
-pub fn flatten_boxes(tree: &BoxTree) -> Vec<LayoutBox> {
+pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Vec<LayoutBox> {
     let mut out: BTreeMap<String, LayoutBox> = BTreeMap::new();
-    fn walk(node: &BoxNode, out: &mut BTreeMap<String, LayoutBox>) {
+    fn walk(
+        node: &BoxNode,
+        context: Option<&SharedPaintContext>,
+        inside_closed_select: bool,
+        out: &mut BTreeMap<String, LayoutBox>,
+    ) {
         if node.kind == "placeholder" {
             // Placeholder strips are renderer artifacts, not semantic elements; like the
             // legacy element recorder and the web oracle, they export no geometry box.
             for child in &node.children {
-                walk(child, out);
+                walk(child, context, inside_closed_select, out);
             }
             return;
         }
+        let closed_select = context
+            .and_then(|context| context.nodes.get(&node.id))
+            .is_some_and(select_is_closed);
+        let suppressed = inside_closed_select || closed_select;
         out.insert(
             node.id.clone(),
             LayoutBox {
                 id: node.id.clone(),
-                x: node.x as f32,
-                y: node.y as f32,
-                width: node.width as f32,
-                height: node.height as f32,
+                x: if inside_closed_select {
+                    0.0
+                } else {
+                    node.x as f32
+                },
+                y: if inside_closed_select {
+                    0.0
+                } else {
+                    node.y as f32
+                },
+                width: if inside_closed_select {
+                    0.0
+                } else {
+                    node.width as f32
+                },
+                height: if inside_closed_select {
+                    0.0
+                } else {
+                    node.height as f32
+                },
             },
         );
         for child in &node.children {
-            walk(child, out);
+            walk(child, context, suppressed, out);
         }
     }
-    walk(&tree.root, &mut out);
+    walk(&tree.root, context, false, &mut out);
+    if let Some(context) = context {
+        fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutBox>) {
+            for child in node
+                .get("children")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                if child.get("kind").and_then(Value::as_str) == Some("element")
+                    && let Some(id) = child.get("id").and_then(Value::as_str)
+                {
+                    out.entry(id.to_owned()).or_insert_with(|| LayoutBox {
+                        id: id.to_owned(),
+                        x: 0.0,
+                        y: 0.0,
+                        width: 0.0,
+                        height: 0.0,
+                    });
+                }
+                zero_model_descendants(child, out);
+            }
+        }
+        for node in context.nodes.values() {
+            if select_is_closed(node) {
+                zero_model_descendants(node, &mut out);
+            }
+        }
+    }
     out.into_values().collect()
 }
 
@@ -447,7 +660,10 @@ fn corner_radii(values: &BTreeMap<String, crate::RValue>) -> Corners<Pixels> {
 
 /// CSS caps corner radii at half the box dimensions; expanded models carry the unclamped
 /// pill value (INT_MAX px), which GPU rasterization cannot represent.
-fn clamped_radii(values: &BTreeMap<String, crate::RValue>, rect: Bounds<Pixels>) -> Corners<Pixels> {
+fn clamped_radii(
+    values: &BTreeMap<String, crate::RValue>,
+    rect: Bounds<Pixels>,
+) -> Corners<Pixels> {
     let radii = corner_radii(values);
     let cap = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
     let clamp = |radius: Pixels| px(f32::from(radius).min(cap));
@@ -547,12 +763,13 @@ fn paint_fill(
 ) {
     let rect = frame(node);
     let radii = clamped_radii(values, rect);
-    if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {
-        paint_fill_layers(rect, layers, values, env, window);
-    } else if let Some(color) =
+    if let Some(color) =
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
         window.paint_quad(quad(rect, radii, with_opacity(hsla(color), opacity)));
+    }
+    if let Some(crate::RValue::FillLayers(layers)) = values.get("fillLayers") {
+        paint_fill_layers(rect, layers, values, env, window);
     }
 }
 
@@ -591,7 +808,11 @@ fn paint_border(
     if max_width <= 0.0 {
         return;
     }
-    if !(style_visible("Top") && style_visible("Right") && style_visible("Bottom") && style_visible("Left")) {
+    if !(style_visible("Top")
+        && style_visible("Right")
+        && style_visible("Bottom")
+        && style_visible("Left"))
+    {
         return;
     }
     let color = color_value(values, "borderTopColor")
@@ -654,7 +875,10 @@ fn paint_image_node(
     if rect.size.width <= px(0.0) || rect.size.height <= px(0.0) {
         return;
     }
-    let tag = model_node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let tag = model_node
+        .get("tag")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     if tag == "svg" {
         let color = color_value(values, "color");
         if let Ok(svg) = serialized_inline_svg(model_node, color)
@@ -692,33 +916,36 @@ fn paint_fragment(
     let color = color_value(owner, "color")
         .or_else(|| color_value(fallback, "color"))
         .unwrap_or(0x000000ff);
-    let font = shared_gpui_font(
+    let ink = with_opacity(hsla(color), opacity);
+    let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
+    let mut runs = fallback_text_runs(
+        window.text_system(),
+        &fragment.text,
         &fragment.style.font.family,
         fragment.style.font.weight,
         fragment.style.font.italic,
     );
-    let ink = with_opacity(hsla(color), opacity);
-    let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
-    let mut run = text_run(font, fragment.text.len());
-    run.color = ink;
-    if decoration == "underline" {
-        run.underline = Some(UnderlineStyle {
-            thickness: px(1.0),
-            color: Some(ink),
-            wavy: false,
-        });
-    }
-    if decoration == "line-through" {
-        run.strikethrough = Some(StrikethroughStyle {
-            thickness: px(1.0),
-            color: Some(ink),
-        });
+    for run in &mut runs {
+        run.color = ink;
+        if decoration == "underline" {
+            run.underline = Some(UnderlineStyle {
+                thickness: px(1.0),
+                color: Some(ink),
+                wavy: false,
+            });
+        }
+        if decoration == "line-through" {
+            run.strikethrough = Some(StrikethroughStyle {
+                thickness: px(1.0),
+                color: Some(ink),
+            });
+        }
     }
     let size = fragment.style.font.size.max(0.0) as f32;
     let line = window.text_system().shape_line(
         SharedString::from(fragment.text.clone()),
         px(size),
-        &[run],
+        &runs,
         None,
     );
     coverage.count_line(&line);
@@ -758,9 +985,27 @@ fn control_display_text(node: &Value) -> Option<String> {
     }
 }
 
+fn select_is_closed(node: &Value) -> bool {
+    if node.get("tag").and_then(Value::as_str) != Some("select") {
+        return false;
+    }
+    let multiple = matches!(literal_prop(node, "multiple"), Some(Value::Bool(true)));
+    let size = literal_prop(node, "size")
+        .and_then(|value| match value {
+            Value::Number(number) => number.as_f64(),
+            Value::String(text) => text.parse::<f64>().ok(),
+            _ => None,
+        })
+        .unwrap_or(1.0);
+    !multiple && size <= 1.0
+}
+
 fn paint_control_chrome(node: &BoxNode, model_node: &Value, window: &mut Window) {
     let rect = frame(node);
-    let tag = model_node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    let tag = model_node
+        .get("tag")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     let input_type = literal_prop(model_node, "type")
         .and_then(|value| value.as_str().map(str::to_owned))
         .unwrap_or_else(|| "text".to_owned());
@@ -820,21 +1065,20 @@ fn paint_control_text(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let font = shared_gpui_font(
-        "system-ui",
-        number(values, "fontWeight").unwrap_or(400.0),
-        keyword(values, "fontStyle") == Some("italic"),
-    );
+    let weight = number(values, "fontWeight").unwrap_or(400.0);
+    let italic = keyword(values, "fontStyle") == Some("italic");
     let size = length_px_value(values, "fontSize").unwrap_or(13.0);
     let ink = with_opacity(
         hsla(color_value(values, "color").unwrap_or(0x000000ff)),
         opacity,
     );
-    let mut run = text_run(font, text.len());
-    run.color = ink;
+    let mut runs = fallback_text_runs(window.text_system(), &text, "system-ui", weight, italic);
+    for run in &mut runs {
+        run.color = ink;
+    }
     let line = window
         .text_system()
-        .shape_line(SharedString::from(text), px(size), &[run], None);
+        .shape_line(SharedString::from(text), px(size), &runs, None);
     coverage.count_line(&line);
     let rect = frame(node);
     let line_height = line.ascent + line.descent;
@@ -876,12 +1120,8 @@ impl<'a> SharedPainter<'a> {
         }
         let empty = BTreeMap::new();
         let values = self.context.styles.get(&node.id).unwrap_or(&empty);
-        let clips = |axis: &str| {
-            matches!(
-                keyword(values, axis),
-                Some("hidden" | "clip" | "scroll")
-            )
-        };
+        let clips =
+            |axis: &str| matches!(keyword(values, axis), Some("hidden" | "clip" | "scroll"));
         let rect = frame(node);
         if clips("overflowX") || clips("overflowY") {
             window.paint_layer(rect, |window| {
@@ -918,7 +1158,7 @@ impl<'a> SharedPainter<'a> {
             if let Some(entry) = model_node {
                 paint_control_chrome(node, entry, window);
             }
-        } else {
+        } else if node.kind != "text" {
             paint_fill(node, values, self.env, opacity, window);
         }
         if (tag == "svg" || tag == "img")
@@ -927,7 +1167,15 @@ impl<'a> SharedPainter<'a> {
             paint_image_node(node, entry, values, self.env, window);
         }
         for fragment in &node.text_lines {
-            paint_fragment(node, fragment, self.context, opacity, self.coverage, window, cx);
+            paint_fragment(
+                node,
+                fragment,
+                self.context,
+                opacity,
+                self.coverage,
+                window,
+                cx,
+            );
         }
         let control_text_tag = matches!(tag.as_str(), "input" | "textarea" | "select");
         if node.text_lines.is_empty()
@@ -954,13 +1202,12 @@ impl<'a> SharedPainter<'a> {
             .collect();
         zindexed.sort_by_key(|(z, index, _)| (*z, *index));
         for (_, _, child) in zindexed {
-            // A closed html select does not paint its option elements.
-            if tag == "select" && child.tag.as_deref() == Some("option") {
+            if tag == "select" && model_node.map(select_is_closed).unwrap_or(false) {
                 continue;
             }
             self.paint_box(child, window, cx);
         }
-        if !native && node.kind != "placeholder" {
+        if !native && node.kind != "placeholder" && node.kind != "text" {
             paint_border(node, values, opacity, window);
         }
     }
