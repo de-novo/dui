@@ -19,6 +19,14 @@ from gi.repository import Pango, PangoCairo
 
 _surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)
 _context = PangoCairo.create_context(cairo.Context(_surface))
+# CSS text layout uses fractional glyph advances. Cairo's default hinted
+# metrics quantise widths and line heights to whole device pixels, which is
+# visible in the shared geometry comparisons.
+_font_options = cairo.FontOptions()
+_font_options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+_font_options.set_hint_style(cairo.HINT_STYLE_NONE)
+PangoCairo.context_set_font_options(_context, _font_options)
+_context.set_round_glyph_positions(False)
 
 
 def normalized_text(text: str, white_space: str) -> str:
@@ -82,7 +90,9 @@ def measure(text: str, style: dict, available_width: float | None) -> dict:
         layout.set_width(-1)
         layout.set_wrap(Pango.WrapMode.WORD_CHAR)
     layout.set_text(text, -1)
-    width, height = layout.get_pixel_size()
+    width_units, height_units = layout.get_size()
+    width = width_units / Pango.SCALE
+    height = height_units / Pango.SCALE
     effective_line = float(line_height) if isinstance(line_height, (int, float)) and float(line_height) > 0 else max(size * 1.2, float(height) / max(1, layout.get_line_count()))
     return {
         "width": float(width),

@@ -14,7 +14,7 @@ from typing import Any
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk, GLib, Gsk, Graphene
 try:
     from gi.repository import Pango
 except Exception:  # pragma: no cover - introspection always exists on the VM
@@ -490,6 +490,39 @@ def fill_layers_css(value, env, font_size=16.0):
         "background-clip":", ".join(clips),
     },errors
 
+
+
+class ExactFixedLayoutManager(Gtk.LayoutManager):
+    """Absolute exact boxes for the shared layout path.
+
+    Gtk.Fixed allocates children at their natural size, so even an exact
+    size request can be enlarged by a label or form-control minimum. The shared
+    layout contract is the opposite: dui-layout owns every border box and GTK
+    only paints inside it. This manager reports and allocates exactly those
+    boxes; it is not a general-purpose CSS layout manager.
+    """
+    def __init__(self):
+        super().__init__(); self.exact_width=None; self.exact_height=None; self.children={}
+    def set_exact(self,width,height):
+        self.exact_width=width; self.exact_height=height
+    def put(self,child,x,y,width,height):
+        self.children[child]=(int(round(x)),int(round(y)),max(0,int(math.ceil(width))),max(0,int(math.ceil(height))))
+    def do_measure(self,widget,orientation,for_size):
+        exact=self.exact_width if orientation==Gtk.Orientation.HORIZONTAL else self.exact_height
+        if exact is not None:
+            v=int(math.ceil(exact)); return v,v,-1,-1
+        extent=0
+        for x,y,w,h in self.children.values():
+            extent=max(extent,(x+w) if orientation==Gtk.Orientation.HORIZONTAL else (y+h))
+        return extent,extent,-1,-1
+    def do_allocate(self,widget,width,height,baseline):
+        child=widget.get_first_child()
+        while child is not None:
+            x,y,w,h=self.children.get(child,(0,0,width,height))
+            point=Graphene.Point(); point.x=float(x); point.y=float(y)
+            transform=Gsk.Transform.new().translate(point)
+            child.allocate(w,h,baseline,transform)
+            child=child.get_next_sibling()
 
 class ExactBinLayoutManager(Gtk.LayoutManager):
     """Single-child exact-size box used only because GTK lacks max-width/max-height.
@@ -1011,10 +1044,19 @@ class ExpandedBuilder:
     def shared_exact(self,widget,box):
         try: width=float(box.get("width",0)); height=float(box.get("height",0))
         except Exception: width=height=0.0
+        manager=getattr(widget,"_dui_exact_fixed",None)
+        if manager is not None: manager.set_exact(width,height)
         widget.set_size_request(max(0,int(math.ceil(width))),max(0,int(math.ceil(height))))
         widget.set_hexpand(False); widget.set_vexpand(False)
         widget.set_halign(Gtk.Align.START); widget.set_valign(Gtk.Align.START)
         if width<=0 or height<=0: widget.set_visible(False)
+        return widget
+
+    def create_shared_container(self):
+        widget=Gtk.Box()
+        manager=ExactFixedLayoutManager()
+        widget.set_layout_manager(manager)
+        widget._dui_exact_fixed=manager
         return widget
 
     def shared_border_offset(self,values):
@@ -1030,9 +1072,14 @@ class ExpandedBuilder:
         # boxes are viewport border-box rectangles, so remove the native border
         # offset that GTK will add again during allocation. Padding is not emitted
         # on shared containers for the same reason.
-        x=int(round(float(child_box.get("x",0))-float(parent_box.get("x",0))-border_left))
-        y=int(round(float(child_box.get("y",0))-float(parent_box.get("y",0))-border_top))
-        parent.put(child,x,y)
+        x=float(child_box.get("x",0))-float(parent_box.get("x",0))-border_left
+        y=float(child_box.get("y",0))-float(parent_box.get("y",0))-border_top
+        manager=getattr(parent,"_dui_exact_fixed",None)
+        if manager is not None:
+            manager.put(child,x,y,float(child_box.get("width",0)),float(child_box.get("height",0)))
+            parent.append(child)
+        else:
+            parent.put(child,int(round(x)),int(round(y)))
 
     def subtree_text(self,node):
         if not isinstance(node,dict): return ""
@@ -1094,14 +1141,14 @@ class ExpandedBuilder:
             # label occupies only the content box. GTK has no box-sizing control,
             # so putting padding on the outer widget would make GTK add those
             # insets a second time.
-            widget=Gtk.Fixed()
+            widget=self.create_shared_container()
             inner_text=self.create_shared_text_element(text,values,visual=False)
             include_padding=False
         elif tag=="svg":
             widget=Gtk.DrawingArea()
             include_padding=False
         else:
-            widget=Gtk.Fixed()
+            widget=self.create_shared_container()
             include_padding=False
         cls=self.cls(); widget.add_css_class(cls); self.visual_css(values,cls,issues,include_box_insets=include_padding)
         opacity=num(values,"opacity")
@@ -1130,7 +1177,12 @@ class ExpandedBuilder:
             inner_text.set_size_request(content_w,content_h)
             inner_text.set_hexpand(False); inner_text.set_vexpand(False)
             inner_text.set_halign(Gtk.Align.START); inner_text.set_valign(Gtk.Align.START)
-            widget.put(inner_text,int(round(pad_left+border_left)),int(round(pad_top+border_top)))
+            manager=getattr(widget,"_dui_exact_fixed",None)
+            if manager is not None:
+                manager.put(inner_text,pad_left+border_left,pad_top+border_top,content_w,content_h)
+                widget.append(inner_text)
+            else:
+                widget.put(inner_text,int(round(pad_left+border_left)),int(round(pad_top+border_top)))
         if tag=="svg":
             paint_color=vector_color(col(values,"color") or "#000000")
             svgdoc=SvgDocument(node,self.scope,eval_expr,paint_color)
@@ -1151,7 +1203,7 @@ class ExpandedBuilder:
                         self.svg_manual.append(record)
                         for vector_issue in vector_issues: self.add_issue(vector_issue)
                     pending.extend(item.get("children",[]) or [])
-        elif isinstance(widget,Gtk.Fixed):
+        elif getattr(widget,"_dui_exact_fixed",None) is not None:
             for child_box in box.get("children",[]) or []:
                 child_node=self.model_nodes.get(child_box.get("id"))
                 if child_node is None: continue
