@@ -38,7 +38,7 @@ fn lucide_icon_exports_become_intrinsic_svg_with_literal_geometry() {
         dir.path().join("App.tsx"),
         r#"
 import { Search } from 'lucide-react';
-export default function App() { return <main><Search aria-hidden size={32} color="red" /></main> }
+export default function App() { return <main><Search aria-hidden size={32} color="red" strokeWidth={1.75} /></main> }
 "#,
     )
     .expect("entry");
@@ -66,6 +66,12 @@ export default function App() { return <main><Search aria-hidden size={32} color
     assert!(
         matches!(svg.props.get("viewBox"), Some(Expr::Literal { value }) if value.as_str() == Some("0 0 24 24"))
     );
+    assert!(
+        matches!(svg.props.get("stroke-width"), Some(Expr::Literal { value }) if value.as_f64() == Some(1.75)),
+        "a lucide strokeWidth prop lowers to the SVG attribute: {:?}",
+        svg.props
+    );
+    assert!(!svg.props.contains_key("strokeWidth"));
     let Node::Element(path) = &svg.children[0] else {
         panic!("path")
     };
