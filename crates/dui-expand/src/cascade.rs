@@ -6089,14 +6089,106 @@ pub(crate) fn decide_built_css_cascade(
                 .cloned(),
         );
     }
-    decide_with_merged_table(
+    let report = decide_with_merged_table(
         root,
         source_model,
         merged_table,
         viewport,
         color_scheme,
         dom_attrs_closed,
-    )
+    );
+    if web_input {
+        apply_chromium_select_line_height(root);
+    }
+    report
+}
+
+const CHROMIUM_SELECT_LINE_HEIGHT_REASON: &str = "Chromium computes line-height: normal for a select with native appearance; the select's appearance is unproven";
+
+/// Chromium baseline (rules/browser-chromium-ua-baseline.v1.json, `adjusters`): a `select`
+/// whose used appearance is not `none` computes `line-height: normal`, whatever the author
+/// cascade says. With `appearance: none` the cascaded value applies. Measured in Chrome
+/// 158.0.8127.107 on macOS; other engines are tracked in #681.
+fn apply_chromium_select_line_height(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node
+        && element.tag == "select"
+    {
+        adjust_select_line_height(element);
+    }
+    for child in node.children_mut() {
+        apply_chromium_select_line_height(child);
+    }
+}
+
+fn adjust_select_line_height(element: &mut sm::Element) {
+    let appearances: Vec<&sm::StyleDeclaration> = element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::Appearance)
+        .collect();
+    let native = if appearances
+        .iter()
+        .any(|declaration| declaration.when.is_some())
+    {
+        None
+    } else {
+        match appearances.last().map(|declaration| &declaration.value) {
+            None => Some(true),
+            Some(sm::StyleValue::Keyword { value }) => Some(value != "none"),
+            Some(_) => None,
+        }
+    };
+    match native {
+        Some(false) => {}
+        Some(true) => {
+            element
+                .style
+                .retain(|declaration| declaration.property != sm::StyleProperty::LineHeight);
+            element.style.push(sm::StyleDeclaration {
+                property: sm::StyleProperty::LineHeight,
+                value: sm::StyleValue::Keyword {
+                    value: "normal".into(),
+                },
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: chromium_select_line_height_source(),
+            });
+        }
+        None => {
+            for declaration in &mut element.style {
+                if declaration.property == sm::StyleProperty::LineHeight
+                    && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                {
+                    declaration.value = sm::StyleValue::Unresolved {
+                        text: declaration.from.text.clone(),
+                        reason: CHROMIUM_SELECT_LINE_HEIGHT_REASON.into(),
+                        refinement: None,
+                    };
+                }
+            }
+        }
+    }
+}
+
+fn chromium_select_line_height_source() -> sm::StyleSource {
+    let css = dui_css::ua::HTML_USER_AGENT_CSS;
+    let needle = "line-height: normal;";
+    let start = css.find(needle).unwrap_or(0);
+    let before = &css[..start];
+    let line = before.matches('\n').count() as u32 + 1;
+    let column = (start - before.rfind('\n').map_or(0, |index| index + 1)) as u32 + 1;
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: needle.into(),
+        location: sm::Location {
+            file: dui_css::ua::HTML_USER_AGENT_PATH.into(),
+            line,
+            column,
+            start: start as u32,
+            end: (start + needle.len()) as u32,
+        },
+    }
 }
 
 #[cfg(test)]

@@ -126,5 +126,15 @@
       "display": "block",
       "padding": "0px 2px 1px"
     }
-  }
+  },
+  "adjusters": [
+    {
+      "element": "select",
+      "condition": "used appearance is not none",
+      "property": "lineHeight",
+      "value": "normal",
+      "measured": "2026-12-04, Google Chrome 158.0.8127.107, macOS arm64: getComputedStyle(select).lineHeight is 'normal' for an author line-height of 1.45 set on the select or inherited through the font shorthand; with appearance:none the author value applies (19.3333px at 13.3333px font size)",
+      "appliedBy": "dui-expand apply_chromium_select_line_height; an unproven appearance leaves line-height unresolved"
+    }
+  ]
 }
