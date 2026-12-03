@@ -3844,9 +3844,7 @@ fn collect_decisions(
                         condition.interaction.is_none()
                             && condition.expr.is_none()
                             && condition.equals.is_none()
-                            && (condition.min_width.is_some()
-                                || condition.max_width.is_some()
-                                || condition.color_scheme.is_some())
+                            && (condition.min_width.is_some() || condition.max_width.is_some())
                     });
                 let (reference, inferred_rule_ids) = if cascade_incomplete {
                     let Some(reference) = &declaration.cascade else {
