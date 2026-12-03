@@ -13,10 +13,10 @@ public struct DuiSVGDocument {
         self.init(tag: root.tag, props: root.props, children: root.children)
     }
 
-    public init(tag: String, props: [String: Expr], children: [ModelNode]) {
+    public init(tag: String, props: [String: Expr], children: [ModelNode], intrinsicWidth: Double? = nil, intrinsicHeight: Double? = nil) {
         var unsupported: [String] = []
-        let width = Self.numericProp(props["width"]) ?? 300
-        let height = Self.numericProp(props["height"]) ?? 150
+        let width = intrinsicWidth ?? Self.numericProp(props["width"]) ?? 300
+        let height = intrinsicHeight ?? Self.numericProp(props["height"]) ?? 150
         intrinsicSize = CGSize(width: max(0, width), height: max(0, height))
         xml = Self.serializeElement(tag: tag, props: props, children: children, isRoot: true, unsupported: &unsupported)
 

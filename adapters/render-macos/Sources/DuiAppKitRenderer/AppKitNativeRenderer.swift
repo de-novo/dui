@@ -419,6 +419,7 @@ private final class DuiFlexContainerView: NSView {
             }
         }
         var lineCrossMax: CGFloat = 0
+        var lineMain: CGFloat = 0
         var lineItems: [(child: Child, size: CGSize, margins: (mainStart: CGFloat, mainEnd: CGFloat, crossStart: CGFloat, crossEnd: CGFloat), main: CGFloat)] = []
 
         func flushLine() {
@@ -471,6 +472,7 @@ private final class DuiFlexContainerView: NSView {
             cursor = max(cursor, mainCursor - itemGap)
             lineItems = []
             lineCrossMax = 0
+            lineMain = 0
         }
 
         for child in children {
@@ -479,12 +481,13 @@ private final class DuiFlexContainerView: NSView {
             let m = margins(child.style)
             var main = horizontal ? size.width : size.height
             let needed = main + m.mainStart + m.mainEnd + (lineItems.isEmpty ? 0 : gap)
-            if wrapping, !lineItems.isEmpty, cursor + needed > availableMain { flushLine() }
+            if wrapping, !lineItems.isEmpty, lineMain + needed > availableMain { flushLine() }
             if let basis = number(child.style, "flexBasis") {
                 main = basis
                 if horizontal { size.width = basis } else { size.height = basis }
             }
             lineItems.append((child, size, m, main))
+            lineMain += needed
             cursor += needed
             lineCrossMax = max(lineCrossMax, (horizontal ? size.height : size.width) + m.crossStart + m.crossEnd)
         }
@@ -799,7 +802,13 @@ public final class AppKitNativeModelView: NSView {
         let content: NSView
         var svgDocument: DuiSVGDocument?
         if tag.lowercased() == "svg" {
-            let document = DuiSVGDocument(tag: tag, props: props, children: children)
+            let document = DuiSVGDocument(
+                tag: tag,
+                props: props,
+                children: children,
+                intrinsicWidth: scalar(style, "width", axis: .horizontal, fontSize: fontSize),
+                intrinsicHeight: scalar(style, "height", axis: .vertical, fontSize: fontSize)
+            )
             svgDocument = document
             let svg = DuiSVGContentView(document: document)
             for (id, measurement) in svg.measurementViews { register(id, view: measurement) }
@@ -1007,7 +1016,6 @@ public final class AppKitNativeModelView: NSView {
             stack.alignment = switch align {
             case "center": .centerX
             case "end": .trailing
-            case "stretch": .width
             default: .leading
             }
         }
@@ -1030,6 +1038,20 @@ public final class AppKitNativeModelView: NSView {
                 stack.addView(child.view, in: gravity)
             } else {
                 stack.addArrangedSubview(child.view)
+            }
+            if !horizontal, align == "stretch" {
+                let widthValue = child.style.values["width"]
+                var percentWidthIsFill = false
+                if case .length(let length)? = widthValue, length.unit == "percent" {
+                    percentWidthIsFill = length.value == 100
+                }
+                let display = child.style.keyword("display", default: "block")
+                let fillWidth = percentWidthIsFill || child.style.keyword("width", default: "") == "fill" || (!child.style.has("width") && ["block", "flex", "grid"].contains(display))
+                if fillWidth {
+                    let constraint = child.view.widthAnchor.constraint(equalTo: stack.widthAnchor)
+                    constraint.priority = NSLayoutConstraint.Priority(999)
+                    constraint.isActive = true
+                }
             }
             let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
             if horizontal {
@@ -1081,6 +1103,7 @@ public final class AppKitNativeModelView: NSView {
             guard !rowViews.isEmpty else { return }
             let row = grid.addRow(with: rowViews)
             for (column, child) in rowChildren.enumerated() {
+                if tracks[column] > 0 { grid.column(at: column).width = tracks[column] }
                 let margins = edge(child.style, prefix: "margin", fontSize: fontSize)
                 row.topPadding = max(row.topPadding, CGFloat(margins.top))
                 row.bottomPadding = max(row.bottomPadding, CGFloat(margins.bottom))

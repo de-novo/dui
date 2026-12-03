@@ -195,6 +195,12 @@ public struct SwiftUINativeModelView: View {
             )
             return attachLayoutInfo(rendered, id: layer.id, style: style, intrinsic: false)
         case .text(let text):
+            if parent.keyword("whiteSpace", default: "normal") == "normal",
+               let literal = expandedLiteralText(text.parts),
+               !literal.isEmpty,
+               literal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return nil
+            }
             let rendered = AnyView(textView(text, parent: parent, parentFontSize: parentFontSize).duiFrameReporter(id: text.id))
             return attachLayoutInfo(rendered, id: text.id, style: inheritedOnly(parent), intrinsic: true)
         case .fragment(let fragment):
@@ -357,7 +363,9 @@ public struct SwiftUINativeModelView: View {
 
         var content: AnyView
         if tag.lowercased() == "svg" {
-            content = AnyView(SwiftUISVGContent(document: DuiSVGDocument(tag: tag, props: props, children: children), frameStore: frameStore))
+            let intrinsicSVGWidth = scalar(style, "width", axis: .horizontal, fontSize: fontSize)
+            let intrinsicSVGHeight = scalar(style, "height", axis: .vertical, fontSize: fontSize)
+            content = AnyView(SwiftUISVGContent(document: DuiSVGDocument(tag: tag, props: props, children: children, intrinsicWidth: intrinsicSVGWidth, intrinsicHeight: intrinsicSVGHeight), frameStore: frameStore))
         } else if isSelect {
             content = selectControlView(props: props, children: children, style: childParent, parentFontSize: fontSize)
         } else if direction == "block", separated.matches.isEmpty,
@@ -384,8 +392,7 @@ public struct SwiftUINativeModelView: View {
         let border = borderInsets(visual)
         var view = AnyView(content
             .padding(padding)
-            .padding(border)
-            .background(SwiftUIBoxPaint(visual: visual)))
+            .padding(border))
 
         if clipsOverflow(style) {
             view = AnyView(view.clipShape(DuiRoundedShape(radii: visual.radii)))
@@ -404,6 +411,8 @@ public struct SwiftUINativeModelView: View {
             defaultInlineLevel: isInlineLevelTag(tag)
         )
 
+        view = AnyView(view.background(SwiftUIBoxPaint(visual: visual)))
+
         if !absoluteChildren.isEmpty {
             view = AnyView(view.overlay(alignment: .topLeading) {
                 absoluteOverlay(absoluteChildren, fontSize: fontSize)
@@ -411,6 +420,9 @@ public struct SwiftUINativeModelView: View {
         }
 
         view = AnyView(view.duiFrameReporter(id: id))
+        if style.keyword("marginStart", default: "") == "auto", style.keyword("marginEnd", default: "") == "auto" {
+            view = AnyView(view.frame(maxWidth: .infinity, alignment: .center))
+        }
         if !placement.suppressMargins {
             view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize)))
         }
@@ -563,18 +575,20 @@ public struct SwiftUINativeModelView: View {
 
     private func gridAlignedViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
         let container = style.keyword("justifyItems", default: "stretch")
+        let vertical = style.keyword("alignItems", default: "stretch")
         return children.map { child in
             let value = child.style.keyword("justifySelf", default: "auto")
             let effective = value == "auto" ? container : value
-            let alignment: Alignment = switch effective {
+            let horizontal: HorizontalAlignment = switch effective {
             case "center": .center
             case "end": .trailing
             default: .leading
             }
-            if effective == "stretch" || child.style.has("width") {
-                return AnyView(child.view.frame(maxWidth: .infinity, alignment: alignment))
+            if children.count == 1, vertical == "center" || vertical == "end" {
+                let verticalAlignment: VerticalAlignment = vertical == "center" ? .center : .bottom
+                return AnyView(child.view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: verticalAlignment)))
             }
-            return AnyView(child.view.frame(maxWidth: .infinity, alignment: alignment))
+            return AnyView(child.view.frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top)))
         }
     }
 
@@ -1085,12 +1099,13 @@ public struct SwiftUINativeModelView: View {
         if decoration == "underline" { view = AnyView(view.underline(true, color: foreground)) }
         if decoration == "line-through" { view = AnyView(view.strikethrough(true, color: foreground)) }
         let nowrap = style.keyword("whiteSpace", default: "normal") == "nowrap"
-        return AnyView(
-            view
-                .lineLimit(nowrap ? 1 : nil)
-                .fixedSize(horizontal: nowrap, vertical: true)
-                .duiUnresolvedOverlay(style: style, enabled: unresolvedLabels)
-        )
+        var measured = AnyView(view
+            .lineLimit(nowrap ? 1 : nil)
+            .fixedSize(horizontal: nowrap, vertical: true))
+        if let lineHeight {
+            measured = AnyView(measured.frame(minHeight: CGFloat(lineHeight), alignment: .center))
+        }
+        return AnyView(measured.duiUnresolvedOverlay(style: style, enabled: unresolvedLabels))
     }
 }
 
