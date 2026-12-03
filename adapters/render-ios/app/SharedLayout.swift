@@ -144,6 +144,19 @@ final class IOSSharedLayoutView: UIView {
 
     required init?(coder: NSCoder) { nil }
 
+    func update(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment) {
+        self.model = model
+        self.tree = tree
+        self.environment = environment
+        let rootFontSize = model.documentStyle?.rootFontSize.map { $0.value * ($0.unit == "rem" ? 16 : 1) } ?? 16
+        resolver = SwiftUIStyleResolver(model: model, environment: environment, rootFontSize: rootFontSize)
+        frame = CGRect(x: 0, y: 0, width: tree.viewport.width, height: tree.viewport.height)
+        prepareContext()
+        syncNativeControls()
+        invalidateIntrinsicContentSize()
+        setNeedsDisplay()
+    }
+
     override var intrinsicContentSize: CGSize { CGSize(width: tree.viewport.width, height: tree.viewport.height) }
 
     private func prepareContext() {
@@ -524,5 +537,7 @@ struct IOSSharedLayoutRepresentable: UIViewRepresentable {
         IOSSharedLayoutView(model: model, tree: tree, environment: environment, diagnostics: diagnostics)
     }
 
-    func updateUIView(_ uiView: IOSSharedLayoutView, context: Context) {}
+    func updateUIView(_ uiView: IOSSharedLayoutView, context: Context) {
+        uiView.update(model: model, tree: tree, environment: environment)
+    }
 }
