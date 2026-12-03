@@ -20,8 +20,83 @@ pub fn with_alpha(value: &str, fraction: f64) -> Option<V> {
     })
 }
 
+fn rgb_channel(raw: &str) -> Option<f64> {
+    let raw = raw.trim();
+    if let Some(percent) = raw.strip_suffix('%') {
+        Some(percent.parse::<f64>().ok()? * 255.0 / 100.0)
+    } else {
+        raw.parse::<f64>().ok()
+    }
+}
+
+fn alpha_channel(raw: &str) -> Option<f64> {
+    let raw = raw.trim();
+    if let Some(percent) = raw.strip_suffix('%') {
+        Some(percent.parse::<f64>().ok()? / 100.0)
+    } else {
+        raw.parse::<f64>().ok()
+    }
+}
+
+fn rgb_color(s: &str) -> Option<V> {
+    let lower = s.to_ascii_lowercase();
+    let name_end = lower.find('(')?;
+    if !matches!(&lower[..name_end], "rgb" | "rgba") || !s.ends_with(')') {
+        return None;
+    }
+    let inner = &s[name_end + 1..s.len() - 1];
+    let parts: Vec<&str> = if inner.contains(',') {
+        inner.split(',').map(str::trim).collect()
+    } else {
+        let (color, alpha) = inner.split_once('/').unwrap_or((inner, ""));
+        let mut parts: Vec<&str> = color.split_ascii_whitespace().collect();
+        if !alpha.trim().is_empty() {
+            parts.push(alpha.trim());
+        }
+        parts
+    };
+    if !(3..=4).contains(&parts.len()) || parts.iter().any(|part| part.is_empty()) {
+        return None;
+    }
+    let alpha = if parts.len() == 4 {
+        alpha_channel(parts[3])?
+    } else {
+        1.0
+    };
+    if !(0.0..=1.0).contains(&alpha) {
+        return None;
+    }
+    let channels = [
+        rgb_channel(parts[0])?,
+        rgb_channel(parts[1])?,
+        rgb_channel(parts[2])?,
+    ];
+    if channels
+        .iter()
+        .any(|v| !v.is_finite() || *v < 0.0 || *v > 255.0)
+    {
+        return None;
+    }
+    let mut out = String::from("#");
+    for channel in channels {
+        out.push_str(&format!("{:02x}", channel.round() as u8));
+    }
+    if alpha < 1.0 {
+        out.push_str(&format!("{:02x}", (alpha * 255.0).round() as u8));
+    }
+    Some(V::Color { value: out })
+}
+
 pub fn color(s: &str) -> Option<V> {
     let s = s.trim();
+    if s.eq_ignore_ascii_case("transparent") {
+        return Some(V::Color {
+            value: "#00000000".into(),
+        });
+    }
+    if let Some(value) = rgb_color(s) {
+        return Some(value);
+    }
     if let Some(h) = s.strip_prefix('#') {
         if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;

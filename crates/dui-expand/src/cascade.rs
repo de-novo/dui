@@ -1775,6 +1775,7 @@ type Rank = (bool, i64, [u32; 3], u32);
 struct Contribution<'a> {
     value: sm::StyleValue,
     from: &'a sm::StyleSource,
+    declaration_css_property: &'a str,
     declaration_index: usize,
     important: bool,
 }
@@ -1917,6 +1918,7 @@ fn contribution<'a>(
             let candidate = Contribution {
                 value,
                 from: &declaration.from,
+                declaration_css_property: declaration.css_property.as_str(),
                 declaration_index,
                 important: declaration.important,
             };
@@ -2004,6 +2006,7 @@ enum Decision {
         value: sm::StyleValue,
         from: sm::StyleSource,
         rule_id: String,
+        declaration_css_property: String,
     },
     Absent,
     Unresolved {
@@ -2146,6 +2149,7 @@ fn decide_simple(
                 value: first.contribution.value.clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
+                declaration_css_property: first.contribution.declaration_css_property.to_owned(),
             };
         }
     }
@@ -2701,6 +2705,7 @@ fn decide_custom_local(
                 value: first.contribution.value.clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
+                declaration_css_property: first.contribution.declaration_css_property.to_owned(),
             };
         }
     } else if !challenging.is_empty()
@@ -3857,9 +3862,88 @@ fn normalize_font_family_list(raw: &str) -> Option<String> {
     Some(parts.join(", "))
 }
 
+fn has_top_level_slash(text: &str) -> bool {
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for character in text.chars() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            '/' if depth == 0 => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn evaluate_shorthand_components(text: &str, viewport: Option<Viewport>) -> String {
+    split_top_level_whitespace(text)
+        .into_iter()
+        .map(|token| {
+            let lower = token.to_ascii_lowercase();
+            let math_function = ["calc(", "min(", "max(", "clamp("]
+                .iter()
+                .any(|prefix| lower.starts_with(prefix));
+            if !math_function || has_top_level_slash(token) {
+                return token.to_owned();
+            }
+            parse_substituted_value(token, viewport)
+                .filter(|value| {
+                    matches!(
+                        value,
+                        sm::StyleValue::Length { .. } | sm::StyleValue::Number { .. }
+                    )
+                })
+                .and_then(|value| style_value_css_text(&value))
+                .unwrap_or_else(|| token.to_owned())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn decomposed_shorthand_value(
+    declaration_css_property: &str,
+    text: &str,
+    css_properties: &BTreeSet<String>,
+    from: &sm::StyleSource,
+    viewport: Option<Viewport>,
+) -> Option<sm::StyleValue> {
+    let evaluated = evaluate_shorthand_components(text, viewport);
+    let expanded =
+        dui_css::expand_declaration(declaration_css_property, &evaluated, false, from.clone());
+    expanded
+        .longhands
+        .iter()
+        .find(|longhand| css_properties.contains(&longhand.css_property))
+        .or_else(|| {
+            expanded
+                .omitted_longhand_resets
+                .iter()
+                .find(|longhand| css_properties.contains(&longhand.css_property))
+        })
+        .map(|longhand| longhand.value.clone())
+}
+
 fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
+    css_properties: &BTreeSet<String>,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
@@ -3870,15 +3954,17 @@ fn resolve_custom_properties(
         value,
         from,
         rule_id,
+        declaration_css_property,
     } = decision
     else {
         return decision;
     };
-    let sm::StyleValue::Unresolved { text, .. } = &value else {
+    let sm::StyleValue::Unresolved { text, reason, .. } = &value else {
         return Decision::Winner {
             value,
             from,
             rule_id,
+            declaration_css_property,
         };
     };
     if !text.contains("var(") {
@@ -3886,8 +3972,11 @@ fn resolve_custom_properties(
             value,
             from,
             rule_id,
+            declaration_css_property,
         };
     }
+    let pending_shorthand =
+        reason == "CSS custom property substitution is required before shorthand decomposition";
     let mut active = BTreeSet::new();
     let substitution = substitute_vars(
         text,
@@ -3905,29 +3994,48 @@ fn resolve_custom_properties(
             value,
             from,
             rule_id,
+            declaration_css_property,
         },
         Substitution::Value { text, exact_typed } => {
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
-            let typed = exact_typed
-                .or_else(|| parse_substituted_value(&text, viewport))
-                .or_else(|| {
-                    (property == sm::StyleProperty::BoxShadow)
-                        .then(|| parse_box_shadow_text(&text))
-                        .flatten()
-                })
-                .or_else(|| {
-                    (property == sm::StyleProperty::FontFamily)
-                        .then(|| normalize_font_family_list(&text))
-                        .flatten()
-                        .map(|value| sm::StyleValue::Keyword { value })
-                });
+            let typed = if pending_shorthand {
+                Some(
+                    decomposed_shorthand_value(
+                        &declaration_css_property,
+                        &text,
+                        css_properties,
+                        &from,
+                        viewport,
+                    )
+                    .unwrap_or_else(|| sm::StyleValue::Unresolved {
+                        text: text.clone(),
+                        reason: "Cannot decompose CSS shorthand locally".into(),
+                        refinement: None,
+                    }),
+                )
+            } else {
+                exact_typed
+                    .or_else(|| parse_substituted_value(&text, viewport))
+                    .or_else(|| {
+                        (property == sm::StyleProperty::BoxShadow)
+                            .then(|| parse_box_shadow_text(&text))
+                            .flatten()
+                    })
+                    .or_else(|| {
+                        (property == sm::StyleProperty::FontFamily)
+                            .then(|| normalize_font_family_list(&text))
+                            .flatten()
+                            .map(|value| sm::StyleValue::Keyword { value })
+                    })
+            };
             if let Some(typed) = typed {
                 if accepts_style_value(property, &typed) {
                     Decision::Winner {
                         value: typed,
                         from,
                         rule_id,
+                        declaration_css_property,
                     }
                 } else {
                     Decision::Absent
@@ -3941,6 +4049,7 @@ fn resolve_custom_properties(
                     },
                     from,
                     rule_id,
+                    declaration_css_property,
                 }
             }
         }
@@ -4195,6 +4304,227 @@ fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
     Decision::Unresolved { reason, reasons }
 }
 
+fn current_color_value(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<sm::StyleValue> {
+    let mut at = Some(element);
+    while let Some(index) = at {
+        let record = tree.element(index);
+        if record.tag == "a" && record.attrs.contains_key("href") {
+            return None;
+        }
+        at = record.parent;
+    }
+    inherited_seed_value(
+        table,
+        tree,
+        element,
+        "color",
+        sm::StyleProperty::Color,
+        viewport,
+        color_scheme,
+        0,
+    )
+    .or(Some(sm::StyleValue::Color {
+        value: "#000000".into(),
+    }))
+}
+
+fn resolve_current_color(
+    decision: Decision,
+    property: sm::StyleProperty,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::BorderColor
+            | P::BorderTopColor
+            | P::BorderRightColor
+            | P::BorderBottomColor
+            | P::BorderLeftColor
+    ) {
+        return decision;
+    }
+    match decision {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        } => {
+            if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
+            {
+                if let Some(color) =
+                    current_color_value(table, tree, element, viewport, color_scheme)
+                {
+                    Decision::Winner {
+                        value: color,
+                        from,
+                        rule_id,
+                        declaration_css_property,
+                    }
+                } else {
+                    let reason =
+                        "currentcolor depends on an unproven user-agent or inherited color"
+                            .to_owned();
+                    Decision::Unresolved {
+                        reason: reason.clone(),
+                        reasons: vec![reason],
+                    }
+                }
+            } else {
+                Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                }
+            }
+        }
+        decision => decision,
+    }
+}
+
+fn text_decoration_none() -> sm::StyleValue {
+    sm::StyleValue::Keyword {
+        value: "none".into(),
+    }
+}
+
+fn computed_text_decoration_line(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    depth: usize,
+) -> Option<sm::StyleValue> {
+    if depth > 32 {
+        return None;
+    }
+    let css_property = "text-decoration-line";
+    let property = sm::StyleProperty::TextDecorationLine;
+    let rule_ids = exact_rule_ids(table, css_property);
+    let decision = if rule_ids.is_empty() {
+        Decision::Absent
+    } else {
+        let set = sm::BuiltCssCandidateSet {
+            id: "text-decoration-computed-candidates".into(),
+            rule_ids: rule_ids.into_iter().collect(),
+        };
+        decide_simple(
+            table,
+            &set,
+            &singleton(css_property),
+            None,
+            None,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    };
+    let decision = resolve_custom_properties(
+        decision,
+        property,
+        &singleton(css_property),
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    match decision {
+        Decision::Absent => Some(text_decoration_none()),
+        Decision::Unresolved { .. } => None,
+        Decision::Winner { value, .. } => match value {
+            sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("inherit") => {
+                tree.element(element).parent.map_or_else(
+                    || Some(text_decoration_none()),
+                    |parent| {
+                        computed_text_decoration_line(
+                            table,
+                            tree,
+                            parent,
+                            viewport,
+                            color_scheme,
+                            depth + 1,
+                        )
+                    },
+                )
+            }
+            sm::StyleValue::Keyword { ref value }
+                if value.eq_ignore_ascii_case("initial") || value.eq_ignore_ascii_case("unset") =>
+            {
+                Some(text_decoration_none())
+            }
+            sm::StyleValue::Keyword { ref value }
+                if value.eq_ignore_ascii_case("revert")
+                    || value.eq_ignore_ascii_case("revert-layer") =>
+            {
+                None
+            }
+            value if accepts_style_value(property, &value) => Some(value),
+            _ => None,
+        },
+    }
+}
+
+fn resolve_text_decoration_inherit(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    if !matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("inherit"))
+    {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let inherited = tree.element(element).parent.map_or_else(
+        || Some(text_decoration_none()),
+        |parent| computed_text_decoration_line(table, tree, parent, viewport, color_scheme, 0),
+    );
+    if let Some(value) = inherited {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        }
+    } else {
+        let reason = "text-decoration-line inherit requires the parent's computed value".to_owned();
+        Decision::Unresolved {
+            reason: reason.clone(),
+            reasons: vec![reason],
+        }
+    }
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -4255,12 +4585,23 @@ fn decide_declaration(
     let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
         let mut outcomes = Vec::new();
         for part in &parts {
-            outcomes.push(decide_simple(
+            let part_properties = singleton(part);
+            let outcome = decide_simple(
                 table,
                 set,
-                &singleton(part),
+                &part_properties,
                 Some(&reference.css_property),
                 extra_rule_ids.as_ref(),
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            );
+            outcomes.push(resolve_custom_properties(
+                outcome,
+                property,
+                &part_properties,
+                table,
                 tree,
                 element,
                 viewport,
@@ -4276,7 +4617,8 @@ fn decide_declaration(
                     value,
                     from,
                     rule_id,
-                } => winners.push((value, from, rule_id)),
+                    declaration_css_property,
+                } => winners.push((value, from, rule_id, declaration_css_property)),
                 Decision::Absent => absent += 1,
                 Decision::Unresolved { reasons, .. } => unresolved.extend(reasons),
             }
@@ -4292,7 +4634,7 @@ fn decide_declaration(
             unresolved_decision(reason.clone(), vec![reason])
         } else if winners.len() == parts.len() {
             let first = winners[0].clone();
-            if winners.iter().any(|(value, _, _)| *value != first.0) {
+            if winners.iter().any(|(value, _, _, _)| *value != first.0) {
                 let reason = "constituent longhands resolve to different values".to_owned();
                 unresolved_decision(reason.clone(), vec![reason])
             } else {
@@ -4300,6 +4642,7 @@ fn decide_declaration(
                     value: first.0,
                     from: first.1,
                     rule_id: first.2,
+                    declaration_css_property: first.3,
                 }
             }
         } else {
@@ -4321,12 +4664,27 @@ fn decide_declaration(
     let decision = resolve_custom_properties(
         decision,
         property,
+        &properties,
         table,
         tree,
         element,
         viewport,
         color_scheme,
     );
+    let decision = resolve_current_color(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let decision = if property == sm::StyleProperty::TextDecorationLine {
+        resolve_text_decoration_inherit(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
@@ -4740,6 +5098,7 @@ fn inherited_seed_value(
     let decision = resolve_custom_properties(
         decision,
         property,
+        &singleton(css_property),
         table,
         tree,
         element,

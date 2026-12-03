@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 dui-core.workspace = true
+dui-css.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 regex.workspace = true
