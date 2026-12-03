@@ -24,6 +24,7 @@ pub(super) struct Compiler<'a> {
     host: Option<HostScope>,
     work: usize,
     active: BTreeMap<(String, String), usize>,
+    export_cache: BTreeMap<(String, String), Option<m::Expr>>,
     first_visit_hooks: bool,
 }
 
@@ -231,7 +232,7 @@ fn declaration_is_const(file: &File, declarator: Ast<'_>) -> bool {
     })
 }
 
-fn assignment_to(file: &File, node: Ast<'_>, name: &str) -> bool {
+fn assignment_to_node(file: &File, node: Ast<'_>, name: &str) -> bool {
     let own = match node.kind() {
         "assignment_expression" | "augmented_assignment_expression" => field(node, "left")
             .map(unwrap_expr)
@@ -243,7 +244,21 @@ fn assignment_to(file: &File, node: Ast<'_>, name: &str) -> bool {
     };
     own || children(node)
         .into_iter()
-        .any(|child| assignment_to(file, child, name))
+        .any(|child| assignment_to_node(file, child, name))
+}
+
+fn assignment_to(file: &File, node: Ast<'_>, name: &str) -> bool {
+    if node != file.tree.root_node() {
+        return assignment_to_node(file, node, name);
+    }
+    if let Some(result) = file.assignment_cache.borrow().get(name) {
+        return *result;
+    }
+    let result = assignment_to_node(file, node, name);
+    file.assignment_cache
+        .borrow_mut()
+        .insert(name.to_owned(), result);
+    result
 }
 
 /// Validate the bounded JavaScript regular-expression subset accepted for `RegExp.test`.
@@ -584,6 +599,7 @@ impl<'a> Compiler<'a> {
             host,
             work: MAX_WORK,
             active: BTreeMap::new(),
+            export_cache: BTreeMap::new(),
             first_visit_hooks: false,
         }
     }
@@ -798,6 +814,11 @@ impl<'a> Compiler<'a> {
         if nesting >= MAX_RECURSION_UNROLL {
             return None;
         }
+        if nesting == 0
+            && let Some(cached) = self.export_cache.get(&key)
+        {
+            return cached.clone();
+        }
         self.active.insert(key.clone(), nesting + 1);
         let result = (|| {
             let declaration = target.declarations().into_iter().find(|declaration| {
@@ -832,6 +853,7 @@ impl<'a> Compiler<'a> {
         })();
         if nesting == 0 {
             self.active.remove(&key);
+            self.export_cache.insert(key, result.clone());
         } else {
             self.active.insert(key, nesting);
         }

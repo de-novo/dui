@@ -5,6 +5,7 @@ use dui_core::source_model::{
 };
 use sha2::{Digest, Sha256};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
@@ -30,6 +31,7 @@ pub struct File {
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
     unresolved_json: bool,
+    pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
 }
 
@@ -1019,6 +1021,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
         unresolved_json: false,
+        assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
     })
 }
