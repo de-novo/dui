@@ -15,6 +15,10 @@ pub struct TextFont {
 pub struct TextStyle {
     pub font: TextFont,
     pub line_height: f64,
+    /// Whether `line_height` is the fallback for CSS `line-height: normal`.
+    /// Measurers with platform font metrics may replace the fallback in that case.
+    #[serde(default)]
+    pub line_height_normal: bool,
     pub white_space: String,
 }
 
@@ -139,6 +143,7 @@ mod tests {
                 letter_spacing: 0.0,
             },
             line_height,
+            line_height_normal: false,
             white_space: "normal".to_owned(),
         }
     }
