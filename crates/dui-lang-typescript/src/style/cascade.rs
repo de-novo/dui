@@ -1046,6 +1046,17 @@ fn parse_border(raw: &str) -> [Option<&str>; 3] {
     [width, style, color]
 }
 
+fn css_wide_keyword(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "initial" => Some("initial"),
+        "inherit" => Some("inherit"),
+        "unset" => Some("unset"),
+        "revert" => Some("revert"),
+        "revert-layer" => Some("revert-layer"),
+        _ => None,
+    }
+}
+
 fn expand_declaration(
     name: &str,
     value: &str,
@@ -1291,12 +1302,20 @@ fn expand_declaration(
             }
         }
         "font" => {
-            // Keep the shorthand truthfully opaque where its grammar is richer than the local subset.
-            for property in ["font-size", "line-height", "font-family", "font-weight"] {
-                longhands.push(m::BuiltCssLonghand {
-                    css_property: property.into(),
-                    value: raw_unresolved(value, "Cannot decompose font shorthand locally"),
-                });
+            if let Some(keyword) = css_wide_keyword(value) {
+                // CSS-wide keywords are not parsed as font grammar: the shorthand copies the
+                // keyword into every longhand.
+                for property in ["font-size", "line-height", "font-family", "font-weight"] {
+                    longhands.push(longhand(property, keyword));
+                }
+            } else {
+                // Keep the shorthand truthfully opaque where its grammar is richer than the local subset.
+                for property in ["font-size", "line-height", "font-family", "font-weight"] {
+                    longhands.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: raw_unresolved(value, "Cannot decompose font shorthand locally"),
+                    });
+                }
             }
         }
         "background" => {
@@ -1665,6 +1684,37 @@ mod tests {
                 m::StyleValue::Unresolved { ref text, .. } if text == "first baseline"
             ));
         }
+    }
+
+    #[test]
+    fn font_shorthand_copies_css_wide_keywords_to_longhands() {
+        let declaration = expand_declaration("font", "inherit", false, source("font:inherit;"));
+        for property in ["font-size", "line-height", "font-family", "font-weight"] {
+            let value = &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value;
+            assert_eq!(
+                value,
+                &m::StyleValue::Keyword {
+                    value: "inherit".into()
+                },
+                "{property}"
+            );
+        }
+
+        let opaque = expand_declaration(
+            "font",
+            "12px/1.5 serif",
+            false,
+            source("font:12px/1.5 serif;"),
+        );
+        assert!(opaque.longhands.iter().all(|longhand| matches!(
+            &longhand.value,
+            m::StyleValue::Unresolved { reason, .. } if reason == "Cannot decompose font shorthand locally"
+        )));
     }
 
     #[test]
