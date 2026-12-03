@@ -24,7 +24,10 @@ class MainActivity : ComponentActivity() {
     private var componentId by mutableStateOf<String?>(null)
     private var unresolvedLabels by mutableStateOf(true)
     private var exportFrames by mutableStateOf(false)
+    private var layoutTreeState by mutableStateOf<SharedLayoutTree?>(null)
+    private var glyphCoverageProbe by mutableStateOf(false)
     private val frameStore = FrameStore()
+    private val sharedDiagnostics = SharedDiagnostics()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +43,20 @@ class MainActivity : ComponentActivity() {
                 val selectedModel = if (selected != null && selected !== model.components.firstOrNull()) {
                     DuiModel(listOf(selected), model.tokens, model.motion, model.documentStyle)
                 } else model
-                DuiExpandedScene(selectedModel, environment, unresolvedLabels, if (exportFrames) frameStore else null)
+                val sharedTree = layoutTreeState
+                if (sharedTree != null) {
+                    DuiSharedLayoutScene(
+                        selectedModel,
+                        sharedTree,
+                        environment,
+                        unresolvedLabels,
+                        if (exportFrames) frameStore else null,
+                        sharedDiagnostics,
+                        glyphCoverageProbe,
+                    )
+                } else {
+                    DuiExpandedScene(selectedModel, environment, unresolvedLabels, if (exportFrames) frameStore else null)
+                }
             }
             LaunchedEffect(modelState, reloadTrigger) {
                 repeat(2) { withFrameNanos { } }
@@ -120,6 +136,15 @@ class MainActivity : ComponentActivity() {
         )
         unresolvedLabels = intent.getStringExtra("unresolvedLabels")?.let { it == "true" || it == "1" } ?: true
         exportFrames = intent.getStringExtra("frameExport")?.let { it == "true" || it == "1" } ?: false
+        glyphCoverageProbe = intent.getStringExtra("glyphCoverageProbe")?.let { it == "true" || it == "1" } ?: false
+        sharedDiagnostics.reset()
+        layoutTreeState = intent.getStringExtra("layoutTree")?.takeIf { it.isNotEmpty() }?.let { treePath ->
+            runCatching { SharedLayoutTree.parse(JSONObject(File(treePath).readText())) }.getOrElse { error ->
+                Log.e("DuiRender", "failed to parse layout tree $treePath", error)
+                File(filesDir, "render-debug").writeText("layout-tree-parse-error: ${error.javaClass.simpleName}: ${error.message}")
+                null
+            }
+        }
     }
 
     private fun writeRenderArtifacts() {
@@ -128,6 +153,12 @@ class MainActivity : ComponentActivity() {
         payload.put("viewportWidth", renderEnvironment.viewportWidth.toDouble())
         payload.put("viewportHeight", renderEnvironment.viewportHeight.toDouble())
         payload.put("colorScheme", renderEnvironment.colorScheme)
+        payload.put("sharedLayout", layoutTreeState != null)
+        payload.put("measuredMissingGlyphs", sharedDiagnostics.measuredMissingGlyphs)
+        payload.put("paintedMissingGlyphs", sharedDiagnostics.paintedMissingGlyphs)
+        payload.put("measuredProbeWidth", sharedDiagnostics.measuredProbeWidth)
+        payload.put("measuredProbeHeight", sharedDiagnostics.measuredProbeHeight)
+        payload.put("measuredProbeAscent", sharedDiagnostics.measuredProbeAscent)
         File(filesDir, "render-ready").writeText(componentId.orEmpty())
         File(filesDir, "render-ready.json").writeText(payload.toString())
         if (exportFrames) {

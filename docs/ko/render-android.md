@@ -1,12 +1,14 @@
 [English](../en/render-android.md) | [简体中文](../zh-CN/render-android.md) | 한국어
 
+> **오래된 번역 안내**: 영어판에 Android shared-layout rollout 세부 내용이 추가되었지만 이 번역은 아직 동기화되지 않았다. [영어 원문](../en/render-android.md)을 기준으로 한다.
+
 # Android 렌더 어댑터
 
 `adapters/render-android/`는 플랫폼 id `android`를 위한 dui 0.4 G3 어댑터 스캐폴드다. 버전 관리된 소스 모델을 읽어 Jetpack Compose로 그린다. Android 소스 코드에서 모델을 추출하지는 않는다.
 
 ## 상태
 
-Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,447개 셀 중 217개가 supported**다. style 셀 1,422개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,230개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
+Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러 증명을 실행했다. **1,453개 셀 중 217개가 supported**다. style 셀 1,422개 중 211개, `when` 셀 5개 전부, `node.layer` 셀 1개가 지원된다. role과 motion 셀은 증명되지 않았다. 나머지 1,236개는 완전한 네이티브 layout 의미 프로브가 아직 구현되지 않아 unsupported다.
 
 측정한 렌더러 환경은 `dui-compose-api37` AVD, 에뮬레이터 device `emu64a16k`, 모델 `sdk_gphone16k_arm64`, Android 17/API 37 `arm64-v8a`다. 물리 패널은 density 420의 1080x2400이고, 캡처 viewport는 density override 160(배율 1.0)의 390x844와 1440x920이다. font scale은 1.0이며 `sp` 셀에는 1.3도 사용한다. 캡처 결과물과 `proof-report.json`은 `adapters/render-android/build/captures/` 아래에 생성되며 커밋하지 않는다.
 
@@ -14,7 +16,7 @@ Android 에뮬레이터에서 네이티브 Compose layout으로 공식 렌더러
 
 | 경로 | 목적 |
 |---|---|
-| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 `crates/dui-core/src/source_model/validate.rs`의 `accepts` 표에서 전체 셀 목록을 프로그램으로 파생한다. 현재 목록은 중복 없는 셀 1,447개다. |
+| `tools/cells.py` | `schemas/source-model.v1.schema.json`과 `crates/dui-core/src/source_model/validate.rs`의 `accepts` 표에서 전체 셀 목록을 프로그램으로 파생한다. 현재 목록은 중복 없는 셀 1,453개다. |
 | `tools/generate_fixtures.py` | 셀마다 독립적으로 지정할 수 있는 컴포넌트를 담은 schema-v1 모델 하나인 `fixtures/cells.json`과 `fixtures/expectations.json`을 쓴다. |
 | `tools/generate_column.py` | 정직한 bootstrap 열을 쓰고 파생된 셀 목록과 동기화되는지 확인한다. |
 | `tools/model-validator/` | `dui_core::source_model::SourceModel::from_json`으로 픽스처를 검증하는 작은 Rust 명령이다. 자체 workspace 표와 lock 파일을 가진다. |
