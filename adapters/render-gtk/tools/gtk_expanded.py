@@ -1110,7 +1110,6 @@ class ExpandedBuilder:
         if kind=="placeholder":
             widget=self.create_placeholder(node.get("reason","placeholder"),node)
             self.shared_exact(widget,box)
-            self.register_shared(node,widget,self.shared_layout_issues(box))
             return widget
         if kind not in ("element","layer"):
             widget=self.create_placeholder("unsupported expanded node kind in shared layout: "+str(kind),node)
@@ -1209,6 +1208,11 @@ class ExpandedBuilder:
                 if child_node is None: continue
                 child=self.build_shared(child_node,values,child_box)
                 self.shared_put(widget,box,child,child_box,values)
+        if tag=="select":
+            for option in children:
+                if (option.get("tag") or "").lower()=="option":
+                    hidden=Gtk.Box(); hidden.set_visible(False)
+                    self.register_shared(option,hidden,[])
         self.register_shared(node,widget,issues)
         self.meta[id(widget)]=(node,values)
         return widget
