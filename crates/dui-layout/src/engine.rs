@@ -1080,6 +1080,17 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
     }
 }
 
+fn cjk_line_break_char(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{1100}'..='\u{11ff}'
+            | '\u{2e80}'..='\u{9fff}'
+            | '\u{ac00}'..='\u{d7af}'
+            | '\u{f900}'..='\u{faff}'
+            | '\u{20000}'..='\u{2a6df}'
+    )
+}
+
 fn inline_content_for(
     nodes: &[sm::Node],
     inherited: &ComputedStyle,
@@ -1296,6 +1307,13 @@ fn inline_content_for(
     let mut break_before = std::collections::BTreeSet::new();
     for (offset, _break_type) in unicode_linebreak::linebreaks(&normalized_text) {
         if offset == 0 || offset == byte_offset {
+            continue;
+        }
+        let before = normalized_text[..offset].chars().next_back();
+        let after = normalized_text[offset..].chars().next();
+        let cjk_break =
+            before.is_some_and(cjk_line_break_char) || after.is_some_and(cjk_line_break_char);
+        if !cjk_break {
             continue;
         }
         if let Some((_, index)) = byte_positions
@@ -2915,7 +2933,7 @@ fn compute_tree_layout(
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
                     let fallback_line_height = effective_line_height(&context.style);
-                    let measured = if context.inline_tokens.is_empty() {
+                    let mut measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
                         let (width, height) = measure_inline_tokens(
@@ -2931,6 +2949,10 @@ fn compute_tree_layout(
                             ascent: fallback_line_height * 0.8,
                         }
                     };
+                    if min_content && measured.width > 0.0 {
+                        measured =
+                            measurer.measure(&context.text, &context.style, Some(measured.width));
+                    }
                     Size {
                         width: known_dimensions
                             .width
