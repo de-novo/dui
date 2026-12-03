@@ -97,6 +97,12 @@ def main():
             raise AssertionError(f"measuring missing glyphs: {diagnostics.get('measuredMissingGlyphs')}")
         if diagnostics.get("paintedMissingGlyphs") != 0:
             raise AssertionError(f"painting missing glyphs: {diagnostics.get('paintedMissingGlyphs')}")
+        measured_width = diagnostics.get("measuredProbeWidth", 0)
+        measured_height = diagnostics.get("measuredProbeHeight", 0)
+        measured_ascent = diagnostics.get("measuredProbeAscent", 0)
+        if measured_width <= 0 or measured_height <= 0 or measured_ascent <= 0:
+            raise AssertionError(f"nonpositive glyph metrics: width={measured_width} height={measured_height} ascent={measured_ascent}")
+        print(f"iOS measured probe width={measured_width} height={measured_height} ascent={measured_ascent}")
         width, height, channels, rows = png.read_png(png_path)
         if (width, height) != (1170, 2532):
             raise AssertionError(f"unexpected capture size {width}x{height}")

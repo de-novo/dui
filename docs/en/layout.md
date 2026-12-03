@@ -2,7 +2,7 @@
 
 English | [简体中文](../zh-CN/layout.md) | [한국어](../ko/layout.md)
 
-> Status: phase-2 GTK and macOS renderer rollouts in review, 2026-12-04 · Issues: [#684](https://github.com/de-novo/dui/issues/684), [#713](https://github.com/de-novo/dui/issues/713). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
+> Status: phase-2 GTK, macOS, and iOS renderer rollouts in review, 2026-12-04 · Issues: [#684](https://github.com/de-novo/dui/issues/684), [#713](https://github.com/de-novo/dui/issues/713), [#717](https://github.com/de-novo/dui/issues/717). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
 
 ## 1. Decision context
 
@@ -148,7 +148,7 @@ The static-site result remains low because many winning declarations are unresol
 1. **render-web**: use `dui-layout` first as an oracle/debug overlay. Compare its boxes with browser layout in explicit verification runs. Do not make the default map path launch a browser.
 2. **render-gtk**: first implementation in review. `dui layout-boxes` runs `dui-layout` and writes a box tree; a Pango JSON-lines measurer supplies fractional, unhinted text metrics; `gtk_capture.py --layout-tree` paints expanded-model nodes at those boxes instead of asking GTK container layout to choose them. The legacy GTK constraint path remains for callers that do not supply a box tree.
 3. **render-macos**: shared-mode implementation in review. `dui-coretext-measurer` supplies Core Text metrics through the JSON-lines measurer protocol. A capture job with `layoutTree` paints the supplied boxes and `textLines` fragments exactly, using the same Core Text font-resolution and fallback implementation as measurement. CSS-styled controls remain CSS-painted boxes; native chrome is limited to proven unstyled `appearance: auto` controls. Capture jobs without `layoutTree` keep the legacy SwiftUI/AppKit native-layout fallback used by the existing cell fixtures.
-4. **render-native / mobile surfaces**: supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
+4. **render-ios / mobile surfaces**: the iOS shared-mode implementation is in review. It uses the same Apple `CoreTextMeasure` source and shared-layout schema as the macOS verification renderer, paints supplied boxes and `textLines` fragments without native re-layout, and applies the same CSS-styled/native-control policy. Other mobile surfaces supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
 5. **all renderers**: treat unresolved boxes as renderer evidence. They may paint the fallback box but must expose the unresolved marker; they must not silently invent a winning declaration.
 6. **production gate**: before replacing a platform layout path, require geometry regression fixtures for block, flex, grid, absolute positioning, intrinsic media, wrapped text and mixed inline content on at least one narrow and one desktop viewport.
 
@@ -156,6 +156,8 @@ The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the 
 
 
 The first macOS shared-mode evidence is in `../evidence/render-macos/714/`. On Obora login, the shared boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements in each viewport). The captures keep the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
+
+The first iOS shared-mode evidence is in `../evidence/render-ios/719/`. On Obora login at 390×844, the shared boxes are 100% within 2px of the Chrome reference (25/25 elements). The simulator capture keeps the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
 
 ## 11. Open phase-2 questions
 
