@@ -240,7 +240,7 @@ def check_placeholder_subject_scheme_and_geometry():
         return sum(1 for y in range(0,35) for x in range(0,180) if max(im.getpixel((x,y)))<120)
     assert dark_count(fs["png"])<dark_count(fl["png"]), {"short":dark_count(fs["png"]),"long":dark_count(fl["png"])}
     dark_model=el("root","main",[decl("background",C("#000000"))],[dict(short)])
-    fdark=frame(dark_model,260,80,document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"dark"})
+    fdark=frame(dark_model,260,80,scheme="dark",document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"dark"})
     imlight=Image.open(io.BytesIO(fs["png"])).convert("RGB")
     imdark=Image.open(io.BytesIO(fdark["png"])).convert("RGB")
     # The placeholder fill follows the proven scheme: light is near-white, dark is a low-contrast dark fill.
