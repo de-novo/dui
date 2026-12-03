@@ -1,0 +1,21 @@
+geometry compared 187/187; within 2px all 1.6% (x 78.1%, y 10.2%, width 67.9%, height 91.4%); within 4px all 1.6%; root causes 24; inherited drift 158; paired 190/192; tag mismatches 0; low confidence 0
+root main dui-expand/index.html#document/55: local max 117.81px deltas={"x":0,"y":0,"width":0,"height":117.8125} text="Rust 2024 · Fact-only UI verification Make the code the single source of truth for development and UI. Today planning do"
+root section dui-expand/index.html#document/57: local max 53.13px deltas={"x":0,"y":0,"width":0,"height":53.125} text="Rust 2024 · Fact-only UI verification Make the code the single source of truth for development and UI. Today planning do"
+root article dui-expand/index.html#document/240: local max 44.09px deltas={"x":0,"y":74.40625,"width":0.671875,"height":44.09375} text="MIT License ★ 16.9k satnaing/shadcn-admin React 19 · Vite 8 · TanStack Router · Tailwind v4 Modern SaaS admin dashboard "
+root a dui-expand/index.html#document/79: local max 34.83px deltas={"x":0,"y":53.125,"width":34.828125,"height":0} text="Open Interactive Canvas Demo"
+root a dui-expand/index.html#document/227: local max 32.77px deltas={"x":0,"y":74.40625,"width":32.765625,"height":0} text="SwiftUI & Compose source map →"
+root span dui-expand/index.html#document/59: local max 28.08px deltas={"x":0,"y":0,"width":28.078125,"height":0.40625} text="Rust 2024 · Fact-only UI verification"
+root strong dui-expand/index.html#document/423: local max 22.59px deltas={"x":22.59375,"y":118.109375,"width":9.71875,"height":0} text="MIT License"
+root select dui-expand/index.html#document/37: local max 21.00px deltas={"x":21.109375,"y":0,"width":-21,"height":0} text="EN 한국어 简体中文"
+root code dui-expand/index.html#document/511: local max 20.53px deltas={"x":20.53125,"y":116.5625,"width":0.5625,"height":1} text="verified"
+root code dui-expand/index.html#document/532: local max 18.95px deltas={"x":18.953125,"y":116.875,"width":0.140625,"height":1} text="DESIGN.md"
+worst a dui-expand/index.html#document/426: max 880.42px deltas={"x":0,"y":138.109375,"width":-880.421875,"height":-20.140625}
+worst p dui-expand/index.html#document/421: max 118.11px deltas={"x":0,"y":118.109375,"width":0,"height":0.71875}
+worst strong dui-expand/index.html#document/423: max 118.11px deltas={"x":22.59375,"y":118.109375,"width":9.71875,"height":0}
+worst p dui-expand/index.html#document/344: max 117.86px deltas={"x":0,"y":117.859375,"width":0.671875,"height":0.625}
+worst p dui-expand/index.html#document/374: max 117.86px deltas={"x":-0.328125,"y":117.859375,"width":0.671875,"height":0.3125}
+worst section dui-expand/index.html#document/431: max 117.83px deltas={"x":0,"y":117.828125,"width":0,"height":0.96875}
+worst h2 dui-expand/index.html#document/433: max 117.83px deltas={"x":0,"y":117.828125,"width":0,"height":0.8125}
+worst body dui-expand/index.html#document/3: max 117.81px deltas={"x":0,"y":0,"width":0,"height":117.8125}
+worst main dui-expand/index.html#document/55: max 117.81px deltas={"x":0,"y":0,"width":0,"height":117.8125}
+worst pre dui-expand/index.html#document/452: max 117.80px deltas={"x":0,"y":117.796875,"width":0.671875,"height":0}

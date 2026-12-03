@@ -377,6 +377,30 @@ class Builder:
         rootnode=self.model["components"][0]["root"]
         return self.build(rootnode,{},self.env.width,True)
 
+class ViewportClipLayoutManager(Gtk.LayoutManager):
+    def __init__(self, width, height):
+        super().__init__()
+        self.width = int(math.ceil(width))
+        self.height = int(math.ceil(height))
+
+    def do_measure(self, widget, orientation, for_size):
+        exact = self.width if orientation == Gtk.Orientation.HORIZONTAL else self.height
+        return (exact, exact, -1, -1)
+
+    def do_allocate(self, widget, width, height, baseline):
+        child = widget.get_first_child()
+        if child is not None:
+            child.allocate(width, height, baseline, None)
+
+
+def viewport_clip(child, width, height):
+    clip = Gtk.Box()
+    clip.set_layout_manager(ViewportClipLayoutManager(width, height))
+    clip.set_overflow(Gtk.Overflow.HIDDEN)
+    clip.append(child)
+    return clip
+
+
 class NativeCapture:
     def __init__(self):
         self.display=Gdk.Display.get_default()
@@ -396,7 +420,7 @@ class NativeCapture:
             return self.render_expanded_frame(model,width,height,inputs)["png"]
         env=Env(width,height,float((inputs or {}).get("fontScale",1.0)),inputs or {})
         builder=Builder(model,env); root=builder.build_root()
-        win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(root)
+        win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(viewport_clip(root,width,height))
         provider=Gtk.CssProvider()
         css="window { background: white; } flowboxchild { background: transparent; }\n"+"\n".join(builder.css)
         provider.load_from_string(css)
@@ -428,7 +452,7 @@ class NativeCapture:
         )
         builder=ExpandedBuilder(model,env)
         canvas,_root,canvas_color=builder.build_canvas()
-        win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(canvas)
+        win=Gtk.Window(); win.set_decorated(False); win.set_default_size(int(width),int(height)); win.set_child(viewport_clip(canvas,width,height))
         provider=Gtk.CssProvider()
         css=f"window {{ background: {canvas_color}; }} flowboxchild {{ background: transparent; }}\n"+"\n".join(builder.css)
         provider.load_from_string(css)

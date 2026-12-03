@@ -1,0 +1,8 @@
+{
+  "experiment": "temporarily removed fonts-noto-cjk, then rendered the same input/tree with origin/main and the PR head implementation",
+  "koFontFamiliesAfterRemoval": [],
+  "mainNoCjk": "27c8ff07e6fb6620ab8d7408912f7e9eb2fc0ff58a79c51754490fc300bf3607",
+  "branchNoCjk": "27c8ff07e6fb6620ab8d7408912f7e9eb2fc0ff58a79c51754490fc300bf3607",
+  "identicalWithoutCjkFont": true,
+  "conclusion": "the tofu was the capture VM font environment, not a renderer regression: both implementations were byte-identical when no Korean-covering fontconfig face was installed"
+}
