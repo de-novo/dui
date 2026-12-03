@@ -3021,6 +3021,34 @@ impl Context<'_> {
                 alternate: Box::new(arm(field(n, "alternative")?)?),
             });
         }
+        if n.kind() == "template_string" {
+            let parts = children(n);
+            if parts.len() > 32
+                || !parts
+                    .iter()
+                    .all(|p| matches!(p.kind(), "string_fragment" | "template_substitution"))
+            {
+                return None;
+            }
+            let mut text = m::Expr::Literal { value: "".into() };
+            for part in parts {
+                let piece = if part.kind() == "string_fragment" {
+                    m::Expr::Literal {
+                        value: self.file.text(part).into(),
+                    }
+                } else if let Some(value) = first(part) {
+                    self.structured_operand_at(value, depth + 1)?
+                } else {
+                    continue;
+                };
+                text = m::Expr::Binary {
+                    operator: "+".into(),
+                    left: Box::new(text),
+                    right: Box::new(piece),
+                };
+            }
+            return Some(text);
+        }
         if n.kind() == "object" {
             let mut properties = BTreeMap::new();
             for child in children(n) {
@@ -3051,7 +3079,18 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "in" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
+                "+" | "&&"
+                    | "||"
+                    | "??"
+                    | "in"
+                    | "==="
+                    | "!=="
+                    | "=="
+                    | "!="
+                    | ">"
+                    | ">="
+                    | "<"
+                    | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),
