@@ -1,0 +1,6 @@
+
+> lint
+> oxlint --deny-warnings adapters apps fixtures packages scripts
+
+Found 0 warnings and 0 errors.
+Finished in 525ms on 252 files with 163 rules using 4 threads.

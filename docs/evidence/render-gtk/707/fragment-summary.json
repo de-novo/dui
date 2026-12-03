@@ -1,0 +1,96 @@
+{
+  "390": [
+    {
+      "viewport": 390,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+      "tag": null,
+      "text": "Google로 계속하기",
+      "line": 0,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 113.1474609375,
+      "height": 20.0,
+      "baseline": 16.891015625,
+      "boxWidth": 113.1474609375,
+      "boxHeight": 20.0,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9"
+    },
+    {
+      "viewport": 390,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "tag": "button",
+      "text": "인증 코드 보내기",
+      "line": 0,
+      "x": 83.66259765625,
+      "y": 12.0,
+      "width": 92.6748046875,
+      "height": 20.0,
+      "baseline": 28.891015625,
+      "boxWidth": 260.0,
+      "boxHeight": 44.0,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/22"
+    },
+    {
+      "viewport": 390,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "tag": "p",
+      "text": "개인정보처리방침",
+      "line": 0,
+      "x": 115.5830078125,
+      "y": 0.0,
+      "width": 78.71875,
+      "height": 16.25,
+      "baseline": 13.723828125,
+      "boxWidth": 260.0,
+      "boxHeight": 16.25,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/29"
+    }
+  ],
+  "1440": [
+    {
+      "viewport": 1440,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
+      "tag": null,
+      "text": "Google로 계속하기",
+      "line": 0,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 113.1474609375,
+      "height": 20.0,
+      "baseline": 16.891015625,
+      "boxWidth": 113.1474609375,
+      "boxHeight": 20.0,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9"
+    },
+    {
+      "viewport": 1440,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "tag": "button",
+      "text": "인증 코드 보내기",
+      "line": 0,
+      "x": 83.66259765625,
+      "y": 4.625,
+      "width": 92.6748046875,
+      "height": 20.0,
+      "baseline": 21.516015625,
+      "boxWidth": 260.0,
+      "boxHeight": 29.25,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/22"
+    },
+    {
+      "viewport": 1440,
+      "boxId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "tag": "p",
+      "text": "개인정보처리방침",
+      "line": 0,
+      "x": 115.5830078125,
+      "y": 0.0,
+      "width": 78.71875,
+      "height": 16.25,
+      "baseline": 13.723828125,
+      "boxWidth": 260.0,
+      "boxHeight": 16.25,
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/29"
+    }
+  ]
+}
