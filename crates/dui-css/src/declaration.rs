@@ -3,7 +3,6 @@
 use crate::value::{color, length, spacing, spacing_value};
 use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
 
-
 fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
     let mut out = Vec::new();
     let mut start = 0usize;
@@ -54,8 +53,11 @@ fn split_track_list(text: &str) -> Vec<&str> {
 
 fn grid_track(raw: &str) -> Option<m::GridTrack> {
     let compact: String = raw.split_ascii_whitespace().collect();
-    if let Some(fr) = compact.strip_suffix("fr").and_then(|v| v.parse::<f64>().ok())
-        && fr.is_finite() && fr >= 0.0
+    if let Some(fr) = compact
+        .strip_suffix("fr")
+        .and_then(|v| v.parse::<f64>().ok())
+        && fr.is_finite()
+        && fr >= 0.0
     {
         return Some(m::GridTrack::Fraction(m::FractionTrack { fr }));
     }
@@ -122,10 +124,10 @@ fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
 }
 
 fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
-    if let Some(value) = auto_fit_grid_minimum(raw) {
-        return Some((vec![P::GridColumnMinimum], value));
+    if let Some(value) = grid_tracks(raw) {
+        return Some((vec![P::GridTemplateColumns], value));
     }
-    grid_tracks(raw).map(|value| (vec![P::GridTemplateColumns], value))
+    auto_fit_grid_minimum(raw).map(|value| (vec![P::GridColumnMinimum], value))
 }
 
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
@@ -140,7 +142,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
         match name {
             "grid-template-columns" => return grid_template_value(raw),
             "grid-template-rows" => {
-                return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value))
+                return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value));
             }
             "font-weight" => (
                 vec![P::FontWeight],

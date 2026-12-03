@@ -3099,7 +3099,6 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     None
 }
 
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CalcDimension {
     Number,
@@ -3149,8 +3148,15 @@ struct CssCalcParser<'a> {
 
 impl CssCalcParser<'_> {
     fn skip_ws(&mut self) {
-        while self.text[self.at..].chars().next().is_some_and(char::is_whitespace) {
-            self.at += self.text[self.at..].chars().next().map_or(0, char::len_utf8);
+        while self.text[self.at..]
+            .chars()
+            .next()
+            .is_some_and(char::is_whitespace)
+        {
+            self.at += self.text[self.at..]
+                .chars()
+                .next()
+                .map_or(0, char::len_utf8);
         }
     }
     fn consume(&mut self, expected: char) -> bool {
@@ -3245,18 +3251,22 @@ impl CssCalcParser<'_> {
                 .is_some_and(|first| args.iter().all(|arg| arg.dimension == first.dimension))
         };
         match (function, args.as_slice()) {
-            ("min", [first, rest @ ..]) if same(&args) => rest.iter().try_fold(*first, |best, arg| {
-                Some(CalcNumber {
-                    value: best.value.min(arg.value),
-                    dimension: best.dimension,
+            ("min", [first, rest @ ..]) if same(&args) => {
+                rest.iter().try_fold(*first, |best, arg| {
+                    Some(CalcNumber {
+                        value: best.value.min(arg.value),
+                        dimension: best.dimension,
+                    })
                 })
-            }),
-            ("max", [first, rest @ ..]) if same(&args) => rest.iter().try_fold(*first, |best, arg| {
-                Some(CalcNumber {
-                    value: best.value.max(arg.value),
-                    dimension: best.dimension,
+            }
+            ("max", [first, rest @ ..]) if same(&args) => {
+                rest.iter().try_fold(*first, |best, arg| {
+                    Some(CalcNumber {
+                        value: best.value.max(arg.value),
+                        dimension: best.dimension,
+                    })
                 })
-            }),
+            }
             ("clamp", [min, preferred, max])
                 if min.dimension == preferred.dimension && preferred.dimension == max.dimension =>
             {
@@ -3277,7 +3287,9 @@ impl CssCalcParser<'_> {
                 || bytes[self.at] == b'.'
                 || ((bytes[self.at] == b'e' || bytes[self.at] == b'E')
                     && self.at > start
-                    && bytes.get(self.at + 1).is_some_and(|b| b.is_ascii_digit() || *b == b'-' || *b == b'+')))
+                    && bytes
+                        .get(self.at + 1)
+                        .is_some_and(|b| b.is_ascii_digit() || *b == b'-' || *b == b'+')))
         {
             if bytes[self.at] == b'e' || bytes[self.at] == b'E' {
                 self.at += 1;
@@ -3317,7 +3329,9 @@ impl CssCalcParser<'_> {
             "" if percent || dimension == CalcDimension::Number => 1.0,
             "px" => 1.0,
             "pt" => 96.0 / 72.0,
-            "rem" => self.viewport.map_or(16.0, |viewport| viewport.initial_font_size),
+            "rem" => self
+                .viewport
+                .map_or(16.0, |viewport| viewport.initial_font_size),
             "vw" | "svw" | "lvw" | "dvw" => self.viewport?.width / 100.0,
             "vh" | "svh" | "lvh" | "dvh" => self.viewport?.height? / 100.0,
             "vmin" => self.viewport?.width.min(self.viewport?.height?) / 100.0,
@@ -3362,14 +3376,9 @@ fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
     }
 }
 
-fn parse_calc_length_text(text: &str) -> Option<sm::StyleValue> {
-    evaluate_calc_text(text, None).and_then(calc_style_value)
-}
-
 fn parse_calc_length_viewport(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
     evaluate_calc_text(text, viewport).and_then(calc_style_value)
 }
-
 
 #[derive(Clone, Copy, Debug)]
 struct RgbaColor {
@@ -3389,7 +3398,11 @@ fn hex_color_rgba(text: &str) -> Option<RgbaColor> {
     } else {
         hex.to_owned()
     };
-    let channel = |at: usize| u8::from_str_radix(&expanded[at..at + 2], 16).ok().map(f64::from);
+    let channel = |at: usize| {
+        u8::from_str_radix(&expanded[at..at + 2], 16)
+            .ok()
+            .map(f64::from)
+    };
     Some(RgbaColor {
         red: channel(0)?,
         green: channel(2)?,
@@ -3542,10 +3555,7 @@ fn parse_color_weight(text: &str) -> Option<(RgbaColor, Option<f64>)> {
 }
 
 fn color_mix_rgba(text: &str) -> Option<RgbaColor> {
-    let inner = text
-        .trim()
-        .strip_prefix("color-mix(")?
-        .strip_suffix(')')?;
+    let inner = text.trim().strip_prefix("color-mix(")?.strip_suffix(')')?;
     let parts = split_top_level_commas(inner)?;
     if parts.len() != 3 || !parts[0].eq_ignore_ascii_case("in srgb") {
         return None;
