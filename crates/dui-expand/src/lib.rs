@@ -867,6 +867,53 @@ fn regex_test_pure(regex: &RuntimeValue, input: &str) -> Option<bool> {
         .map(|regex| regex.is_match(input))
 }
 
+fn string_index_of_utf16(input: &str, needle: &str, position: isize) -> isize {
+    let haystack: Vec<u16> = input.encode_utf16().collect();
+    let needle: Vec<u16> = needle.encode_utf16().collect();
+    let start = usize::try_from(position.max(0)).unwrap_or(usize::MAX);
+    if needle.is_empty() {
+        return start.min(haystack.len()) as isize;
+    }
+    if start >= haystack.len() || needle.len() > haystack.len() {
+        return -1;
+    }
+    for index in start..=haystack.len().saturating_sub(needle.len()) {
+        if haystack[index..index + needle.len()] == needle[..] {
+            return index as isize;
+        }
+    }
+    -1
+}
+
+fn string_split_utf16(
+    input: &str,
+    separator: &str,
+    limit: Option<usize>,
+) -> Option<Vec<RuntimeValue>> {
+    if separator.is_empty() {
+        let units: Vec<u16> = input.encode_utf16().collect();
+        let mut out = Vec::new();
+        for unit in units {
+            let value = String::from_utf16(&[unit]).ok()?;
+            out.push(RuntimeValue::String(value));
+        }
+        if let Some(limit) = limit {
+            out.truncate(limit);
+        }
+        return Some(out);
+    }
+    let mut parts: Vec<&str> = input.split(separator).collect();
+    if let Some(limit) = limit {
+        parts.truncate(limit);
+    }
+    Some(
+        parts
+            .into_iter()
+            .map(|part| RuntimeValue::String(part.to_owned()))
+            .collect(),
+    )
+}
+
 fn string_slice_utf16(input: &str, start: isize, end: Option<isize>) -> Option<String> {
     let units: Vec<u16> = input.encode_utf16().collect();
     let len = units.len() as isize;
@@ -1943,6 +1990,37 @@ impl<'a> Expander<'a> {
                     None => Eval::unknown(),
                 }
             }
+            "findIndex" => {
+                let Some(items) = values.first().and_then(array_items) else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::PureFunction(callback)) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                if items.len() > 2048 {
+                    return Eval::unknown();
+                }
+                for (index, item) in items.iter().enumerate() {
+                    let mut nested = callback.scope.clone();
+                    for (parameter_index, parameter) in callback.parameters.iter().enumerate() {
+                        let argument = match parameter_index {
+                            0 => Some(Eval::known(item.clone())),
+                            1 => Some(Eval::known(RuntimeValue::Number(index as f64))),
+                            2 => Some(Eval::known(RuntimeValue::Array(items.clone()))),
+                            _ => None,
+                        };
+                        Self::bind_pure_parameter(&mut nested, parameter, argument);
+                    }
+                    let result = self.eval_expr(&callback.body, &nested, None, budget);
+                    if !result.known {
+                        return Eval::unknown();
+                    }
+                    if truthy(&result.value) {
+                        return Eval::known(RuntimeValue::Number(index as f64));
+                    }
+                }
+                Eval::known(RuntimeValue::Number(-1.0))
+            }
             "find" | "map" | "filter" | "some" | "every" | "flatMap" => {
                 let Some(items) = values.first().and_then(array_items) else {
                     return Eval::unknown();
@@ -2109,6 +2187,40 @@ impl<'a> Expander<'a> {
                 }
                 _ => Eval::unknown(),
             },
+            "indexOf" => {
+                let Some(RuntimeValue::String(input)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::String(needle)) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                let position = match values.get(2).and_then(runtime_number) {
+                    Some(value) if value.is_finite() => value as isize,
+                    Some(_) => return Eval::unknown(),
+                    None => 0,
+                };
+                Eval::known(RuntimeValue::Number(
+                    string_index_of_utf16(input, needle, position) as f64,
+                ))
+            }
+            "split" => {
+                let Some(RuntimeValue::String(input)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(RuntimeValue::String(separator)) = values.get(1) else {
+                    return Eval::unknown();
+                };
+                let limit = match values.get(2).and_then(runtime_number) {
+                    Some(value) if value.is_finite() && value >= 0.0 => Some(value as usize),
+                    Some(_) => return Eval::unknown(),
+                    None => None,
+                };
+                string_split_utf16(input, separator, limit)
+                    .map(|items| {
+                        Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
+                    })
+                    .unwrap_or_else(Eval::unknown)
+            }
             "at" => {
                 let Some(RuntimeValue::Number(index)) = values.get(1) else {
                     return Eval::unknown();
@@ -6049,6 +6161,10 @@ mod tests {
             {"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2},{"kind":"literal","value":3}]},
             {"kind":"function","parameters":[{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":">","left":{"kind":"binding","name":"n"},"right":{"kind":"literal","value":1}}}
         ]});
+        let find_index = json!({"kind":"builtin","name":"findIndex","arguments":[
+            {"kind":"array","items":[{"kind":"literal","value":1},{"kind":"literal","value":2},{"kind":"literal","value":3}]},
+            {"kind":"function","parameters":[{"kind":"identifier","name":"n"}],"body":{"kind":"binary","operator":">","left":{"kind":"binding","name":"n"},"right":{"kind":"literal","value":1}}}
+        ]});
         let regex = json!({"kind":"object","properties":{
             "$duiPureRegex":{"kind":"literal","value":true},
             "pattern":{"kind":"literal","value":"a"},
@@ -6083,6 +6199,9 @@ mod tests {
             "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
             "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
+        root_element["props"]["data-find-index"] = find_index;
+        root_element["props"]["data-index-of"] = json!({"kind":"builtin","name":"indexOf","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"/"}]});
+        root_element["props"]["data-split"] = json!({"kind":"builtin","name":"split","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"?"}]});
         root_element["props"]["data-regex-test"] = json!({"kind":"builtin","name":"regexTest","arguments":[
             regex_test,
             {"kind":"literal","value":"relative w-full"}
@@ -6102,6 +6221,9 @@ mod tests {
             ("data-slice", json!("bc")),
             ("data-map", json!([2.0, 3.0])),
             ("data-filter", json!([2.0, 3.0])),
+            ("data-find-index", json!(1.0)),
+            ("data-index-of", json!(5.0)),
+            ("data-split", json!(["alpha/beta", "x"])),
             ("data-round", json!(3.0)),
             ("data-boolean", json!(false)),
             ("data-string", json!("2")),

@@ -976,6 +976,30 @@ impl<'a> Compiler<'a> {
                 if let Some(value) = self.host_value(file, name, host_active) {
                     return value;
                 }
+                if self.global(file, name, lexical, host_active)
+                    && matches!(name, "Boolean" | "Number" | "String" | "encodeURIComponent")
+                {
+                    let parameter = m::BindingPattern::Identifier {
+                        name: "value".into(),
+                    };
+                    let body = m::Expr::Builtin {
+                        name: match name {
+                            "Boolean" => "boolean",
+                            "Number" => "number",
+                            "String" => "string",
+                            _ => "encodeURIComponent",
+                        }
+                        .into(),
+                        arguments: vec![m::Expr::Binding {
+                            name: "value".into(),
+                            path: vec![],
+                        }],
+                    };
+                    return m::Expr::Function {
+                        parameters: vec![parameter],
+                        body: Box::new(body),
+                    };
+                }
                 self.symbol_expression(file, name, depth + 1)
                     .unwrap_or_else(|| self.opaque_expr(file, node, lexical, host_active, depth))
             }
@@ -1677,6 +1701,25 @@ impl<'a> Compiler<'a> {
                     return Some(m::Expr::Builtin {
                         name: "keys".into(),
                         arguments: vec![receiver],
+                    });
+                }
+                "findIndex" if argument_nodes.len() == 1 => {
+                    let callback =
+                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    if is_opaque(&callback) {
+                        return None;
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "findIndex".into(),
+                        arguments: vec![receiver, callback],
+                    });
+                }
+                "indexOf" | "split" if matches!(argument_nodes.len(), 1 | 2) => {
+                    let mut all = vec![receiver];
+                    all.extend(arguments(self));
+                    return Some(m::Expr::Builtin {
+                        name: property.into(),
+                        arguments: all,
                     });
                 }
                 "includes" | "at" | "join" if argument_nodes.len() == 1 => {
