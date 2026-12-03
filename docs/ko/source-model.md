@@ -238,6 +238,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `boxSizing` | keyword: `content-box`, `border-box` | 너비·높이와 크기 한계를 내용 상자 또는 테두리 상자 기준으로 재는 방법 |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | 열 또는 행 트랙의 순서 있는 목록 |
 | `gridColumnStart`, `gridRowStart` | 1 이상의 정수 number 또는 keyword `auto` | 자식이 놓이는 첫 그리드 줄 |
+| `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number 또는 keyword `auto` | 자식이 끝나는 그리드 줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다 |
 | `gridColumnSpan`, `gridRowSpan` | 1 이상의 정수 number | 자식이 차지하는 그리드 트랙 수 |
 | `transform` | `transforms` | 순서 있는 페인트 시점 이동·크기·회전 연산. 레이아웃 상자는 움직이지 않는다 |
 | `transformOriginX`, `transformOriginY` | length 또는 clamp | transform의 기준점. 없으면 요소 가운데 |

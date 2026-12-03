@@ -7771,6 +7771,318 @@
       "cell": "motion.easing.cubicBezier",
       "status": "unsupported",
       "reason": "not-implemented"
+    },
+    {
+      "cell": "style.colorScheme=light",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.colorScheme=dark",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.colorScheme=normal",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.colorScheme=inherit",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.colorScheme=token",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.colorScheme=unresolved",
+      "status": "unsupported",
+      "reason": "element-color-scheme-not-implemented-document-scheme-only"
+    },
+    {
+      "cell": "style.justifyItems=center",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment is applied as the container-wide default for child widgets.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyItems__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyItems=center'"
+    },
+    {
+      "cell": "style.justifyItems=end",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment is applied as the container-wide default for child widgets.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyItems__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyItems=end'"
+    },
+    {
+      "cell": "style.justifyItems=start",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment is applied as the container-wide default for child widgets.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyItems__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyItems=start'"
+    },
+    {
+      "cell": "style.justifyItems=stretch",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment is applied as the container-wide default for child widgets.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifyItems__stretch.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifyItems=stretch'"
+    },
+    {
+      "cell": "style.justifySelf=auto",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment overrides the container justifyItems default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifySelf__auto.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifySelf=auto'"
+    },
+    {
+      "cell": "style.justifySelf=center",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment overrides the container justifyItems default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifySelf__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifySelf=center'"
+    },
+    {
+      "cell": "style.justifySelf=end",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment overrides the container justifyItems default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifySelf__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifySelf=end'"
+    },
+    {
+      "cell": "style.justifySelf=start",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment overrides the container justifyItems default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifySelf__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifySelf=start'"
+    },
+    {
+      "cell": "style.justifySelf=stretch",
+      "status": "supported",
+      "mapping": "GTK widget horizontal alignment overrides the container justifyItems default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.justifySelf__stretch.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.justifySelf=stretch'"
+    },
+    {
+      "cell": "style.alignSelf=auto",
+      "status": "supported",
+      "mapping": "GTK widget vertical alignment overrides the parent cross-axis default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignSelf__auto.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignSelf=auto'"
+    },
+    {
+      "cell": "style.alignSelf=center",
+      "status": "supported",
+      "mapping": "GTK widget vertical alignment overrides the parent cross-axis default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignSelf__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignSelf=center'"
+    },
+    {
+      "cell": "style.alignSelf=end",
+      "status": "supported",
+      "mapping": "GTK widget vertical alignment overrides the parent cross-axis default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignSelf__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignSelf=end'"
+    },
+    {
+      "cell": "style.alignSelf=start",
+      "status": "supported",
+      "mapping": "GTK widget vertical alignment overrides the parent cross-axis default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignSelf__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignSelf=start'"
+    },
+    {
+      "cell": "style.alignSelf=stretch",
+      "status": "supported",
+      "mapping": "GTK widget vertical alignment overrides the parent cross-axis default; auto inherits that default.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignSelf__stretch.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignSelf=stretch'"
+    },
+    {
+      "cell": "style.alignContent=center",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__center.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=center'"
+    },
+    {
+      "cell": "style.alignContent=end",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__end.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=end'"
+    },
+    {
+      "cell": "style.alignContent=spaceAround",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__spaceAround.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=spaceAround'"
+    },
+    {
+      "cell": "style.alignContent=spaceBetween",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__spaceBetween.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=spaceBetween'"
+    },
+    {
+      "cell": "style.alignContent=spaceEvenly",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__spaceEvenly.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=spaceEvenly'"
+    },
+    {
+      "cell": "style.alignContent=start",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__start.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=start'"
+    },
+    {
+      "cell": "style.alignContent=stretch",
+      "status": "supported",
+      "mapping": "Wrapped flex lines are packed or distributed in the GTK flow-box cross axis according to alignContent.",
+      "fixture": "adapters/render-gtk/fixtures/cells/style.alignContent__stretch.json",
+      "check": "python3 adapters/render-gtk/tools/check.py --cell 'style.alignContent=stretch'"
+    },
+    {
+      "cell": "style.justifyItems=baseline",
+      "status": "unsupported",
+      "reason": "baseline-alignment-unimplemented"
+    },
+    {
+      "cell": "style.justifyItems=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifyItems=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=baseline",
+      "status": "unsupported",
+      "reason": "baseline-alignment-unimplemented"
+    },
+    {
+      "cell": "style.justifySelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.justifySelf=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=baseline",
+      "status": "unsupported",
+      "reason": "baseline-alignment-unimplemented"
+    },
+    {
+      "cell": "style.alignSelf=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignSelf=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=baseline",
+      "status": "unsupported",
+      "reason": "baseline-alignment-unimplemented"
+    },
+    {
+      "cell": "style.alignContent=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.alignContent=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillLayers=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillLayers=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fillLayers=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.appearance=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.appearance=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.appearance=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.appearance=auto",
+      "status": "unsupported",
+      "reason": "native-control-appearance-not-implemented"
+    },
+    {
+      "cell": "style.appearance=button",
+      "status": "unsupported",
+      "reason": "native-control-appearance-not-implemented"
+    },
+    {
+      "cell": "style.appearance=menulist",
+      "status": "unsupported",
+      "reason": "native-control-appearance-not-implemented"
+    },
+    {
+      "cell": "style.appearance=none",
+      "status": "unsupported",
+      "reason": "native-control-appearance-not-implemented"
+    },
+    {
+      "cell": "style.appearance=textfield",
+      "status": "unsupported",
+      "reason": "native-control-appearance-not-implemented"
     }
   ]
 }

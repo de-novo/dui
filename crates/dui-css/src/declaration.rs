@@ -160,6 +160,22 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
             "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
+            "grid-column-start" => (
+                vec![P::GridColumnStart],
+                crate::value::grid_line_value(raw, false),
+            ),
+            "grid-column-end" => (
+                vec![P::GridColumnEnd],
+                crate::value::grid_line_value(raw, true),
+            ),
+            "grid-row-start" => (
+                vec![P::GridRowStart],
+                crate::value::grid_line_value(raw, false),
+            ),
+            "grid-row-end" => (
+                vec![P::GridRowEnd],
+                crate::value::grid_line_value(raw, true),
+            ),
             "color" => (vec![P::Color], color(raw)),
             "background-image" => (
                 vec![P::FillLayers],

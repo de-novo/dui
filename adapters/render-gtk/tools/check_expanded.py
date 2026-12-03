@@ -20,8 +20,10 @@ def decl(p,v,when=None):
     d={"property":p,"value":v,"from":{"syntax":"test","text":p}}
     if when: d["when"]=when
     return d
-def el(id,tag,style=None,children=None):
-    return {"kind":"element","id":id,"tag":tag,"style":style or [],"children":children or []}
+def el(id,tag,style=None,children=None,props=None):
+    out={"kind":"element","id":id,"tag":tag,"style":style or [],"children":children or []}
+    if props: out["props"]=props
+    return out
 def text(s): return {"kind":"text","parts":[{"kind":"literal","value":s}]}
 def model(root):
     return {"schemaVersion":1,"extractor":{"name":"test","version":"0"},"components":[{"id":"test#Component","root":root}],"documentStyle":{},"tokens":[]}
@@ -161,6 +163,95 @@ def check_badges_avoid_text_and_keep_geometry():
             if max(c)<100: dark+=1
     assert dark==0, {"badge":[x0,y0,x1,y1],"coveredDarkPixels":dark}
 
+
+def check_secondary_alignment_contract():
+    grid=el("grid","div",[decl("display",K("grid")),decl("width",L(100)),decl("height",L(40)),decl("justifyItems",K("center")),decl("alignItems",K("end"))],[
+        el("grid-default","div",[decl("width",L(10)),decl("height",L(10))]),
+        el("grid-self","div",[decl("width",L(10)),decl("height",L(10)),decl("justifySelf",K("end")),decl("alignSelf",K("start"))]),
+    ])
+    flex=el("flex","div",[decl("display",K("flex")),decl("direction",K("row")),decl("wrap",K("wrap")),decl("width",L(30)),decl("height",L(60)),decl("alignContent",K("spaceBetween"))],[
+        el("flex-line-0","div",[decl("width",L(20)),decl("height",L(10))]),
+        el("flex-line-1","div",[decl("width",L(20)),decl("height",L(10))]),
+    ])
+    root=el("root","main",[decl("display",K("flex")),decl("direction",K("column"))],[grid,flex])
+    f=frame(root,160,140,document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"})
+    gridb=byid(f,"grid"); gd=byid(f,"grid-default"); gs=byid(f,"grid-self")
+    flexb=byid(f,"flex"); first=byid(f,"flex-line-0"); second=byid(f,"flex-line-1")
+    assert abs((gd["x"]-gridb["x"])-45)<=1, gd
+    assert abs((gd["y"]-gridb["y"])-10)<=1, gd
+    assert abs((gs["x"]-gridb["x"])-90)<=1, gs
+    assert abs((gs["y"]-gridb["y"])-20)<=1, gs
+    assert abs(first["y"]-flexb["y"])<=1, first
+    assert abs((second["y"]-flexb["y"])-50)<=1, second
+
+def check_svg_icon_strokes():
+    svg=el("icon","svg",props={
+        "viewBox":{"kind":"literal","value":"0 0 24 24"},
+        "width":{"kind":"literal","value":24},"height":{"kind":"literal","value":24},
+    },children=[
+        el("icon-circle","circle",props={"cx":{"kind":"literal","value":12},"cy":{"kind":"literal","value":12},"r":{"kind":"literal","value":8},"fill":{"kind":"literal","value":"none"},"stroke":{"kind":"literal","value":"currentColor"},"strokeWidth":{"kind":"literal","value":2}}),
+        el("icon-path","path",props={"d":{"kind":"literal","value":"m6 9 6 6 6-6"},"fill":{"kind":"literal","value":"none"},"stroke":{"kind":"literal","value":"currentColor"},"stroke-width":{"kind":"literal","value":2},"strokeLinecap":{"kind":"literal","value":"round"},"strokeLinejoin":{"kind":"literal","value":"round"}}),
+    ])
+    row=el("row","div",[decl("display",K("flex")),decl("direction",K("row")),decl("color",C("#000000")),decl("background",C("#ffffff"))],[svg])
+    root=el("root","main",[decl("display",K("flex")),decl("direction",K("column"))],[row])
+    f=frame(root,80,60,document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"})
+    icon=byid(f,"icon"); circle=byid(f,"icon-circle"); path=byid(f,"icon-path")
+    assert abs(icon["width"]-24)<=1 and abs(icon["height"]-24)<=1, icon
+    assert abs(circle["width"]-16)<=1 and abs(path["width"]-12)<=1, {"circle":circle,"path":path}
+    from PIL import Image
+    import io
+    im=Image.open(io.BytesIO(f["png"])).convert("RGB")
+    x0=int(icon["x"]); y0=int(icon["y"])
+    dark=sum(1 for y in range(y0,y0+24) for x in range(x0,x0+24) if max(im.getpixel((x,y)))<100)
+    assert dark>=20, {"darkPixels":dark,"icon":icon}
+
+def check_fill_layers_painter_order_and_fallback():
+    fill={"kind":"fillLayers","layers":[
+        {"paint":{"kind":"solid","color":"#ff0000"}},
+        {"paint":{"kind":"solid","color":"#0000ff80"},"size":{"kind":"explicit","width":L(40),"height":L(60)},"position":{"x":{"alignment":0},"y":{"alignment":0}},"repeat":{"x":"noRepeat","y":"noRepeat"}},
+    ]}
+    root=el("root","main",[decl("width",L(80)),decl("height",L(60)),decl("fillLayers",fill)])
+    f=frame(root,100,80,document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"})
+    assert f["report"]["unrenderable"]==[], f["report"]
+    from PIL import Image
+    import io
+    im=Image.open(io.BytesIO(f["png"])).convert("RGB")
+    left=im.getpixel((20,30)); right=im.getpixel((60,30))
+    assert abs(left[0]-127)<=4 and left[1]<=4 and abs(left[2]-128)<=4, left
+    assert abs(right[0]-255)<=4 and right[1]<=4 and right[2]<=4, right
+    unsupported_image={"kind":"fillLayers","layers":[{"paint":{"kind":"image","reference":{"kind":"project","path":"images/missing.png"}}}]}
+    bad=el("root","main",[decl("width",L(20)),decl("height",L(20)),decl("fillLayers",unsupported_image)])
+    bf=frame(bad,40,40,document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"})
+    assert any(x.get("property")=="fillLayers" for x in bf["report"]["unrenderable"]), bf["report"]
+
+def check_placeholder_subject_scheme_and_geometry():
+    reason="a very long diagnostic reason that must not be visible as ordinary placeholder content"
+    short={"kind":"placeholder","id":"dui-expand/placeholder-short","reason":reason,"subject":"file"}
+    long={"kind":"placeholder","id":"dui-expand/placeholder-long","reason":reason,"subject":"this is a much longer visible subject label"}
+    light=el("root","main",[decl("background",C("#ffffff"))],[short])
+    document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"}
+    fs=frame(light,260,80,document=document)
+    rootlong=el("root","main",[decl("background",C("#ffffff"))],[long])
+    fl=frame(rootlong,260,80,document=document)
+    from PIL import Image
+    import io
+    def dark_count(data):
+        im=Image.open(io.BytesIO(data)).convert("RGB")
+        return sum(1 for y in range(0,35) for x in range(0,180) if max(im.getpixel((x,y)))<120)
+    assert dark_count(fs["png"])<dark_count(fl["png"]), {"short":dark_count(fs["png"]),"long":dark_count(fl["png"])}
+    dark_model=el("root","main",[decl("background",C("#000000"))],[dict(short)])
+    fdark=frame(dark_model,260,80,scheme="dark",document={"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"dark"})
+    imlight=Image.open(io.BytesIO(fs["png"])).convert("RGB")
+    imdark=Image.open(io.BytesIO(fdark["png"])).convert("RGB")
+    # The placeholder fill follows the proven scheme: light is near-white, dark is a low-contrast dark fill.
+    def near_count(im,target,tolerance=8):
+        return sum(
+            1 for y in range(2,32) for x in range(2,180)
+            if max(abs(im.getpixel((x,y))[channel]-target[channel]) for channel in range(3))<=tolerance
+        )
+    assert near_count(imlight,(245,245,245))>100, near_count(imlight,(245,245,245))
+    assert near_count(imdark,(38,38,38))>100, near_count(imdark,(38,38,38))
+
 def main():
     checks=[
         ("maxwidth-control",check_maxwidth_control),
@@ -173,6 +264,10 @@ def main():
         ("inherited-unresolved-color-fallback",check_inherited_unresolved_color_fallback),
         ("expanded-root-font-size",check_expanded_root_font_size),
         ("badges-avoid-text-and-keep-geometry",check_badges_avoid_text_and_keep_geometry),
+        ("secondary-alignment-contract",check_secondary_alignment_contract),
+        ("svg-icon-strokes",check_svg_icon_strokes),
+        ("fill-layers-painter-order-and-fallback",check_fill_layers_painter_order_and_fallback),
+        ("placeholder-subject-scheme-and-geometry",check_placeholder_subject_scheme_and_geometry),
     ]
     results=[]
     for name,fn in checks:
