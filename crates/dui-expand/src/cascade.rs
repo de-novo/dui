@@ -4492,6 +4492,149 @@ fn computed_text_decoration_line(
     }
 }
 
+fn relative_font_weight(inherited: f64, bolder: bool) -> f64 {
+    if bolder {
+        match inherited {
+            w if w < 100.0 => 400.0,
+            w if w < 350.0 => 400.0,
+            w if w < 550.0 => 700.0,
+            w if w < 750.0 => 900.0,
+            w if w < 900.0 => 900.0,
+            w => w,
+        }
+    } else {
+        match inherited {
+            w if w < 100.0 => w,
+            w if w < 350.0 => 100.0,
+            w if w < 550.0 => 100.0,
+            w if w < 750.0 => 400.0,
+            w if w < 900.0 => 700.0,
+            _ => 700.0,
+        }
+    }
+}
+
+fn inherited_font_weight(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    depth: usize,
+) -> Option<f64> {
+    if depth > 32 {
+        return None;
+    }
+    let parent = tree.element(element).parent;
+    let fallback = move |depth: usize| {
+        parent.map_or(Some(400.0), |parent| {
+            inherited_font_weight(table, tree, parent, viewport, color_scheme, depth + 1)
+        })
+    };
+    let rule_ids = exact_rule_ids(table, "font-weight");
+    if rule_ids.is_empty() {
+        return fallback(depth);
+    }
+    let set = sm::BuiltCssCandidateSet {
+        id: "inherited-font-weight".into(),
+        rule_ids: rule_ids.into_iter().collect(),
+    };
+    let decision = decide_simple(
+        table,
+        &set,
+        &singleton("font-weight"),
+        None,
+        None,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let Decision::Winner { value, .. } = decision else {
+        return fallback(depth);
+    };
+    match value {
+        sm::StyleValue::Number { value } => Some(value),
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("normal") => {
+            Some(400.0)
+        }
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("bold") => Some(700.0),
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("bolder") => {
+            fallback(depth).map(|inherited| relative_font_weight(inherited, true))
+        }
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("lighter") => {
+            fallback(depth).map(|inherited| relative_font_weight(inherited, false))
+        }
+        sm::StyleValue::Keyword { ref value }
+            if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("unset") =>
+        {
+            fallback(depth)
+        }
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
+            Some(400.0)
+        }
+        _ => fallback(depth),
+    }
+}
+
+fn resolve_font_weight_keywords(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let sm::StyleValue::Keyword { value: keyword } = &value else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    let resolved = if keyword.eq_ignore_ascii_case("normal") {
+        Some(400.0)
+    } else if keyword.eq_ignore_ascii_case("bold") {
+        Some(700.0)
+    } else if keyword.eq_ignore_ascii_case("bolder") || keyword.eq_ignore_ascii_case("lighter") {
+        tree.element(element)
+            .parent
+            .and_then(|parent| {
+                inherited_font_weight(table, tree, parent, viewport, color_scheme, 0)
+            })
+            .map(|inherited| {
+                relative_font_weight(inherited, keyword.eq_ignore_ascii_case("bolder"))
+            })
+    } else {
+        None
+    };
+    if let Some(value) = resolved {
+        Decision::Winner {
+            value: sm::StyleValue::Number { value },
+            from,
+            rule_id,
+            declaration_css_property,
+        }
+    } else {
+        Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        }
+    }
+}
+
 fn resolve_text_decoration_inherit(
     decision: Decision,
     table: &sm::BuiltCssCascade,
@@ -4695,6 +4838,8 @@ fn decide_declaration(
     );
     let decision = if property == sm::StyleProperty::TextDecorationLine {
         resolve_text_decoration_inherit(decision, table, tree, element, viewport, color_scheme)
+    } else if property == sm::StyleProperty::FontWeight {
+        resolve_font_weight_keywords(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };

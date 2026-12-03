@@ -25,7 +25,7 @@ pre { font-family: monospace; white-space: pre; margin: 1em 0; }
 
 /* HTML Standard 15.3.4: phrasing content */
 a[href] { text-decoration-line: underline; }
-b, strong { font-weight: 700; }
+b, strong { font-weight: bolder; }
 address, em, i, cite, dfn, var { font-style: italic; }
 code, kbd, samp, tt { font-family: monospace; }
 sub { vertical-align: sub; font-size: smaller; }
