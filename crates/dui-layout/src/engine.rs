@@ -4,9 +4,10 @@ use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use taffy::prelude::*;
-use taffy::style_helpers::flex;
+use taffy::style_helpers::{flex, minmax, repeat};
 use taffy::{
-    AvailableSpace, Direction, LayoutInput as TaffyInput, NodeId, Overflow, compute_leaf_layout,
+    AvailableSpace, Direction, LayoutInput as TaffyInput, MaxTrackSizingFunction,
+    MinTrackSizingFunction, NodeId, Overflow, RepetitionCount, compute_leaf_layout,
 };
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -478,7 +479,21 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         out.flex_direction = FlexDirection::Row;
     }
     if out.display == Display::Grid && out.grid_template_columns.is_empty() {
-        out.grid_template_columns = vec![flex(1.0)];
+        if let Some(minimum) = length(
+            env,
+            font_size,
+            style.values.get(&sm::StyleProperty::GridColumnMinimum),
+        ) {
+            out.grid_template_columns = vec![repeat(
+                RepetitionCount::AutoFill,
+                vec![minmax(
+                    MinTrackSizingFunction::from(minimum),
+                    MaxTrackSizingFunction::fr(1.0),
+                )],
+            )];
+        } else {
+            out.grid_template_columns = vec![flex(1.0)];
+        }
     }
     out.flex_wrap = match keyword(&style.values, sm::StyleProperty::Wrap) {
         Some("wrap") => FlexWrap::Wrap,
@@ -827,7 +842,12 @@ impl<'a> Builder<'a> {
         inline_align: Option<String>,
         parent: Option<NodeId>,
     ) -> NodeId {
-        let taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        if let Some((natural_width, natural_height)) = intrinsic {
+            if natural_width > 0.0 && natural_height > 0.0 {
+                taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+            }
+        }
         let display = keyword(&style.values, sm::StyleProperty::Display).unwrap_or("");
         let no_wrap = matches!(display, "flex" | "inline-flex");
         let context = LeafContext {
