@@ -3383,6 +3383,9 @@
         "version": {
           "const": 1
         },
+        "supportBaseline": {
+          "$ref": "#/$defs/builtCssSupportBaseline"
+        },
         "layers": {
           "type": "array",
           "items": {
@@ -3413,6 +3416,25 @@
             "type": "string",
             "minLength": 1
           }
+        }
+      }
+    },
+    "builtCssSupportBaseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "dataVersion"
+      ],
+      "properties": {
+        "engine": {
+          "enum": [
+            "chromium"
+          ]
+        },
+        "dataVersion": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
