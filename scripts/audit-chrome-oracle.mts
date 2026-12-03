@@ -380,8 +380,7 @@ type ShadowLayer = {
 };
 
 function shadowLayer(text: string): ShadowLayer | null {
-  const colorMatch =
-    /(?:rgba?|oklab|oklch|color)\([^()]*\)|#[0-9a-fA-F]{3,8}\b/i.exec(text);
+  const colorMatch = /(?:rgba?|oklab|oklch|color)\([^()]*\)|#[0-9a-fA-F]{3,8}\b/i.exec(text);
   const color = colorMatch ? colorChannels(colorMatch[0]) : null;
   const withoutColor = colorMatch ? text.replace(colorMatch[0], " ") : text;
   const lengths = [...withoutColor.matchAll(/(^|\s)(-?[\d.]+)px\b/g)].map((match) =>
@@ -400,7 +399,10 @@ function boxShadowComparable(expected: string, actual: string): boolean | null {
   if (!/\dpx\b/.test(expected) || !/\dpx\b/.test(actual)) return null;
   const expectedLayers = splitTopLevel(expected, ",").map(shadowLayer);
   const actualLayers = splitTopLevel(actual, ",").map(shadowLayer);
-  if (expectedLayers.some((layer) => layer === null) || actualLayers.some((layer) => layer === null))
+  if (
+    expectedLayers.some((layer) => layer === null) ||
+    actualLayers.some((layer) => layer === null)
+  )
     return null;
   if (expectedLayers.length !== actualLayers.length) return false;
   return expectedLayers.every((expectedLayer, index) => {
