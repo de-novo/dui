@@ -14,6 +14,8 @@ const web = read(webPath);
 const swiftui = read(swiftuiPath);
 const rows = [];
 for (const [id, expected] of web) {
+  // Zero-area descendants of replaced form controls do not participate in layout comparison.
+  if (expected.width === 0 && expected.height === 0) continue;
   const actual = swiftui.get(id);
   if (!actual) {
     rows.push({ id, missingInSwiftUI: true });
@@ -26,7 +28,7 @@ for (const [id, expected] of web) {
   if (maxAbsDelta > 2) rows.push({ id, deltas, maxAbsDelta, web: expected, swiftui: actual });
 }
 const report = {
-  compared: web.size,
+  compared: [...web.values()].filter((box) => box.width !== 0 || box.height !== 0).length,
   swiftuiOnly: [...swiftui.keys()].filter((id) => !web.has(id)),
   differing: rows,
 };
