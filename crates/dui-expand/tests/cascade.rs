@@ -1,5 +1,5 @@
 use dui_core::source_model as sm;
-use dui_expand::{ExpandOptions, InputValues, Viewport, expand_model};
+use dui_expand::{ExpandOptions, InputValues, MediaEnvironment, Viewport, expand_model};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -120,6 +120,7 @@ fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedM
                 height: Some(844.0),
                 initial_font_size: 16.0,
                 color_scheme: None,
+                media: MediaEnvironment::default(),
             }),
             root_font_size: None,
         },

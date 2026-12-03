@@ -515,6 +515,11 @@ mod tests {
         height: Some(920.0),
         initial_font_size: 13.0,
         color_scheme: None,
+        media: crate::MediaEnvironment {
+            hover: dui_core::source_model::MediaHover::Hover,
+            pointer: dui_core::source_model::MediaPointer::Fine,
+            prefers_reduced_motion: dui_core::source_model::MediaReducedMotion::NoPreference,
+        },
     };
 
     fn px(text: &str) -> Option<f64> {

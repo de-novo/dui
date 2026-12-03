@@ -2172,6 +2172,41 @@
             "light",
             "dark"
           ]
+        },
+        "mountAncestors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentElementFacts"
+          }
+        }
+      }
+    },
+    "documentElementFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "location"
+      ],
+      "properties": {
+        "tag": {
+          "$ref": "#/$defs/text"
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "uniqueItems": true
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "$ref": "#/$defs/location"
         }
       }
     },
@@ -3199,10 +3234,35 @@
         "maxWidth": {
           "$ref": "#/$defs/length"
         },
+        "minHeight": {
+          "$ref": "#/$defs/length"
+        },
+        "maxHeight": {
+          "$ref": "#/$defs/length"
+        },
         "colorScheme": {
           "enum": [
             "light",
             "dark"
+          ]
+        },
+        "hover": {
+          "enum": [
+            "none",
+            "hover"
+          ]
+        },
+        "pointer": {
+          "enum": [
+            "none",
+            "coarse",
+            "fine"
+          ]
+        },
+        "prefersReducedMotion": {
+          "enum": [
+            "no-preference",
+            "reduce"
           ]
         },
         "unsupported": {
