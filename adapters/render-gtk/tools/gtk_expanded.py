@@ -1163,7 +1163,7 @@ class ExpandedBuilder:
         canvas.set_draw_func(draw)
         return canvas
 
-    def build_shared(self,node,parent_values,box):
+    def build_shared(self,node,parent_values,box,text_covered=False):
         parent_values=parent_values or {}
         kind=node.get("kind")
         if kind=="text":
@@ -1171,8 +1171,10 @@ class ExpandedBuilder:
             fragments=box.get("textLines") or []
             if fragments:
                 widget=self.create_fragment_canvas(fragments,parent_values)
-            if widget is None:
+            if widget is None and not text_covered:
                 widget=self.create_text_widget(node,parent_values)
+            if widget is None:
+                widget=Gtk.Box()
             self.shared_exact(widget,box)
             self.register_shared(node,widget,self.shared_layout_issues(box))
             return widget
@@ -1204,7 +1206,7 @@ class ExpandedBuilder:
                 text_leaf=bool(text)
         fragments=box.get("textLines") or []
         inner_text=None
-        if text_leaf and not fragments:
+        if text_leaf and not fragments and not text_covered:
             # A text leaf is a two-box structure: the outer widget paints the
             # element's border/background at the layout border box, while the
             # label occupies only the content box. GTK has no box-sizing control,
@@ -1294,7 +1296,7 @@ class ExpandedBuilder:
             for child_box in box.get("children",[]) or []:
                 child_node=self.model_nodes.get(child_box.get("id"))
                 if child_node is None: continue
-                child=self.build_shared(child_node,values,child_box)
+                child=self.build_shared(child_node,values,child_box,text_covered=text_covered or bool(fragments))
                 self.shared_put(widget,box,child,child_box,values)
         if tag=="select":
             for option in children:
