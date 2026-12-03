@@ -169,58 +169,82 @@ private final class DuiBadgeView: NSView {
 }
 
 private final class DuiPlaceholderView: NSView {
-    let label: NSTextField
+    let reason: String
+    let subject: String
+    let dark: Bool
+    private let ink: NSColor
+    private let border: NSColor
+    private let fill: NSColor
+    private let hatch: NSColor
+    private let reasonSize: NSSize
 
-    init(reason: String) {
-        label = NSTextField(wrappingLabelWithString: reason)
+    init(reason: String, subject: String = "placeholder", dark: Bool = false) {
+        self.reason = reason
+        self.subject = subject.isEmpty ? "placeholder" : subject
+        self.dark = dark
+        ink = RGBAColor(hex: dark ? "#d4d4d4" : "#525252")!.nsColor
+        border = RGBAColor(hex: dark ? "#707070" : "#737373")!.nsColor
+        fill = RGBAColor(hex: dark ? "#242424" : "#f5f5f5")!.nsColor
+        hatch = NSColor(calibratedWhite: dark ? 1 : 0, alpha: dark ? 0.055 : 0.045)
+        let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        let measured = (reason as NSString).size(withAttributes: [.font: font])
+        reasonSize = NSSize(width: ceil(measured.width) + 10, height: 19.4)
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        label.translatesAutoresizingMaskIntoConstraints = false
-        label.font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
-        label.textColor = RGBAColor(hex: "#404040")!.nsColor
-        let placeholderParagraph = NSMutableParagraphStyle()
-        placeholderParagraph.minimumLineHeight = 15.4
-        placeholderParagraph.maximumLineHeight = 15.4
-        placeholderParagraph.lineSpacing = 0
-        label.attributedStringValue = NSAttributedString(string: reason, attributes: [
-            .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .regular),
-            .foregroundColor: RGBAColor(hex: "#404040")!.nsColor,
-            .paragraphStyle: placeholderParagraph,
-        ])
-        label.backgroundColor = .clear
-        label.isBezeled = false
-        label.isEditable = false
-        label.isSelectable = false
-        label.maximumNumberOfLines = 0
-        label.lineBreakMode = .byWordWrapping
-        addSubview(label)
-        NSLayoutConstraint.activate([
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
-            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
-        ])
-        setAccessibilityLabel("placeholder")
-        setAccessibilityValue(reason)
+        setAccessibilityLabel("Unknown placeholder: \(self.subject)")
+        setAccessibilityHelp(reason)
     }
 
     required init?(coder: NSCoder) { nil }
     override var isFlipped: Bool { true }
     override var isOpaque: Bool { false }
-
-    override func layout() {
-        super.layout()
-        label.preferredMaxLayoutWidth = max(0, bounds.width - 8)
-    }
+    override var intrinsicContentSize: NSSize { reasonSize }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     override func draw(_ dirtyRect: NSRect) {
-        RGBAColor(hex: "#f5f5f5")!.nsColor.setFill()
-        bounds.fill()
-        let path = NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5))
-        path.lineWidth = 1
-        path.setLineDash([3, 2], count: 2, phase: 0)
-        RGBAColor(hex: "#737373")!.nsColor.setStroke()
-        path.stroke()
+        let rect = bounds
+        fill.setFill()
+        rect.fill()
+        hatch.setStroke()
+        let hatchPath = NSBezierPath()
+        hatchPath.lineWidth = 1
+        var x = rect.minX - rect.height
+        while x < rect.maxX {
+            hatchPath.move(to: CGPoint(x: x, y: rect.maxY))
+            hatchPath.line(to: CGPoint(x: x + rect.height, y: rect.minY))
+            x += 6
+        }
+        hatchPath.stroke()
+        let outline = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
+        outline.lineWidth = 1
+        outline.setLineDash([3, 2], count: 2, phase: 0)
+        border.setStroke()
+        outline.stroke()
+
+        let glyphRect = CGRect(x: 5, y: floor((rect.height - 12) / 2), width: 12, height: 12)
+        let glyphPath = NSBezierPath(ovalIn: glyphRect)
+        glyphPath.lineWidth = 1
+        glyphPath.setLineDash([2, 1], count: 2, phase: 0)
+        ink.setStroke()
+        glyphPath.stroke()
+        let glyphAttributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedSystemFont(ofSize: 9, weight: .regular),
+            .foregroundColor: ink.withAlphaComponent(0.82),
+        ]
+        let question = NSAttributedString(string: "?", attributes: glyphAttributes)
+        let qsize = question.size()
+        question.draw(at: CGPoint(x: glyphRect.midX - qsize.width / 2, y: glyphRect.midY - qsize.height / 2 - 1))
+
+        let font = NSFont.monospacedSystemFont(ofSize: 11, weight: .regular)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: ink,
+            .paragraphStyle: paragraph,
+        ]
+        let textRect = CGRect(x: glyphRect.maxX + 3, y: 1, width: max(0, rect.width - glyphRect.maxX - 7), height: rect.height - 2)
+        NSAttributedString(string: subject, attributes: attributes).draw(in: textRect)
     }
 }
 
@@ -586,12 +610,12 @@ public final class AppKitNativeModelView: NSView {
             }
             return RenderedNode(id: fragment.id, view: container, style: NativeResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let view = DuiPlaceholderView(reason: placeholder.reason)
+            let view = DuiPlaceholderView(reason: placeholder.reason, subject: placeholder.subject ?? "placeholder", dark: environment.colorScheme == "dark")
             return RenderedNode(id: placeholder.id, view: view, style: NativeResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = NativeResolvedStyle()
             style.issues.append(NativeRenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
-            let view = DuiPlaceholderView(reason: "unrenderable: \(unsupported.nodeKind)")
+            let view = DuiPlaceholderView(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark")
             attachUnresolvedOverlay(to: view, style: style)
             return RenderedNode(id: unsupported.id, view: view, style: style, intrinsic: true)
         }

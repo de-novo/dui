@@ -471,4 +471,17 @@ final class SwiftUIRendererTests: XCTestCase {
         XCTAssertTrue(resolvedDocumentColorScheme(model: bare, explicit: nil).unproven)
     }
 
+    func testPlaceholderSubjectAndFillLayersDecode() throws {
+        let source = try model(#"{"schemaVersion":1,"files":[],"components":[{"id":"c","name":"C","root":{"kind":"placeholder","id":"p","reason":"operand.items is not statically enumerable","subject":"items","location":{"file":"x.tsx","line":1,"column":1,"start":0,"end":1}}}],"tokens":[],"documentStyle":null}"#)
+        guard case .placeholder(let placeholder) = source.components[0].root else {
+            return XCTFail("expected placeholder")
+        }
+        XCTAssertEqual(placeholder.subject, "items")
+        XCTAssertEqual(placeholder.location?.file, "x.tsx")
+
+        let value = try JSONDecoder().decode(StyleValue.self, from: Data(##"{"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#112233"}},{"paint":{"kind":"linearGradient","angle":90,"stops":[{"color":"#000000"},{"color":"#ffffff"}]}}]}"##.utf8))
+        guard case .fillLayers(let layers) = value else { return XCTFail("expected fill layers") }
+        XCTAssertEqual(layers.count, 2)
+    }
+
 }
