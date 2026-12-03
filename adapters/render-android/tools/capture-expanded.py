@@ -2,7 +2,7 @@
 """Capture expanded models in the explicit 390x844-logical Android emulator harness.
 
 The jobs file is a JSON list:
-[{"model":"exp.json","component":"...","png":"out.png","frames":"out.frames.json","colorScheme":"dark"}]
+[{"model":"exp.json","component":"...","png":"out.png","frames":"out.frames.json","colorScheme":"dark","layoutTree":"tree.json","diagnostics":"diagnostics.json","glyphCoverageProbe":true}]
 
 This tool never starts an emulator. It uses the one device already exposed through adb,
 sets wm size 390x844 and density 160 (so dp == px), and restores the display afterwards.

@@ -6,7 +6,7 @@ English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-
 
 ## Status
 
-The official-renderer proof has been run on the Android emulator using native Compose layout. **217 of 1,453 cells are supported**: 211 of 1,422 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,236 cells are unsupported because no complete native-layout semantic probe is implemented.
+The official-renderer proof has been run on the Android emulator using native Compose layout. **217 of 1,453 cells are supported**: 211 of 1,428 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,236 cells are unsupported because no complete native-layout semantic probe is implemented.
 
 The renderer also has an explicit shared-layout verification mode. A capture job that supplies `layoutTree` paints the `dui-layout` boxes and `textLines` fragments directly instead of asking Compose to choose the layout again. Jobs without `layoutTree` keep the legacy native-layout scaffold used by the cell fixtures.
 
