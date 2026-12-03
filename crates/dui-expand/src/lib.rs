@@ -7980,6 +7980,11 @@ mod tests {
                     )],
                 ),
                 hidden,
+                element(
+                    "root@strong",
+                    "strong",
+                    vec![element("root@nested-strong", "strong", vec![])],
+                ),
             ],
         );
         let mut source = model(vec![component("root", tree, vec![])]);
@@ -8022,6 +8027,16 @@ mod tests {
         let th = find_element(root, "th").expect("th");
         assert!(
             matches!(style_value(th, sm::StyleProperty::TextAlign), sm::StyleValue::Keyword { value } if value == "center")
+        );
+        let strong = find_element(root, "strong").expect("strong");
+        assert!(
+            matches!(style_value(strong, sm::StyleProperty::FontWeight), sm::StyleValue::Number { value } if *value == 700.0)
+        );
+        let Some(sm::Node::Element(nested_strong)) = strong.children.first() else {
+            panic!("nested strong element")
+        };
+        assert!(
+            matches!(style_value(nested_strong, sm::StyleProperty::FontWeight), sm::StyleValue::Number { value } if *value == 900.0)
         );
         let sm::Node::Element(root_element) = root else {
             panic!("root element")
@@ -8126,7 +8141,7 @@ mod tests {
             vec![element("root@button", "button", vec![])],
         );
         let mut bare = model(vec![component("root", bare_tree, vec![])]);
-        bare.extractor.name = "dui-lang-html".into();
+        bare.extractor.name = "dui-lang-typescript".into();
         let expanded = expand(&bare, BTreeMap::new()).expect("expansion without author CSS");
         let root = &root_component(&expanded.model).root;
         assert!(
