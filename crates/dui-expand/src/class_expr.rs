@@ -241,6 +241,8 @@ fn scalar(value: &RuntimeValue, use_: Use) -> Option<String> {
         },
         RuntimeValue::Unknown
         | RuntimeValue::Array(_)
+        | RuntimeValue::LocalArray(_)
+        | RuntimeValue::LocalMap(_)
         | RuntimeValue::Object(_)
         | RuntimeValue::NodeContent(_)
         | RuntimeValue::FunctionContent(_)
@@ -479,6 +481,13 @@ impl<'a> Expander<'a> {
                 }
                 out
             }
+            RuntimeValue::LocalArray(items) => {
+                let mut out = ClassText::empty();
+                for item in items.borrow().clone() {
+                    out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+                }
+                out
+            }
             RuntimeValue::Object(object) => {
                 let mut out = ClassText::empty();
                 for (class, enabled) in object.fields.clone() {
@@ -499,6 +508,7 @@ impl<'a> Expander<'a> {
             | RuntimeValue::Undefined
             | RuntimeValue::Null
             | RuntimeValue::Bool(_)
+            | RuntimeValue::LocalMap(_)
             | RuntimeValue::NodeContent(_)
             | RuntimeValue::FunctionContent(_)
             | RuntimeValue::PureFunction(_) => ClassText::empty(),

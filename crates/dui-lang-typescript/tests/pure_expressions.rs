@@ -92,6 +92,59 @@ export default function App({row}: {row: {key: string}}) {
 }
 
 #[test]
+fn object_expressions_in_render_preserve_item_and_local_constant_reads() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+type Placed = { screen: { id: string }; frameHeight: number; position: { x: number; y: number } };
+export default function App({items, heights, cardWidth}: {items: Placed[]; heights: ReadonlyMap<string, number>; cardWidth: number}) {
+  return <main>{items.map((placed) => {
+    const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+    return <section key={placed.screen.id} style={{
+      width: cardWidth,
+      height,
+      transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
+    }} />;
+  })}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let mut queue = vec![&component.root];
+    let mut style = None;
+    while let Some(node) = queue.pop() {
+        if let m::Node::Element(element) = node
+            && element.tag == "section"
+        {
+            style = element.props.get("style");
+        }
+        queue.extend(node.children());
+    }
+    let Some(m::Expr::Object { properties }) = style else {
+        panic!(
+            "style must remain an evaluative object: {}",
+            model_text(&model)
+        );
+    };
+    assert!(properties.contains_key("height"));
+    assert!(properties.contains_key("transform"));
+    let text = serde_json::to_string(&properties["height"]).expect("height json");
+    assert!(text.contains("\"kind\":\"item\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+    let text = serde_json::to_string(&properties["transform"]).expect("transform json");
+    assert!(text.contains("\"kind\":\"item\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
+}
+
+#[test]
 fn module_constants_object_parameters_and_recursion_are_bounded() {
     let dir = tempfile::tempdir().expect("fixture");
     write(
@@ -637,4 +690,156 @@ export default function App({className}: {className?: string}) {
         !text.contains("\\\"name\\\":\\\"regexTest\\\".*(?=x)x"),
         "{text}"
     );
+}
+
+#[test]
+fn local_mutation_programs_compile_for_layout_like_grid() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+type Item = { id: string; width: number };
+function grid(items: Item[], measured: ReadonlyMap<string, number> = new Map()) {
+  const heights = new Map(items.map((item) => [item.id, measured.get(item.id) ?? item.width]));
+  const children = new Map<string, string[]>();
+  const seen = new Set<string>();
+  const queue = [{ id: items[0].id }];
+  const forest: string[] = [];
+  for (const item of queue) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    children.set(item.id, []);
+    for (const next of items) {
+      if (next.id === item.id || seen.has(next.id)) continue;
+      seen.add(next.id);
+      forest.push(next.id);
+      children.get(item.id)!.push(next.id);
+      queue.push({ id: next.id });
+    }
+  }
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const { id } of [...queue].reverse()) {
+    const branches = children.get(id)!;
+    const width = branches.reduce((sum, child) => sum + (heights.get(child) ?? 0), 0);
+    positions.set(id, { x: width, y: (heights.get(id) ?? 0) + width });
+  }
+  const nodes = queue.map(({ id }) => {
+    const position = positions.get(id)!;
+    for (const child of children.get(id)!) {
+      const local = positions.get(child)!;
+      positions.set(child, { x: position.x + local.x, y: position.y + local.y });
+    }
+    return { id, position };
+  });
+  let x = 0, y = 0;
+  for (const node of nodes) {
+    x += node.position.x;
+    y += node.position.y;
+  }
+  return { nodes, x, y, total: items.length };
+}
+export default function App({items}: {items: Item[]}) {
+  return <main>{grid(items, new Map()).total}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"kind\":\"program\"",
+        "\"kind\":\"forOf\"",
+        "\"kind\":\"push\"",
+        "\"kind\":\"setAdd\"",
+        "\"kind\":\"mapSet\"",
+        "\"kind\":\"array\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    assert!(!text.contains("grid(items"), "{text}");
+}
+
+#[test]
+fn bounded_programs_cover_classic_loops_switch_url_and_render_scope_destructuring() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useMemo } from "react";
+function routePath(port: string, raw: string) {
+  let out = "";
+  for (let i = 0; i < 2; i += 1) {
+    out += `${i}`;
+  }
+  switch (port) {
+    case "left":
+      out += "L";
+      break;
+    default:
+      out += "R";
+      break;
+  }
+  try {
+    const url = new URL(raw, "https://example.test/base/");
+    out += url.pathname;
+  } catch {
+    out += "bad";
+  }
+  return `${out}:${JSON.stringify([raw])}`;
+}
+export default function App() {
+  const layout = useMemo(() => ({ metrics: { column: 320, row: 420 } }), []);
+  const { column, row } = layout.metrics;
+  const value = useMemo(() => routePath("left", `/cards/${column + row}`), [column, row]);
+  return <main>{value}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    for needle in [
+        "\"kind\":\"program\"",
+        "\"kind\":\"for\"",
+        "\"name\":\"url.create\"",
+        "\"name\":\"json.stringify\"",
+    ] {
+        assert!(text.contains(needle), "missing {needle}: {text}");
+    }
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "value")
+        .expect("value slot");
+    let initial = serde_json::to_string(&slot.initial).expect("initial json");
+    assert!(!initial.contains("\"kind\":\"opaque\""), "{initial}");
+}
+
+#[test]
+fn empty_map_state_initializer_compiles_in_render_scope() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useState } from "react";
+import { Map as MapIcon } from "lucide-react";
+export default function App() {
+  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  return <main>{heights.size}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let slot = model.components[0]
+        .slots
+        .iter()
+        .find(|slot| slot.name == "heights")
+        .expect("heights slot");
+    let text = serde_json::to_string(&slot.initial).expect("json");
+    assert!(text.contains("\"name\":\"map.create\""), "{text}");
+    assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
 }

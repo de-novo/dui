@@ -51,14 +51,14 @@ pub(super) fn initializer_expression(
         return None;
     }
     let expression = returned_expression(field(initializer, "body")?)?;
-    Some(lower_expression(
-        file,
-        component,
-        slots,
-        props_object,
-        expression,
-        0,
-    ))
+    let lowered = lower_expression(file, component, slots, props_object, expression, 0);
+    // This media-query lowering is narrower than the general pure initializer. When the
+    // whole result is opaque, decline it so constructors and other bounded values can be
+    // compiled by that general path instead of being swallowed here.
+    if matches!(lowered, m::Expr::Opaque { .. }) {
+        return None;
+    }
+    Some(lowered)
 }
 
 fn lower_expression(

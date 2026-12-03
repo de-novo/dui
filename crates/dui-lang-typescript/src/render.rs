@@ -1080,6 +1080,9 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
             reidentify_expr(source, old_prefix, new_prefix);
         }
         m::Expr::Function { body, .. } => reidentify_expr(body, old_prefix, new_prefix),
+        m::Expr::Program { statements } => {
+            reidentify_program(statements, old_prefix, new_prefix);
+        }
         m::Expr::Call { callee, arguments } => {
             reidentify_expr(callee, old_prefix, new_prefix);
             for argument in arguments {
@@ -1137,6 +1140,71 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
         | m::Expr::Slot { .. }
         | m::Expr::Binding { .. }
         | m::Expr::Undefined => {}
+    }
+}
+
+fn reidentify_program(statements: &mut [m::ProgramStatement], old_prefix: &str, new_prefix: &str) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                reidentify_expr(value, old_prefix, new_prefix)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                reidentify_expr(expression, old_prefix, new_prefix)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                reidentify_expr(condition, old_prefix, new_prefix);
+                reidentify_program(consequent, old_prefix, new_prefix);
+                reidentify_program(alternate, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                reidentify_expr(source, old_prefix, new_prefix);
+                reidentify_program(body, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                reidentify_program(init, old_prefix, new_prefix);
+                if let Some(condition) = condition {
+                    reidentify_expr(condition, old_prefix, new_prefix);
+                }
+                reidentify_program(update, old_prefix, new_prefix);
+                reidentify_program(body, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                for value in values {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                reidentify_expr(key, old_prefix, new_prefix);
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
     }
 }
 
@@ -1258,6 +1326,97 @@ fn push_binding_pattern_names(
         m::BindingPattern::Object { properties } => {
             bound.extend(properties.values().cloned());
         }
+        m::BindingPattern::Array { items, rest } => {
+            bound.extend(items.iter().cloned());
+            bound.extend(rest.iter().cloned());
+        }
+    }
+}
+
+fn push_program_direct_reads(
+    statements: &[m::ProgramStatement],
+    bound: &std::collections::BTreeSet<String>,
+    reads: &mut Vec<m::Expr>,
+) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { pattern, value, .. } => {
+                if let Some(value) = value {
+                    push_direct_reads_in_scope(value, bound, reads);
+                }
+                let mut inner = bound.clone();
+                push_binding_pattern_names(pattern, &mut inner);
+                // Later statements receive the widened scope from their caller only when the
+                // extractor models declaration chains. Inside a program the binding is local,
+                // so reads of it need not be host reads; treating it as bound here is safe.
+                let _ = inner;
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                push_direct_reads_in_scope(value, bound, reads)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                push_direct_reads_in_scope(expression, bound, reads)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                push_direct_reads_in_scope(condition, bound, reads);
+                push_program_direct_reads(consequent, bound, reads);
+                push_program_direct_reads(alternate, bound, reads);
+            }
+            m::ProgramStatement::ForOf {
+                pattern,
+                source,
+                body,
+            } => {
+                push_direct_reads_in_scope(source, bound, reads);
+                let mut inner = bound.clone();
+                push_binding_pattern_names(pattern, &mut inner);
+                push_program_direct_reads(body, &inner, reads);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                push_program_direct_reads(init, bound, reads);
+                let mut inner = bound.clone();
+                for statement in init {
+                    if let m::ProgramStatement::Declare { pattern, .. } = statement {
+                        push_binding_pattern_names(pattern, &mut inner);
+                    }
+                }
+                if let Some(condition) = condition {
+                    push_direct_reads_in_scope(condition, &inner, reads);
+                }
+                push_program_direct_reads(update, &inner, reads);
+                push_program_direct_reads(body, &inner, reads);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    push_direct_reads_in_scope(value, bound, reads);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                push_direct_reads_in_scope(target, bound, reads);
+                for value in values {
+                    push_direct_reads_in_scope(value, bound, reads);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                push_direct_reads_in_scope(target, bound, reads);
+                push_direct_reads_in_scope(value, bound, reads);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                push_direct_reads_in_scope(target, bound, reads);
+                push_direct_reads_in_scope(key, bound, reads);
+                push_direct_reads_in_scope(value, bound, reads);
+            }
+        }
     }
 }
 
@@ -1302,6 +1461,9 @@ fn push_direct_reads_in_scope(
                 push_binding_pattern_names(parameter, &mut inner);
             }
             push_direct_reads_in_scope(body, &inner, reads);
+        }
+        m::Expr::Program { statements } => {
+            push_program_direct_reads(statements, bound, reads);
         }
         m::Expr::Call { callee, arguments } => {
             push_direct_reads_in_scope(callee, bound, reads);
@@ -2376,7 +2538,9 @@ impl Context<'_> {
                     if pattern.kind() != "object_pattern" {
                         continue;
                     }
-                    if self.file.name(statement, "kind") != Some("const")
+                    if !statement
+                        .child(0)
+                        .is_some_and(|token| token.kind() == "const")
                         || statement.end_byte() > usage.start_byte()
                     {
                         return Some(None);
@@ -3242,6 +3406,55 @@ impl Context<'_> {
         }
         if let Some(read) = self.binding(n) {
             return read;
+        }
+        if n.kind() == "object" {
+            let parts = children(n);
+            let mut base = None;
+            let mut start = 0;
+            if let Some(first_part) = parts.first()
+                && first_part.kind() == "spread_element"
+                && let Some(value) = first(*first_part)
+            {
+                base = Some(Box::new(self.expr(value)));
+                start = 1;
+            }
+            let mut properties = BTreeMap::new();
+            let mut supported = true;
+            for child in parts.iter().skip(start) {
+                match child.kind() {
+                    "pair" => {
+                        let Some(key) =
+                            field(*child, "key").and_then(|key| object_key(self.file, key))
+                        else {
+                            supported = false;
+                            break;
+                        };
+                        let Some(value) = field(*child, "value") else {
+                            supported = false;
+                            break;
+                        };
+                        properties.insert(key, self.expr(value));
+                    }
+                    "shorthand_property_identifier" => {
+                        let key = self.file.text(*child).to_owned();
+                        properties.insert(key, self.expr(*child));
+                    }
+                    _ => {
+                        supported = false;
+                        break;
+                    }
+                }
+            }
+            if supported {
+                return if let Some(base) = base {
+                    m::Expr::Record {
+                        base: Some(base),
+                        fields: properties,
+                    }
+                } else {
+                    m::Expr::Object { properties }
+                };
+            }
         }
         if let Some(value) = self.static_value(n) {
             return m::Expr::Literal { value };
@@ -4587,6 +4800,9 @@ impl Context<'_> {
             .flat_map(|pattern| match pattern {
                 m::BindingPattern::Identifier { name } => vec![name.clone()],
                 m::BindingPattern::Object { properties } => properties.values().cloned().collect(),
+                m::BindingPattern::Array { items, rest } => {
+                    items.iter().cloned().chain(rest.iter().cloned()).collect()
+                }
             })
             .collect::<std::collections::BTreeSet<_>>();
         let Some(body) = crate::returned(n) else {
@@ -5495,6 +5711,11 @@ impl Context<'_> {
                     && self.modules.apply(self.file, *value, &mut el)
                 {
                     continue;
+                }
+                if key == "style"
+                    && let Some(value) = parts.get(1)
+                {
+                    el.props.insert(key.into(), self.expr(unwrap_expr(*value)));
                 }
                 style::attribute(
                     self.file,
