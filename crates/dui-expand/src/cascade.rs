@@ -1775,6 +1775,7 @@ type Rank = (bool, i64, [u32; 3], u32);
 struct Contribution<'a> {
     value: sm::StyleValue,
     from: &'a sm::StyleSource,
+    declaration_css_property: &'a str,
     declaration_index: usize,
     important: bool,
 }
@@ -1917,6 +1918,7 @@ fn contribution<'a>(
             let candidate = Contribution {
                 value,
                 from: &declaration.from,
+                declaration_css_property: declaration.css_property.as_str(),
                 declaration_index,
                 important: declaration.important,
             };
@@ -2004,6 +2006,7 @@ enum Decision {
         value: sm::StyleValue,
         from: sm::StyleSource,
         rule_id: String,
+        declaration_css_property: String,
     },
     Absent,
     Unresolved {
@@ -2146,6 +2149,7 @@ fn decide_simple(
                 value: first.contribution.value.clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
+                declaration_css_property: first.contribution.declaration_css_property.to_owned(),
             };
         }
     }
@@ -2701,6 +2705,7 @@ fn decide_custom_local(
                 value: first.contribution.value.clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
+                declaration_css_property: first.contribution.declaration_css_property.to_owned(),
             };
         }
     } else if !challenging.is_empty()
@@ -3857,179 +3862,30 @@ fn normalize_font_family_list(raw: &str) -> Option<String> {
     Some(parts.join(", "))
 }
 
-fn structural_color_piece(token: &str) -> bool {
-    let lower = token.to_ascii_lowercase();
-    token.eq_ignore_ascii_case("currentcolor")
-        || parse_color_text(token).is_some()
-        || (lower.starts_with("color-mix(") && token.ends_with(')'))
-        || (lower.starts_with("oklch(") && token.ends_with(')'))
-        || (lower.starts_with("hsl(") && token.ends_with(')'))
-        || (lower.starts_with("light-dark(") && token.ends_with(')'))
-}
-
-fn substituted_border_part(
-    property: sm::StyleProperty,
+fn decomposed_shorthand_value(
+    declaration_css_property: &str,
     text: &str,
-    viewport: Option<Viewport>,
+    css_properties: &BTreeSet<String>,
+    from: &sm::StyleSource,
 ) -> Option<sm::StyleValue> {
-    use sm::StyleProperty as P;
-    let wanted = match property {
-        P::BorderColor
-        | P::BorderTopColor
-        | P::BorderRightColor
-        | P::BorderBottomColor
-        | P::BorderLeftColor => "color",
-        P::BorderWidth
-        | P::BorderTopWidth
-        | P::BorderRightWidth
-        | P::BorderBottomWidth
-        | P::BorderLeftWidth => "width",
-        P::BorderStyle
-        | P::BorderTopStyle
-        | P::BorderRightStyle
-        | P::BorderBottomStyle
-        | P::BorderLeftStyle => "style",
-        _ => return None,
-    };
-    let words = split_top_level_whitespace(text);
-    if words.is_empty() || words.len() > 3 {
-        return None;
-    }
-    let mut width = None;
-    let mut style = None;
-    let mut color = None;
-    for word in words {
-        let lower = word.to_ascii_lowercase();
-        if matches!(
-            lower.as_str(),
-            "none"
-                | "hidden"
-                | "dotted"
-                | "dashed"
-                | "solid"
-                | "double"
-                | "groove"
-                | "ridge"
-                | "inset"
-                | "outset"
-        ) {
-            if style.replace(word).is_some() {
-                return None;
-            }
-        } else if matches!(lower.as_str(), "thin" | "medium" | "thick")
-            || parse_length_text(word).is_some()
-        {
-            if width.replace(word).is_some() {
-                return None;
-            }
-        } else if structural_color_piece(word) {
-            if color.replace(word).is_some() {
-                return None;
-            }
-        } else {
-            return None;
-        }
-    }
-    let selected = match wanted {
-        "width" => width.unwrap_or("medium"),
-        "style" => style.unwrap_or("none"),
-        _ => color.unwrap_or("currentcolor"),
-    };
-    if wanted == "color" {
-        if selected.eq_ignore_ascii_case("currentcolor") {
-            Some(sm::StyleValue::Keyword {
-                value: "currentcolor".into(),
-            })
-        } else {
-            parse_color_text(selected)
-        }
-    } else if wanted == "width" {
-        parse_substituted_value(selected, viewport).or(Some(sm::StyleValue::Keyword {
-            value: selected.into(),
-        }))
-    } else {
-        Some(sm::StyleValue::Keyword {
-            value: selected.into(),
+    let expanded = dui_css::expand_declaration(declaration_css_property, text, false, from.clone());
+    expanded
+        .longhands
+        .iter()
+        .find(|longhand| css_properties.contains(&longhand.css_property))
+        .or_else(|| {
+            expanded
+                .omitted_longhand_resets
+                .iter()
+                .find(|longhand| css_properties.contains(&longhand.css_property))
         })
-    }
-}
-
-fn substituted_background_part(property: sm::StyleProperty, text: &str) -> Option<sm::StyleValue> {
-    use sm::StyleProperty as P;
-    let words = split_top_level_whitespace(text);
-    if words.is_empty() || text.contains(',') {
-        return None;
-    }
-    let mut color = None;
-    let mut valid = false;
-    for word in words {
-        let lower = word.to_ascii_lowercase();
-        if structural_color_piece(word) {
-            if color.replace(word).is_some() {
-                return None;
-            }
-            valid = true;
-        } else if lower == "none"
-            || lower.starts_with("url(")
-            || lower.contains("gradient(")
-            || matches!(
-                lower.as_str(),
-                "repeat"
-                    | "no-repeat"
-                    | "repeat-x"
-                    | "repeat-y"
-                    | "space"
-                    | "round"
-                    | "scroll"
-                    | "fixed"
-                    | "local"
-                    | "border-box"
-                    | "padding-box"
-                    | "content-box"
-                    | "text"
-                    | "left"
-                    | "right"
-                    | "top"
-                    | "bottom"
-                    | "center"
-                    | "auto"
-                    | "cover"
-                    | "contain"
-            )
-            || parse_length_text(word).is_some()
-            || word == "/"
-        {
-            valid = true;
-        } else {
-            return None;
-        }
-    }
-    if !valid {
-        return None;
-    }
-    match property {
-        P::Background => color
-            .and_then(parse_color_text)
-            .or(Some(sm::StyleValue::Color {
-                value: "#00000000".into(),
-            })),
-        P::FillLayers | P::DotColor | P::DotRadius | P::TileWidth | P::TileHeight => None,
-        _ => None,
-    }
-}
-
-fn substituted_shorthand_part(
-    property: sm::StyleProperty,
-    text: &str,
-    viewport: Option<Viewport>,
-) -> Option<sm::StyleValue> {
-    substituted_border_part(property, text, viewport)
-        .or_else(|| substituted_background_part(property, text))
+        .map(|longhand| longhand.value.clone())
 }
 
 fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
+    css_properties: &BTreeSet<String>,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
@@ -4040,15 +3896,17 @@ fn resolve_custom_properties(
         value,
         from,
         rule_id,
+        declaration_css_property,
     } = decision
     else {
         return decision;
     };
-    let sm::StyleValue::Unresolved { text, .. } = &value else {
+    let sm::StyleValue::Unresolved { text, reason, .. } = &value else {
         return Decision::Winner {
             value,
             from,
             rule_id,
+            declaration_css_property,
         };
     };
     if !text.contains("var(") {
@@ -4056,8 +3914,11 @@ fn resolve_custom_properties(
             value,
             from,
             rule_id,
+            declaration_css_property,
         };
     }
+    let pending_shorthand =
+        reason == "CSS custom property substitution is required before shorthand decomposition";
     let mut active = BTreeSet::new();
     let substitution = substitute_vars(
         text,
@@ -4075,30 +3936,47 @@ fn resolve_custom_properties(
             value,
             from,
             rule_id,
+            declaration_css_property,
         },
         Substitution::Value { text, exact_typed } => {
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
-            let typed = exact_typed
-                .or_else(|| substituted_shorthand_part(property, &text, viewport))
-                .or_else(|| parse_substituted_value(&text, viewport))
-                .or_else(|| {
-                    (property == sm::StyleProperty::BoxShadow)
-                        .then(|| parse_box_shadow_text(&text))
-                        .flatten()
-                })
-                .or_else(|| {
-                    (property == sm::StyleProperty::FontFamily)
-                        .then(|| normalize_font_family_list(&text))
-                        .flatten()
-                        .map(|value| sm::StyleValue::Keyword { value })
-                });
+            let typed = if pending_shorthand {
+                Some(
+                    decomposed_shorthand_value(
+                        &declaration_css_property,
+                        &text,
+                        css_properties,
+                        &from,
+                    )
+                    .unwrap_or_else(|| sm::StyleValue::Unresolved {
+                        text: text.clone(),
+                        reason: "Cannot decompose CSS shorthand locally".into(),
+                        refinement: None,
+                    }),
+                )
+            } else {
+                exact_typed
+                    .or_else(|| parse_substituted_value(&text, viewport))
+                    .or_else(|| {
+                        (property == sm::StyleProperty::BoxShadow)
+                            .then(|| parse_box_shadow_text(&text))
+                            .flatten()
+                    })
+                    .or_else(|| {
+                        (property == sm::StyleProperty::FontFamily)
+                            .then(|| normalize_font_family_list(&text))
+                            .flatten()
+                            .map(|value| sm::StyleValue::Keyword { value })
+                    })
+            };
             if let Some(typed) = typed {
                 if accepts_style_value(property, &typed) {
                     Decision::Winner {
                         value: typed,
                         from,
                         rule_id,
+                        declaration_css_property,
                     }
                 } else {
                     Decision::Absent
@@ -4112,6 +3990,7 @@ fn resolve_custom_properties(
                     },
                     from,
                     rule_id,
+                    declaration_css_property,
                 }
             }
         }
@@ -4421,6 +4300,7 @@ fn resolve_current_color(
             value,
             from,
             rule_id,
+            declaration_css_property,
         } => {
             if matches!(&value, sm::StyleValue::Keyword { value: keyword } if keyword.eq_ignore_ascii_case("currentcolor"))
             {
@@ -4431,6 +4311,7 @@ fn resolve_current_color(
                         value: color,
                         from,
                         rule_id,
+                        declaration_css_property,
                     }
                 } else {
                     let reason =
@@ -4446,6 +4327,7 @@ fn resolve_current_color(
                     value,
                     from,
                     rule_id,
+                    declaration_css_property,
                 }
             }
         }
@@ -4513,12 +4395,23 @@ fn decide_declaration(
     let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
         let mut outcomes = Vec::new();
         for part in &parts {
-            outcomes.push(decide_simple(
+            let part_properties = singleton(part);
+            let outcome = decide_simple(
                 table,
                 set,
-                &singleton(part),
+                &part_properties,
                 Some(&reference.css_property),
                 extra_rule_ids.as_ref(),
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            );
+            outcomes.push(resolve_custom_properties(
+                outcome,
+                property,
+                &part_properties,
+                table,
                 tree,
                 element,
                 viewport,
@@ -4534,7 +4427,8 @@ fn decide_declaration(
                     value,
                     from,
                     rule_id,
-                } => winners.push((value, from, rule_id)),
+                    declaration_css_property,
+                } => winners.push((value, from, rule_id, declaration_css_property)),
                 Decision::Absent => absent += 1,
                 Decision::Unresolved { reasons, .. } => unresolved.extend(reasons),
             }
@@ -4550,7 +4444,7 @@ fn decide_declaration(
             unresolved_decision(reason.clone(), vec![reason])
         } else if winners.len() == parts.len() {
             let first = winners[0].clone();
-            if winners.iter().any(|(value, _, _)| *value != first.0) {
+            if winners.iter().any(|(value, _, _, _)| *value != first.0) {
                 let reason = "constituent longhands resolve to different values".to_owned();
                 unresolved_decision(reason.clone(), vec![reason])
             } else {
@@ -4558,6 +4452,7 @@ fn decide_declaration(
                     value: first.0,
                     from: first.1,
                     rule_id: first.2,
+                    declaration_css_property: first.3,
                 }
             }
         } else {
@@ -4579,6 +4474,7 @@ fn decide_declaration(
     let decision = resolve_custom_properties(
         decision,
         property,
+        &properties,
         table,
         tree,
         element,
@@ -5018,6 +4914,7 @@ fn inherited_seed_value(
     let decision = resolve_custom_properties(
         decision,
         property,
+        &singleton(css_property),
         table,
         tree,
         element,

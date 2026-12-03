@@ -995,6 +995,130 @@ fn var_fallback_chains_and_cycles_are_resolved() {
     );
 }
 
+fn pending_border_rule(id: &str, order: u32, text: &str) -> Value {
+    let longhands = ["top", "right", "bottom", "left"]
+        .into_iter()
+        .flat_map(|side| {
+            ["width", "style", "color"].map(move |part| {
+                json!({"cssProperty":format!("border-{side}-{part}"),"value":{"kind":"unresolved","text":text,"reason":"CSS custom property substitution is required before shorthand decomposition"}})
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut rule = rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "border",
+        longhands,
+        json!(null),
+    );
+    rule["declarations"][0]["from"]["text"] = json!(format!("border:{text};"));
+    rule
+}
+
+fn border_target_style() -> Vec<Value> {
+    vec![
+        declaration("borderTopWidth", "border-top-width"),
+        declaration("borderTopStyle", "border-top-style"),
+        declaration("borderTopColor", "border-top-color"),
+    ]
+}
+
+fn border_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_node = element("target@0", "div", "card", vec![], border_target_style());
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn border_value<'a>(
+    target: &'a sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn var_shorthand_substitutes_in_element_environment_before_decomposition() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopWidth), Some(sm::StyleValue::Length { value, unit }) if *value == 1.0 && *unit == sm::LengthUnit::Px),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "solid"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn var_shorthand_applies_omitted_longhand_resets_after_substitution() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "none"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
+    let uncertain = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![uncertain, border]);
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderTopStyle,
+        sm::StyleProperty::BorderTopColor,
+    ] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS custom property substitution is required before shorthand decomposition"),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
 #[test]
 fn registered_custom_property_initial_does_not_inherit() {
     let root_value = custom_rule(
