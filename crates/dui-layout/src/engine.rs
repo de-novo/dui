@@ -1227,7 +1227,7 @@ fn inline_content_for(
                                         value
                                     }
                                 })
-                                .unwrap_or(measured.height + 7.0);
+                                .unwrap_or(measured.height + 2.0);
                             Some((content_width, content_height))
                         } else {
                             None
@@ -2310,7 +2310,7 @@ impl<'a> Builder<'a> {
                 parent,
                 Size {
                     width: 17.0,
-                    height: 7.0,
+                    height: 2.0,
                 },
             )];
         }
