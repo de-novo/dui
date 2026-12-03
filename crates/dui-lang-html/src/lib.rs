@@ -1655,7 +1655,6 @@ mod tests {
             m::StyleProperty::RowGap,
             m::StyleProperty::ColumnGap,
             m::StyleProperty::GridColumnMinimum,
-            m::StyleProperty::GridTemplateRows,
             m::StyleProperty::PaddingStart,
             m::StyleProperty::MarginTop,
             m::StyleProperty::MarginBottom,

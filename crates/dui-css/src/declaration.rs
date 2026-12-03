@@ -124,10 +124,10 @@ fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
 }
 
 fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
-    if let Some(value) = grid_tracks(raw) {
-        return Some((vec![P::GridTemplateColumns], value));
+    if let Some(value) = auto_fit_grid_minimum(raw) {
+        return Some((vec![P::GridColumnMinimum], value));
     }
-    auto_fit_grid_minimum(raw).map(|value| (vec![P::GridColumnMinimum], value))
+    grid_tracks(raw).map(|value| (vec![P::GridTemplateColumns], value))
 }
 
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
