@@ -952,6 +952,11 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     if let Some(value) = crate::value::color(raw) {
         return value;
     }
+    if css_property == "font-family" && !raw.is_empty() && !raw.ends_with(',') {
+        return m::StyleValue::Keyword {
+            value: raw.split_whitespace().collect::<Vec<_>>().join(" ").into(),
+        };
+    }
     if let Ok(value) = raw.parse::<f64>()
         && value.is_finite()
     {
@@ -1026,11 +1031,206 @@ fn four_sides(raw: &str) -> Option<[&str; 4]> {
     }
 }
 
-fn parse_border(raw: &str) -> [Option<&str>; 3] {
-    let mut width = None;
-    let mut style = None;
-    let mut color = None;
-    for word in css_words(raw) {
+fn css_wide_keyword(raw: &str) -> Option<&'static str> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "initial" => Some("initial"),
+        "inherit" => Some("inherit"),
+        "unset" => Some("unset"),
+        "revert" => Some("revert"),
+        "revert-layer" => Some("revert-layer"),
+        _ => None,
+    }
+}
+
+fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
+    let sides = ["top", "right", "bottom", "left"];
+    let border_sides: Vec<&'static str> = sides
+        .iter()
+        .flat_map(|side| {
+            [
+                match *side {
+                    "top" => "border-top-width",
+                    "right" => "border-right-width",
+                    "bottom" => "border-bottom-width",
+                    _ => "border-left-width",
+                },
+                match *side {
+                    "top" => "border-top-style",
+                    "right" => "border-right-style",
+                    "bottom" => "border-bottom-style",
+                    _ => "border-left-style",
+                },
+                match *side {
+                    "top" => "border-top-color",
+                    "right" => "border-right-color",
+                    "bottom" => "border-bottom-color",
+                    _ => "border-left-color",
+                },
+            ]
+        })
+        .collect();
+    match name {
+        "padding" => Some(vec![
+            "padding-top",
+            "padding-right",
+            "padding-bottom",
+            "padding-left",
+        ]),
+        "margin" => Some(vec![
+            "margin-top",
+            "margin-right",
+            "margin-bottom",
+            "margin-left",
+        ]),
+        "inset" => Some(vec!["top", "right", "bottom", "left"]),
+        "padding-inline" => Some(vec!["padding-inline-start", "padding-inline-end"]),
+        "padding-block" => Some(vec!["padding-block-start", "padding-block-end"]),
+        "margin-inline" => Some(vec!["margin-inline-start", "margin-inline-end"]),
+        "margin-block" => Some(vec!["margin-block-start", "margin-block-end"]),
+        "inset-inline" => Some(vec!["inset-inline-start", "inset-inline-end"]),
+        "inset-block" => Some(vec!["inset-block-start", "inset-block-end"]),
+        "gap" | "grid-gap" => Some(vec!["row-gap", "column-gap"]),
+        "overflow" => Some(vec!["overflow-x", "overflow-y"]),
+        "border-radius" => Some(vec![
+            "border-top-left-radius",
+            "border-top-right-radius",
+            "border-bottom-right-radius",
+            "border-bottom-left-radius",
+        ]),
+        "border-width" => Some(vec![
+            "border-top-width",
+            "border-right-width",
+            "border-bottom-width",
+            "border-left-width",
+        ]),
+        "border-style" => Some(vec![
+            "border-top-style",
+            "border-right-style",
+            "border-bottom-style",
+            "border-left-style",
+        ]),
+        "border-color" => Some(vec![
+            "border-top-color",
+            "border-right-color",
+            "border-bottom-color",
+            "border-left-color",
+        ]),
+        "border" => Some(border_sides),
+        "border-top" => Some(vec![
+            "border-top-width",
+            "border-top-style",
+            "border-top-color",
+        ]),
+        "border-right" => Some(vec![
+            "border-right-width",
+            "border-right-style",
+            "border-right-color",
+        ]),
+        "border-bottom" => Some(vec![
+            "border-bottom-width",
+            "border-bottom-style",
+            "border-bottom-color",
+        ]),
+        "border-left" => Some(vec![
+            "border-left-width",
+            "border-left-style",
+            "border-left-color",
+        ]),
+        "flex" => Some(vec!["flex-grow", "flex-shrink", "flex-basis"]),
+        "flex-flow" => Some(vec!["flex-direction", "flex-wrap"]),
+        "place-items" => Some(vec!["align-items", "justify-items"]),
+        "place-self" => Some(vec!["align-self", "justify-self"]),
+        "place-content" => Some(vec!["align-content", "justify-content"]),
+        "font" => Some(vec![
+            "font-style",
+            "font-weight",
+            "font-size",
+            "line-height",
+            "font-family",
+        ]),
+        "text-decoration" => Some(vec![
+            "text-decoration-line",
+            "text-decoration-style",
+            "text-decoration-color",
+            "text-decoration-thickness",
+        ]),
+        "background" => Some(vec![
+            "background-color",
+            "background-image",
+            "background-position",
+            "background-size",
+            "background-repeat",
+            "background-origin",
+            "background-clip",
+        ]),
+        "grid-template" => Some(vec![
+            "grid-template-columns",
+            "grid-template-rows",
+            "grid-template-areas",
+        ]),
+        "grid-column" => Some(vec!["grid-column-start", "grid-column-end"]),
+        "grid-row" => Some(vec!["grid-row-start", "grid-row-end"]),
+        "grid-area" => Some(vec![
+            "grid-row-start",
+            "grid-column-start",
+            "grid-row-end",
+            "grid-column-end",
+        ]),
+        _ => None,
+    }
+}
+
+fn named_color(word: &str) -> bool {
+    const NAMES: &str = "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
+    NAMES.split_ascii_whitespace().any(|name| name == word)
+}
+
+fn color_like(word: &str) -> bool {
+    let lower = word.trim().to_ascii_lowercase();
+    if matches!(lower.as_str(), "transparent" | "currentcolor") || named_color(&lower) {
+        return true;
+    }
+    if crate::value::color(word).is_some() {
+        return true;
+    }
+    for prefix in [
+        "rgb(",
+        "rgba(",
+        "hsl(",
+        "hsla(",
+        "hwb(",
+        "lab(",
+        "lch(",
+        "oklab(",
+        "oklch(",
+        "color(",
+        "color-mix(",
+        "light-dark(",
+    ] {
+        if lower.starts_with(prefix) && lower.ends_with(')') && lower.len() > prefix.len() {
+            return true;
+        }
+    }
+    false
+}
+
+struct BorderParts<'a> {
+    width: Option<&'a str>,
+    style: Option<&'a str>,
+    color: Option<&'a str>,
+}
+
+fn parse_border_parts(raw: &str) -> Option<BorderParts<'_>> {
+    let mut out = BorderParts {
+        width: None,
+        style: None,
+        color: None,
+    };
+    let words = css_words(raw);
+    if words.is_empty() || words.len() > 3 {
+        return None;
+    }
+    for word in words {
         let lower = word.to_ascii_lowercase();
         if matches!(
             lower.as_str(),
@@ -1045,29 +1245,394 @@ fn parse_border(raw: &str) -> [Option<&str>; 3] {
                 | "inset"
                 | "outset"
         ) {
-            style = Some(word);
+            if out.style.replace(word).is_some() {
+                return None;
+            }
         } else if matches!(lower.as_str(), "thin" | "medium" | "thick")
             || crate::value::length(word).is_some()
         {
-            width = Some(word);
+            if out.width.replace(word).is_some() {
+                return None;
+            }
+        } else if color_like(word) {
+            if out.color.replace(word).is_some() {
+                return None;
+            }
         } else {
-            // A trailing var() after width/style is the color. A solitary var() is ambiguous;
-            // keep it as color evidence but unresolved as a value rather than guessing a width.
-            color = Some(word);
+            return None;
         }
     }
-    [width, style, color]
+    Some(out)
 }
 
-fn css_wide_keyword(raw: &str) -> Option<&'static str> {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "initial" => Some("initial"),
-        "inherit" => Some("inherit"),
-        "unset" => Some("unset"),
-        "revert" => Some("revert"),
-        "revert-layer" => Some("revert-layer"),
-        _ => None,
+fn flex_basis_word(word: &str) -> bool {
+    let css_dimension = word
+        .strip_suffix('%')
+        .unwrap_or(word)
+        .trim_end_matches(|c: char| c.is_ascii_alphabetic())
+        .parse::<f64>()
+        .is_ok();
+    matches!(
+        word.to_ascii_lowercase().as_str(),
+        "auto" | "content" | "min-content" | "max-content" | "fit-content"
+    ) || crate::value::length(word).is_some()
+        || css_dimension
+        || word.starts_with("calc(")
+        || word.starts_with("clamp(")
+        || word.starts_with("min(")
+        || word.starts_with("max(")
+}
+
+fn parse_flex<'a>(raw: &'a str) -> Option<[&'a str; 3]> {
+    let trimmed = raw.trim();
+    if trimmed.eq_ignore_ascii_case("none") {
+        return Some(["0", "0", "auto"]);
     }
+    let words = css_words(trimmed);
+    if words.is_empty() || words.len() > 3 {
+        return None;
+    }
+    let mut grow = None;
+    let mut shrink = None;
+    let mut basis = None;
+    for word in words {
+        if word.parse::<f64>().is_ok() {
+            if grow.is_none() {
+                grow = Some(word);
+            } else if shrink.is_none() {
+                shrink = Some(word);
+            } else {
+                return None;
+            }
+        } else if flex_basis_word(word) && basis.is_none() {
+            basis = Some(word);
+        } else {
+            return None;
+        }
+    }
+    if grow.is_none() && basis.is_none() {
+        return None;
+    }
+    Some([
+        grow.unwrap_or("1"),
+        shrink.unwrap_or("1"),
+        basis.unwrap_or("0%"),
+    ])
+}
+
+fn font_size_word(word: &str) -> bool {
+    let lower = word.split('/').next().unwrap_or(word).to_ascii_lowercase();
+    crate::value::length(&lower).is_some()
+        || matches!(
+            lower.as_str(),
+            "xx-small"
+                | "x-small"
+                | "small"
+                | "medium"
+                | "large"
+                | "x-large"
+                | "xx-large"
+                | "xxx-large"
+                | "smaller"
+                | "larger"
+        )
+}
+
+fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    let words = css_words(raw.trim());
+    if words.len() < 2 {
+        return None;
+    }
+    if matches!(
+        raw.trim().to_ascii_lowercase().as_str(),
+        "caption" | "icon" | "menu" | "message-box" | "small-caption" | "status-bar"
+    ) {
+        return None;
+    }
+    let mut style: Option<&str> = None;
+    let mut weight: Option<&str> = None;
+    let mut size_index = None;
+    for (index, word) in words.iter().enumerate() {
+        let first = word.split('/').next().unwrap_or(word);
+        if font_size_word(first) {
+            size_index = Some(index);
+            break;
+        }
+        let lower = word.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "normal"
+                | "italic"
+                | "oblique"
+                | "small-caps"
+                | "ultra-condensed"
+                | "extra-condensed"
+                | "condensed"
+                | "semi-condensed"
+                | "semi-expanded"
+                | "expanded"
+                | "extra-expanded"
+                | "ultra-expanded"
+        ) {
+            if lower == "italic" || lower == "oblique" {
+                if style.replace(word).is_some() {
+                    return None;
+                }
+            }
+        } else if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
+            || word.parse::<u16>().is_ok_and(|n| (1..=1000).contains(&n))
+        {
+            if weight.replace(word).is_some() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+    let size_index = size_index?;
+    if size_index + 1 >= words.len() {
+        return None;
+    }
+    let size_word = words[size_index];
+    let (size, mut line_height) = if let Some((size, line)) = size_word.split_once('/') {
+        if line.is_empty() || line.contains('/') {
+            return None;
+        }
+        (size, Some(line.to_owned()))
+    } else {
+        (size_word, None)
+    };
+    if !font_size_word(size) {
+        return None;
+    }
+    let mut family_start = size_index + 1;
+    if line_height.is_none() && words.get(family_start) == Some(&"/") {
+        line_height = words.get(family_start + 1).map(|v| (*v).to_owned());
+        family_start += 2;
+    }
+    if family_start >= words.len() || line_height.as_deref() == Some("") {
+        return None;
+    }
+    let family = words[family_start..].join(" ");
+    if family.is_empty() || family.ends_with(',') {
+        return None;
+    }
+    let mut out = vec![
+        ("font-style", style.unwrap_or("normal").to_owned()),
+        ("font-weight", weight.unwrap_or("normal").to_owned()),
+        ("font-size", size.to_owned()),
+        (
+            "line-height",
+            line_height.unwrap_or_else(|| "normal".into()),
+        ),
+        ("font-family", family),
+    ];
+    out.sort_by_key(|(name, _)| *name);
+    Some(out)
+}
+
+fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    let words = css_words(raw.trim());
+    if words.is_empty() || words.len() > 4 {
+        return None;
+    }
+    if words.len() == 1 && words[0].eq_ignore_ascii_case("none") {
+        return Some(vec![
+            ("text-decoration-line", "none".into()),
+            ("text-decoration-style", "solid".into()),
+            ("text-decoration-color", "currentcolor".into()),
+            ("text-decoration-thickness", "auto".into()),
+        ]);
+    }
+    let mut line = Vec::new();
+    let mut style = None;
+    let mut color = None;
+    let mut thickness = None;
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "underline" | "overline" | "line-through" | "blink"
+        ) {
+            if line.iter().any(|old| *old == lower) {
+                return None;
+            }
+            line.push(lower);
+        } else if matches!(
+            lower.as_str(),
+            "solid" | "double" | "dotted" | "dashed" | "wavy"
+        ) {
+            if style.replace(word).is_some() {
+                return None;
+            }
+        } else if color_like(word) {
+            if color.replace(word).is_some() {
+                return None;
+            }
+        } else if lower == "auto" || lower == "from-font" || crate::value::length(word).is_some() {
+            if thickness.replace(word).is_some() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+    if line.is_empty() {
+        return None;
+    }
+    let line_value = if line.len() == 1 {
+        line[0].clone()
+    } else {
+        line.join(" ")
+    };
+    Some(vec![
+        ("text-decoration-line", line_value),
+        ("text-decoration-style", style.unwrap_or("solid").into()),
+        (
+            "text-decoration-color",
+            color.unwrap_or("currentcolor").into(),
+        ),
+        (
+            "text-decoration-thickness",
+            thickness.unwrap_or("auto").into(),
+        ),
+    ])
+}
+
+fn parse_background(raw: &str) -> Option<Vec<(&'static str, String)>> {
+    let raw = raw.trim();
+    if raw.is_empty()
+        || crate::evaluation::split_top_level(raw, ',').is_none_or(|layers| layers.len() != 1)
+    {
+        return None;
+    }
+    let words = css_words(raw);
+    let mut color = None;
+    let mut image = None;
+    let mut repeat = Vec::new();
+    let mut boxes = Vec::new();
+    let mut attachment = 0usize;
+    let mut position = Vec::new();
+    let mut size = Vec::new();
+    let mut in_size = false;
+    for word in words {
+        let lower = word.to_ascii_lowercase();
+        if word == "/" {
+            if in_size {
+                return None;
+            }
+            in_size = true;
+            continue;
+        }
+        if let Some(rest) = word.strip_prefix('/') {
+            if in_size || rest.is_empty() {
+                return None;
+            }
+            in_size = true;
+            if crate::value::length(rest).is_some()
+                || rest == "auto"
+                || rest == "cover"
+                || rest == "contain"
+            {
+                size.push(rest);
+            } else {
+                return None;
+            }
+            continue;
+        }
+        if in_size {
+            if crate::value::length(word).is_some()
+                || lower == "auto"
+                || lower == "cover"
+                || lower == "contain"
+            {
+                if size.len() >= 2 {
+                    return None;
+                }
+                size.push(word);
+                continue;
+            }
+            return None;
+        }
+        if color_like(word) {
+            if color.replace(word).is_some() {
+                return None;
+            }
+        } else if lower == "none" || lower.starts_with("url(") || lower.contains("gradient(") {
+            if image.replace(word).is_some() {
+                return None;
+            }
+        } else if matches!(
+            lower.as_str(),
+            "repeat" | "no-repeat" | "repeat-x" | "repeat-y" | "space" | "round"
+        ) {
+            if repeat.len() >= 2 {
+                return None;
+            }
+            repeat.push(word);
+        } else if matches!(
+            lower.as_str(),
+            "border-box" | "padding-box" | "content-box" | "text"
+        ) {
+            if boxes.len() >= 2 {
+                return None;
+            }
+            boxes.push(word);
+        } else if matches!(lower.as_str(), "scroll" | "fixed" | "local") {
+            attachment += 1;
+            if attachment > 1 {
+                return None;
+            }
+        } else if crate::value::length(word).is_some()
+            || matches!(
+                lower.as_str(),
+                "left" | "right" | "top" | "bottom" | "center"
+            )
+        {
+            if position.len() >= 4 {
+                return None;
+            }
+            position.push(word);
+        } else {
+            return None;
+        }
+    }
+    if position.is_empty()
+        && image.is_none()
+        && color.is_none()
+        && repeat.is_empty()
+        && boxes.is_empty()
+    {
+        return None;
+    }
+    let mut out = Vec::new();
+    if let Some(value) = color {
+        out.push(("background-color", value.to_owned()));
+    }
+    if let Some(value) = image {
+        out.push(("background-image", value.to_owned()));
+    }
+    if !position.is_empty() {
+        out.push(("background-position", position.join(" ")));
+    }
+    if !size.is_empty() {
+        out.push(("background-size", size.join(" ")));
+    }
+    if !repeat.is_empty() {
+        out.push(("background-repeat", repeat.join(" ")));
+    }
+    match boxes.len() {
+        1 => {
+            out.push(("background-origin", boxes[0].to_owned()));
+            out.push(("background-clip", boxes[0].to_owned()));
+        }
+        2 => {
+            out.push(("background-origin", boxes[0].to_owned()));
+            out.push(("background-clip", boxes[1].to_owned()));
+        }
+        _ => {}
+    }
+    Some(out)
 }
 
 pub fn expand_declaration(
@@ -1087,6 +1652,39 @@ pub fn expand_declaration(
             });
         }
     };
+    if let Some(targets) = shorthand_targets(name) {
+        let opaque = css_wide_keyword(value).is_none() && value.contains("var(");
+        if let Some(keyword) = css_wide_keyword(value) {
+            for property in targets {
+                longhands.push(longhand(property, keyword));
+            }
+            return m::BuiltCssDeclaration {
+                css_property: name.into(),
+                important,
+                longhands,
+                omitted_longhand_resets: resets,
+                from,
+            };
+        }
+        if opaque {
+            for property in targets {
+                longhands.push(m::BuiltCssLonghand {
+                    css_property: property.into(),
+                    value: raw_unresolved(
+                        value,
+                        "CSS custom property substitution is required before shorthand decomposition",
+                    ),
+                });
+            }
+            return m::BuiltCssDeclaration {
+                css_property: name.into(),
+                important,
+                longhands,
+                omitted_longhand_resets: resets,
+                from,
+            };
+        }
+    }
     match name {
         "padding" | "margin" | "inset" => {
             if let Some(values) = four_sides(value) {
@@ -1166,17 +1764,25 @@ pub fn expand_declaration(
         }
         "gap" | "grid-gap" => {
             let words = css_words(value);
-            let row = words.first().copied().unwrap_or(value);
-            let column = words.get(1).copied().unwrap_or(row);
-            longhands.push(longhand("row-gap", row));
-            longhands.push(longhand("column-gap", column));
+            if (1..=2).contains(&words.len()) {
+                let row = words[0];
+                let column = words.get(1).copied().unwrap_or(row);
+                longhands.push(longhand("row-gap", row));
+                longhands.push(longhand("column-gap", column));
+            } else {
+                push_shorthand_failure(&mut longhands, &["row-gap".into(), "column-gap".into()]);
+            }
         }
         "overflow" => {
             let words = css_words(value);
-            let x = words.first().copied().unwrap_or(value);
-            let y = words.get(1).copied().unwrap_or(x);
-            longhands.push(longhand("overflow-x", x));
-            longhands.push(longhand("overflow-y", y));
+            if (1..=2).contains(&words.len()) {
+                let x = words[0];
+                let y = words.get(1).copied().unwrap_or(x);
+                longhands.push(longhand("overflow-x", x));
+                longhands.push(longhand("overflow-y", y));
+            } else {
+                push_shorthand_failure(&mut longhands, &["overflow-x".into(), "overflow-y".into()]);
+            }
         }
         "border-radius" => {
             if let Some(values) = four_sides(value.split('/').next().unwrap_or(value).trim()) {
@@ -1215,7 +1821,22 @@ pub fn expand_declaration(
                 "border-top" | "border-right" | "border-bottom" | "border-left"
             ) =>
         {
-            let [width, style, color] = parse_border(value);
+            let parts = parse_border_parts(value);
+            let Some(parts) = parts else {
+                let targets = shorthand_targets(name).unwrap_or_default();
+                push_shorthand_failure(
+                    &mut longhands,
+                    &targets.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>(),
+                );
+                return m::BuiltCssDeclaration {
+                    css_property: name.into(),
+                    important,
+                    longhands,
+                    omitted_longhand_resets: resets,
+                    from,
+                };
+            };
+            let (width, style, color) = (parts.width, parts.style, parts.color);
             let side = if name == "border" {
                 None
             } else {
@@ -1245,44 +1866,19 @@ pub fn expand_declaration(
             }
         }
         "flex" => {
-            let words = css_words(value);
-            let mut grow = None;
-            let mut shrink = None;
-            let mut basis = None;
-            for word in words {
-                if word.parse::<f64>().is_ok() {
-                    if grow.is_none() {
-                        grow = Some(word);
-                    } else {
-                        shrink = Some(word);
-                    }
-                } else {
-                    basis = Some(word);
-                }
-            }
-            if value.trim() == "none" {
-                grow = Some("0");
-                shrink = Some("0");
-                basis = Some("auto");
-            }
-            if let Some(v) = grow {
-                longhands.push(longhand("flex-grow", v));
+            if let Some([grow, shrink, basis]) = parse_flex(value) {
+                longhands.push(longhand("flex-grow", grow));
+                longhands.push(longhand("flex-shrink", shrink));
+                longhands.push(longhand("flex-basis", basis));
             } else {
-                resets.push(m::BuiltCssLonghand {
-                    css_property: "flex-grow".into(),
-                    value: typed_value("flex-grow", "1"),
-                });
-            }
-            if let Some(v) = shrink.or(Some("1")) {
-                longhands.push(longhand("flex-shrink", v));
-            }
-            if let Some(v) = basis {
-                longhands.push(longhand("flex-basis", v));
-            } else {
-                resets.push(m::BuiltCssLonghand {
-                    css_property: "flex-basis".into(),
-                    value: typed_value("flex-basis", "0%"),
-                });
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "flex-grow".into(),
+                        "flex-shrink".into(),
+                        "flex-basis".into(),
+                    ],
+                );
             }
         }
         "flex-flow" => {
@@ -1337,48 +1933,78 @@ pub fn expand_declaration(
             }
         }
         "font" => {
-            if let Some(keyword) = css_wide_keyword(value) {
-                // CSS-wide keywords are not parsed as font grammar: the shorthand copies the
-                // keyword into every longhand.
-                for property in ["font-size", "line-height", "font-family", "font-weight"] {
-                    longhands.push(longhand(property, keyword));
+            if let Some(parts) = parse_font(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
                 }
             } else {
-                // Keep the shorthand truthfully opaque where its grammar is richer than the local subset.
-                for property in ["font-size", "line-height", "font-family", "font-weight"] {
-                    longhands.push(m::BuiltCssLonghand {
-                        css_property: property.into(),
-                        value: raw_unresolved(value, "Cannot decompose font shorthand locally"),
-                    });
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "font-style".into(),
+                        "font-weight".into(),
+                        "font-size".into(),
+                        "line-height".into(),
+                        "font-family".into(),
+                    ],
+                );
+            }
+        }
+        "text-decoration" => {
+            if let Some(parts) = parse_text_decoration(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
                 }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "text-decoration-line".into(),
+                        "text-decoration-style".into(),
+                        "text-decoration-color".into(),
+                        "text-decoration-thickness".into(),
+                    ],
+                );
             }
         }
         "background" => {
-            let mut color_token = None;
-            for word in css_words(value) {
-                if crate::value::color(word).is_some()
-                    || word.starts_with("var(")
-                    || word.eq_ignore_ascii_case("transparent")
-                    || word.eq_ignore_ascii_case("currentcolor")
-                {
-                    color_token = Some(word);
+            if let Some(parts) = parse_background(value) {
+                let explicit: BTreeSet<String> = parts
+                    .iter()
+                    .map(|(property, _)| (*property).to_owned())
+                    .collect();
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
                 }
-            }
-            if let Some(token) = color_token {
-                longhands.push(longhand("background-color", token));
-            }
-            for (property, initial) in [
-                ("background-image", "none"),
-                ("background-size", "auto"),
-                ("background-position", "0% 0%"),
-                ("background-repeat", "repeat"),
-                ("background-origin", "padding-box"),
-                ("background-clip", "border-box"),
-            ] {
-                resets.push(m::BuiltCssLonghand {
-                    css_property: property.into(),
-                    value: typed_value(property, initial),
-                });
+                for (property, initial) in [
+                    ("background-color", "transparent"),
+                    ("background-image", "none"),
+                    ("background-size", "auto"),
+                    ("background-position", "0% 0%"),
+                    ("background-repeat", "repeat"),
+                    ("background-origin", "padding-box"),
+                    ("background-clip", "border-box"),
+                ] {
+                    if !explicit.contains(property) {
+                        resets.push(m::BuiltCssLonghand {
+                            css_property: property.into(),
+                            value: typed_value(property, initial),
+                        });
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &[
+                        "background-color".into(),
+                        "background-image".into(),
+                        "background-position".into(),
+                        "background-size".into(),
+                        "background-repeat".into(),
+                        "background-origin".into(),
+                        "background-clip".into(),
+                    ],
+                );
             }
         }
         _ => longhands.push(longhand(name, value)),
@@ -1640,43 +2266,19 @@ mod tests {
     }
 
     #[test]
-    fn border_shorthand_classifies_var_as_color_and_records_only_omitted_resets() {
+    fn border_shorthand_with_var_stays_opaque_until_substitution() {
         let declaration = expand_declaration(
             "border",
             "1px solid var(--glass-line)",
             false,
             source("border: 1px solid var(--glass-line);"),
         );
-        let value = |property: &str| {
-            declaration
-                .longhands
-                .iter()
-                .find(|longhand| longhand.css_property == property)
-                .expect(property)
-                .value
-                .clone()
-        };
-        assert_eq!(
-            value("border-top-width"),
-            m::StyleValue::Length {
-                value: 1.,
-                unit: m::LengthUnit::Px
-            }
-        );
-        assert_eq!(
-            value("border-top-style"),
-            m::StyleValue::Keyword {
-                value: "solid".into()
-            }
-        );
-        assert!(
-            matches!(value("border-top-color"), m::StyleValue::Unresolved { ref text, .. } if text == "var(--glass-line)")
-        );
-        assert!(
-            declaration.omitted_longhand_resets.is_empty(),
-            "{:#?}",
-            declaration.omitted_longhand_resets
-        );
+        assert_eq!(declaration.longhands.len(), 12);
+        assert!(declaration.longhands.iter().all(|longhand| matches!(
+            &longhand.value,
+            m::StyleValue::Unresolved { reason, .. }
+                if reason == "CSS custom property substitution is required before shorthand decomposition"
+        )));
         let omitted = expand_declaration("border", "1px", false, source("border: 1px;"));
         assert!(
             omitted
@@ -1689,6 +2291,51 @@ mod tests {
                 .omitted_longhand_resets
                 .iter()
                 .any(|longhand| longhand.css_property == "border-top-color")
+        );
+    }
+
+    #[test]
+    fn flex_and_text_decoration_decompose_spec_forms() {
+        let flex = expand_declaration("flex", "6ch", false, source("flex:6ch;"));
+        let value = |declaration: &m::BuiltCssDeclaration, property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+                .clone()
+        };
+        assert_eq!(
+            value(&flex, "flex-grow"),
+            m::StyleValue::Number { value: 1.0 }
+        );
+        assert_eq!(
+            value(&flex, "flex-shrink"),
+            m::StyleValue::Number { value: 1.0 }
+        );
+        assert!(matches!(
+            value(&flex, "flex-basis"),
+            m::StyleValue::Keyword { .. } | m::StyleValue::Unresolved { .. }
+        ));
+
+        let text = expand_declaration(
+            "text-decoration",
+            "underline dotted",
+            false,
+            source("text-decoration:underline dotted;"),
+        );
+        assert_eq!(
+            value(&text, "text-decoration-line"),
+            m::StyleValue::Keyword {
+                value: "underline".into()
+            }
+        );
+        assert_eq!(
+            value(&text, "text-decoration-style"),
+            m::StyleValue::Keyword {
+                value: "dotted".into()
+            }
         );
     }
 
@@ -1775,9 +2422,15 @@ mod tests {
     }
 
     #[test]
-    fn font_shorthand_copies_css_wide_keywords_to_longhands() {
+    fn font_shorthand_copies_css_wide_keywords_and_decomposes_common_forms() {
         let declaration = expand_declaration("font", "inherit", false, source("font:inherit;"));
-        for property in ["font-size", "line-height", "font-family", "font-weight"] {
+        for property in [
+            "font-style",
+            "font-size",
+            "line-height",
+            "font-family",
+            "font-weight",
+        ] {
             let value = &declaration
                 .longhands
                 .iter()
@@ -1793,16 +2446,77 @@ mod tests {
             );
         }
 
-        let opaque = expand_declaration(
+        let parsed = expand_declaration(
             "font",
-            "12px/1.5 serif",
+            "italic bold 12px/1.5 Inter, sans-serif",
             false,
-            source("font:12px/1.5 serif;"),
+            source("font:italic bold 12px/1.5 Inter, sans-serif;"),
         );
-        assert!(opaque.longhands.iter().all(|longhand| matches!(
-            &longhand.value,
-            m::StyleValue::Unresolved { reason, .. } if reason == "Cannot decompose font shorthand locally"
-        )));
+        let value = |property: &str| {
+            &parsed
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        };
+        assert_eq!(
+            value("font-style"),
+            &m::StyleValue::Keyword {
+                value: "italic".into()
+            }
+        );
+        assert_eq!(
+            value("font-size"),
+            &m::StyleValue::Length {
+                value: 12.0,
+                unit: m::LengthUnit::Px
+            }
+        );
+        assert_eq!(value("line-height"), &m::StyleValue::Number { value: 1.5 });
+        assert_eq!(
+            value("font-family"),
+            &m::StyleValue::Keyword {
+                value: "Inter, sans-serif".into()
+            }
+        );
+
+        let invalid = expand_declaration("font", "bold serif", false, source("font:bold serif;"));
+        assert!(
+            invalid
+                .longhands
+                .iter()
+                .all(|longhand| matches!(&longhand.value, m::StyleValue::Unresolved { .. }))
+        );
+    }
+
+    #[test]
+    fn background_shorthand_decomposes_position_and_resets_omitted_parts() {
+        let declaration = expand_declaration("background", "0 0", false, source("background:0 0;"));
+        assert!(declaration.longhands.iter().any(|longhand| {
+            longhand.css_property == "background-position"
+                && matches!(&longhand.value, m::StyleValue::Unresolved { text, .. } if text == "0 0")
+        }));
+        for (property, initial) in [
+            ("background-color", "#00000000"),
+            ("background-image", "none"),
+            ("background-repeat", "repeat"),
+        ] {
+            assert!(
+                declaration.omitted_longhand_resets.iter().any(|longhand| {
+                    longhand.css_property == property
+                        && match &longhand.value {
+                            m::StyleValue::Color { value } => value == initial,
+                            m::StyleValue::Keyword { value } => value == initial,
+                            m::StyleValue::FillLayers { layers } => {
+                                property == "background-image" && layers.is_empty()
+                            }
+                            _ => false,
+                        }
+                }),
+                "{property}"
+            );
+        }
     }
 
     #[test]

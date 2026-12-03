@@ -1,0 +1,157 @@
+{
+  "compared": 25,
+  "swiftuiOnly": [
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/12",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/16",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/22",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/31",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/5",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/8",
+    "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9"
+  ],
+  "differing": [
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+      "deltas": {
+        "x": 0.3125,
+        "y": -3.625,
+        "width": 0.625,
+        "height": 0
+      },
+      "maxAbsDelta": 3.625,
+      "web": {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+        "tag": "span",
+        "x": 655.9375,
+        "y": 324.75,
+        "width": 10.375,
+        "height": 20,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 20,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+        "width": 11,
+        "x": 656.25,
+        "y": 321.125
+      }
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+      "deltas": {
+        "x": 0,
+        "y": 0,
+        "width": -110.40625,
+        "height": 0
+      },
+      "maxAbsDelta": 110.40625,
+      "web": {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+        "tag": "span",
+        "x": 590,
+        "y": 373.25,
+        "width": 110.40625,
+        "height": 1,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 1,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+        "width": 0,
+        "x": 590,
+        "y": 373.25
+      }
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+      "deltas": {
+        "x": -0.078125,
+        "y": 0,
+        "width": -110.421875,
+        "height": 0
+      },
+      "maxAbsDelta": 110.421875,
+      "web": {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+        "tag": "span",
+        "x": 739.578125,
+        "y": 373.25,
+        "width": 110.421875,
+        "height": 1,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 1,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+        "width": 0,
+        "x": 739.5,
+        "y": 373.25
+      }
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+      "missingInSwiftUI": true
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+      "missingInSwiftUI": true
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+      "missingInSwiftUI": true
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+      "deltas": {
+        "x": -227.875,
+        "y": 451.875,
+        "width": 227.875,
+        "height": 0
+      },
+      "maxAbsDelta": 451.875,
+      "web": {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+        "tag": "svg",
+        "x": 817.875,
+        "y": 617,
+        "width": 24,
+        "height": 13,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 13,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+        "width": 251.875,
+        "x": 590,
+        "y": 1068.875
+      }
+    },
+    {
+      "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+      "deltas": {
+        "x": -227.875,
+        "y": 451.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 451.875,
+      "web": {
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+        "tag": "path",
+        "x": 826.625,
+        "y": 621.875,
+        "width": 6.5,
+        "height": 3.25,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 3.25,
+        "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+        "width": 6.5,
+        "x": 598.75,
+        "y": 1073.75
+      }
+    }
+  ]
+}

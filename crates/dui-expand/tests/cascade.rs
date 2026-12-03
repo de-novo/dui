@@ -995,6 +995,392 @@ fn var_fallback_chains_and_cycles_are_resolved() {
     );
 }
 
+fn pending_border_rule(id: &str, order: u32, text: &str) -> Value {
+    let longhands = ["top", "right", "bottom", "left"]
+        .into_iter()
+        .flat_map(|side| {
+            ["width", "style", "color"].map(move |part| {
+                json!({"cssProperty":format!("border-{side}-{part}"),"value":{"kind":"unresolved","text":text,"reason":"CSS custom property substitution is required before shorthand decomposition"}})
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut rule = rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "border",
+        longhands,
+        json!(null),
+    );
+    rule["declarations"][0]["from"]["text"] = json!(format!("border:{text};"));
+    rule
+}
+
+fn border_target_style() -> Vec<Value> {
+    vec![
+        declaration("borderTopWidth", "border-top-width"),
+        declaration("borderTopStyle", "border-top-style"),
+        declaration("borderTopColor", "border-top-color"),
+    ]
+}
+
+fn border_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_node = element("target@0", "div", "card", vec![], border_target_style());
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn border_value<'a>(
+    target: &'a sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn pending_shorthand_rule(
+    id: &str,
+    order: u32,
+    css_property: &str,
+    text: &str,
+    targets: &[&str],
+) -> Value {
+    let longhands = targets
+        .iter()
+        .map(|target| {
+            json!({"cssProperty":target,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property substitution is required before shorthand decomposition"}})
+        })
+        .collect::<Vec<_>>();
+    let mut rule = rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        css_property,
+        longhands,
+        json!(null),
+    );
+    rule["declarations"][0]["from"]["text"] = json!(format!("{css_property}:{text};"));
+    rule
+}
+
+fn proven_root_font(source: &mut sm::SourceModel, value: f64) {
+    source.document_style = Some(sm::DocumentStyle {
+        root: Some(sm::DocumentElementStyle {
+            style: vec![sm::StyleDeclaration {
+                property: sm::StyleProperty::FontSize,
+                value: sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px,
+                },
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: format!("font-size:{value}px"),
+                    location: sm::Location {
+                        file: "src/test.tsx".into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                },
+            }],
+        }),
+        ..Default::default()
+    });
+}
+
+fn calc_shorthand_case(rules: Vec<Value>) -> sm::Element {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("rowGap", "row-gap"),
+            declaration("columnGap", "column-gap"),
+            declaration("paddingStart", "padding-inline-start"),
+            declaration("paddingEnd", "padding-inline-end"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    proven_root_font(&mut source, 13.0);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn calc_var_shorthand_evaluates_lengths_before_decomposition() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--s",
+        json!({"kind":"length","value":0.25,"unit":"rem"}),
+    );
+    let gap = pending_shorthand_rule(
+        "r2",
+        2,
+        "gap",
+        "calc(var(--s) * 2)",
+        &["row-gap", "column-gap"],
+    );
+    let padding = pending_shorthand_rule(
+        "r3",
+        3,
+        "padding-inline",
+        "calc(var(--s) * 4)",
+        &["padding-inline-start", "padding-inline-end"],
+    );
+    let target = calc_shorthand_case(vec![custom, gap, padding]);
+    for property in [sm::StyleProperty::RowGap, sm::StyleProperty::ColumnGap] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Length { value, unit }) if (*value - 6.5).abs() < 0.000001 && *unit == sm::LengthUnit::Px),
+            "{property:?}: {target:#?}"
+        );
+    }
+    for property in [
+        sm::StyleProperty::PaddingStart,
+        sm::StyleProperty::PaddingEnd,
+    ] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Length { value, unit }) if (*value - 13.0).abs() < 0.000001 && *unit == sm::LengthUnit::Px),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+fn font_shorthand_case(rules: Vec<Value>) -> sm::Element {
+    let target_node = element(
+        "target@0",
+        "strong",
+        "card",
+        vec![],
+        vec![
+            declaration("fontWeight", "font-weight"),
+            declaration("fontSize", "font-size"),
+            declaration("lineHeight", "line-height"),
+            declaration("fontFamily", "font-family"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    proven_root_font(&mut source, 13.0);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn font_var_shorthand_preserves_size_line_height_pair() {
+    let size = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--text-body",
+        json!({"kind":"length","value":0.875,"unit":"rem"}),
+    );
+    let family = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--font-mono",
+        json!({"kind":"keyword","value":"monospace"}),
+    );
+    let font = pending_shorthand_rule(
+        "r3",
+        3,
+        "font",
+        "600 var(--text-body)/1.4 var(--font-mono)",
+        &[
+            "font-style",
+            "font-weight",
+            "font-size",
+            "line-height",
+            "font-family",
+        ],
+    );
+    let target = font_shorthand_case(vec![size, family, font]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::LineHeight), Some(sm::StyleValue::Number { value }) if (*value - 1.4).abs() < 0.000001),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn calc_var_shorthand_with_unproven_variable_stays_unresolved() {
+    let uncertain = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--s",
+        json!({"kind":"length","value":0.25,"unit":"rem"}),
+    );
+    let gap = pending_shorthand_rule(
+        "r2",
+        2,
+        "gap",
+        "calc(var(--s) * 2)",
+        &["row-gap", "column-gap"],
+    );
+    let target = calc_shorthand_case(vec![uncertain, gap]);
+    for property in [sm::StyleProperty::RowGap, sm::StyleProperty::ColumnGap] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS custom property substitution is required before shorthand decomposition"),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn var_shorthand_substitutes_in_element_environment_before_decomposition() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopWidth), Some(sm::StyleValue::Length { value, unit }) if *value == 1.0 && *unit == sm::LengthUnit::Px),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "solid"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn var_shorthand_applies_omitted_longhand_resets_after_substitution() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "none"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_inherit_uses_the_parent_computed_value() {
+    let parent_rule = rule(
+        "r1",
+        ".shell",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration-line",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+        ],
+        json!(null),
+    );
+    let inherit_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"inherit"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "a",
+        "card",
+        vec![],
+        vec![declaration("textDecorationLine", "text-decoration-line")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![parent_rule, inherit_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let line = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextDecorationLine);
+    assert!(
+        matches!(line.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
+    let uncertain = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![uncertain, border]);
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderTopStyle,
+        sm::StyleProperty::BorderTopColor,
+    ] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS custom property substitution is required before shorthand decomposition"),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
 #[test]
 fn registered_custom_property_initial_does_not_inherit() {
     let root_value = custom_rule(

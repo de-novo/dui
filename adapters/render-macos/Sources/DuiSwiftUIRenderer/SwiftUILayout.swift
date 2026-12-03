@@ -198,8 +198,26 @@ struct DuiFlexLayout: Layout {
         let lines = distribute(lines: packLines(items, availableMain: availableMain, gap: mainGap), availableMain: availableMain, gap: mainGap)
         let justify = style.keyword("justifyContent", default: "start")
         let align = style.keyword("alignItems", default: "stretch")
+        let alignContent = style.keyword("alignContent", default: "stretch")
         var planned: [PlannedChild] = []
+        let naturalCross = lines.reduce(0) { $0 + $1.cross } + lineGap * CGFloat(max(0, lines.count - 1))
+        let freeCross = max(0, (availableCross ?? naturalCross) - naturalCross)
         var crossCursor: CGFloat = 0
+        var distributedLineGap = lineGap
+        if lines.count > 1, freeCross > 0 {
+            switch alignContent {
+            case "center": crossCursor = freeCross / 2
+            case "end": crossCursor = freeCross
+            case "spaceBetween": distributedLineGap += freeCross / CGFloat(lines.count - 1)
+            case "spaceAround":
+                distributedLineGap += freeCross / CGFloat(lines.count)
+                crossCursor = distributedLineGap / 2
+            case "spaceEvenly":
+                distributedLineGap += freeCross / CGFloat(lines.count + 1)
+                crossCursor = distributedLineGap
+            default: break
+            }
+        }
         var farthestMain: CGFloat = 0
 
         for lineIndex in lines.indices {
@@ -233,7 +251,9 @@ struct DuiFlexLayout: Layout {
                 var crossSize = item.cross
                 var crossPos = crossCursor + marginCrossStart
                 let lineCrossLimit = min(availableCross ?? line.cross, line.cross)
-                switch align {
+                let selfAlign = childInfo(subviews[item.index]).style.keyword("alignSelf", default: "auto")
+                let effectiveAlign = selfAlign == "auto" ? align : selfAlign
+                switch effectiveAlign {
                 case "center": crossPos = crossCursor + max(0, (lineCrossLimit - item.cross) / 2)
                 case "end": crossPos = crossCursor + max(0, lineCrossLimit - item.cross - marginCrossEnd)
                 case "stretch":
@@ -243,10 +263,10 @@ struct DuiFlexLayout: Layout {
                 var childSize = item.size
                 if horizontal {
                     childSize.width = item.main
-                    if align == "stretch" { childSize.height = crossSize }
+                    if effectiveAlign == "stretch" { childSize.height = crossSize }
                 } else {
                     childSize.height = item.main
-                    if align == "stretch" { childSize.width = crossSize }
+                    if effectiveAlign == "stretch" { childSize.width = crossSize }
                 }
                 let mainPos = cursor + marginMainStart
                 let frame = horizontal
@@ -256,7 +276,7 @@ struct DuiFlexLayout: Layout {
                 cursor += item.main + marginMainStart + marginMainEnd + itemGap
                 farthestMain = max(farthestMain, mainPos + item.main + marginMainEnd)
             }
-            crossCursor += line.cross + lineGap
+            crossCursor += line.cross + distributedLineGap
         }
         if !lines.isEmpty { crossCursor -= lineGap }
         let contentMain = max(farthestMain, lines.map(\.main).max() ?? 0)

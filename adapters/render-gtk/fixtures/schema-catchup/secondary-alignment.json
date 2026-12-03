@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "display"
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "column"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "direction"
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "dui-expand/grid",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "grid"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "display"
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 100,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 40,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              },
+              {
+                "property": "justifyItems",
+                "value": {
+                  "kind": "keyword",
+                  "value": "center"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "justifyItems"
+                }
+              },
+              {
+                "property": "alignItems",
+                "value": {
+                  "kind": "keyword",
+                  "value": "end"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "alignItems"
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "dui-expand/grid-default",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "kind": "element",
+                "id": "dui-expand/grid-self",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  },
+                  {
+                    "property": "justifySelf",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "end"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "justifySelf"
+                    }
+                  },
+                  {
+                    "property": "alignSelf",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "start"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "alignSelf"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          },
+          {
+            "kind": "element",
+            "id": "dui-expand/flex",
+            "tag": "div",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "flex"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "display"
+                }
+              },
+              {
+                "property": "direction",
+                "value": {
+                  "kind": "keyword",
+                  "value": "row"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "direction"
+                }
+              },
+              {
+                "property": "wrap",
+                "value": {
+                  "kind": "keyword",
+                  "value": "wrap"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "wrap"
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 30,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 60,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              },
+              {
+                "property": "alignContent",
+                "value": {
+                  "kind": "keyword",
+                  "value": "spaceBetween"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "alignContent"
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "dui-expand/flex-line-0",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 20,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "kind": "element",
+                "id": "dui-expand/flex-line-1",
+                "tag": "div",
+                "style": [
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 20,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 10,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  }
+                ],
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": []
+}

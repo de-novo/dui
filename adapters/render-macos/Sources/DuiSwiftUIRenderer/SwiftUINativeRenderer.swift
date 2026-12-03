@@ -111,7 +111,7 @@ public struct SwiftUINativeModelView: View {
                     .view
                     .frame(maxWidth: .infinity, alignment: .topLeading)
             } else {
-                SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component")
+                SwiftUIPlaceholderBox(reason: "unrenderable: model has no root component", subject: "unrenderable", dark: environment.colorScheme == "dark")
             }
             if !rootFallbackDetails.isEmpty {
                 Rectangle()
@@ -195,6 +195,12 @@ public struct SwiftUINativeModelView: View {
             )
             return attachLayoutInfo(rendered, id: layer.id, style: style, intrinsic: false)
         case .text(let text):
+            if parent.keyword("whiteSpace", default: "normal") == "normal",
+               let literal = expandedLiteralText(text.parts),
+               !literal.isEmpty,
+               literal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return nil
+            }
             let rendered = AnyView(textView(text, parent: parent, parentFontSize: parentFontSize).duiFrameReporter(id: text.id))
             return attachLayoutInfo(rendered, id: text.id, style: inheritedOnly(parent), intrinsic: true)
         case .fragment(let fragment):
@@ -208,12 +214,12 @@ public struct SwiftUINativeModelView: View {
             }
             return attachLayoutInfo(AnyView(content), id: fragment.id, style: SwiftUIResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "placeholder: \(placeholder.reason)").duiFrameReporter(id: placeholder.id))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: placeholder.reason, subject: placeholder.subject ?? "placeholder", dark: environment.colorScheme == "dark").duiFrameReporter(id: placeholder.id))
             return attachLayoutInfo(rendered, id: placeholder.id, style: SwiftUIResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = SwiftUIResolvedStyle()
             style.issues.append(RenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)"))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark"))
             return attachLayoutInfo(rendered, id: unsupported.id, style: style, intrinsic: true)
         }
     }
@@ -356,7 +362,11 @@ public struct SwiftUINativeModelView: View {
         }
 
         var content: AnyView
-        if isSelect {
+        if tag.lowercased() == "svg" {
+            let intrinsicSVGWidth = scalar(style, "width", axis: .horizontal, fontSize: fontSize)
+            let intrinsicSVGHeight = scalar(style, "height", axis: .vertical, fontSize: fontSize)
+            content = AnyView(SwiftUISVGContent(document: DuiSVGDocument(tag: tag, props: props, children: children, intrinsicWidth: intrinsicSVGWidth, intrinsicHeight: intrinsicSVGHeight), frameStore: frameStore))
+        } else if isSelect {
             content = selectControlView(props: props, children: children, style: childParent, parentFontSize: fontSize)
         } else if direction == "block", separated.matches.isEmpty,
                   let inline = inlineConcatenation(children, parent: childParent, parentFontSize: fontSize) {
@@ -382,8 +392,7 @@ public struct SwiftUINativeModelView: View {
         let border = borderInsets(visual)
         var view = AnyView(content
             .padding(padding)
-            .padding(border)
-            .background(SwiftUIBoxPaint(visual: visual)))
+            .padding(border))
 
         if clipsOverflow(style) {
             view = AnyView(view.clipShape(DuiRoundedShape(radii: visual.radii)))
@@ -396,11 +405,13 @@ public struct SwiftUINativeModelView: View {
             padding: padding,
             border: border,
             fontSize: fontSize,
-            placement: placement,
+            placement: tag.lowercased() == "svg" ? PlacementContext(suppressMargins: placement.suppressMargins, suppressPositionOffsets: placement.suppressPositionOffsets) : placement,
             intrinsicContentWidth: isSelect && !style.has("width") ? selectIntrinsicContentWidth(children: children, style: style, parentFontSize: fontSize) : nil,
             formControlBorderBox: isSelect,
             defaultInlineLevel: isInlineLevelTag(tag)
         )
+
+        view = AnyView(view.background(SwiftUIBoxPaint(visual: visual)))
 
         if !absoluteChildren.isEmpty {
             view = AnyView(view.overlay(alignment: .topLeading) {
@@ -409,6 +420,9 @@ public struct SwiftUINativeModelView: View {
         }
 
         view = AnyView(view.duiFrameReporter(id: id))
+        if style.keyword("marginStart", default: "") == "auto", style.keyword("marginEnd", default: "") == "auto" {
+            view = AnyView(view.frame(maxWidth: .infinity, alignment: .center))
+        }
         if !placement.suppressMargins {
             view = AnyView(view.padding(edgeInsets(style: style, prefix: "margin", fontSize: fontSize)))
         }
@@ -457,6 +471,7 @@ public struct SwiftUINativeModelView: View {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
+        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -508,16 +523,72 @@ public struct SwiftUINativeModelView: View {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view.zIndex(child.style.number("zIndex", default: 0)) }
             })
         case "grid":
-            // Implicit/auto-flow CSS grids in expanded input have one column and stretch
-            // their items. SwiftUI Grid greedily distributes extra space and centers cells,
-            // while VStack is the native single-column container with the needed geometry.
+            if let tracks = fixedGridTracks(style) {
+                var rows: [[RenderedNode]] = []
+                for child in ordered {
+                    if rows.isEmpty || rows[rows.count - 1].count == tracks.count { rows.append([]) }
+                    rows[rows.count - 1].append(child)
+                }
+                return AnyView(VStack(alignment: .leading, spacing: rowGap) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                        HStack(alignment: .top, spacing: columnGap) {
+                            ForEach(Array(row.enumerated()), id: \.offset) { column, child in
+                                gridCellView(child, containerStyle: style, width: tracks[column])
+                            }
+                        }
+                    }
+                })
+            }
+            // Implicit/auto-flow grids are one-column in the current expanded input. Inline-axis
+            // cell placement is therefore representable with a full-width per-cell frame.
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
-                ForEach(Array(nativeFlowViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
+                ForEach(Array(gridAlignedViews(ordered, style: style).enumerated()), id: \.offset) { _, view in view }
             })
         default:
             return AnyView(VStack(alignment: .leading, spacing: rowGap) {
                 ForEach(Array(ordered.enumerated()), id: \.offset) { _, child in child.view }
             })
+        }
+    }
+
+    private func fixedGridTracks(_ style: SwiftUIResolvedStyle) -> [CGFloat]? {
+        guard case .tracks(let tracks)? = style.values["gridTemplateColumns"], !tracks.isEmpty else { return nil }
+        var widths: [CGFloat] = []
+        for track in tracks {
+            guard case .length(let length) = track, length.unit == "px" else { return nil }
+            widths.append(CGFloat(length.value))
+        }
+        return widths
+    }
+
+    private func gridCellView(_ child: RenderedNode, containerStyle: SwiftUIResolvedStyle, width: CGFloat) -> AnyView {
+        let container = containerStyle.keyword("justifyItems", default: "stretch")
+        let own = child.style.keyword("justifySelf", default: "auto")
+        let effective = own == "auto" ? container : own
+        let alignment: Alignment = switch effective {
+        case "center": .center
+        case "end": .trailing
+        default: .leading
+        }
+        return AnyView(child.view.frame(width: width, alignment: alignment))
+    }
+
+    private func gridAlignedViews(_ children: [RenderedNode], style: SwiftUIResolvedStyle) -> [AnyView] {
+        let container = style.keyword("justifyItems", default: "stretch")
+        let vertical = style.keyword("alignItems", default: "stretch")
+        return children.map { child in
+            let value = child.style.keyword("justifySelf", default: "auto")
+            let effective = value == "auto" ? container : value
+            let horizontal: HorizontalAlignment = switch effective {
+            case "center": .center
+            case "end": .trailing
+            default: .leading
+            }
+            if children.count == 1, vertical == "center" || vertical == "end" {
+                let verticalAlignment: VerticalAlignment = vertical == "center" ? .center : .bottom
+                return AnyView(child.view.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: horizontal, vertical: verticalAlignment)))
+            }
+            return AnyView(child.view.frame(maxWidth: .infinity, alignment: Alignment(horizontal: horizontal, vertical: .top)))
         }
     }
 
@@ -626,7 +697,7 @@ public struct SwiftUINativeModelView: View {
             widthPercentIsFill = true
         }
         var height = scalar(style, "height", axis: .vertical, fontSize: fontSize).map(outerHeight)
-        if formControlBorderBox, let resolvedHeight = height {
+        if formControlBorderBox, !style.has("height"), let resolvedHeight = height {
             height = max(resolvedHeight, closedSelectMinimumBorderBoxHeight)
         }
         let minWidth = scalar(style, "minWidth", axis: .horizontal, fontSize: fontSize).map(outerWidth)
@@ -672,6 +743,7 @@ public struct SwiftUINativeModelView: View {
 
     func boxVisual(_ style: SwiftUIResolvedStyle, fontSize: Double) -> SwiftUIBoxVisual {
         var visual = SwiftUIBoxVisual(fill: style.color("background"))
+        visual.fillLayers = style.values["fillLayers"]
         func corner(_ name: String) -> Double {
             scalar(style, name, axis: .horizontal, fontSize: fontSize, fallback: "borderRadius") ?? 0
         }
@@ -727,8 +799,8 @@ public struct SwiftUINativeModelView: View {
         if ["inline", "inline-block", "contents", "table", "table-cell", "table-row", "list-item", "inline-grid"].contains(display) {
             add("display", display, "SwiftUI has no exact CSS \(display) layout; drawn with the nearest stack")
         }
-        if style.has("gridTemplateColumns") || style.has("gridTemplateRows") || style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") {
-            add("grid", "grid placement", "SwiftUI Grid has no API for explicit CSS tracks and line placement")
+        if style.has("gridColumnStart") || style.has("gridColumnSpan") || style.has("gridRowStart") || style.has("gridRowSpan") || style.has("gridColumnMinimum") || (style.has("gridTemplateColumns") && fixedGridTracks(style) == nil) || style.has("gridTemplateRows") {
+            add("grid", "grid placement", "SwiftUI supports only fixed pixel column tracks in the native grid path")
         }
         let position = style.keyword("position", default: "static")
         if position == "sticky" {
@@ -745,6 +817,8 @@ public struct SwiftUINativeModelView: View {
         if style.has("isolation") { add("isolation", style.keyword("isolation", default: ""), "SwiftUI has no explicit CSS stacking-context isolation API") }
         if style.has("borderCollapse") { add("borderCollapse", style.keyword("borderCollapse", default: ""), "SwiftUI has no CSS table border-collapse model") }
         if style.has("verticalAlign") { add("verticalAlign", style.keyword("verticalAlign", default: ""), "SwiftUI has no inline-level vertical-align outside text baselines") }
+        if ["baseline"].contains(style.keyword("justifyItems", default: "")) { add("justifyItems", style.keyword("justifyItems", default: ""), "SwiftUI grid-cell alignment has no first/last baseline sharing") }
+        if ["baseline"].contains(style.keyword("alignContent", default: "")) || style.keyword("alignContent", default: "") == "stretch" { add("alignContent", style.keyword("alignContent", default: ""), "SwiftUI custom flex line distribution cannot exact stretch or shared baselines") }
         if style.has("boxShadow") { add("boxShadow", style.keyword("boxShadow", default: "boxShadow"), "CSS shadow lists, spread and inset shadows are not representable by one SwiftUI shadow") }
         if tag == "img" || tag == "image" { add("content", tag, "image resource loading is outside the expanded-model renderer") }
         return style
@@ -1025,12 +1099,13 @@ public struct SwiftUINativeModelView: View {
         if decoration == "underline" { view = AnyView(view.underline(true, color: foreground)) }
         if decoration == "line-through" { view = AnyView(view.strikethrough(true, color: foreground)) }
         let nowrap = style.keyword("whiteSpace", default: "normal") == "nowrap"
-        return AnyView(
-            view
-                .lineLimit(nowrap ? 1 : nil)
-                .fixedSize(horizontal: nowrap, vertical: true)
-                .duiUnresolvedOverlay(style: style, enabled: unresolvedLabels)
-        )
+        var measured = AnyView(view
+            .lineLimit(nowrap ? 1 : nil)
+            .fixedSize(horizontal: nowrap, vertical: true))
+        if let lineHeight {
+            measured = AnyView(measured.frame(minHeight: CGFloat(lineHeight), alignment: .center))
+        }
+        return AnyView(measured.duiUnresolvedOverlay(style: style, enabled: unresolvedLabels))
     }
 }
 

@@ -276,6 +276,7 @@ name = "dui-expand"
 version = "0.2.0"
 dependencies = [
  "dui-core",
+ "dui-css",
  "regex",
  "serde",
  "serde_json",

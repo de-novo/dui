@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "display"
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "column"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "direction"
+            }
+          },
+          {
+            "property": "fontFamily",
+            "value": {
+              "kind": "keyword",
+              "value": "monospace"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "fontFamily"
+            }
+          },
+          {
+            "property": "fontSize",
+            "value": {
+              "kind": "length",
+              "value": 13,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "fontSize"
+            }
+          },
+          {
+            "property": "lineHeight",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "lineHeight"
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "dui-expand/link",
+            "tag": "a",
+            "style": [
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 40,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              },
+              {
+                "property": "color",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "color:var(--missing)",
+                  "reason": "fixture unresolved cascade"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "color"
+                }
+              }
+            ],
+            "children": []
+          },
+          {
+            "kind": "element",
+            "id": "dui-expand/target",
+            "tag": "div",
+            "style": [
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 120,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 30,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              },
+              {
+                "property": "color",
+                "value": {
+                  "kind": "unresolved",
+                  "text": "color:var(--missing)",
+                  "reason": "fixture unresolved cascade"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "color"
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": []
+}

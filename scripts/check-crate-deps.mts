@@ -28,7 +28,7 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-css: only dui-core, plus pure parsing/hashing library dependencies
 // - dui-ports: only dui-core
 // - dui-app: only dui-core, dui-ports (zero concrete adapters!)
-// - dui-expand: only dui-core (renderer-independent expansion pass)
+// - dui-expand: only dui-core and the pure dui-css shorthand evaluator
 // - dui-layout: only dui-core (renderer-independent layout pass)
 // - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
 // - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css
@@ -39,7 +39,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-ports": new Set(["dui-core"]),
   "dui-app": new Set(["dui-core", "dui-ports"]),
   "dui-storage": new Set(["dui-core", "dui-ports"]),
-  "dui-expand": new Set(["dui-core"]),
+  "dui-expand": new Set(["dui-core", "dui-css"]),
   "dui-layout": new Set(["dui-core"]),
 };
 

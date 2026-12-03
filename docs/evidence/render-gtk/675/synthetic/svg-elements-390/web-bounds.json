@@ -1,0 +1,47 @@
+[
+  {
+    "id": "dui-expand/root",
+    "tag": "main",
+    "x": 0,
+    "y": 0,
+    "width": 80,
+    "height": 40,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/icon",
+    "tag": "svg",
+    "x": 0,
+    "y": 0,
+    "width": 24,
+    "height": 24,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/icon-circle",
+    "tag": "circle",
+    "x": 4,
+    "y": 4,
+    "width": 16,
+    "height": 16,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/icon-path",
+    "tag": "path",
+    "x": 6,
+    "y": 9,
+    "width": 12,
+    "height": 6,
+    "visible": true
+  },
+  {
+    "id": "dui-expand/icon-line",
+    "tag": "line",
+    "x": 4,
+    "y": 20,
+    "width": 16,
+    "height": 0,
+    "visible": false
+  }
+]
