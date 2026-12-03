@@ -1197,7 +1197,17 @@ fn inline_content_for(
             }
             let text: String = chars[start..end].iter().map(|part| part.ch).collect();
             let style = &chars[start].style;
-            let measured = measurer.measure(&text, style, None);
+            let whitespace_style;
+            let measure_style = if space {
+                whitespace_style = TextStyle {
+                    white_space: "pre".to_owned(),
+                    ..style.clone()
+                };
+                &whitespace_style
+            } else {
+                style
+            };
+            let measured = measurer.measure(&text, measure_style, None);
             if style.line_height.is_none() {
                 measured_normal_line_height = measured_normal_line_height.max(measured.height);
             }
