@@ -146,6 +146,7 @@ struct Record {
     inline_items: Vec<InlineItem>,
     inline_tokens: Vec<InlineToken>,
     inline_align: Option<String>,
+    inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
     translate_x: Option<sm::Length>,
     translate_y: Option<sm::Length>,
@@ -1757,6 +1758,36 @@ impl<'a> Builder<'a> {
         {
             taffy_style.size.width = Dimension::percent(1.0);
         }
+        let flex_text_item = matches!(display, "flex" | "inline-flex");
+        let flex_row = !matches!(
+            keyword(&style.values, sm::StyleProperty::Direction),
+            Some("column" | "column-reverse")
+        );
+        let flex_horizontal_align = if flex_text_item {
+            let property = if flex_row {
+                sm::StyleProperty::JustifyContent
+            } else {
+                sm::StyleProperty::AlignItems
+            };
+            keyword(&style.values, property).and_then(|value| match value {
+                "center" => Some("center".to_owned()),
+                "end" | "flex-end" => Some("right".to_owned()),
+                _ => None,
+            })
+        } else {
+            None
+        };
+        let inline_vertical_align = if flex_text_item {
+            let property = if flex_row {
+                sm::StyleProperty::AlignItems
+            } else {
+                sm::StyleProperty::JustifyContent
+            };
+            keyword(&style.values, property).map(str::to_owned)
+        } else {
+            None
+        };
+        let inline_align = flex_horizontal_align.or(inline_align);
         let context = LeafContext {
             text,
             style: text_style,
@@ -1785,6 +1816,7 @@ impl<'a> Builder<'a> {
             inline_items,
             inline_tokens,
             inline_align,
+            inline_vertical_align,
             inline_no_wrap: no_wrap,
             translate_x: translation_lengths(style).0,
             translate_y: translation_lengths(style).1,
@@ -1971,6 +2003,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: None,
             translate_y: None,
@@ -2025,6 +2058,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: None,
             translate_y: None,
@@ -2313,6 +2347,7 @@ impl<'a> Builder<'a> {
             inline_items: Vec::new(),
             inline_tokens: Vec::new(),
             inline_align: None,
+            inline_vertical_align: None,
             inline_no_wrap: false,
             translate_x: translation_lengths(&style).0,
             translate_y: translation_lengths(&style).1,
@@ -2703,23 +2738,40 @@ fn absolute_box(
             .iter()
             .map(|token| token.line_height)
             .fold(0.0f64, f64::max);
+        let content_height = (out.height
+            - border_top
+            - f64::from(layout.border.bottom)
+            - padding_top
+            - f64::from(layout.padding.bottom))
+        .max(0.0);
         let fragment_x = border_left + padding_left;
         let fragment_y = border_top + padding_top;
-        out.text_lines = inline_text_fragments(
+        let text_lines = inline_text_fragments(
             &record.inline_tokens,
             content_width,
             container_line_height,
             record.inline_align.as_deref(),
             record.inline_no_wrap,
-        )
-        .into_iter()
-        .map(|mut fragment| {
-            fragment.x += fragment_x;
-            fragment.y += fragment_y;
-            fragment.baseline += fragment_y;
-            fragment
-        })
-        .collect();
+        );
+        let text_height = text_lines
+            .iter()
+            .map(|fragment| fragment.y + fragment.height)
+            .fold(0.0f64, f64::max);
+        let free_height = (content_height - text_height).max(0.0);
+        let vertical_shift = match record.inline_vertical_align.as_deref() {
+            Some("center") => free_height / 2.0,
+            Some("end") | Some("flex-end") => free_height,
+            _ => 0.0,
+        };
+        out.text_lines = text_lines
+            .into_iter()
+            .map(|mut fragment| {
+                fragment.x += fragment_x;
+                fragment.y += fragment_y + vertical_shift;
+                fragment.baseline += fragment_y + vertical_shift;
+                fragment
+            })
+            .collect();
         if !record.inline_items.is_empty() {
             let bounds = inline_item_bounds(
                 &record.inline_tokens,
@@ -3282,6 +3334,32 @@ mod tests {
         let lines = &box_by_id(&tree, "root").text_lines;
         assert_eq!(lines.len(), 1);
         assert!((lines[0].x - 44.8).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_use_flex_item_alignment_for_direct_text() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style.push(declaration(
+            sm::StyleProperty::Display,
+            keyword("inline-flex"),
+        ));
+        root.style.push(declaration(
+            sm::StyleProperty::JustifyContent,
+            keyword("center"),
+        ));
+        root.style.push(declaration(
+            sm::StyleProperty::AlignItems,
+            keyword("center"),
+        ));
+        root.style
+            .push(declaration(sm::StyleProperty::Height, px(40.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(20.0)));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 44.8).abs() < 0.01, "{:?}", lines[0]);
+        assert!((lines[0].y - 10.0).abs() < 0.01, "{:?}", lines[0]);
     }
 
     #[test]
