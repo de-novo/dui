@@ -1076,7 +1076,7 @@ impl<'a> Interpreter<'a> {
         match method {
             "contains" => self
                 .class_tokens(index)
-                .map(|tokens| V::Bool(tokens.iter().any(|existing| *existing == token)))
+                .map(|tokens| V::Bool(tokens.contains(&token)))
                 .unwrap_or_else(|| V::unknown("element class list is unproven")),
             "add" | "remove" | "toggle" => {
                 let Some(mut tokens) = self.class_tokens(index) else {
