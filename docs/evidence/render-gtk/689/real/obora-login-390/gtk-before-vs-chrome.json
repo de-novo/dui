@@ -1,12 +1,12 @@
 {
-  "model": "/Users/denovo/.t3/scratch/dui-684-evidence/vm-out/obora-login-390.expanded.json",
-  "chrome": "/Users/denovo/.t3/scratch/dui-gaps/rendered/obora-390.json",
+  "model": "/home/user/vm-input/exp/obora-bag-object-390.json",
+  "chrome": "/home/user/vm-input/chrome/obora-390.json",
   "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
   "viewport": {
     "width": 390,
     "height": 844
   },
-  "boxes": "/Users/denovo/.t3/scratch/dui-684-evidence/vm-out/obora-390.gtk-before.bounds.json",
+  "boxes": "/home/user/gtk689b/verify/obora-login-390/gtk-before.bounds.json",
   "alignment": {
     "mode": "identity",
     "modelElements": 27,
@@ -28,8 +28,8 @@
         "share": 0.68
       },
       "y": {
-        "count": 8,
-        "share": 0.32
+        "count": 6,
+        "share": 0.24
       },
       "width": {
         "count": 18,
@@ -79,15 +79,15 @@
         "x": 0,
         "y": 15.625,
         "width": 0,
-        "height": -31.25
+        "height": -32.25
       },
-      "maxAbsDelta": 31.25,
-      "localMaxAbsDelta": 31.25,
+      "maxAbsDelta": 32.25,
+      "localMaxAbsDelta": 32.25,
       "relativeToParentDeltas": {
         "x": 0,
         "y": 15.625,
         "width": 0,
-        "height": -31.25
+        "height": -32.25
       }
     },
     {
@@ -115,7 +115,7 @@
       "textSnippet": "한국어 영어",
       "deltas": {
         "x": 0,
-        "y": -1.625,
+        "y": -2.625,
         "width": 0,
         "height": -14
       },
@@ -152,17 +152,17 @@
     {
       "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
       "tag": "button",
-      "maxAbsDelta": 112,
+      "maxAbsDelta": 114,
       "deltas": {
         "x": 0,
-        "y": -6.375,
-        "width": -112,
+        "y": -7.375,
+        "width": -114,
         "height": -14
       },
       "renderer": {
         "x": 65,
-        "y": 454,
-        "width": 148,
+        "y": 453,
+        "width": 146,
         "height": 30
       },
       "oracle": {
@@ -182,13 +182,13 @@
       "maxAbsDelta": 63.03125,
       "deltas": {
         "x": -63.03125,
-        "y": -18.625,
+        "y": -19.625,
         "width": 20.65625,
         "height": 10
       },
       "renderer": {
         "x": 68,
-        "y": 503,
+        "y": 502,
         "width": 60,
         "height": 23
       },
@@ -209,14 +209,14 @@
       "maxAbsDelta": 36.375,
       "deltas": {
         "x": -36.375,
-        "y": -18.625,
-        "width": 20.09375,
+        "y": -19.625,
+        "width": 19.09375,
         "height": 10
       },
       "renderer": {
         "x": 134,
-        "y": 503,
-        "width": 30,
+        "y": 502,
+        "width": 29,
         "height": 23
       },
       "oracle": {
@@ -233,18 +233,18 @@
     {
       "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
       "tag": "form",
-      "maxAbsDelta": 31.25,
+      "maxAbsDelta": 32.25,
       "deltas": {
         "x": 0,
         "y": 15.625,
         "width": 0,
-        "height": -31.25
+        "height": -32.25
       },
       "renderer": {
         "x": 39,
         "y": 204,
         "width": 312,
-        "height": 436
+        "height": 435
       },
       "oracle": {
         "x": 39,
@@ -317,13 +317,13 @@
       "maxAbsDelta": 26.625,
       "deltas": {
         "x": 26.625,
-        "y": -17.125,
+        "y": -18.125,
         "width": 0,
         "height": 0
       },
       "renderer": {
         "x": 333.75,
-        "y": 588.875,
+        "y": 587.875,
         "width": 6.5,
         "height": 3.25
       },
@@ -341,18 +341,18 @@
     {
       "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
       "tag": "span",
-      "maxAbsDelta": 24,
+      "maxAbsDelta": 25,
       "deltas": {
         "x": 0,
         "y": -7.125,
-        "width": -24,
-        "height": 1
+        "width": -25,
+        "height": 0
       },
       "renderer": {
         "x": 65,
         "y": 421,
-        "width": 236,
-        "height": 17
+        "width": 235,
+        "height": 16
       },
       "oracle": {
         "x": 65,
@@ -366,18 +366,45 @@
       }
     },
     {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "tag": "p",
+      "maxAbsDelta": 21.625,
+      "deltas": {
+        "x": 0,
+        "y": -21.625,
+        "width": 0,
+        "height": 12.75
+      },
+      "renderer": {
+        "x": 65,
+        "y": 499,
+        "width": 260,
+        "height": 29
+      },
+      "oracle": {
+        "x": 65,
+        "y": 520.625,
+        "width": 260,
+        "height": 16.25,
+        "top": 520.625,
+        "right": 325,
+        "bottom": 536.875,
+        "left": 65
+      }
+    },
+    {
       "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
       "tag": "a",
       "maxAbsDelta": 21.3125,
       "deltas": {
-        "x": -10.28125,
-        "y": -18.625,
+        "x": -11.28125,
+        "y": -19.625,
         "width": 21.3125,
         "height": 10
       },
       "renderer": {
-        "x": 170,
-        "y": 503,
+        "x": 169,
+        "y": 502,
         "width": 100,
         "height": 23
       },
@@ -398,13 +425,13 @@
       "maxAbsDelta": 21.125,
       "deltas": {
         "x": 21.125,
-        "y": -17.125,
+        "y": -18.125,
         "width": 11,
         "height": 0
       },
       "renderer": {
         "x": 325,
-        "y": 584,
+        "y": 583,
         "width": 24,
         "height": 13
       },
@@ -417,33 +444,6 @@
         "right": 316.875,
         "bottom": 614.125,
         "left": 303.875
-      }
-    },
-    {
-      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
-      "tag": "p",
-      "maxAbsDelta": 20.625,
-      "deltas": {
-        "x": 0,
-        "y": -20.625,
-        "width": 0,
-        "height": 12.75
-      },
-      "renderer": {
-        "x": 65,
-        "y": 500,
-        "width": 260,
-        "height": 29
-      },
-      "oracle": {
-        "x": 65,
-        "y": 520.625,
-        "width": 260,
-        "height": 16.25,
-        "top": 520.625,
-        "right": 325,
-        "bottom": 536.875,
-        "left": 65
       }
     },
     {
@@ -533,13 +533,13 @@
       "maxAbsDelta": 14,
       "deltas": {
         "x": 0,
-        "y": -1.625,
+        "y": -2.625,
         "width": 0,
         "height": -14
       },
       "renderer": {
         "x": 65,
-        "y": 584,
+        "y": 583,
         "width": 260,
         "height": 30
       },
@@ -560,13 +560,13 @@
       "maxAbsDelta": 14,
       "deltas": {
         "x": 0,
-        "y": -1.625,
+        "y": -2.625,
         "width": 0,
         "height": -14
       },
       "renderer": {
         "x": 65,
-        "y": 584,
+        "y": 583,
         "width": 260,
         "height": 30
       },
@@ -578,6 +578,60 @@
         "top": 585.625,
         "right": 325,
         "bottom": 629.625,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+      "tag": "span",
+      "maxAbsDelta": 11.0625,
+      "deltas": {
+        "x": 11.0625,
+        "y": 5.375,
+        "width": 5.625,
+        "height": 6
+      },
+      "renderer": {
+        "x": 142,
+        "y": 270,
+        "width": 16,
+        "height": 26
+      },
+      "oracle": {
+        "x": 130.9375,
+        "y": 264.625,
+        "width": 10.375,
+        "height": 20,
+        "top": 264.625,
+        "right": 141.3125,
+        "bottom": 284.625,
+        "left": 130.9375
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+      "tag": "p",
+      "maxAbsDelta": 9.125,
+      "deltas": {
+        "x": 0,
+        "y": -9.125,
+        "width": 0,
+        "height": 6.75
+      },
+      "renderer": {
+        "x": 65,
+        "y": 544,
+        "width": 260,
+        "height": 23
+      },
+      "oracle": {
+        "x": 65,
+        "y": 553.125,
+        "width": 260,
+        "height": 16.25,
+        "top": 553.125,
+        "right": 325,
+        "bottom": 569.375,
         "left": 65
       }
     },
@@ -609,72 +663,18 @@
       }
     },
     {
-      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
-      "tag": "p",
-      "maxAbsDelta": 8.125,
-      "deltas": {
-        "x": 0,
-        "y": -8.125,
-        "width": 0,
-        "height": 6.75
-      },
-      "renderer": {
-        "x": 65,
-        "y": 545,
-        "width": 260,
-        "height": 23
-      },
-      "oracle": {
-        "x": 65,
-        "y": 553.125,
-        "width": 260,
-        "height": 16.25,
-        "top": 553.125,
-        "right": 325,
-        "bottom": 569.375,
-        "left": 65
-      }
-    },
-    {
-      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
-      "tag": "span",
-      "maxAbsDelta": 8.0625,
-      "deltas": {
-        "x": 8.0625,
-        "y": 5.375,
-        "width": 6.625,
-        "height": 6
-      },
-      "renderer": {
-        "x": 139,
-        "y": 270,
-        "width": 17,
-        "height": 26
-      },
-      "oracle": {
-        "x": 130.9375,
-        "y": 264.625,
-        "width": 10.375,
-        "height": 20,
-        "top": 264.625,
-        "right": 141.3125,
-        "bottom": 284.625,
-        "left": 130.9375
-      }
-    },
-    {
       "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
       "tag": "span",
-      "maxAbsDelta": 6.6875,
+      "maxAbsDelta": 7.6875,
       "deltas": {
         "x": 0,
-        "y": -6.6875,
+        "y": -7.6875,
         "width": 0.125,
         "height": 0.125
       },
       "renderer": {
         "x": 65,
-        "y": 427,
+        "y": 426,
         "width": 5,
         "height": 5
       },
@@ -739,16 +739,16 @@
         "x": 0,
         "y": 15.625,
         "width": 0,
-        "height": -31.25
+        "height": -32.25
       },
-      "maxAbsDelta": 31.25,
+      "maxAbsDelta": 32.25,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 39,
         "y": 204,
         "width": 312,
-        "height": 436
+        "height": 435
       },
       "oracle": {
         "x": 39,
@@ -762,13 +762,13 @@
       },
       "alignmentConfidence": 1,
       "geometryClassification": "root-cause",
-      "localMaxAbsDelta": 31.25,
+      "localMaxAbsDelta": 32.25,
       "relativeToParent": {
         "actual": {
           "x": 39,
           "y": 204,
           "width": 312,
-          "height": 436
+          "height": 435
         },
         "expected": {
           "x": 39,
@@ -780,9 +780,9 @@
           "x": 0,
           "y": 15.625,
           "width": 0,
-          "height": -31.25
+          "height": -32.25
         },
-        "maxAbsDelta": 31.25
+        "maxAbsDelta": 32.25
       },
       "parentWithinThreshold": true,
       "previousSiblingWithinThreshold": true
@@ -1054,18 +1054,18 @@
       "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
       "textSnippet": "G",
       "deltas": {
-        "x": 8.0625,
+        "x": 11.0625,
         "y": 5.375,
-        "width": 6.625,
+        "width": 5.625,
         "height": 6
       },
-      "maxAbsDelta": 8.0625,
+      "maxAbsDelta": 11.0625,
       "within2px": false,
       "within4px": false,
       "renderer": {
-        "x": 139,
+        "x": 142,
         "y": 270,
-        "width": 17,
+        "width": 16,
         "height": 26
       },
       "oracle": {
@@ -1080,12 +1080,12 @@
       },
       "alignmentConfidence": 0.32142857142857145,
       "geometryClassification": "inherited-drift",
-      "localMaxAbsDelta": 10,
+      "localMaxAbsDelta": 11.0625,
       "relativeToParent": {
         "actual": {
-          "x": 74,
+          "x": 77,
           "y": 2,
-          "width": 17,
+          "width": 16,
           "height": 26
         },
         "expected": {
@@ -1095,12 +1095,12 @@
           "height": 20
         },
         "deltas": {
-          "x": 8.0625,
+          "x": 11.0625,
           "y": -10,
-          "width": 6.625,
+          "width": 5.625,
           "height": 6
         },
-        "maxAbsDelta": 10
+        "maxAbsDelta": 11.0625
       },
       "parentWithinThreshold": false,
       "previousSiblingWithinThreshold": true
@@ -1558,17 +1558,17 @@
       "deltas": {
         "x": 0,
         "y": -7.125,
-        "width": -24,
-        "height": 1
+        "width": -25,
+        "height": 0
       },
-      "maxAbsDelta": 24,
+      "maxAbsDelta": 25,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 65,
         "y": 421,
-        "width": 236,
-        "height": 17
+        "width": 235,
+        "height": 16
       },
       "oracle": {
         "x": 65,
@@ -1582,13 +1582,13 @@
       },
       "alignmentConfidence": 1,
       "geometryClassification": "inherited-drift",
-      "localMaxAbsDelta": 24,
+      "localMaxAbsDelta": 25,
       "relativeToParent": {
         "actual": {
           "x": 26,
           "y": 217,
-          "width": 236,
-          "height": 17
+          "width": 235,
+          "height": 16
         },
         "expected": {
           "x": 26,
@@ -1599,10 +1599,10 @@
         "deltas": {
           "x": 0,
           "y": -22.75,
-          "width": -24,
-          "height": 1
+          "width": -25,
+          "height": 0
         },
-        "maxAbsDelta": 24
+        "maxAbsDelta": 25
       },
       "previousSiblingOffset": {
         "actual": {
@@ -1637,16 +1637,16 @@
       "textSnippet": "",
       "deltas": {
         "x": 0,
-        "y": -6.6875,
+        "y": -7.6875,
         "width": 0.125,
         "height": 0.125
       },
-      "maxAbsDelta": 6.6875,
+      "maxAbsDelta": 7.6875,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 427,
+        "y": 426,
         "width": 5,
         "height": 5
       },
@@ -1662,11 +1662,11 @@
       },
       "alignmentConfidence": 0.6071428571428571,
       "geometryClassification": "inherited-drift",
-      "localMaxAbsDelta": 0.4375,
+      "localMaxAbsDelta": 0.5625,
       "relativeToParent": {
         "actual": {
           "x": 0,
-          "y": 6,
+          "y": 5,
           "width": 5,
           "height": 5
         },
@@ -1678,11 +1678,11 @@
         },
         "deltas": {
           "x": 0,
-          "y": 0.4375,
+          "y": -0.5625,
           "width": 0.125,
           "height": 0.125
         },
-        "maxAbsDelta": 0.4375
+        "maxAbsDelta": 0.5625
       },
       "parentWithinThreshold": true,
       "previousSiblingWithinThreshold": true
@@ -1697,17 +1697,17 @@
       "textSnippet": "인증 코드 보내기",
       "deltas": {
         "x": 0,
-        "y": -6.375,
-        "width": -112,
+        "y": -7.375,
+        "width": -114,
         "height": -14
       },
-      "maxAbsDelta": 112,
+      "maxAbsDelta": 114,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 454,
-        "width": 148,
+        "y": 453,
+        "width": 146,
         "height": 30
       },
       "oracle": {
@@ -1722,12 +1722,12 @@
       },
       "alignmentConfidence": 1,
       "geometryClassification": "inherited-drift",
-      "localMaxAbsDelta": 112,
+      "localMaxAbsDelta": 114,
       "relativeToParent": {
         "actual": {
           "x": 26,
-          "y": 250,
-          "width": 148,
+          "y": 249,
+          "width": 146,
           "height": 30
         },
         "expected": {
@@ -1738,17 +1738,17 @@
         },
         "deltas": {
           "x": 0,
-          "y": -22,
-          "width": -112,
+          "y": -23,
+          "width": -114,
           "height": -14
         },
-        "maxAbsDelta": 112
+        "maxAbsDelta": 114
       },
       "previousSiblingOffset": {
         "actual": {
           "x": 0,
-          "y": 33,
-          "xFromRight": -236,
+          "y": 32,
+          "xFromRight": -235,
           "yFromBottom": 16
         },
         "expected": {
@@ -1759,11 +1759,11 @@
         },
         "deltas": {
           "x": 0,
-          "y": 0.75,
-          "xFromRight": 24,
+          "y": -0.25,
+          "xFromRight": 25,
           "yFromBottom": -0.25
         },
-        "maxAbsDelta": 24
+        "maxAbsDelta": 25
       },
       "parentWithinThreshold": false,
       "previousSiblingWithinThreshold": false
@@ -1778,16 +1778,16 @@
       "textSnippet": "이용약관 · 개인정보처리방침",
       "deltas": {
         "x": 0,
-        "y": -20.625,
+        "y": -21.625,
         "width": 0,
         "height": 12.75
       },
-      "maxAbsDelta": 20.625,
+      "maxAbsDelta": 21.625,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 500,
+        "y": 499,
         "width": 260,
         "height": 29
       },
@@ -1807,7 +1807,7 @@
       "relativeToParent": {
         "actual": {
           "x": 26,
-          "y": 296,
+          "y": 295,
           "width": 260,
           "height": 29
         },
@@ -1819,17 +1819,17 @@
         },
         "deltas": {
           "x": 0,
-          "y": -36.25,
+          "y": -37.25,
           "width": 0,
           "height": 12.75
         },
-        "maxAbsDelta": 36.25
+        "maxAbsDelta": 37.25
       },
       "previousSiblingOffset": {
         "actual": {
           "x": 0,
           "y": 46,
-          "xFromRight": -148,
+          "xFromRight": -146,
           "yFromBottom": 16
         },
         "expected": {
@@ -1841,10 +1841,10 @@
         "deltas": {
           "x": 0,
           "y": -14.25,
-          "xFromRight": 112,
+          "xFromRight": 114,
           "yFromBottom": -0.25
         },
-        "maxAbsDelta": 112
+        "maxAbsDelta": 114
       },
       "parentWithinThreshold": false,
       "previousSiblingWithinThreshold": false
@@ -1858,7 +1858,7 @@
       "textSnippet": "이용약관",
       "deltas": {
         "x": -63.03125,
-        "y": -18.625,
+        "y": -19.625,
         "width": 20.65625,
         "height": 10
       },
@@ -1867,7 +1867,7 @@
       "within4px": false,
       "renderer": {
         "x": 68,
-        "y": 503,
+        "y": 502,
         "width": 60,
         "height": 23
       },
@@ -1918,8 +1918,8 @@
       "textSnippet": "·",
       "deltas": {
         "x": -36.375,
-        "y": -18.625,
-        "width": 20.09375,
+        "y": -19.625,
+        "width": 19.09375,
         "height": 10
       },
       "maxAbsDelta": 36.375,
@@ -1927,8 +1927,8 @@
       "within4px": false,
       "renderer": {
         "x": 134,
-        "y": 503,
-        "width": 30,
+        "y": 502,
+        "width": 29,
         "height": 23
       },
       "oracle": {
@@ -1948,7 +1948,7 @@
         "actual": {
           "x": 69,
           "y": 3,
-          "width": 30,
+          "width": 29,
           "height": 23
         },
         "expected": {
@@ -1960,7 +1960,7 @@
         "deltas": {
           "x": -36.375,
           "y": 2,
-          "width": 20.09375,
+          "width": 19.09375,
           "height": 10
         },
         "maxAbsDelta": 36.375
@@ -1998,8 +1998,8 @@
       "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
       "textSnippet": "개인정보처리방침",
       "deltas": {
-        "x": -10.28125,
-        "y": -18.625,
+        "x": -11.28125,
+        "y": -19.625,
         "width": 21.3125,
         "height": 10
       },
@@ -2007,8 +2007,8 @@
       "within2px": false,
       "within4px": false,
       "renderer": {
-        "x": 170,
-        "y": 503,
+        "x": 169,
+        "y": 502,
         "width": 100,
         "height": 23
       },
@@ -2027,7 +2027,7 @@
       "localMaxAbsDelta": 21.3125,
       "relativeToParent": {
         "actual": {
-          "x": 105,
+          "x": 104,
           "y": 3,
           "width": 100,
           "height": 23
@@ -2039,7 +2039,7 @@
           "height": 13
         },
         "deltas": {
-          "x": -10.28125,
+          "x": -11.28125,
           "y": 2,
           "width": 21.3125,
           "height": 10
@@ -2048,7 +2048,7 @@
       },
       "previousSiblingOffset": {
         "actual": {
-          "x": 36,
+          "x": 35,
           "y": 0,
           "xFromRight": 6,
           "yFromBottom": -23
@@ -2060,12 +2060,12 @@
           "yFromBottom": -13
         },
         "deltas": {
-          "x": 26.09375,
+          "x": 25.09375,
           "y": 0,
           "xFromRight": 6,
           "yFromBottom": -10
         },
-        "maxAbsDelta": 26.09375
+        "maxAbsDelta": 25.09375
       },
       "parentWithinThreshold": false,
       "previousSiblingWithinThreshold": false
@@ -2080,16 +2080,16 @@
       "textSnippet": "로그인에 필요한 쿠키만 씁니다.",
       "deltas": {
         "x": 0,
-        "y": -8.125,
+        "y": -9.125,
         "width": 0,
         "height": 6.75
       },
-      "maxAbsDelta": 8.125,
+      "maxAbsDelta": 9.125,
       "within2px": false,
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 545,
+        "y": 544,
         "width": 260,
         "height": 23
       },
@@ -2109,7 +2109,7 @@
       "relativeToParent": {
         "actual": {
           "x": 26,
-          "y": 341,
+          "y": 340,
           "width": 260,
           "height": 23
         },
@@ -2121,11 +2121,11 @@
         },
         "deltas": {
           "x": 0,
-          "y": -23.75,
+          "y": -24.75,
           "width": 0,
           "height": 6.75
         },
-        "maxAbsDelta": 23.75
+        "maxAbsDelta": 24.75
       },
       "previousSiblingOffset": {
         "actual": {
@@ -2161,7 +2161,7 @@
       "textSnippet": "한국어 영어",
       "deltas": {
         "x": 0,
-        "y": -1.625,
+        "y": -2.625,
         "width": 0,
         "height": -14
       },
@@ -2170,7 +2170,7 @@
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 584,
+        "y": 583,
         "width": 260,
         "height": 30
       },
@@ -2190,7 +2190,7 @@
       "relativeToParent": {
         "actual": {
           "x": 26,
-          "y": 380,
+          "y": 379,
           "width": 260,
           "height": 30
         },
@@ -2202,11 +2202,11 @@
         },
         "deltas": {
           "x": 0,
-          "y": -17.25,
+          "y": -18.25,
           "width": 0,
           "height": -14
         },
-        "maxAbsDelta": 17.25
+        "maxAbsDelta": 18.25
       },
       "previousSiblingOffset": {
         "actual": {
@@ -2241,7 +2241,7 @@
       "textSnippet": "한국어 영어",
       "deltas": {
         "x": 0,
-        "y": -1.625,
+        "y": -2.625,
         "width": 0,
         "height": -14
       },
@@ -2250,7 +2250,7 @@
       "within4px": false,
       "renderer": {
         "x": 65,
-        "y": 584,
+        "y": 583,
         "width": 260,
         "height": 30
       },
@@ -2301,7 +2301,7 @@
       "textSnippet": "",
       "deltas": {
         "x": 21.125,
-        "y": -17.125,
+        "y": -18.125,
         "width": 11,
         "height": 0
       },
@@ -2310,7 +2310,7 @@
       "within4px": false,
       "renderer": {
         "x": 325,
-        "y": 584,
+        "y": 583,
         "width": 24,
         "height": 13
       },
@@ -2381,7 +2381,7 @@
       "textSnippet": "",
       "deltas": {
         "x": 26.625,
-        "y": -17.125,
+        "y": -18.125,
         "width": 0,
         "height": 0
       },
@@ -2390,7 +2390,7 @@
       "within4px": false,
       "renderer": {
         "x": 333.75,
-        "y": 588.875,
+        "y": 587.875,
         "width": 6.5,
         "height": 3.25
       },

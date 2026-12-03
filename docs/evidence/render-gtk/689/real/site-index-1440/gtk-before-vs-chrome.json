@@ -1,12 +1,12 @@
 {
-  "model": "/Users/denovo/.t3/scratch/dui-684-evidence/vm-out/site-index-1440.expanded.json",
-  "chrome": "/Users/denovo/.t3/scratch/dui-gaps/rendered-site/index/demo-1440.json",
+  "model": "/home/user/vm-input/exp/site-index-1440.json",
+  "chrome": "/home/user/vm-input/chrome/site-index-1440.json",
   "component": "index.html#document",
   "viewport": {
     "width": 1440,
     "height": 920
   },
-  "boxes": "/Users/denovo/.t3/scratch/dui-684-evidence/vm-out/site-1440.gtk-before.bounds.json",
+  "boxes": "/home/user/gtk689b/verify/site-index-1440/gtk-before.bounds.json",
   "alignment": {
     "mode": "identity",
     "modelElements": 192,

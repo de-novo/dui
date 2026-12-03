@@ -7,30 +7,6 @@
   "gtkOnly": [],
   "worst": [
     {
-      "id": "dui-expand/after",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.21875,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/after",
-        "x": 0,
-        "y": 34.78125,
-        "width": 20,
-        "height": 10
-      },
-      "gtk": {
-        "id": "dui-expand/after",
-        "x": 0.0,
-        "y": 35.0,
-        "width": 20.0,
-        "height": 10.0
-      }
-    },
-    {
       "id": "dui-expand/root",
       "ok": true,
       "deltas": {
@@ -52,35 +28,35 @@
         "y": 0.0,
         "width": 260.0,
         "height": 45.0
+      }
+    },
+    {
+      "id": "dui-expand/after",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.21875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/after",
+        "x": 0,
+        "y": 34.78125,
+        "width": 20,
+        "height": 10
+      },
+      "gtk": {
+        "id": "dui-expand/after",
+        "x": 0.0,
+        "y": 35.0,
+        "width": 20.0,
+        "height": 10.0
       }
     }
   ],
   "rows": [
     {
-      "id": "dui-expand/after",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.21875,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/after",
-        "x": 0,
-        "y": 34.78125,
-        "width": 20,
-        "height": 10
-      },
-      "gtk": {
-        "id": "dui-expand/after",
-        "x": 0.0,
-        "y": 35.0,
-        "width": 20.0,
-        "height": 10.0
-      }
-    },
-    {
       "id": "dui-expand/root",
       "ok": true,
       "deltas": {
@@ -102,6 +78,30 @@
         "y": 0.0,
         "width": 260.0,
         "height": 45.0
+      }
+    },
+    {
+      "id": "dui-expand/after",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.21875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/after",
+        "x": 0,
+        "y": 34.78125,
+        "width": 20,
+        "height": 10
+      },
+      "gtk": {
+        "id": "dui-expand/after",
+        "x": 0.0,
+        "y": 35.0,
+        "width": 20.0,
+        "height": 10.0
       }
     }
   ]

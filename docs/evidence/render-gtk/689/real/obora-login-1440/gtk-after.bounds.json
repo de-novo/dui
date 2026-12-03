@@ -67,7 +67,7 @@
     "x": 590.0,
     "y": 466.0,
     "width": 260.0,
-    "height": 17.0
+    "height": 16.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
@@ -87,13 +87,13 @@
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/20",
     "x": 601.0,
     "y": 466.0,
-    "width": 234.0,
-    "height": 17.0
+    "width": 232.0,
+    "height": 16.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
     "x": 590.0,
-    "y": 499.0,
+    "y": 498.0,
     "width": 260.0,
     "height": 30.0
   },
@@ -106,22 +106,22 @@
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
-    "x": 656.0,
-    "y": 544.0,
+    "x": 657.0,
+    "y": 545.0,
     "width": 40.0,
     "height": 14.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
-    "x": 695.0,
-    "y": 544.0,
-    "width": 11.0,
+    "x": 696.0,
+    "y": 545.0,
+    "width": 9.0,
     "height": 14.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
-    "x": 706.0,
-    "y": 544.0,
+    "x": 705.0,
+    "y": 545.0,
     "width": 79.0,
     "height": 14.0
   },
@@ -135,21 +135,21 @@
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
     "x": 590.0,
-    "y": 577.0,
+    "y": 576.0,
     "width": 260.0,
     "height": 17.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
     "x": 590.0,
-    "y": 610.0,
+    "y": 609.0,
     "width": 260.0,
     "height": 30.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
     "x": 590.0,
-    "y": 610.0,
+    "y": 609.0,
     "width": 260.0,
     "height": 30.0
   },
@@ -170,14 +170,14 @@
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
     "x": 829.0,
-    "y": 618.0,
+    "y": 617.0,
     "width": 13.0,
     "height": 13.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
     "x": 832.25,
-    "y": 622.875,
+    "y": 621.875,
     "width": 6.5,
     "height": 3.25
   },
@@ -204,16 +204,16 @@
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
-    "x": 655.0,
+    "x": 657.0,
     "y": 325.0,
     "width": 11.0,
     "height": 20.0
   },
   {
     "id": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/9",
-    "x": 672.0,
-    "y": 324.0,
-    "width": 113.0,
-    "height": 22.0
+    "x": 674.0,
+    "y": 325.0,
+    "width": 110.0,
+    "height": 20.0
   }
 ]

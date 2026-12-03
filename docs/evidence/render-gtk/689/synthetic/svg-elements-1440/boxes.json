@@ -18,5 +18,35 @@
     "width": 24.0,
     "x": 0.0,
     "y": 0.0
+  },
+  {
+    "height": 18.625,
+    "id": "dui-expand/icon-circle",
+    "tag": "circle",
+    "unresolved": [],
+    "visible": false,
+    "width": 0.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 18.625,
+    "id": "dui-expand/icon-path",
+    "tag": "path",
+    "unresolved": [],
+    "visible": false,
+    "width": 0.0,
+    "x": 0.0,
+    "y": 18.625
+  },
+  {
+    "height": 18.625,
+    "id": "dui-expand/icon-line",
+    "tag": "line",
+    "unresolved": [],
+    "visible": true,
+    "width": 24.0,
+    "x": 0.0,
+    "y": 37.25
   }
 ]

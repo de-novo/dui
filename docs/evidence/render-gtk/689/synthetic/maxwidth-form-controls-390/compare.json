@@ -7,7 +7,7 @@
   "gtkOnly": [],
   "worst": [
     {
-      "id": "dui-expand/form",
+      "id": "dui-expand/select",
       "ok": true,
       "deltas": {
         "x": 0.0,
@@ -16,66 +16,18 @@
         "height": 0.0
       },
       "web": {
-        "id": "dui-expand/form",
-        "x": 16,
-        "y": 0,
-        "width": 448,
-        "height": 80
-      },
-      "gtk": {
-        "id": "dui-expand/form",
-        "x": 16.0,
-        "y": 0.0,
-        "width": 448.0,
-        "height": 80.0
-      }
-    },
-    {
-      "id": "dui-expand/input",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/input",
+        "id": "dui-expand/select",
         "x": 48,
-        "y": 0,
+        "y": 44,
         "width": 384,
         "height": 36
       },
       "gtk": {
-        "id": "dui-expand/input",
+        "id": "dui-expand/select",
         "x": 48.0,
-        "y": 0.0,
+        "y": 44.0,
         "width": 384.0,
         "height": 36.0
-      }
-    },
-    {
-      "id": "dui-expand/option",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/option",
-        "x": 0,
-        "y": 0,
-        "width": 0,
-        "height": 0
-      },
-      "gtk": {
-        "id": "dui-expand/option",
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
       }
     },
     {
@@ -103,7 +55,7 @@
       }
     },
     {
-      "id": "dui-expand/select",
+      "id": "dui-expand/option",
       "ok": true,
       "deltas": {
         "x": 0.0,
@@ -112,24 +64,72 @@
         "height": 0.0
       },
       "web": {
-        "id": "dui-expand/select",
+        "id": "dui-expand/option",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "gtk": {
+        "id": "dui-expand/option",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/input",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/input",
         "x": 48,
-        "y": 44,
+        "y": 0,
         "width": 384,
         "height": 36
       },
       "gtk": {
-        "id": "dui-expand/select",
+        "id": "dui-expand/input",
         "x": 48.0,
-        "y": 44.0,
+        "y": 0.0,
         "width": 384.0,
         "height": 36.0
+      }
+    },
+    {
+      "id": "dui-expand/form",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/form",
+        "x": 16,
+        "y": 0,
+        "width": 448,
+        "height": 80
+      },
+      "gtk": {
+        "id": "dui-expand/form",
+        "x": 16.0,
+        "y": 0.0,
+        "width": 448.0,
+        "height": 80.0
       }
     }
   ],
   "rows": [
     {
-      "id": "dui-expand/form",
+      "id": "dui-expand/select",
       "ok": true,
       "deltas": {
         "x": 0.0,
@@ -138,66 +138,18 @@
         "height": 0.0
       },
       "web": {
-        "id": "dui-expand/form",
-        "x": 16,
-        "y": 0,
-        "width": 448,
-        "height": 80
-      },
-      "gtk": {
-        "id": "dui-expand/form",
-        "x": 16.0,
-        "y": 0.0,
-        "width": 448.0,
-        "height": 80.0
-      }
-    },
-    {
-      "id": "dui-expand/input",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/input",
+        "id": "dui-expand/select",
         "x": 48,
-        "y": 0,
+        "y": 44,
         "width": 384,
         "height": 36
       },
       "gtk": {
-        "id": "dui-expand/input",
+        "id": "dui-expand/select",
         "x": 48.0,
-        "y": 0.0,
+        "y": 44.0,
         "width": 384.0,
         "height": 36.0
-      }
-    },
-    {
-      "id": "dui-expand/option",
-      "ok": true,
-      "deltas": {
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
-      },
-      "web": {
-        "id": "dui-expand/option",
-        "x": 0,
-        "y": 0,
-        "width": 0,
-        "height": 0
-      },
-      "gtk": {
-        "id": "dui-expand/option",
-        "x": 0.0,
-        "y": 0.0,
-        "width": 0.0,
-        "height": 0.0
       }
     },
     {
@@ -225,7 +177,7 @@
       }
     },
     {
-      "id": "dui-expand/select",
+      "id": "dui-expand/option",
       "ok": true,
       "deltas": {
         "x": 0.0,
@@ -234,18 +186,66 @@
         "height": 0.0
       },
       "web": {
-        "id": "dui-expand/select",
+        "id": "dui-expand/option",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "gtk": {
+        "id": "dui-expand/option",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/input",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/input",
         "x": 48,
-        "y": 44,
+        "y": 0,
         "width": 384,
         "height": 36
       },
       "gtk": {
-        "id": "dui-expand/select",
+        "id": "dui-expand/input",
         "x": 48.0,
-        "y": 44.0,
+        "y": 0.0,
         "width": 384.0,
         "height": 36.0
+      }
+    },
+    {
+      "id": "dui-expand/form",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/form",
+        "x": 16,
+        "y": 0,
+        "width": 448,
+        "height": 80
+      },
+      "gtk": {
+        "id": "dui-expand/form",
+        "x": 16.0,
+        "y": 0.0,
+        "width": 448.0,
+        "height": 80.0
       }
     }
   ]
