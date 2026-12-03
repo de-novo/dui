@@ -101,6 +101,9 @@ struct ElementRecord {
     parent: Option<usize>,
     children: Vec<usize>,
     positional_unknown: bool,
+    children_unknown: bool,
+    rendered: Tri,
+    inline_display: bool,
     empty: Tri,
 }
 
@@ -162,6 +165,51 @@ fn scalar_text(value: &Value) -> Option<String> {
         Value::Number(value) => Some(value.to_string()),
         Value::Bool(true) => Some(String::new()),
         _ => None,
+    }
+}
+
+fn html_boolean_attribute(name: &str) -> bool {
+    matches!(
+        name,
+        "allowfullscreen"
+            | "async"
+            | "autofocus"
+            | "autoplay"
+            | "checked"
+            | "controls"
+            | "default"
+            | "defer"
+            | "disabled"
+            | "formnovalidate"
+            | "hidden"
+            | "inert"
+            | "ismap"
+            | "itemscope"
+            | "loop"
+            | "multiple"
+            | "muted"
+            | "nomodule"
+            | "novalidate"
+            | "open"
+            | "playsinline"
+            | "readonly"
+            | "required"
+            | "reversed"
+            | "selected"
+    )
+}
+
+fn react_attr_value(attr: &str, expr: &sm::Expr) -> Option<Option<String>> {
+    if matches!(expr, sm::Expr::Undefined) {
+        return Some(None);
+    }
+    match literal(expr) {
+        Some(Value::Null) => Some(None),
+        Some(Value::Bool(false)) if html_boolean_attribute(attr) => Some(None),
+        Some(Value::Bool(false)) => Some(Some("false".into())),
+        Some(Value::Bool(true)) if !html_boolean_attribute(attr) => Some(Some("true".into())),
+        Some(value) => scalar_text(value).map(Some),
+        None => None,
     }
 }
 
@@ -288,10 +336,11 @@ fn element_facts(
             let Some(attr) = dom_attr_name(name) else {
                 continue;
             };
-            match literal(expr).and_then(scalar_text) {
-                Some(value) => {
+            match react_attr_value(&attr, expr) {
+                Some(Some(value)) => {
                     attrs.insert(attr, value);
                 }
+                Some(None) => {}
                 None => {
                     unknown_attrs.insert(attr);
                 }
@@ -354,10 +403,11 @@ fn element_facts(
         let Some(attr) = dom_attr_name(name) else {
             continue;
         };
-        match literal(expr).and_then(scalar_text) {
-            Some(value) => {
+        match react_attr_value(&attr, expr) {
+            Some(Some(value)) => {
                 attrs.insert(attr, value);
             }
+            Some(None) => {}
             None => {
                 unknown_attrs.insert(attr);
             }
@@ -434,6 +484,9 @@ fn add_synthetic(
         parent,
         children: Vec::new(),
         positional_unknown: false,
+        children_unknown: false,
+        rendered: Tri::Maybe,
+        inline_display: false,
         empty: Tri::No,
     });
     if let Some(parent) = parent {
@@ -559,6 +612,12 @@ fn build_tree(
                     parent: Some(parent),
                     children: Vec::new(),
                     positional_unknown: false,
+                    children_unknown: false,
+                    rendered: Tri::Maybe,
+                    inline_display: element.style.iter().any(|declaration| {
+                        declaration.property == sm::StyleProperty::Display
+                            && declaration.from.syntax != sm::StyleSyntax::Stylesheet
+                    }),
                     empty,
                 });
                 elements[parent].children.push(index);
@@ -693,6 +752,11 @@ fn build_tree(
     );
     for (parent, uncertain) in uncertain_children {
         if uncertain {
+            let mut ancestor = Some(parent);
+            while let Some(index) = ancestor {
+                elements[index].children_unknown = true;
+                ancestor = elements[index].parent;
+            }
             let children = elements[parent].children.clone();
             for child in children {
                 elements[child].positional_unknown = true;
@@ -703,6 +767,62 @@ fn build_tree(
         }
     }
     ElementTree { elements, by_id }
+}
+
+fn compute_rendered_states(
+    table: &sm::BuiltCssCascade,
+    tree: &mut ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    let rule_ids = exact_rule_ids(table, "display").into_iter().collect();
+    let set = sm::BuiltCssCandidateSet {
+        id: "display-prepass".into(),
+        rule_ids,
+    };
+    let mut local = Vec::with_capacity(tree.elements.len());
+    for index in 0..tree.elements.len() {
+        let properties = singleton("display");
+        let decision = decide_simple(
+            table,
+            &set,
+            &properties,
+            None,
+            None,
+            tree,
+            index,
+            viewport,
+            color_scheme,
+        );
+        let explicit_display = matches!(decision, Decision::Winner { .. });
+        let mut state = match decision {
+            Decision::Absent => Tri::Yes,
+            Decision::Winner { value, .. } => match value {
+                sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none") => Tri::No,
+                sm::StyleValue::Keyword { .. } => Tri::Yes,
+                _ => Tri::Maybe,
+            },
+            Decision::Unresolved { .. } => Tri::Maybe,
+        };
+        match attr_presence_state(&tree.elements[index], "hidden") {
+            Tri::Yes if !explicit_display => state = Tri::No,
+            Tri::Yes => state = state.and(Tri::Maybe),
+            Tri::Maybe => state = state.and(Tri::Maybe),
+            Tri::No => {}
+        }
+        local.push(if tree.elements[index].inline_display {
+            Tri::Maybe
+        } else {
+            state
+        });
+    }
+    for (index, local_state) in local.iter().enumerate() {
+        let inherited = tree.elements[index]
+            .parent
+            .map(|parent| tree.elements[parent].rendered)
+            .unwrap_or(Tri::Yes);
+        tree.elements[index].rendered = (*local_state).and(inherited);
+    }
 }
 
 fn attr_state(element: &ElementRecord, selector: &sm::CssAttributeSelector) -> Tri {
@@ -805,15 +925,98 @@ fn nth_matches(position: usize, count: usize, argument: &str, last: bool) -> Opt
     Some(delta % a == 0 && delta / a >= 0)
 }
 
-fn autofocus_state(element: &ElementRecord) -> Tri {
-    if element.attrs.contains_key("autofocus")
-        || element.unknown_attrs.contains("autofocus")
-        || element.attrs_open
-    {
+fn attr_presence_state(element: &ElementRecord, name: &str) -> Tri {
+    if element.attrs.contains_key(name) {
+        Tri::Yes
+    } else if element.unknown_attrs.contains(name) || element.attrs_open {
         Tri::Maybe
     } else {
         Tri::No
     }
+}
+
+fn disabled_state(element: &ElementRecord) -> Tri {
+    attr_presence_state(element, "disabled")
+}
+
+fn focusable_state(tree: &ElementTree, index: usize) -> Tri {
+    let element = tree.element(index);
+    let hidden_input = element.tag == "input"
+        && element
+            .attrs
+            .get("type")
+            .is_some_and(|value| value.eq_ignore_ascii_case("hidden"));
+    if hidden_input {
+        return Tri::No;
+    }
+    if element.unknown_attrs.contains("type") {
+        return Tri::Maybe;
+    }
+    let contenteditable = if let Some(value) = element.attrs.get("contenteditable") {
+        if value.eq_ignore_ascii_case("false") {
+            Tri::No
+        } else {
+            Tri::Yes
+        }
+    } else {
+        attr_presence_state(element, "contenteditable")
+    };
+    let interactive = match element.tag.as_str() {
+        "input" | "select" | "textarea" | "button" => Tri::Yes,
+        "a" | "area" => attr_presence_state(element, "href"),
+        "audio" | "video" => attr_presence_state(element, "controls"),
+        "iframe" => Tri::Yes,
+        "summary" => Tri::Maybe,
+        _ => attr_presence_state(element, "tabindex").or(contenteditable),
+    };
+    let mut blocked = Tri::No;
+    let mut current = Some(index);
+    while let Some(ancestor) = current {
+        let record = tree.element(ancestor);
+        match attr_presence_state(record, "inert") {
+            Tri::Yes => return Tri::No,
+            Tri::Maybe => blocked = Tri::Maybe,
+            Tri::No => {}
+        }
+        if ancestor != index
+            && matches!(
+                element.tag.as_str(),
+                "button" | "input" | "select" | "textarea"
+            )
+            && record.tag == "fieldset"
+            && attr_presence_state(record, "disabled") != Tri::No
+        {
+            blocked = Tri::Maybe;
+        }
+        current = record.parent;
+    }
+    interactive
+        .and(disabled_state(element).not())
+        .and(element.rendered)
+        .and(blocked.not())
+}
+
+fn autofocus_presence(element: &ElementRecord) -> Tri {
+    attr_presence_state(element, "autofocus")
+}
+
+fn autofocus_candidate(tree: &ElementTree, index: usize) -> Tri {
+    autofocus_presence(tree.element(index)).and(focusable_state(tree, index))
+}
+
+fn autofocus_target_state(tree: &ElementTree, index: usize) -> Tri {
+    let mut state = autofocus_candidate(tree, index);
+    if state == Tri::No {
+        return Tri::No;
+    }
+    for candidate in 0..index {
+        match autofocus_candidate(tree, candidate) {
+            Tri::Yes => return Tri::No,
+            Tri::Maybe => state = Tri::Maybe,
+            Tri::No => {}
+        }
+    }
+    state
 }
 
 fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tri {
@@ -821,11 +1024,188 @@ fn subtree_autofocus_state(tree: &ElementTree, index: usize, depth: usize) -> Tr
         return Tri::Maybe;
     }
     let element = tree.element(index);
-    let mut state = autofocus_state(element);
+    let mut state = autofocus_target_state(tree, index);
     for child in &element.children {
         state = state.or(subtree_autofocus_state(tree, *child, depth + 1));
     }
-    state
+    if state != Tri::Yes && element.children_unknown {
+        Tri::Maybe
+    } else {
+        state
+    }
+}
+
+fn is_descendant(tree: &ElementTree, mut index: usize, ancestor: usize) -> bool {
+    while let Some(parent) = tree.element(index).parent {
+        if parent == ancestor {
+            return true;
+        }
+        index = parent;
+    }
+    false
+}
+
+fn descendants(tree: &ElementTree, index: usize, out: &mut Vec<usize>, depth: usize) {
+    if depth > 64 {
+        return;
+    }
+    for child in &tree.element(index).children {
+        out.push(*child);
+        descendants(tree, *child, out, depth + 1);
+    }
+}
+
+fn match_relative_complex(
+    selector: &sm::CssSelectorAst,
+    tree: &ElementTree,
+    scope: usize,
+    candidate: usize,
+    depth: usize,
+) -> Tri {
+    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
+        return Tri::Maybe;
+    }
+    fn rec(
+        selector: &sm::CssSelectorAst,
+        tree: &ElementTree,
+        scope: usize,
+        compound_index: usize,
+        element_index: usize,
+        depth: usize,
+    ) -> Tri {
+        let own = match_compound(
+            &selector.compounds[compound_index],
+            tree,
+            element_index,
+            depth + 1,
+        );
+        if own == Tri::No {
+            return Tri::No;
+        }
+        if compound_index == 0 {
+            return own;
+        }
+        let inside_scope = |inside: usize| inside != scope && is_descendant(tree, inside, scope);
+        let combinator = selector.combinators[compound_index - 1];
+        let rest = match combinator {
+            sm::CssCombinator::Child => tree
+                .element(element_index)
+                .parent
+                .filter(|parent| inside_scope(*parent))
+                .map(|parent| rec(selector, tree, scope, compound_index - 1, parent, depth + 1))
+                .unwrap_or(Tri::No),
+            sm::CssCombinator::Descendant => {
+                let mut state = Tri::No;
+                let mut current = tree.element(element_index).parent;
+                while let Some(ancestor) = current {
+                    if ancestor == scope || !inside_scope(ancestor) {
+                        break;
+                    }
+                    state = state.or(rec(
+                        selector,
+                        tree,
+                        scope,
+                        compound_index - 1,
+                        ancestor,
+                        depth + 1,
+                    ));
+                    if state == Tri::Yes {
+                        break;
+                    }
+                    current = tree.element(ancestor).parent;
+                }
+                state
+            }
+            sm::CssCombinator::AdjacentSibling => {
+                if tree.element(element_index).positional_unknown {
+                    Tri::Maybe
+                } else {
+                    previous_sibling(tree, element_index)
+                        .filter(|sibling| inside_scope(*sibling))
+                        .map(|sibling| {
+                            rec(
+                                selector,
+                                tree,
+                                scope,
+                                compound_index - 1,
+                                sibling,
+                                depth + 1,
+                            )
+                        })
+                        .unwrap_or(Tri::No)
+                }
+            }
+            sm::CssCombinator::GeneralSibling => {
+                let mut state = Tri::No;
+                if let Some(parent) = tree.element(element_index).parent {
+                    for sibling in tree
+                        .element(parent)
+                        .children
+                        .iter()
+                        .copied()
+                        .take_while(|sibling| *sibling != element_index)
+                    {
+                        if inside_scope(sibling) {
+                            state = state.or(rec(
+                                selector,
+                                tree,
+                                scope,
+                                compound_index - 1,
+                                sibling,
+                                depth + 1,
+                            ));
+                            if state == Tri::Yes {
+                                break;
+                            }
+                        }
+                    }
+                }
+                state
+            }
+        };
+        own.and(rest)
+    }
+    rec(
+        selector,
+        tree,
+        scope,
+        selector.compounds.len() - 1,
+        candidate,
+        depth + 1,
+    )
+}
+
+fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, depth: usize) -> Tri {
+    if depth > 24 {
+        return Tri::Maybe;
+    }
+    let mut out = Tri::No;
+    for selector in &pseudo.selectors {
+        if selector.parse_error || selector.compounds.is_empty() {
+            out = out.or(Tri::Maybe);
+            continue;
+        }
+        let mut state = Tri::No;
+        let mut candidates = Vec::new();
+        descendants(tree, index, &mut candidates, 0);
+        for candidate in candidates {
+            state = state.or(match_relative_complex(
+                selector,
+                tree,
+                index,
+                candidate,
+                depth + 1,
+            ));
+            if state == Tri::Yes {
+                break;
+            }
+        }
+        if state != Tri::Yes && tree.element(index).children_unknown {
+            state = Tri::Maybe;
+        }
+        out = out.or(state);
+    }
+    out
 }
 
 fn match_pseudo(
@@ -845,13 +1225,14 @@ fn match_pseudo(
     let element = tree.element(index);
     match pseudo.name.as_str() {
         "host" => Tri::No,
-        "focus" => autofocus_state(element),
-        "focus-visible" => match autofocus_state(element) {
+        "focus" => autofocus_target_state(tree, index),
+        "focus-visible" => match autofocus_target_state(tree, index) {
             Tri::No => Tri::No,
             _ => Tri::Maybe,
         },
         "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
         "hover" | "active" | "target" | "visited" | "link" => Tri::No,
+        "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
         "root" => {
             if element.tag == "html" && element.parent.is_none() {
                 Tri::Yes
@@ -934,7 +1315,7 @@ fn match_pseudo(
                 state.or(match_complex(selector, tree, index, depth + 1))
             })
             .not(),
-        "has" => Tri::Maybe,
+        "has" => match_has(pseudo, tree, index, depth + 1),
         _ => Tri::Maybe,
     }
 }
@@ -1063,7 +1444,9 @@ fn match_complex(
                 out
             }
             sm::CssCombinator::AdjacentSibling => {
-                if let Some(previous) = previous_sibling(tree, element_index) {
+                if tree.element(element_index).positional_unknown {
+                    Tri::Maybe
+                } else if let Some(previous) = previous_sibling(tree, element_index) {
                     let left = match_compound(
                         &selector.compounds[compound_index - 1],
                         tree,
@@ -1488,7 +1871,18 @@ fn rule_state(
     let unsupported_limits: Vec<_> = rule
         .match_limits
         .iter()
-        .filter(|limit| !limit.starts_with("pseudo-element:"))
+        .filter(|limit| {
+            !(limit.starts_with("pseudo-element:")
+                || limit.as_str() == "adjacent-sibling-combinator"
+                || limit.as_str() == "general-sibling-combinator"
+                || limit.as_str() == ":has()"
+                    && rule.selector_ast.compounds.iter().any(|compound| {
+                        compound
+                            .pseudo_classes
+                            .iter()
+                            .any(|pseudo| pseudo.name == "has")
+                    }))
+        })
         .cloned()
         .collect();
     if !unsupported_limits.is_empty() {
@@ -2821,6 +3215,106 @@ fn parse_substituted_value(text: &str) -> Option<sm::StyleValue> {
     None
 }
 
+fn normalize_font_family_list(raw: &str) -> Option<String> {
+    let mut parts = Vec::new();
+    let mut current = String::new();
+    let mut quote = None;
+    let mut escaped = false;
+    for c in raw.trim().chars() {
+        if escaped {
+            current.push(c);
+            escaped = false;
+            continue;
+        }
+        if c == '\\' {
+            current.push(c);
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if c == mark {
+                quote = None;
+            }
+            current.push(c);
+            continue;
+        }
+        match c {
+            '"' | '\'' => {
+                quote = Some(c);
+                current.push(c);
+            }
+            ',' => {
+                parts.push(current.trim().to_owned());
+                current.clear();
+            }
+            _ => current.push(c),
+        }
+    }
+    if quote.is_some() {
+        return None;
+    }
+    parts.push(current.trim().to_owned());
+    if parts.iter().any(|part| part.is_empty()) {
+        return None;
+    }
+    fn valid_unquoted_identifiers(part: &str) -> bool {
+        part.split_ascii_whitespace().all(|word| {
+            let mut chars = word.chars();
+            let Some(first) = chars.next() else {
+                return false;
+            };
+            let valid_start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
+            let valid_continue =
+                |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_') || !c.is_ascii();
+            (valid_start(first) || first == '-' && chars.clone().next().is_some_and(valid_start))
+                && chars.all(valid_continue)
+        })
+    }
+    fn valid_quoted_family(part: &str) -> bool {
+        let Some(mark) = part.chars().next().filter(|c| matches!(c, '"' | '\'')) else {
+            return false;
+        };
+        let mut escaped = false;
+        for (index, c) in part.char_indices().skip(1) {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == mark {
+                return part[index + c.len_utf8()..].trim().is_empty();
+            }
+        }
+        false
+    }
+    for part in &parts {
+        if matches!(
+            part.to_ascii_lowercase().as_str(),
+            "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+        ) {
+            return None;
+        }
+        let valid = if part.starts_with('"') || part.starts_with('\'') {
+            valid_quoted_family(part)
+        } else {
+            valid_unquoted_identifiers(part)
+        };
+        if !valid {
+            return None;
+        }
+    }
+    let parts: Vec<String> = parts
+        .into_iter()
+        .map(|part| {
+            if part == "BlinkMacSystemFont" {
+                "\"system-ui\"".into()
+            } else {
+                part
+            }
+        })
+        .collect();
+    Some(parts.join(", "))
+}
+
 fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
@@ -2871,12 +3365,20 @@ fn resolve_custom_properties(
             rule_id,
         },
         Substitution::Value { text, exact_typed } => {
+            let exact_typed =
+                exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
             let typed = exact_typed
                 .or_else(|| parse_substituted_value(&text))
                 .or_else(|| {
                     (property == sm::StyleProperty::BoxShadow)
                         .then(|| parse_box_shadow_text(&text))
                         .flatten()
+                })
+                .or_else(|| {
+                    (property == sm::StyleProperty::FontFamily)
+                        .then(|| normalize_font_family_list(&text))
+                        .flatten()
+                        .map(|value| sm::StyleValue::Keyword { value })
                 });
             if let Some(typed) = typed {
                 if accepts_style_value(property, &typed) {
@@ -3566,7 +4068,7 @@ fn apply_decisions(
 
 #[cfg(test)]
 mod tests {
-    use super::shorthand_covers;
+    use super::{normalize_font_family_list, shorthand_covers};
 
     #[test]
     fn place_shorthands_cover_their_alignment_longhands() {
@@ -3578,6 +4080,445 @@ mod tests {
         assert!(shorthand_covers("place-content", "justify-content"));
         assert!(!shorthand_covers("place-items", "align-self"));
         assert!(!shorthand_covers("place-content", "justify-items"));
+    }
+
+    #[test]
+    fn font_family_list_normalizes_only_the_unquoted_legacy_system_alias() {
+        assert_eq!(
+            normalize_font_family_list("Pretendard, BlinkMacSystemFont, sans-serif"),
+            Some("Pretendard, \"system-ui\", sans-serif".into())
+        );
+        assert_eq!(
+            normalize_font_family_list("\"BlinkMacSystemFont\", sans-serif"),
+            Some("\"BlinkMacSystemFont\", sans-serif".into())
+        );
+        assert_eq!(normalize_font_family_list("Broken, ), sans-serif"), None);
+        assert_eq!(normalize_font_family_list("bad\"name, sans-serif"), None);
+        assert_eq!(normalize_font_family_list("inherit, sans-serif"), None);
+    }
+}
+
+fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
+    use sm::StyleProperty as P;
+    Some(match property {
+        P::Color => "color",
+        P::FontFamily => "font-family",
+        P::FontSize => "font-size",
+        P::FontStyle => "font-style",
+        P::FontWeight => "font-weight",
+        P::LetterSpacing => "letter-spacing",
+        P::LineHeight => "line-height",
+        P::TextAlign => "text-align",
+        P::TextTransform => "text-transform",
+        P::WhiteSpace => "white-space",
+        _ => return None,
+    })
+}
+
+fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
+    match css_property {
+        "font-style" | "text-transform" | "white-space" => Some(sm::StyleValue::Keyword {
+            value: match css_property {
+                "font-style" => "normal",
+                "text-transform" => "none",
+                _ => "normal",
+            }
+            .into(),
+        }),
+        "font-weight" => Some(sm::StyleValue::Number { value: 400.0 }),
+        "text-align" => Some(sm::StyleValue::Keyword {
+            value: "start".into(),
+        }),
+        _ => None,
+    }
+}
+
+fn inherited_seed_value(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    css_property: &str,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    depth: usize,
+) -> Option<sm::StyleValue> {
+    if depth > 32 {
+        return None;
+    }
+    let initial = || initial_inherited_value(css_property);
+    let parent_value = |element: usize, depth: usize| {
+        tree.element(element).parent.map_or_else(initial, |parent| {
+            inherited_seed_value(
+                table,
+                tree,
+                parent,
+                css_property,
+                property,
+                viewport,
+                color_scheme,
+                depth + 1,
+            )
+        })
+    };
+    let rule_ids = exact_rule_ids(table, css_property);
+    let decision = if rule_ids.is_empty() {
+        Decision::Absent
+    } else {
+        let set = sm::BuiltCssCandidateSet {
+            id: "inherited-value-candidates".into(),
+            rule_ids: rule_ids.into_iter().collect(),
+        };
+        decide_simple(
+            table,
+            &set,
+            &singleton(css_property),
+            None,
+            None,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    };
+    let decision = resolve_custom_properties(
+        decision,
+        property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    match decision {
+        Decision::Absent => parent_value(element, depth),
+        Decision::Unresolved { .. } => None,
+        Decision::Winner { value, .. } => match value {
+            sm::StyleValue::Keyword { ref value } if value == "inherit" => {
+                parent_value(element, depth)
+            }
+            sm::StyleValue::Keyword { ref value } if value == "unset" => {
+                parent_value(element, depth)
+            }
+            sm::StyleValue::Keyword { ref value } if value == "initial" => initial(),
+            value if accepts_style_value(property, &value) => Some(value),
+            _ => None,
+        },
+    }
+}
+
+fn inherited_context(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> BTreeMap<sm::StyleProperty, sm::StyleValue> {
+    let mut context = BTreeMap::new();
+    let body = tree
+        .elements
+        .iter()
+        .position(|element| element.tag == "body")
+        .unwrap_or(0);
+    for property in [
+        sm::StyleProperty::Color,
+        sm::StyleProperty::FontFamily,
+        sm::StyleProperty::FontSize,
+        sm::StyleProperty::FontStyle,
+        sm::StyleProperty::FontWeight,
+        sm::StyleProperty::LetterSpacing,
+        sm::StyleProperty::LineHeight,
+        sm::StyleProperty::TextAlign,
+        sm::StyleProperty::TextTransform,
+        sm::StyleProperty::WhiteSpace,
+    ] {
+        let Some(css_property) = inherited_property_css(property) else {
+            continue;
+        };
+        if let Some(value) = inherited_seed_value(
+            table,
+            tree,
+            body,
+            css_property,
+            property,
+            viewport,
+            color_scheme,
+            0,
+        ) {
+            context.insert(property, value);
+        }
+    }
+    context
+}
+
+fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    match property {
+        P::FontFamily => matches!(
+            tag,
+            "button" | "code" | "input" | "kbd" | "pre" | "samp" | "select" | "textarea" | "tt"
+        ),
+        P::FontWeight => matches!(
+            tag,
+            "b" | "strong" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "th"
+        ),
+        P::FontStyle => matches!(tag, "address" | "cite" | "dfn" | "em" | "i" | "var"),
+        P::FontSize => matches!(
+            tag,
+            "big"
+                | "button"
+                | "h1"
+                | "h2"
+                | "h3"
+                | "h4"
+                | "h5"
+                | "h6"
+                | "input"
+                | "select"
+                | "small"
+                | "sub"
+                | "sup"
+                | "textarea"
+        ),
+        P::Color => tag == "a",
+        P::WhiteSpace => matches!(tag, "listing" | "plaintext" | "pre" | "textarea" | "xmp"),
+        P::TextAlign => matches!(tag, "center" | "th"),
+        _ => false,
+    }
+}
+
+fn style_condition_state(
+    condition: Option<&sm::Condition>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Tri {
+    let Some(condition) = condition else {
+        return Tri::Yes;
+    };
+    let mut state = Tri::Yes;
+    if let Some(interaction) = condition.interaction {
+        state = state.and(match interaction {
+            sm::Interaction::Hover | sm::Interaction::Pressed => Tri::No,
+            sm::Interaction::Focus | sm::Interaction::Disabled => Tri::Maybe,
+        });
+    }
+    if let Some(expr) = &condition.expr {
+        let expr_state = match expr {
+            sm::Expr::Literal { value } => match &condition.equals {
+                Some(expected) => {
+                    if value == expected {
+                        Tri::Yes
+                    } else {
+                        Tri::No
+                    }
+                }
+                None => match value {
+                    Value::Bool(true) => Tri::Yes,
+                    Value::Bool(false) => Tri::No,
+                    _ => Tri::Maybe,
+                },
+            },
+            _ => Tri::Maybe,
+        };
+        state = state.and(expr_state);
+    } else if condition.equals.is_some() {
+        state = state.and(Tri::Maybe);
+    }
+    if let Some(expected) = condition.color_scheme {
+        state = state.and(match color_scheme {
+            Some(actual) if actual == expected => Tri::Yes,
+            Some(_) => Tri::No,
+            None => Tri::Maybe,
+        });
+    }
+    let initial_font_size = viewport
+        .map(|viewport| viewport.initial_font_size)
+        .unwrap_or(16.0);
+    for (bound, is_min) in [(&condition.min_width, true), (&condition.max_width, false)] {
+        let Some(bound) = bound else {
+            continue;
+        };
+        let bound_state = match (viewport, length_px(bound, initial_font_size)) {
+            (Some(viewport), Some(px)) => {
+                let matched = if is_min {
+                    viewport.width >= px
+                } else {
+                    viewport.width <= px
+                };
+                if matched { Tri::Yes } else { Tri::No }
+            }
+            _ => Tri::Maybe,
+        };
+        state = state.and(bound_state);
+    }
+    state
+}
+
+enum InheritedSpecified {
+    Absent,
+    Value(sm::StyleValue),
+    InheritParent(usize),
+    Initial(usize),
+    Unknown,
+}
+
+fn inherited_specified_value(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> InheritedSpecified {
+    let mut relevant = None;
+    for (index, declaration) in element.style.iter().enumerate() {
+        if declaration.property != property {
+            continue;
+        }
+        let state = style_condition_state(declaration.when.as_ref(), viewport, color_scheme);
+        if state == Tri::No {
+            continue;
+        }
+        relevant = Some((index, state, declaration.value.clone()));
+    }
+    let Some((index, state, value)) = relevant else {
+        return InheritedSpecified::Absent;
+    };
+    if state == Tri::Maybe {
+        return InheritedSpecified::Unknown;
+    }
+    match value {
+        sm::StyleValue::Unresolved { .. } => InheritedSpecified::Unknown,
+        sm::StyleValue::Keyword { ref value }
+            if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("unset") =>
+        {
+            InheritedSpecified::InheritParent(index)
+        }
+        sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
+            InheritedSpecified::Initial(index)
+        }
+        sm::StyleValue::Keyword { ref value }
+            if value.eq_ignore_ascii_case("revert")
+                || value.eq_ignore_ascii_case("revert-layer") =>
+        {
+            InheritedSpecified::Unknown
+        }
+        value if accepts_style_value(property, &value) => InheritedSpecified::Value(value),
+        _ => InheritedSpecified::Unknown,
+    }
+}
+
+fn resolve_inherited_keywords_node(
+    node: &mut sm::Node,
+    parent_context: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    match node {
+        sm::Node::Element(element) => {
+            let mut context = parent_context.clone();
+            for property in [
+                sm::StyleProperty::Color,
+                sm::StyleProperty::FontFamily,
+                sm::StyleProperty::FontSize,
+                sm::StyleProperty::FontStyle,
+                sm::StyleProperty::FontWeight,
+                sm::StyleProperty::LetterSpacing,
+                sm::StyleProperty::LineHeight,
+                sm::StyleProperty::TextAlign,
+                sm::StyleProperty::TextTransform,
+                sm::StyleProperty::WhiteSpace,
+            ] {
+                if user_agent_inherited_uncertainty(&element.tag.to_ascii_lowercase(), property) {
+                    context.remove(&property);
+                }
+            }
+            for property in [
+                sm::StyleProperty::Color,
+                sm::StyleProperty::FontFamily,
+                sm::StyleProperty::FontSize,
+                sm::StyleProperty::FontStyle,
+                sm::StyleProperty::FontWeight,
+                sm::StyleProperty::LetterSpacing,
+                sm::StyleProperty::LineHeight,
+                sm::StyleProperty::TextAlign,
+                sm::StyleProperty::TextTransform,
+                sm::StyleProperty::WhiteSpace,
+            ] {
+                match inherited_specified_value(element, property, viewport, color_scheme) {
+                    InheritedSpecified::Absent => {}
+                    InheritedSpecified::Unknown => {
+                        context.remove(&property);
+                    }
+                    InheritedSpecified::Value(value) => {
+                        context.insert(property, value);
+                    }
+                    InheritedSpecified::InheritParent(index) => {
+                        if let Some(value) = parent_context.get(&property).cloned() {
+                            if let Some(declaration) = element.style.get_mut(index) {
+                                declaration.value = value.clone();
+                            }
+                            context.insert(property, value);
+                        } else {
+                            context.remove(&property);
+                        }
+                    }
+                    InheritedSpecified::Initial(index) => {
+                        let initial =
+                            inherited_property_css(property).and_then(initial_inherited_value);
+                        if let Some(value) = initial {
+                            if let Some(declaration) = element.style.get_mut(index) {
+                                declaration.value = value.clone();
+                            }
+                            context.insert(property, value);
+                        } else {
+                            context.remove(&property);
+                        }
+                    }
+                }
+            }
+            for child in &mut element.children {
+                resolve_inherited_keywords_node(child, &context, viewport, color_scheme);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                resolve_inherited_keywords_node(child, parent_context, viewport, color_scheme);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
     }
 }
 
@@ -3594,7 +4535,8 @@ pub(crate) fn decide_built_css_cascade(
     };
     let source_index = index_source_nodes(source_model);
     clear_custom_value_cache();
-    let tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
+    let mut tree = build_tree(root, &source_index, color_scheme, dom_attrs_closed);
+    compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
     let mut residue = BTreeMap::new();
@@ -3614,6 +4556,8 @@ pub(crate) fn decide_built_css_cascade(
         &mut residue,
     );
     apply_decisions(root, &decisions);
+    let inherited = inherited_context(table, &tree, viewport, color_scheme);
+    resolve_inherited_keywords_node(root, &inherited, viewport, color_scheme);
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
