@@ -1,0 +1,271 @@
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LayoutEnvironment {
+    pub width: f64,
+    pub height: f64,
+    pub root_font_size: f64,
+    pub font_scale: f64,
+    pub dark: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct ComputedStyle {
+    pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    pub unresolved: Vec<String>,
+}
+
+pub fn inherited(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::BorderCollapse
+            | sm::StyleProperty::Color
+            | sm::StyleProperty::FontFamily
+            | sm::StyleProperty::FontSize
+            | sm::StyleProperty::FontStyle
+            | sm::StyleProperty::FontWeight
+            | sm::StyleProperty::LetterSpacing
+            | sm::StyleProperty::LineHeight
+            | sm::StyleProperty::TextAlign
+            | sm::StyleProperty::TextTransform
+            | sm::StyleProperty::WhiteSpace
+            | sm::StyleProperty::WritingDirection
+    )
+}
+
+fn length_px(length: &sm::Length, env: LayoutEnvironment, font_size: f64, percent_base: f64) -> f64 {
+    match length.unit {
+        sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
+        sm::LengthUnit::Sp => length.value * env.font_scale,
+        sm::LengthUnit::Rem => length.value * env.root_font_size,
+        sm::LengthUnit::Em => length.value * font_size,
+        sm::LengthUnit::Pt => length.value * 96.0 / 72.0,
+        sm::LengthUnit::Percent => length.value * percent_base / 100.0,
+        sm::LengthUnit::Vw
+        | sm::LengthUnit::Svw
+        | sm::LengthUnit::Lvw
+        | sm::LengthUnit::Dvw => length.value * env.width / 100.0,
+        sm::LengthUnit::Vh
+        | sm::LengthUnit::Svh
+        | sm::LengthUnit::Lvh
+        | sm::LengthUnit::Dvh => length.value * env.height / 100.0,
+        sm::LengthUnit::Vmin => length.value * env.width.min(env.height) / 100.0,
+        sm::LengthUnit::Vmax => length.value * env.width.max(env.height) / 100.0,
+    }
+}
+
+pub fn value_length_px(value: &sm::StyleValue, env: LayoutEnvironment, font_size: f64, percent_base: f64) -> Option<f64> {
+    match value {
+        sm::StyleValue::Length { value, unit } => Some(length_px(&sm::Length { value: *value, unit: *unit }, env, font_size, percent_base)),
+        sm::StyleValue::Clamp { min, preferred, max } => Some(
+            length_px(preferred, env, font_size, percent_base)
+                .clamp(length_px(min, env, font_size, percent_base), length_px(max, env, font_size, percent_base)),
+        ),
+        sm::StyleValue::Number { value } => Some(*value),
+        sm::StyleValue::Token { resolved, .. } => resolved.as_deref().and_then(|v| value_length_px(v, env, font_size, percent_base)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement.as_deref().and_then(|v| value_length_px(v, env, font_size, percent_base)),
+        sm::StyleValue::Color { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => None,
+    }
+}
+
+pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment) -> bool {
+    let Some(condition) = condition else { return true };
+    if condition.interaction.is_some() || condition.expr.is_some() {
+        return false;
+    }
+    if let Some(scheme) = &condition.color_scheme {
+        let dark = matches!(scheme, sm::ColorScheme::Dark);
+        if dark != env.dark {
+            return false;
+        }
+    }
+    if let Some(min) = &condition.min_width
+        && env.width + f64::EPSILON < value_length_pixels_condition(min, env)
+    {
+        return false;
+    }
+    if let Some(max) = &condition.max_width
+        && env.width - f64::EPSILON > value_length_pixels_condition(max, env)
+    {
+        return false;
+    }
+    true
+}
+
+fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) -> f64 {
+    length_px(length, env, env.root_font_size, env.width)
+}
+
+fn resolve_value(value: &sm::StyleValue, parent: &ComputedStyle, property: sm::StyleProperty, depth: usize) -> Result<Option<sm::StyleValue>, String> {
+    if depth > 8 {
+        return Err("token recursion".to_owned());
+    }
+    match value {
+        sm::StyleValue::Unresolved { reason, .. } => Err(reason.clone()),
+        sm::StyleValue::Token { token, resolved } => {
+            if let Some(resolved) = resolved {
+                resolve_value(resolved, parent, property, depth + 1)
+            } else {
+                Err(format!("missing token {token}"))
+            }
+        }
+        sm::StyleValue::Keyword { value } if value == "inherit" => {
+            Ok(parent.values.get(&property).cloned())
+        }
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. } => Ok(Some(value.clone())),
+    }
+}
+
+pub fn compute_style(declarations: &[sm::StyleDeclaration], parent: &ComputedStyle, env: LayoutEnvironment) -> ComputedStyle {
+    let mut values = BTreeMap::new();
+    for (property, value) in &parent.values {
+        if inherited(*property) {
+            values.insert(*property, value.clone());
+        }
+    }
+    let mut unresolved = Vec::new();
+    for declaration in declarations {
+        if !condition_holds(declaration.when.as_ref(), env) {
+            continue;
+        }
+        match resolve_value(&declaration.value, parent, declaration.property, 0) {
+            Ok(Some(value)) => {
+                values.insert(declaration.property, value);
+            }
+            Ok(None) => {
+                unresolved.push(format!("{}: no proven inherited value", declaration.property_name()));
+            }
+            Err(reason) => {
+                unresolved.push(format!("{}: {reason}", declaration.property_name()));
+            }
+        }
+    }
+    ComputedStyle { values, unresolved }
+}
+
+pub trait PropertyName {
+    fn property_name(&self) -> &'static str;
+}
+
+impl PropertyName for sm::StyleDeclaration {
+    fn property_name(&self) -> &'static str {
+        match self.property {
+            sm::StyleProperty::Display => "display",
+            sm::StyleProperty::GridColumnMinimum => "gridColumnMinimum",
+            sm::StyleProperty::Order => "order",
+            sm::StyleProperty::OverflowX => "overflowX",
+            sm::StyleProperty::Direction => "direction",
+            sm::StyleProperty::AlignItems => "alignItems",
+            sm::StyleProperty::JustifyContent => "justifyContent",
+            sm::StyleProperty::Wrap => "wrap",
+            sm::StyleProperty::Grow => "grow",
+            sm::StyleProperty::Shrink => "shrink",
+            sm::StyleProperty::FlexBasis => "flexBasis",
+            sm::StyleProperty::RowGap => "rowGap",
+            sm::StyleProperty::ColumnGap => "columnGap",
+            sm::StyleProperty::Gap => "gap",
+            sm::StyleProperty::PaddingTop => "paddingTop",
+            sm::StyleProperty::PaddingBottom => "paddingBottom",
+            sm::StyleProperty::PaddingStart => "paddingStart",
+            sm::StyleProperty::PaddingEnd => "paddingEnd",
+            sm::StyleProperty::MarginTop => "marginTop",
+            sm::StyleProperty::MarginBottom => "marginBottom",
+            sm::StyleProperty::MarginStart => "marginStart",
+            sm::StyleProperty::MarginEnd => "marginEnd",
+            sm::StyleProperty::Width => "width",
+            sm::StyleProperty::Height => "height",
+            sm::StyleProperty::MinWidth => "minWidth",
+            sm::StyleProperty::MaxWidth => "maxWidth",
+            sm::StyleProperty::MinHeight => "minHeight",
+            sm::StyleProperty::MaxHeight => "maxHeight",
+            sm::StyleProperty::Color => "color",
+            sm::StyleProperty::Background => "background",
+            sm::StyleProperty::BorderColor => "borderColor",
+            sm::StyleProperty::Opacity => "opacity",
+            sm::StyleProperty::FontFamily => "fontFamily",
+            sm::StyleProperty::FontSize => "fontSize",
+            sm::StyleProperty::FontWeight => "fontWeight",
+            sm::StyleProperty::FontStyle => "fontStyle",
+            sm::StyleProperty::LineHeight => "lineHeight",
+            sm::StyleProperty::LetterSpacing => "letterSpacing",
+            sm::StyleProperty::TextAlign => "textAlign",
+            sm::StyleProperty::TextDecorationLine => "textDecorationLine",
+            sm::StyleProperty::BorderCollapse => "borderCollapse",
+            sm::StyleProperty::VerticalAlign => "verticalAlign",
+            sm::StyleProperty::TextTransform => "textTransform",
+            sm::StyleProperty::WhiteSpace => "whiteSpace",
+            sm::StyleProperty::BackdropBlur => "backdropBlur",
+            sm::StyleProperty::Position => "position",
+            sm::StyleProperty::Top => "top",
+            sm::StyleProperty::Right => "right",
+            sm::StyleProperty::Bottom => "bottom",
+            sm::StyleProperty::Left => "left",
+            sm::StyleProperty::ZIndex => "zIndex",
+            sm::StyleProperty::DotRadius => "dotRadius",
+            sm::StyleProperty::DotColor => "dotColor",
+            sm::StyleProperty::TileWidth => "tileWidth",
+            sm::StyleProperty::TileHeight => "tileHeight",
+            sm::StyleProperty::ShadowX => "shadowX",
+            sm::StyleProperty::ShadowY => "shadowY",
+            sm::StyleProperty::ShadowBlur => "shadowBlur",
+            sm::StyleProperty::ShadowSpread => "shadowSpread",
+            sm::StyleProperty::ShadowColor => "shadowColor",
+            sm::StyleProperty::BoxShadow => "boxShadow",
+            sm::StyleProperty::BorderTopLeftRadius => "borderTopLeftRadius",
+            sm::StyleProperty::BorderTopRightRadius => "borderTopRightRadius",
+            sm::StyleProperty::BorderBottomRightRadius => "borderBottomRightRadius",
+            sm::StyleProperty::BorderBottomLeftRadius => "borderBottomLeftRadius",
+            sm::StyleProperty::BorderStyle => "borderStyle",
+            sm::StyleProperty::BorderTopWidth => "borderTopWidth",
+            sm::StyleProperty::BorderTopColor => "borderTopColor",
+            sm::StyleProperty::BorderTopStyle => "borderTopStyle",
+            sm::StyleProperty::BorderRightWidth => "borderRightWidth",
+            sm::StyleProperty::BorderRightColor => "borderRightColor",
+            sm::StyleProperty::BorderRightStyle => "borderRightStyle",
+            sm::StyleProperty::BorderBottomWidth => "borderBottomWidth",
+            sm::StyleProperty::BorderBottomColor => "borderBottomColor",
+            sm::StyleProperty::BorderBottomStyle => "borderBottomStyle",
+            sm::StyleProperty::BorderLeftWidth => "borderLeftWidth",
+            sm::StyleProperty::BorderLeftColor => "borderLeftColor",
+            sm::StyleProperty::BorderLeftStyle => "borderLeftStyle",
+            sm::StyleProperty::BorderRadius => "borderRadius",
+            sm::StyleProperty::BorderWidth => "borderWidth",
+            sm::StyleProperty::OverflowY => "overflowY",
+            sm::StyleProperty::WritingDirection => "writingDirection",
+            sm::StyleProperty::BoxSizing => "boxSizing",
+            sm::StyleProperty::GridTemplateColumns => "gridTemplateColumns",
+            sm::StyleProperty::GridTemplateRows => "gridTemplateRows",
+            sm::StyleProperty::GridColumnStart => "gridColumnStart",
+            sm::StyleProperty::GridColumnEnd => "gridColumnEnd",
+            sm::StyleProperty::GridColumnSpan => "gridColumnSpan",
+            sm::StyleProperty::GridRowStart => "gridRowStart",
+            sm::StyleProperty::GridRowEnd => "gridRowEnd",
+            sm::StyleProperty::GridRowSpan => "gridRowSpan",
+            sm::StyleProperty::Transform => "transform",
+            sm::StyleProperty::TransformOriginX => "transformOriginX",
+            sm::StyleProperty::TransformOriginY => "transformOriginY",
+            sm::StyleProperty::Isolation => "isolation",
+            sm::StyleProperty::FontOpticalSize => "fontOpticalSize",
+            sm::StyleProperty::LineSpacing => "lineSpacing",
+            sm::StyleProperty::ColorScheme => "colorScheme",
+            sm::StyleProperty::JustifyItems => "justifyItems",
+            sm::StyleProperty::JustifySelf => "justifySelf",
+            sm::StyleProperty::AlignSelf => "alignSelf",
+            sm::StyleProperty::AlignContent => "alignContent",
+            sm::StyleProperty::FillLayers => "fillLayers",
+            sm::StyleProperty::Appearance => "appearance",
+        }
+    }
+}

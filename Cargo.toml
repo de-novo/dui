@@ -3,6 +3,7 @@ members = [
   "crates/dui-core",
   "crates/dui-css",
   "crates/dui-expand",
+  "crates/dui-layout",
   "crates/dui-ports",
   "crates/dui-lang-html",
   "crates/dui-lang-typescript",
@@ -33,6 +34,7 @@ dui-app = { path = "crates/dui-app" }
 dui-core = { path = "crates/dui-core" }
 dui-css = { path = "crates/dui-css" }
 dui-expand = { path = "crates/dui-expand" }
+dui-layout = { path = "crates/dui-layout" }
 dui-ports = { path = "crates/dui-ports" }
 dui-storage = { path = "crates/dui-storage" }
 png = "0.18.1"
@@ -45,6 +47,7 @@ ouroboros = "0.18.5"
 sha2 = "0.10"
 signal-hook = "0.3"
 tempfile = "3"
+taffy = "=0.16.0"
 
 # Image decoding, pixel comparison and hashing run for every capture; unoptimized they are
 # 20–27× slower, and checks and local runs use the development build (#332).
