@@ -62,8 +62,10 @@ function valueForCell(cell: Cell): Json {
       lineHeight: 1.4,
       zIndex: 2,
       gridColumnStart: 2,
+      gridColumnEnd: -1,
       gridColumnSpan: 2,
       gridRowStart: 2,
+      gridRowEnd: -1,
       gridRowSpan: 2,
     };
     return number(amounts[cell.property ?? ""] ?? 2);
@@ -215,8 +217,10 @@ function representativeValue(property: string): Json {
     gridTemplateColumns: { kind: "tracks", tracks: [bareLength(30), { fr: 1 }] },
     gridTemplateRows: { kind: "tracks", tracks: [bareLength(22), { fr: 1 }] },
     gridColumnStart: number(2),
+    gridColumnEnd: number(-1),
     gridColumnSpan: number(2),
     gridRowStart: number(2),
+    gridRowEnd: number(-1),
     gridRowSpan: number(2),
     transform: {
       kind: "transforms",
@@ -249,8 +253,10 @@ function differentValue(
       "order",
       "zIndex",
       "gridColumnStart",
+      "gridColumnEnd",
       "gridColumnSpan",
       "gridRowStart",
+      "gridRowEnd",
       "gridRowSpan",
     ]).has(property);
     return number(Number(test.value) + (integer ? 2 : 1.25));
@@ -303,8 +309,10 @@ const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis", "alignSelf"]
 const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
 const GRID_CHILD = new Set([
   "gridColumnStart",
+  "gridColumnEnd",
   "gridColumnSpan",
   "gridRowStart",
+  "gridRowEnd",
   "gridRowSpan",
   "justifySelf",
 ]);

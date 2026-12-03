@@ -324,6 +324,7 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `boxSizing` | keyword: `content-box`, `border-box` | Whether widths, heights and size limits are measured on the content box or border box |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | The ordered list of column or row tracks |
 | `gridColumnStart`, `gridRowStart` | integer number at least 1, or keyword `auto` | The first grid line where a child is placed |
+| `gridColumnEnd`, `gridRowEnd` | nonzero integer number, or keyword `auto` | The ending grid line; negative lines count back from the explicit-grid end edge |
 | `gridColumnSpan`, `gridRowSpan` | integer number at least 1 | How many grid tracks a child occupies |
 | `transform` | `transforms` | Ordered paint-time translate, scale and rotate operations; they do not move the layout box |
 | `transformOriginX`, `transformOriginY` | length or clamp | The transform reference point; when absent it is the element center |

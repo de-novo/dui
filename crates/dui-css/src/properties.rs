@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 pub const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
     ("translate", P::Transform),
+    ("transform-origin", P::TransformOriginX),
+    ("transform-origin", P::TransformOriginY),
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
@@ -52,6 +54,11 @@ pub const DIRECT: &[(&str, P)] = &[
     ("border-bottom-left-radius", P::BorderBottomLeftRadius),
     ("display", P::Display),
     ("grid-template-columns", P::GridColumnMinimum),
+    ("grid-template-rows", P::GridTemplateRows),
+    ("grid-column-start", P::GridColumnStart),
+    ("grid-column-end", P::GridColumnEnd),
+    ("grid-row-start", P::GridRowStart),
+    ("grid-row-end", P::GridRowEnd),
     ("overflow-x", P::OverflowX),
     ("overflow-y", P::OverflowY),
     ("gap", P::Gap),
@@ -244,6 +251,15 @@ pub fn affected(name: &str) -> Vec<P> {
         _ => {}
     }
     match name {
+        "grid-area" => {
+            return vec![
+                P::GridRowStart,
+                P::GridColumnStart,
+                P::GridRowEnd,
+                P::GridColumnEnd,
+            ];
+        }
+        "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-position" | "background-repeat" | "background-origin" | "background-clip" => {

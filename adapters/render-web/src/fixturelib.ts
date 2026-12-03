@@ -474,9 +474,17 @@ export function referenceCssFor(
       else pushKeyword(css, name, value);
       break;
     }
+    case "gridColumnEnd":
+    case "gridRowEnd": {
+      const name = property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
+      if (value.kind === "number") push(css, name, String(value.value));
+      else pushKeyword(css, name, value);
+      break;
+    }
     case "gridColumnSpan":
-    case "gridRowSpan":
-      if (value.kind === "number") {
+    case "gridRowSpan": {
+      const end = property === "gridColumnSpan" ? allValues.gridColumnEnd : allValues.gridRowEnd;
+      if (!end && value.kind === "number") {
         push(
           css,
           property === "gridColumnSpan" ? "grid-column-end" : "grid-row-end",
@@ -484,6 +492,7 @@ export function referenceCssFor(
         );
       }
       break;
+    }
     case "transform":
       push(css, "transform", transformCss(value, view));
       break;
