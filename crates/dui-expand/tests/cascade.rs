@@ -184,6 +184,56 @@ fn absence_removes_the_declaration_and_is_deterministic() {
 }
 
 #[test]
+fn closed_dynamic_class_expressions_add_matching_missing_declarations() {
+    let tones = json!({"kind":"object","properties":{
+        "calm":{"kind":"literal","value":"tone-calm"},
+        "alert":{"kind":"literal","value":"tone-alert"},
+    }});
+    let class_name = json!({"kind":"array","items":[
+        {"kind":"literal","value":"card"},
+        {"kind":"index","object":tones,"key":{"kind":"literal","value":"alert"}},
+        {"kind":"binary","operator":"&&","left":{"kind":"literal","value":false},"right":{"kind":"literal","value":"tone-pulse"}},
+    ]});
+    let mut target_node = element("target@0", "div", "", vec![], vec![]);
+    target_node["props"]["className"] = class_name;
+    target_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let color_rule = rule(
+        "r1",
+        ".tone-alert",
+        json!({"compounds":[class(&["tone-alert"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let width_rule_value = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    let source = model(root, vec![color_rule, width_rule_value], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        "the selected finite lookup class must add its proven color: {target:#?}"
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the closed class list must add the matching width winner: {target:#?}"
+    );
+    assert!(
+        !target.style.iter().any(|declaration| matches!(&declaration.value, sm::StyleValue::Unresolved { text, .. } if text.contains("tone-pulse"))),
+        "the proven-false && input must not contribute a class: {target:#?}"
+    );
+}
+
+#[test]
 fn match_limits_make_otherwise_matching_rules_uncertain() {
     let ast = json!({"compounds":[class(&["card"])]});
     let mut candidate = width_rule("r1", ast, 1, 42.0);

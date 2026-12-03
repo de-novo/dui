@@ -10,6 +10,7 @@ use std::sync::Arc;
 use tree_sitter::Parser;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
+const COMPONENT_STATE_PACK: &str = include_str!("../../../rules/component-state.json");
 const STORE_PACK: &str = include_str!("../../../rules/store-zustand.json");
 const CLASS_HELPER_PACK: &str = include_str!("../../../rules/class-helpers.json");
 
@@ -21,6 +22,44 @@ pub(crate) struct RenderDelegationRule {
     pub(crate) symbol: String,
     pub(crate) minimum: [u64; 3],
     pub(crate) maximum_major: u64,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ComponentStateRule {
+    pub(crate) id: String,
+    pub(crate) package: String,
+    pub(crate) module: String,
+    pub(crate) minimum: [u64; 3],
+    pub(crate) maximum_major: u64,
+}
+
+pub(crate) fn component_state_rules() -> Vec<ComponentStateRule> {
+    let Ok(pack) = serde_json::from_str::<Value>(COMPONENT_STATE_PACK) else {
+        return Vec::new();
+    };
+    pack.get("componentStateRules")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|rule| {
+            let version = |index: usize| {
+                rule.get("versions")?
+                    .get("minimum")?
+                    .as_str()?
+                    .split('.')
+                    .nth(index)?
+                    .parse::<u64>()
+                    .ok()
+            };
+            Some(ComponentStateRule {
+                id: rule.get("id")?.as_str()?.to_owned(),
+                package: rule.get("package")?.as_str()?.to_owned(),
+                module: rule.get("module")?.as_str()?.to_owned(),
+                minimum: [version(0)?, version(1)?, version(2)?],
+                maximum_major: rule.get("versions")?.get("maximumMajor")?.as_u64()?,
+            })
+        })
+        .collect()
 }
 
 pub(crate) fn render_delegation_rules() -> Vec<RenderDelegationRule> {
@@ -107,6 +146,10 @@ fn semver(version: &str) -> Option<[u64; 3]> {
 }
 
 fn in_range(version: [u64; 3], rule: &RenderDelegationRule) -> bool {
+    version >= rule.minimum && version[0] < rule.maximum_major
+}
+
+fn in_component_state_range(version: [u64; 3], rule: &ComponentStateRule) -> bool {
     version >= rule.minimum && version[0] < rule.maximum_major
 }
 
@@ -516,6 +559,30 @@ impl RegistryPackages {
             .map(|rule| (rule.as_str(), format!("render-delegation:{rule}")))
     }
 
+    fn consistent_installed_version(&self, path: &str, package: &str) -> Option<&str> {
+        self.installed_version(path, package).or_else(|| {
+            let mut versions = self
+                .installed
+                .values()
+                .filter_map(|packages| packages.get(package).map(String::as_str));
+            let first = versions.next()?;
+            versions.all(|version| version == first).then_some(first)
+        })
+    }
+
+    pub(crate) fn component_state_rule(&self, path: &str, module: &str, rule_id: &str) -> bool {
+        let rules = component_state_rules();
+        let Some(rule) = rules
+            .iter()
+            .find(|rule| rule.id == rule_id && rule.module == module)
+        else {
+            return false;
+        };
+        self.consistent_installed_version(path, &rule.package)
+            .and_then(semver)
+            .is_some_and(|version| in_component_state_range(version, rule))
+    }
+
     pub(crate) fn zustand_create_rule(&self, path: &str) -> bool {
         self.zustand_create_rules.contains_key(path)
     }
@@ -554,6 +621,13 @@ impl RegistryPackages {
         if let Some((_, provenance)) = self.render_rule(path) {
             out.push_str(&provenance);
             out.push(';');
+        }
+        for rule in component_state_rules() {
+            if let Some(version) = self.consistent_installed_version(path, &rule.package)
+                && semver(version).is_some_and(|version| in_component_state_range(version, &rule))
+            {
+                out.push_str(&format!("component-state:{}:{};", rule.id, version));
+            }
         }
         if let Some(rule) = self.zustand_create_rules.get(path) {
             out.push_str(&format!("store:{rule};"));
