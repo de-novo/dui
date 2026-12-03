@@ -75,9 +75,14 @@ input, textarea { box-sizing: content-box; }
 button { padding: 1px 6px; text-align: center; }
 input { padding: 1px 2px; }
 textarea { padding: 2px; }
-input, textarea { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
+input { border-width: 2px; border-style: inset; border-color: rgb(118,118,118); }
+textarea { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); }
 button { border-width: 2px; border-style: outset; border-color: rgb(0,0,0); }
 select { border-width: 1px; border-style: solid; border-color: rgb(118,118,118); white-space: pre; }
+
+datalist { display: none; }
+optgroup, option { display: block; }
+option { padding: 0 2px 1px; }
 
 /* HTML Standard 15.3.11: the hr element */
 hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }
