@@ -314,7 +314,8 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | Color | `color`, `background`, `borderColor` | color |
 | | `opacity` | number |
 | Typography | `fontFamily` | any keyword |
-| | `fontSize`, `letterSpacing` | length |
+| | `fontSize` | length |
+| | `letterSpacing` | length or `normal` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
 | | `lineHeight` | length, number or `normal` |

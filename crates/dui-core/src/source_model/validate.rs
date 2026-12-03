@@ -2859,12 +2859,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::PaddingStart
         | P::PaddingEnd
         | P::FontSize
-        | P::LetterSpacing
         | P::BorderRadius
         | P::BorderWidth
         | P::TransformOriginX
         | P::TransformOriginY
         | P::LineSpacing => (true, false, false, Some(&[])),
+        P::LetterSpacing => (true, false, false, Some(&["normal"])),
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }

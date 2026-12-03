@@ -8092,6 +8092,14 @@ mod tests {
                 matches!(style_value(element, sm::StyleProperty::FontSize), sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if (*value - 13.3333).abs() < 0.001),
                 "{tag} font size"
             );
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::LetterSpacing), sm::StyleValue::Keyword { value } if value == "normal"),
+                "{tag} letter spacing"
+            );
+            assert!(
+                matches!(style_value(element, sm::StyleProperty::TextTransform), sm::StyleValue::Keyword { value } if value == "none"),
+                "{tag} text transform"
+            );
         }
         assert!(
             matches!(style_value(find_element(root, "button").expect("button"), sm::StyleProperty::FontFamily), sm::StyleValue::Keyword { value } if value == "Arial")
