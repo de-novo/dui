@@ -73,6 +73,7 @@ struct LeafContext {
     style: TextStyle,
     intrinsic: Option<(f64, f64)>,
     no_wrap: bool,
+    measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
 }
 
@@ -322,16 +323,28 @@ fn collapse_white_space(text: &str, white_space: &str) -> String {
     }
 }
 
+fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: bool) -> String {
+    let collapsed = collapse_white_space(text, white_space);
+    if !preserve_boundary || matches!(white_space, "pre" | "pre-wrap" | "pre-line") {
+        return collapsed;
+    }
+    let mut out = collapsed;
+    let literal_space_boundaries = !text.chars().any(|ch| matches!(ch, '\n' | '\r' | '\t'));
+    if literal_space_boundaries && text.starts_with(' ') && !out.starts_with(' ') {
+        out.insert(0, ' ');
+    }
+    if literal_space_boundaries && text.ends_with(' ') && !out.ends_with(' ') {
+        out.push(' ');
+    }
+    out
+}
+
 fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
     let inherited = env.root_font_size;
     let size = font_size_of(style, env, inherited);
-    let (line_height, line_height_normal) = match style.values.get(&sm::StyleProperty::LineHeight) {
-        Some(sm::StyleValue::Number { value }) => (value * size, false),
-        Some(value) => (
-            value_length_px(value, env, size, 0.0).unwrap_or(size * 1.2),
-            matches!(value, sm::StyleValue::Keyword { value } if value == "normal"),
-        ),
-        None => (size * 1.2, true),
+    let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
+        Some(sm::StyleValue::Number { value }) => Some(value * size),
+        other => other.and_then(|value| value_length_px(value, env, size, 0.0)),
     };
     let family = match style.values.get(&sm::StyleProperty::FontFamily) {
         Some(sm::StyleValue::Keyword { value }) => value.clone(),
@@ -356,9 +369,15 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             letter_spacing,
         },
         line_height,
-        line_height_normal,
         white_space,
     }
+}
+
+fn effective_line_height(style: &TextStyle) -> f64 {
+    style
+        .line_height
+        .unwrap_or(style.font.size * 1.2)
+        .max(style.font.size)
 }
 
 fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
@@ -657,10 +676,10 @@ fn grid_item_placement(
 
 fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: bool) -> Style {
     let mut out = Style {
-        box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("content-box") {
-            BoxSizing::ContentBox
-        } else {
+        box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box") {
             BoxSizing::BorderBox
+        } else {
+            BoxSizing::ContentBox
         },
         direction: if keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl") {
             Direction::Rtl
@@ -1136,13 +1155,13 @@ fn inline_content_for(
             let text: String = chars[start..end].iter().map(|part| part.ch).collect();
             let style = &chars[start].style;
             let measured = measurer.measure(&text, style, None);
-            if style.line_height_normal {
+            if style.line_height.is_none() {
                 measured_normal_line_height = measured_normal_line_height.max(measured.height);
             }
             segments.push(InlineSegment {
                 item: chars[start].item,
                 width: measured.width,
-                height: if style.line_height_normal {
+                height: if style.line_height.is_none() {
                     measured.height
                 } else {
                     style.font.size * 1.2
@@ -1154,8 +1173,8 @@ fn inline_content_for(
             width: segments.iter().map(|segment| segment.width).sum(),
             line_height: chars
                 .iter()
-                .filter(|part| !part.style.line_height_normal)
-                .map(|part| part.style.line_height)
+                .filter(|part| part.style.line_height.is_some())
+                .map(|part| effective_line_height(&part.style))
                 .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
             segments,
@@ -1405,6 +1424,40 @@ impl<'a> Builder<'a> {
         inline_align: Option<String>,
         parent: Option<NodeId>,
     ) -> NodeId {
+        self.leaf_with_measure_insets(
+            id,
+            kind,
+            tag,
+            style,
+            text,
+            text_style,
+            intrinsic,
+            inline_items,
+            inline_tokens,
+            inline_align,
+            parent,
+            Size {
+                width: 0.0,
+                height: 0.0,
+            },
+        )
+    }
+
+    fn leaf_with_measure_insets(
+        &mut self,
+        id: String,
+        kind: String,
+        tag: Option<String>,
+        style: &ComputedStyle,
+        text: String,
+        text_style: TextStyle,
+        intrinsic: Option<(f64, f64)>,
+        inline_items: Vec<InlineItem>,
+        inline_tokens: Vec<InlineToken>,
+        inline_align: Option<String>,
+        parent: Option<NodeId>,
+        measure_insets: Size<f64>,
+    ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         if let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
@@ -1414,8 +1467,11 @@ impl<'a> Builder<'a> {
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("div")));
-        let no_wrap = matches!(display, "flex" | "inline-flex");
-        let text = collapse_white_space(&text, &text_style.white_space);
+        let no_wrap = matches!(display, "inline-flex");
+        let preserve_boundary_space = self.child_item_context.last().copied().unwrap_or(false)
+            && matches!(display, "inline" | "inline-block" | "inline-flex");
+        let text =
+            collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
         if display == "block"
             && !self.child_item_context.last().copied().unwrap_or(false)
             && !style.values.contains_key(&sm::StyleProperty::Width)
@@ -1427,6 +1483,7 @@ impl<'a> Builder<'a> {
             style: text_style,
             intrinsic,
             no_wrap,
+            measure_insets,
             inline_tokens: inline_tokens.clone(),
         };
         let node = self
@@ -1490,24 +1547,31 @@ impl<'a> Builder<'a> {
             }
             sm::Node::Placeholder(placeholder) => {
                 let style = inherited_only(inherited);
-                vec![
-                    self.leaf(
-                        placeholder.id.clone(),
-                        "placeholder".to_owned(),
-                        Some("div".to_owned()),
-                        &style,
-                        placeholder
-                            .subject
-                            .clone()
-                            .unwrap_or_else(|| "placeholder".to_owned()),
-                        text_style(&style, self.env),
-                        Some((120.0, 24.0)),
-                        Vec::new(),
-                        Vec::new(),
-                        None,
-                        parent,
-                    ),
-                ]
+                let mut measure_style = text_style(&style, self.env);
+                measure_style.font.family = "ui-monospace, monospace".to_owned();
+                measure_style.font.size = 11.0;
+                measure_style.font.weight = 400.0;
+                measure_style.font.italic = false;
+                measure_style.font.letter_spacing = 0.0;
+                measure_style.line_height = Some(15.4);
+                measure_style.white_space = "normal".to_owned();
+                vec![self.leaf_with_measure_insets(
+                    placeholder.id.clone(),
+                    "placeholder".to_owned(),
+                    Some("div".to_owned()),
+                    &style,
+                    placeholder.reason.clone(),
+                    measure_style,
+                    None,
+                    Vec::new(),
+                    Vec::new(),
+                    None,
+                    parent,
+                    Size {
+                        width: 10.0,
+                        height: 4.0,
+                    },
+                )]
             }
             sm::Node::Fragment(fragment) => fragment
                 .children
@@ -1549,6 +1613,9 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
+        if element.tag == "option" {
+            return Vec::new();
+        }
         if element.tag == "tr"
             && let Some(table_context) = &self.table_columns
         {
@@ -1654,6 +1721,12 @@ impl<'a> Builder<'a> {
             && natural_height > 0.0
         {
             taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+            if taffy_style.size.width == Dimension::auto()
+                && taffy_style.size.height == Dimension::auto()
+            {
+                taffy_style.size.width = Dimension::length(natural_width as f32);
+                taffy_style.size.height = Dimension::length(natural_height as f32);
+            }
         }
         let child_parent_placeholder = None;
         self.child_item_context
@@ -2158,6 +2231,9 @@ fn compute_tree_layout(
                             .or_else(|| available_space.width.into_option())
                             .map(f64::from)
                     };
+                    let width_limit =
+                        width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
+                    let fallback_line_height = effective_line_height(&context.style);
                     let mut measured = if context.inline_tokens.is_empty() {
                         measurer.measure(&context.text, &context.style, width_limit)
                     } else {
@@ -2166,12 +2242,12 @@ fn compute_tree_layout(
                             width_limit,
                             min_content,
                             context.no_wrap,
-                            context.style.line_height,
+                            fallback_line_height,
                         );
                         TextMeasure {
                             width,
                             height,
-                            ascent: context.style.line_height * 0.8,
+                            ascent: fallback_line_height * 0.8,
                         }
                     };
                     if min_content && measured.width > 0.0 {
@@ -2179,8 +2255,12 @@ fn compute_tree_layout(
                             measurer.measure(&context.text, &context.style, Some(measured.width));
                     }
                     Size {
-                        width: known_dimensions.width.unwrap_or(measured.width as f32),
-                        height: known_dimensions.height.unwrap_or(measured.height as f32),
+                        width: known_dimensions
+                            .width
+                            .unwrap_or((measured.width + context.measure_insets.width) as f32),
+                        height: known_dimensions
+                            .height
+                            .unwrap_or((measured.height + context.measure_insets.height) as f32),
                     }
                 },
             )
@@ -2383,6 +2463,17 @@ mod tests {
         let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None);
         let (x, _, right, _) = bounds[0].expect("separator bounds");
         assert_eq!(right - x, 13.0);
+    }
+
+    #[test]
+    fn inline_leaf_measurement_preserves_boundary_spaces() {
+        assert_eq!(collapse_leaf_white_space(" · ", "normal", true), " · ");
+        assert_eq!(
+            collapse_leaf_white_space("  a  b  ", "normal", true),
+            " a b "
+        );
+        assert_eq!(collapse_leaf_white_space(" · ", "normal", false), "·");
+        assert_eq!(collapse_leaf_white_space("\n  a  \n", "normal", true), "a");
     }
 
     #[test]

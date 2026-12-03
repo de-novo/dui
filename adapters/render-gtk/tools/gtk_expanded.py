@@ -14,7 +14,7 @@ from typing import Any
 
 import gi
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk, GLib, Gsk, Graphene
 try:
     from gi.repository import Pango
 except Exception:  # pragma: no cover - introspection always exists on the VM
@@ -491,6 +491,39 @@ def fill_layers_css(value, env, font_size=16.0):
     },errors
 
 
+
+class ExactFixedLayoutManager(Gtk.LayoutManager):
+    """Absolute exact boxes for the shared layout path.
+
+    Gtk.Fixed allocates children at their natural size, so even an exact
+    size request can be enlarged by a label or form-control minimum. The shared
+    layout contract is the opposite: dui-layout owns every border box and GTK
+    only paints inside it. This manager reports and allocates exactly those
+    boxes; it is not a general-purpose CSS layout manager.
+    """
+    def __init__(self):
+        super().__init__(); self.exact_width=None; self.exact_height=None; self.children={}
+    def set_exact(self,width,height):
+        self.exact_width=width; self.exact_height=height
+    def put(self,child,x,y,width,height):
+        self.children[child]=(int(round(x)),int(round(y)),max(0,int(math.ceil(width))),max(0,int(math.ceil(height))))
+    def do_measure(self,widget,orientation,for_size):
+        exact=self.exact_width if orientation==Gtk.Orientation.HORIZONTAL else self.exact_height
+        if exact is not None:
+            v=int(math.ceil(exact)); return v,v,-1,-1
+        extent=0
+        for x,y,w,h in self.children.values():
+            extent=max(extent,(x+w) if orientation==Gtk.Orientation.HORIZONTAL else (y+h))
+        return extent,extent,-1,-1
+    def do_allocate(self,widget,width,height,baseline):
+        child=widget.get_first_child()
+        while child is not None:
+            x,y,w,h=self.children.get(child,(0,0,width,height))
+            point=Graphene.Point(); point.x=float(x); point.y=float(y)
+            transform=Gsk.Transform.new().translate(point)
+            child.allocate(w,h,baseline,transform)
+            child=child.get_next_sibling()
+
 class ExactBinLayoutManager(Gtk.LayoutManager):
     """Single-child exact-size box used only because GTK lacks max-width/max-height.
 
@@ -541,6 +574,24 @@ class ExpandedBuilder:
         self.css=[]; self.counter=0; self.records=[]; self.unresolved=[]; self.unrenderable=[]
         self.meta={}; self.svg_manual=[]
         self.scope={"env":env,"viewport_width":env.width,"slots":env.inputs.get("slots",{}),"contexts":env.inputs}
+        self.shared_layout=env.inputs.get("layoutTree") if isinstance(env.inputs.get("layoutTree"),dict) else None
+        self.shared_boxes={}
+        self.model_nodes={}
+        def flatten_box(box):
+            if not isinstance(box,dict): return
+            node_id=box.get("id")
+            if isinstance(node_id,str) and node_id and node_id not in self.shared_boxes:
+                self.shared_boxes[node_id]=box
+            for child in box.get("children",[]) or []: flatten_box(child)
+        if self.shared_layout:
+            flatten_box(self.shared_layout.get("root"))
+        def collect_node(node):
+            if not isinstance(node,dict): return
+            node_id=node.get("id")
+            if isinstance(node_id,str) and node_id: self.model_nodes[node_id]=node
+            for child in node.get("children",[]) or []: collect_node(child)
+        for component in model.get("components",[]) or []:
+            collect_node(component.get("root"))
     def cls(self):
         self.counter += 1; return f"dui-x{self.counter}"
     def add_issue(self, item):
@@ -549,7 +600,17 @@ class ExpandedBuilder:
         return length_px(value, self.env, fs, self.env.width if base is None else base)
     def unsupported_issues(self, computed):
         out=[]
+        shared_geometry={
+            "display","order","position","top","right","bottom","left","direction","wrap",
+            "grow","shrink","flexBasis","rowGap","columnGap","gap",
+            "paddingTop","paddingBottom","paddingStart","paddingEnd",
+            "marginTop","marginBottom","marginStart","marginEnd",
+            "width","height","minWidth","maxWidth","minHeight","maxHeight",
+            "justifyItems","justifySelf","alignSelf","alignItems","alignContent","justifyContent",
+        }
         for prop in sorted(computed.declared):
+            if self.shared_layout and prop in shared_geometry:
+                continue
             if prop in HARD_UNRENDERABLE_REASONS:
                 out.append(issue(prop, prop, "unrenderable: "+HARD_UNRENDERABLE_REASONS[prop], True))
             elif prop in PARTIAL_REASONS:
@@ -567,7 +628,7 @@ class ExpandedBuilder:
         if kw(computed.values,"alignContent") and kw(computed.values,"wrap")!="wrap" and kw(computed.values,"display")=="grid":
             out.append(issue("alignContent", "alignContent", "unrenderable: GTK grid rows do not expose CSS line distribution", True))
         return out
-    def visual_css(self, values, clsname, issues):
+    def visual_css(self, values, clsname, issues, include_box_insets=True):
         rules=[]; fs=font_size(values,self.env)
         color=col(values,"color")
         if color: rules.append(f"color: {css_color(color)};")
@@ -580,11 +641,12 @@ class ExpandedBuilder:
         if fill_css:
             for prop,text in fill_css.items(): rules.append(f"{prop}: {text};")
         left,right,top,bottom=physical_edges(values,"padding",self.env,fs,self.env.width)
-        for side,val in (("left",left),("right",right),("top",top),("bottom",bottom)):
-            if val: rules.append(f"padding-{side}: {css_num(val)}px;")
-        for prop,cssprop,base in (("minWidth","min-width",self.env.width),("minHeight","min-height",self.env.height)):
-            v=length_px(values.get(prop),self.env,fs,base)
-            if v is not None: rules.append(f"{cssprop}: {css_num(max(0,v))}px;")
+        if include_box_insets:
+            for side,val in (("left",left),("right",right),("top",top),("bottom",bottom)):
+                if val: rules.append(f"padding-{side}: {css_num(val)}px;")
+            for prop,cssprop,base in (("minWidth","min-width",self.env.width),("minHeight","min-height",self.env.height)):
+                v=length_px(values.get(prop),self.env,fs,base)
+                if v is not None: rules.append(f"{cssprop}: {css_num(max(0,v))}px;")
         for edge,side in (("Top","top"),("Right","right"),("Bottom","bottom"),("Left","left")):
             width_value=values.get(f"border{edge}Width",values.get("borderWidth"))
             width=length_px(width_value,self.env,fs,self.env.width)
@@ -875,9 +937,15 @@ class ExpandedBuilder:
             else: widget.append(ch)
             self.apply_secondary_alignment(ch,values,kind,horizontal)
 
-    def create_text_widget(self,node,values):
+    def create_text_widget(self,node,values,visual=True):
         text,error=text_content(node,self.scope)
         if error: return self.create_placeholder(error,None,"opaque text")
+        white_space=kw(values,"whiteSpace") or "normal"
+        if self.shared_layout and text is not None:
+            try:
+                from pango_measurer import normalized_text
+                text=normalized_text(text,white_space)
+            except Exception: pass
         label=Gtk.Label(label=text or "")
         label.set_xalign(0.0); label.set_halign(Gtk.Align.START); label.set_valign(Gtk.Align.START)
         wrap=kw(values,"whiteSpace")!="nowrap"
@@ -893,14 +961,23 @@ class ExpandedBuilder:
         except Exception: pass
         color=col(values,"color")
         rgb=pango_rgb(color.get("value") if isinstance(color,dict) else color)
-        if rgb is not None and Pango is not None:
+        if Pango is not None:
             try:
                 attrs=Pango.AttrList()
-                attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
-                if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
+                if rgb is not None:
+                    attrs.insert(Pango.attr_foreground_new(rgb[0],rgb[1],rgb[2]))
+                    if rgb[3]<65535: attrs.insert(Pango.attr_foreground_alpha_new(rgb[3]))
+                if self.shared_layout:
+                    fs=font_size(values,self.env)
+                    line_height=length_px(values.get("lineHeight"),self.env,fs,self.env.width)
+                    if line_height is None and isinstance(values.get("lineHeight"),dict) and values["lineHeight"].get("kind")=="number":
+                        line_height=float(values["lineHeight"].get("value",1))*fs
+                    if line_height is not None and line_height>0:
+                        attrs.insert(Pango.attr_line_height_new_absolute(int(round(line_height*Pango.SCALE))))
                 label.set_attributes(attrs)
             except Exception: pass
-        cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
+        if visual:
+            cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
         return label
     def create_placeholder(self,reason,node,subject=None):
         reason_text=str(reason or "placeholder")
@@ -957,6 +1034,188 @@ class ExpandedBuilder:
         node_id=node.get("id")
         if node_id and node.get("kind") in ("element","layer"):
             self.records.append({"id":node_id,"node":node,"widget":widget,"issues":issues})
+
+    def register_shared(self,node,widget,issues):
+        for item in issues: self.add_issue(item)
+        node_id=node.get("id")
+        if node_id:
+            self.records.append({"id":node_id,"node":node,"widget":widget,"issues":issues})
+
+    def shared_exact(self,widget,box):
+        try: width=float(box.get("width",0)); height=float(box.get("height",0))
+        except Exception: width=height=0.0
+        manager=getattr(widget,"_dui_exact_fixed",None)
+        if manager is not None: manager.set_exact(width,height)
+        widget.set_size_request(max(0,int(math.ceil(width))),max(0,int(math.ceil(height))))
+        widget.set_hexpand(False); widget.set_vexpand(False)
+        widget.set_halign(Gtk.Align.START); widget.set_valign(Gtk.Align.START)
+        if width<=0 or height<=0: widget.set_visible(False)
+        return widget
+
+    def create_shared_container(self):
+        widget=Gtk.Box()
+        manager=ExactFixedLayoutManager()
+        widget.set_layout_manager(manager)
+        widget._dui_exact_fixed=manager
+        return widget
+
+    def shared_border_offset(self,values):
+        fs=font_size(values,self.env)
+        return (
+            edge_width(values,"Left",self.env,fs,self.env.width),
+            edge_width(values,"Top",self.env,fs,self.env.width),
+        )
+
+    def shared_put(self,parent,parent_box,child,child_box,parent_values):
+        border_left,border_top=self.shared_border_offset(parent_values)
+        # Gtk.Fixed positions relative to the parent's content box. dui-layout
+        # boxes are viewport border-box rectangles, so remove the native border
+        # offset that GTK will add again during allocation. Padding is not emitted
+        # on shared containers for the same reason.
+        x=float(child_box.get("x",0))-float(parent_box.get("x",0))-border_left
+        y=float(child_box.get("y",0))-float(parent_box.get("y",0))-border_top
+        manager=getattr(parent,"_dui_exact_fixed",None)
+        if manager is not None:
+            manager.put(child,x,y,float(child_box.get("width",0)),float(child_box.get("height",0)))
+            parent.append(child)
+        else:
+            parent.put(child,int(round(x)),int(round(y)))
+
+    def subtree_text(self,node):
+        if not isinstance(node,dict): return ""
+        if node.get("kind")=="text":
+            text,error=text_content(node,self.scope)
+            return text if error is None and text is not None else ""
+        return "".join(self.subtree_text(child) for child in node.get("children",[]) or [])
+
+    def shared_layout_issues(self,box):
+        out=[]
+        for text in box.get("unresolved",[]) or []:
+            prop=str(text).split(":",1)[0] if isinstance(text,str) and ":" in text else "layout"
+            out.append(issue(prop,text,"shared layout used the cascade fallback without this declaration"))
+        return out
+
+    def create_shared_text_element(self,text,values,visual=True):
+        node={"kind":"text","parts":[{"kind":"literal","value":text}]}
+        return self.create_text_widget(node,values,visual)
+
+    def build_shared(self,node,parent_values,box):
+        parent_values=parent_values or {}
+        kind=node.get("kind")
+        if kind=="text":
+            widget=self.create_text_widget(node,parent_values)
+            self.shared_exact(widget,box)
+            self.register_shared(node,widget,self.shared_layout_issues(box))
+            return widget
+        if kind=="placeholder":
+            widget=self.create_placeholder(node.get("reason","placeholder"),node)
+            self.shared_exact(widget,box)
+            return widget
+        if kind not in ("element","layer"):
+            widget=self.create_placeholder("unsupported expanded node kind in shared layout: "+str(kind),node)
+            self.shared_exact(widget,box)
+            self.register_shared(node,widget,self.shared_layout_issues(box))
+            return widget
+        computed=compute_style(node,parent_values,self.tokens,self.env,self.scope)
+        apply_ua_defaults(node,computed)
+        values=computed.values
+        issues=list(computed.issues)+self.unsupported_issues(computed)+self.shared_layout_issues(box)
+        display=kw(values,"display") or ua_display(node.get("tag"))
+        if display=="none":
+            hidden=Gtk.Box(); hidden.set_visible(False); self.register_shared(node,hidden,issues); return hidden
+        tag=(node.get("tag") or "").lower()
+        children=node.get("children",[]) or []
+        all_text=bool(children) and all(ch.get("kind")=="text" for ch in children)
+        text=self.subtree_text(node) if all_text else ""
+        text_leaf=all_text and bool(text)
+        if tag=="select":
+            options=[c for c in children if (c.get("tag") or "").lower()=="option"]
+            if options:
+                text=self.subtree_text(options[0])
+                text_leaf=bool(text)
+        inner_text=None
+        if text_leaf:
+            # A text leaf is a two-box structure: the outer widget paints the
+            # element's border/background at the layout border box, while the
+            # label occupies only the content box. GTK has no box-sizing control,
+            # so putting padding on the outer widget would make GTK add those
+            # insets a second time.
+            widget=self.create_shared_container()
+            inner_text=self.create_shared_text_element(text,values,visual=False)
+            include_padding=False
+        elif tag=="svg":
+            widget=Gtk.DrawingArea()
+            include_padding=False
+        else:
+            widget=self.create_shared_container()
+            include_padding=False
+        cls=self.cls(); widget.add_css_class(cls); self.visual_css(values,cls,issues,include_box_insets=include_padding)
+        opacity=num(values,"opacity")
+        if opacity is not None: widget.set_opacity(max(0,min(1,opacity)))
+        overflowx=kw(values,"overflowX"); overflowy=kw(values,"overflowY")
+        if overflowx in ("hidden","clip") or overflowy in ("hidden","clip"):
+            try: widget.set_overflow(Gtk.Overflow.HIDDEN)
+            except Exception: pass
+        if kw(values,"writingDirection")=="rtl":
+            try: widget.set_direction(Gtk.TextDirection.RTL)
+            except Exception: pass
+        self.shared_exact(widget,box)
+        if inner_text is not None:
+            fs=font_size(values,self.env)
+            pad_left,pad_right,pad_top,pad_bottom=physical_edges(values,"padding",self.env,fs,self.env.width)
+            border_left=edge_width(values,"Left",self.env,fs,self.env.width)
+            border_right=edge_width(values,"Right",self.env,fs,self.env.width)
+            border_top=edge_width(values,"Top",self.env,fs,self.env.width)
+            border_bottom=edge_width(values,"Bottom",self.env,fs,self.env.width)
+            try:
+                outer_w=float(box.get("width",0)); outer_h=float(box.get("height",0))
+            except Exception:
+                outer_w=outer_h=0.0
+            content_w=max(0,int(math.ceil(outer_w-pad_left-pad_right-border_left-border_right)))
+            content_h=max(0,int(math.ceil(outer_h-pad_top-pad_bottom-border_top-border_bottom)))
+            inner_text.set_size_request(content_w,content_h)
+            inner_text.set_hexpand(False); inner_text.set_vexpand(False)
+            inner_text.set_halign(Gtk.Align.START); inner_text.set_valign(Gtk.Align.START)
+            manager=getattr(widget,"_dui_exact_fixed",None)
+            if manager is not None:
+                manager.put(inner_text,pad_left+border_left,pad_top+border_top,content_w,content_h)
+                widget.append(inner_text)
+            else:
+                widget.put(inner_text,int(round(pad_left+border_left)),int(round(pad_top+border_top)))
+        if tag=="svg":
+            paint_color=vector_color(col(values,"color") or "#000000")
+            svgdoc=SvgDocument(node,self.scope,eval_expr,paint_color)
+            widget.set_draw_func(svgdoc.draw)
+            intrinsic_w,intrinsic_h=svgdoc.root_size()
+            if intrinsic_w is not None: widget.set_content_width(int(math.ceil(intrinsic_w)))
+            if intrinsic_h is not None: widget.set_content_height(int(math.ceil(intrinsic_h)))
+            for vector_node in children:
+                pending=[vector_node]
+                while pending:
+                    item=pending.pop(0)
+                    vector_issues=[]
+                    if item.get("id") and item.get("id") in svgdoc.unsupported:
+                        vector_issues.append(issue("svg",item.get("tag","svg"),svgdoc.unsupported[item.get("id")],True))
+                    if item.get("id") and item.get("kind")=="element":
+                        record={"id":item["id"],"node":item,"widget":None,"issues":vector_issues,"svg_doc":svgdoc,"svg_root":node.get("id")}
+                        self.records.append(record)
+                        self.svg_manual.append(record)
+                        for vector_issue in vector_issues: self.add_issue(vector_issue)
+                    pending.extend(item.get("children",[]) or [])
+        elif getattr(widget,"_dui_exact_fixed",None) is not None:
+            for child_box in box.get("children",[]) or []:
+                child_node=self.model_nodes.get(child_box.get("id"))
+                if child_node is None: continue
+                child=self.build_shared(child_node,values,child_box)
+                self.shared_put(widget,box,child,child_box,values)
+        if tag=="select":
+            for option in children:
+                if (option.get("tag") or "").lower()=="option":
+                    hidden=Gtk.Box(); hidden.set_visible(False)
+                    self.register_shared(option,hidden,[])
+        self.register_shared(node,widget,issues)
+        self.meta[id(widget)]=(node,values)
+        return widget
     def build(self,node,parent_values=None,parent_row=False,parent_base=None):
         parent_values=parent_values or {}
         kind=node.get("kind")
@@ -1090,10 +1349,14 @@ class ExpandedBuilder:
         return comps[0] if comps else None
     def build_canvas(self):
         comp=self.component()
-        canvas=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        shared=bool(self.shared_layout)
+        canvas=Gtk.Fixed() if shared else Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         canvas.set_hexpand(True); canvas.set_vexpand(True)
         if not comp:
-            canvas.append(self.create_placeholder("missing component",None)); return canvas,None,"#ffffff"
+            missing=self.create_placeholder("missing component",None)
+            if shared: canvas.put(missing,0,0)
+            else: canvas.append(missing)
+            return canvas,None,"#ffffff"
         rootnode=copy.deepcopy(comp.get("root") or {})
         if self.env.color_scheme_unproven:
             rootnode.setdefault("style",[]).append({
@@ -1106,9 +1369,14 @@ class ExpandedBuilder:
                 "value":{"kind":"unresolved","text":"document root font size","reason":"Document root font size is unproven; using the visible 16px fallback"},
             })
         initial=self.document_values()
-        root=self.build(rootnode,initial,False)
-        root.set_valign(Gtk.Align.START); root.set_vexpand(False)
-        canvas.append(root)
+        if shared:
+            rootbox=self.shared_layout.get("root") or {}
+            root=self.build_shared(rootnode,initial,rootbox)
+            canvas.put(root,int(round(float(rootbox.get("x",0)))),int(round(float(rootbox.get("y",0)))))
+        else:
+            root=self.build(rootnode,initial,False)
+            root.set_valign(Gtk.Align.START); root.set_vexpand(False)
+            canvas.append(root)
         return canvas,root,self.canvas_background(rootnode)
     def report(self):
         return {"unresolved":self.unresolved,"unrenderable":self.unrenderable}

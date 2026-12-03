@@ -16,6 +16,8 @@ def read_inputs(args):
         data["component"]=args.component
     if args.no_unresolved_labels:
         data["unresolvedLabels"]=False
+    if args.layout_tree:
+        data["layoutTree"]=json.loads(Path(args.layout_tree).read_text())
     return data
 
 def main():
@@ -25,6 +27,7 @@ def main():
     ap.add_argument("--inputs",default=None); ap.add_argument("--inputs-file")
     ap.add_argument("--color-scheme",choices=["light","dark"]); ap.add_argument("--component")
     ap.add_argument("--bounds-out"); ap.add_argument("--report-out")
+    ap.add_argument("--layout-tree",help="shared dui-layout box tree JSON")
     ap.add_argument("--no-unresolved-labels",action="store_true")
     a=ap.parse_args()
     gtk_renderer.init_gtk()

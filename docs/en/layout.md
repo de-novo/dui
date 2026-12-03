@@ -2,7 +2,7 @@
 
 English | [简体中文](../zh-CN/layout.md) | [한국어](../ko/layout.md)
 
-> Status: phase-1 spike decision record, 2026-12-03 · Issue: [#684](https://github.com/de-novo/dui/issues/684). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
+> Status: phase-2 GTK renderer rollout in review, 2026-12-03 · Issue: [#684](https://github.com/de-novo/dui/issues/684). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
 
 ## 1. Decision context
 
@@ -34,7 +34,7 @@ pub trait TextMeasurer {
 
 A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. The spike has three measurers outside the production library path: a deterministic test measurer, a fontdb/rustybuzz measurer used only by the example harness, and a macOS verification measurer in the same harness. The macOS measurer forwards measurement requests to a small Swift/Core Text helper. That helper is verification evidence only: it is not linked into `dui-layout`, is never used by the default map/open path, and does not launch or embed a browser.
 
-`TextStyle::line_height_normal` is additive measurer input. It distinguishes CSS `line-height: normal` (or an absent line-height declaration, whose initial value is `normal`) from an explicit length or multiplier while retaining the existing numeric fallback. Platform measurers may then substitute their font-metric normal line box in `TextMeasure::height`; measurers without platform metrics can ignore the flag and keep the fallback.
+`TextStyle::line_height` is optional measurer input. `None` means CSS `line-height: normal` (including an absent line-height declaration, whose initial value is `normal`); `Some` is an explicit length or multiplier already resolved to CSS pixels. Platform measurers may substitute their font-metric normal line box in `TextMeasure::height` for `None`; measurers without platform metrics can keep the deterministic fallback.
 
 ## 3. Input and output
 
@@ -131,10 +131,12 @@ The static-site result remains low because many winning declarations are unresol
 ## 10. Rollout per renderer
 
 1. **render-web**: use `dui-layout` first as an oracle/debug overlay. Compare its boxes with browser layout in explicit verification runs. Do not make the default map path launch a browser.
-2. **render-gtk**: replace GTK constraint layout for expanded-model nodes with painting at computed boxes. Implement GTK/Pango text measurement behind `TextMeasurer` and compare against the same reference geometry.
+2. **render-gtk**: first implementation in review. `dui layout-boxes` runs `dui-layout` and writes a box tree; a Pango JSON-lines measurer supplies fractional, unhinted text metrics; `gtk_capture.py --layout-tree` paints expanded-model nodes at those boxes instead of asking GTK container layout to choose them. The legacy GTK constraint path remains for callers that do not supply a box tree.
 3. **render-native / mobile surfaces**: supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
 4. **all renderers**: treat unresolved boxes as renderer evidence. They may paint the fallback box but must expose the unresolved marker; they must not silently invent a winning declaration.
 5. **production gate**: before replacing a platform layout path, require geometry regression fixtures for block, flex, grid, absolute positioning, intrinsic media, wrapped text and mixed inline content on at least one narrow and one desktop viewport.
+
+The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the shared-mode GTK boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements). The synthetic expanded-model fixtures continue to match render-web within 2px. The static-site comparison remains low and is honest evidence for the open inline-formatting, UA-control, and cascade/grid gaps below rather than a pass gate for this rollout.
 
 ## 11. Open phase-2 questions
 

@@ -90,9 +90,12 @@ fn measure_with_shape(
             ascent: 0.0,
         };
     }
-    let fallback_line_height = style.line_height.max(style.font.size);
+    let fallback_line_height = style
+        .line_height
+        .unwrap_or(style.font.size * 1.2)
+        .max(style.font.size);
     let line_height = |shaped: ShapedText| {
-        if style.line_height_normal {
+        if style.line_height.is_none() {
             shaped.normal_line_height.unwrap_or(fallback_line_height)
         } else {
             fallback_line_height
@@ -489,10 +492,9 @@ fn measure_cases(
             .get("fontSize")
             .and_then(serde_json::Value::as_f64)
             .unwrap_or(16.0);
-        let (line_height, line_height_normal) = match case.get("lineHeight") {
-            Some(serde_json::Value::Number(value)) => (value.as_f64().unwrap_or(size * 1.2), false),
-            Some(serde_json::Value::String(value)) if value == "normal" => (size * 1.2, true),
-            _ => (size * 1.2, true),
+        let line_height = match case.get("lineHeight") {
+            Some(serde_json::Value::Number(value)) => value.as_f64(),
+            _ => None,
         };
         let style = TextStyle {
             font: dui_layout::TextFont {
@@ -513,7 +515,6 @@ fn measure_cases(
                     .unwrap_or(0.0),
             },
             line_height,
-            line_height_normal,
             white_space: case
                 .get("whiteSpace")
                 .and_then(|value| value.as_str())

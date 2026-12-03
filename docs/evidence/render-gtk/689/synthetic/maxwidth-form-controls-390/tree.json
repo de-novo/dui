@@ -1,0 +1,47 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "height": 36.0,
+            "id": "dui-expand/input",
+            "kind": "element",
+            "tag": "input",
+            "width": 384.0,
+            "x": 48.0,
+            "y": 0.0
+          },
+          {
+            "height": 36.0,
+            "id": "dui-expand/select",
+            "kind": "element",
+            "tag": "select",
+            "width": 384.0,
+            "x": 48.0,
+            "y": 44.0
+          }
+        ],
+        "height": 80.0,
+        "id": "dui-expand/form",
+        "kind": "element",
+        "tag": "form",
+        "width": 448.0,
+        "x": 16.0,
+        "y": 0.0
+      }
+    ],
+    "height": 80.0,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 422.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 844.0,
+    "width": 390.0
+  }
+}
