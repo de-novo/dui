@@ -918,6 +918,83 @@ fn representative_budget(
     }
 }
 
+fn indexed_representative_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+    index: usize,
+) -> Option<Value> {
+    if depth > 7 || *budget == 0 {
+        return None;
+    }
+    *budget -= 1;
+    match shape.get("kind").and_then(Value::as_str)? {
+        "literal" => shape.get("value").cloned(),
+        "boolean" => Some(json!(index % 2 == 1)),
+        "number" => Some(json!(index)),
+        "string" => Some(json!(format!("mock {name} {index}"))),
+        "array" => {
+            indexed_representative_budget(shape.get("item")?, name, depth + 1, budget, index)
+                .map(|item| json!([item]))
+        }
+        "object" => {
+            let mut object = Map::new();
+            for field in shape.get("fields")?.as_array()? {
+                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
+                    continue;
+                };
+                if let Some(value) = indexed_representative_budget(
+                    field.get("shape")?,
+                    field_name,
+                    depth + 1,
+                    budget,
+                    index,
+                ) {
+                    object.insert(field_name.to_owned(), value);
+                }
+            }
+            Some(Value::Object(object))
+        }
+        "union" => {
+            let members = shape.get("members")?.as_array()?;
+            if members.is_empty() {
+                return None;
+            }
+            if members
+                .iter()
+                .all(|member| member.get("kind").and_then(Value::as_str) == Some("literal"))
+            {
+                return members[(index - 1) % members.len()].get("value").cloned();
+            }
+            let non_null = members
+                .iter()
+                .filter(|member| {
+                    member.get("kind").and_then(Value::as_str) != Some("literal")
+                        || !member.get("value").is_some_and(Value::is_null)
+                })
+                .collect::<Vec<_>>();
+            let candidates = if non_null.is_empty() {
+                members.iter().collect::<Vec<_>>()
+            } else {
+                non_null
+            };
+            let values = candidates
+                .into_iter()
+                .filter_map(|member| {
+                    indexed_representative_budget(member, name, depth + 1, budget, index)
+                })
+                .collect::<Vec<_>>();
+            if values.is_empty() {
+                None
+            } else {
+                values.get((index - 1) % values.len()).cloned()
+            }
+        }
+        _ => None,
+    }
+}
+
 fn shape_variants(shape: &Value, name: &str, depth: usize) -> Vec<(String, Value)> {
     let mut budget = 512usize;
     shape_variants_budget(shape, name, depth, &mut budget)
@@ -964,8 +1041,16 @@ fn shape_variants_budget(
                 depth + 1,
                 budget,
             ) {
-                variants.push(("one".into(), json!([item.clone()])));
-                variants.push(("many".into(), json!([item.clone(), item.clone(), item])));
+                variants.push(("one".into(), json!([item])));
+                let item_shape = shape.get("item").unwrap_or(&Value::Null);
+                let many = (1..=3)
+                    .map(|index| {
+                        indexed_representative_budget(item_shape, name, depth + 1, budget, index)
+                    })
+                    .collect::<Option<Vec<_>>>();
+                if let Some(items) = many {
+                    variants.push(("many".into(), Value::Array(items)));
+                }
             }
             variants
         }
@@ -1943,6 +2028,95 @@ mod tests {
                 .any(|(name, value)| { name == "enabled=true" && value["enabled"] == json!(true) })
         );
         assert!(shape_variants(&json!({"kind":"unknown"}), "opaque", 0).is_empty());
+    }
+
+    #[test]
+    fn many_array_items_are_distinguishable_typed_and_deterministic() {
+        let list = json!({"kind":"array","item":{"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}},
+            {"name":"name","shape":{"kind":"string"}},
+            {"name":"count","shape":{"kind":"number"}},
+            {"name":"enabled","shape":{"kind":"boolean"}},
+            {"name":"status","shape":{"kind":"union","members":[
+                {"kind":"literal","value":"open"},
+                {"kind":"literal","value":"closed"}
+            ]}},
+            {"name":"tags","shape":{"kind":"array","item":{"kind":"string"}}}
+        ]}});
+        let variants = shape_variants(&list, "organizations", 0);
+        let one = variants
+            .iter()
+            .find(|(name, _)| name == "one")
+            .expect("one variant")
+            .1
+            .as_array()
+            .expect("one array");
+        assert_eq!(one[0]["name"], json!("mock name"));
+        assert_eq!(one[0]["count"], json!(1));
+        assert_eq!(one[0]["tags"], json!(["mock tags"]));
+
+        let many = variants
+            .iter()
+            .find(|(name, _)| name == "many")
+            .expect("many variant")
+            .1
+            .as_array()
+            .expect("many array");
+        assert_eq!(many.len(), 3);
+        assert_eq!(
+            many.iter()
+                .map(|item| item["name"].clone())
+                .collect::<Vec<_>>(),
+            vec![
+                json!("mock name 1"),
+                json!("mock name 2"),
+                json!("mock name 3")
+            ]
+        );
+        let ids = many
+            .iter()
+            .map(|item| item["id"].as_str().expect("id").to_owned())
+            .collect::<BTreeSet<_>>();
+        assert_eq!(ids.len(), 3, "identifier-like strings must be unique");
+        assert_eq!(
+            many.iter()
+                .map(|item| item["count"].clone())
+                .collect::<Vec<_>>(),
+            vec![json!(1), json!(2), json!(3)]
+        );
+        assert!(
+            many.iter().all(|item| item["enabled"].is_boolean()),
+            "booleans must remain valid boolean values"
+        );
+        assert_eq!(
+            many.iter()
+                .map(|item| item["status"].clone())
+                .collect::<Vec<_>>(),
+            vec![json!("open"), json!("closed"), json!("open")],
+            "literal unions may cycle through their finite domain"
+        );
+        assert_eq!(many[0]["tags"], json!(["mock tags 1"]));
+        assert_eq!(many[1]["tags"], json!(["mock tags 2"]));
+        assert_eq!(many[2]["tags"], json!(["mock tags 3"]));
+        assert_ne!(many[0], many[1]);
+        assert_ne!(many[1], many[2]);
+        assert_eq!(shape_variants(&list, "organizations", 0), variants);
+    }
+
+    #[test]
+    fn nested_array_many_variants_are_distinguishable() {
+        let object = json!({"kind":"object","fields":[
+            {"name":"tags","shape":{"kind":"array","item":{"kind":"string"}}}
+        ]});
+        let variants = shape_variants(&object, "bag", 0);
+        let nested = variants
+            .iter()
+            .find(|(name, _)| name == "tags=many")
+            .expect("nested many variant");
+        assert_eq!(
+            nested.1["tags"],
+            json!(["mock tags 1", "mock tags 2", "mock tags 3"])
+        );
     }
 
     #[test]
