@@ -270,6 +270,7 @@ dui/
 |---|---|---|
 | `dui-core` | Pure functional core: `model`, `pipeline`, `rules`, `session`, `hash` | nothing |
 | `dui-css` | Pure CSS stylesheet parsing, value parsing, cascade-evidence table construction, and multi-file combining; no I/O, clock, or randomness | `dui-core` |
+| `dui-layout` | Pure shared layout computation for expanded models: boxes in, boxes out; text measurement is supplied by the caller through a narrow trait | `dui-core` |
 | `dui-ports` | The 3 port traits + typed contracts (`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
 | `crates/adapters/*` | One concrete port implementation each | `dui-ports`, `dui-core` (types) — **never another adapter** |
 | `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, shared CSS evidence in `dui-css`, never in another language adapter | `dui-core`, `dui-ports`, `dui-css` — **never another adapter** |
@@ -289,6 +290,7 @@ New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-
 flowchart BT
   core[dui-core]
   css[dui-css] --> core
+  layout[dui-layout] --> core
   ports[dui-ports] --> core
   lts[dui-lang-typescript] --> css
   lts --> core
@@ -309,6 +311,8 @@ Arrows point from the user to the provider. Adapters have no arrows between them
 
 Maintainer decision (2026-12-03): `dui-css` is a core-level shared library, not an adapter. The TypeScript and static HTML web adapters must use one CSS parser and cascade-evidence implementation because otherwise every CSS improvement diverges between web inputs. JSX/TSX or HTML source evidence and file reading remain in the language adapters; evaluation of the versioned cascade evidence remains in `dui-expand`.
 
+Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral layout library. It is pure, depends only on `dui-core` in the workspace, and converts the expanded model plus viewport into a node-id-keyed box tree. Renderers paint those boxes and pass in platform text measurement through a narrow trait; this is not a new port. The phase-1 engine evaluation and rollout are in [layout](layout.md).
+
 ### 6.2 Automated checks (CI fails on any violation)
 
 1. **Workspace lints**: `unwrap_used` and `wildcard_enum_match_arm` denied everywhere; `iter_over_hash_type` denied in `dui-core`.
@@ -316,6 +320,7 @@ Maintainer decision (2026-12-03): `dui-css` is a core-level shared library, not 
 3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
    - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
+   - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);
    - `dui-ports` depends only on `dui-core` inside the workspace;
    - each adapter depends only on `dui-ports` / `dui-core` inside the workspace; language adapters may additionally depend on `dui-css`;
    - `dui-app` depends on no adapter;

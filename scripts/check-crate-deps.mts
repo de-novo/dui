@@ -29,6 +29,7 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 // - dui-ports: only dui-core
 // - dui-app: only dui-core, dui-ports (zero concrete adapters!)
 // - dui-expand: only dui-core and the pure dui-css shorthand evaluator
+// - dui-layout: only dui-core (renderer-independent layout pass)
 // - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
 // - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css
 // - dui (composition root): allowed to wire everything
@@ -39,6 +40,7 @@ const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-app": new Set(["dui-core", "dui-ports"]),
   "dui-storage": new Set(["dui-core", "dui-ports"]),
   "dui-expand": new Set(["dui-core", "dui-css"]),
+  "dui-layout": new Set(["dui-core"]),
 };
 
 for (const pkg of metadata.packages) {
@@ -70,6 +72,7 @@ for (const pkg of metadata.packages) {
 const pureDirectDeps: Record<string, Set<string>> = {
   "dui-core": new Set(["csv", "serde", "serde_json", "sha2"]),
   "dui-css": new Set(["dui-core", "sha2", "tree-sitter", "tree-sitter-css"]),
+  "dui-layout": new Set(["dui-core", "serde", "serde_json", "taffy"]),
 };
 
 for (const [pkgName, allowed] of Object.entries(pureDirectDeps)) {
@@ -103,7 +106,10 @@ function rustSources(dir: string): string[] {
     return entry.isDirectory() ? rustSources(path) : entry.name.endsWith(".rs") ? [path] : [];
   });
 }
-for (const file of rustSources(join("crates", "dui-css", "src"))) {
+for (const file of [
+  ...rustSources(join("crates", "dui-css", "src")),
+  ...rustSources(join("crates", "dui-layout", "src")),
+]) {
   const source = readFileSync(file, "utf8");
   for (const effect of forbiddenEffects) {
     assert.ok(

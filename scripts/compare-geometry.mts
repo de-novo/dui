@@ -3,7 +3,7 @@
 // Usage:
 //   node scripts/compare-geometry.mts --model expanded.json --component COMPONENT \
 //     --chrome chrome.json [--out report.json] [--boxes-out boxes.json] \
-//     [--width PX] [--height PX] [--alignment identity|order]
+//     [--width PX] [--height PX] [--alignment identity|order] [--boxes boxes.json]
 // The script builds adapters/render-web when needed, renders the expanded model in
 // Chrome as an explicit verification step, exports every [data-dui-node] box, pairs
 // model and oracle elements with the shared identity aligner, and reports per-axis
@@ -134,7 +134,7 @@ function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
     console.error(
-      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--width PX] [--height PX] [--alignment identity|order]",
+      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order]",
     );
     process.exit(2);
   }
@@ -145,7 +145,8 @@ function main(): void {
     ...process.env,
     DUI_CHROME: process.env.DUI_CHROME ?? process.env.DUI_CHROMIUM ?? process.env.CHROME_PATH,
   };
-  if (!existsSync(renderer)) run("npm", ["run", "build"], adapterRoot, env);
+  const precomputedBoxes = options.boxes ? resolve(options.boxes) : undefined;
+  if (!precomputedBoxes && !existsSync(renderer)) run("npm", ["run", "build"], adapterRoot, env);
 
   const model = readJson(options.model);
   const chrome = readJson(options.chrome);
@@ -158,34 +159,38 @@ function main(): void {
   try {
     const renderedPng = join(temp, "render.png");
     const tempBoxes = join(temp, "boxes.json");
-    run(
-      process.execPath,
-      [
-        renderer,
-        "--model",
-        resolve(options.model),
-        "--component",
-        options.component,
-        "--width",
-        String(width),
-        "--height",
-        String(height),
-        "--out",
-        renderedPng,
-        "--boxes-out",
-        tempBoxes,
-      ],
-      repoRoot,
-      env,
-    );
-    const boxesOut = resolve(
-      options["boxes-out"] ??
-        (options.out
-          ? options.out.replace(/\.json$/i, "") + ".boxes.json"
-          : `${options.model}.render-boxes.json`),
-    );
-    copyFileSync(tempBoxes, boxesOut);
-    const boxes = readJson(tempBoxes) as unknown as Json[];
+    if (!precomputedBoxes) {
+      run(
+        process.execPath,
+        [
+          renderer,
+          "--model",
+          resolve(options.model),
+          "--component",
+          options.component,
+          "--width",
+          String(width),
+          "--height",
+          String(height),
+          "--out",
+          renderedPng,
+          "--boxes-out",
+          tempBoxes,
+        ],
+        repoRoot,
+        env,
+      );
+    }
+    const boxesOut =
+      precomputedBoxes ??
+      resolve(
+        options["boxes-out"] ??
+          (options.out
+            ? options.out.replace(/\.json$/i, "") + ".boxes.json"
+            : `${options.model}.render-boxes.json`),
+      );
+    if (!precomputedBoxes) copyFileSync(tempBoxes, boxesOut);
+    const boxes = readJson(precomputedBoxes ?? tempBoxes) as unknown as Json[];
     const boxById = new Map<string, Json>(
       (Array.isArray(boxes) ? boxes : []).map((box: Json) => [String(box.id), box]),
     );
