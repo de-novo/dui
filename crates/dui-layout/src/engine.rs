@@ -1657,7 +1657,7 @@ impl<'a> Builder<'a> {
                 .all(|child| matches!(child, sm::Node::Text(_)));
         let no_children = element.children.is_empty();
         let intrinsic = replaced_intrinsic(element);
-        if all_text || no_children || inline_group {
+        if element.tag == "svg" || all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
             let (items, inline_tokens) = if inline_group && !all_text {
