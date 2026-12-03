@@ -8,7 +8,7 @@ maximum-size constraint for a widget.
 """
 from __future__ import annotations
 
-import copy, math
+import copy, math, re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,6 +21,7 @@ except Exception:  # pragma: no cover - introspection always exists on the VM
     Pango = None
 
 from gtk_native import css_color, css_num
+from gtk_svg import SvgDocument, vector_color
 
 INHERITED = {
     "borderCollapse", "color", "fontFamily", "fontSize", "fontStyle",
@@ -44,7 +45,7 @@ UA_BOLD_TAGS = {"b", "strong", "th"}
 UA_ITALIC_TAGS = {"cite", "dfn", "em", "i", "var"}
 
 LAYOUT_OR_VISUAL_PROPERTIES = {
-    "alignItems", "justifyContent", "direction", "display", "wrap", "grow", "shrink",
+    "alignItems", "justifyItems", "justifySelf", "alignSelf", "alignContent", "justifyContent", "direction", "display", "wrap", "grow", "shrink",
     "flexBasis", "order", "rowGap", "columnGap", "gap",
     "paddingTop", "paddingBottom", "paddingStart", "paddingEnd",
     "marginTop", "marginBottom", "marginStart", "marginEnd",
@@ -58,6 +59,7 @@ LAYOUT_OR_VISUAL_PROPERTIES = {
     "borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor",
     "borderTopStyle", "borderRightStyle", "borderBottomStyle", "borderLeftStyle",
     "overflowX", "overflowY", "position", "top", "right", "bottom", "left",
+    "fillLayers",
 }
 
 PARTIAL_REASONS = {
@@ -245,7 +247,7 @@ def resolve_value(value, prop, parent_values, tokens, env, font_size=16.0, perce
         if inherited is None:
             return None, issue(prop, "inherit", "no inherited value")
         return inherited, None
-    if kind in ("length", "clamp", "color", "number", "keyword", "tracks", "transforms"):
+    if kind in ("length", "clamp", "color", "number", "keyword", "tracks", "transforms", "fillLayers"):
         return value, None
     return None, issue(prop, prop, f"unsupported value kind {kind}")
 
@@ -373,6 +375,119 @@ def first_family(value):
     return str(value.get("value", ""))
 
 
+def fill_length_css(value, env, font_size=16.0):
+    if not isinstance(value, dict): return None
+    if value.get("kind") != "length": return None
+    try: number=float(value.get("value",0))
+    except Exception: return None
+    unit=value.get("unit","px")
+    if unit=="percent": return css_num(number)+"%"
+    px=length_px(value,env,font_size,env.width)
+    if px is None: return None
+    return css_num(px)+"px"
+
+def fill_axis_css(axis, env, font_size=16.0):
+    if not isinstance(axis,dict): return "0%"
+    try: alignment=float(axis.get("alignment",0))*100
+    except Exception: alignment=0.0
+    offset=fill_length_css(axis.get("offset"),env,font_size)
+    if not offset: return css_num(alignment)+"%"
+    if abs(alignment)<0.0001: return offset
+    if abs(alignment-100)<0.0001 and offset.startswith("-"):
+        return "calc(100% - "+offset[1:]+")"
+    sign="+" if not offset.startswith("-") else "-"
+    magnitude=offset[1:] if offset.startswith("-") else offset
+    return "calc("+css_num(alignment)+"% "+sign+" "+magnitude+")"
+
+def fill_position_css(position, env, font_size=16.0):
+    position=position if isinstance(position,dict) else {}
+    return fill_axis_css(position.get("x"),env,font_size)+" "+fill_axis_css(position.get("y"),env,font_size)
+
+def fill_stop_css(stop, env, font_size=16.0):
+    color=css_color(stop.get("color","")) if isinstance(stop,dict) else None
+    if not color: return None
+    pieces=[color]
+    for key in ("start","end"):
+        length=fill_length_css(stop.get(key),env,font_size)
+        if length: pieces.append(length)
+    return " ".join(pieces)
+
+def kebab(value):
+    return re.sub(r"[A-Z]",lambda m:"-"+m.group(0).lower(),str(value))
+
+def fill_paint_css(paint, env, font_size=16.0):
+    if not isinstance(paint,dict): return None,"paint is missing or invalid"
+    kind=paint.get("kind")
+    if kind=="solid":
+        color=css_color(paint.get("color",""))
+        return ("linear-gradient("+color+", "+color+")",None) if color else (None,"solid paint color is invalid")
+    stops=[]
+    for stop in paint.get("stops",[]) or []:
+        text=fill_stop_css(stop,env,font_size)
+        if text: stops.append(text)
+    if kind in ("linearGradient","radialGradient","conicGradient") and len(stops)<2:
+        return None,"gradient has fewer than two usable color stops"
+    if kind=="linearGradient":
+        name="repeating-linear-gradient" if paint.get("repeating") else "linear-gradient"
+        return name+"("+css_num(float(paint.get("angle",0)))+"deg, "+", ".join(stops)+")",None
+    if kind=="radialGradient":
+        name="repeating-radial-gradient" if paint.get("repeating") else "radial-gradient"
+        shape=str(paint.get("shape","ellipse"))
+        extent=kebab(paint.get("extent","farthestCorner"))
+        center=fill_position_css(paint.get("center"),env,font_size)
+        return name+"("+shape+" "+extent+" at "+center+", "+", ".join(stops)+")",None
+    if kind=="conicGradient":
+        name="repeating-conic-gradient" if paint.get("repeating") else "conic-gradient"
+        center=fill_position_css(paint.get("center"),env,font_size)
+        return name+"(from "+css_num(float(paint.get("fromAngle",0)))+"deg at "+center+", "+", ".join(stops)+")",None
+    if kind=="image":
+        return None,"image fill resources are not available to the offline GTK rendering path"
+    return None,"unsupported fill paint kind"
+
+def fill_size_css(size, env, font_size=16.0):
+    if not isinstance(size,dict): return "auto"
+    kind=size.get("kind")
+    if kind in ("auto","cover","contain"): return kind
+    if kind=="explicit":
+        width=fill_length_css(size.get("width"),env,font_size) or "auto"
+        height=fill_length_css(size.get("height"),env,font_size) or "auto"
+        return width+" "+height
+    return "auto"
+
+def fill_repeat_css(repeat):
+    def mode(value): return kebab(value or "repeat")
+    if not isinstance(repeat,dict): return "repeat"
+    return mode(repeat.get("x"))+" "+mode(repeat.get("y"))
+
+def fill_box_css(box,fallback):
+    return kebab(box or fallback)
+
+def fill_layers_css(value, env, font_size=16.0):
+    if not isinstance(value,dict) or value.get("kind")!="fillLayers": return None,[]
+    images=[]; sizes=[]; positions=[]; repeats=[]; origins=[]; clips=[]; errors=[]
+    # Neutral fillLayers are painter order (back to front). CSS image layers are front-most first.
+    for layer in reversed(value.get("layers",[]) or []):
+        if not isinstance(layer,dict): continue
+        image,error=fill_paint_css(layer.get("paint"),env,font_size)
+        if error: errors.append(error)
+        if not image: continue
+        images.append(image)
+        sizes.append(fill_size_css(layer.get("size"),env,font_size))
+        positions.append(fill_position_css(layer.get("position"),env,font_size))
+        repeats.append(fill_repeat_css(layer.get("repeat")))
+        origins.append(fill_box_css(layer.get("origin"),"paddingBox"))
+        clips.append(fill_box_css(layer.get("clip"),"borderBox"))
+    if not images: return None,errors
+    return {
+        "background-image":", ".join(images),
+        "background-size":", ".join(sizes),
+        "background-position":", ".join(positions),
+        "background-repeat":", ".join(repeats),
+        "background-origin":", ".join(origins),
+        "background-clip":", ".join(clips),
+    },errors
+
+
 class ExactBinLayoutManager(Gtk.LayoutManager):
     """Single-child exact-size box used only because GTK lacks max-width/max-height.
 
@@ -421,6 +536,7 @@ class ExpandedBuilder:
         self.model=model; self.env=env
         self.tokens={t.get("id"):t for t in model.get("tokens",[]) if isinstance(t,dict)}
         self.css=[]; self.counter=0; self.records=[]; self.unresolved=[]; self.unrenderable=[]
+        self.meta={}; self.svg_manual=[]
         self.scope={"env":env,"viewport_width":env.width,"slots":env.inputs.get("slots",{}),"contexts":env.inputs}
     def cls(self):
         self.counter += 1; return f"dui-x{self.counter}"
@@ -442,6 +558,11 @@ class ExpandedBuilder:
                 out.append(issue(prop, prop, "unrenderable: "+PARTIAL_REASONS[prop], True))
             elif prop not in LAYOUT_OR_VISUAL_PROPERTIES and prop not in INHERITED:
                 out.append(issue(prop, prop, "unrenderable: no native GTK or CSS-in-GTK API", True))
+        for prop in ("justifyItems","justifySelf","alignSelf","alignContent"):
+            if kw(computed.values,prop)=="baseline":
+                out.append(issue(prop, prop, "unrenderable: GTK baseline alignment is only vertical and container-dependent", True))
+        if kw(computed.values,"alignContent") and kw(computed.values,"wrap")!="wrap" and kw(computed.values,"display")=="grid":
+            out.append(issue("alignContent", "alignContent", "unrenderable: GTK grid rows do not expose CSS line distribution", True))
         return out
     def visual_css(self, values, clsname, issues):
         rules=[]; fs=font_size(values,self.env)
@@ -449,6 +570,12 @@ class ExpandedBuilder:
         if color: rules.append(f"color: {css_color(color)};")
         bg=col(values,"background")
         if bg: rules.append(f"background-color: {css_color(bg)};")
+        fill_css,fill_errors=fill_layers_css(values.get("fillLayers"),self.env,fs)
+        if fill_errors:
+            for error in dict.fromkeys(fill_errors):
+                issues.append(issue("fillLayers","fillLayers","unrenderable: "+error,True))
+        if fill_css:
+            for prop,text in fill_css.items(): rules.append(f"{prop}: {text};")
         left,right,top,bottom=physical_edges(values,"padding",self.env,fs,self.env.width)
         for side,val in (("left",left),("right",right),("top",top),("bottom",bottom)):
             if val: rules.append(f"padding-{side}: {css_num(val)}px;")
@@ -501,10 +628,13 @@ class ExpandedBuilder:
     def make_container(self, values, node):
         display=kw(values,"display") or ua_display(node.get("tag"))
         direction=kw(values,"direction")
+        if (node.get("tag") or "").lower()=="svg": return Gtk.DrawingArea(), "svg", display
         if direction == "overlay": return Gtk.Overlay(), "overlay", display
         if display == "grid": return Gtk.Grid(), "grid", display
         if display in ("flex","inline-flex") or direction in ("row","column"):
             horizontal = direction != "column"
+            if horizontal and kw(values,"wrap")=="wrap":
+                return Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "wrapped-flex", display
             return Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL if horizontal else Gtk.Orientation.VERTICAL), "flex", display
         children=node.get("children",[]) or []
         if children and all(node_inlineish(ch) for ch in children):
@@ -596,19 +726,69 @@ class ExpandedBuilder:
         if kw(values,"writingDirection")=="rtl" and (kw(values,"direction") or "row")=="row" and (kw(values,"display") in ("flex","inline-flex")):
             children.reverse()
         return [ch for _i,ch in children]
+    def alignment_enum(self,value):
+        return {"start":Gtk.Align.START,"center":Gtk.Align.CENTER,"end":Gtk.Align.END,"stretch":Gtk.Align.FILL}.get(value)
+    def child_values(self,widget):
+        entry=self.meta.get(id(widget))
+        return entry[1] if entry else {}
+    def apply_secondary_alignment(self,child,parent_values,layout_kind,parent_row):
+        values=self.child_values(child)
+        justify=kw(values,"justifySelf")
+        if justify in (None,"auto"): justify=kw(parent_values,"justifyItems")
+        halign=self.alignment_enum(justify)
+        if halign is not None: child.set_halign(halign)
+        align=kw(values,"alignSelf")
+        if align in (None,"auto"): align=kw(parent_values,"alignItems")
+        gtkalign=self.alignment_enum(align)
+        if gtkalign is None: return
+        if layout_kind=="grid": child.set_valign(gtkalign)
+        elif parent_row: child.set_valign(gtkalign)
+        else: child.set_halign(gtkalign)
+    def justified_sequence(self,widgets,horizontal,justify):
+        visual=list(widgets)
+        if len(visual)<=1 or justify in (None,"start"): return visual
+        def spacer():
+            s=Gtk.Box(); s.set_size_request(0,0)
+            if horizontal: s.set_hexpand(True)
+            else: s.set_vexpand(True)
+            return s
+        if justify=="center": return [spacer()]+visual+[spacer()]
+        if justify=="end": return [spacer()]+visual
+        if justify=="spaceBetween":
+            out=[visual[0]]
+            for ch in visual[1:]: out += [spacer(),ch]
+            return out
+        if justify=="spaceAround":
+            out=[spacer()]
+            for ch in visual: out += [ch,spacer(),spacer()]
+            return out[:-1]
+        if justify=="spaceEvenly":
+            out=[spacer()]
+            for ch in visual: out += [ch,spacer()]
+            return out
+        return visual
+    def natural_width(self,widget):
+        try:
+            reqw,_reqh=widget.get_size_request()
+            if reqw>0: return reqw
+            measured=widget.measure(Gtk.Orientation.HORIZONTAL,-1)
+            return max(1,int(math.ceil(measured[1])))
+        except Exception: return 1
     def append_children(self, widget, node, values, kind, parent_base=None):
-        children=[]; parent_row=False
-        if isinstance(widget,Gtk.Box): parent_row=widget.get_orientation()==Gtk.Orientation.HORIZONTAL
+        entries=[]; parent_row=False
+        if isinstance(widget,Gtk.Box) and kind!="wrapped-flex": parent_row=widget.get_orientation()==Gtk.Orientation.HORIZONTAL
+        content_width=self.estimate_content_width(values,self.env.width if parent_base is None else parent_base)
         for ch in self.sort_children(node,values):
-            built=self.build(ch,values,parent_row,self.estimate_content_width(values,self.env.width if parent_base is None else parent_base))
-            if built is not None: children.append(built)
+            built=self.build(ch,values,parent_row,content_width)
+            if built is not None: entries.append((built,ch))
+        children=[item[0] for item in entries]
         if isinstance(widget,Gtk.Grid):
             # CSS grid auto-flow row with no explicit tracks: one item per row in one column.
-            # A stretch-aligned grid item also makes the single auto track consume
-            # the grid container's inline space in CSS. Gtk.Grid only does that
-            # when the child is allowed to expand.
+            # Expansion creates a layout area for each item; halign/valign then implement
+            # the neutral justify/align placement inside that area.
             for i,ch in enumerate(children):
-                if ch.get_halign()==Gtk.Align.FILL: ch.set_hexpand(True)
+                ch.set_hexpand(True); ch.set_vexpand(True)
+                self.apply_secondary_alignment(ch,values,"grid",False)
                 widget.attach(ch,0,i,1,1)
             return
         if isinstance(widget,Gtk.Overlay):
@@ -617,37 +797,51 @@ class ExpandedBuilder:
                 if i==0: widget.set_child(ch)
                 else: widget.add_overlay(ch)
             return
+        if kind=="wrapped-flex":
+            fs=font_size(values,self.env)
+            column_gap=length_px(values.get("columnGap"),self.env,fs,self.env.width)
+            if column_gap is None: column_gap=length_px(values.get("gap"),self.env,fs,self.env.width) or 0
+            row_gap=length_px(values.get("rowGap"),self.env,fs,self.env.width)
+            if row_gap is None: row_gap=length_px(values.get("gap"),self.env,fs,self.env.width) or 0
+            lines=[]; current=[]; used=0.0
+            for ch in children:
+                width=self.natural_width(ch)
+                extra=width if not current else width+column_gap
+                if current and used+extra>content_width+0.5:
+                    lines.append(current); current=[ch]; used=width
+                else:
+                    current.append(ch); used+=extra
+            if current: lines.append(current)
+            line_widgets=[]
+            justify=kw(values,"justifyContent","start")
+            for line in lines:
+                row=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+                row.set_spacing(int(round(column_gap)))
+                row.set_halign(Gtk.Align.FILL); row.set_hexpand(True)
+                for ch in self.justified_sequence(line,True,justify):
+                    row.append(ch)
+                    self.apply_secondary_alignment(ch,values,kind,True)
+                line_widgets.append(row)
+            align_content=kw(values,"alignContent","start")
+            horizontal=False
+            sequence=self.justified_sequence(line_widgets,horizontal,align_content)
+            if align_content=="stretch":
+                for line in line_widgets: line.set_vexpand(True); line.set_valign(Gtk.Align.FILL)
+            widget.set_spacing(int(round(row_gap)))
+            for line in sequence: widget.append(line)
+            return
         visual=list(children)
         justify=kw(values,"justifyContent","start")
         horizontal=parent_row
-        if isinstance(widget,Gtk.Box) and len(visual)>1 and justify!="start":
-            def spacer():
-                s=Gtk.Box(); s.set_size_request(0,0)
-                if horizontal: s.set_hexpand(True)
-                else: s.set_vexpand(True)
-                return s
-            if justify=="center": visual=[spacer()]+visual+[spacer()]
-            elif justify=="end": visual=[spacer()]+visual
-            elif justify=="spaceBetween":
-                first=[visual[0]]; rest=[]
-                for ch in visual[1:]: rest += [spacer(),ch]
-                visual=first+rest
-            elif justify in ("spaceAround","spaceEvenly"):
-                visual=[spacer()]+sum(([ch,spacer()] for ch in visual),[])
+        if isinstance(widget,Gtk.Box): visual=self.justified_sequence(visual,horizontal,justify)
         for ch in visual:
             if isinstance(widget,Gtk.FlowBox): widget.insert(ch,-1)
             else: widget.append(ch)
-        align=kw(values,"alignItems")
-        gtkalign={"start":Gtk.Align.START,"center":Gtk.Align.CENTER,"end":Gtk.Align.END,"stretch":Gtk.Align.FILL}.get(align)
-        if gtkalign is not None and isinstance(widget,Gtk.Box):
-            child=widget.get_first_child()
-            while child is not None:
-                if horizontal: child.set_valign(gtkalign)
-                else: child.set_halign(gtkalign)
-                child=child.get_next_sibling()
+            self.apply_secondary_alignment(ch,values,kind,horizontal)
+
     def create_text_widget(self,node,values):
         text,error=text_content(node,self.scope)
-        if error: return self.create_placeholder(error,None)
+        if error: return self.create_placeholder(error,None,"opaque text")
         label=Gtk.Label(label=text or "")
         label.set_xalign(0.0); label.set_halign(Gtk.Align.START); label.set_valign(Gtk.Align.START)
         wrap=kw(values,"whiteSpace")!="nowrap"
@@ -672,18 +866,50 @@ class ExpandedBuilder:
             except Exception: pass
         cls=self.cls(); label.add_css_class(cls); self.visual_css(values,cls,[])
         return label
-    def create_placeholder(self,reason,node):
-        box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        label=Gtk.Label(label=str(reason or "placeholder"))
-        label.set_wrap(True); label.set_xalign(0.0)
+    def create_placeholder(self,reason,node,subject=None):
+        reason_text=str(reason or "placeholder")
+        label_text=str(subject or ((node or {}).get("subject") if isinstance(node,dict) else None) or "placeholder")
+        overlay=Gtk.Overlay()
+        # The full diagnostic remains in the measurement child at zero opacity. This
+        # preserves the historic placeholder geometry while keeping the visible text
+        # limited to the additive short subject.
+        reason_label=Gtk.Label(label=reason_text)
+        reason_label.set_wrap(True); reason_label.set_xalign(0.0)
         if Pango is not None:
-            try: label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            try: reason_label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
             except Exception: pass
-        box.append(label)
-        cls=self.cls(); box.add_css_class(cls)
-        self.css.append(f".{cls} {{ background-color: #f5f5f5; color: #404040; border: 1px dashed #737373; border-radius: 3px; padding: 1px 4px; font-size: 11px; font-family: monospace; }}")
-        box.set_hexpand(False); box.set_halign(Gtk.Align.START); box.set_valign(Gtk.Align.START)
-        return box
+        reason_cls=self.cls(); reason_label.add_css_class(reason_cls)
+        self.css.append(f".{reason_cls} {{ opacity: 0; font-size: 11px; font-family: monospace; }}")
+        overlay.set_child(reason_label)
+        content=Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        content.set_spacing(3); content.set_halign(Gtk.Align.FILL); content.set_valign(Gtk.Align.FILL)
+        glyph=Gtk.Label(label="?")
+        glyph.set_width_chars(1); glyph.set_halign(Gtk.Align.CENTER); glyph.set_valign(Gtk.Align.CENTER)
+        subject_label=Gtk.Label(label=label_text)
+        subject_label.set_single_line_mode(True); subject_label.set_xalign(0.0)
+        if Pango is not None:
+            try: subject_label.set_ellipsize(Pango.EllipsizeMode.END)
+            except Exception: pass
+        content.append(glyph); content.append(subject_label)
+        overlay.add_overlay(content)
+        overlay.set_tooltip_text(reason_text)
+        try: overlay.update_property([Gtk.AccessibleProperty.DESCRIPTION],[reason_text])
+        except Exception: pass
+        cls=self.cls(); overlay.add_css_class(cls)
+        glyph_cls=self.cls(); glyph.add_css_class(glyph_cls)
+        if self.env.color_scheme=="dark":
+            ink="#d4d4d4"; border="#a3a3a3"; fill="#262626"; hatch="rgba(255,255,255,0.055)"
+        else:
+            ink="#404040"; border="#737373"; fill="#f5f5f5"; hatch="rgba(0,0,0,0.045)"
+        self.css.append(
+            f".{cls} {{ background-color: {fill}; background-image: repeating-linear-gradient(135deg, transparent 0, transparent 5px, {hatch} 5px, {hatch} 6px); color: {ink}; border: 1px dashed {border}; border-radius: 3px; padding: 1px 4px; font-size: 11px; font-family: monospace; }}"
+        )
+        self.css.append(f".{glyph_cls} {{ border: 1px dashed currentColor; border-radius: 999px; min-width: 12px; min-height: 12px; font-size: 9px; }}")
+        if isinstance(node,dict):
+            width=node.get("style") and any(d.get("property")=="width" for d in node.get("style",[]) if isinstance(d,dict))
+            if width: content.set_halign(Gtk.Align.CENTER)
+        overlay.set_hexpand(False); overlay.set_halign(Gtk.Align.START); overlay.set_valign(Gtk.Align.START)
+        return overlay
     def register(self,node,widget,issues):
         for item in issues: self.add_issue(item)
         node_id=node.get("id")
@@ -762,9 +988,30 @@ class ExpandedBuilder:
             widget.set_hexpand(False)
             for ch in node.get("children",[]) or []:
                 hidden=Gtk.Box(); hidden.set_visible(False); self.register(ch,hidden,[])
+        elif tag=="svg":
+            paint_color=vector_color(col(values,"color") or "#000000")
+            svgdoc=SvgDocument(node,self.scope,eval_expr,paint_color)
+            widget.set_draw_func(svgdoc.draw)
+            intrinsic_w,intrinsic_h=svgdoc.root_size()
+            if reqw is None and intrinsic_w is not None: widget.set_content_width(int(math.ceil(intrinsic_w)))
+            if reqh is None and intrinsic_h is not None: widget.set_content_height(int(math.ceil(intrinsic_h)))
+            for vector_node in node.get("children",[]) or []:
+                pending=[vector_node]
+                while pending:
+                    item=pending.pop(0)
+                    vector_issues=[]
+                    if item.get("id") and item.get("id") in svgdoc.unsupported:
+                        vector_issues.append(issue("svg",item.get("tag","svg"),svgdoc.unsupported[item.get("id")],True))
+                    if item.get("id") and item.get("kind")=="element":
+                        record={"id":item["id"],"node":item,"widget":None,"issues":vector_issues,"svg_doc":svgdoc,"svg_root":node.get("id")}
+                        self.records.append(record)
+                        self.svg_manual.append(record)
+                        for vector_issue in vector_issues: self.add_issue(vector_issue)
+                    pending.extend(item.get("children",[]) or [])
         else:
             self.append_children(widget,node,values,layout_kind,parent_base)
         self.register(node,participant,issues)
+        self.meta[id(participant)]=(node,values)
         return participant
     def document_values(self):
         values={}
@@ -869,11 +1116,22 @@ def collect_bounds(canvas,builder):
         while ctx.pending(): ctx.iteration(False)
     boxes=[]
     for rec in builder.records:
-        target=rec["widget"]
+        target=rec.get("widget")
+        if target is None: continue
         ok,bounds=target.compute_bounds(canvas)
         if not ok: continue
         x,y,w,h=rect_tuple(bounds)
         boxes.append({"id":rec["id"],"x":x,"y":y,"width":w,"height":h})
+    byid={box["id"]:box for box in boxes}
+    for rec in getattr(builder,"svg_manual",[]):
+        root=byid.get(rec.get("svg_root"))
+        if not root: continue
+        local=rec["svg_doc"].node_bounds(rec["node"],root["width"],root["height"])
+        if local is None:
+            boxes.append({"id":rec["id"],"x":root["x"],"y":root["y"],"width":0.0,"height":0.0})
+            continue
+        x0,y0,x1,y1=local
+        boxes.append({"id":rec["id"],"x":root["x"]+x0,"y":root["y"]+y0,"width":max(0.0,x1-x0),"height":max(0.0,y1-y0)})
     boxes.sort(key=lambda b:b["id"])
     return boxes
 
