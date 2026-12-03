@@ -212,6 +212,16 @@ public struct TextNode: Decodable {
 public struct PlaceholderNode: Decodable {
     public let id: String
     public let reason: String
+    public let subject: String?
+
+    enum CodingKeys: String, CodingKey { case id, reason, subject }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        reason = try container.decodeIfPresent(String.self, forKey: .reason) ?? "placeholder"
+        subject = try container.decodeIfPresent(String.self, forKey: .subject)
+    }
 }
 
 public struct UnsupportedNode: Decodable {
@@ -247,12 +257,13 @@ public indirect enum StyleValue: Decodable {
     case keyword(String)
     case tracks([GridTrack])
     case transforms([TransformOperation])
+    case fillLayers([JSONValue])
     case token(String, resolved: StyleValue?)
     case unresolved(text: String, reason: String, refinement: StyleValue?)
 
     enum KindKey: String, CodingKey { case kind }
     enum CodingKeys: String, CodingKey {
-        case kind, value, unit, min, preferred, max, tracks, operations, token, resolved, text, reason, refinement
+        case kind, value, unit, min, preferred, max, tracks, operations, layers, token, resolved, text, reason, refinement
     }
 
     public init(from decoder: Decoder) throws {
@@ -272,6 +283,7 @@ public indirect enum StyleValue: Decodable {
         case "keyword": self = .keyword(try keyed.decode(String.self, forKey: .value))
         case "tracks": self = .tracks(try keyed.decode([GridTrack].self, forKey: .tracks))
         case "transforms": self = .transforms(try keyed.decode([TransformOperation].self, forKey: .operations))
+        case "fillLayers": self = .fillLayers(try keyed.decodeIfPresent([JSONValue].self, forKey: .layers) ?? [])
         case "token":
             self = .token(
                 try keyed.decode(String.self, forKey: .token),

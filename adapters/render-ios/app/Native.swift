@@ -186,7 +186,7 @@ public struct SwiftUINativeModelView: View {
             if let module = element.module {
                 var placeholderStyle = SwiftUIResolvedStyle()
                 placeholderStyle.issues.append(RenderIssue(property: "element", text: element.tag, reason: "external package component from \(module) has no expanded platform implementation", unrenderable: true))
-                let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(element.tag)").duiFrameReporter(id: element.id))
+                let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(element.tag)", subject: element.tag, dark: environment.colorScheme == "dark").duiFrameReporter(id: element.id))
                 return attachLayoutInfo(rendered, id: element.id, style: placeholderStyle, intrinsic: true)
             }
             let style = styleForElement(element, parent: parent)
@@ -223,12 +223,12 @@ public struct SwiftUINativeModelView: View {
             }
             return attachLayoutInfo(AnyView(content), id: fragment.id, style: SwiftUIResolvedStyle(), intrinsic: false)
         case .placeholder(let placeholder):
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "placeholder: \(placeholder.reason)").duiFrameReporter(id: placeholder.id))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: placeholder.reason, subject: placeholder.subject ?? "placeholder", dark: environment.colorScheme == "dark").duiFrameReporter(id: placeholder.id))
             return attachLayoutInfo(rendered, id: placeholder.id, style: SwiftUIResolvedStyle(), intrinsic: true)
         case .unsupported(let unsupported):
             var style = SwiftUIResolvedStyle()
             style.issues.append(RenderIssue(property: unsupported.nodeKind, text: unsupported.id, reason: "unsupported node kind in expanded input", unrenderable: true))
-            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)"))
+            let rendered = AnyView(SwiftUIPlaceholderBox(reason: "unrenderable: \(unsupported.nodeKind)", subject: "unrenderable", dark: environment.colorScheme == "dark"))
             return attachLayoutInfo(rendered, id: unsupported.id, style: style, intrinsic: true)
         }
     }

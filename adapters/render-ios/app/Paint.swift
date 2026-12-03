@@ -125,20 +125,58 @@ struct SwiftUIBoxPaint: View {
 
 struct SwiftUIPlaceholderBox: View {
     let reason: String
+    var subject: String = "placeholder"
+    var dark: Bool = false
+
+    private var ink: Color { swiftUIColor(RGBAColor(hex: dark ? "#d4d4d4" : "#525252")!) }
+    private var border: Color { swiftUIColor(RGBAColor(hex: dark ? "#707070" : "#737373")!) }
+    private var fill: Color { swiftUIColor(RGBAColor(hex: dark ? "#242424" : "#f5f5f5")!) }
+    private var hatch: Color { Color(white: dark ? 1 : 0, opacity: dark ? 0.055 : 0.045) }
 
     var body: some View {
-        Text(reason)
-            .font(.system(size: 11, weight: .regular, design: .monospaced))
-            .foregroundStyle(swiftUIColor(RGBAColor(hex: "#404040")!))
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
-            .background(swiftUIColor(RGBAColor(hex: "#f5f5f5")!))
-            .overlay {
-                Rectangle()
-                    .stroke(swiftUIColor(RGBAColor(hex: "#737373")!), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        ZStack(alignment: .leading) {
+            Text(reason)
+                .font(.system(size: 11, weight: .regular, design: .monospaced))
+                .lineSpacing(4.4)
+                .fixedSize(horizontal: true, vertical: true)
+                .hidden()
+            HStack(spacing: 3) {
+                Text("?")
+                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .frame(width: 12, height: 12)
+                    .overlay {
+                        Circle().stroke(ink, style: StrokeStyle(lineWidth: 1, dash: [2, 1]))
+                    }
+                    .opacity(0.82)
+                Text(subject.isEmpty ? "placeholder" : subject)
+                    .font(.system(size: 11, weight: .regular, design: .monospaced))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             }
-            .accessibilityLabel("placeholder")
-            .accessibilityValue(reason)
+            .foregroundStyle(ink)
+            .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+        }
+        .padding(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+        .background {
+            Canvas { context, size in
+                let rect = CGRect(origin: .zero, size: size)
+                context.fill(Path(rect), with: .color(fill))
+                var x = rect.minX - rect.height
+                while x < rect.maxX {
+                    var hatchPath = Path()
+                    hatchPath.move(to: CGPoint(x: x, y: rect.maxY))
+                    hatchPath.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
+                    context.stroke(hatchPath, with: .color(hatch), lineWidth: 1)
+                    x += 6
+                }
+            }
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 3)
+                .stroke(border, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        }
+        .accessibilityLabel("Unknown placeholder: \(subject.isEmpty ? "placeholder" : subject)")
+        .accessibilityHint(reason)
     }
 }
 
