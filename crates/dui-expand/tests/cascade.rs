@@ -2428,6 +2428,35 @@ fn exact_instance_class_closure_proves_unpassed_caller_classes_absent() {
 }
 
 #[test]
+fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let mut opaque_challenger = rule(
+        "r2",
+        ".card.missing:broken(",
+        json!({"compounds":[{"classes":["card","missing"]}],"parseError":true}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    opaque_challenger["matchLimits"] = json!(["selector-parse-error"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![base, opaque_challenger], vec![]),
+        Some(800.0),
+    );
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the parsed required class is absent, so the partially opaque challenger cannot match"
+    );
+}
+
+#[test]
 fn has_stays_unknown_when_the_relevant_subtree_is_unproven() {
     let mut has_rule = rule(
         "r2",
