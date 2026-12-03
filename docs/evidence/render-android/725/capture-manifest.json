@@ -1,0 +1,20 @@
+[
+  {
+    "cell": "obora-390-before",
+    "png": "/Users/denovo/.t3/scratch/android722/captures/obora-390-before.png",
+    "frames": "/Users/denovo/.t3/scratch/android722/captures/obora-390-before.frames.json",
+    "device": "Android emulator 390x844 logical px, wm density 160 (dp == px)"
+  },
+  {
+    "cell": "obora-390-after",
+    "png": "/Users/denovo/.t3/scratch/android722/captures/obora-390-after.png",
+    "frames": "/Users/denovo/.t3/scratch/android722/captures/obora-390-after.frames.json",
+    "device": "Android emulator 390x844 logical px, wm density 160 (dp == px)"
+  },
+  {
+    "cell": "site-index-390-after",
+    "png": "/Users/denovo/.t3/scratch/android722/captures/site-index-390-after.png",
+    "frames": "/Users/denovo/.t3/scratch/android722/captures/site-index-390-after.frames.json",
+    "device": "Android emulator 390x844 logical px, wm density 160 (dp == px)"
+  }
+]

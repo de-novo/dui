@@ -2,7 +2,7 @@
 """Capture expanded models in the explicit 390x844-logical Android emulator harness.
 
 The jobs file is a JSON list:
-[{"model":"exp.json","component":"...","png":"out.png","frames":"out.frames.json","colorScheme":"dark"}]
+[{"model":"exp.json","component":"...","png":"out.png","frames":"out.frames.json","colorScheme":"dark","layoutTree":"tree.json","diagnostics":"diagnostics.json","glyphCoverageProbe":true}]
 
 This tool never starts an emulator. It uses the one device already exposed through adb,
 sets wm size 390x844 and density 160 (so dp == px), and restores the display afterwards.
@@ -72,6 +72,12 @@ def render_jobs(jobs):
             if pushed.returncode != 0:
                 raise RuntimeError(pushed.stderr.decode(errors="replace"))
             shell("run-as", PACKAGE, "rm", "-f", "files/render-ready", "files/render-ready.json", "files/frames.json")
+            layout_remote = None
+            if job.get("layoutTree"):
+                layout_remote = f"/data/local/tmp/dui-expanded-{index}.layout.json"
+                pushed_layout = subprocess.run(["adb", "-s", serial, "push", str(pathlib.Path(job["layoutTree"]).resolve()), layout_remote], stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+                if pushed_layout.returncode != 0:
+                    raise RuntimeError(pushed_layout.stderr.decode(errors="replace"))
             component = job.get("component", "")
             launch = [
                 "am", "start", "-W", "-n", ACTIVITY,
@@ -87,6 +93,10 @@ def render_jobs(jobs):
             ]
             if job.get("colorScheme") in ("light", "dark"):
                 launch.extend(["--es", "colorScheme", job["colorScheme"]])
+            if layout_remote is not None:
+                launch.extend(["--es", "layoutTree", layout_remote])
+            if job.get("glyphCoverageProbe"):
+                launch.extend(["--es", "glyphCoverageProbe", "true"])
             started = shell(*launch)
             if started.returncode != 0:
                 raise RuntimeError(started.stderr.decode(errors="replace"))
@@ -112,6 +122,14 @@ def render_jobs(jobs):
             if frames.returncode != 0 or not frames.stdout:
                 raise RuntimeError("frame export was not written")
             frames_out.write_bytes(frames.stdout)
+            diagnostics_out = job.get("diagnostics")
+            if diagnostics_out:
+                diagnostics_path = pathlib.Path(diagnostics_out).resolve()
+                diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
+                ready_json = shell("run-as", PACKAGE, "cat", "files/render-ready.json")
+                if ready_json.returncode != 0 or not ready_json.stdout:
+                    raise RuntimeError("render diagnostics were not written")
+                diagnostics_path.write_bytes(ready_json.stdout)
             results.append({
                 "cell": job.get("name", component or model.name),
                 "png": str(png_out),

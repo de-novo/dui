@@ -22,6 +22,12 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod shared;
+pub use shared::{
+    GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, layout_shared,
+    render_shared_tree, shared_paint_context,
+};
+
 #[derive(Clone, Debug)]
 pub struct RenderEnv {
     pub width: f32,
@@ -3957,7 +3963,7 @@ pub fn resolve_document_color_scheme(model: &Value, explicit: Option<&str>) -> (
     ("light".to_owned(), true)
 }
 
-fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
+pub fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
     let mut effective = env.clone();
     effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
     effective

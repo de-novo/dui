@@ -20,6 +20,9 @@ const fixtures = [
   { name: "placeholder-dark", file: "placeholder-dark.json", scheme: "dark", sizes: [[390, 844]] },
   { name: "unresolved-cascade-marker", file: "unresolved-cascade-marker.json", sizes: [[390, 844]] },
   { name: "long-text-wrap", file: "long-text-wrap.json", sizes: [[390, 844]] },
+  { name: "filled-button", file: "filled-button.json", sizes: [[390, 844]] },
+  { name: "bold-cjk-fallback", file: "bold-cjk-fallback.json", sizes: [[390, 844]] },
+  { name: "closed-select", file: "closed-select.json", sizes: [[390, 844]] },
 ];
 function run(command, args) {
   const result = spawnSync(command, args, { encoding: "utf8" });

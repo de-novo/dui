@@ -1999,8 +1999,12 @@ impl<'a> Builder<'a> {
                 measure_style.font.weight = 400.0;
                 measure_style.font.italic = false;
                 measure_style.font.letter_spacing = 0.0;
-                measure_style.line_height = Some(15.4);
-                measure_style.white_space = "normal".to_owned();
+                // The canonical placeholder strip is height-fixed: renderers paint its
+                // subject text in an absolutely positioned overlay, so the strip is one
+                // 16px line box (12 + 4 insets) no matter how long the reason is, and the
+                // text never wraps.
+                measure_style.line_height = Some(12.0);
+                measure_style.white_space = "nowrap".to_owned();
                 vec![self.leaf_with_measure_insets(
                     placeholder.id.clone(),
                     "placeholder".to_owned(),

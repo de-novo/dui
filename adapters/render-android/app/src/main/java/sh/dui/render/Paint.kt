@@ -393,25 +393,45 @@ fun Modifier.duiBoxPaint(visual: BoxVisual): Modifier = drawBehind {
         "dotted" -> Stroke(width = edge.width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, edge.width * 1.7f)))
         else -> Stroke(width = edge.width)
     }
-    visual.borders.top?.let { edge ->
+    val uniformEdges = listOfNotNull(visual.borders.top, visual.borders.right, visual.borders.bottom, visual.borders.left)
+    val uniformEdge = uniformEdges.firstOrNull()?.takeIf { edge ->
+        uniformEdges.size == 4 && uniformEdges.all { it.width == edge.width && it.color == edge.color && it.style == edge.style } &&
+            edge.style != "double" && visual.radii.topLeft == visual.radii.topRight &&
+            visual.radii.topLeft == visual.radii.bottomRight && visual.radii.topLeft == visual.radii.bottomLeft &&
+            visual.radii.topLeft > 0f
+    }
+    if (uniformEdge != null) {
+        val inset = uniformEdge.width / 2f
+        val innerWidth = size.width - uniformEdge.width
+        val innerHeight = size.height - uniformEdge.width
+        val outerRadius = min(visual.radii.topLeft, min(size.width, size.height) / 2f)
+        val strokeRadius = (outerRadius - inset).coerceIn(0f, min(innerWidth, innerHeight) / 2f)
+        drawRoundRect(
+            color = uniformEdge.color,
+            topLeft = Offset(inset, inset),
+            size = Size(innerWidth, innerHeight),
+            cornerRadius = CornerRadius(strokeRadius, strokeRadius),
+            style = stroke(uniformEdge),
+        )
+    } else visual.borders.top?.let { edge ->
         if (edge.style == "double") {
             drawLine(edge.color, Offset(0f, edge.width / 6f), Offset(size.width, edge.width / 6f), edge.width / 3f)
             drawLine(edge.color, Offset(0f, edge.width * 5f / 6f), Offset(size.width, edge.width * 5f / 6f), edge.width / 3f)
         } else drawLine(edge.color, Offset(0f, edge.width / 2f), Offset(size.width, edge.width / 2f), edge.width, pathEffect = stroke(edge).pathEffect)
     }
-    visual.borders.bottom?.let { edge ->
+    if (uniformEdge == null) visual.borders.bottom?.let { edge ->
         if (edge.style == "double") {
             drawLine(edge.color, Offset(0f, size.height - edge.width / 6f), Offset(size.width, size.height - edge.width / 6f), edge.width / 3f)
             drawLine(edge.color, Offset(0f, size.height - edge.width * 5f / 6f), Offset(size.width, size.height - edge.width * 5f / 6f), edge.width / 3f)
         } else drawLine(edge.color, Offset(0f, size.height - edge.width / 2f), Offset(size.width, size.height - edge.width / 2f), edge.width, pathEffect = stroke(edge).pathEffect)
     }
-    visual.borders.left?.let { edge ->
+    if (uniformEdge == null) visual.borders.left?.let { edge ->
         if (edge.style == "double") {
             drawLine(edge.color, Offset(edge.width / 6f, 0f), Offset(edge.width / 6f, size.height), edge.width / 3f)
             drawLine(edge.color, Offset(edge.width * 5f / 6f, 0f), Offset(edge.width * 5f / 6f, size.height), edge.width / 3f)
         } else drawLine(edge.color, Offset(edge.width / 2f, 0f), Offset(edge.width / 2f, size.height), edge.width, pathEffect = stroke(edge).pathEffect)
     }
-    visual.borders.right?.let { edge ->
+    if (uniformEdge == null) visual.borders.right?.let { edge ->
         if (edge.style == "double") {
             drawLine(edge.color, Offset(size.width - edge.width / 6f, 0f), Offset(size.width - edge.width / 6f, size.height), edge.width / 3f)
             drawLine(edge.color, Offset(size.width - edge.width * 5f / 6f, 0f), Offset(size.width - edge.width * 5f / 6f, size.height), edge.width / 3f)

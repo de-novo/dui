@@ -1530,9 +1530,13 @@ fn match_complex(
     index: usize,
     depth: usize,
 ) -> Tri {
-    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
+    if depth > 24 || selector.compounds.is_empty() {
         return Tri::Maybe;
     }
+    // CSS selectors are conjunctions. Even when a parser error leaves part of the
+    // selector opaque, a definite mismatch in a parsed required compound is enough to
+    // disprove the whole selector; only a potentially matching partial parse stays uncertain.
+    let partially_opaque = selector.parse_error;
     fn rec(
         selector: &sm::CssSelectorAst,
         tree: &ElementTree,
@@ -1649,7 +1653,12 @@ fn match_complex(
         };
         own.and(rest)
     }
-    rec(selector, tree, selector.compounds.len() - 1, index, depth)
+    let state = rec(selector, tree, selector.compounds.len() - 1, index, depth);
+    if partially_opaque && state != Tri::No {
+        Tri::Maybe
+    } else {
+        state
+    }
 }
 
 fn length_px(length: &sm::Length, initial_font_size: f64) -> Option<f64> {

@@ -121,6 +121,7 @@ data class StyleDeclaration(
     val property: String,
     val value: StyleValue,
     val whenCondition: StyleCondition?,
+    val fromSyntax: String? = null,
 )
 
 data class UnresolvedStyleEntry(val syntax: String, val text: String, val reason: String)
@@ -258,6 +259,7 @@ data class DuiModel(
             property = json.getString("property"),
             value = parseStyleValue(json.getJSONObject("value")),
             whenCondition = parseCondition(json.optJSONObject("when")),
+            fromSyntax = json.optJSONObject("from")?.optString("syntax")?.ifEmpty { null },
         )
 
         private fun parseCondition(json: JSONObject?): StyleCondition? {

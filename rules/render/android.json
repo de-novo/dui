@@ -86,6 +86,34 @@
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
+      "cell": "style.display=table-row-group",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.display=table-header-group",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.display=table-footer-group",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.display=table-caption",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
       "cell": "style.display=list-item",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -3929,6 +3957,13 @@
       "check": "python3 adapters/render-android/tools/check.py"
     },
     {
+      "cell": "style.lineHeight=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
       "cell": "style.lineHeight=inherit",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
@@ -4070,6 +4105,13 @@
     },
     {
       "cell": "style.letterSpacing=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "fixture": "adapters/render-android/fixtures/cells.json",
+      "check": "python3 adapters/render-android/tools/check.py"
+    },
+    {
+      "cell": "style.letterSpacing=normal",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
       "fixture": "adapters/render-android/fixtures/cells.json",
