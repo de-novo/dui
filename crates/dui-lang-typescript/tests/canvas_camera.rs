@@ -193,7 +193,10 @@ fn unknown_canvas_version_leaves_layers_untouched() {
         find_by_class(&component.root, "card-plane", &mut cards);
     }
     assert_eq!(cards.len(), 1);
-    assert!(transform_of(cards[0]).is_none(), "no transform outside the rule range");
+    assert!(
+        transform_of(cards[0]).is_none(),
+        "no transform outside the rule range"
+    );
 }
 
 #[test]
@@ -211,9 +214,18 @@ fn missing_canvas_package_leaves_layers_untouched() {
 fn canvas_fit_compile_bisect() {
     for (label, body) in [
         ("trivial", "return { offset: [1, 2], zoom: 1 };"),
-        ("viewport-only", "const viewport = viewportOf(runtime); return { offset: [viewport.width, viewport.height], zoom: 1 };"),
-        ("no-viewportof", "const rect = runtime.canvas.getBoundingClientRect(); return { offset: [rect.width, rect.height], zoom: 1 };"),
-        ("arith", "const viewport = viewportOf(runtime); const w = Math.max(1, viewport.width - padding.left); return { offset: [w - ((bounds.minX + bounds.maxX) / 2)], zoom: 1 };"),
+        (
+            "viewport-only",
+            "const viewport = viewportOf(runtime); return { offset: [viewport.width, viewport.height], zoom: 1 };",
+        ),
+        (
+            "no-viewportof",
+            "const rect = runtime.canvas.getBoundingClientRect(); return { offset: [rect.width, rect.height], zoom: 1 };",
+        ),
+        (
+            "arith",
+            "const viewport = viewportOf(runtime); const w = Math.max(1, viewport.width - padding.left); return { offset: [w - ((bounds.minX + bounds.maxX) / 2)], zoom: 1 };",
+        ),
     ] {
         let source = SOURCE.replace(
             "const viewport = viewportOf(runtime);\n  const contentWidth = Math.max(1, bounds.maxX - bounds.minX);\n  const contentHeight = Math.max(1, bounds.maxY - bounds.minY);\n  const availableWidth = Math.max(1, viewport.width - padding.left - padding.right);\n  const availableHeight = Math.max(1, viewport.height - padding.top - padding.bottom);\n  const zoom = clampZoom(Math.min(availableWidth / contentWidth, availableHeight / contentHeight));\n  const centreX = padding.left + availableWidth / 2;\n  const centreY = padding.top + availableHeight / 2;\n  return {\n    offset: [centreX - ((bounds.minX + bounds.maxX) / 2) * zoom, centreY - ((bounds.minY + bounds.maxY) / 2) * zoom],\n    zoom,\n  };",
@@ -225,7 +237,10 @@ fn canvas_fit_compile_bisect() {
         for component in &model.components {
             find_by_class(&component.root, "card-plane", &mut cards);
         }
-        let written = cards.first().and_then(|element| transform_of(element)).is_some();
+        let written = cards
+            .first()
+            .and_then(|element| transform_of(element))
+            .is_some();
         eprintln!("bisect {label}: transform written = {written}");
     }
 }
@@ -242,16 +257,28 @@ fn canvas_fit_compile_probe_literals() {
     for component in &model.components {
         find_by_class(&component.root, "card-plane", &mut cards);
     }
-    let written = cards.first().and_then(|element| transform_of(element)).is_some();
+    let written = cards
+        .first()
+        .and_then(|element| transform_of(element))
+        .is_some();
     eprintln!("probe literal-args: transform written = {written}");
 }
 
-fn expand_component(model: &m::SourceModel, component: &str, width: f64, height: f64) -> dui_expand::ExpandedModel {
+fn expand_component(
+    model: &m::SourceModel,
+    component: &str,
+    width: f64,
+    height: f64,
+) -> dui_expand::ExpandedModel {
     dui_expand::expand_model(
         model,
         &dui_expand::ExpandOptions {
             component: component.into(),
-            values: dui_expand::input_values(&serde_json::json!({"states":{"default":{"slots":{}}}}), None).expect("inputs"),
+            values: dui_expand::input_values(
+                &serde_json::json!({"states":{"default":{"slots":{}}}}),
+                None,
+            )
+            .expect("inputs"),
             viewport: Some(dui_expand::Viewport {
                 width,
                 height: Some(height),
@@ -326,15 +353,42 @@ fn expansion_evaluates_camera_fit_for_known_viewports() {
     assert!((x - expect_x).abs() < 0.01, "x {x} vs {expect_x}");
     assert!((y - expect_y).abs() < 0.01, "y {y} vs {expect_y}");
     let edge = find_transform(root, "edge-layer").expect("edge transform");
-    assert_eq!(edge, (x, y, zoom), "edge and card layers share the view transform");
+    assert_eq!(
+        edge,
+        (x, y, zoom),
+        "edge and card layers share the view transform"
+    );
 }
 
 #[test]
 fn expansion_clamps_zoom_at_the_project_limits() {
     let (_, expanded) = expand_fixture(100.0, 100.0);
-    let (_, _, zoom) = find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
+    let (_, _, zoom) =
+        find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
     assert!((zoom - 0.02).abs() < 0.0001, "lower clamp, got {zoom}");
     let (_, expanded) = expand_fixture(20000.0, 20000.0);
-    let (_, _, zoom) = find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
+    let (_, _, zoom) =
+        find_transform(expanded_root(&expanded), "card-plane").expect("card transform");
     assert!((zoom - 3.0).abs() < 0.0001, "upper clamp, got {zoom}");
+}
+
+#[test]
+fn real_shaped_fit_with_cast_and_early_return() {
+    let shaped = SOURCE
+        .replace("    zoom,\n  };", "    zoom,\n  } as Canvas2DViewState;")
+        .replace(
+            "const sceneBounds = useMemo(() => {\n    let minX",
+            "const sceneBounds = useMemo(() => {\n    if (!nodes.length) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };\n    let minX",
+        );
+    assert!(shaped.contains("as Canvas2DViewState"));
+    let model = extract_source(&[("@de-novo/canvas", "0.2.0")], &shaped);
+    let mut cards = Vec::new();
+    for component in &model.components {
+        find_by_class(&component.root, "card-plane", &mut cards);
+    }
+    let written = cards
+        .first()
+        .and_then(|element| transform_of(element))
+        .is_some();
+    assert!(written, "real-shaped fit compiles");
 }

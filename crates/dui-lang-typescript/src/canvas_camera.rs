@@ -52,7 +52,9 @@ fn runtime_viewport_object() -> m::Expr {
         body: Box::new(rect),
     };
     let canvas = m::Expr::Object {
-        properties: [("getBoundingClientRect".into(), measure)].into_iter().collect(),
+        properties: [("getBoundingClientRect".into(), measure)]
+            .into_iter()
+            .collect(),
     };
     m::Expr::Object {
         properties: [("canvas".into(), canvas)].into_iter().collect(),
@@ -66,7 +68,10 @@ fn member_chain(file: &File, node: Ast<'_>) -> Option<Vec<String>> {
         chain.push(file.name(current, "property")?.to_owned());
         current = unwrap_expr(field(current, "object")?);
     }
-    if matches!(current.kind(), "identifier" | "shorthand_property_identifier") {
+    if matches!(
+        current.kind(),
+        "identifier" | "shorthand_property_identifier"
+    ) {
         chain.push(file.text(current).to_owned());
     } else {
         return None;
@@ -170,9 +175,7 @@ fn project_function<'f>(file: &'f File, name: &str) -> Option<Ast<'f>> {
     let mut nodes = Vec::new();
     descendants(file.tree.root_node(), &mut nodes);
     for node in nodes.iter().copied() {
-        if node.kind() == "function_declaration"
-            && file.name(node, "name") == Some(name)
-        {
+        if node.kind() == "function_declaration" && file.name(node, "name") == Some(name) {
             return Some(node);
         }
     }
@@ -184,7 +187,6 @@ fn project_function<'f>(file: &'f File, name: &str) -> Option<Ast<'f>> {
     )
     .then_some(value)
 }
-
 
 fn function_node_is(file: &File, node: Ast<'_>, method: &str) -> bool {
     field(node, "function").is_some_and(|function| {
@@ -249,7 +251,12 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
             && let Some(arguments) = field(node, "arguments")
             && let Some(argument) = children(arguments).first().copied()
         {
-            if std::env::var("DUI_DEBUG_CANVAS").is_ok() { eprintln!("canvas: setViewState site {}", file.text(node).chars().take(80).collect::<String>()); }
+            if std::env::var("DUI_DEBUG_CANVAS").is_ok() {
+                eprintln!(
+                    "canvas: setViewState site {}",
+                    file.text(node).chars().take(80).collect::<String>()
+                );
+            }
             let argument = unwrap_expr(argument);
             let call = if argument.kind() == "call_expression" {
                 Some(argument)
@@ -261,7 +268,11 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                 None
             };
             if std::env::var("DUI_DEBUG_CANVAS").is_ok() {
-                eprintln!("canvas: arg call present={} callee-check={:?}", call.is_some(), call.map(|c| file.text(c).chars().take(60).collect::<String>()));
+                eprintln!(
+                    "canvas: arg call present={} callee-check={:?}",
+                    call.is_some(),
+                    call.map(|c| file.text(c).chars().take(60).collect::<String>())
+                );
             }
             if let Some(call) = call
                 && let Some(callee) = field(call, "function").map(unwrap_expr)
@@ -269,7 +280,12 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                 && {
                     let t = project_function(file, file.text(callee));
                     if std::env::var("DUI_DEBUG_CANVAS").is_ok() {
-                        eprintln!("canvas: project_function({})={} reads_viewport={}", file.text(callee), t.is_some(), t.is_some_and(|tt| function_reads_viewport(files, file, tt, 0)));
+                        eprintln!(
+                            "canvas: project_function({})={} reads_viewport={}",
+                            file.text(callee),
+                            t.is_some(),
+                            t.is_some_and(|tt| function_reads_viewport(files, file, tt, 0))
+                        );
                     }
                     t.is_some()
                 }
@@ -282,7 +298,7 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
             }
         }
     }
-// JSX elements carrying one of the transform target refs.
+    // JSX elements carrying one of the transform target refs.
     for node in nodes.iter().copied() {
         if matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
             let tag = if node.kind() == "jsx_self_closing_element" {
@@ -301,13 +317,22 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                     continue;
                 }
                 if std::env::var("DUI_DEBUG_CANVAS").is_ok() {
-                    eprintln!("canvas: jsx_attribute text={} namefield={:?} valuekind={:?}", file.text(part), field(part, "name").map(|n| file.text(n)), field(part, "value").map(|v| v.kind()));
+                    eprintln!(
+                        "canvas: jsx_attribute text={} namefield={:?} valuekind={:?}",
+                        file.text(part),
+                        field(part, "name").map(|n| file.text(n)),
+                        field(part, "value").map(|v| v.kind())
+                    );
                 }
                 let parts = children(part);
                 if parts.len() < 2 || file.text(parts[0]) != "ref" {
                     continue;
                 }
-                let Some(value) = parts.iter().copied().find(|part| part.kind() == "jsx_expression") else {
+                let Some(value) = parts
+                    .iter()
+                    .copied()
+                    .find(|part| part.kind() == "jsx_expression")
+                else {
                     continue;
                 };
                 let Some(inner_expr) = first(value).map(unwrap_expr) else {
@@ -322,7 +347,6 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                 }
             }
         }
-
     }
     if fits.len() == 1
         && let Some(call) = fit_call
@@ -337,7 +361,6 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
     let _ = files;
     out
 }
-
 
 /// Replace `elementRect` measurement leaves with the documented viewport measurement of a
 /// full-bleed canvas host. The receiver is the runtime's own canvas element, so the read is
@@ -368,7 +391,10 @@ fn substitute_rects(expr: m::Expr) -> m::Expr {
                 items: items.into_iter().map(|a| map(a, f)).collect(),
             },
             m::Expr::Object { properties } => m::Expr::Object {
-                properties: properties.into_iter().map(|(k, v)| (k, map(v, f))).collect(),
+                properties: properties
+                    .into_iter()
+                    .map(|(k, v)| (k, map(v, f)))
+                    .collect(),
             },
             m::Expr::Index { object, key } => m::Expr::Index {
                 object: Box::new(map(*object, f)),
@@ -442,9 +468,7 @@ fn concat(parts: Vec<m::Expr>) -> Option<m::Expr> {
 }
 
 fn lit(text: &str) -> m::Expr {
-    m::Expr::Literal {
-        value: text.into(),
-    }
+    m::Expr::Literal { value: text.into() }
 }
 
 /// Build `view => "translate(" + x + "px, " + y + "px) scale(" + z + ")"` applied to the
@@ -535,13 +559,13 @@ pub(crate) fn apply(cx: &render::Context<'_>, component: Ast<'_>, root: &mut m::
     let debug = std::env::var("DUI_DEBUG_CANVAS").is_ok();
     let file = cx.file;
     let uses_canvas = file.bindings.values().any(|(module, export)| {
-        matches!(
-            module.as_str(),
-            "@de-novo/canvas/2d" | "@de-novo/canvas"
-        ) && export == "createCanvas"
+        matches!(module.as_str(), "@de-novo/canvas/2d" | "@de-novo/canvas")
+            && export == "createCanvas"
     });
     if !uses_canvas {
-        if debug { eprintln!("canvas: no createCanvas import in {}", file.path); }
+        if debug {
+            eprintln!("canvas: no createCanvas import in {}", file.path);
+        }
         return;
     }
     let Some(registry) = cx.registry else {
@@ -554,7 +578,12 @@ pub(crate) fn apply(cx: &render::Context<'_>, component: Ast<'_>, root: &mut m::
         return;
     }
     let scan = scan_component(cx.files, file, component);
-    if debug { eprintln!("canvas: scan targets={:?} target_elements={:?} fit={:?} ambiguous={}", scan.targets, scan.target_elements, scan.fit, scan.ambiguous); }
+    if debug {
+        eprintln!(
+            "canvas: scan targets={:?} target_elements={:?} fit={:?} ambiguous={}",
+            scan.targets, scan.target_elements, scan.fit, scan.ambiguous
+        );
+    }
     if scan.ambiguous || scan.targets.is_empty() || scan.target_elements.is_empty() {
         return;
     }
@@ -579,22 +608,38 @@ pub(crate) fn apply(cx: &render::Context<'_>, component: Ast<'_>, root: &mut m::
         .map(unwrap_expr);
     let mut host = cx.pure_host_scope();
     if let Some(argument) = first_argument
-        && matches!(argument.kind(), "identifier" | "shorthand_property_identifier")
+        && matches!(
+            argument.kind(),
+            "identifier" | "shorthand_property_identifier"
+        )
     {
         host.names
             .insert(file.text(argument).to_owned(), runtime_viewport_object());
     }
     let mut compiler = crate::pure::Compiler::new(cx.files, Some(host)).with_element_rects();
     let Some(fit) = compiler.compile_render_call(file, call) else {
-        if debug { eprintln!("canvas: fit compile failed"); }
+        if debug {
+            eprintln!("canvas: fit compile failed");
+        }
         return;
     };
     let fit = substitute_rects(fit);
     if has_opaque(&fit) {
-        if debug { eprintln!("canvas: fit has opaque: {}", serde_json::to_string(&fit).unwrap_or_default().chars().take(300).collect::<String>()); }
+        if debug {
+            eprintln!(
+                "canvas: fit has opaque: {}",
+                serde_json::to_string(&fit)
+                    .unwrap_or_default()
+                    .chars()
+                    .take(300)
+                    .collect::<String>()
+            );
+        }
         return;
     }
-    if debug { eprintln!("canvas: fit compiled ok"); }
+    if debug {
+        eprintln!("canvas: fit compiled ok");
+    }
     let Some(transform) = transform_expression(fit) else {
         return;
     };

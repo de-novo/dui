@@ -1500,7 +1500,10 @@ impl<'a> Compiler<'a> {
             if optional_method && property != "find" {
                 return None;
             }
-            if property == "getBoundingClientRect" && argument_nodes.is_empty() && self.element_rects {
+            if property == "getBoundingClientRect"
+                && argument_nodes.is_empty()
+                && self.element_rects
+            {
                 return Some(m::Expr::Builtin {
                     name: "elementRect".into(),
                     arguments: vec![receiver],
