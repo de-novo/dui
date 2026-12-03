@@ -84,6 +84,33 @@ fn expanded_text(expanded: &ExpandedModel) -> String {
     serde_json::to_string(&expanded.model).expect("expanded json")
 }
 
+fn expanded_tags(expanded: &ExpandedModel) -> Vec<String> {
+    fn visit(value: &Value, tags: &mut Vec<String>) {
+        match value {
+            Value::Object(fields) => {
+                if let Some(Value::String(tag)) = fields.get("tag") {
+                    tags.push(tag.clone());
+                }
+                for child in fields.values() {
+                    visit(child, tags);
+                }
+            }
+            Value::Array(items) => {
+                for item in items {
+                    visit(item, tags);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut tags = Vec::new();
+    visit(
+        &serde_json::to_value(&expanded.model).expect("expanded json"),
+        &mut tags,
+    );
+    tags
+}
+
 fn slot_id(model: &sm::SourceModel, component: &str, name: &str) -> String {
     model
         .components
@@ -117,6 +144,10 @@ fn closed_controlled_dialog_omits_popup_until_the_open_slot_is_selected() {
     assert!(
         expanded_text(&open).contains("Closed copy"),
         "selecting the ordinary open state slot must render the dialog"
+    );
+    assert!(
+        !expanded_tags(&open).iter().any(|tag| tag == "Dialog.Root"),
+        "Root is documented not to render its own HTML element"
     );
 }
 

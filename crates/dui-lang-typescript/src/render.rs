@@ -4878,6 +4878,23 @@ impl Context<'_> {
         }
     }
 
+    fn transparent_children(&self, el: &m::Element) -> Vec<m::Node> {
+        if !el.children.is_empty() {
+            return el.children.clone();
+        }
+        match el.props.get("children") {
+            None | Some(m::Expr::Undefined) => vec![],
+            Some(m::Expr::Slot { slot, path }) if path.is_empty() => {
+                vec![m::Node::Outlet(m::Outlet {
+                    id: format!("{}.children", el.id),
+                    slot: slot.clone(),
+                    location: el.location.clone(),
+                })]
+            }
+            _ => vec![m::Node::Element(el.clone())],
+        }
+    }
+
     fn base_ui_dialog_node(&self, open: Ast<'_>, el: &m::Element) -> Option<m::Node> {
         let module = el.module.as_deref()?;
         let part = base_ui_dialog_part(module, &el.tag)?;
@@ -4893,14 +4910,15 @@ impl Context<'_> {
                     value: self.dialog_open_expr(open),
                 }),
                 id: format!("{}.open-state", el.id),
-                children: vec![m::Node::Element(el.clone())],
-                location: open
-                    .parent()
-                    .map(|node| self.file.loc(node))
+                children: self.transparent_children(el),
+                location: first(open)
+                    .map(|name| self.file.loc(name))
                     .unwrap_or_else(|| self.file.loc(open)),
             })),
             "Portal" | "Backdrop" | "Popup" => {
-                let location = el.location.clone();
+                let location = first(open)
+                    .map(|name| self.file.loc(name))
+                    .unwrap_or_else(|| self.file.loc(open));
                 Some(m::Node::Branch(m::Branch {
                     id: format!("{}.open", el.id),
                     on: m::Expr::Context {
