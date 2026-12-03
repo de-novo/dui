@@ -1,0 +1,23 @@
+[
+  {
+    "height" : 844,
+    "id" : "root",
+    "width" : 390,
+    "x" : 0,
+    "y" : 0
+  },
+  {
+    "height" : 99,
+    "id" : "wrap-case",
+    "width" : 350,
+    "x" : 20,
+    "y" : 30
+  },
+  {
+    "height" : 99,
+    "id" : "wrap-text",
+    "width" : 350,
+    "x" : 20,
+    "y" : 30
+  }
+]

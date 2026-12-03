@@ -73,7 +73,8 @@ struct DuiFillLayerPainter {
                 continue
             }
             if kind == "conicGradient" { reasons.append("conic gradients are outside Core Graphics' native gradient primitives") }
-            if kind == "image", fillObject(paint["reference"]) == nil { reasons.append("image fill layer has no image reference") }
+            if !["solid", "linearGradient", "radialGradient", "conicGradient", "image"].contains(kind) { reasons.append("unknown fill paint kind \(kind)") }
+            if kind == "image" { reasons.append("image fill resource loading is outside the expanded-model renderer") }
             if fillBool(paint["repeating"]) { reasons.append("repeating fill gradients are unsupported") }
             if let repeatObject = fillObject(layer["repeat"]) {
                 for axis in ["x", "y"] {
@@ -92,9 +93,7 @@ struct DuiFillLayerPainter {
             let origin = boxRect(rect, kind: fillString(layer["origin"]) ?? "paddingBox", includePadding: false)
             let clip = boxRect(rect, kind: fillString(layer["clip"]) ?? "borderBox", includePadding: false)
             guard origin.width > 0, origin.height > 0, clip.width > 0, clip.height > 0 else { continue }
-            let image = loadImage(paint)
-            let intrinsic = image.map { CGSize(width: $0.width, height: $0.height) }
-            let tileSize = sizeForLayer(layer, origin: origin.size, intrinsic: intrinsic)
+            let tileSize = sizeForLayer(layer, origin: origin.size, intrinsic: nil)
             guard tileSize.width > 0, tileSize.height > 0 else { continue }
             let position = positionForLayer(layer, origin: origin, tile: tileSize)
             let repeatObject = fillObject(layer["repeat"])
@@ -105,7 +104,7 @@ struct DuiFillLayerPainter {
             context.clip(to: clip)
             for x in tilePositions(position.x, tile: tileSize.width, lower: clip.minX, upper: clip.maxX, repeating: repeatX != "noRepeat") {
                 for y in tilePositions(position.y, tile: tileSize.height, lower: clip.minY, upper: clip.maxY, repeating: repeatY != "noRepeat") {
-                    drawPaint(paint, image: image, in: CGRect(x: x, y: y, width: tileSize.width, height: tileSize.height), context: context)
+                    drawPaint(paint, in: CGRect(x: x, y: y, width: tileSize.width, height: tileSize.height), context: context)
                 }
             }
             context.restoreGState()
@@ -202,8 +201,8 @@ struct DuiFillLayerPainter {
         return (pairs.map(\.1), pairs.map { CGFloat(max(0, min(1, $0.0))) })
     }
 
-    private func drawPaint(_ paint: [String: JSONValue], image: CGImage?, in rect: CGRect, context: CGContext) {
-        guard let kind = fillString(paint["kind"]) else { return }
+    private func drawPaint(_ paint: [String: JSONValue], in rect: CGRect, context: CGContext) {
+        guard let kind = fillString(paint["kind"]), !fillBool(paint["repeating"]) else { return }
         switch kind {
         case "solid":
             if let color = duiFillColor(fillString(paint["color"])) {
@@ -211,11 +210,12 @@ struct DuiFillLayerPainter {
                 context.fill(rect)
             }
         case "linearGradient":
-            guard let stops = gradientStops(paint, axisLength: max(rect.width, rect.height)), let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.colors as CFArray, locations: stops.locations) else { return }
             let angle = (fillNumber(paint["angle"]) ?? 180) * .pi / 180
             let dx = sin(angle), dy = -cos(angle)
+            let axisLength = abs(rect.width * dx) + abs(rect.height * dy)
+            guard let stops = gradientStops(paint, axisLength: axisLength), let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: stops.colors as CFArray, locations: stops.locations) else { return }
             let center = CGPoint(x: rect.midX, y: rect.midY)
-            let half = abs(rect.width * dx) / 2 + abs(rect.height * dy) / 2
+            let half = axisLength / 2
             context.saveGState()
             context.clip(to: rect)
             context.drawLinearGradient(gradient, start: CGPoint(x: center.x - dx * half, y: center.y - dy * half), end: CGPoint(x: center.x + dx * half, y: center.y + dy * half), options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
@@ -227,67 +227,48 @@ struct DuiFillLayerPainter {
             let cy = axisPosition(centerObject?["y"], originStart: rect.minY, originLength: rect.height, tileLength: 0, horizontal: false)
             let extent = fillString(paint["extent"]) ?? "farthestCorner"
             let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.minX, y: rect.maxY), CGPoint(x: rect.maxX, y: rect.maxY)]
-            let distances = corners.map { hypot($0.x - cx, $0.y - cy) }
-            let radius = extent == "closestCorner" ? distances.min() ?? 0 : distances.max() ?? 0
-            guard radius > 0 else { return }
+            let horizontalDistances = [abs(cx - rect.minX), abs(rect.maxX - cx)]
+            let verticalDistances = [abs(cy - rect.minY), abs(rect.maxY - cy)]
+            var radius = 0.0
+            var radiusX = 0.0
+            var radiusY = 0.0
+            switch extent {
+            case "closestSide":
+                radiusX = horizontalDistances.min() ?? 0
+                radiusY = verticalDistances.min() ?? 0
+                radius = min(radiusX, radiusY)
+            case "farthestSide":
+                radiusX = horizontalDistances.max() ?? 0
+                radiusY = verticalDistances.max() ?? 0
+                radius = max(radiusX, radiusY)
+            case "closestCorner":
+                let corner = corners.min { hypot($0.x - cx, $0.y - cy) < hypot($1.x - cx, $1.y - cy) } ?? CGPoint.zero
+                radiusX = abs(corner.x - cx)
+                radiusY = abs(corner.y - cy)
+                radius = hypot(radiusX, radiusY)
+            default:
+                let corner = corners.max { hypot($0.x - cx, $0.y - cy) < hypot($1.x - cx, $1.y - cy) } ?? CGPoint.zero
+                radiusX = abs(corner.x - cx)
+                radiusY = abs(corner.y - cy)
+                radius = hypot(radiusX, radiusY)
+            }
+            let circular = fillString(paint["shape"]) == "circle"
+            let endRadius = circular ? radius : radiusX
+            guard endRadius > 0 else { return }
             context.saveGState()
             context.clip(to: rect)
-            context.drawRadialGradient(gradient, startCenter: CGPoint(x: cx, y: cy), startRadius: 0, endCenter: CGPoint(x: cx, y: cy), endRadius: radius, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+            if !circular, radiusX > 0, radiusY > 0 {
+                context.translateBy(x: cx, y: cy)
+                context.scaleBy(x: 1, y: radiusY / radiusX)
+                context.translateBy(x: -cx, y: -cy)
+            }
+            context.drawRadialGradient(gradient, startCenter: CGPoint(x: cx, y: cy), startRadius: 0, endCenter: CGPoint(x: cx, y: cy), endRadius: endRadius, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
             context.restoreGState()
         case "image":
-            if let image {
-                context.saveGState()
-                context.translateBy(x: rect.minX, y: rect.maxY)
-                context.scaleBy(x: 1, y: -1)
-                context.draw(image, in: CGRect(x: 0, y: 0, width: rect.width, height: rect.height))
-                context.restoreGState()
-            }
+            break
         default:
             break
         }
     }
 
-    private static var imageCache: [String: CGImage?] = [:]
-
-    private func loadImage(_ paint: [String: JSONValue]) -> CGImage? {
-        guard fillString(paint["kind"]) == "image", let reference = fillObject(paint["reference"]), let kind = fillString(reference["kind"]) else { return nil }
-        var candidates: [URL] = []
-        if kind == "external", let raw = fillString(reference["url"]), let url = URL(string: raw) {
-            candidates.append(url)
-        } else if let path = fillString(reference["path"]) {
-            if let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
-                candidates.append(documents.appendingPathComponent("fill-assets").appendingPathComponent(path))
-                candidates.append(documents.appendingPathComponent("fill-assets").appendingPathComponent((path as NSString).lastPathComponent))
-            }
-            candidates.append(URL(fileURLWithPath: path))
-        }
-        for url in candidates {
-            let key = url.absoluteString
-            if let cached = Self.imageCache[key] { return cached }
-            var data: Data?
-            if url.isFileURL {
-                data = try? Data(contentsOf: url)
-            } else if url.scheme == "data", let comma = url.absoluteString.firstIndex(of: ",") {
-                let payload = String(url.absoluteString[url.absoluteString.index(after: comma)...])
-                data = Data(base64Encoded: payload)
-            } else if ["http", "https"].contains(url.scheme) {
-                let semaphore = DispatchSemaphore(value: 0)
-                var responseData: Data?
-                let configuration = URLSessionConfiguration.ephemeral
-                configuration.timeoutIntervalForRequest = 10
-                URLSession(configuration: configuration).dataTask(with: url) { value, _, _ in
-                    responseData = value
-                    semaphore.signal()
-                }.resume()
-                _ = semaphore.wait(timeout: .now() + 12)
-                data = responseData
-            }
-            if let data, let image = UIImage(data: data)?.cgImage {
-                Self.imageCache[key] = image
-                return image
-            }
-            Self.imageCache[key] = nil
-        }
-        return nil
-    }
 }
