@@ -452,6 +452,56 @@ async function main(): Promise<void> {
     )) as Json;
     assert.equal(diagnostics.inlineWidth, "", "the width refinement must not be painted inline");
 
+    const compactPlaceholderModel = fixtureModel(resolvedBackground);
+    compactPlaceholderModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "compact-control",
+        tag: "label",
+        style: [
+          declaration("display", { kind: "keyword", value: "flex" }),
+          declaration("alignItems", { kind: "keyword", value: "center" }),
+          declaration("width", { kind: "length", value: 36, unit: "px" }),
+          declaration("minHeight", { kind: "length", value: 36, unit: "px" }),
+        ],
+        children: [
+          {
+            kind: "placeholder",
+            id: "compact-placeholder",
+            reason:
+              "a long unresolved explanation that is diagnostic metadata and must never sizing the surrounding control " +
+              "even when it wraps across many lines in a narrow flex item",
+            subject: "state",
+            location,
+          },
+        ],
+        location,
+      },
+    ];
+    const compact = await openModel(
+      cdp,
+      scratch,
+      "compact-placeholder",
+      compactPlaceholderModel,
+      input,
+    );
+    const compactBox = (await cdp.evaluate(
+      compact.page,
+      `(() => {
+        const control = document.querySelector('[data-dui-node="compact-control"]');
+        const placeholder = control?.querySelector('.dui-placeholder');
+        const controlRect = control?.getBoundingClientRect();
+        const placeholderRect = placeholder?.getBoundingClientRect();
+        return { controlHeight: controlRect?.height, placeholderHeight: placeholderRect?.height };
+      })()`,
+    )) as Json;
+    assert.equal(compactBox.controlHeight, 36);
+    assert.ok(
+      Number(compactBox.placeholderHeight) <= 20,
+      `placeholder diagnostics must not inflate the control: ${JSON.stringify(compactBox)}`,
+    );
+    await cdp.closePage(compact.page);
+
     const customPropertiesModel = fixtureModel(resolvedBackground);
     customPropertiesModel.builtCssCascade = {
       version: 1,

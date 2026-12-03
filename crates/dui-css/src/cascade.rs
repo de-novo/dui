@@ -1123,6 +1123,70 @@ fn four_sides(raw: &str) -> Option<[&str; 4]> {
     }
 }
 
+fn var_references_stay_inside_functions(raw: &str) -> bool {
+    let lower = raw.to_ascii_lowercase();
+    if !lower.contains("var(") {
+        return false;
+    }
+    let bytes = lower.as_bytes();
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    let mut index = 0usize;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if escaped {
+            escaped = false;
+            index += 1;
+            continue;
+        }
+        if byte == b'\\' {
+            escaped = true;
+            index += 1;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if byte == mark {
+                quote = None;
+            }
+            index += 1;
+            continue;
+        }
+        if matches!(byte, b'"' | b'\'') {
+            quote = Some(byte);
+            index += 1;
+            continue;
+        }
+        if bytes[index..].starts_with(b"var(") && depth == 0 {
+            return false;
+        }
+        match byte {
+            b'(' | b'[' => depth += 1,
+            b')' | b']' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
+        index += 1;
+    }
+    true
+}
+
+fn fixed_shape_var_shorthand(name: &str, value: &str) -> bool {
+    matches!(
+        name,
+        "padding"
+            | "margin"
+            | "inset"
+            | "padding-inline"
+            | "margin-inline"
+            | "padding-block"
+            | "margin-block"
+            | "inset-inline"
+            | "inset-block"
+    ) && css_words(value).iter().all(|word| {
+        !word.to_ascii_lowercase().contains("var(") || var_references_stay_inside_functions(word)
+    })
+}
+
 fn css_wide_keyword(raw: &str) -> Option<&'static str> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "initial" => Some("initial"),
@@ -1758,7 +1822,7 @@ pub fn expand_declaration(
                 from,
             };
         }
-        if opaque {
+        if opaque && !fixed_shape_var_shorthand(name, value) {
             for property in targets {
                 longhands.push(m::BuiltCssLonghand {
                     css_property: property.into(),
@@ -2400,6 +2464,52 @@ mod tests {
                 .iter()
                 .any(|longhand| longhand.css_property == "border-top-color")
         );
+    }
+
+    #[test]
+    fn inset_shorthand_decomposes_when_vars_are_inside_function_components() {
+        let declaration = expand_declaration(
+            "inset",
+            "0 0 0 calc(0px - var(--rail-space))",
+            false,
+            source("inset: 0 0 0 calc(0px - var(--rail-space));"),
+        );
+        let value = |property: &str| {
+            &declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .expect(property)
+                .value
+        };
+        for property in ["top", "right", "bottom"] {
+            assert_eq!(
+                value(property),
+                &m::StyleValue::Length {
+                    value: 0.,
+                    unit: m::LengthUnit::Px,
+                }
+            );
+        }
+        assert!(matches!(
+            value("left"),
+            m::StyleValue::Unresolved { text, reason, .. }
+                if text == "calc(0px - var(--rail-space))"
+                    && reason == "CSS custom property depends on the element cascade environment"
+        ));
+
+        let top_level = expand_declaration(
+            "inset",
+            "0 0 0 var(--rail-space)",
+            false,
+            source("inset: 0 0 0 var(--rail-space);"),
+        );
+        assert!(top_level.longhands.iter().all(|longhand| matches!(
+            &longhand.value,
+            m::StyleValue::Unresolved { text, reason, .. }
+                if text == "0 0 0 var(--rail-space)"
+                    && reason == "CSS custom property substitution is required before shorthand decomposition"
+        )));
     }
 
     #[test]
