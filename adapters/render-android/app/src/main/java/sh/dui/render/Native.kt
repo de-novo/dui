@@ -119,7 +119,7 @@ fun DuiExpandedScene(
                 density = density,
             )?.content?.invoke()
         } else {
-            PlaceholderBox("unrenderable: model has no root component")
+            PlaceholderBox("unrenderable: model has no root component", subject = "unrenderable", dark = baseEnvironment.colorScheme == "dark")
         }
         val fallbacks = buildList {
             if (baseEnvironment.colorSchemeUnproven) add("unresolved: colorScheme: document color scheme - Document color scheme is unproven; using the visible light fallback")
@@ -164,7 +164,7 @@ private class NativeRenderer(
                 if (node.module != null) {
                     val style = ResolvedStyle()
                     style.issues.add(RenderIssue("element", node.tag.orEmpty(), "external package component from ${node.module} has no expanded platform implementation", true))
-                    placeholderNode(node.id, "unrenderable: ${node.tag}", style, density)
+                    placeholderNode(node.id, "unrenderable: ${node.tag}", style, density, "unrenderable")
                 } else {
                     val style = applyingMotion(styleForElement(node, parent), node.id)
                     if (style.keyword("display", "") == "none") null
@@ -189,19 +189,26 @@ private class NativeRenderer(
                     }
                 }
             }
-            "placeholder" -> placeholderNode(node.id, "placeholder: ${node.reason}", ResolvedStyle(), density)
+            "placeholder" -> placeholderNode(node.id, node.reason ?: "placeholder", ResolvedStyle(), density, node.subject ?: "placeholder", placement.stretchHorizontal || placement.fillWidthProposal)
             else -> {
                 val style = ResolvedStyle()
                 style.issues.add(RenderIssue(node.kind, node.id, "unsupported node kind in expanded input", true))
-                placeholderNode(node.id, "unrenderable: ${node.kind}", style, density)
+                placeholderNode(node.id, "unrenderable: ${node.kind}", style, density, "unrenderable")
             }
         }
     }
 
-    private fun placeholderNode(id: String, reason: String, style: ResolvedStyle, density: Float): RenderedNode {
+    private fun placeholderNode(id: String, reason: String, style: ResolvedStyle, density: Float, subject: String, centerLabel: Boolean = false): RenderedNode {
         return RenderedNode(id, style, true) {
             IssueOverlay(style, unresolvedLabels) {
-                PlaceholderBox(reason, modifier = frameReporter(id, density, style.issues.size))
+                PlaceholderBox(
+                    reason,
+                    subject = subject,
+                    dark = resolver.environment.colorScheme == "dark",
+                    reserveBadgeEnd = unresolvedLabels && style.issues.isNotEmpty(),
+                    centerLabel = centerLabel,
+                    modifier = frameReporter(id, density, style.issues.size),
+                )
             }
         }
     }
@@ -351,7 +358,14 @@ private class NativeRenderer(
         density: Float,
     ): RenderedNode {
         val fontSize = scalar(style, "fontSize", LengthAxis.Font, parentFontSize) ?: parentFontSize
-        val layoutChildren = controlChildren(tag, props, children)
+        val isSvg = tag.lowercase() == "svg"
+        val svgDocument = if (isSvg) DuiSvgDocument(tag, props, children, currentColor = style.color("color") ?: androidx.compose.ui.graphics.Color.Black) else null
+        svgDocument?.unsupported?.forEach { problem ->
+            if (style.issues.none { it.property == "svg" && it.text == problem }) {
+                style.issues.add(RenderIssue("svg", problem, "the bounded native vector painter cannot draw this source fact exactly", true))
+            }
+        }
+        val layoutChildren = if (isSvg) emptyList() else controlChildren(tag, props, children)
         val childParent = style.copyValuesOnly()
         val presentations = layoutChildren.map { it to presentationStyle(it, childParent) }
         val absolutePairs = presentations.filter {
@@ -390,8 +404,16 @@ private class NativeRenderer(
                 containerHeight = ownHeight,
             ), fontSize, density)
         }
-        val visual = boxVisual(style, fontSize)
+        val fillLayers = (style.values["fillLayers"] as? StyleValue.FillLayersVal)?.value
+        fillLayers?.layers?.forEach { layer ->
+            fillLayerUnsupportedReason(layer)?.let { reason ->
+                if (style.issues.none { it.property == "fillLayers" && it.reason == reason }) {
+                    style.issues.add(RenderIssue("fillLayers", "fillLayers", reason, true))
+                }
+            }
+        }
         val padding = logicalEdges(style, "padding", fontSize, placement.containerWidth)
+        val visual = boxVisual(style, fontSize, padding)
         val border = borderInsets(visual)
         val margin = logicalEdges(style, "margin", fontSize, placement.containerWidth)
         val widthPercentIsFill = ((style.values["width"] as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.value?.value == 100f)
@@ -402,11 +424,15 @@ private class NativeRenderer(
         val containerFillHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) != null ||
             style.keyword("height", "") == "fill" || placement.fillHeightProposal || placement.stretchVertical
         val content: @Composable () -> Unit = {
-            ContainerContent(direction, style, normalChildren, custom, inlineFlow, fontSize, containerFillWidth, containerFillHeight)
+            if (svgDocument != null) {
+                DuiSvgCanvas(svgDocument, frameStore, density)
+            } else {
+                ContainerContent(direction, style, normalChildren, custom, inlineFlow, fontSize, containerFillWidth, containerFillHeight)
+            }
         }
         val nodeContent: @Composable () -> Unit = {
             IssueOverlay(style, unresolvedLabels) {
-                Box(modifier = elementOuterModifier(id, tag, style, visual, padding, border, margin, fontSize, placement, density)) {
+                Box(modifier = elementOuterModifier(id, tag, style, visual, padding, border, margin, fontSize, placement, density, svgDocument?.intrinsicWidth, svgDocument?.intrinsicHeight)) {
                     var innerModifier = Modifier.absolutePadding(
                         left = (padding.left + border.left).dp,
                         top = (padding.top + border.top).dp,
@@ -439,7 +465,7 @@ private class NativeRenderer(
         left = visual.borders.left?.width ?: 0f,
     )
 
-    private fun boxVisual(style: ResolvedStyle, fontSize: Float): BoxVisual {
+    private fun boxVisual(style: ResolvedStyle, fontSize: Float, padding: EdgeLengths): BoxVisual {
         fun corner(name: String) = scalar(style, name, LengthAxis.Horizontal, fontSize, fallback = "borderRadius") ?: 0f
         val radii = CornerRadii(corner("borderTopLeftRadius"), corner("borderTopRightRadius"), corner("borderBottomRightRadius"), corner("borderBottomLeftRadius"))
         fun edgeWidth(edge: String) = scalar(style, "border${edge}Width", LengthAxis.Horizontal, fontSize, fallback = "borderWidth") ?: 0f
@@ -462,6 +488,8 @@ private class NativeRenderer(
             dotRadius = scalar(style, "dotRadius", LengthAxis.Horizontal, fontSize) ?: 1f,
             tileWidth = scalar(style, "tileWidth", LengthAxis.Horizontal, fontSize) ?: 8f,
             tileHeight = scalar(style, "tileHeight", LengthAxis.Vertical, fontSize) ?: 8f,
+            fillLayers = (style.values["fillLayers"] as? StyleValue.FillLayersVal)?.value,
+            padding = BoxInsets(top = padding.top, right = padding.right, bottom = padding.bottom, left = padding.left),
         )
     }
 
@@ -476,6 +504,8 @@ private class NativeRenderer(
         fontSize: Float,
         placement: PlacementContext,
         density: Float,
+        intrinsicWidth: Float? = null,
+        intrinsicHeight: Float? = null,
     ): Modifier {
         var modifier: Modifier = Modifier
         if (!placement.suppressMargins) {
@@ -484,8 +514,8 @@ private class NativeRenderer(
         val borderBox = style.keyword("boxSizing", "content-box") == "border-box"
         fun outerWidth(value: Float) = if (borderBox) value else value + padding.left + padding.right + border.left + border.right
         fun outerHeight(value: Float) = if (borderBox) value else value + padding.top + padding.bottom + border.top + border.bottom
-        var width = scalar(style, "width", LengthAxis.Horizontal, fontSize)?.let(::outerWidth)
-        var height = scalar(style, "height", LengthAxis.Vertical, fontSize)?.let(::outerHeight)
+        var width = (scalar(style, "width", LengthAxis.Horizontal, fontSize) ?: intrinsicWidth)?.let(::outerWidth)
+        var height = (scalar(style, "height", LengthAxis.Vertical, fontSize) ?: intrinsicHeight)?.let(::outerHeight)
         var widthPercentIsFill = false
         (style.values["width"] as? StyleValue.LengthVal)?.takeIf { it.value.unit == "percent" }?.let { length ->
             if (length.value.value == 100f) {

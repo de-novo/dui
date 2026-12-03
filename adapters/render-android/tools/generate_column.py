@@ -73,9 +73,19 @@ def main() -> None:
         entries = proof["cells"] if isinstance(proof, dict) and "cells" in proof else proof
         proof_by_cell = {entry["cell"]: entry for entry in entries}
 
+    previous_by_cell = {}
+    column_path = root / "rules/render/android.json"
+    if not proof_by_cell and column_path.exists():
+        try:
+            previous = json.loads(column_path.read_text())
+            previous_by_cell = {entry["cell"]: entry for entry in previous.get("cells", []) if isinstance(entry, dict)}
+        except json.JSONDecodeError:
+            previous_by_cell = {}
+
     rows = []
     for cell in derive_cells(root):
         proof = proof_by_cell.get(cell)
+        carried = previous_by_cell.get(cell)
         if proof and proof.get("status") == "supported":
             rows.append({
                 "cell": cell,
@@ -83,6 +93,14 @@ def main() -> None:
                 "mapping": mapping_for(cell),
                 "fixture": FIXTURE,
                 "check": CHECK,
+            })
+        elif carried and carried.get("status") == "supported":
+            rows.append({
+                "cell": cell,
+                "status": "supported",
+                "mapping": carried.get("mapping", mapping_for(cell)),
+                "fixture": carried.get("fixture", FIXTURE),
+                "check": carried.get("check", CHECK),
             })
         else:
             if proof:

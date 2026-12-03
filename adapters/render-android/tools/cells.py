@@ -31,6 +31,7 @@ class PropertyRule:
     text: bool = False
     tracks: bool = False
     transforms: bool = False
+    fill_layers: bool = False
     keywords: tuple[str, ...] = ()
 
 
@@ -106,6 +107,9 @@ def property_rules(root: Path | None = None) -> dict[str, PropertyRule]:
     rules["gridRowStart"] = PropertyRule(number=True, keywords=("auto",))
     rules["gridColumnSpan"] = PropertyRule(number=True)
     rules["gridRowSpan"] = PropertyRule(number=True)
+    rules["gridColumnEnd"] = PropertyRule(number=True, keywords=("auto",))
+    rules["gridRowEnd"] = PropertyRule(number=True, keywords=("auto",))
+    rules["fillLayers"] = PropertyRule(fill_layers=True)
 
     missing = [name for name in properties if name not in rules]
     extra = [name for name in rules if name not in properties]
@@ -143,6 +147,8 @@ def derive_cells(root: Path | None = None) -> list[str]:
         if rule.transforms:
             cells.append(f"style.{property_name}=transforms")
             cells.extend(f"style.{property_name}=transforms:{op}" for op in TRANSFORM_OPS)
+        if rule.fill_layers:
+            cells.append(f"style.{property_name}=fillLayers")
         cells.extend(f"style.{property_name}={keyword}" for keyword in rule.keywords)
         cells.extend(f"style.{property_name}={kind}" for kind in COMMON_CELLS)
 
