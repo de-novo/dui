@@ -8,6 +8,7 @@ type RenderInput = {
   colorScheme?: string;
   unresolvedLabels?: boolean;
   rootFontSize?: number;
+  assetBaseUrl?: string;
 };
 
 type StyleValues = Record<string, Json | undefined>;
@@ -192,6 +193,7 @@ function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
     colorScheme: input?.colorScheme ?? "",
     unresolvedLabels: input?.unresolvedLabels !== false,
     rootFontSize: input?.rootFontSize ?? 16,
+    assetBaseUrl: input?.assetBaseUrl ?? "",
   };
 }
 
@@ -476,9 +478,6 @@ function computeStyleValues(
   customProperties: Set<string>,
 ): { values: StyleValues; unresolved: UnresolvedIssue[] } {
   const values: StyleValues = {};
-  for (const property of INHERITED_PROPERTIES) {
-    if (parentValues[property]) values[property] = parentValues[property];
-  }
   const unresolved: UnresolvedIssue[] = [];
   for (const declaration of node.style ?? []) {
     if (!conditionActive(declaration.when, element, scope)) continue;
@@ -1219,7 +1218,7 @@ function roleTag(node: Json): string {
 
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on")) continue;
+    if (name.startsWith("on") || name === "assetSrc") continue;
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
     if (typeof value === "boolean") {
@@ -1232,7 +1231,13 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
         (element as HTMLInputElement).value = String(value);
     }
   }
-  if (element instanceof HTMLImageElement && !element.getAttribute("alt")) element.alt = "";
+  if (element instanceof HTMLImageElement) {
+    const asset = evaluateExpr(node.props?.assetSrc as Json, scope);
+    if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
+      element.src = new URL(asset, scope.input.assetBaseUrl).href;
+    }
+    if (!element.getAttribute("alt")) element.alt = "";
+  }
   if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
 }
 

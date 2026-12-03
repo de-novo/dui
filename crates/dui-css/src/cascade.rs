@@ -292,7 +292,7 @@ fn rule_set<S: Stylesheet + ?Sized>(
     }
 }
 
-fn split_declarations(text: &str) -> Vec<&str> {
+pub fn split_declarations(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0usize;
     let mut depth = 0usize;
@@ -923,7 +923,7 @@ fn raw_unresolved(text: &str, reason: &str) -> m::StyleValue {
     }
 }
 
-fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
+pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     let raw = raw.trim();
     if raw.contains("var(") {
         return raw_unresolved(
@@ -931,8 +931,7 @@ fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
-    if css_property == "grid-template-rows"
-        && let Some((_, value)) = declaration(css_property, raw)
+    if let Some((_, value)) = declaration(css_property, raw)
         && !matches!(value, m::StyleValue::Unresolved { .. })
     {
         return value;
@@ -946,11 +945,6 @@ fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             return value;
         }
         return raw_unresolved(raw, "CSS calculation requires cascade-time evaluation");
-    }
-    if let Some((_, value)) = declaration(css_property, raw)
-        && !matches!(value, m::StyleValue::Unresolved { .. })
-    {
-        return value;
     }
     if let Some(value) = crate::value::length(raw) {
         return value;
@@ -1076,7 +1070,7 @@ fn css_wide_keyword(raw: &str) -> Option<&'static str> {
     }
 }
 
-fn expand_declaration(
+pub fn expand_declaration(
     name: &str,
     value: &str,
     important: bool,

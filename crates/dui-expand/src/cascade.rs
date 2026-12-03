@@ -741,15 +741,94 @@ fn build_tree(
             }
         }
     }
-    visit(
-        root,
-        body,
-        &mut elements,
-        &mut by_id,
-        source_index,
-        &mut uncertain_children,
-        dom_attrs_closed,
-    );
+    // Static HTML extraction uses the real `<body>` element as the component root. Treat it as
+    // the synthetic document body rather than nesting a second body inside it, so cascade
+    // decisions are written back to the actual root node.
+    if let sm::Node::Element(root_element) = root
+        && root_element.tag.eq_ignore_ascii_case("html")
+    {
+        by_id.insert(root_element.id.clone(), html);
+        elements[html].inline_display = root_element.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Display
+                && declaration.from.syntax != sm::StyleSyntax::Stylesheet
+        });
+        elements[html].empty = if root_element.children.is_empty() {
+            Tri::Yes
+        } else {
+            Tri::No
+        };
+        for child in &root_element.children {
+            if let sm::Node::Element(body_element) = child
+                && body_element.tag.eq_ignore_ascii_case("body")
+            {
+                by_id.insert(body_element.id.clone(), body);
+                elements[body].inline_display = body_element.style.iter().any(|declaration| {
+                    declaration.property == sm::StyleProperty::Display
+                        && declaration.from.syntax != sm::StyleSyntax::Stylesheet
+                });
+                elements[body].empty = if body_element.children.is_empty() {
+                    Tri::Yes
+                } else {
+                    Tri::No
+                };
+                for grandchild in &body_element.children {
+                    visit(
+                        grandchild,
+                        body,
+                        &mut elements,
+                        &mut by_id,
+                        source_index,
+                        &mut uncertain_children,
+                        dom_attrs_closed,
+                    );
+                }
+            } else {
+                visit(
+                    child,
+                    html,
+                    &mut elements,
+                    &mut by_id,
+                    source_index,
+                    &mut uncertain_children,
+                    dom_attrs_closed,
+                );
+            }
+        }
+    } else if let sm::Node::Element(root_element) = root
+        && root_element.tag.eq_ignore_ascii_case("body")
+    {
+        by_id.insert(root_element.id.clone(), body);
+        elements[body].inline_display = root_element.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Display
+                && declaration.from.syntax != sm::StyleSyntax::Stylesheet
+        });
+        elements[body].empty = if root_element.children.is_empty() {
+            Tri::Yes
+        } else {
+            Tri::No
+        };
+        for child in &root_element.children {
+            visit(
+                child,
+                body,
+                &mut elements,
+                &mut by_id,
+                source_index,
+                &mut uncertain_children,
+                dom_attrs_closed,
+            );
+        }
+    } else {
+        visit(
+            root,
+            body,
+            &mut elements,
+            &mut by_id,
+            source_index,
+            &mut uncertain_children,
+            dom_attrs_closed,
+        );
+    }
     for (parent, uncertain) in uncertain_children {
         if uncertain {
             let mut ancestor = Some(parent);
@@ -1181,21 +1260,31 @@ fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, dept
     }
     let mut out = Tri::No;
     for selector in &pseudo.selectors {
-        if selector.parse_error || selector.compounds.is_empty() {
+        if selector.compounds.is_empty() {
             out = out.or(Tri::Maybe);
             continue;
         }
         let mut state = Tri::No;
+        let leading_child_relative = selector.parse_error
+            && selector.compounds.len() == 1
+            && selector.combinators.len() == 1
+            && selector.combinators[0] == sm::CssCombinator::Child;
+        if selector.parse_error && !leading_child_relative {
+            out = out.or(Tri::Maybe);
+            continue;
+        }
         let mut candidates = Vec::new();
-        descendants(tree, index, &mut candidates, 0);
+        if leading_child_relative {
+            candidates.extend(tree.element(index).children.iter().copied());
+        } else {
+            descendants(tree, index, &mut candidates, 0);
+        }
         for candidate in candidates {
-            state = state.or(match_relative_complex(
-                selector,
-                tree,
-                index,
-                candidate,
-                depth + 1,
-            ));
+            state = state.or(if leading_child_relative {
+                match_compound(&selector.compounds[0], tree, candidate, depth + 1)
+            } else {
+                match_relative_complex(selector, tree, index, candidate, depth + 1)
+            });
             if state == Tri::Yes {
                 break;
             }
@@ -2461,7 +2550,7 @@ fn unresolved_custom_text(text: &str) -> sm::StyleValue {
 }
 
 fn custom_value_from_raw(raw: &str) -> CustomEnvironmentValue {
-    let typed = parse_substituted_value(raw).unwrap_or_else(|| unresolved_custom_text(raw));
+    let typed = parse_substituted_value(raw, None).unwrap_or_else(|| unresolved_custom_text(raw));
     CustomEnvironmentValue::Value {
         raw: raw.trim().to_owned(),
         typed,
@@ -3010,51 +3099,504 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     None
 }
 
-fn parse_calc_length_text(text: &str) -> Option<sm::StyleValue> {
-    let inner = text.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
-    let (left, right) = inner.split_once('*')?;
-    let left = left.trim();
-    let right = right.trim();
-    let length_value = |value: &sm::StyleValue| match value {
-        sm::StyleValue::Length { value, unit } => Some((*value, *unit)),
-        _ => None,
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CalcDimension {
+    Number,
+    Px,
+    Percent,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct CalcNumber {
+    value: f64,
+    dimension: CalcDimension,
+}
+
+impl CalcNumber {
+    fn add(self, other: Self, sign: f64) -> Option<Self> {
+        (self.dimension == other.dimension).then_some(Self {
+            value: self.value + sign * other.value,
+            dimension: self.dimension,
+        })
+    }
+    fn multiply(self, other: Self) -> Option<Self> {
+        match (self.dimension, other.dimension) {
+            (CalcDimension::Number, dimension) => Some(Self {
+                value: self.value * other.value,
+                dimension,
+            }),
+            (dimension, CalcDimension::Number) => Some(Self {
+                value: self.value * other.value,
+                dimension,
+            }),
+            _ => None,
+        }
+    }
+    fn divide(self, other: Self) -> Option<Self> {
+        (other.dimension == CalcDimension::Number && other.value != 0.0).then_some(Self {
+            value: self.value / other.value,
+            dimension: self.dimension,
+        })
+    }
+}
+
+struct CssCalcParser<'a> {
+    text: &'a str,
+    at: usize,
+    viewport: Option<Viewport>,
+}
+
+impl CssCalcParser<'_> {
+    fn skip_ws(&mut self) {
+        while self.text[self.at..]
+            .chars()
+            .next()
+            .is_some_and(char::is_whitespace)
+        {
+            self.at += self.text[self.at..]
+                .chars()
+                .next()
+                .map_or(0, char::len_utf8);
+        }
+    }
+    fn consume(&mut self, expected: char) -> bool {
+        self.skip_ws();
+        if self.text[self.at..].starts_with(expected) {
+            self.at += expected.len_utf8();
+            true
+        } else {
+            false
+        }
+    }
+    fn expect_end(&mut self) -> bool {
+        self.skip_ws();
+        self.at == self.text.len()
+    }
+    fn parse_sum(&mut self) -> Option<CalcNumber> {
+        let mut value = self.parse_product()?;
+        loop {
+            self.skip_ws();
+            let sign = if self.consume('+') {
+                1.0
+            } else if self.consume('-') {
+                -1.0
+            } else {
+                break;
+            };
+            value = value.add(self.parse_product()?, sign)?;
+        }
+        Some(value)
+    }
+    fn parse_product(&mut self) -> Option<CalcNumber> {
+        let mut value = self.parse_unary()?;
+        loop {
+            self.skip_ws();
+            if self.consume('*') {
+                value = value.multiply(self.parse_unary()?)?;
+            } else if self.consume('/') {
+                value = value.divide(self.parse_unary()?)?;
+            } else {
+                break;
+            }
+        }
+        Some(value)
+    }
+    fn parse_unary(&mut self) -> Option<CalcNumber> {
+        self.skip_ws();
+        if self.consume('+') {
+            return self.parse_unary();
+        }
+        if self.consume('-') {
+            let mut value = self.parse_unary()?;
+            value.value = -value.value;
+            return Some(value);
+        }
+        self.parse_primary()
+    }
+    fn parse_primary(&mut self) -> Option<CalcNumber> {
+        self.skip_ws();
+        if self.consume('(') {
+            let value = self.parse_sum()?;
+            return self.consume(')').then_some(value);
+        }
+        let rest = &self.text[self.at..];
+        for function in ["calc", "min", "max", "clamp"] {
+            let prefix = format!("{function}(");
+            if rest.len() >= prefix.len() && rest[..prefix.len()].eq_ignore_ascii_case(&prefix) {
+                self.at += prefix.len();
+                return self.parse_function(function);
+            }
+        }
+        self.parse_numeric_token()
+    }
+    fn parse_function(&mut self, function: &str) -> Option<CalcNumber> {
+        if function == "calc" {
+            let value = self.parse_sum()?;
+            return self.consume(')').then_some(value);
+        }
+        let mut args = Vec::new();
+        loop {
+            args.push(self.parse_sum()?);
+            self.skip_ws();
+            if self.consume(',') {
+                continue;
+            }
+            if self.consume(')') {
+                break;
+            }
+            return None;
+        }
+        let same = |args: &[CalcNumber]| {
+            args.first()
+                .is_some_and(|first| args.iter().all(|arg| arg.dimension == first.dimension))
+        };
+        match (function, args.as_slice()) {
+            ("min", [first, rest @ ..]) if same(&args) => {
+                rest.iter().try_fold(*first, |best, arg| {
+                    Some(CalcNumber {
+                        value: best.value.min(arg.value),
+                        dimension: best.dimension,
+                    })
+                })
+            }
+            ("max", [first, rest @ ..]) if same(&args) => {
+                rest.iter().try_fold(*first, |best, arg| {
+                    Some(CalcNumber {
+                        value: best.value.max(arg.value),
+                        dimension: best.dimension,
+                    })
+                })
+            }
+            ("clamp", [min, preferred, max])
+                if min.dimension == preferred.dimension && preferred.dimension == max.dimension =>
+            {
+                Some(CalcNumber {
+                    value: preferred.value.clamp(min.value, max.value),
+                    dimension: preferred.dimension,
+                })
+            }
+            _ => None,
+        }
+    }
+    fn parse_numeric_token(&mut self) -> Option<CalcNumber> {
+        self.skip_ws();
+        let start = self.at;
+        let bytes = self.text.as_bytes();
+        while self.at < bytes.len()
+            && (bytes[self.at].is_ascii_digit()
+                || bytes[self.at] == b'.'
+                || ((bytes[self.at] == b'e' || bytes[self.at] == b'E')
+                    && self.at > start
+                    && bytes
+                        .get(self.at + 1)
+                        .is_some_and(|b| b.is_ascii_digit() || *b == b'-' || *b == b'+')))
+        {
+            if bytes[self.at] == b'e' || bytes[self.at] == b'E' {
+                self.at += 1;
+                if matches!(bytes.get(self.at), Some(b'-') | Some(b'+')) {
+                    self.at += 1;
+                }
+            } else {
+                self.at += 1;
+            }
+        }
+        if self.at == start {
+            return None;
+        }
+        let number: f64 = self.text[start..self.at].parse().ok()?;
+        if !number.is_finite() {
+            return None;
+        }
+        let unit_start = self.at;
+        while self.at < bytes.len() && bytes[self.at].is_ascii_alphabetic() {
+            self.at += 1;
+        }
+        let unit = self.text[unit_start..self.at].to_ascii_lowercase();
+        let percent = if unit.is_empty() && bytes.get(self.at) == Some(&b'%') {
+            self.at += 1;
+            true
+        } else {
+            false
+        };
+        let dimension = if percent {
+            CalcDimension::Percent
+        } else if unit.is_empty() {
+            CalcDimension::Number
+        } else {
+            CalcDimension::Px
+        };
+        let factor = match unit.as_str() {
+            "" if percent || dimension == CalcDimension::Number => 1.0,
+            "px" => 1.0,
+            "pt" => 96.0 / 72.0,
+            "rem" => self
+                .viewport
+                .map_or(16.0, |viewport| viewport.initial_font_size),
+            "vw" | "svw" | "lvw" | "dvw" => self.viewport?.width / 100.0,
+            "vh" | "svh" | "lvh" | "dvh" => self.viewport?.height? / 100.0,
+            "vmin" => self.viewport?.width.min(self.viewport?.height?) / 100.0,
+            "vmax" => self.viewport?.width.max(self.viewport?.height?) / 100.0,
+            // em is element-dependent. Keeping it unresolved is safer than guessing the font size.
+            _ => return None,
+        };
+        Some(CalcNumber {
+            value: number * factor,
+            dimension,
+        })
+    }
+}
+
+fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {
+    let mut parser = CssCalcParser {
+        text: text.trim(),
+        at: 0,
+        viewport,
     };
-    let number = |text: &str| text.parse::<f64>().ok().filter(|value| value.is_finite());
-    if let Some(length) = parse_length_text(left)
-        && let Some((length, unit)) = length_value(&length)
-        && let Some(factor) = number(right)
-    {
-        return Some(sm::StyleValue::Length {
-            value: length * factor,
-            unit,
+    let value = parser.parse_sum()?;
+    parser.expect_end().then_some(value)
+}
+
+fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
+    match number.dimension {
+        CalcDimension::Px => Some(sm::StyleValue::Length {
+            value: number.value,
+            unit: sm::LengthUnit::Px,
+        }),
+        CalcDimension::Percent => Some(sm::StyleValue::Length {
+            value: number.value,
+            unit: sm::LengthUnit::Percent,
+        }),
+        CalcDimension::Number if number.value == 0.0 => Some(sm::StyleValue::Length {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
+        }),
+        CalcDimension::Number => Some(sm::StyleValue::Number {
+            value: number.value,
+        }),
+    }
+}
+
+fn parse_calc_length_viewport(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
+    evaluate_calc_text(text, viewport).and_then(calc_style_value)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct RgbaColor {
+    red: f64,
+    green: f64,
+    blue: f64,
+    alpha: f64,
+}
+
+fn hex_color_rgba(text: &str) -> Option<RgbaColor> {
+    let hex = text.strip_prefix('#')?;
+    if !matches!(hex.len(), 3 | 4 | 6 | 8) || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    let expanded = if hex.len() <= 4 {
+        hex.chars().flat_map(|c| [c, c]).collect::<String>()
+    } else {
+        hex.to_owned()
+    };
+    let channel = |at: usize| {
+        u8::from_str_radix(&expanded[at..at + 2], 16)
+            .ok()
+            .map(f64::from)
+    };
+    Some(RgbaColor {
+        red: channel(0)?,
+        green: channel(2)?,
+        blue: channel(4)?,
+        alpha: if expanded.len() == 8 {
+            channel(6)? / 255.0
+        } else {
+            1.0
+        },
+    })
+}
+
+fn alpha_number(text: &str) -> Option<f64> {
+    let text = text.trim();
+    let value = if let Some(percent) = text.strip_suffix('%') {
+        percent.parse::<f64>().ok()? / 100.0
+    } else {
+        text.parse::<f64>().ok()?
+    };
+    (value.is_finite() && (0.0..=1.0).contains(&value)).then_some(value)
+}
+
+fn rgb_channel(text: &str) -> Option<f64> {
+    let text = text.trim();
+    if let Some(percent) = text.strip_suffix('%') {
+        return Some(percent.parse::<f64>().ok()? * 2.55);
+    }
+    let value = text.parse::<f64>().ok()?;
+    (value.is_finite()).then_some(value.clamp(0.0, 255.0))
+}
+
+fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                out.push(text[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    out.push(text[start..].trim());
+    Some(out)
+}
+
+fn split_top_level_whitespace(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            character if character.is_whitespace() && depth == 0 => {
+                if let Some(from) = start.take() {
+                    out.push(&text[from..index]);
+                }
+            }
+            _ => {}
+        }
+        if !character.is_whitespace() && start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(from) = start {
+        out.push(&text[from..]);
+    }
+    out
+}
+
+fn rgb_function_rgba(text: &str) -> Option<RgbaColor> {
+    let lower = text.to_ascii_lowercase();
+    let name_end = lower.find('(')?;
+    if !matches!(&lower[..name_end], "rgb" | "rgba") || !text.ends_with(')') {
+        return None;
+    }
+    let inner = &text[name_end + 1..text.len() - 1];
+    let parts = if inner.contains(',') {
+        split_top_level_commas(inner)?
+    } else {
+        let (color, alpha) = inner.split_once('/').unwrap_or((inner, ""));
+        let mut parts: Vec<&str> = split_top_level_whitespace(color);
+        if !alpha.trim().is_empty() {
+            parts.push(alpha.trim());
+        }
+        parts
+    };
+    if !(3..=4).contains(&parts.len()) {
+        return None;
+    }
+    Some(RgbaColor {
+        red: rgb_channel(parts[0])?,
+        green: rgb_channel(parts[1])?,
+        blue: rgb_channel(parts[2])?,
+        alpha: if parts.len() == 4 {
+            alpha_number(parts[3])?
+        } else {
+            1.0
+        },
+    })
+}
+
+fn parse_color_rgba(text: &str) -> Option<RgbaColor> {
+    let text = text.trim();
+    if text.eq_ignore_ascii_case("transparent") {
+        return Some(RgbaColor {
+            red: 0.0,
+            green: 0.0,
+            blue: 0.0,
+            alpha: 0.0,
         });
     }
-    if let Some(length) = parse_length_text(right)
-        && let Some((length, unit)) = length_value(&length)
-        && let Some(factor) = number(left)
-    {
-        return Some(sm::StyleValue::Length {
-            value: length * factor,
-            unit,
-        });
+    hex_color_rgba(text).or_else(|| rgb_function_rgba(text))
+}
+
+fn css_color_hex(color: RgbaColor) -> String {
+    let byte = |value: f64| format!("{:02x}", value.round().clamp(0.0, 255.0) as u8);
+    let mut out = format!(
+        "#{}{}{}",
+        byte(color.red),
+        byte(color.green),
+        byte(color.blue)
+    );
+    if color.alpha < 1.0 {
+        out.push_str(&byte(color.alpha * 255.0));
     }
-    None
+    out
+}
+
+fn parse_color_weight(text: &str) -> Option<(RgbaColor, Option<f64>)> {
+    let parts = split_top_level_whitespace(text);
+    if parts.is_empty() || parts.len() > 2 {
+        return None;
+    }
+    let color = parse_color_rgba(parts[0])?;
+    let weight = if parts.len() == 2 {
+        Some(parts[1].strip_suffix('%')?.parse::<f64>().ok()? / 100.0)
+    } else {
+        None
+    };
+    Some((color, weight))
+}
+
+fn color_mix_rgba(text: &str) -> Option<RgbaColor> {
+    let inner = text.trim().strip_prefix("color-mix(")?.strip_suffix(')')?;
+    let parts = split_top_level_commas(inner)?;
+    if parts.len() != 3 || !parts[0].eq_ignore_ascii_case("in srgb") {
+        return None;
+    }
+    let (first, first_weight) = parse_color_weight(parts[1])?;
+    let (second, second_weight) = parse_color_weight(parts[2])?;
+    let (first_weight, second_weight) = match (first_weight, second_weight) {
+        (Some(first), Some(second)) => (first, second),
+        (Some(first), None) => (first, 1.0 - first),
+        (None, Some(second)) => (1.0 - second, second),
+        (None, None) => (0.5, 0.5),
+    };
+    if !(first_weight.is_finite() && second_weight.is_finite())
+        || first_weight < 0.0
+        || second_weight < 0.0
+    {
+        return None;
+    }
+    let alpha = first.alpha * first_weight + second.alpha * second_weight;
+    let channel = |a: f64, b: f64| {
+        if alpha > 0.0 {
+            (a * first.alpha * first_weight + b * second.alpha * second_weight) / alpha
+        } else {
+            0.0
+        }
+    };
+    Some(RgbaColor {
+        red: channel(first.red, second.red),
+        green: channel(first.green, second.green),
+        blue: channel(first.blue, second.blue),
+        alpha: alpha.clamp(0.0, 1.0),
+    })
 }
 
 fn parse_color_text(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
-    let hex = text.strip_prefix('#')?;
-    if matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        let expanded = if hex.len() <= 4 {
-            hex.chars().flat_map(|c| [c, c]).collect::<String>()
-        } else {
-            hex.to_owned()
-        };
-        return Some(sm::StyleValue::Color {
-            value: expanded.to_ascii_lowercase(),
-        });
-    }
-    None
+    parse_color_rgba(text)
+        .or_else(|| color_mix_rgba(text))
+        .map(|color| sm::StyleValue::Color {
+            value: css_color_hex(color),
+        })
 }
 
 fn split_shadow_layers(text: &str) -> Option<Vec<&str>> {
@@ -3187,12 +3729,12 @@ fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
     })
 }
 
-fn parse_substituted_value(text: &str) -> Option<sm::StyleValue> {
+fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
         return Some(value);
     }
-    if let Some(value) = parse_calc_length_text(text) {
+    if let Some(value) = parse_calc_length_viewport(text, viewport) {
         return Some(value);
     }
     if let Some(value) = parse_color_text(text) {
@@ -3368,7 +3910,7 @@ fn resolve_custom_properties(
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
             let typed = exact_typed
-                .or_else(|| parse_substituted_value(&text))
+                .or_else(|| parse_substituted_value(&text, viewport))
                 .or_else(|| {
                     (property == sm::StyleProperty::BoxShadow)
                         .then(|| parse_box_shadow_text(&text))

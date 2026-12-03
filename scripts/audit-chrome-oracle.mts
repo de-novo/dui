@@ -162,8 +162,31 @@ function oklabColor(text: string): number[] | null {
   return [...linear.map(encode), alpha];
 }
 
+function cssColorChannels(text: string): number[] | null {
+  const match = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\)$/i.exec(
+    text.trim(),
+  );
+  if (!match) return null;
+  return [
+    parseFloat(match[1]),
+    parseFloat(match[2]),
+    parseFloat(match[3]),
+    match[4] === undefined
+      ? 1
+      : match[4].endsWith("%")
+        ? parseFloat(match[4]) / 100
+        : parseFloat(match[4]),
+  ];
+}
+
 function colorChannels(text: string): number[] | null {
-  return hexColor(text) ?? rgbColor(text) ?? oklchColor(text) ?? oklabColor(text);
+  return (
+    hexColor(text) ??
+    rgbColor(text) ??
+    cssColorChannels(text) ??
+    oklchColor(text) ??
+    oklabColor(text)
+  );
 }
 
 function valueText(value: Json, rootFontSize: number): string | null {
@@ -179,6 +202,7 @@ function valueText(value: Json, rootFontSize: number): string | null {
 
 const propertyMap: Record<string, string> = {
   background: "backgroundColor",
+  direction: "flexDirection",
   paddingStart: "paddingLeft",
   paddingEnd: "paddingRight",
   marginStart: "marginLeft",
@@ -341,7 +365,13 @@ function chromeComparable(expected: string | null, actual: string | undefined): 
   if (number && /^(-?[\d.]+)px$/.test(actual)) {
     return Math.abs(parseFloat(number[1]) - parseFloat(actual)) <= 0.51;
   }
-  return expected.replace(/\s+/g, "") === actual.replace(/\s+/g, "");
+  const keyword = (value: string) =>
+    value
+      .replace(/[\s"']/g, "")
+      .replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
+      .replace(/^flow/, "")
+      .toLowerCase();
+  return keyword(expected) === keyword(actual);
 }
 
 function main(): void {
