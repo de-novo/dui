@@ -55,6 +55,60 @@ const RENDERER_CSS = `
 .dui-unresolved-label[hidden]{display:none}
 `;
 
+function validLayerName(name: unknown): name is string {
+  return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);
+}
+
+function builtCustomPropertyRuleCss(rule: Json): string {
+  const selector = typeof rule.selector === "string" ? rule.selector.trim() : "";
+  if (!selector || /[{}<>]/.test(selector)) return "";
+  const declarations = (rule.declarations ?? [])
+    .filter((declaration: Json) => String(declaration.cssProperty ?? "").startsWith("--"))
+    .map((declaration: Json) => {
+      const text = typeof declaration.from?.text === "string" ? declaration.from.text.trim() : "";
+      if (!text || /[{}<>]/.test(text)) return "";
+      return text.endsWith(";") ? text : `${text};`;
+    })
+    .filter(Boolean)
+    .join("");
+  if (!declarations) return "";
+  let css = `${selector}{${declarations}}`;
+  if (validLayerName(rule.layer)) css = `@layer ${rule.layer}{${css}}`;
+  for (const condition of [...(rule.when ?? [])].reverse()) {
+    const query = typeof condition?.query === "string" ? condition.query.trim() : "";
+    if (!query || /[{}<>]/.test(query)) return "";
+    css = `@media ${query}{${css}}`;
+  }
+  return css;
+}
+
+function builtCustomPropertyNames(model: Json): Set<string> {
+  const names = new Set<string>();
+  for (const rule of model.builtCssCascade?.rules ?? []) {
+    for (const declaration of rule.declarations ?? []) {
+      const name = String(declaration.cssProperty ?? "");
+      if (name.startsWith("--")) names.add(name);
+    }
+  }
+  return names;
+}
+
+function ensureBuiltCustomPropertyCss(model: Json): void {
+  const cascade = model.builtCssCascade;
+  const style = document.createElement("style");
+  style.id = "dui-built-custom-properties";
+  const layers = (cascade?.layers ?? []).map((layer: Json) => layer.name).filter(validLayerName);
+  const layerOrder = layers.length ? `@layer ${layers.join(",")};\n` : "";
+  const rules = [...(cascade?.rules ?? [])]
+    .sort((a: Json, b: Json) => Number(a.sourceOrder ?? 0) - Number(b.sourceOrder ?? 0))
+    .map(builtCustomPropertyRuleCss)
+    .filter(Boolean)
+    .join("\n");
+  style.textContent = layerOrder + rules;
+  document.getElementById("dui-built-custom-properties")?.remove();
+  document.head.prepend(style);
+}
+
 function ensureRendererCss(): void {
   if (document.getElementById("dui-render-web-css")) return;
   const style = document.createElement("style");
@@ -218,6 +272,7 @@ function scalarCss(value: Json | undefined, input: Required<RenderInput>): strin
   if (value.kind === "number") return String(value.value);
   if (value.kind === "color") return String(value.value);
   if (value.kind === "keyword") return String(value.value);
+  if (value.kind === "cssText") return String(value.value);
   return undefined;
 }
 
@@ -367,21 +422,36 @@ function conditionActive(
   return true;
 }
 
+function cssCustomPropertyText(text: unknown, customProperties: Set<string>): string | undefined {
+  if (typeof text !== "string" || !text.includes("var(") || text.length > 1000) return undefined;
+  if (/[:;{}<>]/.test(text)) return undefined;
+  const references = [...text.matchAll(/var\(\s*(--[-A-Za-z0-9_]+)/g)].map((match) => match[1]);
+  if (!references.length || references.some((name) => !customProperties.has(name)))
+    return undefined;
+  return text;
+}
+
 function resolveStyleValue(
   value: Json,
   property: string,
   parentValues: StyleValues,
   tokens: Map<string, Json>,
   depth = 0,
+  customProperties: Set<string> = new Set(),
 ): { value?: Json; unresolved?: Json } {
-  if (value.kind === "unresolved") return { unresolved: value };
+  if (value.kind === "unresolved") {
+    const text = cssCustomPropertyText(value.text, customProperties);
+    if (text && LENGTH_PROPERTIES.has(property))
+      return { value: { kind: "cssText", value: text }, unresolved: value };
+    return { unresolved: value };
+  }
   if (depth > 8)
     return { unresolved: { kind: "unresolved", text: property, reason: "token recursion" } };
   if (value.kind === "token") {
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)
       return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
-    return resolveStyleValue(resolved, property, parentValues, tokens, depth + 1);
+    return resolveStyleValue(resolved, property, parentValues, tokens, depth + 1, customProperties);
   }
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
@@ -403,6 +473,7 @@ function computeStyleValues(
   parentValues: StyleValues,
   scope: RenderScope,
   tokens: Map<string, Json>,
+  customProperties: Set<string>,
 ): { values: StyleValues; unresolved: UnresolvedIssue[] } {
   const values: StyleValues = {};
   for (const property of INHERITED_PROPERTIES) {
@@ -416,6 +487,8 @@ function computeStyleValues(
       declaration.property,
       parentValues,
       tokens,
+      0,
+      customProperties,
     );
     if (resolved.unresolved) {
       unresolved.push({
@@ -741,6 +814,7 @@ function applyResolvedStyle(
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
     if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+    else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
     else if (value?.kind === "keyword" && value.value === "inherit")
       style.setProperty(cssProperty, "inherit");
   };
@@ -965,9 +1039,18 @@ function applyResolvedStyle(
     if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
     else setKeyword(cssProperty, property);
   }
-  if (values.gridColumnSpan?.kind === "number")
+  for (const [cssProperty, property] of [
+    ["grid-column-end", "gridColumnEnd"],
+    ["grid-row-end", "gridRowEnd"],
+  ]) {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    else setKeyword(cssProperty, property);
+  }
+  if (!values.gridColumnEnd && values.gridColumnSpan?.kind === "number")
     style.gridColumnEnd = `span ${values.gridColumnSpan.value}`;
-  if (values.gridRowSpan?.kind === "number") style.gridRowEnd = `span ${values.gridRowSpan.value}`;
+  if (!values.gridRowEnd && values.gridRowSpan?.kind === "number")
+    style.gridRowEnd = `span ${values.gridRowSpan.value}`;
 
   const transform = transformCss(values.transform, input);
   if (transform) style.transform = transform;
@@ -1377,6 +1460,7 @@ function bodyStyleForInheritance(model: Json): Json[] {
 
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
+  ensureBuiltCustomPropertyCss(model);
   const input = normalizeInput(rawInput);
   applyDocumentRootFontSize(model, input);
   applyDocumentColorScheme(model, input);
@@ -1391,6 +1475,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const tokens = new Map<string, Json>(
     (model.tokens ?? []).map((token: Json) => [token.id, token]),
   );
+  const customProperties = builtCustomPropertyNames(model);
   const slots: Record<string, unknown> = { ...input.slots };
   for (const slot of component.slots ?? []) {
     if (!(slot.id in slots))
@@ -1413,6 +1498,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         entry.parentValues,
         entry.scope,
         tokens,
+        customProperties,
       );
       entry.element.dataset.duiUnresolved = unresolvedDataset(computed.unresolved);
       entry.element.classList.toggle(
@@ -1456,7 +1542,14 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
 
-    const computed = computeStyleValues(node, element, parentValues, scope, tokens);
+    const computed = computeStyleValues(
+      node,
+      element,
+      parentValues,
+      scope,
+      tokens,
+      customProperties,
+    );
     const childValues = computed.values;
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";

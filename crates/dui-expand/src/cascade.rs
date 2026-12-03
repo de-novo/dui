@@ -3829,6 +3829,7 @@ fn collect_decisions(
                     sm::StyleValue::Unresolved { reason, .. }
                         if reason == "Cannot determine style value from built CSS"
                             || reason == "CSS custom property depends on the element cascade environment"
+                            || reason == "Viewport width is unknown; media-dependent built CSS cannot be proven"
                 ) && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
                 let inherited_color = declaration.property == sm::StyleProperty::Color
                     && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
@@ -3837,6 +3838,16 @@ fn collect_decisions(
                     && declaration.when.is_none()
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet
                     && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
+                let viewport_conditional_stylesheet = declaration.from.syntax
+                    == sm::StyleSyntax::Stylesheet
+                    && declaration.when.as_ref().is_some_and(|condition| {
+                        condition.interaction.is_none()
+                            && condition.expr.is_none()
+                            && condition.equals.is_none()
+                            && (condition.min_width.is_some()
+                                || condition.max_width.is_some()
+                                || condition.color_scheme.is_some())
+                    });
                 let (reference, inferred_rule_ids) = if cascade_incomplete {
                     let Some(reference) = &declaration.cascade else {
                         continue;
@@ -3846,7 +3857,11 @@ fn collect_decisions(
                         reference.clone(),
                         (!rule_ids.is_empty()).then_some(rule_ids),
                     )
-                } else if value_incomplete || inherited_color || resolved_dynamic_stylesheet {
+                } else if value_incomplete
+                    || inherited_color
+                    || resolved_dynamic_stylesheet
+                    || viewport_conditional_stylesheet
+                {
                     let Some((reference, css_property)) = inferred_reference(declaration.property)
                     else {
                         continue;
@@ -4007,6 +4022,7 @@ fn apply_decisions(
                 for (index, (value, from)) in replacements {
                     if let Some(declaration) = element.style.get_mut(index) {
                         declaration.value = value;
+                        declaration.when = None;
                         declaration.from = from;
                         declaration.cascade = None;
                     }

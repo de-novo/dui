@@ -288,6 +288,91 @@ const unresolvedBackground = [
   }),
 ];
 
+function percentHeightChainModel(): Json {
+  const percent = { kind: "length", value: 100, unit: "percent" };
+  const zero = { kind: "length", value: 0, unit: "px" };
+  const element = (id: string, style: Json[], children: Json[] = []) => ({
+    kind: "element",
+    id,
+    tag: "div",
+    style,
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element(
+          "percent-root",
+          [
+            declaration("display", { kind: "keyword", value: "flex" }),
+            declaration("direction", { kind: "keyword", value: "column" }),
+            declaration("width", percent),
+            declaration("height", percent),
+          ],
+          [
+            element(
+              "flex-chain",
+              [
+                declaration("grow", { kind: "number", value: 1 }),
+                declaration("shrink", { kind: "number", value: 1 }),
+                declaration("flexBasis", { kind: "length", value: 0, unit: "percent" }),
+                declaration("minHeight", zero),
+              ],
+              [
+                element(
+                  "flex-percent",
+                  [declaration("height", percent)],
+                  [
+                    element(
+                      "grid-chain",
+                      [
+                        declaration("display", { kind: "keyword", value: "grid" }),
+                        declaration("height", percent),
+                        declaration("gridTemplateRows", {
+                          kind: "tracks",
+                          tracks: [{ fr: 1 }, "auto"],
+                        }),
+                      ],
+                      [
+                        element(
+                          "grid-percent",
+                          [
+                            declaration("height", percent),
+                            declaration("position", { kind: "keyword", value: "relative" }),
+                          ],
+                          [
+                            element("absolute-fill", [
+                              declaration("position", { kind: "keyword", value: "absolute" }),
+                              declaration("top", zero),
+                              declaration("right", zero),
+                              declaration("bottom", zero),
+                              declaration("left", zero),
+                            ]),
+                          ],
+                        ),
+                        element("grid-footer", [
+                          declaration("height", { kind: "length", value: 10, unit: "px" }),
+                        ]),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      },
+    ],
+  };
+}
+
 function geometryScript(): string {
   return `(() => ({
     scrollX: window.scrollX,
@@ -366,6 +451,66 @@ async function main(): Promise<void> {
       })()`,
     )) as Json;
     assert.equal(diagnostics.inlineWidth, "", "the width refinement must not be painted inline");
+
+    const customPropertiesModel = fixtureModel(resolvedBackground);
+    customPropertiesModel.builtCssCascade = {
+      version: 1,
+      layers: [],
+      rules: [
+        {
+          id: "r000001",
+          selector: ".vars",
+          selectorAst: { compounds: [{ classes: ["vars"] }] },
+          specificity: [0, 1, 0],
+          sourceOrder: 0,
+          important: false,
+          declarations: [
+            {
+              cssProperty: "--width",
+              important: false,
+              longhands: [
+                {
+                  cssProperty: "--width",
+                  value: { kind: "length", value: 173, unit: "px" },
+                },
+              ],
+              from: { syntax: "stylesheet", text: "--width:173px;", location },
+            },
+          ],
+        },
+      ],
+      registeredProperties: [],
+      candidateSets: [],
+      matchLimits: [],
+    };
+    const target = customPropertiesModel.components[0].root.children.find(
+      (child: Json) => child.id === "target",
+    );
+    target.props = { className: { kind: "literal", value: "vars" } };
+    const customPropertiesPage = await openModel(
+      cdp,
+      scratch,
+      "custom-properties",
+      customPropertiesModel,
+      input,
+    );
+    const customPropertiesWidth = (await cdp.evaluate(
+      customPropertiesPage.page,
+      `(() => {
+        const element = document.querySelector('[data-dui-node="target"]');
+        return {
+          inline: element instanceof HTMLElement ? element.style.width : 'missing',
+          computed: element ? getComputedStyle(element).width : 'missing',
+        };
+      })()`,
+    )) as Json;
+    assert.equal(customPropertiesWidth.inline, "var(--width)");
+    assert.equal(
+      customPropertiesWidth.computed,
+      "173px",
+      "built custom-property evidence resolves the modelled var() in the browser",
+    );
+    await cdp.closePage(customPropertiesPage.page);
     assert.notEqual(
       diagnostics.computedWidth,
       "173px",
@@ -467,6 +612,49 @@ async function main(): Promise<void> {
     assert.equal(markerState.marked, false, "--no-unresolved-labels state must hide every outline");
     assert.equal(markerState.outlineStyle, "none");
     assert.deepEqual(geometryOff, geometryOn, "labels must not change any non-label bounding box");
+
+    const percentChain = await openModel(
+      cdp,
+      scratch,
+      "percent-height-chain",
+      percentHeightChainModel(),
+      { component: "root", unresolvedLabels: false },
+    );
+    const percentChainGeometry = (await cdp.evaluate(
+      percentChain.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        return {
+          target: document.getElementById('dui-target').getBoundingClientRect().height,
+          root: box('percent-root').height,
+          flex: box('flex-chain').height,
+          flexPercent: box('flex-percent').height,
+          grid: box('grid-chain').height,
+          gridPercent: box('grid-percent').height,
+          absolute: box('absolute-fill').height,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(percentChainGeometry.target, 844, "the target uses the expansion viewport height");
+    assert.equal(percentChainGeometry.root, 844, "the root percentage height resolves");
+    assert.equal(percentChainGeometry.flex, 844, "the flex child fills the root");
+    assert.equal(
+      percentChainGeometry.flexPercent,
+      844,
+      "height:100% resolves through the flex chain",
+    );
+    assert.equal(percentChainGeometry.grid, 844, "height:100% enters the grid container");
+    assert.equal(
+      percentChainGeometry.gridPercent,
+      834,
+      "height:100% resolves inside the 1fr grid row",
+    );
+    assert.equal(
+      percentChainGeometry.absolute,
+      834,
+      "an absolute child fills the percentage-height parent",
+    );
+    await cdp.closePage(percentChain.page);
 
     await cdp.evaluate(
       off.page,

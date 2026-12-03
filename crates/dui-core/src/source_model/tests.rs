@@ -101,8 +101,10 @@ fn additive_v1_document() -> Value {
             ]}),
         ),
         declaration("gridColumnStart", json!({"kind": "number", "value": 1})),
+        declaration("gridColumnEnd", json!({"kind": "number", "value": -1})),
         declaration("gridColumnSpan", json!({"kind": "number", "value": 2})),
         declaration("gridRowStart", json!({"kind": "keyword", "value": "auto"})),
+        declaration("gridRowEnd", json!({"kind": "keyword", "value": "auto"})),
         declaration("gridRowSpan", json!({"kind": "number", "value": 1})),
         declaration(
             "transform",
@@ -250,8 +252,10 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
         ReaderFeature::StyleProperty(StyleProperty::GridTemplateRows),
         ReaderFeature::StyleProperty(StyleProperty::GridColumnStart),
+        ReaderFeature::StyleProperty(StyleProperty::GridColumnEnd),
         ReaderFeature::StyleProperty(StyleProperty::GridColumnSpan),
         ReaderFeature::StyleProperty(StyleProperty::GridRowStart),
+        ReaderFeature::StyleProperty(StyleProperty::GridRowEnd),
         ReaderFeature::StyleProperty(StyleProperty::GridRowSpan),
         ReaderFeature::StyleProperty(StyleProperty::Transform),
         ReaderFeature::StyleProperty(StyleProperty::TransformOriginX),
@@ -289,6 +293,20 @@ fn reader_rejects_invalid_additive_values_and_references() {
                     .expect("style")
                 {
                     if style["property"] == "gridColumnSpan" {
+                        style["value"] = json!({"kind": "number", "value": 0});
+                    }
+                }
+            }),
+        ),
+        (
+            "zero grid end",
+            "not a value for",
+            Box::new(|d| {
+                for style in d["components"][0]["root"]["style"]
+                    .as_array_mut()
+                    .expect("style")
+                {
+                    if style["property"] == "gridColumnEnd" {
                         style["value"] = json!({"kind": "number", "value": 0});
                     }
                 }

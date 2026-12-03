@@ -169,6 +169,38 @@ fn descendant_child_attribute_escaped_and_logical_selectors_match() {
 }
 
 #[test]
+fn viewport_conditional_stylesheet_declarations_are_redecided_at_the_expansion_width() {
+    let conditional = json!({"maxWidth":{"value":600,"unit":"px"}});
+    let target_decl = json!({
+        "property":"width",
+        "value":{"kind":"length","value":21,"unit":"px"},
+        "when":conditional,
+        "from":{"syntax":"stylesheet","text":"width:21px","location":location()},
+    });
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut media_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    media_rule["when"] = json!([{"query":"(width<=600px)","maxWidth":{"value":600,"unit":"px"}}]);
+
+    let wide_source = model(root.clone(), vec![media_rule.clone()], vec![]);
+    let wide = expand(&wide_source, Some(800.0));
+    assert!(width(&target(&wide.model)).is_none());
+
+    let narrow_source = model(root, vec![media_rule], vec![]);
+    let narrow = expand(&narrow_source, Some(500.0));
+    let narrow_target = target(&narrow.model);
+    assert!(
+        matches!(width(&narrow_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0)
+    );
+    assert!(
+        narrow_target
+            .style
+            .iter()
+            .all(|declaration| declaration.when.is_none())
+    );
+}
+
+#[test]
 fn absence_removes_the_declaration_and_is_deterministic() {
     let ast = json!({"compounds":[class(&["other"])]});
     let (expanded, target) = case(ast);

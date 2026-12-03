@@ -10,6 +10,8 @@ use tree_sitter::Node as Ast;
 const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
     ("translate", P::Transform),
+    ("transform-origin", P::TransformOriginX),
+    ("transform-origin", P::TransformOriginY),
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
@@ -54,6 +56,11 @@ const DIRECT: &[(&str, P)] = &[
     ("border-bottom-left-radius", P::BorderBottomLeftRadius),
     ("display", P::Display),
     ("grid-template-columns", P::GridColumnMinimum),
+    ("grid-template-rows", P::GridTemplateRows),
+    ("grid-column-start", P::GridColumnStart),
+    ("grid-column-end", P::GridColumnEnd),
+    ("grid-row-start", P::GridRowStart),
+    ("grid-row-end", P::GridRowEnd),
     ("overflow-x", P::OverflowX),
     ("gap", P::Gap),
     ("row-gap", P::RowGap),
@@ -243,6 +250,15 @@ fn affected(name: &str) -> Vec<P> {
         _ => {}
     }
     match name {
+        "grid-area" => {
+            return vec![
+                P::GridRowStart,
+                P::GridColumnStart,
+                P::GridRowEnd,
+                P::GridColumnEnd,
+            ];
+        }
+        "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-position" | "background-repeat" | "background-origin" | "background-clip" => {
@@ -4133,6 +4149,45 @@ impl<'a> Sheet<'a> {
             };
             return valid.then(|| V::Keyword { value: raw.into() });
         }
+        if matches!(property, P::TransformOriginX | P::TransformOriginY)
+            && rule.name == "transform-origin"
+        {
+            let (x, y) = super::transform_origin(raw)?;
+            return Some(if property == P::TransformOriginX {
+                x
+            } else {
+                y
+            });
+        }
+        if property == P::GridTemplateRows {
+            return super::grid_tracks(raw);
+        }
+        if matches!(
+            property,
+            P::GridColumnStart | P::GridColumnEnd | P::GridRowStart | P::GridRowEnd
+        ) {
+            let index = if property == P::GridRowStart {
+                0
+            } else if property == P::GridColumnStart {
+                1
+            } else if property == P::GridRowEnd {
+                2
+            } else {
+                3
+            };
+            let token = if rule.name == "grid-area" {
+                super::grid_area_lines(raw)?[index]
+            } else if matches!(
+                rule.name,
+                "grid-row-start" | "grid-column-start" | "grid-row-end" | "grid-column-end"
+            ) {
+                raw
+            } else {
+                return None;
+            };
+            let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
+            return super::grid_line_value(token, end);
+        }
         if property == P::GridColumnMinimum {
             let compact = raw.split_ascii_whitespace().collect::<String>();
             if compact == "minmax(0,1fr)" {
@@ -6648,6 +6703,95 @@ mod tests {
         let mut el = bare_element(tag);
         sheet.apply_classes(&file, open, &mut el, classes, None);
         el
+    }
+
+    #[test]
+    fn grid_template_rows_parse_literal_tracks() {
+        let el = apply_built(
+            ".x{display:grid;grid-template-rows:minmax(0,1fr) auto auto}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::GridTemplateRows) {
+            Some(dui_core::source_model::StyleValue::Tracks { tracks }) => {
+                assert_eq!(tracks.len(), 3);
+                assert!(matches!(
+                    tracks[0],
+                    dui_core::source_model::GridTrack::MinMax(_)
+                ));
+                assert!(matches!(
+                    tracks[1],
+                    dui_core::source_model::GridTrack::Keyword(
+                        dui_core::source_model::GridTrackKeyword::Auto
+                    )
+                ));
+                assert!(matches!(
+                    tracks[2],
+                    dui_core::source_model::GridTrack::Keyword(
+                        dui_core::source_model::GridTrackKeyword::Auto
+                    )
+                ));
+            }
+            other => panic!("expected literal grid row tracks, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn grid_area_parse_numeric_lines_and_negative_end() {
+        let el = apply_built(
+            ".x{grid-area:1/1/-1}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        let value = |property| length_declaration(&el, property);
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridRowStart),
+            Some(dui_core::source_model::StyleValue::Number { value: 1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridColumnStart),
+            Some(dui_core::source_model::StyleValue::Number { value: 1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridRowEnd),
+            Some(dui_core::source_model::StyleValue::Number { value: -1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridColumnEnd),
+            Some(dui_core::source_model::StyleValue::Keyword {
+                value: "auto".into()
+            })
+        );
+    }
+
+    #[test]
+    fn transform_origin_parse_zero_lengths() {
+        let el = apply_built(
+            ".x{translate:1px;transform-origin:0 0}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        for property in [
+            dui_core::source_model::StyleProperty::TransformOriginX,
+            dui_core::source_model::StyleProperty::TransformOriginY,
+        ] {
+            assert_eq!(
+                length_declaration(&el, property),
+                Some(dui_core::source_model::StyleValue::Length {
+                    value: 0.,
+                    unit: dui_core::source_model::LengthUnit::Px,
+                })
+            );
+        }
     }
 
     #[test]

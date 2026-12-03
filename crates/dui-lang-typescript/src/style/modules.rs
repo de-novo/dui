@@ -255,6 +255,11 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "letter-spacing" => (vec![P::LetterSpacing], super::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], super::line_height(raw)),
             "gap" => (vec![P::Gap], super::uniform_gap(raw)),
+            "grid-column-start" => (vec![P::GridColumnStart], super::grid_line_value(raw, false)),
+            "grid-column-end" => (vec![P::GridColumnEnd], super::grid_line_value(raw, true)),
+            "grid-row-start" => (vec![P::GridRowStart], super::grid_line_value(raw, false)),
+            "grid-row-end" => (vec![P::GridRowEnd], super::grid_line_value(raw, true)),
+            "grid-template-rows" => (vec![P::GridTemplateRows], super::grid_tracks(raw)),
             "color" => (vec![P::Color], color(raw)),
             "background-image" => (
                 vec![P::FillLayers],

@@ -237,7 +237,128 @@ pub(super) fn css_components(raw: &str) -> Option<Vec<&str>> {
     Some(parts)
 }
 
+fn grid_track(raw: &str) -> Option<m::GridTrack> {
+    let raw = raw.trim();
+    if let Some(inner) = raw
+        .strip_prefix("minmax(")
+        .and_then(|inner| inner.strip_suffix(')'))
+    {
+        let (min, max) = inner.split_once(',')?;
+        return Some(m::GridTrack::MinMax(m::MinMaxTrack {
+            min: Box::new(grid_track(min)?),
+            max: Box::new(grid_track(max)?),
+        }));
+    }
+    if raw.eq_ignore_ascii_case("auto") {
+        return Some(m::GridTrack::Keyword(m::GridTrackKeyword::Auto));
+    }
+    if raw.eq_ignore_ascii_case("min-content") {
+        return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MinContent));
+    }
+    if raw.eq_ignore_ascii_case("max-content") {
+        return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MaxContent));
+    }
+    if let Some(fraction) = raw.strip_suffix("fr") {
+        let fr = fraction.parse::<f64>().ok()?;
+        return (fr.is_finite() && fr >= 0.)
+            .then_some(m::GridTrack::Fraction(m::FractionTrack { fr }));
+    }
+    let length = numeric_length(raw)?;
+    (length.value >= 0.).then_some(m::GridTrack::Length(length))
+}
+
+pub(super) fn grid_tracks(raw: &str) -> Option<V> {
+    let parts = css_components(raw.trim())?;
+    if parts.is_empty() {
+        return None;
+    }
+    Some(V::Tracks {
+        tracks: parts
+            .into_iter()
+            .map(grid_track)
+            .collect::<Option<Vec<_>>>()?,
+    })
+}
+
+pub(super) fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("auto") || raw.eq_ignore_ascii_case("inherit") {
+        return Some(V::Keyword {
+            value: raw.to_ascii_lowercase(),
+        });
+    }
+    let line = raw.parse::<i32>().ok()?;
+    if line == 0 || (!allow_negative && line < 0) {
+        return None;
+    }
+    Some(V::Number {
+        value: f64::from(line),
+    })
+}
+
+pub(super) fn grid_area_lines(raw: &str) -> Option<[&str; 4]> {
+    if !raw.contains('/') {
+        return None;
+    }
+    let mut parts = raw.split('/').map(str::trim);
+    let row_start = parts.next().filter(|part| !part.is_empty())?;
+    let column_start = parts.next().filter(|part| !part.is_empty())?;
+    let row_end = parts.next().unwrap_or("auto");
+    let column_end = parts.next().unwrap_or("auto");
+    if parts.next().is_some() || row_end.is_empty() || column_end.is_empty() {
+        return None;
+    }
+    Some([row_start, column_start, row_end, column_end])
+}
+
 /// Parse the bounded two-dimensional CSS `translate` property into the model transform value.
+
+pub(super) fn transform_origin(raw: &str) -> Option<(V, V)> {
+    let parts = raw.split_ascii_whitespace().collect::<Vec<_>>();
+    if parts.is_empty() || parts.len() > 2 {
+        return None;
+    }
+    let length_value = |part: &str| {
+        numeric_length(part).map(|length| V::Length {
+            value: length.value,
+            unit: length.unit,
+        })
+    };
+    let center = || V::Length {
+        value: 50.0,
+        unit: m::LengthUnit::Percent,
+    };
+    let horizontal = |part: &str| match part {
+        "left" => Some(V::Length {
+            value: 0.0,
+            unit: m::LengthUnit::Percent,
+        }),
+        "right" => Some(V::Length {
+            value: 100.0,
+            unit: m::LengthUnit::Percent,
+        }),
+        "center" => Some(center()),
+        _ => length_value(part),
+    };
+    let vertical = |part: &str| match part {
+        "top" => Some(V::Length {
+            value: 0.0,
+            unit: m::LengthUnit::Percent,
+        }),
+        "bottom" => Some(V::Length {
+            value: 100.0,
+            unit: m::LengthUnit::Percent,
+        }),
+        "center" => Some(center()),
+        _ => length_value(part),
+    };
+    match parts.as_slice() {
+        [x] => Some((horizontal(x)?, center())),
+        [x, y] => Some((horizontal(x)?, vertical(y)?)),
+        _ => None,
+    }
+}
+
 pub(super) fn translate_value(
     raw: &str,
     parse_length: impl Fn(&str) -> Option<m::Length>,
@@ -533,6 +654,10 @@ fn spacing_value(name: &str, raw: &str) -> Option<V> {
 
 // Physical left/right only have a direction-independent logical mapping when equal.
 fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    if name == "transform-origin" {
+        let (x, y) = transform_origin(raw)?;
+        return Some(vec![(P::TransformOriginX, x), (P::TransformOriginY, y)]);
+    }
     if matches!(
         name,
         "padding-inline" | "margin-inline" | "padding-block" | "margin-block"
