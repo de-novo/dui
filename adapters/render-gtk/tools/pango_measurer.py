@@ -54,6 +54,39 @@ def normalized_text(text: str, white_space: str) -> str:
     return "\n".join(normalized_lines)
 
 
+def css_font_families(value: str) -> str:
+    families = []
+    current = []
+    quote = None
+    escaped = False
+
+    def commit() -> None:
+        family = "".join(current).strip()
+        if family:
+            families.append(family)
+        current.clear()
+
+    for ch in value:
+        if escaped:
+            current.append(ch)
+            escaped = False
+        elif ch == "\\":
+            escaped = True
+        elif quote is not None:
+            if ch == quote:
+                quote = None
+            else:
+                current.append(ch)
+        elif ch in ("\"", "'"):
+            quote = ch
+        elif ch == ",":
+            commit()
+        else:
+            current.append(ch)
+    commit()
+    return ",".join(families) or "sans-serif"
+
+
 def measure(text: str, style: dict, available_width: float | None) -> dict:
     font = style.get("font") or {}
     size = float(font.get("size") or 16.0)
@@ -62,7 +95,7 @@ def measure(text: str, style: dict, available_width: float | None) -> dict:
     text = normalized_text(text, white_space)
     layout = Pango.Layout(_context)
     family = str(font.get("family") or "sans-serif")
-    description = Pango.FontDescription(family)
+    description = Pango.FontDescription(css_font_families(family))
     # Pango font descriptions are points. GTK CSS px are CSS pixels; at the
     # fixed 96dpi CSS reference pixel, one px is 0.75pt.
     description.set_size(max(1, int(round(size * 0.75 * Pango.SCALE))))
