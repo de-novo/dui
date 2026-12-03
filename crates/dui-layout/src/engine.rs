@@ -2557,6 +2557,7 @@ fn inline_text_fragments(
             _ => 0.0,
         }
         .max(0.0);
+        let line_fragment_start = fragments.len();
         for entry in &line.entries {
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
@@ -2581,6 +2582,15 @@ fn inline_text_fragments(
                 }
             }
             cursor += entry.width;
+        }
+        if fragments.len() > line_fragment_start {
+            let baseline = fragments[line_fragment_start..]
+                .iter()
+                .map(|fragment| fragment.baseline)
+                .fold(0.0f64, f64::max);
+            for fragment in &mut fragments[line_fragment_start..] {
+                fragment.baseline = baseline;
+            }
         }
         line_y += line.line_height;
     }
@@ -3335,6 +3345,11 @@ mod tests {
         let lines = &box_by_id(&tree, "root").text_lines;
         assert!(lines.len() >= 3, "{lines:?}");
         assert!(lines.iter().all(|line| line.line == 0));
+        assert!(
+            lines
+                .windows(2)
+                .all(|pair| (pair[0].baseline - pair[1].baseline).abs() <= 0.01)
+        );
         assert_eq!(lines[0].text, "hello ");
         assert_eq!(
             lines
