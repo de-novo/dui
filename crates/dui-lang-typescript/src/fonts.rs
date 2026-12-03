@@ -60,14 +60,14 @@ pub(crate) fn attr_value<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
     None
 }
 
-fn line_column(src: &str, byte: usize) -> (u32, u32) {
+pub(crate) fn line_column(src: &str, byte: usize) -> (u32, u32) {
     let before = &src[..byte.min(src.len())];
     let line = before.bytes().filter(|b| *b == b'\n').count() as u32 + 1;
     let column = before.rsplit('\n').next().unwrap_or(before).chars().count() as u32 + 1;
     (line, column)
 }
 
-fn html_location(path: &str, src: &str, start: usize, end: usize) -> m::Location {
+pub(crate) fn html_location(path: &str, src: &str, start: usize, end: usize) -> m::Location {
     let (line, column) = line_column(src, start);
     m::Location {
         file: path.into(),

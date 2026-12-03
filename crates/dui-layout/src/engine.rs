@@ -135,6 +135,7 @@ struct Builder<'a> {
     table_columns: Option<TableBuildContext>,
     tables: Vec<TableLayoutPlan>,
     table_row_column: Option<usize>,
+    table_roles: BTreeMap<u64, TableRole>,
     child_item_context: Vec<bool>,
 }
 
@@ -703,9 +704,9 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         };
     } else {
         out.display = match display {
-            "none" | "contents" => Display::None,
+            "none" | "contents" | "table-column" | "table-column-group" => Display::None,
             "flex" | "inline-flex" => Display::Flex,
-            "grid" | "inline-grid" => Display::Grid,
+            "grid" | "inline-grid" | "table-row" => Display::Grid,
             _ => Display::Block,
         };
     }
@@ -885,6 +886,19 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         out.margin.right = value;
     }
 
+    if matches!(
+        table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag),
+        Some(
+            TableRole::HeaderGroup
+                | TableRole::RowGroup
+                | TableRole::FooterGroup
+                | TableRole::Row
+                | TableRole::Cell
+        )
+    ) {
+        out.margin = Rect::zero();
+    }
+
     for (property, apply) in [
         (sm::StyleProperty::BorderTopWidth, 0usize),
         (sm::StyleProperty::BorderRightWidth, 1usize),
@@ -1008,7 +1022,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
         out.item_is_compressible_replaced = true;
         out.item_is_replaced = matches!(tag, "img" | "video" | "canvas");
     }
-    if tag == "table" {
+    if tag == "table" || matches!(display, "table" | "inline-table") {
         out.item_is_table = true;
     }
     if leaf && matches!(display, "inline" | "inline-block") {
@@ -1142,6 +1156,7 @@ fn inline_content_for(
         space: bool,
     ) -> InlineToken {
         let mut segments = Vec::new();
+        let mut measured_normal_line_height: f64 = 0.0;
         let mut start = 0usize;
         while start < chars.len() {
             let mut end = start + 1;
@@ -1154,19 +1169,27 @@ fn inline_content_for(
             let text: String = chars[start..end].iter().map(|part| part.ch).collect();
             let style = &chars[start].style;
             let measured = measurer.measure(&text, style, None);
+            if style.line_height.is_none() {
+                measured_normal_line_height = measured_normal_line_height.max(measured.height);
+            }
             segments.push(InlineSegment {
                 item: chars[start].item,
                 width: measured.width,
-                height: style.font.size * 1.2,
+                height: if style.line_height.is_none() {
+                    measured.height
+                } else {
+                    style.font.size * 1.2
+                },
             });
             start = end;
         }
         InlineToken {
             width: segments.iter().map(|segment| segment.width).sum(),
             line_height: chars
-                .first()
+                .iter()
+                .filter(|part| part.style.line_height.is_some())
                 .map(|part| effective_line_height(&part.style))
-                .unwrap_or(0.0),
+                .fold(measured_normal_line_height, f64::max),
             hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
             segments,
             space,
@@ -1305,6 +1328,76 @@ fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 
     .sum()
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TableRole {
+    Table,
+    HeaderGroup,
+    RowGroup,
+    FooterGroup,
+    Row,
+    Cell,
+    Caption,
+    Column,
+}
+
+fn table_role_from_display(display: Option<&str>, tag: &str) -> Option<TableRole> {
+    if let Some(display) = display {
+        return match display {
+            "table" | "inline-table" => Some(TableRole::Table),
+            "table-header-group" => Some(TableRole::HeaderGroup),
+            "table-row-group" => Some(TableRole::RowGroup),
+            "table-footer-group" => Some(TableRole::FooterGroup),
+            "table-row" => Some(TableRole::Row),
+            "table-cell" => Some(TableRole::Cell),
+            "table-caption" => Some(TableRole::Caption),
+            "table-column" | "table-column-group" => Some(TableRole::Column),
+            _ => None,
+        };
+    }
+    match tag {
+        "table" => Some(TableRole::Table),
+        "thead" => Some(TableRole::HeaderGroup),
+        "tbody" => Some(TableRole::RowGroup),
+        "tfoot" => Some(TableRole::FooterGroup),
+        "tr" => Some(TableRole::Row),
+        "td" | "th" => Some(TableRole::Cell),
+        "caption" => Some(TableRole::Caption),
+        "col" | "colgroup" => Some(TableRole::Column),
+        _ => None,
+    }
+}
+
+fn table_role(element: &sm::Element, style: &ComputedStyle) -> Option<TableRole> {
+    table_role_from_display(
+        keyword(&style.values, sm::StyleProperty::Display),
+        &element.tag,
+    )
+}
+
+fn node_table_role(
+    node: &sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> Option<TableRole> {
+    let sm::Node::Element(element) = node else {
+        return None;
+    };
+    let style = compute_style(&element.style, inherited, env);
+    table_role(element, &style)
+}
+
+fn whitespace_only_text(node: &sm::Node) -> bool {
+    let sm::Node::Text(text) = node else {
+        return false;
+    };
+    text.parts
+        .iter()
+        .filter_map(literal_expr)
+        .collect::<String>()
+        .trim()
+        .is_empty()
+}
+
 #[derive(Clone, Copy, Debug)]
 struct TableColumnMeasure {
     min_content: f64,
@@ -1324,48 +1417,134 @@ struct TableLayoutPlan {
     columns: Vec<TableColumnMeasure>,
 }
 
+fn table_column_grid_track(column: &TableColumnMeasure) -> sm::GridTrack {
+    sm::GridTrack::MinMax(sm::MinMaxTrack {
+        min: Box::new(sm::GridTrack::Length(sm::Length {
+            value: column.min_content,
+            unit: sm::LengthUnit::Px,
+        })),
+        max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack {
+            fr: column.max_content,
+        })),
+    })
+}
+
+fn table_column_template_value(columns: &[TableColumnMeasure]) -> sm::StyleValue {
+    sm::StyleValue::Tracks {
+        tracks: columns.iter().map(table_column_grid_track).collect(),
+    }
+}
+
+fn measure_table_cell_column(
+    cell: &sm::Element,
+    cell_style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> TableColumnMeasure {
+    let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
+    let extras = cell_horizontal_extras(cell_style, env);
+    let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
+    let min_content = tokens
+        .iter()
+        .filter(|token| !token.space)
+        .map(|token| token.width)
+        .fold(0.0f64, f64::max)
+        + extras;
+    TableColumnMeasure {
+        min_content: min_content.max(1.0),
+        max_content: max_content.max(1.0),
+    }
+}
+
 fn measure_table_columns(
     table: &sm::Element,
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> Vec<TableColumnMeasure> {
-    fn row_elements(element: &sm::Element) -> Vec<&sm::Element> {
-        let mut rows = Vec::new();
-        for child in &element.children {
-            if let sm::Node::Element(child) = child {
-                if child.tag == "tr" {
-                    rows.push(child);
-                } else if matches!(child.tag.as_str(), "thead" | "tbody" | "tfoot") {
-                    rows.extend(row_elements(child));
-                }
-            }
-        }
-        rows
+    struct MeasuredRow<'n> {
+        cells: Vec<(&'n sm::Element, ComputedStyle)>,
     }
 
-    let table_style = compute_style(&table.style, inherited, env);
-    let mut widths = Vec::<TableColumnMeasure>::new();
-    for row in row_elements(table) {
-        let row_style = compute_style(&row.style, &table_style, env);
-        let mut column = 0usize;
+    fn row_cells<'n>(
+        row: &'n sm::Element,
+        row_style: &ComputedStyle,
+        env: LayoutEnvironment,
+    ) -> MeasuredRow<'n> {
+        let mut cells = Vec::new();
         for child in &row.children {
             let sm::Node::Element(cell) = child else {
                 continue;
             };
-            if !matches!(cell.tag.as_str(), "td" | "th") {
+            let cell_style = compute_style(&cell.style, row_style, env);
+            if table_role(cell, &cell_style) == Some(TableRole::Cell) {
+                cells.push((cell, cell_style));
+            }
+        }
+        MeasuredRow { cells }
+    }
+
+    fn collect_rows<'n>(
+        element: &'n sm::Element,
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+        rows: &mut Vec<MeasuredRow<'n>>,
+    ) {
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if whitespace_only_text(child) {
+                index += 1;
                 continue;
             }
-            let cell_style = compute_style(&cell.style, &row_style, env);
-            let (_, tokens) = inline_content_for(&cell.children, &cell_style, env, measurer);
-            let extras = cell_horizontal_extras(&cell_style, env);
-            let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
-            let min_content = tokens
-                .iter()
-                .filter(|token| !token.space)
-                .map(|token| token.width)
-                .fold(0.0f64, f64::max)
-                + extras;
+            let sm::Node::Element(child) = child else {
+                index += 1;
+                continue;
+            };
+            let child_style = compute_style(&child.style, inherited, env);
+            match table_role(child, &child_style) {
+                Some(TableRole::Row) => {
+                    rows.push(row_cells(child, &child_style, env));
+                    index += 1;
+                }
+                Some(TableRole::HeaderGroup | TableRole::RowGroup | TableRole::FooterGroup) => {
+                    collect_rows(child, &child_style, env, rows);
+                    index += 1;
+                }
+                Some(TableRole::Cell) => {
+                    let mut cells = vec![(child, child_style)];
+                    let mut next = index + 1;
+                    while next < element.children.len() {
+                        let sibling = &element.children[next];
+                        if whitespace_only_text(sibling) {
+                            next += 1;
+                            continue;
+                        }
+                        let sm::Node::Element(sibling) = sibling else {
+                            break;
+                        };
+                        let sibling_style = compute_style(&sibling.style, inherited, env);
+                        if table_role(sibling, &sibling_style) != Some(TableRole::Cell) {
+                            break;
+                        }
+                        cells.push((sibling, sibling_style));
+                        next += 1;
+                    }
+                    rows.push(MeasuredRow { cells });
+                    index = next;
+                }
+                _ => index += 1,
+            }
+        }
+    }
+
+    let table_style = compute_style(&table.style, inherited, env);
+    let mut rows = Vec::new();
+    collect_rows(table, &table_style, env, &mut rows);
+    let mut widths = Vec::<TableColumnMeasure>::new();
+    for row in rows {
+        for (column, (cell, cell_style)) in row.cells.into_iter().enumerate() {
+            let measured = measure_table_cell_column(cell, &cell_style, env, measurer);
             if widths.len() <= column {
                 widths.resize(
                     column + 1,
@@ -1375,9 +1554,8 @@ fn measure_table_columns(
                     },
                 );
             }
-            widths[column].min_content = widths[column].min_content.max(min_content.max(1.0));
-            widths[column].max_content = widths[column].max_content.max(max_content.max(1.0));
-            column += 1;
+            widths[column].min_content = widths[column].min_content.max(measured.min_content);
+            widths[column].max_content = widths[column].max_content.max(measured.max_content);
         }
     }
     widths
@@ -1481,6 +1659,12 @@ impl<'a> Builder<'a> {
             .tree
             .new_leaf_with_context(taffy_style, context)
             .expect("allocate leaf");
+        if let Some(tag) = tag.as_deref()
+            && let Some(role) =
+                table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
+        {
+            self.table_roles.insert(u64::from(node), role);
+        }
         self.records.push(Record {
             model_id: id,
             kind,
@@ -1597,6 +1781,231 @@ impl<'a> Builder<'a> {
         }
     }
 
+    fn measure_anonymous_row_columns(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+    ) -> Vec<TableColumnMeasure> {
+        let mut columns = Vec::new();
+        for node in row_nodes {
+            let sm::Node::Element(cell) = node else {
+                continue;
+            };
+            let cell_style = compute_style(&cell.style, inherited, self.env);
+            if table_role(cell, &cell_style) != Some(TableRole::Cell) {
+                continue;
+            }
+            columns.push(measure_table_cell_column(
+                cell,
+                &cell_style,
+                self.env,
+                self.measurer,
+            ));
+        }
+        columns
+    }
+
+    fn build_anonymous_table_row(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+        column_template: Option<sm::StyleValue>,
+        use_outer_table: bool,
+    ) -> NodeId {
+        let mut values = BTreeMap::new();
+        values.insert(
+            sm::StyleProperty::Display,
+            sm::StyleValue::Keyword {
+                value: "grid".to_owned(),
+            },
+        );
+        if let Some(columns) = column_template {
+            values.insert(sm::StyleProperty::GridTemplateColumns, columns);
+        }
+        let anonymous_style = ComputedStyle {
+            values,
+            unresolved: Vec::new(),
+        };
+        let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
+        let previous_row_column = self.table_row_column.replace(0);
+        let mut children = Vec::new();
+        for child in row_nodes {
+            children.extend(self.build_node(child, inherited, None));
+        }
+        self.table_row_column = previous_row_column;
+        let node = self
+            .tree
+            .new_with_children(taffy_style, &children)
+            .expect("allocate anonymous table row");
+        for child in &children {
+            if let Some(record) = self
+                .records
+                .iter_mut()
+                .find(|record| record.taffy == *child && record.parent.is_none())
+            {
+                record.parent = Some(node);
+            }
+        }
+        self.table_roles.insert(u64::from(node), TableRole::Row);
+        self.records.push(Record {
+            model_id: format!("anonymous-table-row/{}", u64::from(node)),
+            kind: "anonymous-table-row".to_owned(),
+            tag: None,
+            taffy: node,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            inline_align: None,
+            translate_x: None,
+            translate_y: None,
+            order: 0,
+        });
+        if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
+            table_context.rows.push(node);
+        }
+        node
+    }
+
+    fn build_misparented_anonymous_table(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+    ) -> NodeId {
+        let columns = self.measure_anonymous_row_columns(row_nodes, inherited);
+        let column_template = if columns.is_empty() {
+            None
+        } else {
+            Some(table_column_template_value(&columns))
+        };
+        let row = self.build_anonymous_table_row(row_nodes, inherited, column_template, false);
+        let minimum_width: f64 = columns.iter().map(|column| column.min_content).sum();
+        let mut table_style = Style {
+            display: Display::Block,
+            item_is_table: true,
+            ..Default::default()
+        };
+        if minimum_width > 0.0 {
+            table_style.min_size.width = LengthPercentageAuto::length(minimum_width as f32);
+        }
+        let table = self
+            .tree
+            .new_with_children(table_style, &[row])
+            .expect("allocate anonymous table");
+        if let Some(record) = self
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == row && record.parent.is_none())
+        {
+            record.parent = Some(table);
+        }
+        self.table_roles.insert(u64::from(table), TableRole::Table);
+        self.records.push(Record {
+            model_id: format!("anonymous-table/{}", u64::from(table)),
+            kind: "anonymous-table".to_owned(),
+            tag: None,
+            taffy: table,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            inline_align: None,
+            translate_x: None,
+            translate_y: None,
+            order: 0,
+        });
+        self.tables.push(TableLayoutPlan {
+            table,
+            rows: vec![row],
+            columns,
+        });
+        table
+    }
+
+    fn consecutive_cell_row<'n>(
+        children: &'n [sm::Node],
+        start: usize,
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+    ) -> Option<(Vec<&'n sm::Node>, usize)> {
+        let child = children.get(start)?;
+        if node_table_role(child, inherited, env) != Some(TableRole::Cell) {
+            return None;
+        }
+        let mut row_nodes = vec![child];
+        let mut next = start + 1;
+        while next < children.len() {
+            let sibling = &children[next];
+            if whitespace_only_text(sibling) {
+                next += 1;
+                continue;
+            }
+            if node_table_role(sibling, inherited, env) != Some(TableRole::Cell) {
+                break;
+            }
+            row_nodes.push(sibling);
+            next += 1;
+        }
+        Some((row_nodes, next))
+    }
+
+    fn build_table_children(
+        &mut self,
+        element: &sm::Element,
+        inherited: &ComputedStyle,
+    ) -> Vec<NodeId> {
+        let mut children = Vec::new();
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if whitespace_only_text(child) {
+                index += 1;
+                continue;
+            }
+            if let Some((row_nodes, next)) =
+                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+            {
+                let column_template = self
+                    .table_columns
+                    .as_ref()
+                    .map(|context| table_column_template_value(&context.columns));
+                children.push(self.build_anonymous_table_row(
+                    &row_nodes,
+                    inherited,
+                    column_template,
+                    true,
+                ));
+                index = next;
+            } else {
+                children.extend(self.build_node(child, inherited, None));
+                index += 1;
+            }
+        }
+        children
+    }
+
+    fn build_children_with_anonymous_tables(
+        &mut self,
+        element: &sm::Element,
+        inherited: &ComputedStyle,
+    ) -> Vec<NodeId> {
+        let mut children = Vec::new();
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if let Some((row_nodes, next)) =
+                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+            {
+                children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
+                index = next;
+            } else {
+                children.extend(self.build_node(child, inherited, None));
+                index += 1;
+            }
+        }
+        children
+    }
+
     fn build_element(
         &mut self,
         element: &sm::Element,
@@ -1604,48 +2013,30 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
-        if element.tag == "option" {
+        let role = table_role(element, &style);
+        if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
         }
-        if element.tag == "tr"
+        if role == Some(TableRole::Row)
             && let Some(table_context) = &self.table_columns
         {
             let columns = table_context.columns.clone();
             style.values.insert(
-                sm::StyleProperty::Display,
-                sm::StyleValue::Keyword {
-                    value: "grid".to_owned(),
-                },
-            );
-            style.values.insert(
                 sm::StyleProperty::GridTemplateColumns,
-                sm::StyleValue::Tracks {
-                    tracks: columns
-                        .iter()
-                        .map(|column| {
-                            sm::GridTrack::MinMax(sm::MinMaxTrack {
-                                min: Box::new(sm::GridTrack::Length(sm::Length {
-                                    value: column.min_content,
-                                    unit: sm::LengthUnit::Px,
-                                })),
-                                max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack {
-                                    fr: column.max_content,
-                                })),
-                            })
-                        })
-                        .collect(),
-                },
+                table_column_template_value(&columns),
             );
         }
-        if matches!(element.tag.as_str(), "td" | "th")
+        if role == Some(TableRole::Cell)
             && let Some(column) = self.table_row_column
         {
             self.table_row_column = Some(column + 1);
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
-        let inline_group = matches!(display, "block" | "inline-block" | "inline")
-            && !element.children.is_empty()
+        let inline_group = matches!(
+            display,
+            "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
+        ) && !element.children.is_empty()
             && element
                 .children
                 .iter()
@@ -1680,7 +2071,7 @@ impl<'a> Builder<'a> {
                 parent,
             )];
         }
-        let previous_table = if element.tag == "table" {
+        let previous_table = if role == Some(TableRole::Table) {
             let columns = measure_table_columns(element, &style, self.env, self.measurer);
             let grid_minimum: f64 = columns.iter().map(|column| column.min_content).sum();
             if grid_minimum > 0.0 {
@@ -1699,7 +2090,7 @@ impl<'a> Builder<'a> {
         } else {
             None
         };
-        let previous_row_column = if element.tag == "tr" {
+        let previous_row_column = if role == Some(TableRole::Row) {
             Some(self.table_row_column.replace(0))
         } else {
             None
@@ -1722,8 +2113,22 @@ impl<'a> Builder<'a> {
         let child_parent_placeholder = None;
         self.child_item_context
             .push(matches!(taffy_style.display, Display::Flex | Display::Grid));
-        for child in &element.children {
-            children.extend(self.build_node(child, &style, child_parent_placeholder));
+        if matches!(
+            role,
+            Some(
+                TableRole::Table
+                    | TableRole::HeaderGroup
+                    | TableRole::RowGroup
+                    | TableRole::FooterGroup
+            )
+        ) {
+            children.extend(self.build_table_children(element, &style));
+        } else if role == Some(TableRole::Row) {
+            for child in &element.children {
+                children.extend(self.build_node(child, &style, child_parent_placeholder));
+            }
+        } else {
+            children.extend(self.build_children_with_anonymous_tables(element, &style));
         }
         self.child_item_context.pop();
         if let Some(previous) = previous_row_column {
@@ -1737,10 +2142,42 @@ impl<'a> Builder<'a> {
                 .map(|record| record.order)
                 .unwrap_or(0)
         });
+        if role == Some(TableRole::Table) {
+            let mut captions = Vec::new();
+            let mut headers = Vec::new();
+            let mut rows = Vec::new();
+            let mut footers = Vec::new();
+            let mut seen_header = false;
+            let mut seen_footer = false;
+            for child in ordered_children.drain(..) {
+                match self.table_roles.get(&u64::from(child)).copied() {
+                    Some(TableRole::Caption) => captions.push(child),
+                    Some(TableRole::HeaderGroup) if !seen_header => {
+                        seen_header = true;
+                        headers.push(child);
+                    }
+                    Some(TableRole::FooterGroup) if !seen_footer => {
+                        seen_footer = true;
+                        footers.push(child);
+                    }
+                    _ => rows.push(child),
+                }
+            }
+            ordered_children.extend(
+                captions
+                    .into_iter()
+                    .chain(headers)
+                    .chain(rows)
+                    .chain(footers),
+            );
+        }
         let node = self
             .tree
             .new_with_children(taffy_style, &ordered_children)
             .expect("allocate element");
+        if let Some(role) = role {
+            self.table_roles.insert(u64::from(node), role);
+        }
         for child in &children {
             if let Some(record) = self
                 .records
@@ -1766,12 +2203,12 @@ impl<'a> Builder<'a> {
                 .unwrap_or(0.0)
                 .round() as i64,
         });
-        if element.tag == "tr"
+        if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
         {
             table_context.rows.push(node);
         }
-        if element.tag == "table"
+        if role == Some(TableRole::Table)
             && let Some(context) = self.table_columns.take()
         {
             self.tables.push(TableLayoutPlan {
@@ -2034,6 +2471,36 @@ fn inline_item_bounds(
     bounds
 }
 
+fn append_child_box(
+    records: &BTreeMap<u64, &Record>,
+    tree: &TaffyTree<LeafContext>,
+    child: NodeId,
+    offset_x: f64,
+    offset_y: f64,
+    children: &BTreeMap<u64, Vec<NodeId>>,
+    out: &mut Vec<BoxNode>,
+) {
+    let Some(record) = records.get(&u64::from(child)).copied() else {
+        return;
+    };
+    if record.kind.starts_with("anonymous-table") {
+        let layout = tree
+            .layout(record.taffy)
+            .expect("layout anonymous table row");
+        let x = offset_x + f64::from(layout.location.x);
+        let y = offset_y + f64::from(layout.location.y);
+        if let Some(ids) = children.get(&u64::from(record.taffy)) {
+            for grandchild in ids {
+                append_child_box(records, tree, *grandchild, x, y, children, out);
+            }
+        }
+    } else {
+        out.push(absolute_box(
+            records, tree, record, offset_x, offset_y, children,
+        ));
+    }
+}
+
 fn absolute_box(
     records: &BTreeMap<u64, &Record>,
     tree: &TaffyTree<LeafContext>,
@@ -2066,10 +2533,7 @@ fn absolute_box(
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
         for child in ids {
-            if let Some(child_record) = records.get(&u64::from(*child)) {
-                out.children
-                    .push(absolute_box(records, tree, child_record, x, y, children));
-            }
+            append_child_box(records, tree, *child, x, y, children, &mut out.children);
         }
     }
     if !record.inline_items.is_empty() {
@@ -2320,6 +2784,7 @@ pub fn layout_model(
         table_columns: None,
         tables: Vec::new(),
         table_row_column: None,
+        table_roles: BTreeMap::new(),
         child_item_context: Vec::new(),
     };
     builder.tree.disable_rounding();
@@ -2432,6 +2897,120 @@ mod tests {
         })
     }
 
+    fn declaration(property: sm::StyleProperty, value: sm::StyleValue) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            property,
+            value,
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: String::new(),
+                location: location(),
+            },
+        }
+    }
+
+    fn keyword(value: &str) -> sm::StyleValue {
+        sm::StyleValue::Keyword {
+            value: value.to_owned(),
+        }
+    }
+
+    fn px(value: f64) -> sm::StyleValue {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }
+    }
+
+    fn displayed(mut element: sm::Element, display: &str) -> sm::Element {
+        element
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword(display)));
+        element
+    }
+
+    fn table_cell(id: &str, tag: &str, value: &str) -> sm::Element {
+        displayed(
+            element(id, tag, vec![text(&format!("{id}-text"), value)]),
+            "table-cell",
+        )
+    }
+
+    fn table_row(id: &str, cells: Vec<sm::Element>) -> sm::Element {
+        displayed(
+            element(id, "tr", cells.into_iter().map(sm::Node::Element).collect()),
+            "table-row",
+        )
+    }
+
+    fn table_group(id: &str, tag: &str, display: &str, rows: Vec<sm::Element>) -> sm::Element {
+        displayed(
+            element(id, tag, rows.into_iter().map(sm::Node::Element).collect()),
+            display,
+        )
+    }
+
+    fn test_model(root: sm::Element) -> sm::SourceModel {
+        sm::SourceModel {
+            schema_version: sm::SCHEMA_VERSION,
+            extractor: sm::Extractor {
+                name: "layout-test".to_owned(),
+                version: "0".to_owned(),
+            },
+            files: Vec::new(),
+            screens: Vec::new(),
+            components: vec![sm::Component {
+                id: "component".to_owned(),
+                name: "Component".to_owned(),
+                location: location(),
+                slots: Vec::new(),
+                root: sm::Node::Element(root),
+            }],
+            document_style: None,
+            built_css_cascade: None,
+            motion: Vec::new(),
+            item_schemas: Vec::new(),
+            tokens: Vec::new(),
+            edges: Vec::new(),
+            diagnostics: Vec::new(),
+            mock_values: Vec::new(),
+            viewport_values: Vec::new(),
+        }
+    }
+
+    fn layout_test_tree(root: sm::Element) -> BoxTree {
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_model(&model, &input, &mut measurer).expect("layout test model")
+    }
+
+    fn flatten_boxes<'n>(node: &'n BoxNode, out: &mut Vec<&'n BoxNode>) {
+        out.push(node);
+        for child in &node.children {
+            flatten_boxes(child, out);
+        }
+    }
+
+    fn box_by_id<'n>(tree: &'n BoxTree, id: &str) -> &'n BoxNode {
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        boxes
+            .into_iter()
+            .find(|node| node.id == id)
+            .unwrap_or_else(|| panic!("missing box {id}"))
+    }
+
     #[test]
     fn normal_white_space_collapses_markup_formatting() {
         assert_eq!(
@@ -2485,6 +3064,44 @@ mod tests {
         assert_eq!(replaced_intrinsic(&button), None);
     }
 
+    struct NormalMetricsMeasurer;
+
+    impl TextMeasurer for NormalMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            TextMeasure {
+                width: text.chars().count() as f64 * style.font.size * 0.5,
+                height: 17.0,
+                ascent: 13.0,
+            }
+        }
+    }
+
+    #[test]
+    fn inline_normal_line_height_comes_from_the_measurer() {
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let mut measurer = NormalMetricsMeasurer;
+        let (_, tokens) =
+            inline_content_for(&[text("t1", "normal")], &inherited, env, &mut measurer);
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0].line_height, 17.0);
+        assert_eq!(tokens[0].segments[0].height, 17.0);
+    }
+
     #[test]
     fn hyphenated_words_expose_soft_wrap_opportunities() {
         let inherited = ComputedStyle {
@@ -2510,27 +3127,6 @@ mod tests {
 
     #[test]
     fn atomic_inline_blocks_keep_spaces_together_and_include_box_extras() {
-        fn declaration(property: sm::StyleProperty, value: sm::StyleValue) -> sm::StyleDeclaration {
-            sm::StyleDeclaration {
-                property,
-                value,
-                when: None,
-                provenance: None,
-                cascade: None,
-                from: sm::StyleSource {
-                    syntax: sm::StyleSyntax::Inline,
-                    text: String::new(),
-                    location: location(),
-                },
-            }
-        }
-        fn length(value: f64) -> sm::StyleValue {
-            sm::StyleValue::Length {
-                value,
-                unit: sm::LengthUnit::Px,
-            }
-        }
-
         let mut span = element("badge", "span", vec![text("badge-text", "None (0)")]);
         span.style = vec![
             declaration(
@@ -2539,14 +3135,14 @@ mod tests {
                     value: "inline-block".to_owned(),
                 },
             ),
-            declaration(sm::StyleProperty::PaddingStart, length(8.0)),
-            declaration(sm::StyleProperty::PaddingEnd, length(8.0)),
-            declaration(sm::StyleProperty::PaddingTop, length(2.0)),
-            declaration(sm::StyleProperty::PaddingBottom, length(2.0)),
-            declaration(sm::StyleProperty::BorderLeftWidth, length(1.0)),
-            declaration(sm::StyleProperty::BorderRightWidth, length(1.0)),
-            declaration(sm::StyleProperty::BorderTopWidth, length(1.0)),
-            declaration(sm::StyleProperty::BorderBottomWidth, length(1.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(8.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(2.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(2.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
         ];
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
@@ -2623,6 +3219,219 @@ mod tests {
         assert!(columns[0].min_content < columns[0].max_content);
         assert!(columns[1].min_content < columns[1].max_content);
         assert_eq!(columns[0].max_content, columns[1].max_content);
+    }
+
+    #[test]
+    fn explicit_ua_table_display_values_layout_row_groups() {
+        let head = table_group(
+            "head",
+            "thead",
+            "table-header-group",
+            vec![table_row(
+                "head-row",
+                vec![
+                    table_cell("head-c1", "th", "crate"),
+                    table_cell("head-c2", "th", "responsibility"),
+                ],
+            )],
+        );
+        let body = table_group(
+            "body",
+            "tbody",
+            "table-row-group",
+            vec![table_row(
+                "body-row",
+                vec![
+                    table_cell("body-c1", "td", "core"),
+                    table_cell("body-c2", "td", "deterministic model"),
+                ],
+            )],
+        );
+        let foot = table_group(
+            "foot",
+            "tfoot",
+            "table-footer-group",
+            vec![table_row(
+                "foot-row",
+                vec![
+                    table_cell("foot-c1", "td", "end"),
+                    table_cell("foot-c2", "td", "footer"),
+                ],
+            )],
+        );
+        let table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(head),
+                    sm::Node::Element(foot),
+                    sm::Node::Element(body),
+                ],
+            ),
+            "table",
+        );
+
+        let tree = layout_test_tree(table);
+        let head_box = box_by_id(&tree, "head");
+        let body_box = box_by_id(&tree, "body");
+        let foot_box = box_by_id(&tree, "foot");
+        assert!(head_box.height > 0.0);
+        assert!(body_box.height > 0.0);
+        assert!(foot_box.height > 0.0);
+        assert!(head_box.y < body_box.y);
+        assert!(body_box.y < foot_box.y);
+        let head_first = box_by_id(&tree, "head-c1");
+        let body_first = box_by_id(&tree, "body-c1");
+        let foot_first = box_by_id(&tree, "foot-c1");
+        assert!((head_first.x - body_first.x).abs() < 0.01);
+        assert!((head_first.width - body_first.width).abs() < 0.01);
+        assert!((body_first.x - foot_first.x).abs() < 0.01);
+    }
+
+    #[test]
+    fn explicit_table_cells_wrap_text_and_share_row_height() {
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![sm::Node::Element(table_group(
+                    "body",
+                    "tbody",
+                    "table-row-group",
+                    vec![table_row(
+                        "row",
+                        vec![
+                            table_cell(
+                                "long",
+                                "td",
+                                "alpha beta gamma delta epsilon zeta eta theta",
+                            ),
+                            table_cell("short", "td", "short"),
+                        ],
+                    )],
+                ))],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(160.0)));
+
+        let tree = layout_test_tree(table);
+        let long = box_by_id(&tree, "long");
+        let short = box_by_id(&tree, "short");
+        let row = box_by_id(&tree, "row");
+        assert!(long.height > 30.0, "long cell did not wrap: {long:?}");
+        assert!((long.height - short.height).abs() < 0.01);
+        assert!((row.height - long.height).abs() < 0.01);
+    }
+
+    #[test]
+    fn table_caption_is_a_caption_box_and_columns_make_no_box() {
+        let caption_text = element(
+            "caption-text",
+            "span",
+            vec![text("caption-lit", "Caption text")],
+        );
+        let caption = displayed(
+            element("caption", "caption", vec![sm::Node::Element(caption_text)]),
+            "table-caption",
+        );
+        let column = displayed(element("column", "col", Vec::new()), "table-column");
+        let column_group = displayed(
+            element("columns", "colgroup", vec![sm::Node::Element(column)]),
+            "table-column-group",
+        );
+        let body = table_group(
+            "body",
+            "tbody",
+            "table-row-group",
+            vec![table_row("row", vec![table_cell("cell", "td", "body")])],
+        );
+        let table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(column_group),
+                    sm::Node::Element(body),
+                    sm::Node::Element(caption),
+                ],
+            ),
+            "table",
+        );
+
+        let tree = layout_test_tree(table);
+        let caption_box = box_by_id(&tree, "caption");
+        let body_box = box_by_id(&tree, "body");
+        assert!(caption_box.height > 0.0);
+        assert!(caption_box.y < body_box.y);
+        assert!(
+            caption_box
+                .children
+                .iter()
+                .any(|child| child.id == "caption-text")
+        );
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(!boxes.iter().any(|node| node.id == "column"));
+        assert!(!boxes.iter().any(|node| node.id == "columns"));
+    }
+
+    #[test]
+    fn consecutive_table_cells_without_a_row_get_anonymous_table_objects() {
+        let wrapper = element(
+            "wrapper",
+            "div",
+            vec![
+                sm::Node::Element(table_cell("c1", "div", "first")),
+                text("formatting", " \n  "),
+                sm::Node::Element(table_cell("c2", "div", "second")),
+            ],
+        );
+
+        let tree = layout_test_tree(wrapper);
+        let first = box_by_id(&tree, "c1");
+        let second = box_by_id(&tree, "c2");
+        assert!((first.y - second.y).abs() < 0.01);
+        assert!(second.x >= first.x + first.width - 0.01);
+        assert_eq!(
+            tree.root
+                .children
+                .iter()
+                .map(|child| child.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c1", "c2"]
+        );
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.kind.starts_with("anonymous-table"))
+        );
+
+        let table = displayed(
+            element(
+                "table",
+                "div",
+                vec![
+                    sm::Node::Element(table_cell("direct-c1", "div", "first")),
+                    sm::Node::Element(table_cell("direct-c2", "div", "second")),
+                ],
+            ),
+            "inline-table",
+        );
+        let tree = layout_test_tree(table);
+        assert_eq!(
+            tree.root
+                .children
+                .iter()
+                .map(|child| child.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["direct-c1", "direct-c2"]
+        );
     }
 
     #[test]

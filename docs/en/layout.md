@@ -32,7 +32,9 @@ pub trait TextMeasurer {
 }
 ```
 
-A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. The spike has two measurers outside the production library path: a deterministic test measurer and a fontdb/rustybuzz measurer used only by the example harness.
+A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. The spike has three measurers outside the production library path: a deterministic test measurer, a fontdb/rustybuzz measurer used only by the example harness, and a macOS verification measurer in the same harness. The macOS measurer forwards measurement requests to a small Swift/Core Text helper. That helper is verification evidence only: it is not linked into `dui-layout`, is never used by the default map/open path, and does not launch or embed a browser.
+
+`TextStyle::line_height` is optional measurer input. `None` means CSS `line-height: normal` (including an absent line-height declaration, whose initial value is `normal`); `Some` is an explicit length or multiplier already resolved to CSS pixels. Platform measurers may substitute their font-metric normal line box in `TextMeasure::height` for `None`; measurers without platform metrics can keep the deterministic fallback.
 
 ## 3. Input and output
 
@@ -72,7 +74,12 @@ The engine maps the expanded style data to a Taffy style tree:
 - static, relative, absolute, fixed and sticky positioning;
 - overflow insofar as it affects automatic minimum sizes;
 - intrinsic image and SVG aspect ratios when width/height evidence exists;
-- automatic table column measurement and distribution for the HTML table structure represented in the model. Table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+- CSS table display types for the table structure represented in the model:
+  - `table` and `inline-table` establish table layout. Row groups, rows, cells and captions are recognized from their display values rather than depending on HTML tag names or on display being absent.
+  - `table-column` and `table-column-group` produce no box. The first header group is ordered before ordinary rows and the first footer group after them; captions use the default top position.
+  - Consecutive `table-cell` boxes without a row parent are wrapped in anonymous row (and, when needed, anonymous table) objects that structure layout but do not appear in the output box tree.
+  - Automatic table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+  - Table support remains structural rather than complete CSS fragmentation and painting: fixed table layout, column spans, row spans, border-spacing and border conflict resolution, column style propagation, `caption-side`, cell baselines and `vertical-align`, and the outer inline-placement behavior of `inline-table` remain open.
 
 The root component box is a block-level box in the viewport. Whitespace-only text nodes collapsed by CSS do not create boxes. Replaced elements and text leaves participate through measure callbacks.
 
@@ -86,7 +93,7 @@ Correct inline layout requires an inline formatting context, not a flex or block
 4. align the line with `text-align` and place inline items with baseline alignment;
 5. keep atomic inline-level boxes as inline items rather than block children.
 
-The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces and after hyphens, and hard-broken for preserved newlines. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block` stay single unbreakable inline items and their padding and border contribute to the inline item rectangle. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
+The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at whitespace and style boundaries, measured with mixed inline styles, wrapped at soft spaces and after hyphens, and hard-broken for preserved newlines. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block` stay single unbreakable inline items and their padding and border contribute to the inline item rectangle. For `line-height: normal`, a measurer-supplied line box replaces the numeric fallback when available; the macOS verification measurer computes it from shaped ascent and descent, including fallback fonts. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, baseline alignment, floats, inline-block baselines, `vertical-align`, and mixed atomic inline content remain open. These limitations are explicit spike boundaries, not hidden behavior.
 
 ## 7. Determinism
 
@@ -107,24 +114,24 @@ Taffy's MIT licence satisfies the permissive-license rule. Using its public API 
 
 ## 9. Spike evidence
 
-The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The font numbers below use the spike fontdb/rustybuzz measurer on macOS system fonts; deterministic numbers use the deterministic test measurer.
+The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The controlled comparison below uses the same expanded models and engine for both harness measurers. "fontdb" is the original fontdb/rustybuzz harness measurer; "Core Text" is the macOS verification measurer. The text-run oracle itself is explicit verification only: `scripts/extract-text-cases.mts` and `scripts/measure-text-chrome.mts` extract rendered text cases and measure them in Chrome, while the production-candidate measurement path under test is the Swift/Core Text helper.
 
-| Screen | Measurer | Compared | within 2px (all axes) | within 4px (all axes) |
-|---|---:|---:|---:|---:|
-| Obora login, 1440×920 | font metrics | 25/25 | 100.0% | 100.0% |
-| Obora login, 390×844 | font metrics | 25/25 | 100.0% | 100.0% |
-| dui site `index.html#document`, 1440×920 | font metrics | 187 | 8.0% | 17.6% |
-| dui site `index.html#document`, 390×844 | font metrics | 187 | 11.8% | 12.3% |
-| dui site `examples.html#document`, 1440×920 | font metrics | 62 | 11.3% | 12.9% |
-| dui site `examples.html#document`, 390×844 | font metrics | 62 | 19.4% | 35.5% |
-| dui site `architecture.html#document`, 1440×920 | font metrics | 118 | 33.9% | 50.0% |
-| dui site `architecture.html#document`, 390×844 | font metrics | 118 | 13.6% | 15.3% |
-| dui site `cli.html#document`, 1440×920 | font metrics | 110 | 14.5% | 20.0% |
-| dui site `cli.html#document`, 390×844 | font metrics | 110 | 20.9% | 21.8% |
+| Screen | Compared | fontdb within 2px / 4px | Core Text within 2px / 4px |
+|---|---:|---:|---:|
+| Obora login, 1440×920 | 25/25 | 100.0% / 100.0% | 100.0% / 100.0% |
+| Obora login, 390×844 | 25/25 | 100.0% / 100.0% | 100.0% / 100.0% |
+| dui site `index.html#document`, 1440×920 | 187 | 32.6% / 36.4% | 55.1% / 89.3% |
+| dui site `index.html#document`, 390×844 | 187 | 29.4% / 32.1% | 34.2% / 34.2% |
+| dui site `examples.html#document`, 1440×920 | 62 | 56.5% / 59.7% | 61.3% / 64.5% |
+| dui site `examples.html#document`, 390×844 | 62 | 19.4% / 56.5% | 25.8% / 62.9% |
+| dui site `architecture.html#document`, 1440×920 | 118 | 14.4% / 17.8% | 17.8% / 18.6% |
+| dui site `architecture.html#document`, 390×844 | 118 | 16.1% / 17.8% | 18.6% / 18.6% |
+| dui site `cli.html#document`, 1440×920 | 110 | 10.9% / 13.6% | 14.5% / 15.5% |
+| dui site `cli.html#document`, 390×844 | 110 | 26.4% / 27.3% | 24.5% / 24.5% |
 
 The Obora comparison is intentionally strict: all four axes must be within the threshold. render-web is about 92% within 2px on Obora at main. The spike exceeds that number on this screen, but this is not yet renderer parity: the result depends on macOS font fallback, several narrow SVG and inline-item calculations in the spike harness, and only one application screen.
 
-The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are text measurement and incomplete inline formatting rather than box-tree alignment. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, font fallback metrics, margin collapsing, complete automatic table width/row-height behavior, and full inline formatting are the next semantic steps.
+The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are incomplete inline formatting, automatic table layout, replaced/cascade semantics, and the inline baseline model rather than raw glyph advances. On 296 extracted rendered text runs, the Core Text verification measurer reduced mean absolute width error against Chrome from 5.738px to 0.053px (maximum 74.742px to 0.484px), and all 24 `line-height: normal` cases matched Chrome exactly. In the geometry root-cause heuristic used for this experiment, text-measurement class-C rows fell from 120 to 76 while total site root causes fell from 202 to 153. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, margin collapsing, complete automatic table width/row-height behavior, baseline alignment, and full inline formatting are the next semantic steps.
 
 ## 10. Rollout per renderer
 
@@ -141,5 +148,5 @@ The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the 
 - Complete inline formatting and line breaking, including bidi and baselines.
 - Audit Taffy's implicit grid track behavior against browsers and map explicit `tracks` values.
 - Decide whether SVG interior geometry belongs in layout or a renderer-specific paint tree; the spike only proves the login shapes.
-- Represent line-height/inline-box metrics explicitly instead of using spike ratios.
+- Complete baseline alignment and inline-box metrics now that measurers can report platform `line-height: normal` metrics.
 - Expand cascade proof so static HTML does not lose layout-critical grid/template declarations.

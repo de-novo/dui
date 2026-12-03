@@ -10,6 +10,7 @@ mod measurement;
 mod message_namespace;
 mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
+mod document_mount;
 mod external_store;
 mod fonts;
 mod hash_routes;
@@ -3900,6 +3901,21 @@ pub fn extract_entries(project: &Path, entries: &[PathBuf]) -> Result<m::SourceM
     extract_entries_incremental(project, entries, &mut cache, true).map(|(model, _)| model)
 }
 
+fn remove_outer_ancestor_incompleteness(node: &mut m::Node) {
+    if let m::Node::Element(element) = node {
+        for declaration in &mut element.style {
+            if let Some(cascade) = &mut declaration.cascade {
+                cascade
+                    .incompleteness
+                    .retain(|item| item != &m::BuiltCssCascadeIncompleteness::OuterAncestor);
+            }
+        }
+    }
+    for child in node.children_mut() {
+        remove_outer_ancestor_incompleteness(child);
+    }
+}
+
 fn extract_in_context_impl(
     project: &Path,
     entry: &Path,
@@ -4587,6 +4603,21 @@ fn extract_in_context_impl(
     let external_stylesheet_start = Instant::now();
     let resources = fonts::document_resources(project, artifact.first().map(Path::new));
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
+    if let Some(html) = &resources.html_file
+        && let Ok(html_src) = fs::read_to_string(project.join(&html.path))
+        && let Some(entry_file) = files.get(&entry)
+    {
+        let mount_ancestors = document_mount::mount_ancestors(&html.path, &html_src, entry_file);
+        if !mount_ancestors.is_empty() {
+            model
+                .document_style
+                .get_or_insert_with(m::DocumentStyle::default)
+                .mount_ancestors = mount_ancestors;
+            for component in &mut model.components {
+                remove_outer_ancestor_incompleteness(&mut component.root);
+            }
+        }
+    }
     let font_face_start = Instant::now();
     if let Some(html) = resources.html_file.clone()
         && !model.files.iter().any(|file| file.path == html.path)
@@ -4638,6 +4669,7 @@ fn extract_in_context_impl(
                 color_scheme: None,
                 external_stylesheets: vec![],
                 font_faces: vec![],
+                mount_ancestors: vec![],
             });
         document.external_stylesheets = resources.external_stylesheets;
         document.font_faces = intake.faces;
