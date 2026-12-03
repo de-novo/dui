@@ -985,11 +985,15 @@ fn indexed_representative_budget(
                     indexed_representative_budget(member, name, depth + 1, budget, index)
                 })
                 .collect::<Vec<_>>();
-            if values.is_empty() {
-                None
-            } else {
-                values.get((index - 1) % values.len()).cloned()
+            if !values.is_empty() {
+                return values.get((index - 1) % values.len()).cloned();
             }
+            members
+                .iter()
+                .filter_map(|member| {
+                    indexed_representative_budget(member, name, depth + 1, budget, index)
+                })
+                .next()
         }
         _ => None,
     }
@@ -2041,6 +2045,10 @@ mod tests {
                 {"kind":"literal","value":"open"},
                 {"kind":"literal","value":"closed"}
             ]}},
+            {"name":"note","shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},
+                {"kind":"string"}
+            ]}},
             {"name":"tags","shape":{"kind":"array","item":{"kind":"string"}}}
         ]}});
         let variants = shape_variants(&list, "organizations", 0);
@@ -2053,6 +2061,7 @@ mod tests {
             .expect("one array");
         assert_eq!(one[0]["name"], json!("mock name"));
         assert_eq!(one[0]["count"], json!(1));
+        assert_eq!(one[0]["note"], Value::Null);
         assert_eq!(one[0]["tags"], json!(["mock tags"]));
 
         let many = variants
@@ -2094,6 +2103,17 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![json!("open"), json!("closed"), json!("open")],
             "literal unions may cycle through their finite domain"
+        );
+        assert_eq!(
+            many.iter()
+                .map(|item| item["note"].clone())
+                .collect::<Vec<_>>(),
+            vec![
+                json!("mock note 1"),
+                json!("mock note 2"),
+                json!("mock note 3")
+            ],
+            "mixed nullable unions prefer indexable non-null values"
         );
         assert_eq!(many[0]["tags"], json!(["mock tags 1"]));
         assert_eq!(many[1]["tags"], json!(["mock tags 2"]));
