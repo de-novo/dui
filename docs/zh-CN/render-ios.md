@@ -28,7 +28,13 @@ iOS 渲染适配器是 source model schema v1 的显式像素验证适配器。�
 
 ## Layout path
 
-几何由原生 SwiftUI layout API 生成。适配器将 schema 单位解析为数字，然后把这些数字传给 SwiftUI `.frame`、`.padding`、`HStack`/`VStack` spacing 与 alignment、`Grid`、`.offset` 和 `.zIndex`。当前 3 个 supported proof 单元格使用 `.frame(width:)`、`.frame(height:)`、`.background(Color)` 以及用于 absolute fixture 放置的 `.offset`。supported 单元格没有 custom adapter layout 例外。广泛的探索性渲染也使用这些原生 primitive；没有已验证原生映射的 property 保持 `unsupported`。
+显式 expanded-model capture harness 有两种模式。没有 `layoutTree` 的 job 保留 legacy native-layout path：适配器将 schema 单位解析为数字，然后把这些数字传给 SwiftUI `.frame`、`.padding`、`HStack`/`VStack` spacing 与 alignment、`Grid`、`.offset` 和 `.zIndex`。当前 3 个 supported proof 单元格使用 `.frame(width:)`、`.frame(height:)`、`.background(Color)` 以及用于 absolute fixture 放置的 `.offset`。supported 单元格没有 custom adapter layout 例外。广泛的探索性渲染也使用这些原生 primitive；没有已验证原生映射的 property 保持 `unsupported`。
+
+带有 `layoutTree` 的 job 使用 shared-layout verification path。`dui layout-boxes` 在 simulator 外计算该 tree，并使用 `adapters/render-macos/.build/debug/dui-coretext-measurer` 作为 JSON-lines measurer。iOS host 编译与 macOS verification renderer 相同的 Apple `CoreTextMeasure.swift` 实现和相同 shared-layout schema 类型，而不是 fork 成 UIKit copy。它在给定坐标绘制每个给定 box 和每个 `textLines` fragment；不会对 CSS box 或 text fragment 重新 layout、重新 wrap 或重新 align。CSS-styled control 作为 CSS box 绘制。只有被证明未设置样式且为 `appearance: auto`（或平台原生 appearance keyword）的 control 才使用原生 UIKit chrome。这仍然是显式 simulator verification，绝不属于默认 `dui map` 或 `dui open` 路径。
+
+iOS 和 macOS 共享 Core Text font resolution 与 fallback，但没有完全相同的 font environment：simulator 使用 UIKit system font，而 macOS 使用 AppKit system font，并且平台字体版本可能不同。因此该共享实现不声明跨平台像素相等。glyph probe 会在 PR evidence 中把 iOS measurement 与 macOS measurer output 并列记录，而不是隐藏这个差异。
+
+`python3 adapters/render-ios/tools/test_glyph_coverage.py` 是 simulator glyph-coverage proof。它用故意缺失的第一个 family 测量并绘制 `한국어 中文 😀`，要求两个操作都为零 missing glyph，并要求可见的非背景 glyph 像素。
 
 ## locked proof metric
 

@@ -19,6 +19,11 @@ def out(args): return subprocess.check_output(args, text=True).strip()
 
 def compile_app():
     sources = sorted((ADAPTER / "app").glob("*.swift"))
+    shared_sources = [
+        ROOT / "adapters/render-macos/Sources/DuiMacModel/CoreTextMeasure.swift",
+        ROOT / "adapters/render-macos/Sources/DuiMacModel/SharedLayoutTypes.swift",
+    ]
+    sources.extend(shared_sources)
     newest = max(p.stat().st_mtime for p in sources)
     if BINARY.exists() and BINARY.stat().st_mtime >= newest: return
     BUILD.mkdir(parents=True, exist_ok=True)
