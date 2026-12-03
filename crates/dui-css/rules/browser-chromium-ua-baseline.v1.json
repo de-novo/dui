@@ -6,6 +6,36 @@
   "measured": "2026-12-03",
   "method": "getComputedStyle on button/input/select/textarea elements appended to a real Chrome document, plus datalist/optgroup/option widget-part measurements; values are baseline measurements for properties the HTML Standard leaves to the user agent",
   "properties": {
+    "appearance": {
+      "button": "auto",
+      "input": "auto",
+      "select": "auto",
+      "textarea": "auto"
+    },
+    "borderColor": {
+      "button": "rgb(0, 0, 0)",
+      "input": "rgb(118, 118, 118)",
+      "select": "rgb(118, 118, 118)",
+      "textarea": "rgb(118, 118, 118)"
+    },
+    "borderStyle": {
+      "button": "outset",
+      "input": "inset",
+      "select": "solid",
+      "textarea": "solid"
+    },
+    "borderWidth": {
+      "button": "2px",
+      "input": "2px",
+      "select": "1px",
+      "textarea": "1px"
+    },
+    "boxSizing": {
+      "button": "border-box",
+      "input": "content-box",
+      "select": "border-box",
+      "textarea": "content-box"
+    },
     "display": {
       "button": "inline-block",
       "input": "inline-block",
@@ -24,13 +54,19 @@
       "select": "13.3333px",
       "textarea": "13.3333px"
     },
+    "fontStyle": {
+      "button": "normal",
+      "input": "normal",
+      "select": "normal",
+      "textarea": "normal"
+    },
     "fontWeight": {
       "button": "400",
       "input": "400",
       "select": "400",
       "textarea": "400"
     },
-    "fontStyle": {
+    "letterSpacing": {
       "button": "normal",
       "input": "normal",
       "select": "normal",
@@ -41,24 +77,6 @@
       "input": "normal",
       "select": "normal",
       "textarea": "normal"
-    },
-    "verticalAlign": {
-      "button": "baseline",
-      "input": "baseline",
-      "select": "baseline",
-      "textarea": "baseline"
-    },
-    "appearance": {
-      "button": "auto",
-      "input": "auto",
-      "select": "auto",
-      "textarea": "auto"
-    },
-    "boxSizing": {
-      "button": "border-box",
-      "input": "content-box",
-      "select": "border-box",
-      "textarea": "content-box"
     },
     "margin": {
       "button": "0px",
@@ -72,29 +90,23 @@
       "select": "0px",
       "textarea": "2px"
     },
-    "borderWidth": {
-      "button": "2px",
-      "input": "2px",
-      "select": "1px",
-      "textarea": "1px"
-    },
-    "borderStyle": {
-      "button": "outset",
-      "input": "inset",
-      "select": "solid",
-      "textarea": "solid"
-    },
-    "borderColor": {
-      "button": "rgb(0, 0, 0)",
-      "input": "rgb(118, 118, 118)",
-      "select": "rgb(118, 118, 118)",
-      "textarea": "rgb(118, 118, 118)"
-    },
     "textAlign": {
       "button": "center",
       "input": "start",
       "select": "start",
       "textarea": "start"
+    },
+    "textTransform": {
+      "button": "none",
+      "input": "none",
+      "select": "none",
+      "textarea": "none"
+    },
+    "verticalAlign": {
+      "button": "baseline",
+      "input": "baseline",
+      "select": "baseline",
+      "textarea": "baseline"
     },
     "whiteSpace": {
       "button": "normal",
