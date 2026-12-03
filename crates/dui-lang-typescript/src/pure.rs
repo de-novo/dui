@@ -26,6 +26,7 @@ pub(super) struct Compiler<'a> {
     active: BTreeMap<(String, String), usize>,
     export_cache: BTreeMap<(String, String), Option<m::Expr>>,
     first_visit_hooks: bool,
+    element_rects: bool,
 }
 
 #[derive(Clone, Default)]
@@ -601,7 +602,17 @@ impl<'a> Compiler<'a> {
             active: BTreeMap::new(),
             export_cache: BTreeMap::new(),
             first_visit_hooks: false,
+            element_rects: false,
         }
+    }
+
+    /// Enable the canvas-camera measurement lowering: `getBoundingClientRect()` calls
+    /// compile to an explicit `elementRect` leaf instead of failing the pure compilation.
+    /// Only the versioned registry camera rule enables this, and it rewrites the leaves
+    /// against the documented runtime host measurement before the expression is recorded.
+    pub(super) fn with_element_rects(mut self) -> Self {
+        self.element_rects = true;
+        self
     }
 
     /// Compile a project hook for the first client render. React state reads use their
@@ -1488,6 +1499,15 @@ impl<'a> Compiler<'a> {
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
             if optional_method && property != "find" {
                 return None;
+            }
+            if property == "getBoundingClientRect"
+                && argument_nodes.is_empty()
+                && self.element_rects
+            {
+                return Some(m::Expr::Builtin {
+                    name: "elementRect".into(),
+                    arguments: vec![receiver],
+                });
             }
             match property {
                 "get" if argument_nodes.len() == 1 => {
