@@ -8,6 +8,8 @@
 // quality. `--alignment order` keeps the historical document-order pairing for
 // comparison. Rows with outcome `missing` name audited properties for which Chrome
 // has a non-default computed value while the expanded model has no active declaration.
+// Missing rows with a matching built-CSS rule for that property are reported separately
+// as `dropped`: extraction or candidate attachment lost a rule that should have competed.
 import { readFileSync, writeFileSync } from "node:fs";
 import {
   alignElements,
@@ -15,6 +17,7 @@ import {
   chromeAlignmentElements,
   chromeParentMap,
   collectModelElements,
+  literalValue,
   modelAlignmentElements,
 } from "./oracle-alignment.mts";
 import {
@@ -442,6 +445,339 @@ function chromeComparable(expected: string | null, actual: string | undefined): 
   return keyword(expected) === keyword(actual);
 }
 
+function modelClasses(element: Json): { yes: Set<string>; uncertain: boolean } {
+  const evidence = element.classEvidence;
+  if (evidence) {
+    return {
+      yes: new Set(
+        (evidence.classes ?? [])
+          .filter((fact: Json) => fact.presence === "present")
+          .map((fact: Json) => fact.name),
+      ),
+      uncertain:
+        evidence.closed === false ||
+        (evidence.classes ?? []).some((fact: Json) => fact.presence === "maybe"),
+    };
+  }
+  const expr = element.props?.className ?? element.props?.class;
+  const value = literalValue(expr);
+  if (typeof value === "string") {
+    return {
+      yes: new Set(value.split(/\s+/).filter(Boolean)),
+      uncertain: false,
+    };
+  }
+  return { yes: new Set(), uncertain: expr !== undefined };
+}
+
+function modelAttributes(element: Json): { attrs: Map<string, string>; unknown: Set<string> } {
+  const attrs = new Map<string, string>();
+  const unknown = new Set<string>();
+  for (const [rawName, expr] of Object.entries(element.props ?? {})) {
+    if (
+      rawName === "children" ||
+      rawName === "key" ||
+      rawName === "ref" ||
+      rawName === "style" ||
+      rawName.startsWith("on") ||
+      rawName.startsWith("...")
+    )
+      continue;
+    const name = (
+      rawName === "className" ? "class" : rawName === "htmlFor" ? "for" : rawName
+    ).toLowerCase();
+    const value = literalValue(expr);
+    if (typeof value === "string") attrs.set(name, value);
+    else if (typeof value === "number" || typeof value === "boolean")
+      attrs.set(name, String(value));
+    else unknown.add(name);
+  }
+  return { attrs, unknown };
+}
+
+function elementSiblings(element: Json): Json[] {
+  return (element.__parent?.children ?? []).filter(
+    (child: Json) =>
+      child.kind === "element" || (typeof child.tag === "string" && Array.isArray(child.style)),
+  );
+}
+
+function elementIndex(element: Json): number {
+  return elementSiblings(element).indexOf(element);
+}
+
+function matchAttributeSelector(selector: Json, element: Json): boolean {
+  const { attrs, unknown } = modelAttributes(element);
+  const name = String(selector.name ?? "").toLowerCase();
+  const actual = attrs.get(name);
+  if (actual === undefined) {
+    if (selector.operator === undefined && unknown.has(name)) return false;
+    return false;
+  }
+  if (selector.operator === undefined) return true;
+  const expectedRaw = String(selector.value ?? "");
+  const left = selector.caseInsensitive ? actual.toLowerCase() : actual;
+  const expected = selector.caseInsensitive ? expectedRaw.toLowerCase() : expectedRaw;
+  switch (selector.operator) {
+    case "equals":
+      return left === expected;
+    case "includes":
+      return left.split(/\s+/).includes(expected);
+    case "dash-match":
+      return left === expected || left.startsWith(`${expected}-`);
+    case "prefix":
+      return expected !== "" && left.startsWith(expected);
+    case "suffix":
+      return expected !== "" && left.endsWith(expected);
+    case "substring":
+      return expected !== "" && left.includes(expected);
+    default:
+      return false;
+  }
+}
+
+function matchCompoundSelector(compound: Json, element: Json): boolean {
+  if ((compound.pseudoClasses ?? []).some((pseudo: Json) => pseudo.element === true)) return false;
+  if (
+    compound.tag &&
+    String(element.tag ?? "").toLowerCase() !== String(compound.tag).toLowerCase()
+  )
+    return false;
+  const classes = modelClasses(element);
+  for (const name of compound.classes ?? []) {
+    if (!classes.yes.has(name)) return false;
+  }
+  const { attrs } = modelAttributes(element);
+  for (const id of compound.ids ?? []) {
+    if (attrs.get("id") !== id) return false;
+  }
+  for (const attribute of compound.attributes ?? []) {
+    if (!matchAttributeSelector(attribute, element)) return false;
+  }
+  for (const pseudo of compound.pseudoClasses ?? []) {
+    if (!matchPseudoSelector(pseudo, element)) return false;
+  }
+  return true;
+}
+
+function previousElements(element: Json): Json[] {
+  const siblings = elementSiblings(element);
+  const index = siblings.indexOf(element);
+  return index < 0 ? [] : siblings.slice(0, index);
+}
+
+function matchComplexSelectorAt(ast: Json, element: Json, compoundIndex: number): boolean {
+  const compounds = ast.compounds ?? [];
+  if (!matchCompoundSelector(compounds[compoundIndex] ?? {}, element)) return false;
+  if (compoundIndex === 0) return true;
+  const combinator = ast.combinators?.[compoundIndex - 1] ?? "descendant";
+  const previous = compoundIndex - 1;
+  if (combinator === "child") {
+    return !!element.__parent && matchComplexSelectorAt(ast, element.__parent, previous);
+  }
+  if (combinator === "descendant") {
+    let ancestor = element.__parent;
+    while (ancestor) {
+      if (matchComplexSelectorAt(ast, ancestor, previous)) return true;
+      ancestor = ancestor.__parent;
+    }
+    return false;
+  }
+  const preceding = previousElements(element);
+  if (combinator === "adjacent-sibling") {
+    const sibling = preceding.at(-1);
+    return !!sibling && matchComplexSelectorAt(ast, sibling, previous);
+  }
+  if (combinator === "general-sibling") {
+    return preceding.some((sibling) => matchComplexSelectorAt(ast, sibling, previous));
+  }
+  return false;
+}
+
+function matchSelectorAst(ast: Json, element: Json): boolean {
+  if (
+    !ast ||
+    ast.parseError === true ||
+    !Array.isArray(ast.compounds) ||
+    ast.compounds.length === 0
+  )
+    return false;
+  return matchComplexSelectorAt(ast, element, ast.compounds.length - 1);
+}
+
+function descendantsOf(element: Json): Json[] {
+  const out: Json[] = [];
+  const visit = (node: Json) => {
+    for (const child of node.children ?? []) {
+      if (
+        child.kind === "element" ||
+        (typeof child.tag === "string" && Array.isArray(child.style))
+      ) {
+        out.push(child);
+        visit(child);
+      }
+    }
+  };
+  visit(element);
+  return out;
+}
+
+function matchRelativeSelector(ast: Json, element: Json): boolean {
+  const compounds = ast.compounds ?? [];
+  const combinators = ast.combinators ?? [];
+  if (combinators.length === compounds.length && compounds.length > 0) {
+    const leading = combinators[0];
+    const relativeAst = { ...ast, combinators: combinators.slice(1) };
+    const candidates =
+      leading === "child"
+        ? (element.children ?? []).filter(
+            (child: Json) =>
+              child.kind === "element" ||
+              (typeof child.tag === "string" && Array.isArray(child.style)),
+          )
+        : leading === "adjacent-sibling"
+          ? [elementSiblings(element)[elementIndex(element) + 1]].filter(Boolean)
+          : leading === "general-sibling"
+            ? elementSiblings(element).slice(elementIndex(element) + 1)
+            : descendantsOf(element);
+    return candidates.some((candidate: Json) =>
+      matchComplexSelectorAt(relativeAst, candidate, compounds.length - 1),
+    );
+  }
+  return descendantsOf(element).some((descendant) => matchSelectorAst(ast, descendant));
+}
+
+function nthMatches(argument: string | undefined, index: number): boolean {
+  if (!argument) return false;
+  const text = argument.trim().toLowerCase().replace(/\s+/g, "");
+  if (text === "odd") return index % 2 === 1;
+  if (text === "even") return index % 2 === 0;
+  if (/^[+-]?\d+$/.test(text)) return index === parseInt(text, 10);
+  const match = /^([+-]?\d*)n([+-]\d+)?$/.exec(text);
+  if (!match) return false;
+  const a =
+    match[1] === "" || match[1] === "+" ? 1 : match[1] === "-" ? -1 : parseInt(match[1], 10);
+  const b = match[2] ? parseInt(match[2], 10) : 0;
+  if (a === 0) return index === b;
+  const n = (index - b) / a;
+  return Number.isInteger(n) && n >= 0;
+}
+
+function matchPseudoSelector(pseudo: Json, element: Json): boolean {
+  const name = String(pseudo.name ?? "");
+  if (name === "is" || name === "where")
+    return (pseudo.selectors ?? []).some((selector: Json) => matchSelectorAst(selector, element));
+  if (name === "not")
+    return !(pseudo.selectors ?? []).some((selector: Json) => matchSelectorAst(selector, element));
+  if (name === "has")
+    return (pseudo.selectors ?? []).some((selector: Json) =>
+      matchRelativeSelector(selector, element),
+    );
+  const siblings = elementSiblings(element);
+  const index = siblings.indexOf(element) + 1;
+  const typeSiblings = siblings.filter(
+    (sibling) =>
+      String(sibling.tag ?? "").toLowerCase() === String(element.tag ?? "").toLowerCase(),
+  );
+  const typeIndex = typeSiblings.indexOf(element) + 1;
+  switch (name) {
+    case "root":
+      return !element.__parent;
+    case "first-child":
+      return index === 1;
+    case "last-child":
+      return index === siblings.length;
+    case "only-child":
+      return siblings.length === 1;
+    case "nth-child":
+      return nthMatches(pseudo.argument, index);
+    case "nth-last-child":
+      return nthMatches(pseudo.argument, siblings.length - index + 1);
+    case "first-of-type":
+      return typeIndex === 1;
+    case "last-of-type":
+      return typeIndex === typeSiblings.length;
+    case "only-of-type":
+      return typeSiblings.length === 1;
+    case "nth-of-type":
+      return nthMatches(pseudo.argument, typeIndex);
+    case "nth-last-of-type":
+      return nthMatches(pseudo.argument, typeSiblings.length - typeIndex + 1);
+    case "empty":
+      return (element.children ?? []).every((child: Json) => child.kind !== "element");
+    case "hover":
+    case "active":
+    case "focus":
+    case "focus-visible":
+    case "focus-within":
+    case "checked":
+    case "disabled":
+    case "enabled":
+      return false;
+    default:
+      return false;
+  }
+}
+
+function ruleWhenApplies(
+  rule: Json,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+): boolean {
+  for (const when of rule.when ?? []) {
+    if ((when.unsupported ?? []).length > 0) return false;
+    if (when.colorScheme && when.colorScheme !== scheme) return false;
+    const bound = (length: Json | undefined) => {
+      if (!length) return null;
+      if (length.unit === "px") return length.value;
+      if (length.unit === "rem" || length.unit === "em") return length.value * rootFontSize;
+      return null;
+    };
+    const min = bound(when.minWidth);
+    const max = bound(when.maxWidth);
+    if (when.minWidth && min === null) return false;
+    if (when.maxWidth && max === null) return false;
+    if (min !== null && width !== undefined && width < min) return false;
+    if (max !== null && width !== undefined && width > max) return false;
+  }
+  return true;
+}
+
+function normalizeCssProperty(name: string): string {
+  return name.replace(/-/g, "").toLowerCase();
+}
+
+function ruleSuppliesProperty(rule: Json, cssProperty: string): boolean {
+  const wanted = normalizeCssProperty(cssProperty);
+  return (rule.declarations ?? []).some(
+    (declaration: Json) =>
+      normalizeCssProperty(String(declaration.cssProperty ?? "")) === wanted ||
+      (declaration.longhands ?? []).some(
+        (longhand: Json) => normalizeCssProperty(String(longhand.cssProperty ?? "")) === wanted,
+      ) ||
+      (declaration.omittedLonghandResets ?? []).some(
+        (longhand: Json) => normalizeCssProperty(String(longhand.cssProperty ?? "")) === wanted,
+      ),
+  );
+}
+
+function droppedRulesFor(
+  model: Json,
+  element: Json,
+  cssProperty: string,
+  scheme: string | undefined,
+  width: number | undefined,
+  rootFontSize: number,
+): Json[] {
+  return (model.builtCssCascade?.rules ?? []).filter(
+    (rule: Json) =>
+      ruleSuppliesProperty(rule, cssProperty) &&
+      ruleWhenApplies(rule, scheme, width, rootFontSize) &&
+      matchSelectorAst(rule.selectorAst, element),
+  );
+}
+
 function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
@@ -473,7 +809,7 @@ function main(): void {
   const alignment = alignElements(modelAlignment, chromeAlignment, alignmentMode);
   const chromeParents = chromeParentMap(chrome);
   const rows: Json[] = [];
-  const counts = { match: 0, wrong: 0, unresolved: 0, notComparable: 0, missing: 0 };
+  const counts = { match: 0, wrong: 0, unresolved: 0, notComparable: 0, missing: 0, dropped: 0 };
   for (const pair of alignment.pairs) {
     const index = pair.modelIndex;
     const element = modelWithParents[pair.modelIndex];
@@ -497,6 +833,15 @@ function main(): void {
       )
         continue;
       counts.missing += 1;
+      const droppedRules = droppedRulesFor(
+        model,
+        element,
+        missingProperty.cssProperty,
+        scheme,
+        chrome.viewport?.width,
+        rootFontSize,
+      );
+      if (droppedRules.length > 0) counts.dropped += 1;
       rows.push({
         elementIndex: index,
         nodeId: element.id,
@@ -504,7 +849,8 @@ function main(): void {
         property: missingProperty.modelProperty,
         cssProperty: missingProperty.cssProperty,
         chrome: chromeValue,
-        outcome: "missing",
+        outcome: droppedRules.length > 0 ? "dropped" : "missing",
+        droppedRuleIds: droppedRules.map((rule: Json) => rule.id),
         inheritedParentValue,
         initial:
           missingProperty.initial ??
@@ -577,16 +923,22 @@ function main(): void {
     },
     wrong: rows.filter((row) => row.outcome === "wrong"),
     missingRows: rows.filter((row) => row.outcome === "missing"),
+    droppedRows: rows.filter((row) => row.outcome === "dropped"),
     rows,
   };
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; not-comparable ${counts.notComparable}; missing ${counts.missing}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; not-comparable ${counts.notComparable}; missing ${counts.missing}; dropped ${counts.dropped}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(
       `wrong ${row.tag}[${row.elementIndex}] ${row.property}: dui=${JSON.stringify(row.comparedValue ?? row.dui)} chrome=${JSON.stringify(row.chrome)}`,
+    );
+  }
+  for (const row of report.droppedRows.slice(0, 40)) {
+    console.log(
+      `dropped ${row.tag}[${row.elementIndex}] ${row.property}: chrome=${JSON.stringify(row.chrome)} rules=${JSON.stringify(row.droppedRuleIds)}`,
     );
   }
   for (const row of report.missingRows.slice(0, 40)) {

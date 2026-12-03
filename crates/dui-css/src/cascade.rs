@@ -832,7 +832,7 @@ fn parse_compound(text: &str) -> (m::CssSelectorCompound, BTreeSet<String>, bool
     (out, limits, ok)
 }
 
-pub(crate) fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
+pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
     // Tokenize at top level, treating whitespace as descendant unless an explicit combinator follows.
     let mut pieces: Vec<(bool, String)> = Vec::new(); // true compound, false combinator text
     let mut start = 0usize;

@@ -378,3 +378,131 @@ fn supports_queries_use_the_versioned_chromium_baseline() {
     assert_eq!(baseline.engine, m::BuiltCssSupportEngine::Chromium);
     assert!(!baseline.data_version.is_empty());
 }
+
+#[test]
+fn media_is_certain_branch_survives_an_unknown_has_branch() {
+    let model = fixture_source(
+        tempfile::tempdir().expect("temp").path(),
+        concat!(
+            "function Child() { return <span className=\"b\" />; }\n",
+            "export default function Screen() { return <main className=\"a\"><Child /></main>; }\n",
+        ),
+        "@media (width<=768px) { :is(.a,.a:has(.b)) { flex-direction: column; } }\n",
+    );
+    let root = screen_root(&model);
+    let declarations: Vec<_> = root
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == P::Direction)
+        .collect();
+    assert!(
+        declarations.iter().any(|declaration| {
+            declaration
+                .when
+                .as_ref()
+                .and_then(|when| when.max_width.as_ref())
+                .is_some_and(|width| width.value == 768.)
+        }),
+        "the certain `.a` branch must keep the viewport-dependent rule attached: {declarations:#?}"
+    );
+}
+
+#[test]
+fn standalone_unknown_has_selector_remains_a_candidate() {
+    let model = fixture_source(
+        tempfile::tempdir().expect("temp").path(),
+        concat!(
+            "function Child() { return <span className=\"b\" />; }\n",
+            "export default function Screen() { return <main className=\"a\"><Child /></main>; }\n",
+        ),
+        "@media (width<=768px) { .a:has(.b) { flex-direction: column; } }\n",
+    );
+    let root = screen_root(&model);
+    let declaration = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::Direction)
+        .expect("direction declaration");
+    let reference = declaration
+        .cascade
+        .as_ref()
+        .expect("unknown :has() must keep cascade candidates");
+    let table = model.built_css_cascade.as_ref().expect("table");
+    let selectors: Vec<_> = candidate_rule_ids(table, reference)
+        .iter()
+        .map(|id| {
+            table
+                .rules
+                .iter()
+                .find(|rule| &rule.id == id)
+                .expect("rule")
+                .selector
+                .as_str()
+        })
+        .collect();
+    assert!(
+        selectors.contains(&".a:has(.b)"),
+        "an unknown descendant branch may over-include, never drop: {selectors:?}"
+    );
+}
+
+#[test]
+fn where_not_and_nested_selector_lists_keep_the_certain_subject() {
+    let model = fixture(
+        tempfile::tempdir().expect("temp").path(),
+        concat!(
+            "@media (width<=768px) {\n",
+            "  :where(.card,.card:has(.inside)) { flex-direction: column; }\n",
+            "}\n",
+            ".card:not(.missing,.other:has(.inside)) { row-gap: 1px; }\n",
+        ),
+    );
+    let root = screen_root(&model);
+    assert!(
+        root.style
+            .iter()
+            .any(|declaration| declaration.property == P::Direction),
+        ":where() branches must use the same certain-match semantics as :is(): {:#?}",
+        root.style
+    );
+    assert!(
+        root.style
+            .iter()
+            .any(|declaration| declaration.property == P::RowGap),
+        "a selector-list argument to :not() must not drop a certain non-match: {:#?}",
+        root.style
+    );
+}
+
+#[test]
+fn is_and_where_use_selectors_level_4_specificity() {
+    let model = fixture_source(
+        tempfile::tempdir().expect("temp").path(),
+        "export default function Screen() { return <div id=\"hero\" className=\"card\" />; }\n",
+        concat!(
+            ":is(#hero,.card) { color: #ff0000; }\n",
+            ".card { color: #0000ff; }\n",
+            ":where(#hero,.card) { row-gap: 1px; }\n",
+            ".card { row-gap: 2px; }\n",
+        ),
+    );
+    let root = screen_root(&model);
+    let color = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::Color)
+        .expect("color");
+    assert!(
+        matches!(&color.value, V::Color { value } if value == "#ff0000"),
+        ":is() must use its most specific argument: {color:#?}"
+    );
+    let row_gap = root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == P::RowGap)
+        .expect("row gap");
+    assert!(
+        matches!(&row_gap.value, V::Length { value, .. } if *value == 2.),
+        ":where() must contribute zero specificity: {row_gap:#?}"
+    );
+}
