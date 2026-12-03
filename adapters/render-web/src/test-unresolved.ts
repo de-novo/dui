@@ -196,6 +196,25 @@ function fixtureModel(rootBackground: Json[]): Json {
                   children: [],
                   location,
                 },
+                {
+                  kind: "element",
+                  id: "svg-inline-style-probe",
+                  tag: "path",
+                  props: {
+                    d: { kind: "literal", value: "M2 2h20" },
+                    style: {
+                      kind: "literal",
+                      value: {
+                        opacity: 0.72,
+                        stroke: "rgb(1, 2, 3)",
+                        strokeDasharray: "5 4",
+                        strokeWidth: 4,
+                      },
+                    },
+                  },
+                  children: [],
+                  location,
+                },
               ],
               location,
             },
@@ -693,6 +712,8 @@ async function main(): Promise<void> {
         const svg = document.querySelector('[data-dui-node="svg-probe"]');
         const circle = document.querySelector('[data-dui-node="svg-circle-probe"]');
         const lowered = document.querySelector('[data-dui-node="svg-lowered-probe"]');
+        const inline = document.querySelector('[data-dui-node="svg-inline-style-probe"]');
+        const inlineComputed = inline ? getComputedStyle(inline) : undefined;
         return {
           viewBox: svg?.getAttribute('viewBox'),
           strokeWidth: circle?.getAttribute('stroke-width'),
@@ -701,6 +722,10 @@ async function main(): Promise<void> {
           fillOpacity: circle?.getAttribute('fill-opacity'),
           computedStrokeWidth: circle ? getComputedStyle(circle).strokeWidth : '',
           loweredStrokeWidth: lowered?.getAttribute('stroke-width'),
+          inlineStroke: inlineComputed?.stroke,
+          inlineStrokeWidth: inlineComputed?.strokeWidth,
+          inlineStrokeDasharray: inlineComputed?.strokeDasharray,
+          inlineOpacity: inlineComputed?.opacity,
         };
       })()`,
     )) as Json;
@@ -711,6 +736,10 @@ async function main(): Promise<void> {
     assert.equal(svgAttributes.fillOpacity, "0.5");
     assert.equal(svgAttributes.computedStrokeWidth, "2.5px");
     assert.equal(svgAttributes.loweredStrokeWidth, "1.75");
+    assert.equal(svgAttributes.inlineStroke, "rgb(1, 2, 3)");
+    assert.equal(svgAttributes.inlineStrokeWidth, "4px");
+    assert.equal(svgAttributes.inlineStrokeDasharray, "5 4");
+    assert.equal(svgAttributes.inlineOpacity, "0.72");
 
     const alignment = (await cdp.evaluate(
       on.page,

@@ -714,12 +714,6 @@ impl<'a> Expander<'a> {
                         || path.join(".")
                             == name.split_once('.').map(|(_, rest)| rest).unwrap_or(""))
             }
-            sm::Expr::Item { list, path } => {
-                list.rsplit('.').next() == Some(base)
-                    && (name == base
-                        || path.join(".")
-                            == name.split_once('.').map(|(_, rest)| rest).unwrap_or(""))
-            }
             _ => false,
         });
         let first = matches.next()?;
