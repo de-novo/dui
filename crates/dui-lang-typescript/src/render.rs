@@ -3291,7 +3291,7 @@ impl Context<'_> {
         }
         None
     }
-    fn pure_host_scope(&self) -> crate::pure::HostScope {
+    pub(crate) fn pure_host_scope(&self) -> crate::pure::HostScope {
         let mut names = BTreeMap::new();
         for (name, value) in &self.constants {
             names.insert(
