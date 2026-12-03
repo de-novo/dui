@@ -20,7 +20,7 @@ use tree_sitter::Node as Ast;
 const PACKAGE: &str = "@de-novo/canvas";
 const MINIMUM: [u64; 3] = [0, 2, 0];
 const MAXIMUM_MAJOR: u64 = 1;
-const MAX_SCAN: usize = 4096;
+const MAX_SCAN: usize = 65536;
 
 fn semver(version: &str) -> Option<[u64; 3]> {
     let mut parts = version.split(|c: char| c == '.' || c == '-' || c == '+');
