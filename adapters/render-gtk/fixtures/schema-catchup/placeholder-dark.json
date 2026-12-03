@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "display"
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "column"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "direction"
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 260,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "width"
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#000000"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "background"
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "placeholder",
+            "id": "dui-expand/placeholder",
+            "reason": "a long diagnostic reason that stays in the tooltip rather than becoming visible content",
+            "subject": "package export"
+          },
+          {
+            "kind": "element",
+            "id": "dui-expand/after",
+            "tag": "div",
+            "style": [
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 10,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "height"
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "dark"
+  },
+  "tokens": []
+}

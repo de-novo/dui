@@ -1,0 +1,352 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "grid"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "display"
+            }
+          },
+          {
+            "property": "paddingStart",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "paddingStart"
+            }
+          },
+          {
+            "property": "paddingEnd",
+            "value": {
+              "kind": "length",
+              "value": 16,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "paddingEnd"
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "dui-expand/form",
+            "tag": "form",
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "grid"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "display"
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 100,
+                  "unit": "percent"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "width"
+                }
+              },
+              {
+                "property": "maxWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 384,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "maxWidth"
+                }
+              },
+              {
+                "property": "paddingStart",
+                "value": {
+                  "kind": "length",
+                  "value": 32,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "paddingStart"
+                }
+              },
+              {
+                "property": "paddingEnd",
+                "value": {
+                  "kind": "length",
+                  "value": 32,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "fixture",
+                  "text": "paddingEnd"
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "dui-expand/input",
+                "tag": "input",
+                "style": [
+                  {
+                    "property": "boxSizing",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "border-box"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "boxSizing"
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 100,
+                      "unit": "percent"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 36,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  },
+                  {
+                    "property": "paddingStart",
+                    "value": {
+                      "kind": "length",
+                      "value": 12,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "paddingStart"
+                    }
+                  },
+                  {
+                    "property": "paddingEnd",
+                    "value": {
+                      "kind": "length",
+                      "value": 12,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "paddingEnd"
+                    }
+                  },
+                  {
+                    "property": "borderWidth",
+                    "value": {
+                      "kind": "length",
+                      "value": 1,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderWidth"
+                    }
+                  },
+                  {
+                    "property": "borderColor",
+                    "value": {
+                      "kind": "color",
+                      "value": "#333333"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderColor"
+                    }
+                  },
+                  {
+                    "property": "borderStyle",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "solid"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderStyle"
+                    }
+                  },
+                  {
+                    "property": "background",
+                    "value": {
+                      "kind": "color",
+                      "value": "#ffffff"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "background"
+                    }
+                  }
+                ],
+                "children": []
+              },
+              {
+                "kind": "element",
+                "id": "dui-expand/select",
+                "tag": "select",
+                "style": [
+                  {
+                    "property": "boxSizing",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "border-box"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "boxSizing"
+                    }
+                  },
+                  {
+                    "property": "width",
+                    "value": {
+                      "kind": "length",
+                      "value": 100,
+                      "unit": "percent"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "width"
+                    }
+                  },
+                  {
+                    "property": "height",
+                    "value": {
+                      "kind": "length",
+                      "value": 36,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "height"
+                    }
+                  },
+                  {
+                    "property": "marginTop",
+                    "value": {
+                      "kind": "length",
+                      "value": 8,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "marginTop"
+                    }
+                  },
+                  {
+                    "property": "borderWidth",
+                    "value": {
+                      "kind": "length",
+                      "value": 1,
+                      "unit": "px"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderWidth"
+                    }
+                  },
+                  {
+                    "property": "borderColor",
+                    "value": {
+                      "kind": "color",
+                      "value": "#333333"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderColor"
+                    }
+                  },
+                  {
+                    "property": "borderStyle",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "solid"
+                    },
+                    "from": {
+                      "syntax": "fixture",
+                      "text": "borderStyle"
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "element",
+                    "id": "dui-expand/option",
+                    "tag": "option",
+                    "style": [],
+                    "children": [
+                      {
+                        "kind": "text",
+                        "id": "dui-expand/option-text",
+                        "parts": [
+                          {
+                            "kind": "literal",
+                            "value": "English"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": []
+}

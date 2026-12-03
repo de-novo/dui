@@ -1,0 +1,229 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "display"
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "row"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "direction"
+            }
+          },
+          {
+            "property": "alignItems",
+            "value": {
+              "kind": "keyword",
+              "value": "start"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "alignItems"
+            }
+          },
+          {
+            "property": "color",
+            "value": {
+              "kind": "color",
+              "value": "#111111"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "color"
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "background"
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 80,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "width"
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 40,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "height"
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "dui-expand/icon",
+            "tag": "svg",
+            "style": [],
+            "children": [
+              {
+                "kind": "element",
+                "id": "dui-expand/icon-circle",
+                "tag": "circle",
+                "style": [],
+                "children": [],
+                "props": {
+                  "cx": {
+                    "kind": "literal",
+                    "value": 12
+                  },
+                  "cy": {
+                    "kind": "literal",
+                    "value": 12
+                  },
+                  "r": {
+                    "kind": "literal",
+                    "value": 8
+                  },
+                  "fill": {
+                    "kind": "literal",
+                    "value": "none"
+                  },
+                  "stroke": {
+                    "kind": "literal",
+                    "value": "currentColor"
+                  },
+                  "strokeWidth": {
+                    "kind": "literal",
+                    "value": 2
+                  }
+                }
+              },
+              {
+                "kind": "element",
+                "id": "dui-expand/icon-path",
+                "tag": "path",
+                "style": [],
+                "children": [],
+                "props": {
+                  "d": {
+                    "kind": "literal",
+                    "value": "m6 9 6 6 6-6"
+                  },
+                  "fill": {
+                    "kind": "literal",
+                    "value": "none"
+                  },
+                  "stroke": {
+                    "kind": "literal",
+                    "value": "currentColor"
+                  },
+                  "stroke-width": {
+                    "kind": "literal",
+                    "value": 2
+                  },
+                  "strokeLinecap": {
+                    "kind": "literal",
+                    "value": "round"
+                  },
+                  "strokeLinejoin": {
+                    "kind": "literal",
+                    "value": "round"
+                  }
+                }
+              },
+              {
+                "kind": "element",
+                "id": "dui-expand/icon-line",
+                "tag": "line",
+                "style": [],
+                "children": [],
+                "props": {
+                  "x1": {
+                    "kind": "literal",
+                    "value": 4
+                  },
+                  "y1": {
+                    "kind": "literal",
+                    "value": 20
+                  },
+                  "x2": {
+                    "kind": "literal",
+                    "value": 20
+                  },
+                  "y2": {
+                    "kind": "literal",
+                    "value": 20
+                  },
+                  "stroke": {
+                    "kind": "literal",
+                    "value": "currentColor"
+                  },
+                  "stroke-width": {
+                    "kind": "literal",
+                    "value": 1.5
+                  }
+                }
+              }
+            ],
+            "props": {
+              "viewBox": {
+                "kind": "literal",
+                "value": "0 0 24 24"
+              },
+              "width": {
+                "kind": "literal",
+                "value": 24
+              },
+              "height": {
+                "kind": "literal",
+                "value": 24
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": []
+}
