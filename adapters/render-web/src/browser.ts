@@ -478,6 +478,9 @@ function computeStyleValues(
   customProperties: Set<string>,
 ): { values: StyleValues; unresolved: UnresolvedIssue[] } {
   const values: StyleValues = {};
+  for (const property of INHERITED_PROPERTIES) {
+    if (parentValues[property]) values[property] = parentValues[property];
+  }
   const unresolved: UnresolvedIssue[] = [];
   for (const declaration of node.style ?? []) {
     if (!conditionActive(declaration.when, element, scope)) continue;
