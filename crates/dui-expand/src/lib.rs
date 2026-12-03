@@ -899,6 +899,40 @@ fn js_string(value: &RuntimeValue) -> Option<String> {
     }
 }
 
+fn json_stringify_pure(value: &RuntimeValue, in_array: bool) -> Option<String> {
+    match value {
+        RuntimeValue::Undefined => in_array.then(|| "null".to_owned()),
+        RuntimeValue::Null => Some("null".into()),
+        RuntimeValue::Bool(value) => Some(value.to_string()),
+        RuntimeValue::String(value) => serde_json::to_string(value).ok(),
+        RuntimeValue::Number(value) => {
+            if !value.is_finite() {
+                return Some("null".into());
+            }
+            if *value == 0.0 {
+                return Some("0".into());
+            }
+            serde_json::Number::from_f64(*value).map(|number| number.to_string())
+        }
+        RuntimeValue::Array(items) => {
+            let mut parts = Vec::with_capacity(items.len());
+            for item in items {
+                parts.push(json_stringify_pure(item, true)?);
+            }
+            Some(format!("[{}]", parts.join(",")))
+        }
+        RuntimeValue::LocalArray(items) => {
+            let items = items.borrow();
+            let mut parts = Vec::with_capacity(items.len());
+            for item in items.iter() {
+                parts.push(json_stringify_pure(item, true)?);
+            }
+            Some(format!("[{}]", parts.join(",")))
+        }
+        _ => None,
+    }
+}
+
 fn js_number(value: &RuntimeValue) -> Option<f64> {
     match value {
         RuntimeValue::Undefined => Some(f64::NAN),
@@ -2029,6 +2063,18 @@ impl<'a> Expander<'a> {
                         }
                     }
                     _ => Eval::unknown(),
+                }
+            }
+            "json.stringify" => {
+                let Some(value) = values.first() else {
+                    return Eval::unknown();
+                };
+                match json_stringify_pure(value, false) {
+                    Some(value) => Eval::known(RuntimeValue::String(value)),
+                    None if matches!(value, RuntimeValue::Undefined) => {
+                        Eval::known(RuntimeValue::Undefined)
+                    }
+                    None => Eval::unknown(),
                 }
             }
             "join" => {

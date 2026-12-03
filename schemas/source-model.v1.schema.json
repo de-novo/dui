@@ -836,6 +836,7 @@
                 "includes",
                 "at",
                 "join",
+                "json.stringify",
                 "math.round",
                 "round",
                 "math.abs",

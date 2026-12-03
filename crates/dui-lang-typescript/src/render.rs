@@ -2495,7 +2495,9 @@ impl Context<'_> {
                     if pattern.kind() != "object_pattern" {
                         continue;
                     }
-                    if self.file.name(statement, "kind") != Some("const")
+                    if !statement
+                        .child(0)
+                        .is_some_and(|token| token.kind() == "const")
                         || statement.end_byte() > usage.start_byte()
                     {
                         return Some(None);

@@ -1482,6 +1482,7 @@ impl<'a> Check<'a> {
                         | "includes"
                         | "at"
                         | "join"
+                        | "json.stringify"
                         | "reverse"
                         | "keys"
                         | "size"

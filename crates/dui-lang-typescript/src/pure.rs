@@ -9,7 +9,7 @@ use tree_sitter::Node as Ast;
 
 const MAX_WORK: usize = 2048;
 const MAX_DEPTH: usize = 64;
-const MAX_STATEMENTS: usize = 24;
+const MAX_STATEMENTS: usize = 64;
 const MAX_RECURSION_UNROLL: usize = 3;
 
 /// Values visible in the render scope that called the pure compiler. They are host
@@ -645,7 +645,16 @@ impl<'a> Compiler<'a> {
         let body = field(node, "body")?;
         let lexical = Lexical::default();
         let body = if body.kind() == "statement_block" {
-            self.statements_expression(file, children(body), &lexical, true, 0)?
+            let chain = self
+                .memo_body(file, body, &lexical, true, 0)
+                .or_else(|| self.statements_expression(file, children(body), &lexical, true, 0));
+            match chain {
+                Some(expr) if has_opaque(&expr) => self
+                    .program_body(file, body, &lexical, true, 0)
+                    .unwrap_or(expr),
+                Some(expr) => expr,
+                None => self.program_body(file, body, &lexical, true, 0)?,
+            }
         } else {
             self.expression(file, body, &lexical, true, 0)
         };
@@ -875,11 +884,18 @@ impl<'a> Compiler<'a> {
         }
         let body = field(function, "body")?;
         let body = if body.kind() == "statement_block" {
-            self.memo_body(file, body, &inner, host_active, depth + 1)
+            let chain = self
+                .memo_body(file, body, &inner, host_active, depth + 1)
                 .or_else(|| {
                     self.statements_expression(file, children(body), &inner, host_active, depth + 1)
-                })
-                .or_else(|| self.program_body(file, body, &inner, host_active, depth + 1))?
+                });
+            match chain {
+                Some(expr) if has_opaque(&expr) => self
+                    .program_body(file, body, &inner, host_active, depth + 1)
+                    .unwrap_or(expr),
+                Some(expr) => expr,
+                None => self.program_body(file, body, &inner, host_active, depth + 1)?,
+            }
         } else {
             self.expression(file, body, &inner, host_active, depth + 1)
         };
@@ -1406,6 +1422,17 @@ impl<'a> Compiler<'a> {
             {
                 return Some(m::Expr::Builtin {
                     name: "array.isArray".into(),
+                    arguments: arguments(self),
+                });
+            }
+            if unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "JSON"
+                && self.global(file, "JSON", lexical, host_active)
+                && property == "stringify"
+                && argument_nodes.len() == 1
+            {
+                return Some(m::Expr::Builtin {
+                    name: "json.stringify".into(),
                     arguments: arguments(self),
                 });
             }
