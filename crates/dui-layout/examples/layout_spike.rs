@@ -451,16 +451,25 @@ fn coretext_helper() -> Result<PathBuf, String> {
         .ok_or_else(|| "cannot locate Cargo profile directory".to_owned())?;
     let output = profile_dir.join("coretext-measurer");
     let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/coretext/text_measure.swift");
-    let rebuild = match (fs::metadata(&source), fs::metadata(&output)) {
-        (Ok(source_meta), Ok(output_meta)) => {
+    let shared_source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../adapters/render-macos/Sources/DuiMacModel/CoreTextMeasure.swift");
+    let rebuild = match (
+        fs::metadata(&source),
+        fs::metadata(&shared_source),
+        fs::metadata(&output),
+    ) {
+        (Ok(source_meta), Ok(shared_meta), Ok(output_meta)) => {
             source_meta.modified().ok() > output_meta.modified().ok()
+                || shared_meta.modified().ok() > output_meta.modified().ok()
         }
-        (Ok(_), Err(_)) => true,
-        (Err(error), _) => return Err(format!("read {}: {error}", source.display())),
+        (Ok(_), Ok(_), Err(_)) => true,
+        (Err(error), _, _) => return Err(format!("read {}: {error}", source.display())),
+        (_, Err(error), _) => return Err(format!("read {}: {error}", shared_source.display())),
     };
     if rebuild {
         let status = Command::new("swiftc")
             .arg("-O")
+            .arg(&shared_source)
             .arg(&source)
             .arg("-o")
             .arg(&output)
