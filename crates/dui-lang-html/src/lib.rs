@@ -625,6 +625,42 @@ fn model_properties(css_property: &str) -> Vec<m::StyleProperty> {
     out
 }
 
+
+fn subject_could_match(rule: &m::BuiltCssRule, dom: &Dom, index: usize) -> bool {
+    let Some(subject) = rule.selector_ast.compounds.last() else {
+        return true;
+    };
+    let node = &dom.nodes[index];
+    let tag = node.tag.as_deref().unwrap_or_default();
+    if subject
+        .pseudo_classes
+        .iter()
+        .any(|pseudo| pseudo.name == "root")
+        && tag != "html"
+    {
+        return false;
+    }
+    if let Some(selector_tag) = &subject.tag
+        && !selector_tag.eq_ignore_ascii_case(tag)
+    {
+        return false;
+    }
+    let class_text = node.attrs.get("class").and_then(Value::as_str).unwrap_or("");
+    let classes: BTreeSet<&str> = class_text.split_ascii_whitespace().collect();
+    if subject
+        .classes
+        .iter()
+        .any(|class| !classes.contains(class.as_str()))
+    {
+        return false;
+    }
+    let id = node.attrs.get("id").and_then(Value::as_str).unwrap_or("");
+    if subject.ids.iter().any(|wanted| wanted != id) {
+        return false;
+    }
+    true
+}
+
 struct Build<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
@@ -641,20 +677,30 @@ struct Build<'a> {
 }
 
 impl Build<'_> {
-    fn style(&self, _index: usize) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
+    fn style(&self, index: usize) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
         let Some(table) = self.cascade else {
             return (vec![], vec![]);
         };
         let mut style = Vec::new();
         let mut seen = BTreeSet::new();
         for rule in &table.rules {
+            if !subject_could_match(rule, self.dom, index) {
+                continue;
+            }
             for declaration in &rule.declarations {
                 for longhand in declaration
                     .longhands
                     .iter()
                     .chain(declaration.omitted_longhand_resets.iter())
                 {
-                    for property in model_properties(&longhand.css_property) {
+                    let properties = if longhand.css_property == "grid-template-columns"
+                        && matches!(longhand.value, m::StyleValue::Tracks { .. })
+                    {
+                        vec![m::StyleProperty::GridTemplateColumns]
+                    } else {
+                        model_properties(&longhand.css_property)
+                    };
+                    for property in properties {
                         if !seen.insert((longhand.css_property.clone(), property)) {
                             continue;
                         }
@@ -1071,7 +1117,7 @@ fn extract_document(
         overlay_mode: false,
     };
     let document = document_style(&build, html, body);
-    let root_index = body.unwrap_or(0);
+    let root_index = html.or(body).unwrap_or(0);
     let root = build.convert(root_index).unwrap_or_else(|| {
         m::Node::Placeholder(m::Placeholder {
             id: format!("{}#missing-body", dom.path),

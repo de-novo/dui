@@ -931,6 +931,11 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
+    if let Some((_, value)) = declaration(css_property, raw)
+        && !matches!(value, m::StyleValue::Unresolved { .. })
+    {
+        return value;
+    }
     if raw.contains("calc(")
         || raw.contains("clamp(")
         || raw.contains("min(")
@@ -940,11 +945,6 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             return value;
         }
         return raw_unresolved(raw, "CSS calculation requires cascade-time evaluation");
-    }
-    if let Some((_, value)) = declaration(css_property, raw)
-        && !matches!(value, m::StyleValue::Unresolved { .. })
-    {
-        return value;
     }
     if let Some(value) = crate::value::length(raw) {
         return value;

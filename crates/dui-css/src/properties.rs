@@ -52,6 +52,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("border-bottom-left-radius", P::BorderBottomLeftRadius),
     ("display", P::Display),
     ("grid-template-columns", P::GridColumnMinimum),
+    ("grid-template-rows", P::GridTemplateRows),
     ("overflow-x", P::OverflowX),
     ("overflow-y", P::OverflowY),
     ("gap", P::Gap),
