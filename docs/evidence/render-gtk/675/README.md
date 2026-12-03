@@ -19,4 +19,12 @@ Each fixture directory contains the GTK and web renderings, exported per-node bo
 
 ## Real models
 
-Pending final generation.
+Real models were mapped locally with the coordinator harness, expanded from the raw run `source-model.json`, rendered by GTK on the Boat VM and by `render-web` locally, then compared by node id at a 2px threshold. These are evidence measurements, not pass gates: the remaining mismatches are dominated by pre-existing approximate-layout and font-metric differences plus honestly reported unrenderable declarations.
+
+| model | viewport | bounds within 2px | side-by-side |
+|---|---:|---:|---|
+| Obora login (`mock:LoginPage.bag-object`) | 1440x920 | 3/27 | [`web/gtk`](real/obora-login-1440/side-by-side.png) |
+| Obora login (`mock:LoginPage.bag-object`) | 390x844 | 6/27 | [`web/gtk`](real/obora-login-390/side-by-side.png) |
+| /demo Viewer | 1440x920 | 17/307 | [`web/gtk`](real/demo-viewer-1440/side-by-side.png) |
+
+Each directory contains both renderings, exported bounds, the comparison JSON, and the GTK unresolved/unrenderable report. `gtk.png` files include the post-paint diagnostic badges; badge compositing does not participate in layout.
