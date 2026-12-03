@@ -106,3 +106,41 @@ export default function App({error,onRetry}:{error:string,onRetry?:() => void}) 
         "{root}"
     );
 }
+
+#[test]
+fn string_concatenation_inlines_immutable_local_values() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function App({selectedId,diffActive,diffsByPath,screens}:{
+  selectedId?: string;
+  diffActive: boolean;
+  diffsByPath: Record<string, {kind:string}|undefined>;
+  screens: Array<{id:string,path:string}>;
+}) {
+  return <div>{screens.map((screen) => {
+    const screenDiff = diffActive ? diffsByPath[screen.path] : undefined;
+    return <article key={screen.id} className={
+      "card" +
+      (selectedId === screen.id ? " selected" : "") +
+      (screenDiff ? ` diff-${screenDiff.kind}` : "")
+    } />
+  })}</div>
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let root = serde_json::to_value(&app(&model).root).expect("json");
+    let text = serde_json::to_string(&root).expect("text");
+    assert!(text.contains(r#""operator":"+""#), "{text}");
+    assert!(text.contains(r#""kind":"conditional""#), "{text}");
+    assert!(text.contains("diffActive"), "{text}");
+    assert!(text.contains("diffsByPath"), "{text}");
+    let class_text =
+        serde_json::to_string(&root["children"][0]["children"][0]["props"]["className"])
+            .expect("class");
+    assert!(!class_text.contains("screenDiff"), "{class_text}");
+    assert!(!class_text.contains(r#""kind":"opaque""#), "{class_text}");
+}

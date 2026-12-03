@@ -4212,6 +4212,32 @@ impl<'a> Expander<'a> {
         location: &sm::Location,
     ) {
         for (key, value) in &object.fields {
+            let css_key = key
+                .chars()
+                .flat_map(|character| {
+                    if character.is_ascii_uppercase() {
+                        vec!['-', character.to_ascii_lowercase()]
+                    } else {
+                        vec![character]
+                    }
+                })
+                .collect::<String>();
+            if matches!(
+                value,
+                RuntimeValue::Undefined
+                    | RuntimeValue::Null
+                    | RuntimeValue::String(_)
+                    | RuntimeValue::Number(_)
+            ) {
+                unresolved.retain(|item| {
+                    !(item.syntax == sm::StyleSyntax::Inline
+                        && (item.text.trim_start().starts_with(&format!("{}:", key))
+                            || item.text.trim_start().starts_with(&format!("{}:", css_key))))
+                });
+            }
+            if matches!(value, RuntimeValue::Undefined | RuntimeValue::Null) {
+                continue;
+            }
             let Some((property, value)) = (match (key.as_str(), value) {
                 ("width", RuntimeValue::Number(value)) => Some((
                     sm::StyleProperty::Width,
@@ -4244,13 +4270,6 @@ impl<'a> Expander<'a> {
             }) else {
                 continue;
             };
-            unresolved.retain(|item| {
-                !(item.syntax == sm::StyleSyntax::Inline
-                    && item
-                        .text
-                        .trim_start()
-                        .starts_with(&format!("{}:", key.to_lowercase())))
-            });
             if let Some(existing) = style
                 .iter_mut()
                 .find(|declaration| declaration.property == property)
@@ -4946,8 +4965,8 @@ impl<'a> Expander<'a> {
         } else {
             self.expand_nodes(children, scope, stack)
         };
-        let dynamic_style = resolved.remove("style").and_then(|value| match value {
-            RuntimeValue::Object(object) => Some(object),
+        let dynamic_style = resolved.get("style").and_then(|value| match value {
+            RuntimeValue::Object(object) => Some(object.clone()),
             _ => None,
         });
         let mut resolved_style = self.rewrite_declarations(style, scope);
@@ -7805,7 +7824,7 @@ mod tests {
         root_element["props"] = json!({
             "style": {
                 "kind":"object",
-                "properties":{"opacity":{"kind":"literal","value":0.4}}
+                "properties":{"opacity":{"kind":"literal","value":0.4},"stroke":{"kind":"literal","value":"var(--primary)"},"strokeWidth":{"kind":"literal","value":4},"motionPath":{"kind":"object","properties":{}}}
             }
         });
         root_element["style"] = json!([{
@@ -7814,6 +7833,12 @@ mod tests {
             "cascade":{"candidateSetId":"c000001","cssProperty":"opacity","proof":"definition-local-incomplete"},
             "from":{"syntax":"stylesheet","text":"opacity:0.2","location":location()},
         }]);
+        root_element["unresolvedStyle"] = json!([
+            {"syntax":"inline","text":"stroke: edge.stroke","reason":"Unsupported style syntax","location":location()},
+            {"syntax":"inline","text":"strokeWidth: edge.strokeWidth","reason":"Unsupported style syntax","location":location()},
+            {"syntax":"inline","text":"opacity: edge.opacity","reason":"Unsupported style syntax","location":location()},
+            {"syntax":"inline","text":"motionPath: edge.motionPath","reason":"Unsupported style syntax","location":location()},
+        ]);
         let source = model(vec![component("root", root_element, vec![])]);
         let expanded = expand(&source, BTreeMap::new()).expect("expansion");
         let sm::Node::Element(root) = &root_component(&expanded.model).root else {
@@ -7829,6 +7854,25 @@ mod tests {
             sm::StyleValue::Number { value } if value == 0.4
         ));
         assert_eq!(opacity.cascade, None);
+        let style_prop = serde_json::to_string(root.props.get("style").expect("style prop"))
+            .expect("style prop json");
+        assert!(style_prop.contains("stroke"), "{style_prop}");
+        assert!(style_prop.contains("strokeWidth"), "{style_prop}");
+        assert!(
+            !root
+                .unresolved_style
+                .iter()
+                .any(|entry| entry.text.starts_with("strokeWidth:")),
+            "a proven scalar inline value resolves its extraction fallback: {:?}",
+            root.unresolved_style
+        );
+        assert!(
+            root.unresolved_style
+                .iter()
+                .any(|entry| entry.text.starts_with("motionPath:")),
+            "a non-scalar object value must keep its extraction fallback: {:?}",
+            root.unresolved_style
+        );
     }
 
     #[test]

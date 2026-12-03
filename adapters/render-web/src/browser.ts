@@ -1307,7 +1307,7 @@ function roleTag(node: Json): string {
 function propExpressionProblems(node: Json): UnresolvedIssue[] {
   const issues: UnresolvedIssue[] = [];
   for (const [name, expression] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || name === "assetSrc") continue;
+    if (name.startsWith("on") || name === "assetSrc" || name === "style") continue;
     const problem = expressionProblem(expression as Json);
     if (problem) {
       issues.push({ property: name, text: problem.text, reason: problem.reason });
@@ -1318,6 +1318,75 @@ function propExpressionProblems(node: Json): UnresolvedIssue[] {
 
 function elementUnresolvedIssues(node: Json, styleIssues: UnresolvedIssue[]): UnresolvedIssue[] {
   return [...styleIssues, ...propExpressionProblems(node)];
+}
+
+const REACT_UNITLESS_STYLE_PROPERTIES = new Set([
+  "animationIterationCount",
+  "aspectRatio",
+  "borderImageOutset",
+  "borderImageSlice",
+  "borderImageWidth",
+  "boxFlex",
+  "boxFlexGroup",
+  "boxOrdinalGroup",
+  "columnCount",
+  "columns",
+  "flex",
+  "flexGrow",
+  "flexPositive",
+  "flexShrink",
+  "flexNegative",
+  "flexOrder",
+  "fontWeight",
+  "gridArea",
+  "gridColumn",
+  "gridColumnEnd",
+  "gridColumnSpan",
+  "gridColumnStart",
+  "gridRow",
+  "gridRowEnd",
+  "gridRowSpan",
+  "gridRowStart",
+  "lineClamp",
+  "lineHeight",
+  "opacity",
+  "order",
+  "orphans",
+  "scale",
+  "tabSize",
+  "widows",
+  "zIndex",
+  "zoom",
+  "fillOpacity",
+  "floodOpacity",
+  "stopOpacity",
+  "strokeDasharray",
+  "strokeDashoffset",
+  "strokeMiterlimit",
+  "strokeOpacity",
+  "strokeWidth",
+]);
+
+function reactStylePropertyName(name: string): string {
+  if (name.startsWith("--")) return name;
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
+  const expression = node.props?.style as Json | undefined;
+  if (!expression || expressionProblem(expression)) return;
+  const value = evaluateExpr(expression, scope);
+  if (!isObject(value) || Array.isArray(value)) return;
+  for (const [name, entry] of Object.entries(value)) {
+    if (entry === undefined || entry === null) continue;
+    let css: string | undefined;
+    if (typeof entry === "number" && Number.isFinite(entry)) {
+      css = REACT_UNITLESS_STYLE_PROPERTIES.has(name) ? String(entry) : `${entry}px`;
+    } else if (typeof entry === "string") {
+      css = entry;
+    }
+    if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
+  }
 }
 
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
@@ -1638,6 +1707,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
+      applyInlineStyleProp(entry.element, entry.node, entry.scope);
     }
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
@@ -1716,6 +1786,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     label.hidden = true;
     rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
+    applyInlineStyleProp(element, node, scope);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);

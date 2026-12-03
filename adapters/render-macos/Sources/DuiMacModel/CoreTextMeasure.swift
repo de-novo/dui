@@ -1,4 +1,14 @@
+#if canImport(AppKit)
 import AppKit
+public typealias CoreTextFont = NSFont
+public typealias CoreTextColor = NSColor
+public typealias CoreTextFontWeight = NSFont.Weight
+#elseif canImport(UIKit)
+import UIKit
+public typealias CoreTextFont = UIFont
+public typealias CoreTextColor = UIColor
+public typealias CoreTextFontWeight = UIFont.Weight
+#endif
 import CoreText
 import Foundation
 
@@ -28,7 +38,7 @@ public struct CoreTextLayoutMeasure {
 /// Keeping these operations in one implementation is what makes layout
 /// measurement and painted glyph geometry comparable.
 public enum CoreTextMeasure {
-    public static func fontWeight(_ value: Double) -> NSFont.Weight {
+    public static func fontWeight(_ value: Double) -> CoreTextFontWeight {
         switch value {
         case ..<150: return .ultraLight
         case ..<250: return .thin
@@ -49,11 +59,12 @@ public enum CoreTextMeasure {
         }.filter { !$0.isEmpty }
     }
 
-    public static func applyWeightAndStyle(_ input: NSFont, _ weightValue: Double, _ italic: Bool) -> NSFont {
-        var font = input
-        let weightName = font.fontName.lowercased()
+    public static func applyWeightAndStyle(_ input: CoreTextFont, _ weightValue: Double, _ italic: Bool) -> CoreTextFont {
+        let weightName = input.fontName.lowercased()
         let alreadyHeavy = weightName.contains("bold") || weightName.contains("semibold")
             || weightName.contains("heavy") || weightName.contains("black")
+        #if canImport(AppKit)
+        var font = input
         if weightValue >= 600 && !alreadyHeavy {
             font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
         }
@@ -61,21 +72,29 @@ public enum CoreTextMeasure {
             font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
         }
         return font
+        #else
+        var traits = input.fontDescriptor.symbolicTraits
+        if weightValue >= 600 && !alreadyHeavy { traits.insert(.traitBold) }
+        if italic { traits.insert(.traitItalic) }
+        guard traits != input.fontDescriptor.symbolicTraits,
+              let descriptor = input.fontDescriptor.withSymbolicTraits(traits) else { return input }
+        return UIFont(descriptor: descriptor, size: input.pointSize)
+        #endif
     }
 
-    public static func chromeMonospaceFont(size: Double, weight: Double, italic: Bool) -> NSFont {
+    public static func chromeMonospaceFont(size: Double, weight: Double, italic: Bool) -> CoreTextFont {
         // The headless-Chrome oracle's monospace advances match Menlo. Core Text's
         // ui-monospace face is about 2.66% wider on the measured runs.
-        let base = NSFont(name: "Menlo", size: size)
-            ?? NSFont.monospacedSystemFont(ofSize: size, weight: fontWeight(weight))
+        let base = CoreTextFont(name: "Menlo", size: size)
+            ?? CoreTextFont.monospacedSystemFont(ofSize: size, weight: fontWeight(weight))
         return applyWeightAndStyle(base, weight, italic)
     }
 
-    public static func systemFallbackFont(size: Double, weight: Double, italic: Bool) -> NSFont {
-        applyWeightAndStyle(NSFont.systemFont(ofSize: size, weight: fontWeight(weight)), weight, italic)
+    public static func systemFallbackFont(size: Double, weight: Double, italic: Bool) -> CoreTextFont {
+        applyWeightAndStyle(CoreTextFont.systemFont(ofSize: size, weight: fontWeight(weight)), weight, italic)
     }
 
-    public static func makeFont(_ stack: String, _ size: Double, _ weight: Double, _ italic: Bool) -> NSFont {
+    public static func makeFont(_ stack: String, _ size: Double, _ weight: Double, _ italic: Bool) -> CoreTextFont {
         for name in familyNames(stack) {
             let key = name.lowercased()
             switch key {
@@ -85,16 +104,16 @@ public enum CoreTextMeasure {
                 return chromeMonospaceFont(size: size, weight: weight, italic: italic)
             case "sans-serif":
                 if Locale.preferredLanguages.first?.hasPrefix("ko") == true,
-                   let korean = NSFont(name: "Apple SD Gothic Neo", size: size) {
+                   let korean = CoreTextFont(name: "Apple SD Gothic Neo", size: size) {
                     return applyWeightAndStyle(korean, weight, italic)
                 }
                 return systemFallbackFont(size: size, weight: weight, italic: italic)
             case "serif":
-                if let serif = NSFont(name: "Times New Roman", size: size) {
+                if let serif = CoreTextFont(name: "Times New Roman", size: size) {
                     return applyWeightAndStyle(serif, weight, italic)
                 }
             default:
-                if let named = NSFont(name: name, size: size) {
+                if let named = CoreTextFont(name: name, size: size) {
                     return applyWeightAndStyle(named, weight, italic)
                 }
             }
@@ -126,7 +145,7 @@ public enum CoreTextMeasure {
         var leading: Double = 0
         var missingGlyphs: Int = 0
 
-        mutating func append(text: String, font: NSFont) {
+        mutating func append(text: String, font: CoreTextFont) {
             guard !text.isEmpty else { return }
             let attributed = NSAttributedString(string: text, attributes: [.font: font])
             let line = CTLineCreateWithAttributedString(attributed)
@@ -161,12 +180,12 @@ public enum CoreTextMeasure {
         }
     }
 
-    public static func segmentedRuns(text: String, family: String, size: Double, weight: Double, italic: Bool) -> [(text: String, font: NSFont)] {
+    public static func segmentedRuns(text: String, family: String, size: Double, weight: Double, italic: Bool) -> [(text: String, font: CoreTextFont)] {
         let font = makeFont(family, size, weight, italic)
-        let koreanFont = NSFont(name: "Apple SD Gothic Neo", size: size).map {
+        let koreanFont = CoreTextFont(name: "Apple SD Gothic Neo", size: size).map {
             applyWeightAndStyle($0, weight, italic)
         }
-        var output: [(text: String, font: NSFont)] = []
+        var output: [(text: String, font: CoreTextFont)] = []
         var run = ""
         var runUsesKorean = false
         for character in text {
@@ -202,6 +221,11 @@ public enum CoreTextMeasure {
         let fontAscent = Double(CTFontGetAscent(font))
         let fontDescent = Double(CTFontGetDescent(font))
         let fontLeading = Double(CTFontGetLeading(font))
+        #if canImport(AppKit)
+        let displayName = font.displayName ?? ""
+        #else
+        let displayName = font.familyName
+        #endif
         return CoreTextRunMeasure(
             width: shaped.width,
             ascent: shaped.ascent,
@@ -214,7 +238,7 @@ public enum CoreTextMeasure {
             // Using the shaped run (rather than only the primary font) preserves CJK fallback metrics.
             normalLineHeight: shaped.ascent.rounded() + shaped.descent.rounded(),
             fontName: font.fontName,
-            displayName: font.displayName ?? "",
+            displayName: displayName,
             missingGlyphs: shaped.missingGlyphs
         )
     }
@@ -226,7 +250,7 @@ public enum CoreTextMeasure {
         weight: Double,
         italic: Bool,
         letterSpacing: Double,
-        color: NSColor,
+        color: CoreTextColor,
         decoration: String? = nil
     ) -> NSAttributedString {
         let output = NSMutableAttributedString()

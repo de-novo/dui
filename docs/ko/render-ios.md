@@ -28,7 +28,13 @@ iOS 렌더 어댑터는 source model schema v1의 명시적 픽셀 검증 어댑
 
 ## Layout path
 
-geometry는 네이티브 SwiftUI layout API가 생성한다. 어댑터는 schema 단위를 숫자로 해석한 뒤 그 숫자를 SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing과 alignment, `Grid`, `.offset`, `.zIndex`에 전달한다. 현재 supported proof 3셀은 `.frame(width:)`, `.frame(height:)`, `.background(Color)`, 그리고 absolute fixture 배치를 위한 `.offset`을 사용한다. supported 셀에는 custom adapter layout 예외가 없다. 넓은 exploratory 렌더링도 같은 네이티브 primitive를 사용하며, 검증된 네이티브 mapping이 없는 property는 `unsupported`로 남는다.
+명시적 expanded-model capture harness에는 두 mode가 있다. `layoutTree`가 없는 job은 legacy native-layout path를 유지한다. 어댑터는 schema 단위를 숫자로 해석한 뒤 그 숫자를 SwiftUI `.frame`, `.padding`, `HStack`/`VStack` spacing과 alignment, `Grid`, `.offset`, `.zIndex`에 전달한다. 현재 supported proof 3셀은 `.frame(width:)`, `.frame(height:)`, `.background(Color)`, 그리고 absolute fixture 배치를 위한 `.offset`을 사용한다. supported 셀에는 custom adapter layout 예외가 없다. 넓은 exploratory 렌더링도 같은 네이티브 primitive를 사용하며, 검증된 네이티브 mapping이 없는 property는 `unsupported`로 남는다.
+
+`layoutTree`가 있는 job은 shared-layout verification path다. `dui layout-boxes`는 simulator 밖에서 tree를 계산하고 `adapters/render-macos/.build/debug/dui-coretext-measurer`를 JSON-lines measurer로 사용한다. iOS host는 macOS verification renderer와 같은 Apple `CoreTextMeasure.swift` 구현과 같은 shared-layout schema type을 컴파일하며, UIKit copy로 fork하지 않는다. 주어진 좌표에 각 box와 각 `textLines` fragment를 그리며, CSS box나 text fragment를 다시 layout, wrap, align하지 않는다. CSS-styled control은 CSS box로 그린다. 스타일이 없는 것으로 증명된 `appearance: auto`(또는 platform-native appearance keyword) control에만 네이티브 UIKit chrome을 사용한다. 이것은 명시적 simulator verification이며 기본 `dui map` 또는 `dui open` 경로가 아니다.
+
+iOS와 macOS는 Core Text font resolution과 fallback을 공유하지만 정확한 font environment는 공유하지 않는다. simulator는 UIKit system font를 사용하고 macOS는 AppKit system font를 사용하며 플랫폼 font version도 다를 수 있다. 따라서 shared implementation은 cross-platform pixel equality를 주장하지 않는다. glyph probe는 그 차이를 숨기지 않고 PR evidence에 iOS measurement를 macOS measurer output 옆에 기록한다.
+
+`python3 adapters/render-ios/tools/test_glyph_coverage.py`는 simulator glyph-coverage proof다. intentionally missing first family로 `한국어 中文 😀`를 measure하고 paint하며, 두 operation 모두 missing glyph가 0이고 보이는 non-background glyph pixel이 있어야 한다.
 
 ## locked proof metric
 

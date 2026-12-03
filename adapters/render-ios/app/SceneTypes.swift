@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import UIKit
 
 public struct RGBAColor {
     public var red: Double
@@ -35,6 +36,10 @@ public struct RGBAColor {
 
     public func multipliedAlpha(_ factor: Double) -> RGBAColor {
         RGBAColor(red: red, green: green, blue: blue, alpha: alpha * factor)
+    }
+
+    public var uiColor: UIColor {
+        UIColor(red: red, green: green, blue: blue, alpha: alpha)
     }
 }
 

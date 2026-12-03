@@ -1,6 +1,7 @@
 # GPUI 렌더러
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
+> **오래된 번역 플레이스홀더**: 이 문서는 영문판의 공유 레이아웃 업데이트를 아직 반영하지 않았습니다. [영문 원문](../en/render-gpui.md)을 기준으로 삼으십시오. 영문이 권위 있는 소스입니다.
 
 > 상태: dui 0.4 G3 실험 구현. 1382개 셀 중 377개에 공식 렌더러 증명이 있고 1005개는 아직 unsupported입니다.
 
