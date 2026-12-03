@@ -1,12 +1,14 @@
 [English](../en/render-android.md) | 简体中文 | [한국어](../ko/render-android.md)
 
+> **过期翻译提示**：英文版已加入 Android shared-layout  rollout 细节；本节翻译尚未同步。请以[英文原文](../en/render-android.md)为准。
+
 # Android 渲染适配器
 
 `adapters/render-android/` 是平台 id `android` 的 dui 0.4 G3 适配器脚手架。它读取带版本的 source model，并用 Jetpack Compose 绘制。它不会从 Android 源代码提取模型。
 
 ## 状态
 
-已在 Android emulator 上使用原生 Compose layout 运行官方渲染器证明。**1,447 个单元中有 217 个为 supported**：1,422 个 style 单元中的 211 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,230 个因为尚未实现完整的原生 layout 语义探针而为 unsupported。
+已在 Android emulator 上使用原生 Compose layout 运行官方渲染器证明。**1,453 个单元中有 217 个为 supported**：1,428 个 style 单元中的 211 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,236 个因为尚未实现完整的原生 layout 语义探针而为 unsupported。
 
 测得的渲染器环境为 `dui-compose-api37` AVD，模拟器设备 `emu64a16k`，型号 `sdk_gphone16k_arm64`，Android 17/API 37 `arm64-v8a`；物理面板为 1080x2400、density 420；捕获 viewport 为 density override 160（比例因子 1.0）下的 390x844 和 1440x920；font scale 为 1.0，`sp` 单元另用 1.3。捕获产物和 `proof-report.json` 生成在 `adapters/render-android/build/captures/`，不会提交。
 
@@ -14,7 +16,7 @@
 
 | 路径 | 用途 |
 |---|---|
-| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和 `crates/dui-core/src/source_model/validate.rs` 中的 `accepts` 表以程序方式派生完整单元列表。当前列表有 1,447 个不重复单元。 |
+| `tools/cells.py` | 从 `schemas/source-model.v1.schema.json` 和 `crates/dui-core/src/source_model/validate.rs` 中的 `accepts` 表以程序方式派生完整单元列表。当前列表有 1,453 个不重复单元。 |
 | `tools/generate_fixtures.py` | 写出 `fixtures/cells.json`（一个 schema-v1 模型，每个单元都有可独立寻址的组件）和 `fixtures/expectations.json`。 |
 | `tools/generate_column.py` | 写出诚实的 bootstrap 列文件，并验证它与派生单元列表保持同步。 |
 | `tools/model-validator/` | 通过 `dui_core::source_model::SourceModel::from_json` 验证 fixture 的小型 Rust 命令。它有自己的 workspace 表和 lock 文件。 |
