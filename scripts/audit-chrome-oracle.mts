@@ -1,6 +1,27 @@
 #!/usr/bin/env node
-// Compare every resolved expanded-model style value with a Chrome computed-style dump.
+// Compare resolved expanded-model style values with a Chrome computed-style dump.
+// Usage:
+//   node scripts/audit-chrome-oracle.mts --model expanded.json --component COMPONENT \
+//     --chrome chrome.json [--out report.json] [--alignment identity|order] [--fail-on-wrong]
+// The default `identity` alignment pairs elements by stable evidence (tag, id,
+// classes, attributes, text, depth, and static-document xpath) and reports pairing
+// quality. `--alignment order` keeps the historical document-order pairing for
+// comparison. Rows with outcome `missing` name audited properties for which Chrome
+// has a non-default computed value while the expanded model has no active declaration.
 import { readFileSync, writeFileSync } from "node:fs";
+import {
+  alignElements,
+  bodySubtreeElements,
+  chromeAlignmentElements,
+  chromeParentMap,
+  collectModelElements,
+  modelAlignmentElements,
+} from "./oracle-alignment.mts";
+import {
+  declarationCovers,
+  isDefaultComputedValue,
+  missingAuditProperties,
+} from "./oracle-missing.mts";
 
 type Json = Record<string, any>;
 
@@ -10,6 +31,7 @@ type Args = {
   chrome?: string;
   out?: string;
   failOnWrong: boolean;
+  alignment?: "identity" | "order";
 };
 
 function args(argv: string[]): Args {
@@ -17,6 +39,7 @@ function args(argv: string[]): Args {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--fail-on-wrong") out.failOnWrong = true;
+    else if (arg === "--alignment") out.alignment = argv[++i] as "identity" | "order";
     else if (arg.startsWith("--")) {
       const key = arg.slice(2) as "model" | "component" | "chrome" | "out";
       out[key] = argv[++i];
@@ -27,26 +50,6 @@ function args(argv: string[]): Args {
 
 function readJson(path: string): Json {
   return JSON.parse(readFileSync(path, "utf8"));
-}
-
-function children(node: Json): Json[] {
-  return node.children ?? [];
-}
-
-function collectElements(node: Json, parent: Json | null, out: Json[] = []): Json[] {
-  if (node.kind === "element" || (typeof node.tag === "string" && Array.isArray(node.style))) {
-    node.__parent = parent;
-    out.push(node);
-  }
-  for (const child of children(node))
-    collectElements(
-      child,
-      node.kind === "element" || (typeof node.tag === "string" && Array.isArray(node.style))
-        ? node
-        : parent,
-      out,
-    );
-  return out;
 }
 
 function pxLength(value: Json, rootFontSize: number): number | null {
@@ -345,7 +348,7 @@ function main(): void {
   const options = args(process.argv.slice(2));
   if (!options.model || !options.component || !options.chrome) {
     console.error(
-      "usage: node scripts/audit-chrome-oracle.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--fail-on-wrong]",
+      "usage: node scripts/audit-chrome-oracle.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--alignment identity|order] [--fail-on-wrong]",
     );
     process.exit(2);
   }
@@ -357,23 +360,60 @@ function main(): void {
     model.documentStyle?.rootFontSize?.unit === "px" ? model.documentStyle.rootFontSize.value : 16;
   const scheme = model.documentStyle?.colorScheme;
   const modelWithParents: Json[] = [];
-  collectElements(component.root, null, modelWithParents);
-  const chromeElements = (chrome.elements ?? []).filter((element: Json) => {
-    const bodyIndex = (chrome.elements ?? []).findIndex((item: Json) => item.tag === "body");
-    return element.index > bodyIndex && element.rendered === true;
+  collectModelElements(component.root).forEach((element, index) => {
+    element.__modelIndex = index;
+    modelWithParents.push(element);
   });
-  const paired = Math.min(modelWithParents.length, chromeElements.length);
+  const alignmentMode = options.alignment ?? "identity";
+  // The compatibility mode intentionally reproduces the historical audit input:
+  // body itself was excluded and pairing started at its first rendered descendant.
+  const chromeElements = bodySubtreeElements(chrome, alignmentMode === "identity").filter(
+    (element: Json) => element.rendered === true,
+  );
+  const modelAlignment = modelAlignmentElements(modelWithParents);
+  const chromeAlignment = chromeAlignmentElements(chromeElements);
+  const alignment = alignElements(modelAlignment, chromeAlignment, alignmentMode);
+  const chromeParents = chromeParentMap(chrome);
   const rows: Json[] = [];
-  const counts = { match: 0, wrong: 0, unresolved: 0, notComparable: 0 };
-  const tagMismatches: Json[] = [];
-  for (let index = 0; index < paired; index += 1) {
-    const element = modelWithParents[index];
-    const dom = chromeElements[index];
-    if (String(element.tag).toLowerCase() !== String(dom.tag).toLowerCase()) {
-      tagMismatches.push({ index, model: element.tag, chrome: dom.tag });
-      continue;
-    }
+  const counts = { match: 0, wrong: 0, unresolved: 0, notComparable: 0, missing: 0 };
+  for (const pair of alignment.pairs) {
+    const index = pair.modelIndex;
+    const element = modelWithParents[pair.modelIndex];
+    const dom = chromeElements[pair.chromeIndex];
+    if (!pair.tagMatch) continue;
     const styles = effectiveStyles(element, scheme, chrome.viewport?.width, rootFontSize);
+    const activeProperties = new Set<string>(styles.keys());
+    for (const missingProperty of missingAuditProperties) {
+      if (declarationCovers(activeProperties, missingProperty)) continue;
+      const chromeValue = dom.computed?.[missingProperty.cssProperty];
+      if (typeof chromeValue !== "string" || chromeValue === "") continue;
+      const parent = chromeParents.get(Number(dom.index));
+      const inheritedParentValue = parent?.computed?.[missingProperty.cssProperty];
+      if (
+        isDefaultComputedValue(
+          missingProperty,
+          chromeValue,
+          inheritedParentValue,
+          dom.computed?.color,
+        )
+      )
+        continue;
+      counts.missing += 1;
+      rows.push({
+        elementIndex: index,
+        nodeId: element.id,
+        tag: element.tag,
+        property: missingProperty.modelProperty,
+        cssProperty: missingProperty.cssProperty,
+        chrome: chromeValue,
+        outcome: "missing",
+        inheritedParentValue,
+        initial:
+          missingProperty.initial ??
+          (missingProperty.currentColorInitial ? "currentColor" : undefined),
+        alignmentConfidence: pair.confidence,
+      });
+    }
     for (const declaration of element.style ?? []) {
       if (styles.get(declaration.property) !== declaration) continue;
       const audited = comparableValue(declaration, element, styles, rootFontSize);
@@ -387,6 +427,7 @@ function main(): void {
         cssProperty,
         dui: declaration.value,
         chrome: chromeValue,
+        alignmentConfidence: pair.confidence,
       };
       if (audited.unresolved) {
         counts.unresolved += 1;
@@ -419,25 +460,44 @@ function main(): void {
     component: options.component,
     counts,
     alignment: {
-      modelElements: modelWithParents.length,
-      chromeElements: chromeElements.length,
-      paired,
-      tagMismatches,
+      ...alignment,
+      tagMismatches: alignment.tagMismatches.map((pair) => ({
+        modelIndex: pair.modelIndex,
+        chromeIndex: pair.chromeIndex,
+        model: modelWithParents[pair.modelIndex]?.tag,
+        chrome: chromeElements[pair.chromeIndex]?.tag,
+        confidence: pair.confidence,
+      })),
+      lowConfidence: alignment.lowConfidence.map((pair) => ({
+        modelIndex: pair.modelIndex,
+        chromeIndex: pair.chromeIndex,
+        model: modelWithParents[pair.modelIndex]?.tag,
+        chrome: chromeElements[pair.chromeIndex]?.tag,
+        confidence: pair.confidence,
+        score: pair.score,
+      })),
     },
     wrong: rows.filter((row) => row.outcome === "wrong"),
+    missingRows: rows.filter((row) => row.outcome === "missing"),
     rows,
   };
   const output = JSON.stringify(report, null, 2);
   if (options.out) writeFileSync(options.out, `${output}\n`);
   console.log(
-    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; not-comparable ${counts.notComparable}; paired ${paired}/${Math.max(modelWithParents.length, chromeElements.length)}`,
+    `match ${counts.match}; wrong ${counts.wrong}; unresolved ${counts.unresolved}; not-comparable ${counts.notComparable}; missing ${counts.missing}; paired ${alignment.paired}/${modelWithParents.length}; unpaired model ${alignment.unpairedModel}, chrome ${alignment.unpairedChrome}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}; mean confidence ${alignment.meanConfidence.toFixed(2)}`,
   );
   for (const row of report.wrong.slice(0, 80)) {
     console.log(
       `wrong ${row.tag}[${row.elementIndex}] ${row.property}: dui=${JSON.stringify(row.comparedValue ?? row.dui)} chrome=${JSON.stringify(row.chrome)}`,
     );
   }
-  if (tagMismatches.length > 0) console.log(`tag mismatches: ${tagMismatches.length}`);
+  for (const row of report.missingRows.slice(0, 40)) {
+    console.log(
+      `missing ${row.tag}[${row.elementIndex}] ${row.property}: chrome=${JSON.stringify(row.chrome)}`,
+    );
+  }
+  if (alignment.tagMismatches.length > 0)
+    console.log(`tag mismatches: ${alignment.tagMismatches.length}`);
   if (options.failOnWrong && counts.wrong > 0) process.exit(1);
 }
 

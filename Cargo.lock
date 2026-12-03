@@ -246,6 +246,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "dui-css"
+version = "0.2.0"
+dependencies = [
+ "dui-core",
+ "serde_json",
+ "sha2",
+ "tree-sitter",
+ "tree-sitter-css",
+]
+
+[[package]]
 name = "dui-expand"
 version = "0.2.0"
 dependencies = [
@@ -275,6 +286,8 @@ version = "0.2.0"
 dependencies = [
  "brotli-decompressor",
  "dui-core",
+ "dui-css",
+ "dui-expand",
  "ouroboros",
  "serde_json",
  "sha2",

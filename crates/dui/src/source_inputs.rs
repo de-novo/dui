@@ -699,6 +699,7 @@ fn mock_candidates(model: &SourceModel, include_first_visit: bool) -> Vec<(Strin
             }
             let runtime_read = slot.kind == SlotKind::Query
                 || slot.kind == SlotKind::Route
+                || slot.measurement.is_some()
                 || slot
                     .initial
                     .as_ref()
@@ -875,6 +876,7 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
         input.measured_control = !depends_on_finite;
         input.finite_domain = domain;
     }
+    out.sort_by(|left, right| right.measured_control.cmp(&left.measured_control));
     out
 }
 
@@ -884,42 +886,110 @@ fn representative_budget(
     depth: usize,
     budget: &mut usize,
 ) -> Option<Value> {
+    representative_value_budget(shape, name, depth, budget, None)
+}
+
+fn indexed_representative_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+    index: usize,
+) -> Option<Value> {
+    representative_value_budget(shape, name, depth, budget, Some(index))
+}
+
+fn representative_value_budget(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+    item_index: Option<usize>,
+) -> Option<Value> {
     if depth > 7 || *budget == 0 {
         return None;
     }
     *budget -= 1;
     match shape.get("kind").and_then(Value::as_str)? {
         "literal" => shape.get("value").cloned(),
-        "boolean" => Some(json!(true)),
-        "number" => Some(json!(1)),
-        "string" => Some(json!(format!("mock {name}"))),
-        "array" => representative_budget(shape.get("item")?, name, depth + 1, budget)
-            .map(|item| json!([item])),
+        "boolean" => Some(json!(item_index.is_none_or(|index| index % 2 == 1))),
+        "number" => Some(json!(item_index.unwrap_or(1))),
+        "string" => Some(json!(match item_index {
+            Some(index) => format!("mock {name} {index}"),
+            None => format!("mock {name}"),
+        })),
+        "array" => {
+            representative_value_budget(shape.get("item")?, name, depth + 1, budget, item_index)
+                .map(|item| json!([item]))
+        }
         "object" => {
             let mut object = Map::new();
             for field in shape.get("fields")?.as_array()? {
                 let Some(field_name) = field.get("name").and_then(Value::as_str) else {
                     continue;
                 };
-                if let Some(value) =
-                    representative_budget(field.get("shape")?, field_name, depth + 1, budget)
-                {
+                if let Some(value) = representative_value_budget(
+                    field.get("shape")?,
+                    field_name,
+                    depth + 1,
+                    budget,
+                    item_index,
+                ) {
                     object.insert(field_name.to_owned(), value);
                 }
             }
             Some(Value::Object(object))
         }
-        "union" => shape
-            .get("members")?
-            .as_array()?
-            .iter()
-            .find_map(|member| representative_budget(member, name, depth + 1, budget)),
+        "union" => {
+            let members = shape.get("members")?.as_array()?;
+            if members.is_empty() {
+                return None;
+            }
+            let Some(index) = item_index else {
+                return members.iter().find_map(|member| {
+                    representative_value_budget(member, name, depth + 1, budget, None)
+                });
+            };
+            if members
+                .iter()
+                .all(|member| member.get("kind").and_then(Value::as_str) == Some("literal"))
+            {
+                return members[(index - 1) % members.len()].get("value").cloned();
+            }
+            let non_null = members
+                .iter()
+                .filter(|member| {
+                    member.get("kind").and_then(Value::as_str) != Some("literal")
+                        || !member.get("value").is_some_and(Value::is_null)
+                })
+                .collect::<Vec<_>>();
+            let candidates = if non_null.is_empty() {
+                members.iter().collect::<Vec<_>>()
+            } else {
+                non_null
+            };
+            if !candidates.is_empty() {
+                for offset in 0..candidates.len() {
+                    let member = candidates[(index - 1 + offset) % candidates.len()];
+                    if let Some(value) =
+                        representative_value_budget(member, name, depth + 1, budget, item_index)
+                    {
+                        return Some(value);
+                    }
+                }
+            }
+            members.iter().find_map(|member| {
+                representative_value_budget(member, name, depth + 1, budget, item_index)
+            })
+        }
         _ => None,
     }
 }
 
+const MOCK_GENERATION_WORK_BUDGET: usize = 512;
+
 fn shape_variants(shape: &Value, name: &str, depth: usize) -> Vec<(String, Value)> {
-    let mut budget = 512usize;
+    let mut budget = MOCK_GENERATION_WORK_BUDGET;
     shape_variants_budget(shape, name, depth, &mut budget)
 }
 
@@ -964,8 +1034,23 @@ fn shape_variants_budget(
                 depth + 1,
                 budget,
             ) {
-                variants.push(("one".into(), json!([item.clone()])));
-                variants.push(("many".into(), json!([item.clone(), item.clone(), item])));
+                variants.push(("one".into(), json!([item])));
+                let item_shape = shape.get("item").unwrap_or(&Value::Null);
+                let mut many_budget = MOCK_GENERATION_WORK_BUDGET * 3;
+                let many = (1..=3)
+                    .map(|index| {
+                        indexed_representative_budget(
+                            item_shape,
+                            name,
+                            depth + 1,
+                            &mut many_budget,
+                            index,
+                        )
+                    })
+                    .collect::<Option<Vec<_>>>();
+                if let Some(items) = many {
+                    variants.push(("many".into(), Value::Array(items)));
+                }
             }
             variants
         }
@@ -1946,6 +2031,131 @@ mod tests {
     }
 
     #[test]
+    fn many_array_items_are_distinguishable_typed_and_deterministic() {
+        let list = json!({"kind":"array","item":{"kind":"object","fields":[
+            {"name":"id","shape":{"kind":"string"}},
+            {"name":"name","shape":{"kind":"string"}},
+            {"name":"count","shape":{"kind":"number"}},
+            {"name":"enabled","shape":{"kind":"boolean"}},
+            {"name":"status","shape":{"kind":"union","members":[
+                {"kind":"literal","value":"open"},
+                {"kind":"literal","value":"closed"}
+            ]}},
+            {"name":"note","shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},
+                {"kind":"string"}
+            ]}},
+            {"name":"tags","shape":{"kind":"array","item":{"kind":"string"}}}
+        ]}});
+        let variants = shape_variants(&list, "organizations", 0);
+        let one = variants
+            .iter()
+            .find(|(name, _)| name == "one")
+            .expect("one variant")
+            .1
+            .as_array()
+            .expect("one array");
+        assert_eq!(one[0]["name"], json!("mock name"));
+        assert_eq!(one[0]["count"], json!(1));
+        assert_eq!(one[0]["note"], Value::Null);
+        assert_eq!(one[0]["tags"], json!(["mock tags"]));
+
+        let many = variants
+            .iter()
+            .find(|(name, _)| name == "many")
+            .expect("many variant")
+            .1
+            .as_array()
+            .expect("many array");
+        assert_eq!(many.len(), 3);
+        assert_eq!(
+            many.iter()
+                .map(|item| item["name"].clone())
+                .collect::<Vec<_>>(),
+            vec![
+                json!("mock name 1"),
+                json!("mock name 2"),
+                json!("mock name 3")
+            ]
+        );
+        let ids = many
+            .iter()
+            .map(|item| item["id"].as_str().expect("id").to_owned())
+            .collect::<BTreeSet<_>>();
+        assert_eq!(ids.len(), 3, "identifier-like strings must be unique");
+        assert_eq!(
+            many.iter()
+                .map(|item| item["count"].clone())
+                .collect::<Vec<_>>(),
+            vec![json!(1), json!(2), json!(3)]
+        );
+        assert!(
+            many.iter().all(|item| item["enabled"].is_boolean()),
+            "booleans must remain valid boolean values"
+        );
+        assert_eq!(
+            many.iter()
+                .map(|item| item["status"].clone())
+                .collect::<Vec<_>>(),
+            vec![json!("open"), json!("closed"), json!("open")],
+            "literal unions may cycle through their finite domain"
+        );
+        assert_eq!(
+            many.iter()
+                .map(|item| item["note"].clone())
+                .collect::<Vec<_>>(),
+            vec![
+                json!("mock note 1"),
+                json!("mock note 2"),
+                json!("mock note 3")
+            ],
+            "mixed nullable unions prefer indexable non-null values"
+        );
+        assert_eq!(many[0]["tags"], json!(["mock tags 1"]));
+        assert_eq!(many[1]["tags"], json!(["mock tags 2"]));
+        assert_eq!(many[2]["tags"], json!(["mock tags 3"]));
+        assert_ne!(many[0], many[1]);
+        assert_ne!(many[1], many[2]);
+        assert_eq!(shape_variants(&list, "organizations", 0), variants);
+    }
+
+    #[test]
+    fn wide_array_items_keep_a_many_variant_within_the_work_bound() {
+        let fields = (0..200)
+            .map(|index| json!({"name":format!("field{index}"),"shape":{"kind":"string"}}))
+            .collect::<Vec<_>>();
+        let list = json!({"kind":"array","item":{"kind":"object","fields":fields}});
+        let variants = shape_variants(&list, "rows", 0);
+        let one = variants
+            .iter()
+            .find(|(name, _)| name == "one")
+            .expect("one variant");
+        assert_eq!(one.1[0]["field0"], json!("mock field0"));
+        let many = variants
+            .iter()
+            .find(|(name, _)| name == "many")
+            .expect("wide object arrays still have a many variant");
+        assert_eq!(many.1[0]["field199"], json!("mock field199 1"));
+        assert_eq!(many.1[2]["field199"], json!("mock field199 3"));
+    }
+
+    #[test]
+    fn nested_array_many_variants_are_distinguishable() {
+        let object = json!({"kind":"object","fields":[
+            {"name":"tags","shape":{"kind":"array","item":{"kind":"string"}}}
+        ]});
+        let variants = shape_variants(&object, "bag", 0);
+        let nested = variants
+            .iter()
+            .find(|(name, _)| name == "tags=many")
+            .expect("nested many variant");
+        assert_eq!(
+            nested.1["tags"],
+            json!(["mock tags 1", "mock tags 2", "mock tags 3"])
+        );
+    }
+
+    #[test]
     fn finite_measured_domains_are_closed_and_canonical() {
         let union = json!({"kind":"union","members":[
             {"kind":"literal","value":"wide"},
@@ -1968,6 +2178,137 @@ mod tests {
             None
         );
         assert_eq!(finite_domain(&json!({"kind":"number"})), None);
+    }
+
+    #[test]
+    fn measured_hook_with_compiled_first_visit_keeps_compiler_type_query() {
+        let dir = tempfile::tempdir().expect("project");
+        fs::write(
+            dir.path().join("App.tsx"),
+            r#"
+import {useLayoutEffect,useState} from 'react';
+type PanelWidth = 'wide'|'medium'|'narrow'|'mobile';
+function usePanelWidth(): PanelWidth {
+  const [width,setWidth]=useState<PanelWidth>('wide');
+  useLayoutEffect(()=>{
+    const observer=new ResizeObserver((entries)=>{
+      const px=entries[0].contentRect.width;
+      setWidth(px >= 1200 ? 'wide' : px >= 900 ? 'medium' : px >= 640 ? 'narrow' : 'mobile');
+    });
+    observer.observe(document.documentElement);
+    return ()=>observer.disconnect();
+  },[]);
+  return width;
+}
+export default function Panel(){
+  const width=usePanelWidth();
+  return <main data-width={width} />
+}
+"#,
+        )
+        .expect("app");
+        let model =
+            dui_lang_typescript::extract(dir.path(), Path::new("App.tsx")).expect("extract");
+        let panel = model
+            .components
+            .iter()
+            .find(|component| component.name == "Panel")
+            .expect("Panel");
+        let panel_id = panel.id.clone();
+        let width = panel
+            .slots
+            .iter()
+            .find(|slot| slot.name == "width")
+            .expect("width slot");
+        let width_id = width.id.clone();
+        let location = serde_json::to_value(&width.location).expect("location json");
+        let initial = serde_json::to_string(width.initial.as_ref().expect("compiled initial"))
+            .expect("initial json");
+        assert!(initial.contains("\"kind\":\"call\""), "{initial}");
+        assert!(initial.contains("\"kind\":\"function\""), "{initial}");
+        assert!(initial.contains("\"value\":\"wide\""), "{initial}");
+        assert!(!initial.contains("\"kind\":\"opaque\""), "{initial}");
+        assert_eq!(
+            width
+                .measurement
+                .as_ref()
+                .and_then(|measurement| measurement.first_render.as_ref()),
+            Some(&Expr::Literal {
+                value: json!("wide")
+            })
+        );
+        let mut raw = serde_json::to_value(&model).expect("model json");
+        raw["screens"] = json!([{
+            "id":"route:/",
+            "name":"Panel",
+            "route":"/",
+            "component":panel_id,
+            "origin":"syntax",
+            "location":location.clone(),
+        }]);
+        let noise_slots = (0..384)
+            .map(|index| {
+                json!({
+                    "id":format!("src/noise.tsx#Noise.flag{index}"),
+                    "name":format!("flag{index}"),
+                    "kind":"external",
+                    "type":{"kind":"boolean"},
+                    "origin":"syntax",
+                    "location":location.clone(),
+                })
+            })
+            .collect::<Vec<_>>();
+        raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .insert(
+                0,
+                json!({
+                    "id":"src/noise.tsx#Noise",
+                    "name":"Noise",
+                    "location":location.clone(),
+                    "slots":noise_slots,
+                    "root":{
+                        "kind":"element",
+                        "id":"src/noise.tsx#Noise@0",
+                        "tag":"main",
+                        "children":[],
+                        "location":location.clone(),
+                    },
+                }),
+            );
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        assert!(
+            type_queries(&model)
+                .iter()
+                .any(|query| query["id"] == json!(width_id)),
+            "a measured slot remains runtime-controlled even when its first visit compiles"
+        );
+        let oracle = json!({"inputTypes":[{
+            "id":width_id.clone(),
+            "type":"PanelWidth",
+            "shape":{"kind":"union","members":[
+                {"kind":"literal","value":"wide"},
+                {"kind":"literal","value":"medium"},
+                {"kind":"literal","value":"narrow"},
+                {"kind":"literal","value":"mobile"}
+            ]}
+        }]});
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let state = &inputs["states"]["mock:Panel.width-mobile"];
+        assert_eq!(state["slots"][width_id.as_str()], json!("mobile"));
+        assert!(
+            state["provenance"]["slots"][width_id.as_str()]
+                .as_str()
+                .expect("provenance")
+                .starts_with("measured: type PanelWidth at App.tsx:")
+        );
+        assert_eq!(
+            inputs["states"]["default"]["slots"][width_id.as_str()],
+            json!("wide")
+        );
     }
 
     #[test]
@@ -2003,6 +2344,7 @@ mod tests {
                 "name": "width",
                 "kind": "external",
                 "type": {"kind":"unknown"},
+                "initial": {"kind":"literal","value":"wide"},
                 "measurement": {"kind":"element","dependsOn":[shell_px],"firstRender":{"kind":"literal","value":"wide"}},
                 "origin": "syntax",
                 "location": location.clone(),

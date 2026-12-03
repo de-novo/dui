@@ -4066,6 +4066,9 @@ impl<'a> Expander<'a> {
             };
             operations.push(operation);
         }
+        // CSS transform lists apply right-to-left to the painted point, so the model's
+        // paint-time order is the reverse of the written order.
+        operations.reverse();
         (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
     }
 
@@ -7572,6 +7575,53 @@ mod tests {
                         if translate.translate.x.value == 12.0 && translate.translate.y.value == 34.0)
                 }))
         }));
+    }
+
+    #[test]
+    fn dynamic_transform_operations_follow_paint_order() {
+        let plus = |left: Value, right: Value| json!({"kind":"binary","operator":"+","left":left,"right":right});
+        let transform = plus(
+            plus(
+                json!({"kind":"literal","value":"translate("}),
+                json!({"kind":"slot","slot":"root.x"}),
+            ),
+            json!({"kind":"literal","value":"px, 4px) scale(0.5)"}),
+        );
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "style": {"kind":"object","properties":{"transform":transform}}
+        });
+        let source = model(vec![component(
+            "root",
+            root_element,
+            vec![slot("root", "x", "prop")],
+        )]);
+        sm::validate(&source).expect("valid model");
+        let mut slots = BTreeMap::new();
+        slots.insert("root.x".to_owned(), json!(12));
+        let expanded = expand(&source, slots).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        let declaration = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Transform)
+            .expect("transform declaration");
+        let sm::StyleValue::Transforms { operations } = &declaration.value else {
+            panic!("expected transforms")
+        };
+        assert!(
+            matches!(operations.first(), Some(sm::TransformOperation::Scale(_))),
+            "scale paints before the written translate: {operations:?}"
+        );
+        assert!(
+            matches!(
+                operations.last(),
+                Some(sm::TransformOperation::Translate(_))
+            ),
+            "translate is the outermost operation: {operations:?}"
+        );
     }
 
     #[test]
