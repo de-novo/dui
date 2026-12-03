@@ -1657,7 +1657,7 @@ impl<'a> Builder<'a> {
                 .all(|child| matches!(child, sm::Node::Text(_)));
         let no_children = element.children.is_empty();
         let intrinsic = replaced_intrinsic(element);
-        if element.tag == "svg" || all_text || no_children || inline_group {
+        if all_text || no_children || inline_group {
             let text = subtree_text(&element.children);
             let text_style = text_style(&style, self.env);
             let (items, inline_tokens) = if inline_group && !all_text {
@@ -1712,6 +1712,12 @@ impl<'a> Builder<'a> {
             && natural_height > 0.0
         {
             taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+            if taffy_style.size.width == Dimension::auto()
+                && taffy_style.size.height == Dimension::auto()
+            {
+                taffy_style.size.width = Dimension::length(natural_width as f32);
+                taffy_style.size.height = Dimension::length(natural_height as f32);
+            }
         }
         let child_parent_placeholder = None;
         self.child_item_context
