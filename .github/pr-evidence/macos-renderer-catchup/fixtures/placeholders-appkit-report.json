@@ -1,0 +1,32 @@
+{
+  "compared": 1,
+  "swiftuiOnly": [],
+  "differing": [
+    {
+      "id": "root",
+      "deltas": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": -29.28125
+      },
+      "maxAbsDelta": 29.28125,
+      "web": {
+        "id": "root",
+        "tag": "div",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 48.78125,
+        "visible": true
+      },
+      "swiftui": {
+        "height": 19.5,
+        "id": "root",
+        "width": 390,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ]
+}
