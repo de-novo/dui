@@ -1389,47 +1389,15 @@ fn possible_conflict_group(left: &str, right: &str) -> bool {
     }
     let margin = |group: &str| group.starts_with("margin");
     let padding = |group: &str| group.starts_with("padding");
-    let boxed_conflict =
-        |left: &str, right: &str, overall: &str, horizontal: &[&str], vertical: &[&str]| {
-            if left == overall || right == overall {
-                return true;
-            }
-            (horizontal.contains(&left) && horizontal.contains(&right))
-                || (vertical.contains(&left) && vertical.contains(&right))
-        };
-    if margin(left) && margin(right) {
-        return boxed_conflict(
-            left,
-            right,
-            "margin",
-            &[
-                "margin-x",
-                "margin-inline-start",
-                "margin-inline-end",
-                "margin-left",
-                "margin-right",
-            ],
-            &["margin-y", "margin-top", "margin-bottom"],
-        );
-    }
-    if padding(left) && padding(right) {
-        return boxed_conflict(
-            left,
-            right,
-            "padding",
-            &[
-                "padding-x",
-                "padding-inline-start",
-                "padding-inline-end",
-                "padding-left",
-                "padding-right",
-            ],
-            &["padding-y", "padding-top", "padding-bottom"],
-        );
+    if margin(left) && margin(right) || padding(left) && padding(right) {
+        // A partial box-side utility never removes an earlier partial or overall utility:
+        // the earlier utility still controls at least one side. A later overall utility
+        // is a definite removal and is handled in merge_tailwind_alternative.
+        return false;
     }
     let sizing = |group: &str| matches!(group, "size" | "width" | "height");
     if sizing(left) && sizing(right) {
-        return left == "size" || right == "size";
+        return false;
     }
     let border_width = |group: &str| {
         matches!(
@@ -1461,6 +1429,25 @@ fn possible_conflict_group(left: &str, right: &str) -> bool {
     left == "unknown" || right == "unknown"
 }
 
+fn later_fully_overrides_earlier(earlier: &str, later: &str) -> bool {
+    let box_overall = |overall: &str, prefix: &str| {
+        later == overall && earlier.starts_with(prefix) && earlier != overall
+    };
+    box_overall("padding", "padding")
+        || box_overall("margin", "margin")
+        || (later == "size" && matches!(earlier, "width" | "height"))
+        || (later == "border-width"
+            && matches!(
+                earlier,
+                "border-x-width"
+                    | "border-y-width"
+                    | "border-top"
+                    | "border-right"
+                    | "border-bottom"
+                    | "border-left"
+            ))
+}
+
 fn merge_tailwind_alternative(
     alternative: &str,
     theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
@@ -1487,7 +1474,8 @@ fn merge_tailwind_alternative(
             }
             if left_certainty == UtilityCertainty::Exact
                 && right_certainty == UtilityCertainty::Exact
-                && same_conflict_group(left_group, right_group)
+                && (same_conflict_group(left_group, right_group)
+                    || later_fully_overrides_earlier(left_group, right_group))
             {
                 definite[earlier] = true;
             } else if possible_conflict_group(left_group, right_group) {
