@@ -2527,7 +2527,14 @@ impl Context<'_> {
                             && !mentions_identifier(self.file, value, name)
                             && let Some(expr) = self
                                 .structured_operand_at(value, 0)
-                                .or_else(|| self.pure_expression(value))
+                                .or_else(|| {
+                                    let locals = self.const_local_expressions(
+                                        block,
+                                        declarator.start_byte(),
+                                        0,
+                                    );
+                                    self.pure_expression_with_locals(value, &locals)
+                                })
                                 .filter(|expr| self.inlined_reads_in_scope(expr))
                         {
                             return Some(Some(expr));
@@ -3386,6 +3393,94 @@ impl Context<'_> {
         } else {
             compiler.compile_render_expression(self.file, n)
         }
+    }
+
+    fn pure_expression_with_locals(
+        &self,
+        n: Ast<'_>,
+        locals: &BTreeMap<String, m::Expr>,
+    ) -> Option<m::Expr> {
+        if locals.is_empty() {
+            return self.pure_expression(n);
+        }
+        let mut host = self.pure_host_scope();
+        for (name, expr) in locals {
+            host.names.insert(name.clone(), expr.clone());
+        }
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(host.clone()));
+        if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler
+                .compile_render_expression(self.file, n)
+                .or_else(|| {
+                    let mut lazy = crate::pure::Compiler::new(self.files, Some(host.clone()));
+                    lazy.compile_render_expression_lazy(self.file, n)
+                })
+        }
+    }
+
+    /// Immutable values declared earlier in one statement block are local evidence, not
+    /// runtime inputs. Compile them in source order so a later initializer can use the same
+    /// bounded pure mechanism as a direct expression; unsupported initializers simply have
+    /// no entry and therefore keep every dependent use opaque.
+    fn const_local_expressions(
+        &self,
+        block: Ast<'_>,
+        before: usize,
+        depth: usize,
+    ) -> BTreeMap<String, m::Expr> {
+        let mut out = BTreeMap::new();
+        if depth >= 8 {
+            return out;
+        }
+        let mut declarators = Vec::new();
+        for statement in children(block) {
+            if statement.start_byte() >= before {
+                break;
+            }
+            if !matches!(
+                statement.kind(),
+                "lexical_declaration" | "variable_declaration"
+            ) || !statement
+                .child(0)
+                .is_some_and(|token| token.kind() == "const")
+            {
+                continue;
+            }
+            for declarator in children(statement) {
+                if declarator.kind() == "variable_declarator" && declarator.start_byte() < before {
+                    declarators.push(declarator);
+                }
+            }
+        }
+        declarators.sort_by_key(|declarator| declarator.start_byte());
+        for declarator in declarators {
+            let Some(pattern) = field(declarator, "name") else {
+                continue;
+            };
+            if pattern.kind() != "identifier" {
+                continue;
+            }
+            let name = self.file.text(pattern).to_owned();
+            let Some(value) = field(declarator, "value").map(unwrap_expr) else {
+                out.remove(&name);
+                continue;
+            };
+            if mentions_identifier(self.file, value, &name) {
+                out.remove(&name);
+                continue;
+            }
+            if let Some(expr) = self
+                .pure_expression_with_locals(value, &out)
+                .filter(|expr| self.inlined_reads_in_scope(expr))
+            {
+                out.insert(name, expr);
+            } else {
+                out.remove(&name);
+            }
+        }
+        out
     }
 
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {

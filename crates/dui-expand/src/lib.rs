@@ -134,6 +134,44 @@ impl InputExactness {
     }
 }
 
+/// Evaluate one already-lowered, source-proven first-render expression against the JSON
+/// static assets referenced by that expression. This helper is intentionally narrow: it
+/// performs no I/O, creates no reviewer input, and returns `None` whenever any subvalue is
+/// unresolved. It exists so archive preparation can settle bounded pure application data
+/// using the same evaluator and limits as expansion rather than duplicating the semantics.
+pub fn evaluate_static_expression(
+    model: &sm::SourceModel,
+    expression: &sm::Expr,
+    assets: BTreeMap<String, Value>,
+) -> Option<Value> {
+    let values = InputValues {
+        assets,
+        ..InputValues::default()
+    };
+    let options = ExpandOptions {
+        component: "static-expression".to_owned(),
+        values,
+        viewport: None,
+        root_font_size: None,
+    };
+    let mut expander = Expander::new(model, &options);
+    let scope = Scope {
+        viewport: None,
+        contexts: None,
+        slots: BTreeMap::new(),
+        unproven_slots: BTreeMap::new(),
+        items: BTreeMap::new(),
+        bindings: BTreeMap::new(),
+        class_slots: BTreeMap::new(),
+        expressions: Rc::new(BTreeMap::new()),
+        stack: Vec::new(),
+        pure_depth: 0,
+    };
+    let mut budget = 262_144;
+    let value = expander.eval_expr(expression, &scope, None, &mut budget);
+    value.known.then(|| runtime_json(&value.value))?
+}
+
 #[derive(Clone, Debug)]
 pub struct ExpandOptions {
     pub component: String,
@@ -1289,6 +1327,85 @@ fn js_number(value: &RuntimeValue) -> Option<f64> {
     }
 }
 
+fn exact_fixed_decimal_tie(value: f64, digits: i32) -> bool {
+    if value == 0.0 || !value.is_finite() {
+        return false;
+    }
+    let bits = value.abs().to_bits();
+    let exponent_bits = ((bits >> 52) & 0x7ff) as i32;
+    let fraction = bits & ((1_u64 << 52) - 1);
+    let (mantissa, exponent) = if exponent_bits == 0 {
+        (fraction, -1074)
+    } else {
+        ((1_u64 << 52) | fraction, exponent_bits - 1075)
+    };
+    mantissa.trailing_zeros() as i32 + exponent + digits + 1 == 0
+}
+
+fn round_fixed_decimal_tie_away(value: f64, digits: usize) -> Option<String> {
+    let precise = format!("{:.*}", digits + 1, value.abs());
+    let point = precise.find('.')?;
+    let mut digits_text = precise
+        .bytes()
+        .filter(|byte| *byte != b'.')
+        .collect::<Vec<_>>();
+    let mut position = point as isize + digits as isize - 1;
+    let mut carried = false;
+    while position >= 0 {
+        let digit = &mut digits_text[position as usize];
+        if *digit == b'9' {
+            *digit = b'0';
+            position -= 1;
+        } else {
+            *digit += 1;
+            break;
+        }
+    }
+    if position < 0 {
+        digits_text.insert(0, b'1');
+        carried = true;
+    }
+    digits_text.pop();
+    let point = point + usize::from(carried);
+    let mut out = String::new();
+    for (index, byte) in digits_text.iter().enumerate() {
+        if digits > 0 && index == point {
+            out.push('.');
+        }
+        out.push(*byte as char);
+    }
+    Some(out)
+}
+
+fn js_to_fixed(value: f64, digits: f64) -> Option<String> {
+    if !value.is_finite()
+        || !digits.is_finite()
+        || digits.fract() != 0.0
+        || !(0.0..=100.0).contains(&digits)
+        || value.abs() >= 1e21
+    {
+        return None;
+    }
+    let digits = digits as usize;
+    if value == 0.0 {
+        return Some(if digits == 0 {
+            "0".to_owned()
+        } else {
+            format!("0.{}", "0".repeat(digits))
+        });
+    }
+    let magnitude = if exact_fixed_decimal_tie(value, digits as i32) {
+        round_fixed_decimal_tie_away(value, digits)?
+    } else {
+        format!("{:.*}", digits, value.abs())
+    };
+    Some(if value < 0.0 {
+        format!("-{magnitude}")
+    } else {
+        magnitude
+    })
+}
+
 fn type_of(value: &RuntimeValue) -> &'static str {
     match value {
         RuntimeValue::Unknown | RuntimeValue::Undefined => "undefined",
@@ -2069,6 +2186,21 @@ impl<'a> Expander<'a> {
                 .and_then(js_number)
                 .map(|value| Eval::known(RuntimeValue::Number(value)))
                 .unwrap_or_else(Eval::unknown),
+            "number.toFixed" => {
+                let Some(RuntimeValue::Number(value)) = values.first() else {
+                    return Eval::unknown();
+                };
+                let Some(digits) = (if values.len() == 1 {
+                    Some(0.0)
+                } else {
+                    values.get(1).and_then(js_number)
+                }) else {
+                    return Eval::unknown();
+                };
+                js_to_fixed(*value, digits)
+                    .map(|value| Eval::known(RuntimeValue::String(value)))
+                    .unwrap_or_else(Eval::unknown)
+            }
             "number.isInteger" => values
                 .first()
                 .and_then(js_number)
@@ -5410,6 +5542,62 @@ impl<'a> Expander<'a> {
                 self.report.expanded_invocations += 1;
                 let mut budget = 262_144;
                 let callee = self.eval_expr(&invoke.callee, scope, None, &mut budget);
+                if callee.known
+                    && scope.pure_depth < 24
+                    && let RuntimeValue::PureFunction(function) = &callee.value
+                {
+                    let function = function.clone();
+                    let arguments: Vec<_> = invoke
+                        .arguments
+                        .iter()
+                        .map(|argument| self.eval_expr(argument, scope, None, &mut budget))
+                        .collect();
+                    let mut nested = function.scope.clone();
+                    nested.contexts = scope.contexts.clone();
+                    nested.viewport = scope.viewport.or(nested.viewport);
+                    nested.pure_depth = scope.pure_depth + 1;
+                    for (index, parameter) in function.parameters.iter().enumerate() {
+                        let argument = arguments.get(index).cloned();
+                        Self::bind_pure_parameter(&mut nested, parameter, argument);
+                    }
+                    let result = self.eval_expr(&function.body, &nested, None, &mut budget);
+                    if !result.known {
+                        return vec![self.placeholder_for_expr(
+                            format!(
+                                "{} - not expandable: pure function result is unproven",
+                                expr_label(&invoke.callee)
+                            ),
+                            &invoke.callee,
+                            &invoke.location,
+                        )];
+                    }
+                    return match &result.value {
+                        RuntimeValue::String(_) | RuntimeValue::Number(_) => {
+                            let Some(text) = runtime_string(&result.value) else {
+                                return Vec::new();
+                            };
+                            vec![sm::Node::Text(sm::Text {
+                                id: format!("{}.0", invoke.id),
+                                parts: vec![sm::Expr::Literal { value: text.into() }],
+                                location: invoke.location.clone(),
+                            })]
+                        }
+                        RuntimeValue::Null | RuntimeValue::Undefined | RuntimeValue::Bool(_) => {
+                            Vec::new()
+                        }
+                        RuntimeValue::NodeContent(content) => {
+                            self.expand_content(content, &scope.contexts)
+                        }
+                        _ => vec![self.placeholder_for_expr(
+                            format!(
+                                "{} - not expandable: pure function result is not renderable",
+                                expr_label(&invoke.callee)
+                            ),
+                            &invoke.callee,
+                            &invoke.location,
+                        )],
+                    };
+                }
                 let callable = if callee.known {
                     match &callee.value {
                         RuntimeValue::FunctionContent(function) => Some((**function).clone()),
@@ -6555,6 +6743,10 @@ mod tests {
             "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
             "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
+        root_element["props"]["data-fixed"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.675},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-tie"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":0.125},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-negative"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":-0.004},{"kind":"literal","value":2}]});
+        root_element["props"]["data-fixed-default"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.5}]});
         root_element["props"]["data-find-index"] = find_index;
         root_element["props"]["data-index-of"] = json!({"kind":"builtin","name":"indexOf","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"/"}]});
         root_element["props"]["data-split"] = json!({"kind":"builtin","name":"split","arguments":[{"kind":"literal","value":"alpha/beta?x"},{"kind":"literal","value":"?"}]});
@@ -6581,6 +6773,10 @@ mod tests {
             ("data-index-of", json!(5.0)),
             ("data-split", json!(["alpha/beta", "x"])),
             ("data-round", json!(3.0)),
+            ("data-fixed", json!("2.67")),
+            ("data-fixed-tie", json!("0.13")),
+            ("data-fixed-negative", json!("-0.00")),
+            ("data-fixed-default", json!("3")),
             ("data-boolean", json!(false)),
             ("data-string", json!("2")),
             ("data-math", json!(4.0)),
@@ -7843,6 +8039,25 @@ mod tests {
         assert!(
             expanded_text(&expanded)
                 .contains(r#""kind":"literal","value":"example/project · stable branch""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
+    fn invoke_renders_scalar_pure_function_results() {
+        let invoke = json!({
+            "kind":"invoke",
+            "id":"root@0",
+            "callee":{"kind":"function","parameters":[{"kind":"identifier","name":"value"}],"body":{"kind":"binary","operator":"+","left":{"kind":"binding","name":"value"},"right":{"kind":"literal","value":" cells"}}},
+            "arguments":[{"kind":"literal","value":2}],
+            "location":location(),
+        });
+        let source = model(vec![component("root", invoke, vec![])]);
+        sm::validate(&source).expect("valid invoke model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"2 cells""#),
             "{}",
             expanded_text(&expanded)
         );

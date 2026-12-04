@@ -101,6 +101,8 @@ The **Compare base and head captures** GitHub check runs when a PR opens or upda
 
 The map initially estimates each frame from the capture. Once rendered, measured card heights, including captions, determine row placement and link clearance. Image loads and subsequent size changes update those measurements.
 
+A source-model render may use settled data only when the model proves it without executing the application, such as immutable static JSON through the bounded pure subset or a project-declared file-backed state. Runtime caches, layout-effect measurements, resize observers and DOM queries remain unknown to the first render even when a browser would later assign them synchronously or immediately after mount. A project that needs those values in a portable source map declares them explicitly; the viewer must not invent them.
+
 ### Viewer design system
 
 The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.

@@ -14,6 +14,7 @@ const MAX_RECURSION_UNROLL: usize = 3;
 
 /// Values visible in the render scope that called the pure compiler. They are host
 /// facts, not module captures: project functions compiled in another file never see them.
+#[derive(Clone)]
 pub(super) struct HostScope {
     pub path: String,
     pub names: BTreeMap<String, m::Expr>,
@@ -27,6 +28,7 @@ pub(super) struct Compiler<'a> {
     export_cache: BTreeMap<(String, String), Option<m::Expr>>,
     first_visit_hooks: bool,
     element_rects: bool,
+    static_html: Option<String>,
 }
 
 #[derive(Clone, Default)]
@@ -436,7 +438,7 @@ fn program_statement_has_opaque(statement: &m::ProgramStatement) -> bool {
     }
 }
 
-fn has_opaque(expr: &m::Expr) -> bool {
+pub(crate) fn has_opaque(expr: &m::Expr) -> bool {
     if is_opaque(expr) {
         return true;
     }
@@ -461,6 +463,115 @@ fn has_opaque(expr: &m::Expr) -> bool {
         m::Expr::Binary { left, right, .. } => has_opaque(left) || has_opaque(right),
         _ => false,
     }
+}
+
+/// True when every opaque leaf is behind a lazy boundary (a conditional arm or a function
+/// body). Expansion evaluates those boundaries lazily, so an untaken opaque branch stays
+/// irrelevant while a taken one still resolves to unknown rather than a guessed value.
+pub(crate) fn opaque_only_in_lazy_arms(expr: &m::Expr) -> bool {
+    fn visit(expr: &m::Expr, lazy: bool) -> bool {
+        if is_opaque(expr) {
+            return lazy;
+        }
+        match expr {
+            m::Expr::Function { body, .. } => visit(body, true),
+            m::Expr::Program { statements } => statements.iter().all(|statement| match statement {
+                m::ProgramStatement::Declare { value, .. } => {
+                    value.as_ref().is_none_or(|value| visit(value, lazy))
+                }
+                m::ProgramStatement::Assign { value, .. }
+                | m::ProgramStatement::Evaluate { expression: value } => visit(value, lazy),
+                m::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    visit(condition, lazy)
+                        && consequent.iter().all(|statement| {
+                            visit(
+                                &m::Expr::Program {
+                                    statements: vec![statement.clone()],
+                                },
+                                lazy,
+                            )
+                        })
+                        && alternate.iter().all(|statement| {
+                            visit(
+                                &m::Expr::Program {
+                                    statements: vec![statement.clone()],
+                                },
+                                lazy,
+                            )
+                        })
+                }
+                m::ProgramStatement::ForOf { source, body, .. } => {
+                    visit(source, lazy)
+                        && body.iter().all(|statement| {
+                            visit(
+                                &m::Expr::Program {
+                                    statements: vec![statement.clone()],
+                                },
+                                lazy,
+                            )
+                        })
+                }
+                m::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    init.iter()
+                        .chain(update.iter())
+                        .chain(body.iter())
+                        .all(|statement| {
+                            visit(
+                                &m::Expr::Program {
+                                    statements: vec![statement.clone()],
+                                },
+                                lazy,
+                            )
+                        })
+                        && condition
+                            .as_ref()
+                            .is_none_or(|condition| visit(condition, lazy))
+                }
+                m::ProgramStatement::Continue | m::ProgramStatement::Break => true,
+                m::ProgramStatement::Return { value } => {
+                    value.as_ref().is_none_or(|value| visit(value, lazy))
+                }
+                m::ProgramStatement::Push { target, values } => {
+                    visit(target, lazy) && values.iter().all(|value| visit(value, lazy))
+                }
+                m::ProgramStatement::SetAdd { target, value } => {
+                    visit(target, lazy) && visit(value, lazy)
+                }
+                m::ProgramStatement::MapSet { target, key, value } => {
+                    visit(target, lazy) && visit(key, lazy) && visit(value, lazy)
+                }
+            }),
+            m::Expr::Call { callee, arguments } => {
+                visit(callee, lazy) && arguments.iter().all(|argument| visit(argument, lazy))
+            }
+            m::Expr::Builtin { arguments, .. } => {
+                arguments.iter().all(|argument| visit(argument, lazy))
+            }
+            m::Expr::Array { items } => items.iter().all(|item| visit(item, lazy)),
+            m::Expr::Object { properties } => properties.values().all(|value| visit(value, lazy)),
+            m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+                visit(object, lazy) && visit(key, lazy)
+            }
+            m::Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => visit(condition, lazy) && visit(consequent, true) && visit(alternate, true),
+            m::Expr::Unary { value, .. } => visit(value, lazy),
+            m::Expr::Binary { left, right, .. } => visit(left, lazy) && visit(right, lazy),
+            _ => true,
+        }
+    }
+    visit(expr, false)
 }
 
 fn opaque_allowed_in_lazy_arm(expr: &m::Expr, active: &BTreeSet<String>) -> bool {
@@ -616,6 +727,22 @@ fn intl_default_locale_read(file: &File, node: Ast<'_>) -> bool {
     })
 }
 
+fn meta_selector_name(selector: &str) -> Option<String> {
+    let inner = selector
+        .trim()
+        .strip_prefix("meta[name=")?
+        .strip_suffix(']')?;
+    if inner.len() < 2 {
+        return None;
+    }
+    let quote = inner.as_bytes()[0];
+    if !matches!(quote, b'\'' | b'"') || inner.as_bytes()[inner.len() - 1] != quote {
+        return None;
+    }
+    let name = &inner[1..inner.len() - 1];
+    (!name.is_empty() && !name.contains(['\'', '"', ']'])).then(|| name.to_owned())
+}
+
 fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     let node = unwrap_expr(node);
     let text = file.text(node);
@@ -670,7 +797,16 @@ impl<'a> Compiler<'a> {
             export_cache: BTreeMap::new(),
             first_visit_hooks: false,
             element_rects: false,
+            static_html: None,
         }
+    }
+
+    /// Enable reads of static document meta elements already present in the project HTML.
+    /// This is used only by post-extraction static-data linking; ordinary render extraction
+    /// keeps browser document reads opaque.
+    pub(crate) fn with_static_html(mut self, html: &str) -> Self {
+        self.static_html = Some(html.to_owned());
+        self
     }
 
     /// Enable the canvas-camera measurement lowering: `getBoundingClientRect()` calls
@@ -796,6 +932,19 @@ impl<'a> Compiler<'a> {
     ) -> Option<m::Expr> {
         let expr = self.expression(file, node, &Lexical::default(), true, 0);
         (!has_opaque(&expr)).then_some(expr)
+    }
+
+    /// Compile a render expression whose opaque leaves are confined to lazy boundaries.
+    /// This keeps conditional/local constant structure available to expansion without turning
+    /// an untaken runtime-dependent branch into a value; if that branch is taken it is still
+    /// the same explicit unknown as the ordinary opaque extractor would produce.
+    pub(super) fn compile_render_expression_lazy(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+    ) -> Option<m::Expr> {
+        let expr = self.expression(file, node, &Lexical::default(), true, 0);
+        opaque_only_in_lazy_arms(&expr).then_some(expr)
     }
 
     fn environment_expression(
@@ -1094,6 +1243,14 @@ impl<'a> Compiler<'a> {
                 let name = file.text(node);
                 if name == "undefined" {
                     return m::Expr::Undefined;
+                }
+                if name == "document"
+                    && self.static_html.is_some()
+                    && self.global(file, name, lexical, host_active)
+                {
+                    return m::Expr::Object {
+                        properties: BTreeMap::new(),
+                    };
                 }
                 if matches!(name, "NaN" | "Infinity")
                     && self.global(file, name, lexical, host_active)
@@ -1605,6 +1762,33 @@ impl<'a> Compiler<'a> {
         if function.kind() == "member_expression" {
             let property = file.name(function, "property")?;
             let receiver_node = field(function, "object")?;
+            if property == "querySelector"
+                && argument_nodes.len() == 1
+                && unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "document"
+                && self.static_html.is_some()
+                && let Some(selector) = pure_literal(file, unwrap_expr(argument_nodes[0]))
+                    .and_then(|value| value.as_str().map(str::to_owned))
+                && let Some(name) = meta_selector_name(&selector)
+            {
+                let html = self.static_html.as_deref().unwrap_or("");
+                return match crate::static_selection::html_meta(html, &name) {
+                    crate::static_selection::MetaRead::Value(content) => {
+                        let mut properties = BTreeMap::new();
+                        properties.insert(
+                            "content".into(),
+                            m::Expr::Literal {
+                                value: content.into(),
+                            },
+                        );
+                        Some(m::Expr::Object { properties })
+                    }
+                    crate::static_selection::MetaRead::Absent => Some(m::Expr::Literal {
+                        value: serde_json::Value::Null,
+                    }),
+                    crate::static_selection::MetaRead::Competing => None,
+                };
+            }
             if unwrap_expr(receiver_node).kind() == "identifier"
                 && file.text(unwrap_expr(receiver_node)) == "Number"
                 && self.global(file, "Number", lexical, host_active)
@@ -1675,6 +1859,31 @@ impl<'a> Compiler<'a> {
             }
             let optional_method = field(function, "optional_chain").is_some();
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
+            if optional_method && property == "trim" && argument_nodes.is_empty() {
+                let nullish = m::Expr::Binary {
+                    operator: "||".into(),
+                    left: Box::new(m::Expr::Binary {
+                        operator: "===".into(),
+                        left: Box::new(receiver.clone()),
+                        right: Box::new(m::Expr::Literal {
+                            value: serde_json::Value::Null,
+                        }),
+                    }),
+                    right: Box::new(m::Expr::Binary {
+                        operator: "===".into(),
+                        left: Box::new(receiver.clone()),
+                        right: Box::new(m::Expr::Undefined),
+                    }),
+                };
+                return Some(m::Expr::Conditional {
+                    condition: Box::new(nullish),
+                    consequent: Box::new(m::Expr::Undefined),
+                    alternate: Box::new(m::Expr::Builtin {
+                        name: "trim".into(),
+                        arguments: vec![receiver],
+                    }),
+                });
+            }
             if optional_method && property != "find" {
                 return None;
             }
@@ -1752,6 +1961,14 @@ impl<'a> Compiler<'a> {
                     return Some(m::Expr::Builtin {
                         name: property.into(),
                         arguments: vec![receiver],
+                    });
+                }
+                "toFixed" if argument_nodes.len() <= 1 => {
+                    let mut all = vec![receiver];
+                    all.extend(arguments(self));
+                    return Some(m::Expr::Builtin {
+                        name: "number.toFixed".into(),
+                        arguments: all,
                     });
                 }
                 "startsWith" | "endsWith" if argument_nodes.len() == 1 => {

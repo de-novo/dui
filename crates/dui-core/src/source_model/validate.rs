@@ -1532,6 +1532,7 @@ impl<'a> Check<'a> {
                         | "infinity"
                         | "number"
                         | "number.isInteger"
+                        | "number.toFixed"
                         | "number.isFinite"
                         | "array.isArray"
                         | "includes"

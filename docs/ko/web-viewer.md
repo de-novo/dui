@@ -1,5 +1,7 @@
 # 웹 뷰어 아키텍처
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/web-viewer.md)을 기준으로 본다.
+
 [English](../en/web-viewer.md) | [简体中文](../zh-CN/web-viewer.md) | 한국어
 
 ## 1. 범위와 진입점
