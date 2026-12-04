@@ -1944,8 +1944,11 @@ fn place_items_shorthand_participates_in_the_alignment_cascade() {
         1,
         false,
         "place-items",
-        vec![],
-        json!({"kind":"keyword","value":"center"}),
+        vec![
+            json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"center"}}),
+            json!({"cssProperty":"justify-items","value":{"kind":"keyword","value":"center"}}),
+        ],
+        json!(null),
     );
     let style = vec![
         direct_declaration(

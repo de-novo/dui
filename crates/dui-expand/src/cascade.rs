@@ -4526,7 +4526,7 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
             continue;
         }
         for declaration in &rule.declarations {
-            for property in dui_css::properties::affected(&declaration.css_property) {
+            if let Some(property) = model_property_for_css_property(&declaration.css_property) {
                 out.insert(property);
             }
             for longhand in declaration
