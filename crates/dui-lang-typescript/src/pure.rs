@@ -1498,6 +1498,74 @@ impl<'a> Compiler<'a> {
             }
             "object" => {
                 let parts = children(node);
+                let legacy_leading_spread = parts
+                    .first()
+                    .is_some_and(|part| part.kind() == "spread_element")
+                    && parts.iter().skip(1).all(|part| match part.kind() {
+                        "pair" => {
+                            field(*part, "key")
+                                .and_then(|key| object_key(file, key))
+                                .is_some()
+                                && field(*part, "value").is_some()
+                        }
+                        "shorthand_property_identifier" => true,
+                        _ => false,
+                    });
+                if legacy_leading_spread {
+                    let Some(base_value) = parts.first().and_then(|part| first(*part)) else {
+                        return self.opaque_expr(file, node, lexical, host_active, depth);
+                    };
+                    let base = Some(Box::new(self.expression(
+                        file,
+                        base_value,
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )));
+                    let mut properties = BTreeMap::new();
+                    for child in parts.iter().skip(1) {
+                        match child.kind() {
+                            "pair" => {
+                                let Some(key) =
+                                    field(*child, "key").and_then(|key| object_key(file, key))
+                                else {
+                                    return self.opaque_expr(
+                                        file,
+                                        node,
+                                        lexical,
+                                        host_active,
+                                        depth,
+                                    );
+                                };
+                                let Some(value) = field(*child, "value") else {
+                                    return self.opaque_expr(
+                                        file,
+                                        node,
+                                        lexical,
+                                        host_active,
+                                        depth,
+                                    );
+                                };
+                                properties.insert(
+                                    key,
+                                    self.expression(file, value, lexical, host_active, depth + 1),
+                                );
+                            }
+                            "shorthand_property_identifier" => {
+                                let key = file.text(*child).to_owned();
+                                properties.insert(
+                                    key,
+                                    self.expression(file, *child, lexical, host_active, depth + 1),
+                                );
+                            }
+                            _ => return self.opaque_expr(file, node, lexical, host_active, depth),
+                        }
+                    }
+                    return m::Expr::Record {
+                        base,
+                        fields: properties,
+                    };
+                }
                 let has_dynamic_keys = parts.iter().any(|part| {
                     part.kind() == "pair"
                         && field(*part, "key")
