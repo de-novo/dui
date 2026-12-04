@@ -655,13 +655,13 @@ impl<'a> Check<'a> {
                     );
                 }
                 for (name, length) in [("start", &stop.start), ("end", &stop.end)] {
-                    if let Some(length) = length {
-                        if !length.value.is_finite() {
-                            check.error(
-                                format!("{stop_pointer}/{name}/value"),
-                                "must be a finite number",
-                            );
-                        }
+                    if let Some(length) = length
+                        && !length.value.is_finite()
+                    {
+                        check.error(
+                            format!("{stop_pointer}/{name}/value"),
+                            "must be a finite number",
+                        );
                     }
                 }
             }
@@ -738,23 +738,23 @@ impl<'a> Check<'a> {
                 }
             },
         }
-        if let Some(size) = &layer.size {
-            if let FillSize::Explicit { width, height } = size {
-                if width.is_none() && height.is_none() {
+        if let Some(size) = &layer.size
+            && let FillSize::Explicit { width, height } = size
+        {
+            if width.is_none() && height.is_none() {
+                self.error(
+                    format!("{pointer}/size"),
+                    "explicit size needs at least one axis",
+                );
+            }
+            for (name, length) in [("width", width), ("height", height)] {
+                if let Some(length) = length
+                    && (!length.value.is_finite() || length.value < 0.0)
+                {
                     self.error(
-                        format!("{pointer}/size"),
-                        "explicit size needs at least one axis",
+                        format!("{pointer}/size/{name}/value"),
+                        "must be a finite non-negative number",
                     );
-                }
-                for (name, length) in [("width", width), ("height", height)] {
-                    if let Some(length) = length {
-                        if !length.value.is_finite() || length.value < 0.0 {
-                            self.error(
-                                format!("{pointer}/size/{name}/value"),
-                                "must be a finite non-negative number",
-                            );
-                        }
-                    }
                 }
             }
         }

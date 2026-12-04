@@ -597,9 +597,24 @@ struct MockInput {
     shape: Value,
     location: dui_core::source_model::Location,
     first_visit: bool,
+    environment_conditional_first_visit: bool,
     measurement: bool,
     measured_control: bool,
     finite_domain: Vec<Value>,
+}
+
+fn expr_has_environment_fact(expr: &Expr) -> bool {
+    fn json_has_environment(value: &Value) -> bool {
+        match value {
+            Value::Object(object) => {
+                object.get("kind").and_then(Value::as_str) == Some("environment")
+                    || object.values().any(json_has_environment)
+            }
+            Value::Array(items) => items.iter().any(json_has_environment),
+            _ => false,
+        }
+    }
+    serde_json::to_value(expr).is_ok_and(|value| json_has_environment(&value))
 }
 
 fn expr_statically_simple(expr: &Expr) -> bool {
@@ -881,6 +896,10 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                 shape,
                 location: slot.location.clone(),
                 first_visit: slot.first_visit.is_some(),
+                environment_conditional_first_visit: slot
+                    .first_visit
+                    .as_ref()
+                    .is_some_and(expr_has_environment_fact),
                 measurement: slot.measurement.is_some(),
                 measured_control: false,
                 finite_domain: Vec::new(),
@@ -1355,7 +1374,7 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
                 provenance.clone(),
             ));
         }
-        if input.first_visit {
+        if input.first_visit && !input.environment_conditional_first_visit {
             // A proven first client value remains authoritative for a first visit. It is still
             // available to combined review states, but no single-input mock pretends it is the
             // first-render value.
@@ -2531,6 +2550,54 @@ export default function Panel(){
                     state == "default"
                         || !state.starts_with("mock:src/routes/login.tsx#LoginPage.session")
                 })
+        );
+    }
+
+    #[test]
+    fn environment_conditional_first_visit_keeps_type_derived_mock_states() {
+        let slot_id = "src/test.tsx#Page.ready";
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{
+                "id":"src/test.tsx#Page",
+                "name":"Page",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "slots":[{
+                    "id":slot_id,
+                    "name":"ready",
+                    "kind":"external",
+                    "type":{"kind":"unknown"},
+                    "origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                    "firstVisit":{
+                        "kind":"conditional",
+                        "condition":{"kind":"binary","operator":"===","left":{"kind":"environment","fact":"resourceAvailability","resource":"script-url"},"right":{"kind":"literal","value":"failed"}},
+                        "consequent":{"kind":"literal","value":false},
+                        "alternate":{"kind":"opaque","text":"unproven load","reads":[]}
+                    }
+                }],
+                "root":{"kind":"text","id":"src/test.tsx#Page@0","parts":[{"kind":"literal","value":"ready"}],"location":{"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3}}
+            }]
+        }))
+        .expect("model");
+        let oracle = json!({"inputTypes":[{
+            "id":slot_id,
+            "type":"boolean",
+            "shape":{"kind":"boolean"}
+        }]});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        assert!(
+            inputs["states"]
+                .as_object()
+                .expect("states")
+                .keys()
+                .any(|state| state.starts_with("mock:Page.ready")),
+            "an environment-selected first visit must not remove reviewer mock states"
         );
     }
 
