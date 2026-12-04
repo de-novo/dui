@@ -520,6 +520,22 @@ pub fn grid_area_lines(raw: &str) -> Option<[&str; 4]> {
 }
 
 pub fn transform_origin(raw: &str) -> Option<(V, V)> {
+    let percent50 = || V::Length {
+        value: 50.0,
+        unit: m::LengthUnit::Percent,
+    };
+    let css_wide = match raw.trim().to_ascii_lowercase().as_str() {
+        "initial" | "unset" => Some(Some(percent50())),
+        "inherit" => Some(None),
+        _ => None,
+    };
+    if let Some(initial) = css_wide {
+        let value = initial.unwrap_or(V::Keyword {
+            value: "inherit".into(),
+        });
+        return Some((value.clone(), value));
+    }
+
     enum Part {
         Horizontal(V),
         Vertical(V),
@@ -1288,6 +1304,19 @@ mod tests {
         let (x, y) = origin_pair("center right");
         assert_eq!(length_value(&x), (100.0, m::LengthUnit::Percent));
         assert_eq!(length_value(&y), (50.0, m::LengthUnit::Percent));
+
+        let (x, y) = origin_pair("initial");
+        assert_eq!(length_value(&x), (50.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (50.0, m::LengthUnit::Percent));
+        let (x, y) = origin_pair("unset");
+        assert_eq!(length_value(&x), (50.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (50.0, m::LengthUnit::Percent));
+        assert!(matches!(
+            origin_pair("inherit"),
+            (V::Keyword { .. }, V::Keyword { .. })
+        ));
+        assert!(transform_origin("revert").is_none());
+        assert!(transform_origin("revert-layer").is_none());
     }
 
     #[test]

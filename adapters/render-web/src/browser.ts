@@ -1316,18 +1316,18 @@ function applyResolvedStyle(
     style.gridRowEnd = `span ${values.gridRowSpan.value}`;
 
   const transform = transformCss(values.transform, input);
-  if (transform) style.transform = transform;
-  if (values.transformOriginX || values.transformOriginY) {
-    const unknownOrigin = unresolved.some(
-      (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
-    );
-    const x = values.transformOriginX ? scalarCss(values.transformOriginX, input) : "center";
-    const y = values.transformOriginY ? scalarCss(values.transformOriginY, input) : "center";
-    // CSS's center initial is valid only when that axis is absent. An unresolved
-    // axis must not silently acquire it, because a center origin is a concrete guess.
-    if (!unknownOrigin && x !== undefined && y !== undefined) {
-      style.transformOrigin = `${x} ${y}`;
-    }
+  const unknownOrigin = unresolved.some(
+    (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
+  );
+  const x = values.transformOriginX ? scalarCss(values.transformOriginX, input) : "center";
+  const y = values.transformOriginY ? scalarCss(values.transformOriginY, input) : "center";
+  // CSS's center initial is valid only when that axis is absent. An unresolved
+  // axis must not silently acquire it, because a center origin is a concrete guess.
+  // Nor may the transform itself paint around the host's center default.
+  const originIsKnown = !unknownOrigin && x !== undefined && y !== undefined;
+  if (transform && originIsKnown) style.transform = transform;
+  if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
+    style.transformOrigin = `${x} ${y}`;
   }
   setKeyword("isolation", "isolation");
 }
