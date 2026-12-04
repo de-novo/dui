@@ -331,6 +331,10 @@ pub enum Expr {
         context: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         path: Vec<String>,
+        /// The `createContext` fallback used when no provider encloses the read.
+        /// Absent means the fallback is outside the bounded proof subset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        default: Option<Box<Expr>>,
     },
     /// Own fields of a record. Unresolved properties remain unknown independently.
     Record {
@@ -778,6 +782,17 @@ pub enum BindingPattern {
     },
     Object {
         properties: BTreeMap<String, String>,
+        /// Remaining own properties not named in `properties`, bound as a new object.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rest: Option<String>,
+        /// Closed literal default initializers keyed by the public property name. They are
+        /// used only when the property is absent or `undefined`.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        defaults: BTreeMap<String, Value>,
+        /// Properties whose default initializer is outside the closed literal subset. When
+        /// such a property is absent or `undefined`, its binding stays unknown.
+        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        unsupported_defaults: BTreeSet<String>,
     },
     /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives
     /// the remaining elements as a new array.
@@ -785,6 +800,18 @@ pub enum BindingPattern {
         items: Vec<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rest: Option<String>,
+    },
+    /// A parameter or local destructuring default. `default` is present only for a closed
+    /// literal initializer; `null` means the initializer is outside the bounded proof subset,
+    /// so an absent input keeps the binding unknown rather than receiving a guessed value.
+    Default {
+        pattern: Box<BindingPattern>,
+        default: Option<Value>,
+    },
+    /// A final function rest parameter. Expansion collects all remaining positional arguments
+    /// into a new array; it never guesses a value for an omitted earlier argument.
+    Rest {
+        name: String,
     },
 }
 

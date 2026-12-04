@@ -99,6 +99,44 @@ export function Strong() {
 }
 
 #[test]
+fn installed_use_render_implementation_keeps_the_package_semantic_binding() {
+    let dir = tempfile::tempdir().expect("temporary fixture");
+    let root = dir.path();
+    let package = root.join("node_modules/@base-ui/react");
+    fs::create_dir_all(package.join("dist")).expect("package dist");
+    fs::write(
+        package.join("package.json"),
+        r#"{"name":"@base-ui/react","version":"1.9.0","exports":{"./use-render":"./dist/use-render.mjs"}}"#,
+    )
+    .expect("package manifest");
+    fs::write(
+        package.join("dist/use-render.mjs"),
+        "export function useRender() { return null; }
+",
+    )
+    .expect("package implementation");
+    fs::write(
+        root.join("Button.tsx"),
+        r#"
+import {useRender} from '@base-ui/react/use-render';
+export function Button({render, children}: any) {
+  const element = useRender({defaultTagName: 'button', render, props: {children}});
+  return element;
+}
+"#,
+    )
+    .expect("write entry");
+    let model = extract(root, Path::new("Button.tsx")).expect("extract");
+    let button = find_component(&model, "Button");
+    assert!(
+        matches!(button.root, Node::Branch(_)),
+        "the installed implementation must not hide the documented package binding: {:?}",
+        button.root
+    );
+    dui_core::source_model::validate(&model).expect("source model validator");
+}
+
+#[test]
 fn missing_or_out_of_range_packages_keep_the_call_opaque() {
     let source = r#"
 import {useRender} from '@base-ui/react/use-render';
