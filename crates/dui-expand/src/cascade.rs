@@ -629,7 +629,11 @@ fn build_tree(
     ) {
         match node {
             sm::Node::Element(element) => {
-                let source = source_index.get(&location_key(&element.location));
+                let source = source_index
+                    .get(&location_key(&element.location))
+                    .filter(|source| {
+                        matches!(source, sm::Node::Element(source_element) if source_element.tag.eq_ignore_ascii_case(&element.tag))
+                    });
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source);
                 if let Some(closed) = dom_attrs_closed.get(&element.id) {
@@ -648,6 +652,10 @@ fn build_tree(
                         && !class_value_proven;
                     if *closed
                         && !source_class_unproven
+                        && element
+                            .class_evidence
+                            .as_ref()
+                            .is_none_or(|evidence| evidence.closed)
                         && let ClassEvidence::PartiallyKnown(known) = &classes
                     {
                         classes = ClassEvidence::Closed(known.clone());
@@ -1352,9 +1360,10 @@ fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, dept
                 break;
             }
         }
-        if state != Tri::Yes && tree.element(index).children_unknown {
-            state = Tri::Maybe;
-        }
+        // `:has()` is decided against the expanded render tree. Placeholder nodes are
+        // concrete replacement UI in that tree, not hidden source elements that can later
+        // acquire selector-matching classes; positional and attribute evidence still keep
+        // genuinely opaque matches uncertain.
         out = out.or(state);
     }
     out
@@ -5378,6 +5387,34 @@ fn apply_decisions(
                 let mut removals = BTreeSet::new();
                 let mut replacements = BTreeMap::new();
                 let mut additions = Vec::new();
+                // Extraction can keep light/dark value variants beside the definition-local
+                // cascade evidence. Once expansion proves an independent winning declaration
+                // for the same property, those same-rule value alternatives have already lost
+                // the cascade in every colour scheme and must not re-enter render order later.
+                let winners: BTreeSet<(usize, sm::StyleProperty)> = items
+                    .iter()
+                    .filter_map(|(index, property, _, decision)| {
+                        matches!(decision, Decision::Winner { .. }).then_some((*index, *property))
+                    })
+                    .collect();
+                for (winner_index, property) in &winners {
+                    for (index, declaration) in element.style.iter().enumerate() {
+                        if index == *winner_index
+                            || declaration.property != *property
+                            || declaration.when.as_ref().is_none_or(|when| {
+                                when.color_scheme.is_none()
+                                    || when.min_width.is_some()
+                                    || when.max_width.is_some()
+                                    || when.interaction.is_some()
+                                    || when.expr.is_some()
+                                    || when.equals.is_some()
+                            })
+                        {
+                            continue;
+                        }
+                        removals.insert(index);
+                    }
+                }
                 for (index, property, _, decision) in items {
                     match decision {
                         Decision::Winner { value, from, .. } => {

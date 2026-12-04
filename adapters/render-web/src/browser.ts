@@ -691,6 +691,81 @@ function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
 }
 
+function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
+  const axes = { x: false, y: false };
+  if (value?.kind !== "transforms") return axes;
+  for (const operation of value.operations ?? []) {
+    const translate = operation.translate;
+    if (!translate) continue;
+    axes.x ||= translate.x?.unit === "percent";
+    axes.y ||= translate.y?.unit === "percent";
+  }
+  return axes;
+}
+
+const HORIZONTAL_SIZE_UNCERTAINTIES = new Set([
+  "width",
+  "minWidth",
+  "maxWidth",
+  "left",
+  "right",
+  "insetInlineStart",
+  "insetInlineEnd",
+  "marginStart",
+  "marginEnd",
+  "marginLeft",
+  "marginRight",
+  "paddingStart",
+  "paddingEnd",
+  "paddingLeft",
+  "paddingRight",
+  "borderLeftWidth",
+  "borderRightWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+const VERTICAL_SIZE_UNCERTAINTIES = new Set([
+  "height",
+  "minHeight",
+  "maxHeight",
+  "top",
+  "bottom",
+  "insetBlockStart",
+  "insetBlockEnd",
+  "marginTop",
+  "marginBottom",
+  "paddingTop",
+  "paddingBottom",
+  "borderTopWidth",
+  "borderBottomWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+
+// A percentage translate is paint evidence only after the element's used size is known.
+// When a sizing input stayed unresolved, applying the transform would turn that uncertainty
+// into a confident off-layout paint shift. Keep the box in flow and report the transform as
+// unresolved instead of guessing either the size or the translation.
+function containUncertainPercentTransform(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const axes = transformPercentAxes(values.transform);
+  if (!axes.x && !axes.y) return;
+  const uncertain = new Set(unresolved.map((issue) => issue.property));
+  const horizontal =
+    axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  const vertical =
+    axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  if (!horizontal && !vertical) return;
+  delete values.transform;
+  unresolved.push({
+    property: "transform",
+    text: "percentage transform",
+    reason: "percentage transform depends on an unresolved element size",
+  });
+}
+
 function updateUnresolvedLabel(
   label: HTMLElement,
   unresolved: UnresolvedIssue[],
@@ -1495,7 +1570,8 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
-      name === "intrinsicHeight"
+      name === "intrinsicHeight" ||
+      ((name === "src" || name === "srcset") && (node.tag === "img" || node.role === "image"))
     )
       continue;
     if (expressionProblem(expression as Json)) continue;
@@ -1818,6 +1894,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
         customProperties,
       );
+      containUncertainPercentTransform(computed.values, computed.unresolved);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       entry.element.classList.toggle(
@@ -1883,7 +1960,18 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         fragment.append(renderNode(child, parentValues, textOnlyHost));
       return fragment;
     }
-    const element = createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
+    const imageNode = node.tag === "img" || node.role === "image";
+    const imageAsset = imageNode ? evaluateExpr(node.props?.assetSrc as Json, scope) : undefined;
+    const missingImageBytes =
+      imageNode &&
+      !(
+        typeof imageAsset === "string" &&
+        imageAsset.length > 0 &&
+        scope.input.assetBaseUrl.length > 0
+      );
+    const element = missingImageBytes
+      ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
+      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
@@ -1898,6 +1986,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       tokens,
       customProperties,
     );
+    containUncertainPercentTransform(computed.values, computed.unresolved);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const childValues = computed.values;
     const label = document.createElement("small");
@@ -1906,6 +1995,21 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
     applyInlineStyleProp(element, node, scope);
+    if (missingImageBytes) {
+      const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
+      const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
+      if (
+        typeof intrinsicWidth === "number" &&
+        typeof intrinsicHeight === "number" &&
+        intrinsicWidth > 0 &&
+        intrinsicHeight > 0 &&
+        computed.values.width === undefined &&
+        computed.values.height === undefined
+      ) {
+        element.style.width = `${intrinsicWidth}px`;
+        element.style.height = `${intrinsicHeight}px`;
+      }
+    }
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
