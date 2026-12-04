@@ -5,7 +5,8 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 use crate::failure;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{self as sm, SourceModel};
+use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
 use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -32,6 +33,7 @@ pub struct ExecutionPreparation {
     pub model: SourceModel,
     pub evidence: Option<Value>,
     pub failure: Option<String>,
+    pub expanded: Option<dui_expand::ExpandedModel>,
 }
 
 fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
@@ -436,6 +438,31 @@ fn convert_node(
             *next_id += 1;
             let provenance = node.get("provenance").and_then(Value::as_object);
             let mut props = Map::new();
+            if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
+                props.insert(
+                    "data-dui-execution-xpath".into(),
+                    literal(Value::String(xpath.to_owned())),
+                );
+            }
+            if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
+                && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
+            {
+                props.insert(
+                    "data-dui-measurement".into(),
+                    literal(Value::String("unresolved".to_owned())),
+                );
+                if let Some(reads) = measurement.get("reads").and_then(Value::as_array) {
+                    let reads = reads
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    props.insert(
+                        "data-dui-measurement-reads".into(),
+                        literal(Value::String(reads)),
+                    );
+                }
+            }
             if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
                 for (name, value) in attributes {
                     if name == "style" {
@@ -603,6 +630,216 @@ fn execution_base_url(
     "https://dui.local/".to_owned()
 }
 
+const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
+
+struct ProbeContext {
+    artifact_root: PathBuf,
+    html: PathBuf,
+    module: Option<String>,
+    project_root: PathBuf,
+    base_url: String,
+    width: u32,
+    height: u32,
+    state: Value,
+    bootstrap_js: Option<PathBuf>,
+    timeout: Duration,
+    memory_cap_bytes: u64,
+}
+
+fn execute_probe(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    measurement_feedback: Option<PathBuf>,
+) -> Result<(Value, SourceModel), String> {
+    let job = BrowserlessExecutionJob {
+        artifact_root: context.artifact_root.clone(),
+        html: context.html.clone(),
+        module: context.module.clone(),
+        project_root: Some(context.project_root.clone()),
+        base_url: context.base_url.clone(),
+        width: context.width,
+        height: context.height,
+        state: context.state.clone(),
+        bootstrap_js: context.bootstrap_js.clone(),
+        measurement_feedback,
+        timeout: context.timeout,
+        memory_cap_bytes: context.memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
+        .map_err(|error| error.to_string())?;
+    let converted = model_with_executed_root(
+        model,
+        component,
+        &execution.output,
+        Some(&context.project_root),
+        &context.base_url,
+    )
+    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    Ok((execution.output, converted))
+}
+
+fn literal_string(expr: &sm::Expr) -> Option<&str> {
+    match expr {
+        sm::Expr::Literal { value } => value.as_str(),
+        _ => None,
+    }
+}
+
+fn collect_execution_xpaths(node: &sm::Node, out: &mut std::collections::BTreeMap<String, String>) {
+    if let sm::Node::Element(element) = node
+        && let Some(xpath) = element
+            .props
+            .get("data-dui-execution-xpath")
+            .and_then(literal_string)
+    {
+        out.insert(element.id.clone(), xpath.to_owned());
+    }
+    for child in node.children() {
+        collect_execution_xpaths(child, out);
+    }
+}
+
+fn finite_box(node: &BoxNode) -> bool {
+    [node.x, node.y, node.width, node.height]
+        .iter()
+        .all(|value| value.is_finite())
+}
+
+fn measurement_box_json(node: &BoxNode) -> Value {
+    let border = json!({
+        "left": node.border.left,
+        "top": node.border.top,
+        "right": node.border.right,
+        "bottom": node.border.bottom,
+    });
+    let padding = json!({
+        "left": node.padding.left,
+        "top": node.padding.top,
+        "right": node.padding.right,
+        "bottom": node.padding.bottom,
+    });
+    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
+    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
+    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
+    json!({
+        "x": node.x,
+        "y": node.y,
+        "width": node.width,
+        "height": node.height,
+        "clientWidth": client_width,
+        "clientHeight": client_height,
+        "contentX": node.x + node.border.left + node.padding.left,
+        "contentY": node.y + node.border.top + node.padding.top,
+        "contentWidth": content_width,
+        "contentHeight": content_height,
+        "border": border,
+        "padding": padding,
+    })
+}
+
+fn collect_measurement_boxes(
+    node: &BoxNode,
+    xpaths: &std::collections::BTreeMap<String, String>,
+    boxes: &mut Map<String, Value>,
+    unresolved: &mut Vec<Value>,
+) {
+    if let Some(xpath) = xpaths.get(&node.id) {
+        if node.unresolved.is_empty() && finite_box(node) {
+            boxes
+                .entry(xpath.clone())
+                .or_insert_with(|| measurement_box_json(node));
+        } else {
+            unresolved.push(json!({
+                "xpath": xpath,
+                "reasons": node.unresolved,
+            }));
+        }
+    }
+    for child in &node.children {
+        collect_measurement_boxes(child, xpaths, boxes, unresolved);
+    }
+}
+
+fn measurement_feedback(
+    expanded: &dui_expand::ExpandedModel,
+    component: &str,
+    width: f64,
+    height: f64,
+    root_font_size: Option<f64>,
+) -> Result<Value, String> {
+    let input = LayoutInput {
+        component: component.to_owned(),
+        width,
+        height,
+        root_font_size,
+        font_scale: None,
+        color_scheme: None,
+    };
+    let mut measurer = DeterministicTextMeasurer::default();
+    let tree = layout_model(&expanded.model, &input, &mut measurer)
+        .map_err(|error| format!("layout-unavailable: {error}"))?;
+    let mut xpaths = std::collections::BTreeMap::new();
+    if let Some(component_model) = expanded
+        .model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    {
+        collect_execution_xpaths(&component_model.root, &mut xpaths);
+    }
+    let mut boxes = Map::new();
+    let mut unresolved = Vec::new();
+    collect_measurement_boxes(&tree.root, &xpaths, &mut boxes, &mut unresolved);
+    let known = boxes.len();
+    let unresolved_count = unresolved.len();
+    unresolved.truncate(256);
+    Ok(json!({
+        "version": 1,
+        "viewport": {"width": width, "height": height},
+        "boxes": boxes,
+        "unresolved": unresolved,
+        "counts": {"known": known, "unresolved": unresolved_count},
+    }))
+}
+
+fn feedback_boxes(feedback: &Value) -> Value {
+    feedback
+        .get("boxes")
+        .cloned()
+        .unwrap_or_else(|| Value::Object(Map::new()))
+}
+
+fn empty_measurement_input(boxes: Option<&Value>) -> bool {
+    boxes.is_none_or(|boxes| boxes.as_object().is_some_and(|entries| entries.is_empty()))
+}
+
+fn measurement_read_evidence(output: &Value) -> Value {
+    output
+        .get("measurementReads")
+        .cloned()
+        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}))
+}
+
+fn write_execution_report(path: Option<&Path>, report: &Value) -> Result<(), (u8, Value)> {
+    let Some(path) = path else {
+        return Ok(());
+    };
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).map_err(|error| failure(3, &error.to_string()))?;
+    }
+    fs::write(
+        path,
+        serde_json::to_vec_pretty(report).map_err(|error| failure(3, &error.to_string()))?,
+    )
+    .map_err(|error| failure(3, &error.to_string()))
+}
+
 pub fn prepare_model(
     model: &SourceModel,
     model_path: &Path,
@@ -612,18 +849,21 @@ pub fn prepare_model(
     width: Option<f64>,
     height: Option<f64>,
     options: &ExecuteOptions,
+    expand_options: Option<&dui_expand::ExpandOptions>,
 ) -> Result<ExecutionPreparation, (u8, Value)> {
     if !options.enabled {
         return Ok(ExecutionPreparation {
             model: model.clone(),
             evidence: None,
             failure: None,
+            expanded: None,
         });
     }
     let fallback = |reason: String| ExecutionPreparation {
         model: model.clone(),
         evidence: None,
         failure: Some(reason),
+        expanded: None,
     };
     let selected = match selected_state_name(inputs, state).or_else(|| state.map(str::to_owned)) {
         Some(selected) => selected,
@@ -689,11 +929,11 @@ pub fn prepare_model(
         .unwrap_or(512)
         .clamp(64, 512)
         .saturating_mul(1024 * 1024);
-    let job = BrowserlessExecutionJob {
+    let context = ProbeContext {
         artifact_root: artifact,
         html,
         module,
-        project_root: Some(project.clone()),
+        project_root: project.clone(),
         base_url: base_url.clone(),
         width: width.unwrap_or(1440.0).round().max(1.0) as u32,
         height: height.unwrap_or(920.0).round().max(1.0) as u32,
@@ -706,44 +946,135 @@ pub fn prepare_model(
         }),
         timeout,
         memory_cap_bytes: memory,
-        output_size_cap_bytes: 64 * 1024 * 1024,
     };
-    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let execution = match dui_ports::Renderer::execute_browserless(&mut renderer, &job) {
-        Ok(output) => output,
-        Err(error) => {
-            drop(temporary_shell);
-            return Ok(fallback(error.to_string()));
+    let (mut execution_output, mut executed_model) =
+        match execute_probe(&context, model, component, None) {
+            Ok(success) => success,
+            Err(error) => {
+                drop(temporary_shell);
+                return Ok(fallback(error));
+            }
+        };
+
+    let mut final_expanded = None;
+    if let Some(expand_options) = expand_options {
+        let feedback_directory =
+            tempfile::tempdir().map_err(|error| failure(3, &error.to_string()))?;
+        let feedback_path = feedback_directory.path().join("measurements.json");
+        let layout_width = expand_options
+            .viewport
+            .map(|viewport| viewport.width)
+            .unwrap_or_else(|| width.unwrap_or(1440.0));
+        let layout_height = expand_options
+            .viewport
+            .and_then(|viewport| viewport.height)
+            .unwrap_or_else(|| height.unwrap_or(920.0));
+        let mut input_boxes: Option<Value> = None;
+        let mut input_round = 0u32;
+        let mut rounds = Vec::new();
+        let mut converged = false;
+        let mut stop_reason = None;
+        for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let reads = measurement_read_evidence(&execution_output);
+            let read_count = reads
+                .get("count")
+                .and_then(Value::as_u64)
+                .unwrap_or_default();
+            let expanded = match dui_expand::expand_model(&executed_model, expand_options) {
+                Ok(expanded) => expanded,
+                Err(error) => {
+                    rounds.push(json!({
+                        "round": round,
+                        "measurementInputRound": input_round,
+                        "measurementReads": reads,
+                        "layoutError": format!("expansion-unavailable: {error}"),
+                    }));
+                    stop_reason = Some(format!("expansion-unavailable: {error}"));
+                    break;
+                }
+            };
+            let feedback = match measurement_feedback(
+                &expanded,
+                component,
+                layout_width,
+                layout_height,
+                expand_options.root_font_size,
+            ) {
+                Ok(feedback) => feedback,
+                Err(error) => {
+                    rounds.push(json!({
+                        "round": round,
+                        "measurementInputRound": input_round,
+                        "measurementReads": reads,
+                        "layoutError": error,
+                    }));
+                    stop_reason = Some(error);
+                    final_expanded = Some(expanded);
+                    break;
+                }
+            };
+            let boxes = feedback_boxes(&feedback);
+            let fixed_point = read_count == 0
+                || input_boxes.as_ref() == Some(&boxes)
+                || (input_boxes.is_none() && empty_measurement_input(Some(&boxes)));
+            rounds.push(json!({
+                "round": round,
+                "measurementInputRound": input_round,
+                "measurementReads": reads,
+                "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
+                "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
+                "fixedPoint": fixed_point,
+            }));
+            final_expanded = Some(expanded);
+            if fixed_point {
+                converged = true;
+                break;
+            }
+            if round == LAYOUT_BRIDGE_MAX_ROUNDS {
+                break;
+            }
+            let mut next_feedback = feedback;
+            next_feedback["round"] = json!(round);
+            let bytes = serde_json::to_vec(&next_feedback)
+                .map_err(|error| failure(3, &error.to_string()))?;
+            fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
+            input_boxes = Some(boxes);
+            input_round = round;
+            match execute_probe(&context, model, component, Some(feedback_path.clone())) {
+                Ok((next_output, next_model)) => {
+                    execution_output = next_output;
+                    executed_model = next_model;
+                }
+                Err(error) => {
+                    drop(temporary_shell);
+                    return Ok(fallback(error));
+                }
+            }
         }
-    };
-    drop(temporary_shell);
-    let report = execution.output.clone();
-    if let Some(path) = &options.report_path {
-        if let Some(parent) = path.parent()
-            && !parent.as_os_str().is_empty()
+        let bridge = json!({
+            "measurer": "dui-layout deterministic text measurer",
+            "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,
+            "converged": converged,
+            "stopReason": stop_reason,
+            "rounds": rounds,
+        });
+        execution_output["layoutBridge"] = bridge.clone();
+        if let Some(metrics) = execution_output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
         {
-            fs::create_dir_all(parent).map_err(|error| failure(3, &error.to_string()))?;
+            metrics.insert("layoutBridge".into(), bridge);
         }
-        fs::write(
-            path,
-            serde_json::to_vec_pretty(&report).map_err(|error| failure(3, &error.to_string()))?,
-        )
-        .map_err(|error| failure(3, &error.to_string()))?;
     }
-    match model_with_executed_root(
-        model,
-        component,
-        &execution.output,
-        Some(&project),
-        &base_url,
-    ) {
-        Ok(model) => Ok(ExecutionPreparation {
-            model,
-            evidence: execution.output.get("metrics").cloned(),
-            failure: None,
-        }),
-        Err(error) => Ok(fallback(format!("execution-output-invalid: {error}"))),
-    }
+
+    write_execution_report(options.report_path.as_deref(), &execution_output)?;
+    drop(temporary_shell);
+    Ok(ExecutionPreparation {
+        model: executed_model,
+        evidence: execution_output.get("metrics").cloned(),
+        failure: None,
+        expanded: final_expanded,
+    })
 }
 
 pub fn label_fallback(expanded_model: &mut Value, reason: &str) {

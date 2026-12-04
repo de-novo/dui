@@ -508,6 +508,12 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         color_scheme: None,
         media,
     });
+    let expand_options = dui_expand::ExpandOptions {
+        component: component.clone(),
+        values,
+        viewport,
+        root_font_size: font_size,
+    };
     let execution_preparation = browserless_expand::prepare_model(
         &model,
         model_path,
@@ -517,18 +523,14 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         width,
         height,
         &execute,
+        execute.enabled.then_some(&expand_options),
     )?;
     let expansion_model = &execution_preparation.model;
-    let expanded = dui_expand::expand_model(
-        expansion_model,
-        &dui_expand::ExpandOptions {
-            component: component.clone(),
-            values,
-            viewport,
-            root_font_size: font_size,
-        },
-    )
-    .map_err(|e| failure(3, &e.to_string()))?;
+    let expanded = match execution_preparation.expanded.clone() {
+        Some(expanded) => expanded,
+        None => dui_expand::expand_model(expansion_model, &expand_options)
+            .map_err(|e| failure(3, &e.to_string()))?,
+    };
     let mut expanded_model =
         serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(reason) = execution_preparation.failure.as_deref() {

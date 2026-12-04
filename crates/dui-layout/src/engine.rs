@@ -37,6 +37,15 @@ pub struct TextLineFragment {
     pub style: TextStyle,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeSizes {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoxNode {
@@ -48,6 +57,10 @@ pub struct BoxNode {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    #[serde(default)]
+    pub border: EdgeSizes,
+    #[serde(default)]
+    pub padding: EdgeSizes,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -2999,6 +3012,18 @@ fn absolute_box(
         y,
         width,
         height,
+        border: EdgeSizes {
+            left: f64::from(layout.border.left),
+            top: f64::from(layout.border.top),
+            right: f64::from(layout.border.right),
+            bottom: f64::from(layout.border.bottom),
+        },
+        padding: EdgeSizes {
+            left: f64::from(layout.padding.left),
+            top: f64::from(layout.padding.top),
+            right: f64::from(layout.padding.right),
+            bottom: f64::from(layout.padding.bottom),
+        },
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
         children: Vec::new(),
@@ -3079,6 +3104,8 @@ fn absolute_box(
                         y: content_y + top,
                         width: right - left,
                         height: bottom - top,
+                        border: EdgeSizes::default(),
+                        padding: EdgeSizes::default(),
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
                         children: Vec::new(),
