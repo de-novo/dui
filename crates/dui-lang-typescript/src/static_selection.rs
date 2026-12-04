@@ -130,6 +130,7 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
     }
     link_static_document_calls(files, model, &html);
     link_static_json_effects(project, files, model, &html);
+    link_resource_effects(project, files, model);
     model.files.sort_by(|a, b| a.path.cmp(&b.path));
 }
 
@@ -2898,4 +2899,1217 @@ fn bounded(value: &Value, depth: usize, count: &mut usize) -> bool {
                 && fields.values().all(|item| bounded(item, depth + 1, count))
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Settled resource-element promise effects
+
+fn nth(node: Ast<'_>, index: usize) -> Option<Ast<'_>> {
+    children(node).into_iter().nth(index)
+}
+
+struct ResourceEffect {
+    child: String,
+    resource: String,
+    failure_prop: Option<String>,
+    success_prop: Option<String>,
+    load_certain: bool,
+}
+
+fn link_resource_effects(project: &Path, files: &Files, model: &mut m::SourceModel) {
+    const MAX_EFFECTS_PER_COMPONENT: usize = 8;
+    let catalogs = crate::message_namespace::Catalog::reachable(project, files);
+    let mut effects = Vec::new();
+    for component in &model.components {
+        let mut found = scan_resource_effects(files, component);
+        found.truncate(MAX_EFFECTS_PER_COMPONENT);
+        effects.append(&mut found);
+    }
+    for effect in effects {
+        link_resource_effect(files, model, &effect, &catalogs);
+    }
+}
+
+fn component_node<'a>(file: &'a File, component: &m::Component) -> Option<Ast<'a>> {
+    let name = component.id.rsplit('#').next()?;
+    if let Some(node) = function_decl(file, name) {
+        return Some(node);
+    }
+    find_variable_declarator(file, file.tree.root_node(), name)
+        .filter(|node| {
+            field(*node, "value").is_some_and(|value| {
+                matches!(unwrap_expr(value).kind(), "arrow_function" | "function")
+            })
+        })
+        .map(|node| unwrap_expr(field(node, "value").unwrap_or(node)))
+}
+
+fn scan_use_effects<'a>(file: &File, root: Ast<'a>) -> Vec<(Ast<'a>, Option<Ast<'a>>)> {
+    let mut out = Vec::new();
+    walk_all(root, &mut |node| {
+        if node.kind() == "call_expression" && is_react_hook(file, node, "useEffect") {
+            let args = field(node, "arguments").unwrap_or(node);
+            if let Some(callback) = nth(args, 0).map(unwrap_expr)
+                && matches!(callback.kind(), "arrow_function" | "function_expression")
+            {
+                out.push((callback, nth(args, 1).map(unwrap_expr)));
+            }
+        }
+    });
+    out
+}
+
+fn scan_resource_effects(files: &Files, component: &m::Component) -> Vec<ResourceEffect> {
+    const MAX_CHAIN_LINKS: usize = 8;
+    let mut out = Vec::new();
+    let Some(file) = files.get(&component.location.file) else {
+        return out;
+    };
+    let Some(component_node) = component_node(file, component) else {
+        return out;
+    };
+    for (callback, deps) in scan_use_effects(file, component_node) {
+        let Some(deps) = deps else { continue };
+        let deps = unwrap_expr(deps);
+        if deps.kind() != "array" || children(deps).len() > 4 {
+            continue;
+        }
+        let destructured = destructured_props(file, component_node);
+        let deps_static = children(deps).into_iter().all(|dep| {
+            let dep = unwrap_expr(dep);
+            literal(file, dep).is_some()
+                || (dep.kind() == "identifier" && destructured.contains(file.text(dep)))
+                || (dep.kind() == "member_expression"
+                    && field(dep, "object").is_some_and(|object| {
+                        let object = unwrap_expr(object);
+                        object.kind() == "identifier"
+                            && (destructured.contains(file.text(object))
+                                || component_props_name(file, component_node)
+                                    == Some(file.text(object)))
+                    }))
+        });
+        if !deps_static {
+            continue;
+        }
+        let mut calls = Vec::new();
+        walk_shallow_calls(unwrap_expr(callback), &mut calls);
+        for terminal in calls {
+            if terminal.kind() != "call_expression" {
+                continue;
+            }
+            let Some(callee) = field(terminal, "function") else {
+                continue;
+            };
+            if callee.kind() != "member_expression"
+                || file.name(callee, "property") != Some("catch")
+            {
+                continue;
+            }
+            let mut links = vec![("catch".to_owned(), terminal)];
+            let mut base = field(callee, "object");
+            while let Some(node) = base {
+                let node = unwrap_expr(node);
+                if node.kind() != "call_expression" {
+                    break;
+                }
+                let Some(inner) = field(node, "function") else {
+                    break;
+                };
+                if inner.kind() != "member_expression" {
+                    if inner.kind() == "identifier" {
+                        links.push(("base".to_owned(), node));
+                    }
+                    break;
+                }
+                let Some(method) = file.name(inner, "property") else {
+                    break;
+                };
+                let method = method.to_owned();
+                if method == "catch" {
+                    links.push((method, node));
+                } else if method == "then" {
+                    links.push((method, node));
+                } else {
+                    links.clear();
+                    break;
+                }
+                base = field(inner, "object");
+            }
+            if links.len() > MAX_CHAIN_LINKS {
+                continue;
+            }
+            let Some((_, base_call)) = links.iter().find(|(kind, _)| kind == "base") else {
+                continue;
+            };
+            let Some(base_callee) = field(*base_call, "function") else {
+                continue;
+            };
+            if base_callee.kind() != "identifier" {
+                continue;
+            }
+            let Some((resource, load_certain)) =
+                resource_promise(files, file, file.text(base_callee))
+            else {
+                continue;
+            };
+            let mut failure_prop = None;
+            let mut success_prop = None;
+            for (method, link) in links.iter().rev() {
+                if method == "base" {
+                    continue;
+                }
+                let Some(handler) = nth(field(*link, "arguments").unwrap_or(*link), 0) else {
+                    continue;
+                };
+                let handler = unwrap_expr(handler);
+                if !matches!(handler.kind(), "arrow_function" | "function") {
+                    continue;
+                }
+                if let Some(prop) = continuation_callback_prop(file, component_node, handler) {
+                    if method == "catch" {
+                        failure_prop = Some(prop);
+                    } else if success_prop.is_none() {
+                        success_prop = Some(prop);
+                    }
+                }
+            }
+            if failure_prop.is_some() || success_prop.is_some() {
+                out.push(ResourceEffect {
+                    child: component.id.clone(),
+                    resource,
+                    failure_prop,
+                    success_prop,
+                    load_certain,
+                });
+            }
+        }
+    }
+    out
+}
+
+fn walk_shallow_calls<'a>(node: Ast<'a>, out: &mut Vec<Ast<'a>>) {
+    if node.kind() == "call_expression" {
+        out.push(node);
+    }
+    for child in children(node) {
+        // Continuation evidence must be in the callback itself; nested functions passed to
+        // libraries are not executed as part of the chain continuation.
+        if matches!(
+            child.kind(),
+            "arrow_function" | "function" | "function_expression"
+        ) && child.id() != node.id()
+        {
+            continue;
+        }
+        walk_shallow_calls(child, out);
+    }
+}
+
+fn find_variable_declarator<'a>(file: &'a File, node: Ast<'a>, name: &str) -> Option<Ast<'a>> {
+    if node.kind() == "variable_declarator" && file.name(node, "name") == Some(name) {
+        return Some(node);
+    }
+    for child in children(node) {
+        if let Some(found) = find_variable_declarator(file, child, name) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn subtree_has(node: Ast<'_>, pred: &impl Fn(Ast<'_>) -> bool) -> bool {
+    if pred(node) {
+        return true;
+    }
+    children(node)
+        .into_iter()
+        .any(|child| subtree_has(child, pred))
+}
+
+fn transparent_rethrow_chain(file: &File, value: Ast<'_>, promise: Ast<'_>) -> bool {
+    let mut calls = Vec::new();
+    collect_kind(value, "call_expression", &mut calls);
+    for call in calls {
+        let Some(callee) = field(call, "function") else {
+            continue;
+        };
+        if callee.kind() != "member_expression" || file.name(callee, "property") != Some("catch") {
+            continue;
+        }
+        if !subtree_has(call, &|node| node.byte_range() == promise.byte_range()) {
+            continue;
+        }
+        let Some(handler) = nth(field(call, "arguments").unwrap_or(call), 0).map(unwrap_expr)
+        else {
+            return false;
+        };
+        if !matches!(
+            handler.kind(),
+            "arrow_function" | "function" | "function_expression"
+        ) {
+            return false;
+        }
+        let Some(parameter) = children(field(handler, "parameters").unwrap_or(handler))
+            .first()
+            .and_then(|node| parameter_text(file, *node).map(str::to_owned))
+        else {
+            return false;
+        };
+        let mut throws = Vec::new();
+        collect_kind(
+            field(handler, "body").unwrap_or(handler),
+            "throw_statement",
+            &mut throws,
+        );
+        if throws.len() != 1
+            || nth(throws[0], 0).map(unwrap_expr).is_none_or(|thrown| {
+                thrown.kind() != "identifier" || file.text(thrown) != parameter
+            })
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn resource_promise(files: &Files, file: &File, name: &str) -> Option<(String, bool)> {
+    let resolved = symbol(files, file, name)?;
+    let target_file = resolved.0;
+    let node = find_variable_declarator(target_file, target_file.tree.root_node(), resolved.1)
+        .and_then(|decl| field(decl, "value"))
+        .filter(|value| matches!(unwrap_expr(*value).kind(), "arrow_function" | "function"))
+        .map(unwrap_expr)
+        .or_else(|| function_decl(target_file, resolved.1))?;
+    let body = field(node, "body").unwrap_or(node);
+    let mut promises = Vec::new();
+    collect_kind(body, "new_expression", &mut promises);
+    let promises: Vec<_> = promises
+        .into_iter()
+        .filter(|node| {
+            field(*node, "constructor").is_some_and(|c| target_file.text(c) == "Promise")
+        })
+        .collect();
+    let [promise] = promises.as_slice() else {
+        return None;
+    };
+    let executor = nth(field(*promise, "arguments")?, 0).map(unwrap_expr)?;
+    let params = children(field(executor, "parameters")?);
+    let resolve = params
+        .first()
+        .and_then(|p| parameter_text(target_file, *p))?;
+    let reject = params
+        .get(1)
+        .and_then(|p| parameter_text(target_file, *p))?;
+    let executor_body = field(executor, "body").unwrap_or(executor);
+    let mut elements = Vec::new();
+    collect_kind(executor_body, "variable_declarator", &mut elements);
+    let mut element = None;
+    for decl in elements {
+        let Some(value) = field(decl, "value") else {
+            continue;
+        };
+        if !subtree_has(value, &|n| {
+            n.kind() == "call_expression"
+                && field(n, "function").is_some_and(|f| {
+                    f.kind() == "member_expression"
+                        && target_file.name(f, "property") == Some("createElement")
+                        && nth(field(n, "arguments").unwrap_or(n), 0)
+                            .and_then(|arg| literal(target_file, unwrap_expr(arg)))
+                            == Some(Value::String("script".into()))
+                })
+        }) {
+            continue;
+        }
+        element = target_file.name(decl, "name").map(str::to_owned);
+        break;
+    }
+    let element = element?;
+    let mut resource = None;
+    let mut assignments = Vec::new();
+    collect_kind(executor_body, "assignment_expression", &mut assignments);
+    for assignment in assignments {
+        let Some(left) = field(assignment, "left") else {
+            continue;
+        };
+        if left.kind() != "member_expression"
+            || target_file.name(left, "property") != Some("src")
+            || field(left, "object").is_none_or(|object| target_file.text(object) != element)
+        {
+            continue;
+        }
+        resource = field(assignment, "right")
+            .and_then(|right| module_static_string(files, target_file, right, 0));
+    }
+    let resource = resource?;
+    let mut calls = Vec::new();
+    collect_kind(executor_body, "call_expression", &mut calls);
+    let mut error_rejects = false;
+    let mut load_resolves = false;
+    for call in calls {
+        let Some(function) = field(call, "function") else {
+            continue;
+        };
+        if function.kind() != "member_expression"
+            || target_file.name(function, "property") != Some("addEventListener")
+            || field(function, "object").is_none_or(|object| target_file.text(object) != element)
+        {
+            continue;
+        }
+        let args = field(call, "arguments").unwrap_or(call);
+        let event = nth(args, 0).and_then(|arg| literal(target_file, unwrap_expr(arg)));
+        let listener = nth(args, 1).map(unwrap_expr);
+        match (event, listener) {
+            (Some(Value::String(event)), Some(listener)) if event == "error" => {
+                error_rejects |= listener_always_calls(files, target_file, listener, reject, 0);
+            }
+            (Some(Value::String(event)), Some(listener)) if event == "load" => {
+                load_resolves |= listener_always_calls(files, target_file, listener, resolve, 0);
+            }
+            _ => {}
+        }
+    }
+    if !error_rejects {
+        return None;
+    }
+    // A cached promise variable is dataflow only when at least one return exposes the same
+    // construction. Direct `return new Promise` is also accepted.
+    let mut returns = Vec::new();
+    collect_kind(body, "return_statement", &mut returns);
+    let mut promise_names = Vec::new();
+    let mut transparent = true;
+    let mut bindings = Vec::new();
+    collect_kind(body, "assignment_expression", &mut bindings);
+    collect_kind(body, "variable_declarator", &mut bindings);
+    for binding in bindings {
+        let (name, value) = if binding.kind() == "assignment_expression" {
+            (field(binding, "left"), field(binding, "right"))
+        } else {
+            (field(binding, "name"), field(binding, "value"))
+        };
+        if let (Some(name), Some(value)) = (name, value)
+            && name.kind() == "identifier"
+            && subtree_has(value, &|n| n.byte_range() == promise.byte_range())
+        {
+            if !transparent_rethrow_chain(target_file, value, *promise) {
+                transparent = false;
+            }
+            promise_names.push(target_file.text(name));
+        }
+    }
+    if !transparent {
+        return None;
+    }
+    let returned = returns.iter().any(|statement| {
+        nth(*statement, 0).is_some_and(|value| {
+            subtree_has(value, &|n| n.byte_range() == promise.byte_range())
+                || (value.kind() == "identifier"
+                    && promise_names.contains(&target_file.text(value)))
+        })
+    });
+    if !returned {
+        return None;
+    }
+    Some((resource, load_resolves))
+}
+
+fn parameter_text<'a>(file: &'a File, node: Ast<'a>) -> Option<&'a str> {
+    match node.kind() {
+        "identifier" => Some(file.text(node)),
+        "required_parameter" | "optional_parameter" => file
+            .name(node, "pattern")
+            .or_else(|| file.name(node, "name")),
+        _ => None,
+    }
+}
+
+fn collect_kind<'a>(node: Ast<'a>, kind: &str, out: &mut Vec<Ast<'a>>) {
+    if node.kind() == kind {
+        out.push(node)
+    }
+    for child in children(node) {
+        collect_kind(child, kind, out)
+    }
+}
+
+fn module_static_string(files: &Files, file: &File, node: Ast<'_>, depth: usize) -> Option<String> {
+    if depth > 4 {
+        return None;
+    }
+    let node = unwrap_expr(node);
+    if let Some(Value::String(value)) = literal(file, node) {
+        return Some(value);
+    }
+    match node.kind() {
+        "binary_expression" => {
+            if field(node, "operator").map(|op| file.text(op)) != Some("+") {
+                return None;
+            }
+            let left = module_static_string(files, file, field(node, "left")?, depth + 1)?;
+            let right = module_static_string(files, file, field(node, "right")?, depth + 1)?;
+            Some(left + &right)
+        }
+        "template_string" => {
+            let mut out = String::new();
+            for child in children(node) {
+                match child.kind() {
+                    "string_fragment" => out.push_str(file.text(child)),
+                    "template_substitution" => out.push_str(&module_static_string(
+                        files,
+                        file,
+                        nth(child, 0)?,
+                        depth + 1,
+                    )?),
+                    _ => {}
+                }
+            }
+            Some(out)
+        }
+        "identifier" => {
+            let resolved = symbol(files, file, file.text(node))?;
+            let target = resolved.0;
+            let decl = find_variable_declarator(target, target.tree.root_node(), resolved.1)?;
+            module_static_string(files, target, field(decl, "value")?, depth + 1)
+        }
+        _ => None,
+    }
+}
+
+fn listener_always_calls(
+    files: &Files,
+    file: &File,
+    listener: Ast<'_>,
+    name: &str,
+    depth: usize,
+) -> bool {
+    if depth > 2 {
+        return false;
+    }
+    let listener = unwrap_expr(listener);
+    if listener.kind() == "identifier" {
+        let text = file.text(listener);
+        if text == name {
+            return true;
+        }
+        let Some(resolved) = symbol(files, file, text) else {
+            return false;
+        };
+        let Some(target) = Some(resolved.0) else {
+            return false;
+        };
+        if let Some(decl) = find_variable_declarator(target, target.tree.root_node(), resolved.1)
+            && let Some(value) = field(decl, "value")
+        {
+            return listener_always_calls(files, target, value, name, depth + 1);
+        }
+        if let Some(function) = function_decl(target, resolved.1) {
+            return listener_always_calls(files, target, function, name, depth + 1);
+        }
+        return false;
+    }
+    if !matches!(
+        listener.kind(),
+        "arrow_function" | "function" | "function_declaration" | "function_expression"
+    ) {
+        return false;
+    }
+    let body = field(listener, "body").unwrap_or(listener);
+    if is_direct_call(file, unwrap_expr(body), name) {
+        return true;
+    }
+    if body.kind() != "statement_block" {
+        return false;
+    }
+    statements_always_call(file, body, name)
+}
+
+fn is_direct_call(file: &File, node: Ast<'_>, name: &str) -> bool {
+    node.kind() == "call_expression"
+        && field(node, "function")
+            .is_some_and(|function| function.kind() == "identifier" && file.text(function) == name)
+}
+
+fn statements_always_call(file: &File, body: Ast<'_>, name: &str) -> bool {
+    for statement in children(body) {
+        match statement.kind() {
+            "expression_statement"
+                if is_direct_call(
+                    file,
+                    nth(statement, 0).map(unwrap_expr).unwrap_or(statement),
+                    name,
+                ) =>
+            {
+                return true;
+            }
+            "if_statement" => {
+                let consequence = field(statement, "consequence");
+                let alternative = field(statement, "alternative");
+                if consequence.is_some_and(|node| statements_always_call(file, node, name))
+                    && alternative.is_some_and(|node| statements_always_call(file, node, name))
+                {
+                    return true;
+                }
+                // A conditional rejection/return may prevent a later resolve. Without a
+                // small control-flow proof the listener is not unconditional evidence.
+                return false;
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+fn continuation_callback_prop(
+    file: &File,
+    component: Ast<'_>,
+    callback: Ast<'_>,
+) -> Option<String> {
+    let mut calls = Vec::new();
+    walk_shallow_calls(callback, &mut calls);
+    let props_name = component_props_name(file, component);
+    let destructured = destructured_props(file, component);
+    let mut found = None;
+    for call in calls {
+        let Some(callee) = field(call, "function") else {
+            continue;
+        };
+        let prop = if callee.kind() == "identifier" && destructured.contains(file.text(callee)) {
+            Some(file.text(callee).to_owned())
+        } else if callee.kind() == "member_expression" {
+            let property = file.name(callee, "property")?.to_owned();
+            let object = unwrap_expr(field(callee, "object")?);
+            if object.kind() == "identifier" && Some(file.text(object)) == props_name {
+                Some(property)
+            } else if object.kind() == "member_expression"
+                && file.name(object, "property") == Some("current")
+                && ref_exposes_prop(file, component, field(object, "object")?, &property)
+            {
+                Some(property)
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        if let Some(prop) = prop {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(prop);
+        }
+    }
+    found
+}
+
+fn component_props_name<'a>(file: &'a File, component: Ast<'a>) -> Option<&'a str> {
+    let parameter = children(field(component, "parameters")?)
+        .into_iter()
+        .next()?;
+    parameter_text(file, parameter).filter(|_| {
+        children(field(component, "parameters").unwrap_or(component))
+            .first()
+            .is_some_and(|node| node.kind() != "object_pattern")
+    })
+}
+
+fn destructured_props(file: &File, component: Ast<'_>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(parameters) = field(component, "parameters") else {
+        return out;
+    };
+    let Some(parameter) = children(parameters).into_iter().next() else {
+        return out;
+    };
+    let pattern = if parameter.kind() == "object_pattern" {
+        Some(parameter)
+    } else {
+        field(parameter, "pattern")
+    };
+    let Some(pattern) = pattern else { return out };
+    if pattern.kind() != "object_pattern" {
+        return out;
+    }
+    for child in children(pattern) {
+        match child.kind() {
+            "shorthand_property_identifier_pattern" => {
+                out.insert(file.text(child).to_owned());
+            }
+            "pair_pattern" => {
+                if let Some(key) =
+                    field(child, "key").and_then(|key| crate::render::object_key(file, key))
+                {
+                    out.insert(key);
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+fn ref_exposes_prop(file: &File, component: Ast<'_>, object: Ast<'_>, prop: &str) -> bool {
+    if object.kind() != "identifier" {
+        return false;
+    }
+    let Some(decl) = find_variable_declarator(file, component, file.text(object)) else {
+        return false;
+    };
+    let Some(value) = field(decl, "value").map(unwrap_expr) else {
+        return false;
+    };
+    if value.kind() != "call_expression"
+        || field(value, "function").is_none_or(|function| file.text(function) != "useRef")
+    {
+        return false;
+    }
+    let Some(initial) = nth(field(value, "arguments").unwrap_or(value), 0).map(unwrap_expr) else {
+        return false;
+    };
+    if initial.kind() != "object" {
+        return false;
+    }
+    children(initial).into_iter().any(|pair| {
+        pair.kind() == "pair"
+            && field(pair, "key")
+                .and_then(|key| crate::render::object_key(file, key))
+                .as_deref()
+                == Some(prop)
+            && field(pair, "value").is_some_and(|value| {
+                let value = unwrap_expr(value);
+                value.kind() == "member_expression"
+                    && file.name(value, "property") == Some(prop)
+                    && field(value, "object").is_some_and(|object| object.kind() == "identifier")
+            })
+    })
+}
+
+fn json_instances(
+    value: &serde_json::Value,
+    component: &str,
+    out: &mut Vec<(String, serde_json::Value)>,
+    owner: &str,
+) {
+    if let Some(object) = value.as_object() {
+        if object.get("kind").and_then(|kind| kind.as_str()) == Some("instance")
+            && object.get("component").and_then(|id| id.as_str()) == Some(component)
+        {
+            out.push((owner.to_owned(), value.clone()));
+        }
+        for child in object.values() {
+            json_instances(child, component, out, owner)
+        }
+    } else if let Some(array) = value.as_array() {
+        for child in array {
+            json_instances(child, component, out, owner)
+        }
+    }
+}
+
+fn link_resource_effect(
+    files: &Files,
+    model: &mut m::SourceModel,
+    effect: &ResourceEffect,
+    catalogs: &[crate::message_namespace::Catalog],
+) {
+    let mut matches = Vec::new();
+    for component in &model.components {
+        if let Ok(value) = serde_json::to_value(component) {
+            json_instances(&value, &effect.child, &mut matches, &component.id);
+        }
+    }
+    if matches.len() != 1 {
+        return;
+    }
+    let (owner_id, instance) = matches.remove(0);
+    let Some(owner_index) = model
+        .components
+        .iter()
+        .position(|component| component.id == owner_id)
+    else {
+        return;
+    };
+    let location = instance
+        .get("location")
+        .cloned()
+        .unwrap_or(serde_json::Value::Null);
+    let file_name = location
+        .get("file")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default()
+        .to_owned();
+    let line = location
+        .get("line")
+        .and_then(|value| value.as_u64())
+        .unwrap_or(0) as usize;
+    let Some(file) = files.get(&file_name) else {
+        return;
+    };
+
+    let mut success_settle: BTreeMap<String, m::Expr> = BTreeMap::new();
+    if let Some(prop) = &effect.failure_prop {
+        if instance
+            .get("props")
+            .and_then(|props| props.get(prop))
+            .is_none()
+        {
+            return;
+        }
+        let Some((element, callback)) = jsx_prop_at(files, file, line, &effect.child, prop) else {
+            return;
+        };
+        let Some(mount) = mount_condition(file, element, &model.components[owner_index]) else {
+            return;
+        };
+        let Some(updates) = callback_state_updates(
+            files,
+            file,
+            &model.components[owner_index],
+            callback,
+            catalogs,
+        ) else {
+            return;
+        };
+        if updates.is_empty() || updates.len() > 8 {
+            return;
+        }
+        let settle = updates;
+        if let Some(success_prop) = &effect.success_prop {
+            if instance
+                .get("props")
+                .and_then(|props| props.get(success_prop))
+                .is_some()
+                && let Some((_, success_callback)) =
+                    jsx_prop_at(files, file, line, &effect.child, success_prop)
+                && let Some(updates) = callback_state_updates(
+                    files,
+                    file,
+                    &model.components[owner_index],
+                    success_callback,
+                    catalogs,
+                )
+            {
+                success_settle = updates;
+            }
+        }
+        apply_resource_settlement(model, owner_index, effect, mount, settle, success_settle);
+    }
+}
+
+fn resolved_component_id(files: &Files, file: &File, open: Ast<'_>) -> Option<String> {
+    let tag = file.name(open, "name")?;
+    if file.functions().iter().any(|(name, _)| *name == tag) {
+        return Some(format!("{}#{tag}", file.path));
+    }
+    let (target, export) = symbol(files, file, tag)?;
+    Some(format!("{}#{export}", target.path))
+}
+
+fn jsx_attribute_named<'a>(file: &File, open: Ast<'a>, prop: &str) -> Option<Ast<'a>> {
+    children(open).into_iter().find(|node| {
+        node.kind() == "jsx_attribute" && first(*node).is_some_and(|name| file.text(name) == prop)
+    })
+}
+
+fn jsx_prop_at<'a>(
+    files: &Files,
+    file: &'a File,
+    line: usize,
+    component: &str,
+    prop: &str,
+) -> Option<(Ast<'a>, Ast<'a>)> {
+    let mut elements = Vec::new();
+    collect_jsx_elements(file.tree.root_node(), &mut elements);
+    for element in elements {
+        if file.loc(element).line != line as u32 {
+            continue;
+        }
+        let tag = if element.kind() == "jsx_self_closing_element" {
+            element
+        } else {
+            field(element, "open_tag")?
+        };
+        if resolved_component_id(files, file, tag).as_deref() != Some(component) {
+            continue;
+        }
+        let attribute = jsx_attribute_named(file, tag, prop)?;
+        let value = field(attribute, "value")
+            .or_else(|| nth(attribute, 1))
+            .map(unwrap_expr)?;
+        return Some((element, value));
+    }
+    None
+}
+
+fn collect_jsx_elements<'a>(node: Ast<'a>, out: &mut Vec<Ast<'a>>) {
+    if matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
+        out.push(node)
+    }
+    for child in children(node) {
+        collect_jsx_elements(child, out)
+    }
+}
+
+fn mount_condition(file: &File, element: Ast<'_>, component: &m::Component) -> Option<m::Expr> {
+    let mut condition = None;
+    let mut node = element;
+    while let Some(parent) = node.parent() {
+        if parent.kind() == "ternary_expression" {
+            let consequence = field(parent, "consequence")?;
+            if consequence.end_byte() < element.start_byte()
+                || consequence.start_byte() > element.start_byte()
+            {
+                // Effects in the negative arm are outside the documented proof.
+                return None;
+            }
+            let part = slot_condition(file, field(parent, "condition")?, component)?;
+            condition = Some(match condition {
+                None => part,
+                Some(existing) => m::Expr::Binary {
+                    operator: "&&".into(),
+                    left: Box::new(part),
+                    right: Box::new(existing),
+                },
+            });
+        }
+        if matches!(
+            parent.kind(),
+            "function_declaration" | "arrow_function" | "function"
+        ) {
+            break;
+        }
+        node = parent;
+    }
+    condition
+}
+
+fn slot_condition(file: &File, node: Ast<'_>, component: &m::Component) -> Option<m::Expr> {
+    let node = unwrap_expr(node);
+    if node.kind() == "binary_expression"
+        && field(node, "operator").map(|op| file.text(op)) == Some("&&")
+    {
+        return Some(m::Expr::Binary {
+            operator: "&&".into(),
+            left: Box::new(slot_condition(file, field(node, "left")?, component)?),
+            right: Box::new(slot_condition(file, field(node, "right")?, component)?),
+        });
+    }
+    let mut path = Vec::new();
+    let mut current = node;
+    while current.kind() == "member_expression" {
+        path.push(file.name(current, "property")?.to_owned());
+        current = unwrap_expr(field(current, "object")?);
+    }
+    if current.kind() != "identifier" {
+        return None;
+    }
+    let root = file.text(current);
+    if !component.slots.iter().any(|slot| slot.name == root) {
+        return None;
+    }
+    path.reverse();
+    Some(m::Expr::Slot {
+        slot: format!("{}.{root}", component.id),
+        path,
+    })
+}
+
+#[derive(Clone)]
+enum SetterWrite {
+    Argument,
+    Literal(Value),
+}
+
+fn callback_state_updates(
+    files: &Files,
+    file: &File,
+    component: &m::Component,
+    callback: Ast<'_>,
+    catalogs: &[crate::message_namespace::Catalog],
+) -> Option<BTreeMap<String, m::Expr>> {
+    let methods = record_methods(files, file, component)?;
+    let mut calls = Vec::new();
+    walk_shallow_calls(callback, &mut calls);
+    if calls.len() > 8 {
+        return None;
+    }
+    let mut updates = BTreeMap::new();
+    for call in calls {
+        let Some(callee) = field(call, "function") else {
+            continue;
+        };
+        if callee.kind() != "member_expression" {
+            continue;
+        }
+        let Some(method) = file.name(callee, "property") else {
+            continue;
+        };
+        let Some(object) = field(callee, "object") else {
+            continue;
+        };
+        if object.kind() != "identifier"
+            || !component.slots.iter().any(|slot| {
+                slot.name == file.text(object)
+                    && matches!(slot.initial, Some(m::Expr::Record { .. }))
+            })
+        {
+            continue;
+        }
+        let Some(writes) = methods.get(method) else {
+            continue;
+        };
+        let argument = nth(field(call, "arguments").unwrap_or(call), 0);
+        for (field_name, write) in writes {
+            let value = match write {
+                SetterWrite::Literal(value) => m::Expr::Literal {
+                    value: value.clone(),
+                },
+                SetterWrite::Argument => {
+                    settled_argument(files, file, argument?, component, catalogs)?
+                }
+            };
+            updates.insert(field_name.clone(), value);
+        }
+    }
+    Some(updates)
+}
+
+fn settled_argument(
+    files: &Files,
+    file: &File,
+    node: Ast<'_>,
+    component: &m::Component,
+    catalogs: &[crate::message_namespace::Catalog],
+) -> Option<m::Expr> {
+    let node = unwrap_expr(node);
+    if let Some(value) = literal(file, node) {
+        return Some(m::Expr::Literal { value });
+    }
+    for catalog in catalogs {
+        if let Some(expr) = crate::message_namespace::lower_literal_message(
+            Some(catalog),
+            files,
+            file,
+            node,
+            &component.slots,
+        ) && !crate::pure::has_opaque(&expr)
+        {
+            return Some(expr);
+        }
+    }
+    let names = component
+        .slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: Vec::new(),
+                },
+            )
+        })
+        .collect();
+    let scope = crate::pure::HostScope {
+        path: file.path.clone(),
+        names,
+    };
+    crate::pure::Compiler::new(files, Some(scope)).compile_render_expression(file, node)
+}
+
+fn record_methods(
+    files: &Files,
+    file: &File,
+    component: &m::Component,
+) -> Option<BTreeMap<String, Vec<(String, SetterWrite)>>> {
+    let slot = component
+        .slots
+        .iter()
+        .find(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })))?;
+    let source = slot.source.as_deref()?;
+    let hook_name = source.split('(').next()?.trim();
+    let resolved = symbol(files, file, hook_name)?;
+    let target = resolved.0;
+    let hook = find_variable_declarator(target, target.tree.root_node(), resolved.1)
+        .and_then(|decl| field(decl, "value"))
+        .map(unwrap_expr)
+        .filter(|node| matches!(node.kind(), "arrow_function" | "function"))
+        .or_else(|| function_decl(target, resolved.1))?;
+    let body = field(hook, "body").unwrap_or(hook);
+    let mut states: BTreeMap<String, String> = BTreeMap::new();
+    let mut declarators = Vec::new();
+    collect_kind(body, "variable_declarator", &mut declarators);
+    for decl in &declarators {
+        let Some(value) = field(*decl, "value").map(unwrap_expr) else {
+            continue;
+        };
+        if value.kind() != "call_expression"
+            || field(value, "function").is_none_or(|function| target.text(function) != "useState")
+        {
+            continue;
+        }
+        let Some(pattern) = field(*decl, "name") else {
+            continue;
+        };
+        if pattern.kind() != "array_pattern" {
+            continue;
+        }
+        let entries = children(pattern);
+        if entries.len() >= 2 {
+            states.insert(
+                target.text(entries[1]).to_owned(),
+                target.text(entries[0]).to_owned(),
+            );
+        }
+    }
+    let mut returns = Vec::new();
+    collect_kind(body, "return_statement", &mut returns);
+    let record = returns.iter().rev().find_map(|statement| {
+        nth(*statement, 0)
+            .map(unwrap_expr)
+            .filter(|node| node.kind() == "object")
+    })?;
+    let mut methods = BTreeMap::new();
+    for property in children(record) {
+        let (key, value) = match property.kind() {
+            "shorthand_property_identifier" => (target.text(property).to_owned(), property),
+            "pair" => {
+                let Some(key) =
+                    field(property, "key").and_then(|key| crate::render::object_key(target, key))
+                else {
+                    continue;
+                };
+                let Some(value) = field(property, "value") else {
+                    continue;
+                };
+                (key, value)
+            }
+            _ => continue,
+        };
+        let value = unwrap_expr(value);
+        if !matches!(value.kind(), "identifier" | "shorthand_property_identifier") {
+            continue;
+        }
+        let name = target.text(value);
+        if let Some(state) = states.get(name) {
+            methods.insert(key, vec![(state.clone(), SetterWrite::Argument)]);
+            continue;
+        }
+        let Some(decl) = declarators
+            .iter()
+            .find(|decl| target.name(**decl, "name") == Some(name))
+        else {
+            continue;
+        };
+        let Some(function) = field(*decl, "value")
+            .map(unwrap_expr)
+            .filter(|node| matches!(node.kind(), "arrow_function" | "function"))
+        else {
+            continue;
+        };
+        let parameter = children(field(function, "parameters").unwrap_or(function))
+            .first()
+            .and_then(|node| parameter_text(target, *node).map(str::to_owned));
+        let mut writes = Vec::new();
+        let mut valid = true;
+        for statement in children(field(function, "body").unwrap_or(function)) {
+            if statement.kind() != "expression_statement" {
+                continue;
+            }
+            let Some(call) = nth(statement, 0).map(unwrap_expr) else {
+                continue;
+            };
+            if call.kind() != "call_expression"
+                || field(call, "function").is_none_or(|function| function.kind() != "identifier")
+            {
+                valid = false;
+                break;
+            }
+            let setter = target.text(field(call, "function")?);
+            let Some(state) = states.get(setter) else {
+                valid = false;
+                break;
+            };
+            let argument = nth(field(call, "arguments").unwrap_or(call), 0).map(unwrap_expr);
+            let Some(argument) = argument else {
+                valid = false;
+                break;
+            };
+            if let Some(value) = literal(target, argument) {
+                writes.push((state.clone(), SetterWrite::Literal(value)));
+            } else if argument.kind() == "identifier"
+                && Some(target.text(argument).to_owned()) == parameter
+            {
+                writes.push((state.clone(), SetterWrite::Argument));
+            } else {
+                valid = false;
+                break;
+            }
+        }
+        if valid && !writes.is_empty() {
+            methods.insert(key, writes);
+        }
+    }
+    Some(methods)
+}
+
+fn apply_resource_settlement(
+    model: &mut m::SourceModel,
+    owner_index: usize,
+    effect: &ResourceEffect,
+    mount: m::Expr,
+    failure: BTreeMap<String, m::Expr>,
+    success: BTreeMap<String, m::Expr>,
+) {
+    let component = &mut model.components[owner_index];
+    let Some(slot_index) = component
+        .slots
+        .iter()
+        .position(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })))
+    else {
+        return;
+    };
+    let slot = &mut component.slots[slot_index];
+    let Some(initial) = slot.initial.clone() else {
+        return;
+    };
+    let base = slot.first_visit.clone().unwrap_or_else(|| initial.clone());
+    let failure_record = m::Expr::Record {
+        base: Some(Box::new(base.clone())),
+        fields: failure,
+    };
+    let loaded = if effect.load_certain {
+        if success.is_empty() {
+            base.clone()
+        } else {
+            m::Expr::Record {
+                base: Some(Box::new(base.clone())),
+                fields: success,
+            }
+        }
+    } else {
+        m::Expr::Opaque {
+            text: "resource load continuation unproven".into(),
+            reads: Vec::new(),
+        }
+    };
+    let resource = m::Expr::Environment {
+        fact: m::EnvironmentFact::ResourceAvailability,
+        resource: Some(effect.resource.clone()),
+    };
+    let failed = m::Expr::Binary {
+        operator: "===".into(),
+        left: Box::new(resource),
+        right: Box::new(m::Expr::Literal {
+            value: Value::String("failed".into()),
+        }),
+    };
+    let settled = m::Expr::Conditional {
+        condition: Box::new(failed),
+        consequent: Box::new(failure_record),
+        alternate: Box::new(loaded),
+    };
+    slot.first_visit = Some(m::Expr::Conditional {
+        condition: Box::new(mount),
+        consequent: Box::new(settled),
+        alternate: Box::new(initial),
+    });
 }

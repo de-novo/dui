@@ -1174,3 +1174,136 @@ export function Card({ row }: { row: { key: string } }) {
         "memoized static URL factory must not stay opaque: {json}"
     );
 }
+
+fn resource_fixture(extra: &str) -> String {
+    format!(
+        r#"
+import {{ useEffect, useRef, useState }} from "react";
+const SCRIPT_URL = "https://assets.example.test/check.js";
+function loadScript() {{
+  let promise: Promise<void> | null = null;
+  return promise ?? (promise = new Promise((resolve, reject) => {{
+    const element = document.createElement("script");
+    element.src = SCRIPT_URL;
+    element.addEventListener("load", () => resolve());
+    element.addEventListener("error", () => reject(new Error("load")));
+    document.head.appendChild(element);
+  }}));
+}}
+function useBag(input: {{ enabled: boolean }}) {{
+  const {{ enabled }} = input;
+  const [message, setMessageState] = useState<string | null>(null);
+  const setError = (value: string | null) => {{
+    setMessageState(value);
+  }};
+  return {{ message, enabled, setError }};
+}}
+function Loader(props: {{ onError: () => void }}) {{
+  const callbacks = useRef({{ onError: props.onError }});
+  useEffect(() => {{
+    loadScript().catch(() => {{
+      callbacks.current.onError();
+    }});
+  }}, [props.onError]);
+  return null;
+}}
+export function Page() {{
+  const bag = useBag({{ enabled: true }});
+  return <section>{{bag.enabled ? <Loader onError={{() => bag.setError("security check failed")}} /> : null}}<p>{{bag.message}}</p></section>;
+}}
+{extra}
+"#
+    )
+}
+
+#[test]
+fn settled_resource_error_effect_reaches_parent_record_state() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(&project.path().join("Page.tsx"), resource_fixture(""));
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    let bag = slot(&model, "Page", "bag");
+    let initial = serde_json::to_value(&bag.initial).expect("initial json");
+    assert!(
+        initial.to_string().contains("enabled"),
+        "hook input dataflow must retain the returned input field: {initial}"
+    );
+    let first_visit = bag
+        .first_visit
+        .as_ref()
+        .expect("resource failure must produce a settled first visit");
+    let json = serde_json::to_value(first_visit).expect("json");
+    let text = json.to_string();
+    assert!(
+        text.contains("resourceAvailability"),
+        "settled value must be keyed by the resource environment fact: {text}"
+    );
+    assert!(
+        text.contains("security check failed"),
+        "settled value must contain the parent setter argument: {text}"
+    );
+    assert!(
+        text.contains("https://assets.example.test/check.js"),
+        "settled value must use the exact script URL: {text}"
+    );
+}
+
+#[test]
+fn resource_effect_dynamic_url_stays_unresolved() {
+    let project = tempfile::tempdir().expect("fixture");
+    let source = resource_fixture("").replace(
+        "element.src = SCRIPT_URL;",
+        "element.src = `${SCRIPT_URL}?v=${Math.random()}`;",
+    );
+    write(&project.path().join("Page.tsx"), source);
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    assert!(
+        slot(&model, "Page", "bag").first_visit.is_none(),
+        "a dynamic resource URL must stay unknown"
+    );
+}
+
+#[test]
+fn resource_effect_multiple_instances_stay_unresolved() {
+    let project = tempfile::tempdir().expect("fixture");
+    let source = resource_fixture("").replace(
+        "<Loader onError={() => bag.setError(\"security check failed\")} />",
+        "<><Loader onError={() => bag.setError(\"security check failed\")} /><Loader onError={() => bag.setError(\"security check failed\")} /></>",
+    );
+    write(&project.path().join("Page.tsx"), source);
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    assert!(
+        slot(&model, "Page", "bag").first_visit.is_none(),
+        "competing instances must not pick an arbitrary callback"
+    );
+}
+
+#[test]
+fn settled_resource_error_effect_accepts_a_direct_prop_callback() {
+    let project = tempfile::tempdir().expect("fixture");
+    let source = resource_fixture("").replace("callbacks.current.onError();", "props.onError();");
+    write(&project.path().join("Page.tsx"), source);
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    assert!(
+        slot(&model, "Page", "bag").first_visit.is_some(),
+        "a direct zero-argument callback prop continuation must settle"
+    );
+}
+
+#[test]
+fn resource_effect_parent_write_bound_stays_unresolved() {
+    let project = tempfile::tempdir().expect("fixture");
+    let repeated = (0..9)
+        .map(|_| "bag.setError(\"security check failed\");")
+        .collect::<Vec<_>>()
+        .join("\n        ");
+    let source = resource_fixture("").replace(
+        "bag.setError(\"security check failed\")",
+        &format!("{}", repeated.trim_end_matches(';')),
+    );
+    write(&project.path().join("Page.tsx"), source);
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    assert!(
+        slot(&model, "Page", "bag").first_visit.is_none(),
+        "more than eight parent writes are outside the documented bound"
+    );
+}

@@ -11,6 +11,8 @@ pub(super) fn initial(
     file: &File,
     owner: Ast<'_>,
     call: Ast<'_>,
+    component_id: &str,
+    slots: &[m::Slot],
 ) -> Option<m::Expr> {
     let callee = field(call, "function")?;
     let name = file.text(callee);
@@ -51,6 +53,7 @@ pub(super) fn initial(
     if states.is_empty() {
         return None;
     }
+    let input_values = hook_input_values(file, owner, call, target, function, component_id, slots);
     let mut fields = BTreeMap::new();
     for property in children(record) {
         let (key, value) = match property.kind() {
@@ -71,11 +74,162 @@ pub(super) fn initial(
                     value: value.clone(),
                 },
             );
+        } else if let Some(value) = local.and_then(|name| input_values.get(name)) {
+            fields.insert(key, value.clone());
         } else {
             fields.remove(&key);
         }
     }
     (!fields.is_empty()).then_some(m::Expr::Record { base: None, fields })
+}
+
+fn parameter_name<'a>(file: &'a File, function: Ast<'a>, index: usize) -> Option<&'a str> {
+    let parameter = children(field(function, "parameters")?)
+        .into_iter()
+        .nth(index)?;
+    match parameter.kind() {
+        "identifier" => Some(file.text(parameter)),
+        "required_parameter" | "optional_parameter" => file
+            .name(parameter, "pattern")
+            .or_else(|| file.name(parameter, "name")),
+        _ => None,
+    }
+}
+
+fn slot_read(file: &File, slots: &[m::Slot], component_id: &str, node: Ast<'_>) -> Option<m::Expr> {
+    let node = unwrap_expr(node);
+    if let Some(value) = literal(file, node) {
+        return Some(m::Expr::Literal { value });
+    }
+    let mut parts = Vec::new();
+    let mut current = node;
+    while matches!(current.kind(), "member_expression" | "subscript_expression") {
+        if current.kind() != "member_expression" {
+            return None;
+        }
+        parts.push(file.name(current, "property")?.to_owned());
+        current = unwrap_expr(field(current, "object")?);
+    }
+    if !matches!(
+        current.kind(),
+        "identifier" | "shorthand_property_identifier"
+    ) {
+        return None;
+    }
+    let root = file.text(current);
+    if !slots.iter().any(|slot| slot.name == root) {
+        return None;
+    }
+    parts.reverse();
+    Some(m::Expr::Slot {
+        slot: format!("{component_id}.{root}"),
+        path: parts,
+    })
+}
+
+/// Read closed object-literal hook inputs as dataflow, not as executed code. Only direct
+/// references to already declared slots of the calling component are evidence.
+fn hook_input_values(
+    file: &File,
+    owner: Ast<'_>,
+    call: Ast<'_>,
+    target: &File,
+    function: Ast<'_>,
+    component_id: &str,
+    slots: &[m::Slot],
+) -> BTreeMap<String, m::Expr> {
+    let mut out = BTreeMap::new();
+    let Some(input) = parameter_name(target, function, 0) else {
+        return out;
+    };
+    let args = children(field(call, "arguments").unwrap_or(call));
+    let [argument] = args.as_slice() else {
+        return out;
+    };
+    let argument = unwrap_expr(*argument);
+    if argument.kind() != "object" {
+        return out;
+    }
+    let mut arguments = BTreeMap::new();
+    for property in children(argument) {
+        let (key, value) = match property.kind() {
+            "shorthand_property_identifier" => (file.text(property).to_owned(), property),
+            "pair" => {
+                let Some(key) =
+                    field(property, "key").and_then(|key| crate::render::object_key(file, key))
+                else {
+                    continue;
+                };
+                let Some(value) = field(property, "value") else {
+                    continue;
+                };
+                (key, unwrap_expr(value))
+            }
+            _ => continue,
+        };
+        if let Some(value) = slot_read(file, slots, component_id, value) {
+            arguments.insert(key, value);
+        }
+    }
+    if arguments.is_empty() {
+        return out;
+    }
+    // The customary first hook statement destructure (`const { a, b: c } = input`) is
+    // lexical dataflow. Later reassignment or nested patterns stay unsupported.
+    for statement in children(field(function, "body").unwrap_or(function)) {
+        if !matches!(
+            statement.kind(),
+            "lexical_declaration" | "variable_declaration"
+        ) {
+            continue;
+        }
+        for declarator in children(statement) {
+            if declarator.kind() != "variable_declarator"
+                || field(declarator, "value")
+                    .map(unwrap_expr)
+                    .is_none_or(|value| value.kind() != "identifier" || target.text(value) != input)
+            {
+                continue;
+            }
+            let Some(pattern) = field(declarator, "name") else {
+                continue;
+            };
+            if pattern.kind() != "object_pattern" {
+                continue;
+            }
+            for binding in children(pattern) {
+                let (key, local) = match binding.kind() {
+                    "shorthand_property_identifier_pattern" => (
+                        target.text(binding).to_owned(),
+                        target.text(binding).to_owned(),
+                    ),
+                    "pair_pattern" => {
+                        let Some(key) = field(binding, "key")
+                            .and_then(|key| crate::render::object_key(target, key))
+                        else {
+                            continue;
+                        };
+                        let Some(value) = field(binding, "value") else {
+                            continue;
+                        };
+                        if !matches!(
+                            value.kind(),
+                            "identifier" | "shorthand_property_identifier_pattern"
+                        ) {
+                            continue;
+                        }
+                        (key, target.text(value).to_owned())
+                    }
+                    _ => continue,
+                };
+                if let Some(value) = arguments.get(&key) {
+                    out.insert(local, value.clone());
+                }
+            }
+        }
+    }
+    let _ = owner;
+    out
 }
 
 fn state_value<'a>(
