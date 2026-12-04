@@ -159,3 +159,31 @@ fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
     assert!(text.contains("static expansion used as the labelled fallback"));
     assert!(!text.contains("data-dui-provenance"));
 }
+
+#[test]
+fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        "globalThis.keep=[]; for (let i=0;i<40;i+=1) const bytes=new Uint8Array(4*1024*1024); bytes.fill(1); keep.push(bytes);",
+    );
+    let out = directory.path().join("memory-fallback.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-memory-mb", "192"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("memory-cap-exceeded")
+                || reason.contains("execution-crashed")),
+        "{}",
+        response["execution"]["reason"]
+    );
+    let bytes = fs::read(out).expect("fallback output");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("execution-failed"));
+}
