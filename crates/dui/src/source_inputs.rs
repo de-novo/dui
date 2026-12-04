@@ -2555,25 +2555,33 @@ export default function Panel(){
 
     #[test]
     fn environment_conditional_first_visit_keeps_type_derived_mock_states() {
-        let mut raw: Value = serde_json::from_str(include_str!(
-            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
-        ))
-        .expect("fixture");
-        let slot_id = "src/routes/login.tsx#LoginPage.session";
-        let slot = raw["components"]
-            .as_array_mut()
-            .expect("components")
-            .iter_mut()
-            .flat_map(|component| component["slots"].as_array_mut().expect("slots").iter_mut())
-            .find(|slot| slot["id"] == json!(slot_id))
-            .expect("slot");
-        slot["firstVisit"] = json!({
-            "kind":"conditional",
-            "condition":{"kind":"binary","operator":"===","left":{"kind":"environment","fact":"resourceAvailability","resource":"script-url"},"right":{"kind":"literal","value":"failed"}},
-            "consequent":{"kind":"literal","value":false},
-            "alternate":{"kind":"opaque","text":"unproven load","reads":[]}
-        });
-        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let slot_id = "src/test.tsx#Page.ready";
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{
+                "id":"src/test.tsx#Page",
+                "name":"Page",
+                "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                "slots":[{
+                    "id":slot_id,
+                    "name":"ready",
+                    "kind":"external",
+                    "type":{"kind":"unknown"},
+                    "origin":"syntax",
+                    "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+                    "firstVisit":{
+                        "kind":"conditional",
+                        "condition":{"kind":"binary","operator":"===","left":{"kind":"environment","fact":"resourceAvailability","resource":"script-url"},"right":{"kind":"literal","value":"failed"}},
+                        "consequent":{"kind":"literal","value":false},
+                        "alternate":{"kind":"opaque","text":"unproven load","reads":[]}
+                    }
+                }],
+                "root":{"kind":"text","id":"src/test.tsx#Page@0","parts":[{"kind":"literal","value":"ready"}],"location":{"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3}}
+            }]
+        }))
+        .expect("model");
         let oracle = json!({"inputTypes":[{
             "id":slot_id,
             "type":"boolean",
@@ -2588,7 +2596,7 @@ export default function Panel(){
                 .as_object()
                 .expect("states")
                 .keys()
-                .any(|state| state.starts_with("mock:LoginPage.session")),
+                .any(|state| state.starts_with("mock:Page.ready")),
             "an environment-selected first visit must not remove reviewer mock states"
         );
     }
