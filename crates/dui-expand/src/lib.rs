@@ -3222,19 +3222,28 @@ impl<'a> Expander<'a> {
                 alternate,
             } => {
                 let condition = self.eval_expr(condition, scope, None, budget);
-                if !condition.known {
-                    return condition;
+                if condition.known {
+                    return self.eval_expr(
+                        if truthy(&condition.value) {
+                            consequent
+                        } else {
+                            alternate
+                        },
+                        scope,
+                        None,
+                        budget,
+                    );
                 }
-                self.eval_expr(
-                    if truthy(&condition.value) {
-                        consequent
-                    } else {
-                        alternate
-                    },
-                    scope,
-                    None,
-                    budget,
-                )
+                let consequent = self.eval_expr(consequent, scope, None, budget);
+                let alternate = self.eval_expr(alternate, scope, None, budget);
+                if consequent.known
+                    && alternate.known
+                    && is_scalar(&consequent.value)
+                    && same_json(&consequent.value, &alternate.value)
+                {
+                    return consequent;
+                }
+                Eval::unknown()
             }
             sm::Expr::Binary {
                 operator,
@@ -3273,21 +3282,20 @@ impl<'a> Expander<'a> {
                 if !left_value.known {
                     return Eval::unknown();
                 }
+                if operator == "??" {
+                    if !matches!(
+                        left_value.value,
+                        RuntimeValue::Null | RuntimeValue::Undefined
+                    ) {
+                        return left_value;
+                    }
+                    return self.eval_expr(right, scope, None, budget);
+                }
                 let right_value = self.eval_expr(right, scope, None, budget);
                 if !right_value.known {
                     return Eval::unknown();
                 }
                 match operator.as_str() {
-                    "??" => {
-                        if matches!(
-                            left_value.value,
-                            RuntimeValue::Null | RuntimeValue::Undefined
-                        ) {
-                            right_value
-                        } else {
-                            left_value
-                        }
-                    }
                     "in" => {
                         let Some(key) = runtime_string(&left_value.value) else {
                             return Eval::unknown();
@@ -4211,6 +4219,19 @@ impl<'a> Expander<'a> {
         object: &RuntimeObject,
         location: &sm::Location,
     ) {
+        let complete_scalar_object = object.closed
+            && object.fields.values().all(|value| {
+                matches!(
+                    value,
+                    RuntimeValue::Undefined
+                        | RuntimeValue::Null
+                        | RuntimeValue::String(_)
+                        | RuntimeValue::Number(_)
+                )
+            });
+        if complete_scalar_object {
+            unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
+        }
         for (key, value) in &object.fields {
             let css_key = key
                 .chars()
@@ -4971,6 +4992,9 @@ impl<'a> Expander<'a> {
         });
         let mut resolved_style = self.rewrite_declarations(style, scope);
         let mut unresolved_style = unresolved_style.to_vec();
+        if class_text.as_ref().and_then(|text| text.exact()).is_some() {
+            unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
+        }
         if let Some(object) = dynamic_style.as_deref() {
             Self::apply_runtime_style_object(
                 &mut resolved_style,
@@ -7474,6 +7498,69 @@ mod tests {
     }
 
     #[test]
+    fn pure_label_nullish_choice_does_not_evaluate_unproven_fallback() {
+        let index = |object: sm::Expr, key: &str| sm::Expr::Index {
+            object: Box::new(object),
+            key: Box::new(text_literal(key)),
+        };
+        let detail = sm::Expr::Binary {
+            operator: "??".into(),
+            left: Box::new(index(binding("run"), "branch")),
+            right: Box::new(sm::Expr::Opaque {
+                text: "runtimeOnlyVersion(run.version)".into(),
+                reads: vec![],
+            }),
+        };
+        let label = sm::Expr::Conditional {
+            condition: Box::new(binding("detail")),
+            consequent: Box::new(sm::Expr::Binary {
+                operator: "+".into(),
+                left: Box::new(sm::Expr::Binary {
+                    operator: "+".into(),
+                    left: Box::new(index(binding("run"), "project")),
+                    right: Box::new(text_literal(" · ")),
+                }),
+                right: Box::new(binding("detail")),
+            }),
+            alternate: Box::new(index(binding("run"), "project")),
+        };
+        let function = sm::Expr::Function {
+            parameters: vec![sm::BindingPattern::Identifier { name: "run".into() }],
+            body: Box::new(sm::Expr::Program {
+                statements: vec![
+                    sm::ProgramStatement::Declare {
+                        pattern: sm::BindingPattern::Identifier {
+                            name: "detail".into(),
+                        },
+                        value: Some(detail),
+                        mutable: false,
+                    },
+                    sm::ProgramStatement::Return { value: Some(label) },
+                ],
+            }),
+        };
+        let call = sm::Expr::Call {
+            callee: Box::new(function),
+            arguments: vec![sm::Expr::Literal {
+                value: json!({
+                    "project":"example/project",
+                    "branch":"stable branch",
+                    "version":"★ runtime-only decoration"
+                }),
+            }],
+        };
+        let source = program_text_model(call);
+        sm::validate(&source).expect("valid pure label model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded)
+                .contains(r#""kind":"literal","value":"example/project · stable branch""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
     fn local_programs_iterate_live_queues_and_mutate_only_local_collections() {
         let program = sm::Expr::Program {
             statements: vec![
@@ -7873,6 +7960,32 @@ mod tests {
             "a non-scalar object value must keep its extraction fallback: {:?}",
             root.unresolved_style
         );
+    }
+
+    #[test]
+    fn proven_runtime_class_and_style_objects_replace_extraction_fallbacks() {
+        let mut root_element = element("root@0", "div", vec![]);
+        root_element["props"] = json!({
+            "className":{"kind":"conditional","condition":{"kind":"literal","value":false},"consequent":{"kind":"literal","value":"source-frame"},"alternate":{"kind":"literal","value":"capture-frame"}},
+            "style":{"kind":"object","properties":{"aspectRatio":{"kind":"literal","value":"1280 / 872"}}}
+        });
+        root_element["unresolvedStyle"] = json!([
+            {"syntax":"class","text":"className={sourceCard ? \"source-frame\" : \"capture-frame\"}","reason":"Unsupported style syntax","location":location()},
+            {"syntax":"inline","text":"style={{ aspectRatio: \"1280 / 872\" }}","reason":"Unsupported style syntax","location":location()},
+        ]);
+        let source = model(vec![component("root", root_element, vec![])]);
+        sm::validate(&source).expect("valid runtime class and style model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("className"),
+            Some(&sm::Expr::Literal {
+                value: json!("capture-frame")
+            })
+        );
+        assert!(root.unresolved_style.is_empty());
     }
 
     #[test]
