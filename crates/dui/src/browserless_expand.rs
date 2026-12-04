@@ -5,7 +5,7 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 use crate::failure;
-use dui_core::source_model::SourceModel;
+use dui_core::source_model::{Node, SourceModel};
 use dui_ports::BrowserlessExecutionJob;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -231,22 +231,11 @@ fn discover_module(artifact: &Path) -> Option<String> {
     if files.is_empty() {
         javascript_files(artifact, &mut files, 0);
     }
-    files.sort_by_key(|path| {
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_default();
-        let rank = if name.starts_with("index-") || name == "index.js" {
-            0
-        } else if name.starts_with("main-") || name == "main.js" {
-            1
-        } else if name.starts_with("entry-") || name == "entry.js" {
-            2
-        } else {
-            3
-        };
-        (rank, name)
-    });
+    files.sort();
+    files.dedup();
+    if files.len() != 1 {
+        return None;
+    }
     let file = files.first()?;
     let relative = file
         .strip_prefix(artifact)
@@ -256,10 +245,146 @@ fn discover_module(artifact: &Path) -> Option<String> {
     Some(format!("/{}", relative.trim_start_matches('/')))
 }
 
-fn shell_html(module: &str) -> String {
-    format!(
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><script type=\"module\" src=\"{module}\"></script></head><body></body></html>"
-    )
+fn html_attributes(tag: &str) -> Vec<(String, String)> {
+    let mut attributes = Vec::new();
+    let bytes = tag.as_bytes();
+    let mut cursor = 0usize;
+    while cursor < bytes.len() && !bytes[cursor].is_ascii_whitespace() {
+        cursor += 1;
+    }
+    while cursor < bytes.len() {
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] == b'>' || bytes[cursor] == b'/' {
+            break;
+        }
+        let start = cursor;
+        while cursor < bytes.len()
+            && !bytes[cursor].is_ascii_whitespace()
+            && !matches!(bytes[cursor], b'=' | b'>' | b'/')
+        {
+            cursor += 1;
+        }
+        let name = tag[start..cursor].to_ascii_lowercase();
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            continue;
+        }
+        cursor += 1;
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() {
+            break;
+        }
+        let value = if matches!(bytes[cursor], b'"' | b'\'') {
+            let quote = bytes[cursor];
+            cursor += 1;
+            let start = cursor;
+            while cursor < bytes.len() && bytes[cursor] != quote {
+                cursor += 1;
+            }
+            let value = tag[start..cursor].to_owned();
+            cursor = (cursor + 1).min(bytes.len());
+            value
+        } else {
+            let start = cursor;
+            while cursor < bytes.len()
+                && !bytes[cursor].is_ascii_whitespace()
+                && !matches!(bytes[cursor], b'>')
+            {
+                cursor += 1;
+            }
+            tag[start..cursor].to_owned()
+        };
+        attributes.push((name, value));
+    }
+    attributes
+}
+
+fn module_from_html(html: &Path) -> Option<String> {
+    let source = fs::read_to_string(html).ok()?;
+    let lowercase = source.to_ascii_lowercase();
+    let mut offset = 0usize;
+    while let Some(relative) = lowercase[offset..].find("<script") {
+        let start = offset + relative;
+        let end = lowercase[start..].find('>').map(|width| start + width)?;
+        let tag = &source[start..=end];
+        let attributes = html_attributes(tag);
+        let type_is_module = attributes
+            .iter()
+            .any(|(name, value)| name == "type" && value.eq_ignore_ascii_case("module"));
+        if type_is_module {
+            if let Some((_, src)) = attributes.iter().find(|(name, _)| name == "src") {
+                return Some(src.split(['?', '#']).next().unwrap_or(src).to_owned());
+            }
+        }
+        offset = end + 1;
+    }
+    None
+}
+
+fn manifest_entry_from_object(object: &Map<String, Value>, entries: &mut Vec<String>) {
+    for value in object.values() {
+        let Some(entry) = value.as_object() else {
+            continue;
+        };
+        let is_entry = entry
+            .get("isEntry")
+            .or_else(|| entry.get("entry"))
+            .and_then(Value::as_bool)
+            == Some(true);
+        if !is_entry {
+            continue;
+        }
+        if let Some(file) = entry.get("file").and_then(Value::as_str)
+            && file.ends_with(".js")
+        {
+            entries.push(file.to_owned());
+        }
+    }
+}
+
+fn module_from_client_manifest(artifact: &Path) -> Option<String> {
+    for relative in [".vite/manifest.json", "manifest.json"] {
+        let path = artifact.join(relative);
+        let Ok(bytes) = fs::read(&path) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
+            continue;
+        };
+        let mut entries = Vec::new();
+        if let Some(object) = value.as_object() {
+            manifest_entry_from_object(object, &mut entries);
+        }
+        if let Some(object) = value.get("entries").and_then(Value::as_object) {
+            manifest_entry_from_object(object, &mut entries);
+        }
+        entries.sort();
+        entries.dedup();
+        if entries.len() == 1 {
+            return entries
+                .first()
+                .map(|file| format!("/{}", file.trim_start_matches('/')));
+        }
+    }
+    None
+}
+
+fn module_inside_artifact(artifact: &Path, module: &str) -> bool {
+    if module.starts_with("http://") || module.starts_with("https://") {
+        return false;
+    }
+    let clean = module.split(['?', '#']).next().unwrap_or(module);
+    let path = artifact.join(clean.trim_start_matches('/'));
+    let (Ok(artifact), Ok(path)) = (fs::canonicalize(artifact), fs::canonicalize(&path)) else {
+        return false;
+    };
+    path == artifact || path.starts_with(artifact)
 }
 
 fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
@@ -540,6 +665,245 @@ fn append_file_if_missing(files: &mut Vec<Value>, execution_bytes: &[u8]) {
     files.insert(index, file);
 }
 
+fn normalized_evidence_file(file: &str, project: Option<&Path>) -> String {
+    let mut text = file.replace('\\', "/");
+    if let Some(project) = project {
+        let mut prefixes = vec![project.to_string_lossy().replace('\\', "/")];
+        if let Ok(canonical) = fs::canonicalize(project) {
+            prefixes.push(canonical.to_string_lossy().replace('\\', "/"));
+        }
+        for prefix in prefixes {
+            let prefix = prefix.trim_end_matches('/');
+            if text == prefix {
+                return String::new();
+            }
+            if let Some(stripped) = text.strip_prefix(&format!("{prefix}/")) {
+                text = stripped.to_owned();
+                break;
+            }
+        }
+    }
+    text.trim_start_matches("./")
+        .trim_start_matches('/')
+        .to_owned()
+}
+
+fn location_end_line(project: Option<&Path>, location: &dui_core::source_model::Location) -> u32 {
+    let Some(project) = project else {
+        return location.line;
+    };
+    let Ok(bytes) = fs::read(project.join(&location.file)) else {
+        return location.line;
+    };
+    let start = (location.start as usize).min(bytes.len());
+    let end = (location.end as usize).min(bytes.len()).max(start);
+    location.line
+        + bytes[start..end]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count() as u32
+}
+
+fn source_map_matches(
+    provenance: &Map<String, Value>,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    let Some(original) = provenance.get("original").and_then(Value::as_object) else {
+        return false;
+    };
+    let (Some(file), Some(line)) = (
+        original.get("file").and_then(Value::as_str),
+        original.get("line").and_then(Value::as_u64),
+    ) else {
+        return false;
+    };
+    normalized_evidence_file(file, project) == location.file
+        && line >= u64::from(location.line)
+        && line <= u64::from(end_line)
+}
+
+fn data_source_location(value: &str) -> Option<(&str, u64)> {
+    let (before_column, column) = value.rsplit_once(':')?;
+    if column.parse::<u64>().is_err() {
+        return None;
+    }
+    let (file, line) = before_column.rsplit_once(':')?;
+    Some((file, line.parse::<u64>().ok()?))
+}
+
+fn component_name_is_unique(model: &SourceModel, component: &str) -> bool {
+    let Some(component) = model.components.iter().find(|entry| entry.id == component) else {
+        return false;
+    };
+    model
+        .components
+        .iter()
+        .filter(|entry| entry.name == component.name)
+        .count()
+        == 1
+}
+
+fn marker_matches(
+    provenance: &Map<String, Value>,
+    model: &SourceModel,
+    component_id: &str,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    let Some(marker) = provenance.get("marker").and_then(Value::as_object) else {
+        return false;
+    };
+    if marker.get("distance").and_then(Value::as_u64) != Some(0) {
+        return false;
+    }
+    let (Some(attribute), Some(value)) = (
+        marker.get("attribute").and_then(Value::as_str),
+        marker.get("value").and_then(Value::as_str),
+    ) else {
+        return false;
+    };
+    let Some(component) = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)
+    else {
+        return false;
+    };
+    if matches!(attribute, "data-dui-component" | "data-component") {
+        return value == component.id
+            || value == format!("{}#{}", component.location.file, component.name)
+            || (component_name_is_unique(model, component_id) && value == component.name);
+    }
+    if attribute == "data-source"
+        && let Some((file, line)) = data_source_location(value)
+    {
+        return normalized_evidence_file(file, project) == location.file
+            && line >= u64::from(location.line)
+            && line <= u64::from(end_line);
+    }
+    false
+}
+
+fn execution_tree_has_root_proof(
+    node: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    tag: &str,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    if node.get("kind").and_then(Value::as_str) == Some("element")
+        && node.get("tag").and_then(Value::as_str) == Some(tag)
+        && let Some(provenance) = node.get("provenance").and_then(Value::as_object)
+        && (source_map_matches(provenance, location, end_line, project)
+            || marker_matches(provenance, model, component_id, location, end_line, project))
+    {
+        return true;
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .is_some_and(|children| {
+            children.iter().any(|child| {
+                execution_tree_has_root_proof(
+                    child,
+                    model,
+                    component_id,
+                    tag,
+                    location,
+                    end_line,
+                    project,
+                )
+            })
+        })
+}
+
+fn entry_mount_proof(
+    execution: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    tag: &str,
+) -> bool {
+    if !model
+        .screens
+        .iter()
+        .any(|screen| screen.component == component_id)
+    {
+        return false;
+    }
+    execution
+        .get("mount")
+        .and_then(|mount| mount.get("addedElements"))
+        .and_then(Value::as_array)
+        .is_some_and(|elements| {
+            elements.iter().any(|element| {
+                element.get("tag").and_then(Value::as_str) == Some(tag)
+                    && element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
+                    && element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
+                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
+            })
+        })
+}
+
+fn validate_executed_tree(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    project: Option<&Path>,
+) -> Result<(), String> {
+    let mount = execution
+        .get("mount")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+    let server_markup = mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true);
+    if server_markup && mount.get("inlineScriptDataCount").and_then(Value::as_u64) == Some(0) {
+        return Err(
+            "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
+                .to_owned(),
+        );
+    }
+    if !server_markup && mount.get("clientMounted").and_then(Value::as_bool) != Some(true) {
+        return Err(
+            "execution-mount-unproven: the client produced no mounted body element or text mutation"
+                .to_owned(),
+        );
+    }
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return Err(format!(
+            "component {component} does not exist in the source model"
+        ));
+    };
+    let Node::Element(root) = &component_model.root else {
+        return Err(
+            "execution-proof-missing: the component root is not a statically known element"
+                .to_owned(),
+        );
+    };
+    let end_line = location_end_line(project, &root.location);
+    let tree = execution
+        .get("tree")
+        .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    if execution_tree_has_root_proof(
+        tree,
+        model,
+        component,
+        &root.tag,
+        &root.location,
+        end_line,
+        project,
+    ) || entry_mount_proof(execution, model, component, &root.tag)
+    {
+        return Ok(());
+    }
+    Err(
+        "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance"
+            .to_owned(),
+    )
+}
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
@@ -652,6 +1016,11 @@ pub fn prepare_model(
             "execution-input-missing: no built client artifact root was found".into(),
         ));
     };
+    let Some(html) = discover_html(&project, &artifact, &execution, options.html.as_deref()) else {
+        return Ok(fallback(
+            "execution-input-missing: no HTML shell was found in the client build output".into(),
+        ));
+    };
     let module = options
         .module
         .clone()
@@ -661,26 +1030,20 @@ pub fn prepare_model(
                 .and_then(Value::as_str)
                 .map(str::to_owned)
         })
+        .or_else(|| module_from_html(&html))
+        .or_else(|| module_from_client_manifest(&artifact))
         .or_else(|| discover_module(&artifact));
-    let mut temporary_shell = None;
-    let html = match discover_html(&project, &artifact, &execution, options.html.as_deref()) {
-        Some(html) => html,
-        None => {
-            let Some(module) = module.clone() else {
-                return Ok(fallback(
-                    "execution-input-missing: no HTML shell or built JavaScript entry was found"
-                        .into(),
-                ));
-            };
-            let file =
-                tempfile::NamedTempFile::new().map_err(|error| failure(3, &error.to_string()))?;
-            fs::write(file.path(), shell_html(&module))
-                .map_err(|error| failure(3, &error.to_string()))?;
-            let path = file.path().to_path_buf();
-            temporary_shell = Some(file);
-            path
-        }
+    let Some(module) = module else {
+        return Ok(fallback(
+            "execution-input-missing: no built client entry was proven by the HTML shell, client manifest, or an unambiguous artifact".into(),
+        ));
     };
+    if !module_inside_artifact(&artifact, &module) {
+        return Ok(fallback(
+            "execution-input-missing: the built client entry is outside the client artifact root"
+                .into(),
+        ));
+    }
     let base_url = execution_base_url(options, &execution, model, component);
     let (_state_name, worker_state) = worker_state(inputs, state);
     let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
@@ -692,7 +1055,7 @@ pub fn prepare_model(
     let job = BrowserlessExecutionJob {
         artifact_root: artifact,
         html,
-        module,
+        module: Some(module),
         project_root: Some(project.clone()),
         base_url: base_url.clone(),
         width: width.unwrap_or(1440.0).round().max(1.0) as u32,
@@ -711,12 +1074,8 @@ pub fn prepare_model(
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let execution = match dui_ports::Renderer::execute_browserless(&mut renderer, &job) {
         Ok(output) => output,
-        Err(error) => {
-            drop(temporary_shell);
-            return Ok(fallback(error.to_string()));
-        }
+        Err(error) => return Ok(fallback(error.to_string())),
     };
-    drop(temporary_shell);
     let report = execution.output.clone();
     if let Some(path) = &options.report_path {
         if let Some(parent) = path.parent()
@@ -729,6 +1088,10 @@ pub fn prepare_model(
             serde_json::to_vec_pretty(&report).map_err(|error| failure(3, &error.to_string()))?,
         )
         .map_err(|error| failure(3, &error.to_string()))?;
+    }
+    if let Err(reason) = validate_executed_tree(model, component, &execution.output, Some(&project))
+    {
+        return Ok(fallback(reason));
     }
     match model_with_executed_root(
         model,

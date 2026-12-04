@@ -5,6 +5,11 @@ fn write_fixture(root: &Path, script: &str) {
     let project = root.join("project");
     fs::create_dir_all(project.join("dist/assets")).expect("project assets");
     fs::write(project.join("dist/assets/index.js"), script).expect("client module");
+    fs::write(
+        project.join("dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("client shell");
     fs::write(project.join("image.png"), base64_png()).expect("image");
     let model_dir = root.join("model");
     fs::create_dir_all(&model_dir).expect("model dir");
@@ -25,7 +30,7 @@ fn write_fixture(root: &Path, script: &str) {
                 "slots": {},
                 "expressions": {},
                 "environment": {"language":"en-US","resources":{}},
-                "execution": {"artifactRoot":"dist","module":"/assets/index.js","url":"/demo"}
+                "execution": {"url":"/demo"}
             }}
         }))
         .expect("inputs json"),
@@ -71,6 +76,7 @@ fn successful_script() -> &'static str {
     r#"
 const main = document.createElement('main');
 main.id = 'executed-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 const strong = document.createElement('strong');
 strong.textContent = 'Executed smoke';
 main.appendChild(strong);
@@ -135,6 +141,72 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
 }
 
 #[test]
+fn client_shell_that_never_mounts_fails_closed_with_static_fallback() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "// the entry evaluates but never mounts");
+    let out = directory.path().join("never-mounted.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-mount-unproven")),
+        "{}",
+        response["execution"]["reason"]
+    );
+    let bytes = fs::read(out).expect("fallback output");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("static expansion used as the labelled fallback"));
+    assert!(!text.contains("data-dui-provenance"));
+}
+
+#[test]
+fn server_rendered_client_shell_executes_when_boot_contract_and_root_marker_are_present() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        "// hydration module evaluates without changing matching markup",
+    );
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><main data-dui-component="src/routes/login.tsx#LoginCard"><form><label>Email address</label></form></main></div><script type="application/json" id="boot-data">{"route":"/demo"}</script><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("server-rendered shell");
+    let out = directory.path().join("ssr-executed.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let bytes = fs::read(out).expect("executed output");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("data-dui-provenance"));
+    assert!(text.contains("component-marker"), "{text}");
+    assert!(text.contains("Email address"), "{text}");
+}
+
+#[test]
+fn server_rendered_shell_without_boot_data_fails_closed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "// hydration module evaluates");
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><main data-dui-component="src/routes/login.tsx#LoginCard">server markup</main></div><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("server-rendered shell without boot data");
+    let out = directory.path().join("ssr-no-boot.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("serialized boot-data contract")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
 fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), "while (true) {}");
@@ -192,7 +264,7 @@ fn executed_images_above_the_individual_asset_bound_are_not_materialized() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
-        "const img=document.createElement('img'); img.setAttribute('src','/big.png'); img.setAttribute('alt','too large'); document.body.appendChild(img);",
+        "const main=document.createElement('main'); main.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard'); const img=document.createElement('img'); img.setAttribute('src','/big.png'); img.setAttribute('alt','too large'); main.appendChild(img); document.body.appendChild(main);",
     );
     let mut big_png = base64_png();
     big_png.resize(8 * 1024 * 1024 + 1, 0);
