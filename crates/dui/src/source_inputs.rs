@@ -1648,15 +1648,11 @@ fn insert_state_value(
 /// Build the product-defined first-visit state. Values come only from the state
 /// contract itself (empty storage/query) or from a fallback/catalog value already present
 /// in the extracted source model. Custom host globals deliberately receive no value.
-fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value> {
+fn generated_default_state(_project: &Path, model: &SourceModel) -> Option<Value> {
     let mut slots = Map::new();
     let mut expressions = Map::new();
     let mut slot_provenance = Map::new();
     let mut expression_provenance = Map::new();
-    let index_html = project.join("index.html");
-    let static_archive = fs::read_to_string(&index_html).ok().map(|html| {
-        html.contains("name=\"dui-static-archive\"") || html.contains("name='dui-static-archive'")
-    });
     for component in &model.components {
         for slot in &component.slots {
             let at = location_label(&slot.location);
@@ -1698,28 +1694,6 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                     value.clone(),
                     format!(
                         "default state: first client external-store snapshot proven from project source at {at}"
-                    ),
-                );
-            }
-            if slot.name == "staticDemo"
-                && slot.source.as_deref() == Some("isStaticArchiveMode()")
-                && let Some(present) = static_archive
-            {
-                let evidence = if present {
-                    "static archive meta tag is declared"
-                } else {
-                    "no static archive meta tag is declared"
-                };
-                insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
-                    Some(&slot.id),
-                    None,
-                    Value::Bool(present),
-                    format!(
-                        "default state: {evidence} in index.html → isStaticArchiveMode() at {at}"
                     ),
                 );
             }

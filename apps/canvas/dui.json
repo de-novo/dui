@@ -3,7 +3,17 @@
     "states": {
       "default": {
         "slots": {
-          "src/preview.tsx#MapView.railInset": 210
+          "src/preview.tsx#MapView.railInset": 210,
+          "src/preview.tsx#Viewer.archive": {
+            "$file": "archive/shadcn-admin/overview.json"
+          },
+          "src/features/inspector/CommentPanel.tsx#CommentPanel.staticDemo": true,
+          "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail.staticDemo": true,
+          "src/preview.tsx#MapView.staticDemo": true,
+          "src/preview.tsx#Viewer.staticDemo": true,
+          "src/features/diff/CaptureDiffView.tsx#CaptureDiffView.staticMode": true,
+          "src/preview.tsx#Viewer.sourceModel": null,
+          "src/preview.tsx#Viewer.sourceInputs": null
         }
       },
       "picker-open": {

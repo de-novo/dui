@@ -13,6 +13,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 
 const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
@@ -303,6 +304,7 @@ function exportRunToArchive(
   fs.mkdirSync(dest, { recursive: true });
   const enriched = enrichGraph(runDir);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
+  fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(enriched)));
 
   const auditRes = spawnSync(binary, ["audit", runDir], {
     encoding: "utf8",
