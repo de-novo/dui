@@ -266,9 +266,15 @@ function unknownRect() {
 }
 function measuredRect(element, api) {
   const found = measurementBoxFor(element);
-  recordMeasurementRead(element, api, found);
-  if (!found.box) return unknownRect();
-  return rectObject(found.box.x, found.box.y, found.box.width, found.box.height);
+  const box = found.box?.visualStatus === 'unresolved' ? null : found.box;
+  recordMeasurementRead(element, api, { ...found, box });
+  if (!box) return unknownRect();
+  return rectObject(
+    box.visualX ?? box.x,
+    box.visualY ?? box.y,
+    box.visualWidth ?? box.width,
+    box.visualHeight ?? box.height,
+  );
 }
 function measuredNumber(element, api, pick) {
   const found = measurementBoxFor(element);

@@ -53,7 +53,7 @@ Output:
 ```text
 BoxTree
 └── BoxNode {
-      id, kind, tag, x, y, width, height, unresolved,
+      id, kind, tag, x, y, width, height, border, padding, unresolved,
       textLines: [
         { line, text, nodeId?, x, y, width, height, baseline, style }
       ],
@@ -61,7 +61,7 @@ BoxTree
     }
 ```
 
-Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. `textLines` is additive output for text leaves: each fragment is one shaped text run on one line after wrapping, white-space handling, inline-item merging, and line alignment. Its `x`, `y`, `width`, `height`, and `baseline` are relative to the containing box's border-box origin, so the renderer can paint the fragment at `box.x + fragment.x` and `box.y + fragment.baseline` without wrapping or aligning it again. `nodeId` identifies the inline source node when a line contains mixed inline runs; adjacent compatible runs from one node may be merged. Consumers that do not paint text fragments can ignore the field.
+Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. The additive `border` and `padding` edge records expose the widths included in those sizes so shells can derive client-box and content-box measurements without recomputing style. `textLines` is additive output for text leaves: each fragment is one shaped text run on one line after wrapping, white-space handling, inline-item merging, and line alignment. Its `x`, `y`, `width`, `height`, and `baseline` are relative to the containing box's border-box origin, so the renderer can paint the fragment at `box.x + fragment.x` and `box.y + fragment.baseline` without wrapping or aligning it again. `nodeId` identifies the inline source node when a line contains mixed inline runs; adjacent compatible runs from one node may be merged. Consumers that do not paint text fragments can ignore the field.
 
 Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
 

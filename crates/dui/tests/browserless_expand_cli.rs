@@ -330,3 +330,40 @@ box.setAttribute('data-measured', String(box.offsetLeft));
         report["layoutBridge"]
     );
 }
+
+#[test]
+fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const box = document.createElement('div');
+box.style.width = '100px';
+box.style.height = '40px';
+box.style.transform = 'scale(0.5)';
+document.body.appendChild(box);
+box.setAttribute('data-rect', String(box.getBoundingClientRect().width));
+const observer = new ResizeObserver((entries) => {
+  box.setAttribute('data-content', String(entries[0].contentRect.width));
+});
+observer.observe(box);
+"#,
+    );
+    let out = directory.path().join("transformed-measurement.json");
+    let report = directory.path().join("transformed-measurement-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    let expanded: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let text = expanded.to_string();
+    assert!(text.contains("data-rect"), "{text}");
+    assert!(
+        text.contains("\"value\":\"50\"") || text.contains("\"value\": \"50\""),
+        "{text}"
+    );
+    assert!(text.contains("data-content"), "{text}");
+    assert!(
+        text.contains("\"value\":\"100\"") || text.contains("\"value\": \"100\""),
+        "{text}"
+    );
+}

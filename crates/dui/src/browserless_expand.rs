@@ -708,7 +708,325 @@ fn finite_box(node: &BoxNode) -> bool {
         .all(|value| value.is_finite())
 }
 
-fn measurement_box_json(node: &BoxNode) -> Value {
+#[derive(Clone, Copy, Debug)]
+struct Affine {
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    f: f64,
+}
+
+impl Affine {
+    fn identity() -> Self {
+        Self {
+            a: 1.0,
+            b: 0.0,
+            c: 0.0,
+            d: 1.0,
+            e: 0.0,
+            f: 0.0,
+        }
+    }
+
+    fn translate(x: f64, y: f64) -> Self {
+        Self {
+            a: 1.0,
+            b: 0.0,
+            c: 0.0,
+            d: 1.0,
+            e: x,
+            f: y,
+        }
+    }
+
+    fn multiply(self, rhs: Self) -> Self {
+        Self {
+            a: self.a * rhs.a + self.c * rhs.b,
+            b: self.b * rhs.a + self.d * rhs.b,
+            c: self.a * rhs.c + self.c * rhs.d,
+            d: self.b * rhs.c + self.d * rhs.d,
+            e: self.a * rhs.e + self.c * rhs.f + self.e,
+            f: self.b * rhs.e + self.d * rhs.f + self.f,
+        }
+    }
+
+    fn point(self, x: f64, y: f64) -> (f64, f64) {
+        (
+            self.a * x + self.c * y + self.e,
+            self.b * x + self.d * y + self.f,
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct VisualRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+fn transform_length_px(
+    length: &sm::Length,
+    reference: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<f64> {
+    let value = match length.unit {
+        sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
+        sm::LengthUnit::Rem | sm::LengthUnit::Em => length.value * root_font_size,
+        sm::LengthUnit::Pt => length.value * 4.0 / 3.0,
+        sm::LengthUnit::Percent => length.value * reference / 100.0,
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
+            length.value * viewport_width / 100.0
+        }
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            length.value * viewport_height / 100.0
+        }
+        sm::LengthUnit::Vmin => length.value * viewport_width.min(viewport_height) / 100.0,
+        sm::LengthUnit::Vmax => length.value * viewport_width.max(viewport_height) / 100.0,
+        sm::LengthUnit::Sp => return None,
+    };
+    value.is_finite().then_some(value)
+}
+
+fn element_style_value<'a>(
+    element: Option<&'a sm::Element>,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleValue> {
+    element?
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -> (f64, f64) {
+    let mut out = (0.0, 0.0);
+    let Some(sm::StyleValue::Transforms { operations }) =
+        element_style_value(element, sm::StyleProperty::Transform)
+    else {
+        return out;
+    };
+    for operation in operations {
+        if let sm::TransformOperation::Translate(translate) = operation {
+            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0);
+            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0);
+            if let (Some(x), Some(y)) = (x, y) {
+                out = (x, y);
+            }
+        }
+    }
+    out
+}
+
+fn origin_length(
+    element: Option<&sm::Element>,
+    property: sm::StyleProperty,
+    reference: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<f64> {
+    match element_style_value(element, property) {
+        None => Some(reference / 2.0),
+        Some(sm::StyleValue::Length { value, unit }) => transform_length_px(
+            &sm::Length {
+                value: *value,
+                unit: unit.clone(),
+            },
+            reference,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+        ),
+        Some(_) => None,
+    }
+}
+
+fn element_transform_matrix(
+    element: Option<&sm::Element>,
+    width: f64,
+    height: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<Affine> {
+    let mut matrix = Affine::identity();
+    match element_style_value(element, sm::StyleProperty::Transform) {
+        None => {}
+        Some(sm::StyleValue::Transforms { operations }) => {
+            for operation in operations {
+                let operation_matrix = match operation {
+                    sm::TransformOperation::Translate(translate) => {
+                        let x = transform_length_px(
+                            &translate.translate.x,
+                            width,
+                            viewport_width,
+                            viewport_height,
+                            root_font_size,
+                        )?;
+                        let y = transform_length_px(
+                            &translate.translate.y,
+                            height,
+                            viewport_width,
+                            viewport_height,
+                            root_font_size,
+                        )?;
+                        Affine::translate(x, y)
+                    }
+                    sm::TransformOperation::Scale(scale) => Affine {
+                        a: scale.scale.x,
+                        b: 0.0,
+                        c: 0.0,
+                        d: scale.scale.y,
+                        e: 0.0,
+                        f: 0.0,
+                    },
+                    sm::TransformOperation::Rotate(rotate) => {
+                        let radians = rotate.rotate.degrees.to_radians();
+                        let cos = radians.cos();
+                        let sin = radians.sin();
+                        Affine {
+                            a: cos,
+                            b: sin,
+                            c: -sin,
+                            d: cos,
+                            e: 0.0,
+                            f: 0.0,
+                        }
+                    }
+                };
+                matrix = operation_matrix.multiply(matrix);
+            }
+        }
+        Some(_) => return None,
+    }
+    let origin_x = origin_length(
+        element,
+        sm::StyleProperty::TransformOriginX,
+        width,
+        viewport_width,
+        viewport_height,
+        root_font_size,
+    )?;
+    let origin_y = origin_length(
+        element,
+        sm::StyleProperty::TransformOriginY,
+        height,
+        viewport_width,
+        viewport_height,
+        root_font_size,
+    )?;
+    Some(
+        Affine::translate(origin_x, origin_y)
+            .multiply(matrix)
+            .multiply(Affine::translate(-origin_x, -origin_y)),
+    )
+}
+
+fn collect_expanded_elements<'a>(
+    node: &'a sm::Node,
+    out: &mut std::collections::BTreeMap<String, &'a sm::Element>,
+) {
+    if let sm::Node::Element(element) = node {
+        out.insert(element.id.clone(), element);
+    }
+    for child in node.children() {
+        collect_expanded_elements(child, out);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_visual_rects(
+    node: &BoxNode,
+    parent: Option<(&BoxNode, Option<Affine>)>,
+    elements: &std::collections::BTreeMap<String, &sm::Element>,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+    out: &mut std::collections::BTreeMap<String, Option<VisualRect>>,
+) {
+    let element = elements.get(&node.id).copied();
+    let (translate_x, translate_y) = element_translation(element, node.width, node.height);
+    let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
+        (
+            node.x - parent.x - translate_x,
+            node.y - parent.y - translate_y,
+            world,
+        )
+    } else {
+        (
+            node.x - translate_x,
+            node.y - translate_y,
+            Some(Affine::identity()),
+        )
+    };
+    let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
+    let local = base.and_then(|_| {
+        element_transform_matrix(
+            element,
+            node.width,
+            node.height,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+        )
+    });
+    let world = base.zip(local).map(|(base, local)| base.multiply(local));
+    let visual = world.and_then(|world| {
+        let points = [
+            world.point(0.0, 0.0),
+            world.point(node.width, 0.0),
+            world.point(0.0, node.height),
+            world.point(node.width, node.height),
+        ];
+        let min_x = points
+            .iter()
+            .map(|point| point.0)
+            .fold(f64::INFINITY, f64::min);
+        let max_x = points
+            .iter()
+            .map(|point| point.0)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let min_y = points
+            .iter()
+            .map(|point| point.1)
+            .fold(f64::INFINITY, f64::min);
+        let max_y = points
+            .iter()
+            .map(|point| point.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let rect = VisualRect {
+            x: min_x,
+            y: min_y,
+            width: max_x - min_x,
+            height: max_y - min_y,
+        };
+        [rect.x, rect.y, rect.width, rect.height]
+            .iter()
+            .all(|value| value.is_finite())
+            .then_some(rect)
+    });
+    out.insert(node.id.clone(), visual);
+    for child in &node.children {
+        collect_visual_rects(
+            child,
+            Some((node, world)),
+            elements,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+            out,
+        );
+    }
+}
+
+fn measurement_box_json(node: &BoxNode, visual: Option<VisualRect>) -> Value {
     let border = json!({
         "left": node.border.left,
         "top": node.border.top,
@@ -738,20 +1056,26 @@ fn measurement_box_json(node: &BoxNode) -> Value {
         "contentHeight": content_height,
         "border": border,
         "padding": padding,
+        "visualStatus": if visual.is_some() { "known" } else { "unresolved" },
+        "visualX": visual.map(|rect| rect.x),
+        "visualY": visual.map(|rect| rect.y),
+        "visualWidth": visual.map(|rect| rect.width),
+        "visualHeight": visual.map(|rect| rect.height),
     })
 }
 
 fn collect_measurement_boxes(
     node: &BoxNode,
     xpaths: &std::collections::BTreeMap<String, String>,
+    visuals: &std::collections::BTreeMap<String, Option<VisualRect>>,
     boxes: &mut Map<String, Value>,
     unresolved: &mut Vec<Value>,
 ) {
     if let Some(xpath) = xpaths.get(&node.id) {
         if node.unresolved.is_empty() && finite_box(node) {
-            boxes
-                .entry(xpath.clone())
-                .or_insert_with(|| measurement_box_json(node));
+            boxes.entry(xpath.clone()).or_insert_with(|| {
+                measurement_box_json(node, visuals.get(&node.id).copied().flatten())
+            });
         } else {
             unresolved.push(json!({
                 "xpath": xpath,
@@ -760,7 +1084,7 @@ fn collect_measurement_boxes(
         }
     }
     for child in &node.children {
-        collect_measurement_boxes(child, xpaths, boxes, unresolved);
+        collect_measurement_boxes(child, xpaths, visuals, boxes, unresolved);
     }
 }
 
@@ -791,9 +1115,28 @@ fn measurement_feedback(
     {
         collect_execution_xpaths(&component_model.root, &mut xpaths);
     }
+    let mut elements = std::collections::BTreeMap::new();
+    if let Some(component_model) = expanded
+        .model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    {
+        collect_expanded_elements(&component_model.root, &mut elements);
+    }
+    let mut visuals = std::collections::BTreeMap::new();
+    collect_visual_rects(
+        &tree.root,
+        None,
+        &elements,
+        width,
+        height,
+        root_font_size.unwrap_or(16.0),
+        &mut visuals,
+    );
     let mut boxes = Map::new();
     let mut unresolved = Vec::new();
-    collect_measurement_boxes(&tree.root, &xpaths, &mut boxes, &mut unresolved);
+    collect_measurement_boxes(&tree.root, &xpaths, &visuals, &mut boxes, &mut unresolved);
     let known = boxes.len();
     let unresolved_count = unresolved.len();
     unresolved.truncate(256);
