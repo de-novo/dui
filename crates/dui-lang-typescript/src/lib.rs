@@ -23,6 +23,7 @@ mod provider;
 mod pure;
 mod query_samples;
 mod query_views;
+mod package_eval;
 mod registry_package;
 mod render;
 mod root_classes;
