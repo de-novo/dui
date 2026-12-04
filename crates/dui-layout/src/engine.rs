@@ -1358,10 +1358,13 @@ fn inline_content_for(
             } else {
                 (measured.height, measured.ascent)
             };
-            let (natural_ascent, natural_descent) = measurer
-                .font_metrics(&text, style)
+            let shaped_metrics = measurer
+                .shaped_font_metrics(&text, style)
                 .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
             let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
+                let (natural_ascent, natural_descent) = measurer
+                    .first_available_font_metrics(style)
+                    .unwrap_or(shaped_metrics);
                 // Blink uses integral font ascent/descent metrics when
                 // distributing half-leading. The rounding is observable with
                 // mixed proportional and monospace runs: fractional raw metrics
@@ -1375,7 +1378,7 @@ fn inline_content_for(
                     natural_descent + half_leading,
                 )
             } else {
-                (natural_ascent, natural_descent)
+                shaped_metrics
             };
             segments.push(InlineSegment {
                 item: chars[start].item,
@@ -4279,7 +4282,7 @@ mod tests {
             }
         }
 
-        fn font_metrics(&mut self, _text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
             if style.font.family == "mono" {
                 Some((12.6, 3.3))
             } else {
@@ -4320,6 +4323,117 @@ mod tests {
         assert!(
             (height - 20.925).abs() < 0.001,
             "raw fractional metrics would expand this mixed-font line to 21.275px; got {height}"
+        );
+    }
+
+    struct FallbackAwareMetricsMeasurer;
+
+    impl FallbackAwareMetricsMeasurer {
+        const PRIMARY_ASCENT: f64 = 10.997314453125;
+        const PRIMARY_DESCENT: f64 = 2.3994140625;
+        const FALLBACK_ASCENT: f64 = 10.23752074688673;
+        const FALLBACK_DESCENT: f64 = 3.41250691562891;
+
+        fn uses_fallback(text: &str) -> bool {
+            text.chars().any(|ch| !ch.is_ascii())
+        }
+
+        fn shaped_metrics(text: &str) -> (f64, f64) {
+            if Self::uses_fallback(text) {
+                (Self::FALLBACK_ASCENT, Self::FALLBACK_DESCENT)
+            } else {
+                (Self::PRIMARY_ASCENT, Self::PRIMARY_DESCENT)
+            }
+        }
+    }
+
+    impl TextMeasurer for FallbackAwareMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let (ascent, descent) = Self::shaped_metrics(text);
+            TextMeasure {
+                width: text.chars().count() as f64 * 5.0,
+                height: style.line_height.unwrap_or(ascent + descent),
+                ascent,
+            }
+        }
+
+        fn shaped_font_metrics(&mut self, text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+            Some(Self::shaped_metrics(text))
+        }
+
+        fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
+            Some((Self::PRIMARY_ASCENT, Self::PRIMARY_DESCENT))
+        }
+    }
+
+    #[test]
+    fn explicit_line_height_ignores_glyph_fallback_font_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(11.375)),
+                declaration(sm::StyleProperty::LineHeight, px(16.25)),
+                declaration(sm::StyleProperty::FontFamily, keyword("primary")),
+            ],
+            &empty,
+            env,
+        );
+        let nodes = vec![text("cjk", "한"), text("latin", ".")];
+        let mut measurer = FallbackAwareMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 16.25);
+        assert!(
+            (height - 16.25).abs() < 0.001,
+            "mixing first-font ascent with fallback descent would expand the line to 17.25px; got {height}"
+        );
+    }
+
+    #[test]
+    fn normal_line_height_keeps_shaped_fallback_font_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(11.375)),
+                declaration(sm::StyleProperty::FontFamily, keyword("primary")),
+            ],
+            &empty,
+            env,
+        );
+        let nodes = vec![text("cjk", "한"), text("latin", ".")];
+        let mut measurer = FallbackAwareMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let fallback_line_height = 11.375 * 1.2;
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, fallback_line_height);
+        let expected = FallbackAwareMetricsMeasurer::PRIMARY_ASCENT
+            + FallbackAwareMetricsMeasurer::FALLBACK_DESCENT;
+        assert!(
+            (height - expected).abs() < 0.001,
+            "line-height: normal must keep shaped fallback metrics; expected {expected}, got {height}"
         );
     }
 
