@@ -660,6 +660,38 @@ async function main(): Promise<void> {
       (child: Json) => child.id === "target",
     );
     target.props = { className: { kind: "literal", value: "vars" } };
+    for (const [name, text] of [
+      ["--space", "--space:12px;"],
+      ["--rail-space", "--rail-space:calc(var(--space) + 8px);"],
+    ]) {
+      customPropertiesModel.builtCssCascade.rules[0].declarations.push({
+        cssProperty: name,
+        important: false,
+        longhands: [
+          {
+            cssProperty: name,
+            value: { kind: "cssText", value: text.split(":")[1].slice(0, -1) },
+          },
+        ],
+        from: { syntax: "stylesheet", text, location },
+      });
+    }
+    for (const property of ["marginStart", "marginEnd"]) {
+      const margin = declaration(property, {
+        kind: "unresolved",
+        text: "calc(var(--rail-space) + var(--space)) var(--space)",
+        reason: "CSS custom property substitution is required before shorthand decomposition",
+      });
+      margin.from.text = "margin-inline:calc(var(--rail-space) + var(--space)) var(--space);";
+      target.style.push(margin);
+    }
+    const marginBottom = declaration("marginBottom", {
+      kind: "unresolved",
+      text: "max(0.75rem, env(safe-area-inset-bottom,0px))",
+      reason: "CSS value after custom-property substitution requires unsupported evaluation",
+    });
+    marginBottom.from.text = "margin-block-end:max(var(--space), env(safe-area-inset-bottom,0px));";
+    target.style.push(marginBottom);
     const customPropertiesPage = await openModel(
       cdp,
       scratch,
@@ -674,6 +706,9 @@ async function main(): Promise<void> {
         return {
           inline: element instanceof HTMLElement ? element.style.width : 'missing',
           computed: element ? getComputedStyle(element).width : 'missing',
+          marginInlineStart: element ? getComputedStyle(element).marginInlineStart : 'missing',
+          marginInlineEnd: element ? getComputedStyle(element).marginInlineEnd : 'missing',
+          marginBottom: element ? getComputedStyle(element).marginBottom : 'missing',
         };
       })()`,
     )) as Json;
@@ -683,6 +718,9 @@ async function main(): Promise<void> {
       "173px",
       "built custom-property evidence resolves the modelled var() in the browser",
     );
+    assert.equal(customPropertiesWidth.marginInlineStart, "32px");
+    assert.equal(customPropertiesWidth.marginInlineEnd, "12px");
+    assert.equal(customPropertiesWidth.marginBottom, "12px");
     await cdp.closePage(customPropertiesPage.page);
     assert.notEqual(
       diagnostics.computedWidth,
