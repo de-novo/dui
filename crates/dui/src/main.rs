@@ -270,6 +270,16 @@ fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
     serde_json::from_str(&stdout).map_err(|e| failure(3, &format!("invalid desktop output: {e}")))
 }
 
+fn show_json_file(path: &Path) -> Reply {
+    let bytes = fs::read(path).map_err(|e| failure(3, &e.to_string()))?;
+    let value: Value = serde_json::from_slice(&bytes)
+        .map_err(|e| failure(2, &format!("{} is not valid JSON: {e}", path.display())))?;
+    let mut pretty =
+        serde_json::to_string_pretty(&value).map_err(|e| failure(3, &e.to_string()))?;
+    pretty.push('\n');
+    Ok(json!({ "__rawStdout": pretty }))
+}
+
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut model_path: Option<&Path> = None;
     let mut component: Option<String> = None;
@@ -594,6 +604,7 @@ CAPTURE
       --changed-since REF                 Report screens affected since Git ref
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
+  dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
 
@@ -619,7 +630,7 @@ DIFF & QUALITY
 
 TOOLS
   dui history                             List archived runs under ~/.dui/
-  dui prune [--max-bytes BYTES]           Garbage-collect old capture cache entries
+  dui prune [--max-bytes BYTES]           Prune old evidence-free map runs and cache entries
   dui toolchains                          Probe installed official compilers (tsc, rustc, go, swiftc, kotlinc, dart)
   dui update [--check] [--tag TAG]        Check or apply tagged source updates
   dui mcp                                 Start MCP stdio server for AI agents
@@ -916,6 +927,15 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
     {
         mcp::serve()?;
         return Ok(Value::Null);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "show"
+    {
+        return match tail {
+            [file] => show_json_file(Path::new(file)),
+            [run_dir, file] => show_json_file(&Path::new(run_dir).join(file)),
+            _ => Err(failure(2, "expected show FILE | RUN_DIR FILE")),
+        };
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "expand"
@@ -1284,7 +1304,7 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
                     robj.insert("changedSince".into(), summary);
                     let _ = fs::write(
                         &report_path,
-                        serde_json::to_vec_pretty(&report).unwrap_or_default(),
+                        serde_json::to_vec(&report).unwrap_or_default(),
                     );
                 }
             }
@@ -1522,6 +1542,23 @@ export default function Screen({flag}: any) {
 #[cfg(test)]
 mod view_args_tests {
     use super::run_with;
+
+    #[test]
+    fn show_prints_stored_json_in_human_readable_form() {
+        let dir = tempfile::tempdir().expect("dir");
+        let file = dir.path().join("graph.json");
+        let compact = br#"{"nodes":[{"id":"route:/","kind":"screen"}],"edges":[]}"#;
+        std::fs::write(&file, compact).expect("write");
+        let body = run_with(vec!["show".into(), file.into_os_string()]).expect("show");
+        let text = body["__rawStdout"].as_str().expect("raw stdout");
+        assert!(text.contains("\n  \"nodes\": ["), "{text}");
+        assert!(text.ends_with('\n'), "{text}");
+        let parsed: serde_json::Value = serde_json::from_str(text).expect("valid json");
+        assert_eq!(
+            parsed,
+            serde_json::json!({"nodes":[{"id":"route:/","kind":"screen"}],"edges":[]})
+        );
+    }
 
     #[test]
     fn open_help_and_bad_arguments_never_start_a_viewer() {

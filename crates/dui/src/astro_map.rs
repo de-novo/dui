@@ -175,11 +175,7 @@ fn attach_model(
     extraction: &AstroExtraction,
     report: &mut Value,
 ) -> Result<(), (u8, Value)> {
-    fs::write(
-        out.join("source-model.json"),
-        extraction.model.to_json().map_err(io)?,
-    )
-    .map_err(io)?;
+    analysis::store_serialized(&out.join("source-model.json"), &extraction.model)?;
     fs::write(
         out.join("astro-source-state.json"),
         serde_json::to_vec_pretty(&extraction.source_state).map_err(io)?,

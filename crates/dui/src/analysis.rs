@@ -11,7 +11,7 @@ use dui_core::{
     locale::{flatten_message_keys, is_rtl_locale, missing_translation_keys, summarize_by_locale},
     model::{CacheOutcome, CellStatus},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -21,9 +21,13 @@ use std::{
     path::Path,
 };
 
-fn write_pretty_json<W: Write>(writer: W, data: &Value) -> io::Result<()> {
+fn write_compact_json<W, T>(writer: W, data: &T) -> io::Result<()>
+where
+    W: Write,
+    T: Serialize + ?Sized,
+{
     let mut buffered = BufWriter::new(writer);
-    serde_json::to_writer_pretty(&mut buffered, data).map_err(io::Error::from)?;
+    serde_json::to_writer(&mut buffered, data).map_err(io::Error::from)?;
     buffered.flush()
 }
 
@@ -43,8 +47,15 @@ where
     Ok(())
 }
 
+pub(crate) fn store_serialized<T: Serialize + ?Sized>(
+    path: &Path,
+    data: &T,
+) -> Result<(), (u8, Value)> {
+    store_with(path, |file| write_compact_json(file, data))
+}
+
 pub(crate) fn store(path: &Path, data: &Value) -> Result<(), (u8, Value)> {
-    store_with(path, |file| write_pretty_json(file, data))
+    store_serialized(path, data)
 }
 /// What a cell must show: its route, width, requested state and the manifest's conditions.
 fn verification_intent<'a>(
@@ -2610,7 +2621,7 @@ mod tests {
     }
 
     #[test]
-    fn store_writes_byte_identical_deterministic_json_for_large_payloads() {
+    fn store_writes_compact_json_that_round_trips_for_large_payloads() {
         let dir = tempfile::tempdir().unwrap();
         let edges: Vec<Value> = (0..33)
             .flat_map(|from| {
@@ -2644,13 +2655,13 @@ mod tests {
             "sourceModel": "source-model.json"
         });
 
-        let expected = serde_json::to_vec_pretty(&payload).unwrap();
+        let expected = serde_json::to_vec(&payload).unwrap();
         assert!(expected.len() > 64 * 1024);
         let expected_sha = Sha256::digest(&expected);
 
         let unbuffered_path = dir.path().join("unbuffered.json");
         let unbuffered_file = fs::File::create(&unbuffered_path).unwrap();
-        serde_json::to_writer_pretty(&unbuffered_file, &payload).unwrap();
+        serde_json::to_writer(&unbuffered_file, &payload).unwrap();
         let unbuffered_bytes = fs::read(&unbuffered_path).unwrap();
         assert_eq!(unbuffered_bytes, expected);
 
@@ -2658,6 +2669,10 @@ mod tests {
         store(&target, &payload).unwrap();
         let stored_first = fs::read(&target).unwrap();
         assert_eq!(stored_first, expected);
+        assert_eq!(
+            serde_json::from_slice::<Value>(&stored_first).unwrap(),
+            payload
+        );
         assert_eq!(Sha256::digest(&stored_first), expected_sha);
 
         fs::write(&target, b"{\"stale\":true}").unwrap();
@@ -2677,7 +2692,7 @@ mod tests {
     }
 
     #[test]
-    fn write_pretty_json_buffers_writes_and_handles_short_writes() {
+    fn write_compact_json_buffers_writes_and_handles_short_writes() {
         struct CountingWriter {
             bytes: Vec<u8>,
             write_calls: usize,
@@ -2704,7 +2719,7 @@ mod tests {
                 .map(|i| json!({"id": i, "route": format!("/screen-{i}"), "ok": true}))
                 .collect::<Vec<_>>()
         });
-        let expected = serde_json::to_vec_pretty(&payload).unwrap();
+        let expected = serde_json::to_vec(&payload).unwrap();
 
         let mut unbuffered = CountingWriter {
             bytes: Vec::new(),
@@ -2712,7 +2727,7 @@ mod tests {
             flush_calls: 0,
             max_chunk: usize::MAX,
         };
-        serde_json::to_writer_pretty(&mut unbuffered, &payload).unwrap();
+        serde_json::to_writer(&mut unbuffered, &payload).unwrap();
         assert_eq!(unbuffered.bytes, expected);
 
         let mut buffered = CountingWriter {
@@ -2721,7 +2736,7 @@ mod tests {
             flush_calls: 0,
             max_chunk: usize::MAX,
         };
-        write_pretty_json(&mut buffered, &payload).unwrap();
+        write_compact_json(&mut buffered, &payload).unwrap();
         assert_eq!(buffered.bytes, expected);
         assert_eq!(buffered.flush_calls, 1);
         assert!(
@@ -2737,13 +2752,13 @@ mod tests {
             flush_calls: 0,
             max_chunk: 17,
         };
-        write_pretty_json(&mut short_writer, &payload).unwrap();
+        write_compact_json(&mut short_writer, &payload).unwrap();
         assert_eq!(short_writer.bytes, expected);
         assert_eq!(short_writer.flush_calls, 1);
     }
 
     #[test]
-    fn write_pretty_json_propagates_flush_and_partial_write_errors() {
+    fn write_compact_json_propagates_flush_and_partial_write_errors() {
         struct FailOnWrite {
             remaining: usize,
             zero_after_budget: bool,
@@ -2782,7 +2797,7 @@ mod tests {
         }
 
         let small = json!({"screen": "/home", "ok": true});
-        let err = write_pretty_json(
+        let err = write_compact_json(
             FailOnWrite {
                 remaining: 0,
                 zero_after_budget: false,
@@ -2795,7 +2810,7 @@ mod tests {
             "unexpected error: {err}"
         );
 
-        let err = write_pretty_json(FailOnInnerFlush(Vec::new()), &small).unwrap_err();
+        let err = write_compact_json(FailOnInnerFlush(Vec::new()), &small).unwrap_err();
         assert!(
             err.to_string().contains("inner flush error"),
             "unexpected error: {err}"
@@ -2804,7 +2819,7 @@ mod tests {
         let large = json!({
             "edges": (0..600).map(|i| json!({"from": i, "to": i + 1})).collect::<Vec<_>>()
         });
-        let err = write_pretty_json(
+        let err = write_compact_json(
             FailOnWrite {
                 remaining: 4096,
                 zero_after_budget: true,
