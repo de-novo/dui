@@ -1728,6 +1728,7 @@
         "maxWidth",
         "minHeight",
         "maxHeight",
+        "aspectRatio",
         "color",
         "background",
         "borderColor",

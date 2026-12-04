@@ -238,6 +238,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | `overflowY` | keyword: `auto`, `scroll`, `hidden`, `clip`, `visible` | 세로로 넘친 내용을 보이거나 자르거나 스크롤하는 방법 |
 | `writingDirection` | keyword: `ltr`, `rtl` | 이 요소와 자손이 시작·끝을 왼쪽에서 오른쪽 또는 오른쪽에서 왼쪽 글쓰기로 볼 방향. 없으면 부모를 따르고 루트에도 없으면 명시 없음 |
 | `boxSizing` | keyword: `content-box`, `border-box` | 너비·높이와 크기 한계를 내용 상자 또는 테두리 상자 기준으로 재는 방법 |
+| `aspectRatio` | 양수 또는 키워드 `auto` | 한 축이 자동 크기일 때 사용하는 기본 가로-세로 비율. `auto`는 대체 요소의 고유 비율을 따른다 |
 | `gridTemplateColumns`, `gridTemplateRows` | `tracks` | 열 또는 행 트랙의 순서 있는 목록 |
 | `gridColumnStart`, `gridRowStart` | 1 이상의 정수 number 또는 keyword `auto` | 자식이 놓이는 첫 그리드 줄 |
 | `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number 또는 keyword `auto` | 자식이 끝나는 그리드 줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다 |

@@ -4395,6 +4395,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::MaxWidth => "max-width",
         P::MinHeight => "min-height",
         P::MaxHeight => "max-height",
+        P::AspectRatio => "aspect-ratio",
         P::PaddingTop => "padding-top",
         P::PaddingBottom => "padding-bottom",
         P::PaddingStart => "padding-inline-start",

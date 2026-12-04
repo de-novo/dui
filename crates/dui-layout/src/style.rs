@@ -239,6 +239,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::MaxWidth => "maxWidth",
             sm::StyleProperty::MinHeight => "minHeight",
             sm::StyleProperty::MaxHeight => "maxHeight",
+            sm::StyleProperty::AspectRatio => "aspectRatio",
             sm::StyleProperty::Color => "color",
             sm::StyleProperty::Background => "background",
             sm::StyleProperty::BorderColor => "borderColor",

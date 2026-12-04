@@ -87,6 +87,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("max-width", P::MaxWidth),
     ("min-height", P::MinHeight),
     ("max-height", P::MaxHeight),
+    ("aspect-ratio", P::AspectRatio),
     ("flex-direction", P::Direction),
     ("align-items", P::AlignItems),
     ("justify-items", P::JustifyItems),

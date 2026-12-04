@@ -1033,6 +1033,11 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = dimension(env, font_size, style.values.get(&sm::StyleProperty::Height)) {
         out.size.height = value;
     }
+    if let Some(value) = number(&style.values, sm::StyleProperty::AspectRatio)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+    {
+        out.aspect_ratio = Some(value as f32);
+    }
     if let Some(value) = length_auto(
         env,
         font_size,
@@ -1982,7 +1987,8 @@ impl<'a> Builder<'a> {
         measure_insets: Size<f64>,
     ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
-        if let Some((natural_width, natural_height)) = intrinsic
+        if taffy_style.aspect_ratio.is_none()
+            && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
         {
@@ -2518,6 +2524,7 @@ impl<'a> Builder<'a> {
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         if element.tag == "svg"
+            && taffy_style.aspect_ratio.is_none()
             && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
@@ -4894,5 +4901,45 @@ mod tests {
     #[test]
     fn svg_path_bounds_follow_relative_lucide_commands() {
         assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
+    }
+    #[test]
+    fn explicit_aspect_ratio_sizes_the_automatic_cross_axis() {
+        let mut frame = element("frame", "div", Vec::new());
+        frame.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(frame);
+        let frame_box = box_by_id(&tree, "frame");
+        assert!((frame_box.width - 200.0).abs() < 0.01, "{frame_box:?}");
+        assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
+    }
+
+    #[test]
+    fn explicit_aspect_ratio_overrides_intrinsic_replaced_ratio() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut image = element("image", "img", Vec::new());
+        image.props.insert("width".to_owned(), literal("400"));
+        image.props.insert("height".to_owned(), literal("300"));
+        image.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(image);
+        let image_box = box_by_id(&tree, "image");
+        assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
     }
 }

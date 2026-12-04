@@ -2978,6 +2978,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         P::Width | P::Height | P::MinWidth | P::MaxWidth | P::MinHeight | P::MaxHeight => {
             (true, false, false, Some(SIZE))
         }
+        P::AspectRatio => (false, true, false, Some(&["auto"])),
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
@@ -3071,7 +3072,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     match value {
         StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
         StyleValue::Number { value } => {
-            number && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
+            number
+                && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
+                && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {
