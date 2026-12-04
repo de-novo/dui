@@ -190,8 +190,9 @@ fn server_rendered_client_shell_executes_when_boot_contract_and_root_marker_are_
         directory.path(),
         "// hydration module evaluates without changing matching markup",
     );
+    fs::create_dir_all(directory.path().join("project/dist/demo")).expect("route shell directory");
     fs::write(
-        directory.path().join("project/dist/index.html"),
+        directory.path().join("project/dist/demo/index.html"),
         r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"><main data-dui-component="src/routes/login.tsx#LoginCard"><form><label>Email address</label></form></main></div><script type="application/json" id="boot-data">{"route":"/demo"}</script><script type="module" src="/assets/index.js"></script></body></html>"#,
     )
     .expect("server-rendered shell");

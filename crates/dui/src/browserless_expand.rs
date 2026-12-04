@@ -180,11 +180,30 @@ fn path_in_project(project: &Path, configured: &str) -> PathBuf {
     }
 }
 
+fn route_html_candidates(artifact: &Path, base_url: &str) -> Vec<PathBuf> {
+    let Ok(url) = url::Url::parse(base_url) else {
+        return Vec::new();
+    };
+    let route = url.path().trim_matches('/');
+    if route.is_empty()
+        || route
+            .split('/')
+            .any(|segment| segment.is_empty() || segment == "." || segment == "..")
+    {
+        return Vec::new();
+    }
+    vec![
+        artifact.join(format!("{route}.html")),
+        artifact.join(route).join("index.html"),
+    ]
+}
+
 fn discover_html(
     project: &Path,
     artifact: &Path,
     execution: &Map<String, Value>,
     explicit: Option<&Path>,
+    base_url: &str,
 ) -> Option<PathBuf> {
     if let Some(html) = explicit {
         return Some(html.to_path_buf());
@@ -195,7 +214,10 @@ fn discover_html(
             return Some(path);
         }
     }
-    for candidate in [artifact.join("index.html"), project.join("index.html")] {
+    for candidate in route_html_candidates(artifact, base_url)
+        .into_iter()
+        .chain([artifact.join("index.html"), project.join("index.html")])
+    {
         if candidate.is_file() {
             return Some(candidate);
         }
@@ -1122,7 +1144,14 @@ pub fn prepare_model(
             "execution-input-missing: no built client artifact root was found".into(),
         ));
     };
-    let Some(html) = discover_html(&project, &artifact, &execution, options.html.as_deref()) else {
+    let base_url = execution_base_url(options, &execution, model, component);
+    let Some(html) = discover_html(
+        &project,
+        &artifact,
+        &execution,
+        options.html.as_deref(),
+        &base_url,
+    ) else {
         return Ok(fallback(
             "execution-input-missing: no HTML shell was found in the client build output".into(),
         ));
@@ -1150,7 +1179,6 @@ pub fn prepare_model(
                 .into(),
         ));
     }
-    let base_url = execution_base_url(options, &execution, model, component);
     let (_state_name, worker_state) = worker_state(inputs, state);
     let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
     let memory = options
