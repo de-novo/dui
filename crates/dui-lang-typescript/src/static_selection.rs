@@ -1094,7 +1094,7 @@ fn selected_expr(
         }
     } else {
         match default_row {
-            Some(row) if default_is_index_zero => m::Expr::Index {
+            Some(_) if default_is_index_zero => m::Expr::Index {
                 object: Box::new(collection_expr.clone()),
                 key: Box::new(m::Expr::Literal { value: 0.into() }),
             },
