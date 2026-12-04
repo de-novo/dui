@@ -505,6 +505,15 @@ function declareInstalledDemoState(demoDir: string, runs: Array<Record<string, u
   ]) {
     slots[slot] = true;
   }
+  // `main` passes `sourceModel` / `sourceInputs` only when the decoded overview names them.
+  // JSON has no `undefined`; in static-archive mode the viewer reads both props only by
+  // truthiness, so `null` states the same absence.
+  const overview = JSON.parse(
+    fs.readFileSync(path.join(demoDir, "archive", defaultRun, "overview.json"), "utf8"),
+  );
+  for (const prop of ["sourceModel", "sourceInputs"]) {
+    if (overview[prop] === undefined) slots[`src/preview.tsx#Viewer.${prop}`] = null;
+  }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
