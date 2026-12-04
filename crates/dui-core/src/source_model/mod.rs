@@ -331,6 +331,10 @@ pub enum Expr {
         context: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         path: Vec<String>,
+        /// The `createContext` fallback used when no provider encloses the read.
+        /// Absent means the fallback is outside the bounded proof subset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        default: Option<Box<Expr>>,
     },
     /// Own fields of a record. Unresolved properties remain unknown independently.
     Record {
@@ -803,6 +807,11 @@ pub enum BindingPattern {
     Default {
         pattern: Box<BindingPattern>,
         default: Option<Value>,
+    },
+    /// A final function rest parameter. Expansion collects all remaining positional arguments
+    /// into a new array; it never guesses a value for an omitted earlier argument.
+    Rest {
+        name: String,
     },
 }
 

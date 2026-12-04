@@ -1324,6 +1324,9 @@ fn push_binding_pattern_names(
         m::BindingPattern::Identifier { name } => {
             bound.insert(name.clone());
         }
+        m::BindingPattern::Rest { name } => {
+            bound.insert(name.clone());
+        }
         m::BindingPattern::Object { properties, .. } => {
             bound.extend(properties.values().cloned());
         }
@@ -3398,6 +3401,11 @@ impl Context<'_> {
         }
     }
 
+    fn pure_expression_lazy(&self, n: Ast<'_>) -> Option<m::Expr> {
+        crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()))
+            .compile_render_expression_lazy(self.file, n)
+    }
+
     fn pure_expression_with_locals(
         &self,
         n: Ast<'_>,
@@ -4945,6 +4953,7 @@ impl Context<'_> {
             .iter()
             .flat_map(|pattern| match pattern {
                 m::BindingPattern::Identifier { name } => vec![name.clone()],
+                m::BindingPattern::Rest { name } => vec![name.clone()],
                 m::BindingPattern::Object { properties, .. } => {
                     properties.values().cloned().collect()
                 }
@@ -5308,6 +5317,7 @@ impl Context<'_> {
                     on: m::Expr::Context {
                         context: BASE_UI_DIALOG_CONTEXT.into(),
                         path: vec![],
+                        default: None,
                     },
                     arms: vec![
                         m::Arm {
@@ -5673,7 +5683,7 @@ impl Context<'_> {
                     symbol(self.files, self.file, name).and_then(|(target, _)| {
                         (target.path.contains("node_modules/")
                             && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
-                        .then(|| self.pure_expression(name_node))
+                        .then(|| self.pure_expression_lazy(name_node))
                         .flatten()
                     })
                 })

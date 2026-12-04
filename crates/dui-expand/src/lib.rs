@@ -1694,7 +1694,7 @@ fn expr_label(expr: &sm::Expr) -> String {
             "[{}]",
             items.iter().map(expr_label).collect::<Vec<_>>().join(", ")
         ),
-        sm::Expr::Context { context, path } => {
+        sm::Expr::Context { context, path, .. } => {
             let mut parts = vec![context.clone()];
             parts.extend(path.iter().cloned());
             parts.join(".")
@@ -2121,6 +2121,39 @@ struct TableRuntime {
 }
 
 impl<'a> Expander<'a> {
+    fn bind_pure_parameters(
+        scope: &mut Scope,
+        parameters: &[sm::BindingPattern],
+        arguments: &[Option<Eval>],
+    ) {
+        for (index, parameter) in parameters.iter().enumerate() {
+            if let sm::BindingPattern::Rest { .. } = parameter {
+                let rest = &arguments[index.min(arguments.len())..];
+                let argument = if rest
+                    .iter()
+                    .all(|value| value.as_ref().is_some_and(|value| value.known))
+                {
+                    Some(Eval::known(RuntimeValue::LocalArray(Rc::new(
+                        RefCell::new(
+                            rest.iter()
+                                .filter_map(|value| value.as_ref().map(|value| value.value.clone()))
+                                .collect(),
+                        ),
+                    ))))
+                } else {
+                    None
+                };
+                Self::bind_pure_parameter(scope, parameter, argument);
+            } else {
+                Self::bind_pure_parameter(
+                    scope,
+                    parameter,
+                    arguments.get(index).cloned().flatten(),
+                );
+            }
+        }
+    }
+
     fn bind_pure_parameter(
         scope: &mut Scope,
         parameter: &sm::BindingPattern,
@@ -2128,6 +2161,14 @@ impl<'a> Expander<'a> {
     ) {
         match parameter {
             sm::BindingPattern::Identifier { name } => {
+                scope.bindings.remove(name);
+                if let Some(argument) = argument
+                    && argument.known
+                {
+                    scope.bindings.insert(name.clone(), argument.value);
+                }
+            }
+            sm::BindingPattern::Rest { name } => {
                 scope.bindings.remove(name);
                 if let Some(argument) = argument
                     && argument.known
@@ -2300,6 +2341,45 @@ impl<'a> Expander<'a> {
                     .map(|value| Eval::known(RuntimeValue::String(value)))
                     .unwrap_or_else(Eval::unknown)
             }
+            "match" => {
+                let (Some(input), Some(RuntimeValue::Object(regex))) =
+                    (string_arg(0), values.get(1))
+                else {
+                    return Eval::unknown();
+                };
+                if !matches!(
+                    regex.fields.get("$duiPureRegex"),
+                    Some(RuntimeValue::Bool(true))
+                ) || !matches!(regex.fields.get("global"), Some(RuntimeValue::Bool(true)))
+                {
+                    return Eval::unknown();
+                }
+                let Some(RuntimeValue::String(pattern)) = regex.fields.get("pattern") else {
+                    return Eval::unknown();
+                };
+                // Global String.prototype.match returns the full matches only. Capture groups,
+                // empty matches and non-ASCII input have JS/Rust regex differences outside this
+                // subset, so they stay unknown rather than approximate.
+                // https://tc39.es/ecma262/#sec-string.prototype.match
+                if !input.is_ascii() {
+                    return Eval::unknown();
+                }
+                let Some(regex) = regex::Regex::new(pattern).ok() else {
+                    return Eval::unknown();
+                };
+                if regex.captures_len() != 1 || regex.is_match("") {
+                    return Eval::unknown();
+                }
+                let matches: Vec<RuntimeValue> = regex
+                    .find_iter(&input)
+                    .map(|found| RuntimeValue::String(found.as_str().to_owned()))
+                    .collect();
+                if matches.is_empty() {
+                    Eval::known(RuntimeValue::Null)
+                } else {
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(matches))))
+                }
+            }
             "regexTest" => {
                 let (Some(regex), Some(input)) = (values.first().cloned(), string_arg(1)) else {
                     return Eval::unknown();
@@ -2452,6 +2532,42 @@ impl<'a> Expander<'a> {
                     })),
                 ))
             }
+            "objectSet" => match (values.first(), values.get(1), values.get(2)) {
+                (
+                    Some(RuntimeValue::Object(object)),
+                    Some(RuntimeValue::String(key)),
+                    Some(value),
+                ) if !object.fields.keys().any(|field| field.starts_with("$dui")) => {
+                    let mut fields = object.fields.clone();
+                    fields.insert(key.clone(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: object.closed,
+                    })))
+                }
+                _ => Eval::unknown(),
+            },
+            "objectEntry" => match (values.first(), values.get(1)) {
+                (Some(RuntimeValue::String(key)), Some(value)) => {
+                    let mut fields = BTreeMap::new();
+                    fields.insert(key.clone(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: true,
+                    })))
+                }
+                (Some(RuntimeValue::Number(key)), Some(value))
+                    if key.fract() == 0.0 && key.is_finite() =>
+                {
+                    let mut fields = BTreeMap::new();
+                    fields.insert((*key as u64).to_string(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: true,
+                    })))
+                }
+                _ => Eval::unknown(),
+            },
             "object" => {
                 // JavaScript object spread is a left-to-right own-key merge. Nullish spread
                 // inputs are ignored (ES2018, object spread semantics); non-objects stay unknown.
@@ -2848,19 +2964,53 @@ impl<'a> Expander<'a> {
                 let Some(RuntimeValue::String(input)) = values.first() else {
                     return Eval::unknown();
                 };
-                let Some(RuntimeValue::String(separator)) = values.get(1) else {
-                    return Eval::unknown();
-                };
                 let limit = match values.get(2).and_then(runtime_number) {
                     Some(value) if value.is_finite() && value >= 0.0 => Some(value as usize),
                     Some(_) => return Eval::unknown(),
                     None => None,
                 };
-                string_split_utf16(input, separator, limit)
-                    .map(|items| {
+                match values.get(1) {
+                    Some(RuntimeValue::String(separator)) => {
+                        string_split_utf16(input, separator, limit)
+                            .map(|items| {
+                                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
+                            })
+                            .unwrap_or_else(Eval::unknown)
+                    }
+                    Some(RuntimeValue::Object(object))
+                        if matches!(
+                            object.fields.get("$duiPureRegex"),
+                            Some(RuntimeValue::Bool(true))
+                        ) =>
+                    {
+                        let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern")
+                        else {
+                            return Eval::unknown();
+                        };
+                        // Capturing groups are inserted into JavaScript split results, and
+                        // empty matches have iterator positions that this subset does not model.
+                        // Reject both rather than approximate. ASCII input makes the accepted
+                        // escape classes agree between JavaScript and Rust regex semantics.
+                        if !input.is_ascii() {
+                            return Eval::unknown();
+                        }
+                        let Some(regex) = regex::Regex::new(pattern).ok() else {
+                            return Eval::unknown();
+                        };
+                        if regex.captures_len() != 1 || regex.is_match("") {
+                            return Eval::unknown();
+                        }
+                        let mut items: Vec<RuntimeValue> = regex
+                            .split(input)
+                            .map(|part| RuntimeValue::String(part.to_owned()))
+                            .collect();
+                        if let Some(limit) = limit {
+                            items.truncate(limit);
+                        }
                         Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
-                    })
-                    .unwrap_or_else(Eval::unknown)
+                    }
+                    _ => Eval::unknown(),
+                }
             }
             "at" => {
                 let Some(RuntimeValue::Number(index)) = values.get(1) else {
@@ -2976,15 +3126,41 @@ impl<'a> Expander<'a> {
                     Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
                 })
                 .unwrap_or_else(Eval::unknown),
-            "keys" => values
-                .first()
-                .and_then(map_entries)
-                .map(|entries| {
+            "keys" => match values.first() {
+                Some(value) if map_entries(value).is_some() => {
+                    let entries = map_entries(value).unwrap_or_default();
                     Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
                         entries.into_iter().map(|(key, _)| key).collect(),
                     ))))
-                })
-                .unwrap_or_else(Eval::unknown),
+                }
+                Some(RuntimeValue::Object(object))
+                    if !object.fields.keys().any(|key| key.starts_with("$dui")) =>
+                {
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                        object
+                            .fields
+                            .keys()
+                            .cloned()
+                            .map(RuntimeValue::String)
+                            .collect(),
+                    ))))
+                }
+                _ => Eval::unknown(),
+            },
+            "objectHas" => match (values.first(), values.get(1)) {
+                (Some(RuntimeValue::Object(object)), Some(RuntimeValue::String(key)))
+                    if !object.fields.keys().any(|field| field.starts_with("$dui")) =>
+                {
+                    if object.fields.contains_key(key) {
+                        Eval::known(RuntimeValue::Bool(true))
+                    } else if object.closed {
+                        Eval::known(RuntimeValue::Bool(false))
+                    } else {
+                        Eval::unknown()
+                    }
+                }
+                _ => Eval::unknown(),
+            },
             "size" => match values.first() {
                 Some(value) if map_entries(value).is_some() => Eval::known(RuntimeValue::Number(
                     map_entries(value).unwrap_or_default().len() as f64,
@@ -3053,6 +3229,11 @@ impl<'a> Expander<'a> {
         match pattern {
             sm::BindingPattern::Identifier { name } => {
                 frame.insert(name.clone(), ProgramBinding { value, mutable });
+            }
+            sm::BindingPattern::Rest { name } => {
+                if matches!(value, RuntimeValue::Array(_) | RuntimeValue::LocalArray(_)) {
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
             }
             sm::BindingPattern::Default { pattern, default } => {
                 let value = if matches!(value, RuntimeValue::Undefined) {
@@ -3708,12 +3889,22 @@ impl<'a> Expander<'a> {
                 nested.contexts = scope.contexts.clone();
                 nested.viewport = scope.viewport.or(nested.viewport);
                 nested.pure_depth = scope.pure_depth + 1;
-                for (index, parameter) in function.parameters.iter().enumerate() {
-                    let argument = arguments
-                        .get(index)
-                        .map(|argument| self.eval_expr(argument, scope, None, budget));
-                    Self::bind_pure_parameter(&mut nested, parameter, argument);
+                let mut flattened: Vec<Option<Eval>> = Vec::new();
+                for argument in arguments {
+                    let value = self.eval_expr(argument, scope, None, budget);
+                    if value.known
+                        && let RuntimeValue::Object(object) = &value.value
+                        && object.fields.len() == 1
+                        && let Some(RuntimeValue::Array(items)) =
+                            object.fields.get("$duiPureSpread")
+                    {
+                        flattened.extend(items.iter().cloned().map(|item| Some(Eval::known(item))));
+                    } else {
+                        flattened.push(Some(value));
+                    }
                 }
+                let arguments = flattened;
+                Self::bind_pure_parameters(&mut nested, &function.parameters, &arguments);
                 self.eval_expr(&function.body, &nested, None, budget)
             }
             sm::Expr::Builtin { name, arguments } => {
@@ -3755,12 +3946,24 @@ impl<'a> Expander<'a> {
                 }
                 Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
-            sm::Expr::Context { context, path } => {
-                let Some(contexts) = &scope.contexts else {
-                    return Eval::unknown();
-                };
-                let Some(value) = contexts.get(context) else {
-                    return Eval::unknown();
+            sm::Expr::Context {
+                context,
+                path,
+                default,
+            } => {
+                let value = scope
+                    .contexts
+                    .as_ref()
+                    .and_then(|contexts| contexts.get(context));
+                let Some(value) = value else {
+                    let Some(default) = default else {
+                        return Eval::unknown();
+                    };
+                    let fallback = self.eval_expr(default, scope, None, budget);
+                    if !fallback.known {
+                        return Eval::unknown();
+                    };
+                    return lookup_path(&fallback.value, path);
                 };
                 if !value.known {
                     return Eval::unknown();
@@ -4621,7 +4824,7 @@ impl<'a> Expander<'a> {
                     format!("binding {name} has no proven value")
                 }
             }
-            sm::Expr::Context { context, path } => {
+            sm::Expr::Context { context, path, .. } => {
                 let suffix = if path.is_empty() {
                     String::new()
                 } else {
@@ -6097,10 +6300,8 @@ impl<'a> Expander<'a> {
                     nested.contexts = scope.contexts.clone();
                     nested.viewport = scope.viewport.or(nested.viewport);
                     nested.pure_depth = scope.pure_depth + 1;
-                    for (index, parameter) in function.parameters.iter().enumerate() {
-                        let argument = arguments.get(index).cloned();
-                        Self::bind_pure_parameter(&mut nested, parameter, argument);
-                    }
+                    let arguments: Vec<Option<Eval>> = arguments.into_iter().map(Some).collect();
+                    Self::bind_pure_parameters(&mut nested, &function.parameters, &arguments);
                     let result = self.eval_expr(&function.body, &nested, None, &mut budget);
                     if !result.known {
                         return vec![self.placeholder_for_expr(
@@ -6172,10 +6373,8 @@ impl<'a> Expander<'a> {
                     .collect();
                 let mut nested = callable.scope.clone();
                 nested.contexts = scope.contexts.clone();
-                for (index, parameter) in callable.parameters.iter().enumerate() {
-                    let argument = arguments.get(index);
-                    Self::bind_pure_parameter(&mut nested, parameter, argument.cloned());
-                }
+                let arguments: Vec<Option<Eval>> = arguments.into_iter().map(Some).collect();
+                Self::bind_pure_parameters(&mut nested, &callable.parameters, &arguments);
                 self.expand_nodes(&callable.nodes, &nested, stack)
             }
             sm::Node::CreateElement(create) => {

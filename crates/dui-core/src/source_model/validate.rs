@@ -1255,6 +1255,22 @@ impl<'a> Check<'a> {
                             }
                             inner.bindings.insert(name.as_str());
                         }
+                        super::BindingPattern::Rest { name } => {
+                            self.non_empty(format!("{parameter_pointer}/name"), name);
+                            if index + 1 != function.parameters.len() {
+                                self.error(
+                                    format!("{parameter_pointer}/name"),
+                                    "rest parameter must be final",
+                                );
+                            }
+                            if !bound.insert(name.as_str()) {
+                                self.error(
+                                    format!("{parameter_pointer}/name"),
+                                    format!("duplicate binding {name:?}"),
+                                );
+                            }
+                            inner.bindings.insert(name.as_str());
+                        }
                         super::BindingPattern::Default { pattern, .. } => {
                             for name in binding_names(pattern) {
                                 if !bound.insert(name) {
@@ -1412,9 +1428,16 @@ impl<'a> Check<'a> {
                     );
                 }
             }
-            Expr::Context { context, path } => {
+            Expr::Context {
+                context,
+                path,
+                default,
+            } => {
                 self.non_empty(format!("{pointer}/context"), context);
                 self.field_path(pointer, path);
+                if let Some(default) = default {
+                    self.expr(&format!("{pointer}/default"), default, scope);
+                }
             }
             Expr::Record { base, fields } => {
                 if let Some(base) = base {
@@ -1476,11 +1499,18 @@ impl<'a> Check<'a> {
                     let parameter_pointer = format!("{pointer}/parameters/{parameter_index}");
                     let names: Vec<&str> = match parameter {
                         super::BindingPattern::Identifier { name } => vec![name.as_str()],
-                        super::BindingPattern::Object { properties, .. } => {
+                        super::BindingPattern::Rest { name } => vec![name.as_str()],
+                        super::BindingPattern::Object {
+                            properties, rest, ..
+                        } => {
                             for key in properties.keys() {
                                 self.non_empty(&parameter_pointer, key);
                             }
-                            properties.values().map(String::as_str).collect()
+                            properties
+                                .values()
+                                .map(String::as_str)
+                                .chain(rest.iter().map(String::as_str))
+                                .collect()
                         }
                         super::BindingPattern::Array { items, rest } => items
                             .iter()
@@ -1489,6 +1519,11 @@ impl<'a> Check<'a> {
                             .collect(),
                         super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
                     };
+                    if matches!(parameter, super::BindingPattern::Rest { .. })
+                        && parameter_index + 1 != parameters.len()
+                    {
+                        self.error(&parameter_pointer, "rest parameter must be final");
+                    }
                     for name in names {
                         self.non_empty(&parameter_pointer, name);
                         if !parameter_names.insert(name.to_owned()) {
@@ -1533,6 +1568,9 @@ impl<'a> Check<'a> {
                         | "array"
                         | "spread"
                         | "object"
+                        | "objectHas"
+                        | "objectEntry"
+                        | "objectSet"
                         | "react.createElement"
                         | "react.jsx"
                         | "set"
@@ -1557,6 +1595,7 @@ impl<'a> Check<'a> {
                         | "join"
                         | "json.stringify"
                         | "reverse"
+                        | "match"
                         | "keys"
                         | "size"
                         | "math.round"
@@ -3074,9 +3113,14 @@ fn is_hex_color(value: &str) -> bool {
 fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
     match pattern {
         super::BindingPattern::Identifier { name } => vec![name.as_str()],
-        super::BindingPattern::Object { properties, .. } => {
-            properties.values().map(String::as_str).collect()
-        }
+        super::BindingPattern::Rest { name } => vec![name.as_str()],
+        super::BindingPattern::Object {
+            properties, rest, ..
+        } => properties
+            .values()
+            .map(String::as_str)
+            .chain(rest.iter().map(String::as_str))
+            .collect(),
         super::BindingPattern::Array { items, rest } => items
             .iter()
             .map(String::as_str)

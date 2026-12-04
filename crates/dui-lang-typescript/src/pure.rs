@@ -35,6 +35,7 @@ pub(super) struct Compiler<'a> {
 struct Lexical {
     names: BTreeMap<String, usize>,
     captured: BTreeSet<String>,
+    copy_mutable_objects: BTreeSet<String>,
 }
 
 impl Lexical {
@@ -132,22 +133,51 @@ fn same_syntax(file: &File, left: Ast<'_>, right: Ast<'_>) -> bool {
 }
 
 fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec<String>)> {
+    if matches!(node.kind(), "required_parameter" | "optional_parameter")
+        && let Some(default_node) = field(node, "value")
+    {
+        let pattern = field(node, "pattern").or_else(|| {
+            children(node).into_iter().find(|child| {
+                matches!(
+                    child.kind(),
+                    "identifier" | "object_pattern" | "array_pattern" | "rest_pattern"
+                )
+            })
+        })?;
+        let (inner, names) = binding_pattern(file, pattern)?;
+        return Some((
+            m::BindingPattern::Default {
+                pattern: Box::new(inner),
+                default: crate::render::static_literal(file, default_node),
+            },
+            names,
+        ));
+    }
     let mut pattern = node;
     if matches!(node.kind(), "required_parameter" | "optional_parameter") {
-        // Default and optional parameter syntax is accepted only with the function's full
-        // positional arity at every compiled call; the call compiler already rejects fewer
-        // arguments, so ignoring the default here cannot produce a wrong value.
         pattern = field(node, "pattern").or_else(|| {
             children(node).into_iter().find(|child| {
                 matches!(
                     child.kind(),
-                    "identifier" | "object_pattern" | "array_pattern"
+                    "identifier" | "object_pattern" | "array_pattern" | "rest_pattern"
                 )
             })
         })?;
     }
     if node.kind() == "rest_parameter" || pattern.kind() == "rest_pattern" {
-        return None;
+        let rest = if node.kind() == "rest_parameter" {
+            node
+        } else {
+            pattern
+        };
+        let value = field(rest, "pattern")
+            .or_else(|| first(rest))
+            .map(unwrap_expr)?;
+        if value.kind() != "identifier" {
+            return None;
+        }
+        let name = file.text(value).to_owned();
+        return Some((m::BindingPattern::Rest { name: name.clone() }, vec![name]));
     }
     if pattern.kind() == "assignment_pattern" {
         let left = field(pattern, "left")?;
@@ -553,7 +583,7 @@ pub(crate) fn opaque_only_in_lazy_arms(expr: &m::Expr) -> bool {
                                 &m::Expr::Program {
                                     statements: vec![statement.clone()],
                                 },
-                                lazy,
+                                true,
                             )
                         })
                         && alternate.iter().all(|statement| {
@@ -561,7 +591,7 @@ pub(crate) fn opaque_only_in_lazy_arms(expr: &m::Expr) -> bool {
                                 &m::Expr::Program {
                                     statements: vec![statement.clone()],
                                 },
-                                lazy,
+                                true,
                             )
                         })
                 }
@@ -1190,6 +1220,33 @@ impl<'a> Compiler<'a> {
             })
     }
 
+    /// Resolve only a closed object literal written in one declarator. `Object.entries`
+    /// exposes insertion order, so this helper deliberately does not use the model's sorted
+    /// object representation; callers iterate the original syntax in source order.
+    fn static_object_literal(
+        &self,
+        file: &'a File,
+        node: Ast<'a>,
+    ) -> Option<(&'a File, Ast<'a>, bool)> {
+        let node = unwrap_expr(node);
+        if node.kind() == "object" {
+            return Some((file, node, true));
+        }
+        if node.kind() != "identifier" {
+            return None;
+        }
+        let (target, export) = symbol(self.files, file, file.text(node))?;
+        let declaration = target.declarations().into_iter().find(|declaration| {
+            target.name(*declaration, "name") == Some(export)
+                && declaration.kind() == "variable_declarator"
+        })?;
+        if !declaration_is_const(target, declaration) {
+            return None;
+        }
+        let value = unwrap_expr(field(declaration, "value")?);
+        (value.kind() == "object").then_some((target, value, false))
+    }
+
     fn global(&self, file: &File, name: &str, lexical: &Lexical, host_active: bool) -> bool {
         !lexical.contains(name)
             && self.host_value(file, name, host_active).is_none()
@@ -1276,7 +1333,9 @@ impl<'a> Compiler<'a> {
         {
             return None;
         }
-        let parameters = parameter_list(file, function)?;
+        let Some(parameters) = parameter_list(file, function) else {
+            return None;
+        };
         let mut inner = outer;
         let mut patterns = Vec::new();
         for (pattern, names) in parameters {
@@ -1304,7 +1363,10 @@ impl<'a> Compiler<'a> {
         };
         let active_names: BTreeSet<String> =
             self.active.keys().map(|(_, name)| name.clone()).collect();
-        if is_opaque(&body) || !opaque_allowed_as_recursion(&body, &active_names) {
+        if is_opaque(&body)
+            || (!opaque_allowed_as_recursion(&body, &active_names)
+                && !opaque_only_in_lazy_arms(&body))
+        {
             return None;
         }
         Some(m::Expr::Function {
@@ -1436,7 +1498,13 @@ impl<'a> Compiler<'a> {
             }
             "object" => {
                 let parts = children(node);
-                let has_spread = parts.iter().any(|part| part.kind() == "spread_element");
+                let has_dynamic_keys = parts.iter().any(|part| {
+                    part.kind() == "pair"
+                        && field(*part, "key")
+                            .is_some_and(|key| key.kind() == "computed_property_name")
+                });
+                let has_spread =
+                    parts.iter().any(|part| part.kind() == "spread_element") || has_dynamic_keys;
                 let mut properties = BTreeMap::new();
                 let mut fragments: Vec<m::Expr> = Vec::new();
                 let flush = |properties: &mut BTreeMap<String, m::Expr>,
@@ -1450,12 +1518,47 @@ impl<'a> Compiler<'a> {
                 for child in parts {
                     match child.kind() {
                         "pair" => {
-                            let Some(key) =
-                                field(child, "key").and_then(|key| object_key(file, key))
-                            else {
+                            let key_node = field(child, "key").unwrap_or(child);
+                            let Some(value) = field(child, "value") else {
                                 return self.opaque_expr(file, node, lexical, host_active, depth);
                             };
-                            let Some(value) = field(child, "value") else {
+                            if key_node.kind() == "computed_property_name" {
+                                let Some(key_expression) = first(key_node) else {
+                                    return self.opaque_expr(
+                                        file,
+                                        node,
+                                        lexical,
+                                        host_active,
+                                        depth,
+                                    );
+                                };
+                                flush(&mut properties, &mut fragments);
+                                // Computed object-literal keys are evaluated before the object is
+                                // created (ECMA-262 ObjectLiteral evaluation). Keep string/number
+                                // keys bounded in the objectEntry runtime instead of guessing names.
+                                // https://tc39.es/ecma262/#sec-object-initializer-runtime-semantics-evaluation
+                                fragments.push(m::Expr::Builtin {
+                                    name: "objectEntry".into(),
+                                    arguments: vec![
+                                        self.expression(
+                                            file,
+                                            key_expression,
+                                            lexical,
+                                            host_active,
+                                            depth + 1,
+                                        ),
+                                        self.expression(
+                                            file,
+                                            value,
+                                            lexical,
+                                            host_active,
+                                            depth + 1,
+                                        ),
+                                    ],
+                                });
+                                continue;
+                            }
+                            let Some(key) = object_key(file, key_node) else {
                                 return self.opaque_expr(file, node, lexical, host_active, depth);
                             };
                             properties.insert(
@@ -1546,6 +1649,19 @@ impl<'a> Compiler<'a> {
                     depth + 1,
                 )),
             },
+            "unary_expression" if file.name(node, "operator") == Some("void") => {
+                let value = self.expression(
+                    file,
+                    field(node, "argument").unwrap_or(node),
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                if has_opaque(&value) {
+                    return self.opaque_expr(file, node, lexical, host_active, depth);
+                }
+                m::Expr::Undefined
+            }
             "unary_expression"
                 if matches!(file.name(node, "operator"), Some("!" | "-" | "typeof")) =>
             {
@@ -1878,6 +1994,37 @@ impl<'a> Compiler<'a> {
                 arguments: vec![tag, props, children],
             });
         }
+        if let Some((local, _api)) = react_api(file, function, &["useContext"])
+            && !lexical.contains(&local)
+        {
+            if argument_nodes.len() != 1 {
+                return None;
+            }
+            let argument = unwrap_expr(argument_nodes[0]);
+            if argument.kind() != "identifier" || lexical.contains(file.text(argument)) {
+                return None;
+            }
+            let (context, target, declaration) =
+                crate::provider::definition(self.files, file, file.text(argument))?;
+            let call = field(declaration, "value").map(unwrap_expr)?;
+            let arguments_node = field(call, "arguments")?;
+            let default = if let Some(default_node) = children(arguments_node).first() {
+                let value =
+                    self.expression(target, *default_node, &Lexical::default(), false, depth + 1);
+                if has_opaque(&value) {
+                    None
+                } else {
+                    Some(Box::new(value))
+                }
+            } else {
+                Some(Box::new(m::Expr::Undefined))
+            };
+            return Some(m::Expr::Context {
+                context,
+                path: vec![],
+                default,
+            });
+        }
         if self.first_visit_hooks
             && react_hook_call(file, node, &["useMemo"])
             && let Some(callback) = argument_nodes.first().map(|node| unwrap_expr(*node))
@@ -1896,6 +2043,23 @@ impl<'a> Compiler<'a> {
             argument_nodes
                 .iter()
                 .map(|argument| {
+                    if argument.kind() == "spread_element"
+                        && let Some(value) = first(*argument)
+                    {
+                        // Function-call spread uses the same bounded iterable evidence as array
+                        // spread; expansion flattens only proven arrays and keeps others unknown.
+                        // https://tc39.es/ecma262/#sec-argumentlistevaluation
+                        return m::Expr::Builtin {
+                            name: "spread".into(),
+                            arguments: vec![compiler.expression(
+                                file,
+                                value,
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            )],
+                        };
+                    }
                     compiler.expression(file, *argument, lexical, host_active, depth + 1)
                 })
                 .collect::<Vec<_>>()
@@ -1955,6 +2119,58 @@ impl<'a> Compiler<'a> {
                 };
             }
             if unwrap_expr(receiver_node).kind() == "identifier"
+                && file.text(unwrap_expr(receiver_node)) == "Object"
+                && self.global(file, "Object", lexical, host_active)
+                && property == "entries"
+                && argument_nodes.len() == 1
+            {
+                let (object_file, object, direct) =
+                    self.static_object_literal(file, unwrap_expr(argument_nodes[0]))?;
+                let object_lexical = if direct {
+                    lexical.clone()
+                } else {
+                    Lexical::default()
+                };
+                let mut seen = BTreeSet::new();
+                let mut items = Vec::new();
+                for child in children(object) {
+                    if child.kind() != "pair" {
+                        return None;
+                    }
+                    let key_node = field(child, "key")?;
+                    if key_node.kind() == "computed_property_name" {
+                        return None;
+                    }
+                    let key = object_key(object_file, key_node)?;
+                    // Array-index keys sort before string keys in JavaScript, and duplicate or
+                    // `__proto__` properties have additional object-literal ordering semantics.
+                    // Those cases stay outside this exact source-order subset.
+                    if key == "__proto__"
+                        || (!key.is_empty()
+                            && key.bytes().all(|byte| byte.is_ascii_digit())
+                            && (key == "0" || !key.starts_with('0')))
+                        || !seen.insert(key.clone())
+                        || items.len() >= 64
+                    {
+                        return None;
+                    }
+                    let value = self.expression(
+                        object_file,
+                        field(child, "value")?,
+                        &object_lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    if has_opaque(&value) {
+                        return None;
+                    }
+                    items.push(m::Expr::Array {
+                        items: vec![m::Expr::Literal { value: key.into() }, value],
+                    });
+                }
+                return Some(m::Expr::Array { items });
+            }
+            if unwrap_expr(receiver_node).kind() == "identifier"
                 && file.text(unwrap_expr(receiver_node)) == "Number"
                 && self.global(file, "Number", lexical, host_active)
                 && matches!(property, "isInteger" | "isFinite")
@@ -2005,6 +2221,38 @@ impl<'a> Compiler<'a> {
                     });
                 }
             }
+            // `Object.prototype.hasOwnProperty.call(object, key)` is the static, own-key
+            // predicate from ECMA-262 OrdinaryHasOwnProperty. Pure-runtime objects are closed
+            // data graphs, so field membership is exact; open host objects evaluate unknown.
+            // https://tc39.es/ecma262/#sec-object.prototype.hasownproperty
+            // https://tc39.es/ecma262/#sec-function.prototype.call
+            if property == "call" && argument_nodes.len() == 2 {
+                let receiver_chain = static_member_chain(file, unwrap_expr(receiver_node));
+                if receiver_chain
+                    .as_deref()
+                    .is_some_and(|chain| chain == ["Object", "prototype", "hasOwnProperty"])
+                {
+                    return Some(m::Expr::Builtin {
+                        name: "objectHas".into(),
+                        arguments: vec![
+                            self.expression(
+                                file,
+                                argument_nodes[0],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                            self.expression(
+                                file,
+                                argument_nodes[1],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                        ],
+                    });
+                }
+            }
             if property == "test" && argument_nodes.len() == 1 {
                 let receiver_node = unwrap_expr(receiver_node);
                 if receiver_node.kind() == "regex" {
@@ -2023,6 +2271,121 @@ impl<'a> Compiler<'a> {
                 return None;
             }
             let optional_method = field(function, "optional_chain").is_some();
+            // A continuous optional chain short-circuits all following calls, not only the
+            // method carrying `?.` (ECMA-262 ChainEvaluation). Lower the bounded two-call
+            // string chain `value?.split(separator).filter(callback)` as one nullish branch;
+            // compiling each method independently would incorrectly call `filter` on undefined.
+            // https://tc39.es/ecma262/#sec-optional-chaining-evaluation
+            if !optional_method
+                && property == "filter"
+                && argument_nodes.len() == 1
+                && unwrap_expr(receiver_node).kind() == "call_expression"
+            {
+                let split_call = unwrap_expr(receiver_node);
+                if let Some(split_function) = field(split_call, "function")
+                    && split_function.kind() == "member_expression"
+                    && field(split_function, "optional_chain").is_some()
+                    && file.name(split_function, "property") == Some("split")
+                    && children(field(split_call, "arguments")?).len() == 1
+                {
+                    let base_node = field(split_function, "object")?;
+                    let base = self.expression(file, base_node, lexical, host_active, depth + 1);
+                    let separator = self.expression(
+                        file,
+                        children(field(split_call, "arguments")?)[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    let split = m::Expr::Builtin {
+                        name: "split".into(),
+                        arguments: vec![base.clone(), separator],
+                    };
+                    let callback =
+                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    if !is_opaque(&callback) {
+                        let filtered = m::Expr::Builtin {
+                            name: "filter".into(),
+                            arguments: vec![split, callback],
+                        };
+                        let nullish = m::Expr::Binary {
+                            operator: "||".into(),
+                            left: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(base.clone()),
+                                right: Box::new(m::Expr::Literal {
+                                    value: serde_json::Value::Null,
+                                }),
+                            }),
+                            right: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(base),
+                                right: Box::new(m::Expr::Undefined),
+                            }),
+                        };
+                        return Some(m::Expr::Conditional {
+                            condition: Box::new(nullish),
+                            consequent: Box::new(m::Expr::Undefined),
+                            alternate: Box::new(filtered),
+                        });
+                    }
+                }
+            }
+            if !optional_method
+                && property == "map"
+                && argument_nodes.len() == 1
+                && unwrap_expr(receiver_node).kind() == "call_expression"
+            {
+                let filter_call = unwrap_expr(receiver_node);
+                if let Some(filter_function) = field(filter_call, "function")
+                    && filter_function.kind() == "member_expression"
+                    && field(filter_function, "optional_chain").is_some()
+                    && file.name(filter_function, "property") == Some("filter")
+                    && children(field(filter_call, "arguments")?).len() == 1
+                {
+                    let base_node = field(filter_function, "object")?;
+                    let base = self.expression(file, base_node, lexical, host_active, depth + 1);
+                    let filter_callback = self.expression(
+                        file,
+                        children(field(filter_call, "arguments")?)[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    let map_callback =
+                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    if !is_opaque(&filter_callback) && !is_opaque(&map_callback) {
+                        let filtered = m::Expr::Builtin {
+                            name: "filter".into(),
+                            arguments: vec![base.clone(), filter_callback],
+                        };
+                        let mapped = m::Expr::Builtin {
+                            name: "map".into(),
+                            arguments: vec![filtered, map_callback],
+                        };
+                        let nullish = m::Expr::Binary {
+                            operator: "||".into(),
+                            left: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(base.clone()),
+                                right: Box::new(m::Expr::Literal {
+                                    value: serde_json::Value::Null,
+                                }),
+                            }),
+                            right: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(base),
+                                right: Box::new(m::Expr::Undefined),
+                            }),
+                        };
+                        return Some(m::Expr::Conditional {
+                            condition: Box::new(nullish),
+                            consequent: Box::new(m::Expr::Undefined),
+                            alternate: Box::new(mapped),
+                        });
+                    }
+                }
+            }
             let receiver = self.expression(file, receiver_node, lexical, host_active, depth + 1);
             if optional_method && property == "trim" && argument_nodes.is_empty() {
                 let nullish = m::Expr::Binary {
@@ -2151,6 +2514,19 @@ impl<'a> Compiler<'a> {
                         ],
                     });
                 }
+                "match" if argument_nodes.len() == 1 => {
+                    let pattern = self.regex_argument(
+                        file,
+                        argument_nodes[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    return Some(m::Expr::Builtin {
+                        name: "match".into(),
+                        arguments: vec![receiver, pattern],
+                    });
+                }
                 "replace" if argument_nodes.len() == 2 => {
                     let pattern = self.regex_argument(
                         file,
@@ -2202,8 +2578,28 @@ impl<'a> Compiler<'a> {
                     return Some(call);
                 }
                 "reduce" if matches!(argument_nodes.len(), 1 | 2) => {
-                    let callback =
-                        self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+                    let mut callback_lexical = lexical.clone();
+                    if argument_nodes.len() == 2
+                        && unwrap_expr(argument_nodes[1]).kind() == "object"
+                        && let Some(callback_node) =
+                            argument_nodes.first().map(|node| unwrap_expr(*node))
+                        && let Some(parameters) = field(callback_node, "parameters")
+                        && let Some(first_parameter) = children(parameters).first()
+                        && let Some((m::BindingPattern::Identifier { name }, _)) =
+                            binding_pattern(file, *first_parameter)
+                    {
+                        // A reduce accumulator created from this call's fresh object literal has
+                        // no pre-existing alias. Copying on indexed writes is therefore exactly
+                        // JavaScript's observable result inside this bounded callback.
+                        callback_lexical.copy_mutable_objects.insert(name);
+                    }
+                    let callback = self.expression(
+                        file,
+                        argument_nodes[0],
+                        &callback_lexical,
+                        host_active,
+                        depth + 1,
+                    );
                     if is_opaque(&callback) {
                         return None;
                     }
@@ -2265,11 +2661,34 @@ impl<'a> Compiler<'a> {
                         arguments: vec![receiver, callback],
                     });
                 }
-                "indexOf" | "split" if matches!(argument_nodes.len(), 1 | 2) => {
+                "indexOf" if matches!(argument_nodes.len(), 1 | 2) => {
                     let mut all = vec![receiver];
                     all.extend(arguments(self));
                     return Some(m::Expr::Builtin {
                         name: property.into(),
+                        arguments: all,
+                    });
+                }
+                "split" if matches!(argument_nodes.len(), 1 | 2) => {
+                    let separator = self.regex_argument(
+                        file,
+                        argument_nodes[0],
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    let mut all = vec![receiver, separator];
+                    if argument_nodes.len() == 2 {
+                        all.push(self.expression(
+                            file,
+                            argument_nodes[1],
+                            lexical,
+                            host_active,
+                            depth + 1,
+                        ));
+                    }
+                    return Some(m::Expr::Builtin {
+                        name: "split".into(),
                         arguments: all,
                     });
                 }
@@ -2304,13 +2723,21 @@ impl<'a> Compiler<'a> {
         if !self.first_visit_hooks && arguments.iter().any(has_opaque) {
             return None;
         }
-        if let m::Expr::Function { parameters, .. } = &callee
-            && arguments.len() < parameters.len()
-            && parameters[arguments.len()..]
+        if let m::Expr::Function { parameters, .. } = &callee {
+            let has_spread = argument_nodes
                 .iter()
-                .any(|parameter| !matches!(parameter, m::BindingPattern::Default { .. }))
-        {
-            return None;
+                .any(|argument| argument.kind() == "spread_element");
+            let missing_required = !has_spread
+                && parameters.iter().enumerate().any(|(index, parameter)| {
+                    index >= arguments.len()
+                        && !matches!(
+                            parameter,
+                            m::BindingPattern::Default { .. } | m::BindingPattern::Rest { .. }
+                        )
+                });
+            if missing_required {
+                return None;
+            }
         }
         Some(m::Expr::Call {
             callee: Box::new(callee),
@@ -2433,6 +2860,59 @@ impl<'a> Compiler<'a> {
                         condition,
                         consequent,
                         alternate,
+                    });
+                }
+                "for_in_statement"
+                    if field(statement, "operator")
+                        .is_some_and(|operator| file.text(operator) == "in") =>
+                {
+                    let left = field(statement, "left")?;
+                    let pattern_node =
+                        if matches!(left.kind(), "lexical_declaration" | "variable_declaration") {
+                            let declarator = children(left)
+                                .into_iter()
+                                .find(|child| child.kind() == "variable_declarator")?;
+                            field(declarator, "name")?
+                        } else {
+                            left
+                        };
+                    let (pattern, names) = binding_pattern(file, pattern_node)?;
+                    let object = self.expression(
+                        file,
+                        field(statement, "right")?,
+                        &lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    // Pure-runtime objects are data graphs without enumerable prototype state.
+                    // Enumerating their fields therefore matches for-in over the closed values
+                    // this evaluator can prove; open or host-shaped objects evaluate unknown.
+                    // https://tc39.es/ecma262/#sec-for-in-and-for-of-statements
+                    let source = m::Expr::Builtin {
+                        name: "keys".into(),
+                        arguments: vec![object],
+                    };
+                    let mut loop_lexical = lexical.clone();
+                    for name in names {
+                        loop_lexical = loop_lexical.with(&name);
+                    }
+                    let body_node = field(statement, "body")?;
+                    let body_nodes = if body_node.kind() == "statement_block" {
+                        children(body_node)
+                    } else {
+                        vec![body_node]
+                    };
+                    let body = self.program_statements(
+                        file,
+                        body_nodes,
+                        loop_lexical,
+                        host_active,
+                        depth + 1,
+                    )?;
+                    out.push(m::ProgramStatement::ForOf {
+                        pattern,
+                        source,
+                        body,
                     });
                 }
                 "for_in_statement"
@@ -2756,6 +3236,42 @@ impl<'a> Compiler<'a> {
             "assignment_expression" | "augmented_assignment_expression"
         ) {
             let left = unwrap_expr(field(expression, "left")?);
+            if left.kind() == "subscript_expression" {
+                let object = unwrap_expr(field(left, "object")?);
+                if object.kind() != "identifier"
+                    || !lexical.copy_mutable_objects.contains(file.text(object))
+                {
+                    return None;
+                }
+                let name = file.text(object).to_owned();
+                let right = self.expression(
+                    file,
+                    field(expression, "right")?,
+                    lexical,
+                    host_active,
+                    depth + 1,
+                );
+                if expression.kind() != "assignment_expression" {
+                    return None;
+                }
+                return Some(m::ProgramStatement::Assign {
+                    name: name.clone(),
+                    value: m::Expr::Builtin {
+                        name: "objectSet".into(),
+                        arguments: vec![
+                            m::Expr::Binding { name, path: vec![] },
+                            self.expression(
+                                file,
+                                field(left, "index")?,
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                            right,
+                        ],
+                    },
+                });
+            }
             if left.kind() != "identifier" {
                 return None;
             }

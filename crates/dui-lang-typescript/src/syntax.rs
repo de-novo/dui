@@ -656,12 +656,13 @@ fn package_request(request: &str) -> Option<(&str, &str)> {
         }
         (name, subpath)
     };
-    if subpath
-        .split('/')
-        .any(|part| part.is_empty() || part == "." || part == "..")
-        || !subpath
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/'))
+    if !subpath.is_empty()
+        && (subpath
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+            || !subpath
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/')))
     {
         return None;
     }
@@ -1734,4 +1735,34 @@ fn load_inner(
         },
         stats,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn installed_script_resolves_manifest_exports() {
+        let root = tempfile::tempdir().unwrap();
+        let package = root.path().join("node_modules/pkg-a");
+        fs::create_dir_all(package.join("dist/esm")).unwrap();
+        fs::write(
+            package.join("package.json"),
+            r#"{"name":"pkg-a","exports":{".":{"import":"./dist/esm/index.mjs","default":"./dist/esm/index.js"}}}"#,
+        )
+        .unwrap();
+        fs::write(package.join("dist/esm/index.mjs"), "export const x = 1;\n").unwrap();
+        fs::create_dir_all(root.path().join("src")).unwrap();
+        fs::write(
+            root.path().join("src/preview.tsx"),
+            "import { x } from 'pkg-a';\n",
+        )
+        .unwrap();
+        let canonical_root = root.path().canonicalize().unwrap();
+        assert_eq!(
+            installed_script(&canonical_root, "src/preview.tsx", "pkg-a"),
+            Some("node_modules/pkg-a/dist/esm/index.mjs".to_owned())
+        );
+    }
 }
