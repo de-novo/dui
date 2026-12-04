@@ -279,6 +279,38 @@ fn closed_dynamic_class_expressions_add_matching_missing_declarations() {
 }
 
 #[test]
+fn closed_static_classes_add_every_matching_shorthand_longhand() {
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let overflow = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "overflow",
+        vec![
+            json!({"cssProperty":"overflow-x","value":{"kind":"keyword","value":"visible"}}),
+            json!({"cssProperty":"overflow-y","value":{"kind":"keyword","value":"visible"}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![overflow], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        assert!(
+            target.style.iter().any(|declaration| {
+                declaration.property == property
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "visible")
+            }),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+#[test]
 fn match_limits_make_otherwise_matching_rules_uncertain() {
     let ast = json!({"compounds":[class(&["card"])]});
     let mut candidate = width_rule("r1", ast, 1, 42.0);
