@@ -847,18 +847,19 @@ pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
         let values: Option<Vec<V>> = words.iter().map(|word| length(word)).collect();
         let values = values?;
         return match values.as_slice() {
+            // Equal axes keep the scalar `gap` first, as extraction has always emitted it;
+            // the axis longhands follow so the per-axis cascade can still compete.
             [one] => Some(vec![
+                (P::Gap, one.clone()),
                 (P::RowGap, one.clone()),
                 (P::ColumnGap, one.clone()),
-                (P::Gap, one.clone()),
             ]),
-            [row, column] => {
-                let mut out = vec![(P::RowGap, row.clone()), (P::ColumnGap, column.clone())];
-                if row == column {
-                    out.push((P::Gap, row.clone()));
-                }
-                Some(out)
-            }
+            [row, column] if row == column => Some(vec![
+                (P::Gap, row.clone()),
+                (P::RowGap, row.clone()),
+                (P::ColumnGap, column.clone()),
+            ]),
+            [row, column] => Some(vec![(P::RowGap, row.clone()), (P::ColumnGap, column.clone())]),
             _ => None,
         };
     }
