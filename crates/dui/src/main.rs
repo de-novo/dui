@@ -463,6 +463,12 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     .map_err(|e| failure(3, &e.to_string()))?;
     let mut expanded_model =
         serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+    if let Some(parent) = out_path
+        .and_then(Path::parent)
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+    }
     let materialized =
         expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
     let model_json =
@@ -478,11 +484,6 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         fs::write(cascade_report_path, report_json).map_err(|e| failure(3, &e.to_string()))?;
     }
     if let Some(out_path) = out_path {
-        if let Some(parent) = out_path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
-        }
         fs::write(out_path, model_json).map_err(|e| failure(3, &e.to_string()))?;
         Ok(json!({
             "status": "ok",
@@ -1483,6 +1484,86 @@ export default function Screen({flag}: any) {
                 && row["cssProperty"].is_string()
                 && row["outcome"].is_string()
         }));
+    }
+
+    #[test]
+    fn expansion_cli_copies_archived_assets_and_rejects_digest_mismatch() {
+        use sha2::{Digest, Sha256};
+
+        let location =
+            serde_json::json!({"file":"index.html","line":1,"column":1,"start":0,"end":1});
+        let png = {
+            let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+            bytes.extend_from_slice(&13u32.to_be_bytes());
+            bytes.extend_from_slice(b"IHDR");
+            bytes.extend_from_slice(&29u32.to_be_bytes());
+            bytes.extend_from_slice(&17u32.to_be_bytes());
+            bytes.extend_from_slice(&[8, 6, 0, 0, 0]);
+            bytes.extend_from_slice(&0u32.to_be_bytes());
+            bytes
+        };
+        for valid in [true, false] {
+            let dir = tempfile::tempdir().expect("temporary fixture");
+            let archive = dir.path().join("archive");
+            std::fs::create_dir_all(&archive).expect("archive");
+            let digest = if valid {
+                format!("{:x}", Sha256::digest(&png))
+            } else {
+                "0".repeat(64)
+            };
+            let asset = format!("asset-{digest}.png");
+            std::fs::write(archive.join(&asset), &png).expect("asset");
+            let model = serde_json::json!({
+                "schemaVersion":1,
+                "extractor":{"name":"test","version":"0"},
+                "files":[{"path":"index.html","language":"html","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+                "components":[{
+                    "id":"root",
+                    "name":"root",
+                    "location":location,
+                    "root":{
+                        "kind":"element",
+                        "id":"root@0",
+                        "tag":"img",
+                        "props":{"assetSrc":{"kind":"literal","value":asset}},
+                        "children":[],
+                        "location":location
+                    }
+                }]
+            });
+            let model_path = archive.join("source-model.json");
+            std::fs::write(&model_path, serde_json::to_vec(&model).expect("model"))
+                .expect("write model");
+            let out = dir.path().join("out").join("expanded.json");
+            let reply = run_with(vec![
+                "expand".into(),
+                model_path.into_os_string(),
+                "--component".into(),
+                "root".into(),
+                "--out".into(),
+                out.clone().into_os_string(),
+            ])
+            .expect("expand");
+            let expanded: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&out).expect("expanded")).expect("json");
+            let props = &expanded["components"][0]["root"]["props"];
+            if valid {
+                assert_eq!(props["assetSrc"]["value"], asset);
+                assert_eq!(props["intrinsicWidth"]["value"], 29);
+                assert_eq!(props["intrinsicHeight"]["value"], 17);
+                assert_eq!(
+                    std::fs::read(out.parent().expect("out dir").join(&asset)).expect("copied"),
+                    png
+                );
+                assert_eq!(reply["materializedImages"]["linked"], 1);
+                assert_eq!(reply["materializedImages"]["copied"], 1);
+            } else {
+                assert!(props.get("assetSrc").is_none(), "{expanded}");
+                assert!(!out.parent().expect("out dir").join(&asset).exists());
+                assert_eq!(reply["materializedImages"]["linked"], 0);
+                assert_eq!(reply["materializedImages"]["copied"], 0);
+            }
+        }
     }
 
     #[test]
