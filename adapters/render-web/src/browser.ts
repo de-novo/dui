@@ -691,6 +691,76 @@ function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
   return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
 }
 
+function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
+  const axes = { x: false, y: false };
+  if (value?.kind !== "transforms") return axes;
+  for (const operation of value.operations ?? []) {
+    const translate = operation.translate;
+    if (!translate) continue;
+    axes.x ||= translate.x?.unit === "percent";
+    axes.y ||= translate.y?.unit === "percent";
+  }
+  return axes;
+}
+
+const HORIZONTAL_SIZE_UNCERTAINTIES = new Set([
+  "width",
+  "minWidth",
+  "maxWidth",
+  "left",
+  "right",
+  "insetInlineStart",
+  "insetInlineEnd",
+  "marginStart",
+  "marginEnd",
+  "marginLeft",
+  "marginRight",
+  "paddingStart",
+  "paddingEnd",
+  "paddingLeft",
+  "paddingRight",
+  "borderLeftWidth",
+  "borderRightWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+const VERTICAL_SIZE_UNCERTAINTIES = new Set([
+  "height",
+  "minHeight",
+  "maxHeight",
+  "top",
+  "bottom",
+  "insetBlockStart",
+  "insetBlockEnd",
+  "marginTop",
+  "marginBottom",
+  "paddingTop",
+  "paddingBottom",
+  "borderTopWidth",
+  "borderBottomWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+
+// A percentage translate is paint evidence only after the element's used size is known.
+// When a sizing input stayed unresolved, applying the transform would turn that uncertainty
+// into a confident off-layout paint shift. Keep the box in flow and report the transform as
+// unresolved instead of guessing either the size or the translation.
+function containUncertainPercentTransform(values: StyleValues, unresolved: UnresolvedIssue[]): void {
+  const axes = transformPercentAxes(values.transform);
+  if (!axes.x && !axes.y) return;
+  const uncertain = new Set(unresolved.map((issue) => issue.property));
+  const horizontal = axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  const vertical = axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  if (!horizontal && !vertical) return;
+  delete values.transform;
+  unresolved.push({
+    property: "transform",
+    text: "percentage transform",
+    reason: "percentage transform depends on an unresolved element size",
+  });
+}
+
 function updateUnresolvedLabel(
   label: HTMLElement,
   unresolved: UnresolvedIssue[],
@@ -1819,6 +1889,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         tokens,
         customProperties,
       );
+      containUncertainPercentTransform(computed.values, computed.unresolved);
       const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       entry.element.classList.toggle(
@@ -1910,6 +1981,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       tokens,
       customProperties,
     );
+    containUncertainPercentTransform(computed.values, computed.unresolved);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
     const childValues = computed.values;
     const label = document.createElement("small");
