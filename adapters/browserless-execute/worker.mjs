@@ -930,7 +930,6 @@ const mountObserver = new window.MutationObserver((records) => {
     }
   }
 });
-mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
 function mountEvidence() {
   return {
     initialBodyElementCount: initialBodyElements,
@@ -969,6 +968,7 @@ try {
     if (!script) throw new Error('no module script entry in HTML');
     entry = new URL(script.getAttribute('src'), baseUrl).pathname;
   }
+  mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
   const mod = await instantiateModule(entry);
   await mod.evaluate();
 } catch (error) {

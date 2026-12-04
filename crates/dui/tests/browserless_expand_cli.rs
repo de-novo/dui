@@ -162,6 +162,28 @@ fn client_shell_that_never_mounts_fails_closed_with_static_fallback() {
 }
 
 #[test]
+fn shell_script_mutations_do_not_count_as_client_mount() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "// the entry evaluates but never mounts");
+    fs::write(
+        directory.path().join("project/dist/index.html"),
+        r#"<!doctype html><html><head><title>fixture</title></head><body><div id="root"></div><script>document.getElementById('root').appendChild(document.createElement('main'));</script><script type="module" src="/assets/index.js"></script></body></html>"#,
+    )
+    .expect("shell with pre-entry mutation");
+    let out = directory.path().join("shell-mutation.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("execution-mount-unproven")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
 fn server_rendered_client_shell_executes_when_boot_contract_and_root_marker_are_present() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
