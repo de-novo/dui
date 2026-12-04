@@ -470,6 +470,106 @@ mod tests {
         }
     }
     #[test]
+    fn accepts_the_individual_byte_bound_and_rejects_one_byte_beyond_it() {
+        for (byte_len, expected) in [
+            (MAX_IMAGE_BYTES as usize, 1),
+            (MAX_IMAGE_BYTES as usize + 1, 0),
+        ] {
+            let dir = tempfile::tempdir().expect("tempdir");
+            let project = dir.path().join("project");
+            fs::create_dir_all(&project).expect("project");
+            let mut bytes = png(31, 29);
+            bytes.resize(byte_len, 0);
+            fs::write(project.join("bounded.png"), bytes).expect("png");
+            fs::write(
+                dir.path().join("snapshot.json"),
+                json!({"projectRoot":project}).to_string(),
+            )
+            .expect("snapshot");
+            let model_path = dir.path().join("source-model.json");
+            let mut value = model("bounded.png");
+            let outcome = materialize_expanded_model(&mut value, &model_path, None);
+            assert_eq!(outcome.linked, expected, "{byte_len}");
+            assert_eq!(
+                value["components"][0]["root"]["props"]
+                    .get("assetSrc")
+                    .is_some(),
+                expected == 1,
+                "{byte_len}"
+            );
+        }
+    }
+
+    #[test]
+    fn enforces_the_total_unique_image_byte_bound() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().join("project");
+        fs::create_dir_all(&project).expect("project");
+        let image_len = 7 * 1024 * 1024;
+        let mut srcs = Vec::new();
+        for index in 0..5u32 {
+            let name = format!("image-{index}.png");
+            let mut bytes = png(40 + index, 41 + index);
+            bytes.resize(image_len, index as u8);
+            fs::write(project.join(&name), bytes).expect("png");
+            srcs.push(name);
+        }
+        fs::write(
+            dir.path().join("snapshot.json"),
+            json!({"projectRoot":project}).to_string(),
+        )
+        .expect("snapshot");
+        let model_path = dir.path().join("source-model.json");
+        let children = srcs
+            .iter()
+            .map(|src| {
+                json!({"kind":"element","tag":"img","props":{"src":{"kind":"literal","value":src}},"children":[]})
+            })
+            .collect::<Vec<_>>();
+        let mut value = json!({"components":[{"root":{"kind":"element","tag":"div","props":{},"children":children}}]});
+        let outcome = materialize_expanded_model(&mut value, &model_path, None);
+        assert_eq!(outcome.linked, 4);
+        assert_eq!(outcome.bytes, 4 * image_len as u64);
+        assert!(outcome.bytes <= MAX_TOTAL_BYTES);
+        let children = value["components"][0]["root"]["children"]
+            .as_array()
+            .expect("children");
+        for child in &children[..4] {
+            assert!(child["props"].get("assetSrc").is_some(), "{child}");
+        }
+        assert!(
+            children[4]["props"].get("assetSrc").is_none(),
+            "the image that crosses the 32 MiB total bound must stay unmaterialized"
+        );
+    }
+
+    #[test]
+    fn rejects_an_archived_asset_beyond_the_individual_byte_bound() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let archive = dir.path().join("archive");
+        let output = dir.path().join("out");
+        fs::create_dir_all(&archive).expect("archive");
+        fs::create_dir_all(&output).expect("output");
+        let mut bytes = png(23, 19);
+        bytes.resize(MAX_IMAGE_BYTES as usize + 1, 0);
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let asset = format!("asset-{digest}.png");
+        fs::write(archive.join(&asset), &bytes).expect("archive asset");
+        let model_path = archive.join("source-model.json");
+        let out = output.join("expanded.json");
+        let mut value = json!({"components":[{"root":{"kind":"element","tag":"img","props":{"assetSrc":{"kind":"literal","value":asset}},"children":[]}}]});
+        let outcome = materialize_expanded_model(&mut value, &model_path, Some(&out));
+        assert_eq!(outcome.linked, 0);
+        assert_eq!(outcome.copied, 0);
+        assert!(!output.join(&asset).exists());
+        assert!(
+            value["components"][0]["root"]["props"]
+                .get("assetSrc")
+                .is_none()
+        );
+    }
+
+    #[test]
     fn copies_a_valid_archived_asset_beside_the_expanded_model() {
         let dir = tempfile::tempdir().expect("tempdir");
         let archive = dir.path().join("archive");

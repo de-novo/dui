@@ -165,7 +165,7 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
-        "globalThis.keep=[]; for (let i=0;i<40;i+=1) const bytes=new Uint8Array(4*1024*1024); bytes.fill(1); keep.push(bytes);",
+        "globalThis.keep=[]; for (let i=0;i<40;i+=1) { const bytes=new Uint8Array(4*1024*1024); bytes.fill(1); keep.push(bytes); } while (true) {}",
     );
     let out = directory.path().join("memory-fallback.json");
     let (response, stderr) = run_expand(
@@ -178,12 +178,35 @@ fn memory_cap_marks_execution_failed_and_static_fallback_is_labelled() {
     assert!(
         response["execution"]["reason"]
             .as_str()
-            .is_some_and(|reason| reason.contains("memory-cap-exceeded")
-                || reason.contains("execution-crashed")),
-        "{}",
+            .is_some_and(|reason| reason.contains("memory-cap-exceeded")),
+        "the RSS watchdog must report the memory cap before the worker exits: {}",
         response["execution"]["reason"]
     );
     let bytes = fs::read(out).expect("fallback output");
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("execution-failed"));
+}
+
+#[test]
+fn executed_images_above_the_individual_asset_bound_are_not_materialized() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        "const img=document.createElement('img'); img.setAttribute('src','/big.png'); img.setAttribute('alt','too large'); document.body.appendChild(img);",
+    );
+    let mut big_png = base64_png();
+    big_png.resize(8 * 1024 * 1024 + 1, 0);
+    fs::write(directory.path().join("project/big.png"), big_png).expect("large image");
+    let out = directory.path().join("bounded-executed.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let text = expanded.to_string();
+    assert!(text.contains("too large"), "{text}");
+    assert!(
+        !text.contains("\"assetSrc\""),
+        "an image over 8 MiB must stay unmaterialized: {text}"
+    );
 }
