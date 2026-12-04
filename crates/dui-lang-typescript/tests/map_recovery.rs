@@ -272,9 +272,23 @@ fn static_archive_graphs_are_indexed_by_the_selected_run() {
     .expect("runs");
     std::fs::write(
         fixture.path().join("archive/a/graph.json"),
-        r#"{"nodes":[{"kind":"screen","id":"s","label":"/","nativeSource":{"name":"Native","source":"src/native.ts","projectScope":"scope"},"sourcePreview":{"status":"ready","screenId":"s","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scene":{"version":1,"entry":"Native","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","frames":[{"tokens":[["column"],["text","hello"],["end"]],"next":[]}]}}}],"overview":[{"path":"/","width":320,"status":"verified","renderTree":[{"id":"n","tag":"div","rect":{"x":1,"y":2,"width":3,"height":4},"style":{"color":"red"}}]}],"edges":[]}"#,
+        r#"{"nodes":[{"kind":"screen","id":"s","label":"/","nativeSource":{"name":"Native","source":"src/native.ts","projectScope":"scope"},"sourcePreview":{"status":"ready","screenId":"s","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scene":{"version":1,"entry":"Native","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","frames":[{"tokens":[["column"],["text","hello"],["end"]],"next":[]}]}}}],"overview":[{"path":"/","width":320,"status":"verified","image":"capture.png","renderTree":[{"id":"n","tag":"div","rect":{"x":1,"y":2,"width":3,"height":4},"style":{"color":"red"}}]},{"path":"/","width":640,"status":"verified","image":"capture.jpg"}],"cells":[{"path":"/","width":320,"status":"verified","image":"capture.png","imageWidth":320,"imageHeight":480}],"edges":[]}"#,
     )
     .expect("graph");
+    let mut png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    png.extend(13_u32.to_be_bytes());
+    png.extend(b"IHDR");
+    png.extend(320_u32.to_be_bytes());
+    png.extend(480_u32.to_be_bytes());
+    std::fs::write(fixture.path().join("archive/a/capture.png"), png).expect("png");
+    std::fs::write(
+        fixture.path().join("archive/a/capture.jpg"),
+        [
+            0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x01, 0x80, 0x02, 0x80, 0x01, 0x01, 0x11,
+            0x00,
+        ],
+    )
+    .expect("jpeg");
     std::fs::write(
         fixture.path().join("App.tsx"),
         r#"
@@ -336,6 +350,18 @@ document.getElementById("root").render(<Viewer initialRuns={rows} run={run} arch
     assert!(
         text.contains("\"color\":\"red\""),
         "decoded render tree missing"
+    );
+    assert!(
+        text.contains("\"image\":\"capture.png\"")
+            && text.contains("\"imageWidth\":320")
+            && text.contains("\"imageHeight\":480"),
+        "PNG intrinsic dimensions missing: {text}"
+    );
+    assert!(
+        text.contains("\"image\":\"capture.jpg\"")
+            && text.contains("\"imageWidth\":640")
+            && text.contains("\"imageHeight\":384"),
+        "JPEG intrinsic dimensions missing: {text}"
     );
     assert!(
         model

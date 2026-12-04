@@ -388,6 +388,87 @@ fn source_preview(value: Option<&Value>, entry: &str, screen_id: &str) -> Option
     Some(serde_json::json!({"status":"ready","frames":frames,"digest":raw.get("sourceSha256")}))
 }
 
+fn positive_dimension(value: Option<&Value>) -> Option<i64> {
+    value
+        .and_then(finite)
+        .filter(|n| *n > 0.0 && *n <= i64::MAX as f64)
+        .map(|n| n.round() as i64)
+}
+
+fn recorded_image_dimensions(cell: &Map<String, Value>) -> Option<(i64, i64)> {
+    Some((
+        positive_dimension(cell.get("imageWidth"))?,
+        positive_dimension(cell.get("imageHeight"))?,
+    ))
+}
+
+fn insert_missing_dimension(cell: &mut Map<String, Value>, key: &str, value: i64) {
+    if positive_dimension(cell.get(key)).is_none() {
+        cell.insert(key.into(), Value::from(value));
+    }
+}
+
+/// Complete omitted capture dimensions in a decoded overview from other cells for the same
+/// image, or from the image file's intrinsic header when the archive stores the bytes beside
+/// the graph. Existing archive facts are never overwritten; conflicting partial facts stay
+/// unresolved instead of being replaced by a guess.
+pub(crate) fn complete_image_dimensions(
+    decoded: &mut Value,
+    mut read_image: impl FnMut(&str) -> Option<(u32, u32)>,
+) {
+    let Some(screens) = decoded.get_mut("screens").and_then(Value::as_array_mut) else {
+        return;
+    };
+    for screen in screens {
+        let Some(screen) = screen.as_object_mut() else {
+            continue;
+        };
+        let mut by_image = std::collections::BTreeMap::<String, (i64, i64)>::new();
+        for key in ["entries", "cells"] {
+            let Some(cells) = screen.get(key).and_then(Value::as_array) else {
+                continue;
+            };
+            for cell in cells.iter().filter_map(|cell| cell.as_object()) {
+                if let (Some(image), Some(dimensions)) = (
+                    cell.get("image").and_then(Value::as_str),
+                    recorded_image_dimensions(cell),
+                ) {
+                    by_image.entry(image.to_owned()).or_insert(dimensions);
+                }
+            }
+        }
+        for key in ["entries", "cells"] {
+            let Some(cells) = screen.get_mut(key).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            for cell in cells.iter_mut().filter_map(Value::as_object_mut) {
+                let has_width = positive_dimension(cell.get("imageWidth"));
+                let has_height = positive_dimension(cell.get("imageHeight"));
+                if has_width.is_some() && has_height.is_some() {
+                    continue;
+                }
+                let Some(image) = cell.get("image").and_then(Value::as_str).map(str::to_owned)
+                else {
+                    continue;
+                };
+                let dimensions = by_image.get(&image).copied().or_else(|| {
+                    read_image(&image).map(|(width, height)| (width as i64, height as i64))
+                });
+                let Some((width, height)) = dimensions else {
+                    continue;
+                };
+                if has_width.is_some_and(|existing| existing != width)
+                    || has_height.is_some_and(|existing| existing != height)
+                {
+                    continue;
+                }
+                insert_missing_dimension(cell, "imageWidth", width);
+                insert_missing_dimension(cell, "imageHeight", height);
+            }
+        }
+    }
+}
+
 /// Project one raw `graph.json` value to the viewer's `ScreenMap` data shape.
 pub(crate) fn decode_overview(raw: &Value) -> Option<Value> {
     let graph = obj(raw)?;
