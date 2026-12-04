@@ -213,8 +213,6 @@ pub(crate) struct IconNode {
 #[derive(Clone, Debug)]
 pub(crate) struct LucideIcon {
     pub(crate) size: f64,
-    pub(crate) name: Option<String>,
-    pub(crate) aliases: Vec<String>,
     pub(crate) nodes: Vec<IconNode>,
     pub(crate) provenance: String,
     pub(crate) sha256: String,
@@ -373,8 +371,6 @@ fn parse_icon(src: &str, provenance: String) -> Option<LucideIcon> {
         }
         let object = field(node, "value").filter(|value| value.kind() == "object")?;
         let mut size = 24.0;
-        let mut name = None;
-        let mut aliases = Vec::new();
         let mut nodes = Vec::new();
         for member in children(object) {
             if member.kind() != "pair" {
@@ -388,22 +384,6 @@ fn parse_icon(src: &str, provenance: String) -> Option<LucideIcon> {
                     .and_then(|v| v.as_f64())
             {
                 size = value;
-            }
-            if key == Some("name")
-                && let Some(value) = value
-                    .and_then(|value| literal_value(src, value))
-                    .and_then(|v| v.as_str().map(str::to_owned))
-            {
-                name = Some(value);
-            }
-            if key == Some("aliases")
-                && let Some(list) = value.filter(|value| value.kind() == "array")
-            {
-                aliases = children(list)
-                    .into_iter()
-                    .filter_map(|entry| literal_value(src, entry))
-                    .filter_map(|value| value.as_str().map(str::to_owned))
-                    .collect();
             }
             if key == Some("node")
                 && let Some(list) = value.filter(|value| value.kind() == "array")
@@ -429,8 +409,6 @@ fn parse_icon(src: &str, provenance: String) -> Option<LucideIcon> {
         if !nodes.is_empty() {
             return Some(LucideIcon {
                 size,
-                name,
-                aliases,
                 nodes,
                 provenance,
                 sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
