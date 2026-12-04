@@ -101,7 +101,7 @@ The **Compare base and head captures** GitHub check runs when a PR opens or upda
 
 The map initially estimates each frame from the capture. Once rendered, measured card heights, including captions, determine row placement and link clearance. Image loads and subsequent size changes update those measurements.
 
-A source-model render may use settled data only when the model proves it without executing the application, such as immutable static JSON through the bounded pure subset or a project-declared file-backed state. Runtime caches, layout-effect measurements, resize observers and DOM queries remain unknown to the first render even when a browser would later assign them synchronously or immediately after mount. A project that needs those values in a portable source map declares them explicitly; the viewer must not invent them.
+A source-model render may use settled data only when the model proves it without executing the application, such as immutable static JSON through the bounded pure subset or a project-declared file-backed state. Runtime caches, layout-effect measurements, resize observers and DOM queries remain unknown to the first render even when a browser would later assign them synchronously or immediately after mount. A project that needs those values in a portable source map declares them explicitly; the viewer must not invent them. Since the 2026-12-04 execution decision ([#762](https://github.com/de-novo/dui/issues/762)), settled values for a selected state come from executing the built JS in dui's browserless runtime where that runtime is available. This paragraph governs the static fallback.
 
 ### Viewer design system
 
