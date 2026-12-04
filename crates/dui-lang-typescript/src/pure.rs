@@ -787,6 +787,39 @@ pub(super) fn react_hook_call(file: &File, node: Ast<'_>, names: &[&str]) -> boo
         })
 }
 
+/// Binding-based React API recognition. A local lexical binding with the same spelling is
+/// checked by the caller; this helper only proves that an otherwise free name is the framework import.
+fn react_api(file: &File, function: Ast<'_>, names: &[&str]) -> Option<(String, String)> {
+    if function.kind() == "identifier" {
+        let local = file.text(function).to_owned();
+        let (module, export) = file.bindings.get(&local)?;
+        if names.contains(&export.as_str())
+            && matches!(
+                module.as_str(),
+                "react" | "react/jsx-runtime" | "react/jsx-dev-runtime"
+            )
+        {
+            return Some((local, export.clone()));
+        }
+        return None;
+    }
+    if function.kind() != "member_expression" {
+        return None;
+    }
+    let property = file.name(function, "property")?;
+    if !names.contains(&property) {
+        return None;
+    }
+    let object = unwrap_expr(field(function, "object")?);
+    if object.kind() != "identifier" {
+        return None;
+    }
+    let local = file.text(object).to_owned();
+    let (module, export) = file.bindings.get(&local)?;
+    (module == "react" && matches!(export.as_str(), "default" | "*"))
+        .then(|| (local, property.to_owned()))
+}
+
 impl<'a> Compiler<'a> {
     pub(super) fn new(files: &'a Files, host: Option<HostScope>) -> Self {
         Self {
@@ -1342,31 +1375,26 @@ impl<'a> Compiler<'a> {
             }
             "object" => {
                 let parts = children(node);
-                let mut base = None;
-                let mut start = 0;
-                if let Some(first_part) = parts.first()
-                    && first_part.kind() == "spread_element"
-                    && let Some(value) = first(*first_part)
-                {
-                    base = Some(Box::new(self.expression(
-                        file,
-                        value,
-                        lexical,
-                        host_active,
-                        depth + 1,
-                    )));
-                    start = 1;
-                }
+                let has_spread = parts.iter().any(|part| part.kind() == "spread_element");
                 let mut properties = BTreeMap::new();
-                for child in parts.iter().skip(start) {
+                let mut fragments: Vec<m::Expr> = Vec::new();
+                let flush = |properties: &mut BTreeMap<String, m::Expr>,
+                             fragments: &mut Vec<m::Expr>| {
+                    if !properties.is_empty() {
+                        fragments.push(m::Expr::Object {
+                            properties: std::mem::take(properties),
+                        });
+                    }
+                };
+                for child in parts {
                     match child.kind() {
                         "pair" => {
                             let Some(key) =
-                                field(*child, "key").and_then(|key| object_key(file, key))
+                                field(child, "key").and_then(|key| object_key(file, key))
                             else {
                                 return self.opaque_expr(file, node, lexical, host_active, depth);
                             };
-                            let Some(value) = field(*child, "value") else {
+                            let Some(value) = field(child, "value") else {
                                 return self.opaque_expr(file, node, lexical, host_active, depth);
                             };
                             properties.insert(
@@ -1375,23 +1403,36 @@ impl<'a> Compiler<'a> {
                             );
                         }
                         "shorthand_property_identifier" => {
-                            let key = file.text(*child).to_owned();
+                            let key = file.text(child).to_owned();
                             properties.insert(
                                 key,
-                                self.expression(file, *child, lexical, host_active, depth + 1),
+                                self.expression(file, child, lexical, host_active, depth + 1),
                             );
+                        }
+                        "spread_element" if has_spread => {
+                            flush(&mut properties, &mut fragments);
+                            let Some(value) = first(child) else {
+                                return self.opaque_expr(file, node, lexical, host_active, depth);
+                            };
+                            fragments.push(self.expression(
+                                file,
+                                value,
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ));
                         }
                         _ => return self.opaque_expr(file, node, lexical, host_active, depth),
                     }
                 }
-                if let Some(base) = base {
-                    m::Expr::Record {
-                        base: Some(base),
-                        fields: properties,
-                    }
-                } else {
-                    m::Expr::Object { properties }
+                if has_spread {
+                    flush(&mut properties, &mut fragments);
+                    return m::Expr::Builtin {
+                        name: "object".into(),
+                        arguments: fragments,
+                    };
                 }
+                m::Expr::Object { properties }
             }
             "template_string" => {
                 let parts = children(node);
@@ -1713,6 +1754,69 @@ impl<'a> Compiler<'a> {
         }
         let function = field(node, "function")?;
         let argument_nodes = children(field(node, "arguments")?);
+        if let Some((local, _api)) = react_api(file, function, &["forwardRef", "memo"])
+            && !lexical.contains(&local)
+        {
+            if argument_nodes.len() != 1 {
+                return None;
+            }
+            let wrapped = self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+            // These React wrappers are transparent for static rendering: the wrapped render
+            // function is the evidence, while wrapper identity metadata stays outside the model.
+            return matches!(wrapped, m::Expr::Function { .. }).then_some(wrapped);
+        }
+        if let Some((local, api)) =
+            react_api(file, function, &["createElement", "jsx", "jsxs", "jsxDEV"])
+            && !lexical.contains(&local)
+        {
+            let automatic = matches!(api.as_str(), "jsx" | "jsxs" | "jsxDEV");
+            let arity_ok = if automatic {
+                argument_nodes.len() == 2
+            } else {
+                argument_nodes.len() >= 2
+            };
+            if !arity_ok
+                || argument_nodes
+                    .iter()
+                    .any(|argument| argument.kind() == "spread_element")
+            {
+                return None;
+            }
+            let tag = self.expression(file, argument_nodes[0], lexical, host_active, depth + 1);
+            let props_node = unwrap_expr(argument_nodes[1]);
+            let props = if props_node.kind() == "null" {
+                m::Expr::Object {
+                    properties: BTreeMap::new(),
+                }
+            } else {
+                self.expression(file, props_node, lexical, host_active, depth + 1)
+            };
+            let child_nodes = &argument_nodes[2..];
+            let children = if automatic || child_nodes.is_empty() {
+                m::Expr::Undefined
+            } else if child_nodes.len() == 1 {
+                self.expression(file, child_nodes[0], lexical, host_active, depth + 1)
+            } else {
+                m::Expr::Builtin {
+                    name: "array".into(),
+                    arguments: child_nodes
+                        .iter()
+                        .map(|child| self.expression(file, *child, lexical, host_active, depth + 1))
+                        .collect(),
+                }
+            };
+            if has_opaque(&tag) || has_opaque(&props) || has_opaque(&children) {
+                return None;
+            }
+            return Some(m::Expr::Builtin {
+                name: if automatic {
+                    "react.jsx".into()
+                } else {
+                    "react.createElement".into()
+                },
+                arguments: vec![tag, props, children],
+            });
+        }
         if self.first_visit_hooks
             && react_hook_call(file, node, &["useMemo"])
             && let Some(callback) = argument_nodes.first().map(|node| unwrap_expr(*node))

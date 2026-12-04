@@ -4957,11 +4957,26 @@ impl Context<'_> {
         })
     }
     fn is_react_create_element(&self, n: Ast<'_>) -> bool {
-        field(n, "function").is_some_and(|function| {
-            function.kind() == "member_expression"
-                && self.file.name(function, "property") == Some("createElement")
-                && field(function, "object").is_some_and(|object| self.file.text(object) == "React")
-        })
+        let Some(function) = field(n, "function") else {
+            return false;
+        };
+        if function.kind() == "identifier" {
+            return self
+                .file
+                .bindings
+                .get(self.file.text(function))
+                .is_some_and(|(module, export)| module == "react" && export == "createElement");
+        }
+        function.kind() == "member_expression"
+            && self.file.name(function, "property") == Some("createElement")
+            && field(function, "object").is_some_and(|object| {
+                object.kind() == "identifier"
+                    && self.file.bindings.get(self.file.text(object)).is_some_and(
+                        |(module, export)| {
+                            module == "react" && matches!(export.as_str(), "default" | "*")
+                        },
+                    )
+            })
     }
     fn unique_declarator<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
         let mut pending = vec![file.tree.root_node()];

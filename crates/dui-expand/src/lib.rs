@@ -2325,6 +2325,22 @@ impl<'a> Expander<'a> {
                 .and_then(array_items)
                 .map(|items| Eval::known(spread_marker(items)))
                 .unwrap_or_else(Eval::unknown),
+            "object" => {
+                // JavaScript object spread is a left-to-right own-key merge. Nullish spread
+                // inputs are ignored (ES2018, object spread semantics); non-objects stay unknown.
+                let mut fields = BTreeMap::new();
+                for value in &values {
+                    match value {
+                        RuntimeValue::Null | RuntimeValue::Undefined => {}
+                        RuntimeValue::Object(object) => fields.extend(object.fields.clone()),
+                        _ => return Eval::unknown(),
+                    }
+                }
+                Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields,
+                    closed: false,
+                })))
+            }
             "array" => {
                 let mut out = Vec::new();
                 for value in &values {
