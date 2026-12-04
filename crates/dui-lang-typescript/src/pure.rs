@@ -2975,6 +2975,30 @@ impl<'a> Compiler<'a> {
                     return None;
                 }
                 let left = unwrap_expr(field(expression, "left")?);
+                // React's displayName is debugging metadata and does not participate in
+                // rendering. If its value itself is pure, the assignment can be skipped
+                // without changing the modeled render result; other member writes stay unsupported.
+                if left.kind() == "member_expression"
+                    && file.name(left, "property") == Some("displayName")
+                {
+                    let value = self.expression(
+                        file,
+                        field(expression, "right")?,
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                    if has_opaque(&value) {
+                        return None;
+                    }
+                    return self.statements_expression(
+                        file,
+                        tail.to_vec(),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
+                }
                 if left.kind() != "identifier" {
                     return None;
                 }
