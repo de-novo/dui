@@ -3828,7 +3828,8 @@ fn callback_state_updates(
     callback: Ast<'_>,
     catalogs: &[crate::message_namespace::Catalog],
 ) -> Option<BTreeMap<String, m::Expr>> {
-    let methods = record_methods(files, file, component)?;
+    let methods = record_methods(files, file, component).unwrap_or_default();
+    let direct_setters = direct_state_setters(file, component);
     let mut calls = Vec::new();
     walk_shallow_calls(callback, &mut calls);
     if calls.len() > 8 {
@@ -3839,6 +3840,15 @@ fn callback_state_updates(
         let Some(callee) = field(call, "function") else {
             continue;
         };
+        let argument = nth(field(call, "arguments").unwrap_or(call), 0);
+        if callee.kind() == "identifier" {
+            let Some(state) = direct_setters.get(file.text(callee)) else {
+                continue;
+            };
+            let value = settled_argument(files, file, argument?, component, catalogs)?;
+            updates.insert(state.clone(), value);
+            continue;
+        }
         if callee.kind() != "member_expression" {
             continue;
         }
@@ -3859,7 +3869,6 @@ fn callback_state_updates(
         let Some(writes) = methods.get(method) else {
             continue;
         };
-        let argument = nth(field(call, "arguments").unwrap_or(call), 0);
         for (field_name, write) in writes {
             let value = match write {
                 SetterWrite::Literal(value) => m::Expr::Literal {
@@ -3873,6 +3882,37 @@ fn callback_state_updates(
         }
     }
     Some(updates)
+}
+
+fn direct_state_setters(file: &File, component: &m::Component) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let Some(component_node) = component_node(file, component) else {
+        return out;
+    };
+    let mut declarators = Vec::new();
+    collect_kind(component_node, "variable_declarator", &mut declarators);
+    for declarator in declarators {
+        let Some(value) = field(declarator, "value").map(unwrap_expr) else {
+            continue;
+        };
+        if value.kind() != "call_expression" || !is_react_hook(file, value, "useState") {
+            continue;
+        }
+        let Some(pattern) = field(declarator, "name") else {
+            continue;
+        };
+        if pattern.kind() != "array_pattern" {
+            continue;
+        }
+        let entries = children(pattern);
+        if entries.len() >= 2 {
+            out.insert(
+                file.text(entries[1]).to_owned(),
+                file.text(entries[0]).to_owned(),
+            );
+        }
+    }
+    out
 }
 
 fn settled_argument(
@@ -4054,40 +4094,17 @@ fn record_methods(
     Some(methods)
 }
 
-fn apply_resource_settlement(
-    model: &mut m::SourceModel,
-    owner_index: usize,
-    effect: &ResourceEffect,
+fn resource_outcome_expression(
+    initial: m::Expr,
+    first_visit: Option<m::Expr>,
     mount: m::Expr,
-    failure: BTreeMap<String, m::Expr>,
-    success: BTreeMap<String, m::Expr>,
-) {
-    let component = &mut model.components[owner_index];
-    let Some(slot_index) = component
-        .slots
-        .iter()
-        .position(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })))
-    else {
-        return;
-    };
-    let slot = &mut component.slots[slot_index];
-    let Some(initial) = slot.initial.clone() else {
-        return;
-    };
-    let base = slot.first_visit.clone().unwrap_or_else(|| initial.clone());
-    let failure_record = m::Expr::Record {
-        base: Some(Box::new(base.clone())),
-        fields: failure,
-    };
+    effect: &ResourceEffect,
+    failure: m::Expr,
+    success: Option<m::Expr>,
+) -> m::Expr {
+    let base = first_visit.unwrap_or_else(|| initial.clone());
     let loaded = if effect.load_certain {
-        if success.is_empty() {
-            base.clone()
-        } else {
-            m::Expr::Record {
-                base: Some(Box::new(base.clone())),
-                fields: success,
-            }
-        }
+        success.unwrap_or_else(|| base.clone())
     } else {
         m::Expr::Opaque {
             text: "resource load continuation unproven".into(),
@@ -4107,12 +4124,108 @@ fn apply_resource_settlement(
     };
     let settled = m::Expr::Conditional {
         condition: Box::new(failed),
-        consequent: Box::new(failure_record),
+        consequent: Box::new(failure),
         alternate: Box::new(loaded),
     };
-    slot.first_visit = Some(m::Expr::Conditional {
+    m::Expr::Conditional {
         condition: Box::new(mount),
         consequent: Box::new(settled),
         alternate: Box::new(initial),
-    });
+    }
+}
+
+fn apply_resource_settlement(
+    model: &mut m::SourceModel,
+    owner_index: usize,
+    effect: &ResourceEffect,
+    mount: m::Expr,
+    failure: BTreeMap<String, m::Expr>,
+    success: BTreeMap<String, m::Expr>,
+) {
+    let component = &mut model.components[owner_index];
+    let record_index = component
+        .slots
+        .iter()
+        .position(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })));
+    let direct_names: BTreeSet<String> = component
+        .slots
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| Some(*index) != record_index)
+        .map(|(_, slot)| slot.name.clone())
+        .collect();
+    let mut assignments: BTreeMap<usize, (BTreeMap<String, m::Expr>, BTreeMap<String, m::Expr>)> =
+        BTreeMap::new();
+    if let Some(index) = record_index {
+        let record_failure = failure
+            .iter()
+            .filter(|(name, _)| !direct_names.contains(*name))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let record_success = success
+            .iter()
+            .filter(|(name, _)| !direct_names.contains(*name))
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        assignments.insert(index, (record_failure, record_success));
+    }
+    for (index, slot) in component.slots.iter().enumerate() {
+        if Some(index) == record_index {
+            continue;
+        }
+        let direct_failure = failure
+            .get(&slot.name)
+            .map(|value| (slot.name.clone(), value.clone()));
+        let direct_success = success
+            .get(&slot.name)
+            .map(|value| (slot.name.clone(), value.clone()));
+        if direct_failure.is_some() || direct_success.is_some() {
+            assignments.insert(
+                index,
+                (
+                    direct_failure.into_iter().collect(),
+                    direct_success.into_iter().collect(),
+                ),
+            );
+        }
+    }
+    for (index, (failure, success)) in assignments {
+        if failure.is_empty() && success.is_empty() {
+            continue;
+        }
+        let slot = &mut component.slots[index];
+        let Some(initial) = slot.initial.clone() else {
+            continue;
+        };
+        let is_record = matches!(initial, m::Expr::Record { .. });
+        let make_outcome = |writes: BTreeMap<String, m::Expr>, base: &m::Expr| {
+            if is_record {
+                m::Expr::Record {
+                    base: Some(Box::new(base.clone())),
+                    fields: writes,
+                }
+            } else {
+                writes
+                    .into_iter()
+                    .next()
+                    .map(|(_, value)| value)
+                    .unwrap_or_else(|| base.clone())
+            }
+        };
+        let base = slot.first_visit.clone().unwrap_or_else(|| initial.clone());
+        let failure = make_outcome(failure, &base);
+        let success = if success.is_empty() {
+            None
+        } else {
+            Some(make_outcome(success, &base))
+        };
+        slot.first_visit = Some(resource_outcome_expression(
+            initial,
+            slot.first_visit.clone(),
+            mount.clone(),
+            effect,
+            failure,
+            success,
+        ));
+    }
 }
