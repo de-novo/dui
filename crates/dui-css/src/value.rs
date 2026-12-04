@@ -840,29 +840,40 @@ pub fn spacing_value(name: &str, raw: &str) -> Option<V> {
     Some(value)
 }
 
+/// Two-value `gap` as axis longhands (CSS Box Alignment 3 §8.1). Only for the built-CSS
+/// cascade table, where later `row-gap`/`column-gap` declarations compete by source order;
+/// static extraction paths without that cascade keep their scalar `gap` handling.
+pub fn gap_shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    if !matches!(name, "gap" | "grid-gap") {
+        return None;
+    }
+    let values = raw
+        .split_ascii_whitespace()
+        .map(length)
+        .collect::<Option<Vec<V>>>()?;
+    match values.as_slice() {
+        // Equal axes keep the scalar `gap` first, as extraction has always emitted it;
+        // the axis longhands follow so the per-axis cascade can still compete.
+        [one] => Some(vec![
+            (P::Gap, one.clone()),
+            (P::RowGap, one.clone()),
+            (P::ColumnGap, one.clone()),
+        ]),
+        [row, column] if row == column => Some(vec![
+            (P::Gap, row.clone()),
+            (P::RowGap, row.clone()),
+            (P::ColumnGap, column.clone()),
+        ]),
+        [row, column] => Some(vec![
+            (P::RowGap, row.clone()),
+            (P::ColumnGap, column.clone()),
+        ]),
+        _ => None,
+    }
+}
+
 // Physical left/right only have a direction-independent logical mapping when equal.
 pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
-    if matches!(name, "gap" | "grid-gap") {
-        let words: Vec<_> = raw.split_ascii_whitespace().collect();
-        let values: Option<Vec<V>> = words.iter().map(|word| length(word)).collect();
-        let values = values?;
-        return match values.as_slice() {
-            // Equal axes keep the scalar `gap` first, as extraction has always emitted it;
-            // the axis longhands follow so the per-axis cascade can still compete.
-            [one] => Some(vec![
-                (P::Gap, one.clone()),
-                (P::RowGap, one.clone()),
-                (P::ColumnGap, one.clone()),
-            ]),
-            [row, column] if row == column => Some(vec![
-                (P::Gap, row.clone()),
-                (P::RowGap, row.clone()),
-                (P::ColumnGap, column.clone()),
-            ]),
-            [row, column] => Some(vec![(P::RowGap, row.clone()), (P::ColumnGap, column.clone())]),
-            _ => None,
-        };
-    }
     if name == "transform-origin" {
         let (x, y) = transform_origin(raw)?;
         return Some(vec![(P::TransformOriginX, x), (P::TransformOriginY, y)]);
@@ -1101,7 +1112,7 @@ mod tests {
 
     #[test]
     fn unequal_gap_decomposes_to_axis_longhands_without_scalar_gap() {
-        let parts = shorthand("gap", "4px 6px").expect("gap shorthand");
+        let parts = gap_shorthand("gap", "4px 6px").expect("gap shorthand");
         assert_eq!(
             parts,
             vec![
