@@ -10,6 +10,8 @@
 
 > 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
 
+> 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
+
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
 源码模型是源码对其 UI 的声明。语言适配器根据语法写出模型，官方编译器可以对其细化。近似渲染器、热重载、槽位与状态切换以及之后的导出只读取这个模型，因此新语言只需要一个写出该模型的适配器。

@@ -155,6 +155,44 @@ function fixtureModel(rootBackground: Json[]): Json {
             },
             {
               kind: "element",
+              id: "transform-origin-proven",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("height", { kind: "length", value: 10, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [{ scale: { x: 2, y: 2 } }],
+                }),
+                declaration("transformOriginX", { kind: "length", value: 0, unit: "percent" }),
+                declaration("transformOriginY", { kind: "length", value: 0, unit: "percent" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-origin-unresolved",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("height", { kind: "length", value: 10, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [{ scale: { x: 2, y: 2 } }],
+                }),
+                declaration("transformOriginX", {
+                  kind: "unresolved",
+                  text: "var(--origin-x)",
+                  reason: "Cannot prove the winning built CSS cascade",
+                }),
+                declaration("transformOriginY", { kind: "length", value: 0, unit: "percent" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
               id: "language",
               tag: "select",
               props: { value: { kind: "literal", value: "ko" } },
@@ -626,6 +664,18 @@ async function main(): Promise<void> {
           transformProvenInline: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
             ? document.querySelector('[data-dui-node="transform-proven"]').style.transform
             : 'missing',
+          transformOriginProven: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transformOrigin
+            : 'missing',
+          transformOriginProvenTransform: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transform
+            : 'missing',
+          transformOriginUnresolved: document.querySelector('[data-dui-node="transform-origin-unresolved"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-unresolved"]').style.transformOrigin
+            : 'missing',
+          transformOriginUnresolvedTransform: document.querySelector('[data-dui-node="transform-origin-unresolved"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-unresolved"]').style.transform
+            : 'missing',
         };
       })()`,
     )) as Json;
@@ -640,6 +690,18 @@ async function main(): Promise<void> {
       /percentage transform depends on an unresolved element size/,
     );
     assert.notEqual(diagnostics.transformProvenInline, "");
+    assert.equal(diagnostics.transformOriginProven, "0% 0%");
+    assert.notEqual(diagnostics.transformOriginProvenTransform, "");
+    assert.equal(
+      diagnostics.transformOriginUnresolved,
+      "",
+      "an unresolved origin axis must not fall back to center",
+    );
+    assert.equal(
+      diagnostics.transformOriginUnresolvedTransform,
+      "",
+      "a transform must not paint around an assumed center when its origin is unresolved",
+    );
 
     const compactPlaceholderModel = fixtureModel(resolvedBackground);
     compactPlaceholderModel.components[0].root.children = [

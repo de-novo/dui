@@ -72,8 +72,18 @@ extension ModelSceneBuilder {
         let fontSize = fontSize(for: box.style, parent: ComputedStyle(), containerWidth: box.frame.width, containerHeight: box.frame.height)
         let centerX = box.frame.midX
         let centerY = box.frame.midY
-        let originX = resolveStyleLength(box.style.values["transformOriginX"], property: "transformOriginX", axis: .width, fontSize: fontSize, containerWidth: box.frame.width, containerHeight: box.frame.height) ?? centerX
-        let originY = resolveStyleLength(box.style.values["transformOriginY"], property: "transformOriginY", axis: .height, fontSize: fontSize, containerWidth: box.frame.width, containerHeight: box.frame.height) ?? centerY
+        let originValue = { (property: String, axis: Axis, center: Double) -> Double? in
+            guard let value = box.style.values[property] else { return center }
+            return resolveStyleLength(value, property: property, axis: axis, fontSize: fontSize, containerWidth: box.frame.width, containerHeight: box.frame.height)
+        }
+        guard
+            let originX = originValue("transformOriginX", .width, centerX),
+            let originY = originValue("transformOriginY", .height, centerY)
+        else {
+            // A present but unresolved origin is not the CSS initial center. Dropping the
+            // transform is conservative; silently rotating or scaling around center would invent it.
+            return .identity
+        }
         var operationsMatrix = Affine2D.identity
         for operation in operations {
             let next: Affine2D

@@ -5697,6 +5697,32 @@ mod tests {
     }
 
     #[test]
+    fn transform_origin_extracts_keyword_percentage_and_validated_three_value_forms() {
+        let el = apply_built(
+            ".x{transform-origin:right 20% 5px}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::TransformOriginX),
+            Some(dui_core::source_model::StyleValue::Length {
+                value: 100.,
+                unit: dui_core::source_model::LengthUnit::Percent,
+            })
+        );
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::TransformOriginY),
+            Some(dui_core::source_model::StyleValue::Length {
+                value: 20.,
+                unit: dui_core::source_model::LengthUnit::Percent,
+            })
+        );
+    }
+
+    #[test]
     fn universal_preflight_uses_zero_specificity_and_layer_order() {
         let css = "@layer base{*,:before,:after,::backdrop{border-width:0;border-style:solid}}@layer utilities{.x{border-width:2px}}";
         let utility = apply_built(

@@ -9617,6 +9617,169 @@ mod tests {
             .value
     }
 
+    fn built_css_source(text: &str) -> sm::StyleSource {
+        sm::StyleSource {
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: text.into(),
+            location: serde_json::from_value(location()).expect("location"),
+        }
+    }
+
+    fn transform_origin_rule(id: &str, order: u32, value: &str) -> sm::BuiltCssRule {
+        let (selector_ast, specificity, match_limits) = dui_css::parse_selector("div");
+        let text = format!("transform-origin: {value}");
+        sm::BuiltCssRule {
+            id: id.into(),
+            selector: "div".into(),
+            selector_ast,
+            specificity,
+            layer: None,
+            source_order: order,
+            important: false,
+            when: Vec::new(),
+            match_limits: match_limits.into_iter().collect(),
+            declarations: vec![dui_css::expand_declaration(
+                "transform-origin",
+                value,
+                false,
+                built_css_source(&text),
+            )],
+        }
+    }
+
+    fn custom_property_rule(id: &str, order: u32, name: &str, value: &str) -> sm::BuiltCssRule {
+        let (selector_ast, specificity, match_limits) = dui_css::parse_selector("div");
+        let text = format!("{name}: {value}");
+        sm::BuiltCssRule {
+            id: id.into(),
+            selector: "div".into(),
+            selector_ast,
+            specificity,
+            layer: None,
+            source_order: order,
+            important: false,
+            when: Vec::new(),
+            match_limits: match_limits.into_iter().collect(),
+            declarations: vec![dui_css::expand_declaration(
+                name,
+                value,
+                false,
+                built_css_source(&text),
+            )],
+        }
+    }
+
+    fn expand_with_transform_origin_rules(rules: Vec<sm::BuiltCssRule>) -> ExpandedModel {
+        let mut source = model(vec![component(
+            "root",
+            element("root@0", "div", vec![]),
+            vec![],
+        )]);
+        source.extractor.name = "dui-lang-html".into();
+        source.built_css_cascade = Some(sm::BuiltCssCascade {
+            version: 1,
+            support_baseline: None,
+            layers: Vec::new(),
+            candidate_sets: vec![sm::BuiltCssCandidateSet {
+                id: "expanded-element-candidates".into(),
+                rule_ids: rules.iter().map(|rule| rule.id.clone()).collect(),
+            }],
+            registered_properties: Vec::new(),
+            rules,
+            match_limits: Vec::new(),
+        });
+        expand(&source, BTreeMap::new()).expect("expansion")
+    }
+
+    fn length_parts(value: &sm::StyleValue) -> (f64, sm::LengthUnit) {
+        let sm::StyleValue::Length { value, unit } = value else {
+            panic!("expected length: {value:?}")
+        };
+        (*value, *unit)
+    }
+
+    #[test]
+    fn transform_origin_cascade_winner_projects_both_model_axes() {
+        let expanded = expand_with_transform_origin_rules(vec![
+            transform_origin_rule("r0", 0, "left top"),
+            transform_origin_rule("r1", 1, "25% 10px"),
+        ]);
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginX)),
+            (25.0, sm::LengthUnit::Percent)
+        );
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginY)),
+            (10.0, sm::LengthUnit::Px)
+        );
+    }
+
+    #[test]
+    fn transform_origin_cascade_projects_keyword_and_three_value_forms() {
+        let expanded = expand_with_transform_origin_rules(vec![transform_origin_rule(
+            "r-origin",
+            0,
+            "right 20% 5px",
+        )]);
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginX)),
+            (100.0, sm::LengthUnit::Percent)
+        );
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginY)),
+            (20.0, sm::LengthUnit::Percent)
+        );
+    }
+
+    #[test]
+    fn transform_origin_custom_property_substitution_projects_both_axes() {
+        let expanded = expand_with_transform_origin_rules(vec![
+            custom_property_rule("r0", 0, "--origin", "right 20%"),
+            transform_origin_rule("r1", 1, "var(--origin)"),
+        ]);
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginX)),
+            (100.0, sm::LengthUnit::Percent)
+        );
+        assert_eq!(
+            length_parts(style_value(root, sm::StyleProperty::TransformOriginY)),
+            (20.0, sm::LengthUnit::Percent)
+        );
+    }
+
+    #[test]
+    fn transform_origin_unknown_stays_unresolved_instead_of_center() {
+        let expanded = expand_with_transform_origin_rules(vec![transform_origin_rule(
+            "r-origin",
+            0,
+            "calc(100% - 10px)",
+        )]);
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        for property in [
+            sm::StyleProperty::TransformOriginX,
+            sm::StyleProperty::TransformOriginY,
+        ] {
+            assert!(
+                matches!(
+                    style_value(root, property),
+                    sm::StyleValue::Unresolved { .. }
+                ),
+                "{property:?} must stay unresolved"
+            );
+        }
+    }
+
     #[test]
     fn html_user_agent_origin_covers_blocks_headings_lists_tables_and_hidden() {
         let mut hidden = element("root@hidden", "div", vec![]);
