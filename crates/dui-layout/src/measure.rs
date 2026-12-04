@@ -34,10 +34,20 @@ pub trait TextMeasurer {
         available_width: Option<f64>,
     ) -> TextMeasure;
 
-    /// Raw ascent/descent metrics for the text's primary shaped font, when the
-    /// platform measurer exposes them. These metrics are independent of the
-    /// CSS line-height and are used only for inline line-box alignment.
-    fn font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+    /// Raw ascent/descent metrics for the shaped text run, when the platform
+    /// measurer exposes them. These may include glyph fallback fonts and are
+    /// independent of the CSS line-height. They are used for `line-height:
+    /// normal` inline layout.
+    fn shaped_font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+        None
+    }
+
+    /// Raw ascent/descent metrics of the first available font in the style's
+    /// font-family list, when the platform measurer exposes them. CSS explicit
+    /// line-height layout uses only this font's metrics; glyph fallback fonts
+    /// must not be mixed into the result. These metrics are independent of the
+    /// CSS line-height and of the shaped text.
+    fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
         None
     }
 }

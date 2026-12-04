@@ -16,6 +16,8 @@ struct ShapedText {
     ascent: f64,
     descent: Option<f64>,
     normal_line_height: Option<f64>,
+    font_ascent: Option<f64>,
+    font_descent: Option<f64>,
 }
 
 #[derive(Serialize)]
@@ -335,6 +337,8 @@ impl TextMeasurer for FontMeasurer {
                 ascent,
                 descent: None,
                 normal_line_height: None,
+                font_ascent: None,
+                font_descent: None,
             }
         })
     }
@@ -410,11 +414,19 @@ impl CoreTextMeasurer {
         let normal_line_height = response
             .get("normalLineHeight")
             .and_then(serde_json::Value::as_f64);
+        let font_ascent = response
+            .get("fontAscent")
+            .and_then(serde_json::Value::as_f64);
+        let font_descent = response
+            .get("fontDescent")
+            .and_then(serde_json::Value::as_f64);
         let measured = ShapedText {
             width,
             ascent,
             descent,
             normal_line_height,
+            font_ascent,
+            font_descent,
         };
         self.cache.insert(key, measured);
         measured
@@ -429,9 +441,21 @@ impl Drop for CoreTextMeasurer {
 }
 
 impl TextMeasurer for CoreTextMeasurer {
-    fn font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let shaped = self.shaped_width(text, style);
         shaped.descent.map(|descent| (shaped.ascent, descent))
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        // Explicit line-height layout is defined from the first available font,
+        // not from the shaped glyph run. Measure an empty run so fallback fonts
+        // cannot influence the returned ascent/descent. The fallback space keeps
+        // older verification helpers meaningful if they do not report fontAscent.
+        let shaped = self.shaped_width("", style);
+        shaped.font_ascent.zip(shaped.font_descent).or_else(|| {
+            let shaped = self.shaped_width(" ", style);
+            shaped.descent.map(|descent| (shaped.ascent, descent))
+        })
     }
 
     fn measure(
