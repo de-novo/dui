@@ -5542,6 +5542,62 @@ impl<'a> Expander<'a> {
                 self.report.expanded_invocations += 1;
                 let mut budget = 262_144;
                 let callee = self.eval_expr(&invoke.callee, scope, None, &mut budget);
+                if callee.known
+                    && scope.pure_depth < 24
+                    && let RuntimeValue::PureFunction(function) = &callee.value
+                {
+                    let function = function.clone();
+                    let arguments: Vec<_> = invoke
+                        .arguments
+                        .iter()
+                        .map(|argument| self.eval_expr(argument, scope, None, &mut budget))
+                        .collect();
+                    let mut nested = function.scope.clone();
+                    nested.contexts = scope.contexts.clone();
+                    nested.viewport = scope.viewport.or(nested.viewport);
+                    nested.pure_depth = scope.pure_depth + 1;
+                    for (index, parameter) in function.parameters.iter().enumerate() {
+                        let argument = arguments.get(index).cloned();
+                        Self::bind_pure_parameter(&mut nested, parameter, argument);
+                    }
+                    let result = self.eval_expr(&function.body, &nested, None, &mut budget);
+                    if !result.known {
+                        return vec![self.placeholder_for_expr(
+                            format!(
+                                "{} - not expandable: pure function result is unproven",
+                                expr_label(&invoke.callee)
+                            ),
+                            &invoke.callee,
+                            &invoke.location,
+                        )];
+                    }
+                    return match &result.value {
+                        RuntimeValue::String(_) | RuntimeValue::Number(_) => {
+                            let Some(text) = runtime_string(&result.value) else {
+                                return Vec::new();
+                            };
+                            vec![sm::Node::Text(sm::Text {
+                                id: format!("{}.0", invoke.id),
+                                parts: vec![sm::Expr::Literal { value: text.into() }],
+                                location: invoke.location.clone(),
+                            })]
+                        }
+                        RuntimeValue::Null | RuntimeValue::Undefined | RuntimeValue::Bool(_) => {
+                            Vec::new()
+                        }
+                        RuntimeValue::NodeContent(content) => {
+                            self.expand_content(content, &scope.contexts)
+                        }
+                        _ => vec![self.placeholder_for_expr(
+                            format!(
+                                "{} - not expandable: pure function result is not renderable",
+                                expr_label(&invoke.callee)
+                            ),
+                            &invoke.callee,
+                            &invoke.location,
+                        )],
+                    };
+                }
                 let callable = if callee.known {
                     match &callee.value {
                         RuntimeValue::FunctionContent(function) => Some((**function).clone()),
@@ -7983,6 +8039,25 @@ mod tests {
         assert!(
             expanded_text(&expanded)
                 .contains(r#""kind":"literal","value":"example/project · stable branch""#),
+            "{}",
+            expanded_text(&expanded)
+        );
+    }
+
+    #[test]
+    fn invoke_renders_scalar_pure_function_results() {
+        let invoke = json!({
+            "kind":"invoke",
+            "id":"root@0",
+            "callee":{"kind":"function","parameters":[{"kind":"identifier","name":"value"}],"body":{"kind":"binary","operator":"+","left":{"kind":"binding","name":"value"},"right":{"kind":"literal","value":" cells"}}},
+            "arguments":[{"kind":"literal","value":2}],
+            "location":location(),
+        });
+        let source = model(vec![component("root", invoke, vec![])]);
+        sm::validate(&source).expect("valid invoke model");
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        assert!(
+            expanded_text(&expanded).contains(r#""kind":"literal","value":"2 cells""#),
             "{}",
             expanded_text(&expanded)
         );

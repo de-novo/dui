@@ -308,6 +308,7 @@ A fragment may supply a scoped value through `provides`. A `context` expression 
 | `branch` | `on`, `arms` | UI that depends on a value: `if`, `&&`, ternaries and `switch`. Each arm has `when` and `children` |
 | `list` | `source`, `item`, `itemType`, `key`, `children` | UI repeated for each item. `children` is the per-item template |
 | `outlet` | `slot` | Draws the UI content held by a `node` slot |
+| `invoke` | `callee`, `arguments` | Invokes a render-capable function value. A render-function value expands to its nodes; a bounded pure string or number result is text, and `null`, `undefined` or a Boolean result is empty. Other results stay unresolved |
 | `placeholder` | `reason`, optional `subject` | Source the adapter could not map. `reason` is the full diagnostic; expansion may add `subject`, a short structural label for the unresolved input or expression head |
 
 An element `role` is a platform-neutral kind independent of the source spelling in `tag`: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll` or `link`. The field is optional; absent means no role was declared.
