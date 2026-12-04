@@ -893,6 +893,70 @@ fn create_context_default_string(file: &File, wanted: &str) -> Option<String> {
     None
 }
 
+fn provider_state_initial(
+    files: &Files,
+    file: &File,
+    object: Ast<'_>,
+    name: &str,
+) -> Option<m::Expr> {
+    let mut cursor = object.parent();
+    let owner = loop {
+        let node = cursor?;
+        if matches!(
+            node.kind(),
+            "function_declaration" | "function_expression" | "arrow_function"
+        ) {
+            break node;
+        }
+        cursor = node.parent();
+    };
+    let body = field(owner, "body")?;
+    for statement in children(body) {
+        if statement.start_byte() >= object.start_byte() {
+            break;
+        }
+        if !matches!(
+            statement.kind(),
+            "lexical_declaration" | "variable_declaration"
+        ) {
+            continue;
+        }
+        for declarator in children(statement) {
+            if declarator.kind() != "variable_declarator" {
+                continue;
+            }
+            let Some(pattern) = field(declarator, "name") else {
+                continue;
+            };
+            if pattern.kind() != "array_pattern" {
+                continue;
+            }
+            let Some(state) = children(pattern)
+                .into_iter()
+                .find(|child| child.kind() == "identifier")
+            else {
+                continue;
+            };
+            if file.text(state) != name {
+                continue;
+            }
+            let value = field(declarator, "value").map(unwrap_expr)?;
+            if !pure::react_hook_call(file, value, &["useState"]) {
+                return None;
+            }
+            let initial = field(value, "arguments").and_then(first)?;
+            if let Some(expr) = pure_zero_arg_initializer(files, file, &[], initial) {
+                return Some(expr);
+            }
+            if let Some(value) = render::static_literal(file, initial) {
+                return Some(m::Expr::Literal { value });
+            }
+            return closed_syntax_expr(files, file, initial, 0);
+        }
+    }
+    None
+}
+
 fn context_object_initial(
     files: &Files,
     file: &File,
@@ -989,6 +1053,13 @@ fn context_object_initial(
         };
         let initial = value
             .and_then(|value| {
+                if value.kind() == "identifier" || value.kind() == "shorthand_property_identifier" {
+                    if let Some(initial) =
+                        provider_state_initial(files, hook_file, object, hook_file.text(value))
+                    {
+                        return Some(initial);
+                    }
+                }
                 if value.kind() == "subscript_expression" {
                     let object_name =
                         field(value, "object").filter(|node| node.kind() == "identifier")?;
@@ -1000,6 +1071,10 @@ fn context_object_initial(
                             slot: format!("{component_id}.{index_name}"),
                             path: Vec::new(),
                         }
+                    } else if let Some(initial) =
+                        provider_state_initial(files, hook_file, object, index_name)
+                    {
+                        initial
                     } else if index_name == "locale"
                         && let Some(locale) = &default_locale
                     {
@@ -1819,8 +1894,11 @@ fn pure_zero_arg_initializer(
     slots: &[m::Slot],
     node: Ast<'_>,
 ) -> Option<m::Expr> {
-    if !matches!(node.kind(), "arrow_function" | "function_expression")
-        || field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty())
+    if !matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "identifier"
+    ) || (!matches!(node.kind(), "identifier")
+        && field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty()))
     {
         return None;
     }
@@ -1843,7 +1921,7 @@ fn pure_zero_arg_initializer(
             names,
         }),
     );
-    let function = compiler.compile_state_initializer(file, node)?;
+    let function = compiler.compile_state_initializer_reference(file, node)?;
     Some(m::Expr::Call {
         callee: Box::new(function),
         arguments: vec![],
@@ -3316,6 +3394,7 @@ fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
             }
         }
         m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
         | m::Expr::Literal { .. }
         | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
@@ -3580,6 +3659,7 @@ fn for_each_expr_cascade_reference_mut(
             }
         }
         m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
         | m::Expr::Literal { .. }
         | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }

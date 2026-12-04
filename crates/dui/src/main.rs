@@ -281,6 +281,8 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut out_path: Option<&Path> = None;
     let mut cascade_report_path: Option<&Path> = None;
     let mut media = dui_expand::MediaEnvironment::default();
+    let mut cli_language: Option<String> = None;
+    let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
@@ -335,6 +337,37 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 return Err(failure(2, "missing value for --cascade-report"));
             };
             cascade_report_path = Some(Path::new(value));
+        } else if arg == "--language" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --language"));
+            };
+            if !dui_expand::valid_bcp47_language_tag(value) {
+                return Err(failure(2, "--language must be a BCP 47 tag"));
+            }
+            cli_language = Some(value.to_owned());
+        } else if arg == "--resource-availability" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --resource-availability"));
+            };
+            let Some((resource, availability)) = value.rsplit_once('=') else {
+                return Err(failure(
+                    2,
+                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
+                ));
+            };
+            if resource.is_empty() || !matches!(availability, "loaded" | "failed" | "unknown") {
+                return Err(failure(
+                    2,
+                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
+                ));
+            }
+            let availability = match availability {
+                "loaded" => dui_expand::ResourceAvailability::Loaded,
+                "failed" => dui_expand::ResourceAvailability::Failed,
+                "unknown" => dui_expand::ResourceAvailability::Unknown,
+                _ => unreachable!("resource availability was validated above"),
+            };
+            cli_resources.push((resource.to_owned(), availability));
         } else if arg == "--media-env" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --media-env"));
@@ -370,7 +403,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--out FILE] [--cascade-report FILE]",
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE]",
             ));
         }
     }
@@ -393,6 +426,13 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     } else {
         dui_expand::InputValues::default()
     };
+    let mut values = values;
+    if let Some(language) = cli_language {
+        values.environment.language = Some(language);
+    }
+    for (resource, availability) in cli_resources {
+        values.environment.resources.insert(resource, availability);
+    }
     let viewport = width.map(|width| dui_expand::Viewport {
         width,
         height,
@@ -1413,6 +1453,69 @@ export default function Screen({flag}: any) {
                 && row["cssProperty"].is_string()
                 && row["outcome"].is_string()
         }));
+    }
+
+    #[test]
+    fn expansion_cli_selects_language_and_resource_availability() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        let location =
+            serde_json::json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = serde_json::json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{
+                "id":"root",
+                "name":"root",
+                "location":location,
+                "root":{
+                    "kind":"element",
+                    "id":"root@0",
+                    "tag":"div",
+                    "children":[{
+                        "kind":"text",
+                        "id":"root@1",
+                        "parts":[
+                            {"kind":"environment","fact":"language"},
+                            {"kind":"literal","value":"/"},
+                            {"kind":"environment","fact":"resourceAvailability","resource":"https://cdn.example/security.js"}
+                        ],
+                        "location":location
+                    }],
+                    "location":location
+                }
+            }]
+        });
+        let model_path = dir.path().join("model.json");
+        std::fs::write(&model_path, serde_json::to_vec(&model).expect("model")).expect("write");
+        let out = dir.path().join("expanded.json");
+        run_with(vec![
+            "expand".into(),
+            model_path.into_os_string(),
+            "--component".into(),
+            "root".into(),
+            "--language".into(),
+            "ko-KR".into(),
+            "--resource-availability".into(),
+            "https://cdn.example/security.js=failed".into(),
+            "--out".into(),
+            out.clone().into_os_string(),
+        ])
+        .expect("expand");
+        let expanded = std::fs::read_to_string(&out).expect("expanded");
+        assert!(expanded.contains("ko-KR"), "{expanded}");
+        assert!(expanded.contains("failed"), "{expanded}");
+
+        let bad = run_with(vec![
+            "expand".into(),
+            dir.path().join("model.json").into_os_string(),
+            "--component".into(),
+            "root".into(),
+            "--language".into(),
+            "not a tag".into(),
+        ])
+        .expect_err("invalid language");
+        assert_eq!(bad.0, 2);
     }
 }
 

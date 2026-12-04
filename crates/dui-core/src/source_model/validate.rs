@@ -1345,6 +1345,22 @@ impl<'a> Check<'a> {
 
     fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
+            Expr::Environment { fact, resource } => match fact {
+                super::EnvironmentFact::ResourceAvailability => {
+                    self.non_empty(
+                        format!("{pointer}/resource"),
+                        resource.as_deref().unwrap_or(""),
+                    );
+                }
+                super::EnvironmentFact::Language | super::EnvironmentFact::Languages => {
+                    if resource.is_some() {
+                        self.error(
+                            format!("{pointer}/resource"),
+                            "is only valid for resourceAvailability",
+                        );
+                    }
+                }
+            },
             Expr::ViewportMatches {
                 min_width,
                 max_width,
@@ -1487,6 +1503,10 @@ impl<'a> Check<'a> {
                         | "replace"
                         | "regexTest"
                         | "trim"
+                        | "toLowerCase"
+                        | "toUpperCase"
+                        | "startsWith"
+                        | "endsWith"
                         | "slice"
                         | "find"
                         | "findIndex"
@@ -1657,6 +1677,7 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::Environment { .. }
                         | Expr::StaticAsset { .. }
                         | Expr::ViewportMatches { .. }
                         | Expr::ViewportMedia { .. }
@@ -2517,6 +2538,7 @@ impl FeatureScan {
                 }
             }
             Expr::ViewportMedia { .. }
+            | Expr::Environment { .. }
             | Expr::ViewportWidth
             | Expr::ViewportHeight
             | Expr::Context { .. }

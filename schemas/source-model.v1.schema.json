@@ -808,6 +808,10 @@
                 "replace",
                 "regexTest",
                 "trim",
+                "toLowerCase",
+                "toUpperCase",
+                "startsWith",
+                "endsWith",
                 "slice",
                 "find",
                 "map",
@@ -881,6 +885,57 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "fact"
+          ],
+          "properties": {
+            "kind": {
+              "const": "environment"
+            },
+            "fact": {
+              "enum": [
+                "language",
+                "languages",
+                "resourceAvailability"
+              ]
+            },
+            "resource": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "fact": {
+                  "enum": [
+                    "language",
+                    "languages"
+                  ]
+                }
+              },
+              "not": {
+                "required": [
+                  "resource"
+                ]
+              }
+            },
+            {
+              "required": [
+                "resource"
+              ],
+              "properties": {
+                "fact": {
+                  "const": "resourceAvailability"
+                }
+              }
+            }
+          ]
         },
         {
           "type": "object",

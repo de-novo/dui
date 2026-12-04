@@ -48,6 +48,60 @@ pub struct Viewport {
     pub media: MediaEnvironment,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ResourceAvailability {
+    Loaded,
+    Failed,
+    Unknown,
+}
+
+impl ResourceAvailability {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "loaded" => Some(Self::Loaded),
+            "failed" => Some(Self::Failed),
+            "unknown" => Some(Self::Unknown),
+            _ => None,
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Loaded => "loaded",
+            Self::Failed => "failed",
+            Self::Unknown => "unknown",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct InputEnvironment {
+    pub language: Option<String>,
+    pub resources: BTreeMap<String, ResourceAvailability>,
+}
+
+impl Default for InputEnvironment {
+    fn default() -> Self {
+        Self {
+            language: Some("en-US".to_owned()),
+            resources: BTreeMap::new(),
+        }
+    }
+}
+
+pub fn valid_bcp47_language_tag(tag: &str) -> bool {
+    let mut parts = tag.split('-');
+    let Some(primary) = parts.next() else {
+        return false;
+    };
+    if !(2..=8).contains(&primary.len()) || !primary.chars().all(|c| c.is_ascii_alphabetic()) {
+        return false;
+    }
+    parts.all(|part| {
+        (1..=8).contains(&part.len()) && part.chars().all(|c| c.is_ascii_alphanumeric())
+    })
+}
+
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct InputValues {
     pub slots: BTreeMap<String, Value>,
@@ -57,6 +111,7 @@ pub struct InputValues {
     /// JSON static assets keyed by lowercase sha256. The pure expander reads only these
     /// in-memory values; adapters decide how archive or project bytes enter the inputs.
     pub assets: BTreeMap<String, Value>,
+    pub environment: InputEnvironment,
     exact_slots: BTreeMap<String, InputExactness>,
     exact_expressions: BTreeMap<String, InputExactness>,
 }
@@ -279,6 +334,63 @@ fn resolve_asset_map(
     Ok((resolved, exact))
 }
 
+fn layer_environment(
+    entry: &Map<String, Value>,
+    selected: &str,
+    environment: &mut InputEnvironment,
+) -> Result<(), ExpandError> {
+    let Some(raw) = entry.get("environment") else {
+        return Ok(());
+    };
+    let object = raw.as_object().ok_or_else(|| {
+        error(format!(
+            "sourceInputs state {selected:?}.environment must be an object"
+        ))
+    })?;
+    for key in object.keys() {
+        if key != "language" && key != "resources" {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment has unknown field {key:?}"
+            )));
+        }
+    }
+    if let Some(language) = object.get("language") {
+        match language {
+            Value::Null => environment.language = None,
+            Value::String(tag) if valid_bcp47_language_tag(tag) => {
+                environment.language = Some(tag.clone())
+            }
+            _ => {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.language must be a BCP 47 tag or null"
+                )));
+            }
+        }
+    }
+    if let Some(resources) = object.get("resources") {
+        let resources = resources.as_object().ok_or_else(|| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.resources must be an object"
+            ))
+        })?;
+        for (resource, availability) in resources {
+            if resource.is_empty() {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.resources has an empty resource key"
+                )));
+            }
+            let Some(availability) = availability.as_str().and_then(ResourceAvailability::parse)
+            else {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.resources.{resource} must be loaded, failed, or unknown"
+                )));
+            };
+            environment.resources.insert(resource.clone(), availability);
+        }
+    }
+    Ok(())
+}
+
 /// Read one state from the normalized `sourceInputs` shape used by `dui.json`.
 /// The reserved `default` state is the first-visit layer: it is applied underneath the
 /// declared default state and is also the expansion state when no project default exists.
@@ -358,13 +470,16 @@ pub fn input_values(
     let mut expressions = BTreeMap::new();
     let mut slot_provenance = BTreeMap::new();
     let mut expression_provenance = BTreeMap::new();
+    let mut environment = InputEnvironment::default();
     let mock_state = selected.starts_with("mock:");
     let layer = |entry: &Map<String, Value>,
                  slots: &mut BTreeMap<String, Value>,
                  expressions: &mut BTreeMap<String, Value>,
                  slot_provenance: &mut BTreeMap<String, String>,
-                 expression_provenance: &mut BTreeMap<String, String>|
+                 expression_provenance: &mut BTreeMap<String, String>,
+                 environment: &mut InputEnvironment|
      -> Result<(), ExpandError> {
+        layer_environment(entry, &selected, environment)?;
         read(entry, "slots", slots)?;
         read(entry, "expressions", expressions)?;
         read_provenance(entry, "slots", slot_provenance)?;
@@ -407,6 +522,7 @@ pub fn input_values(
             &mut expressions,
             &mut slot_provenance,
             &mut expression_provenance,
+            &mut environment,
         )?;
         if use_default_layer && let Some(layer_entry) = default_layer {
             let measured = entry
@@ -435,6 +551,7 @@ pub fn input_values(
                 &mut expressions,
                 &mut slot_provenance,
                 &mut expression_provenance,
+                &mut environment,
             )?;
             // An explicitly selected measured domain is a control choice, not an estimate.
             // It must be able to replace the generated first-render value so reviewers can
@@ -471,6 +588,7 @@ pub fn input_values(
                 &mut expressions,
                 &mut slot_provenance,
                 &mut expression_provenance,
+                &mut environment,
             )?;
         }
     } else {
@@ -481,6 +599,7 @@ pub fn input_values(
                 &mut expressions,
                 &mut slot_provenance,
                 &mut expression_provenance,
+                &mut environment,
             )?;
         }
         layer(
@@ -489,6 +608,7 @@ pub fn input_values(
             &mut expressions,
             &mut slot_provenance,
             &mut expression_provenance,
+            &mut environment,
         )?;
     }
     let assets = input_assets(root)?;
@@ -500,6 +620,7 @@ pub fn input_values(
         slot_provenance,
         expression_provenance,
         assets,
+        environment,
         exact_slots,
         exact_expressions,
     })
@@ -1290,6 +1411,11 @@ fn expr_label(expr: &sm::Expr) -> String {
     match expr {
         sm::Expr::Literal { value } => Value::clone(value).to_string(),
         sm::Expr::StaticAsset { path, .. } => format!("static asset {path}"),
+        sm::Expr::Environment { fact, .. } => match fact {
+            sm::EnvironmentFact::Language => "language".to_owned(),
+            sm::EnvironmentFact::Languages => "languages".to_owned(),
+            sm::EnvironmentFact::ResourceAvailability => "resource availability".to_owned(),
+        },
         sm::Expr::ViewportMatches { .. } | sm::Expr::ViewportMedia { .. } => {
             "viewport media query".to_owned()
         }
@@ -1430,6 +1556,7 @@ fn placeholder_subject(expr: &sm::Expr) -> String {
         sm::Expr::RegistryClass { .. } => "class".to_owned(),
         sm::Expr::Literal { .. } => "value".to_owned(),
         sm::Expr::StaticAsset { .. } => "static asset".to_owned(),
+        sm::Expr::Environment { .. } => "environment".to_owned(),
         sm::Expr::Function { .. } => "function".to_owned(),
         sm::Expr::Program { .. } => "value".to_owned(),
         sm::Expr::Call { callee, .. } => placeholder_subject(callee),
@@ -1823,6 +1950,27 @@ impl<'a> Expander<'a> {
             "trim" => string_arg(0)
                 .map(|value| Eval::known(RuntimeValue::String(value.trim().to_owned())))
                 .unwrap_or_else(Eval::unknown),
+            "toLowerCase" | "toUpperCase" => string_arg(0)
+                .and_then(|value| {
+                    value.is_ascii().then(|| {
+                        Eval::known(RuntimeValue::String(if name == "toLowerCase" {
+                            value.to_ascii_lowercase()
+                        } else {
+                            value.to_ascii_uppercase()
+                        }))
+                    })
+                })
+                .unwrap_or_else(Eval::unknown),
+            "startsWith" | "endsWith" => match (string_arg(0), string_arg(1)) {
+                (Some(value), Some(needle)) if values.len() == 2 => {
+                    Eval::known(RuntimeValue::Bool(if name == "startsWith" {
+                        value.starts_with(&needle)
+                    } else {
+                        value.ends_with(&needle)
+                    }))
+                }
+                _ => Eval::unknown(),
+            },
             "replace" => {
                 let (Some(input), Some(pattern), Some(replacement)) =
                     (string_arg(0), values.get(1).cloned(), string_arg(2))
@@ -2941,6 +3089,36 @@ impl<'a> Expander<'a> {
                 .and_then(|viewport| media_query_matches(query, viewport))
                 .map(|matches| Eval::known(RuntimeValue::Bool(matches)))
                 .unwrap_or_else(Eval::unknown),
+            sm::Expr::Environment { fact, resource } => match fact {
+                sm::EnvironmentFact::Language => self
+                    .values
+                    .environment
+                    .language
+                    .as_ref()
+                    .map(|language| Eval::known(RuntimeValue::String(language.clone())))
+                    .unwrap_or_else(Eval::unknown),
+                sm::EnvironmentFact::Languages => self
+                    .values
+                    .environment
+                    .language
+                    .as_ref()
+                    .map(|language| {
+                        Eval::known(RuntimeValue::Array(vec![RuntimeValue::String(
+                            language.clone(),
+                        )]))
+                    })
+                    .unwrap_or_else(Eval::unknown),
+                sm::EnvironmentFact::ResourceAvailability => resource
+                    .as_ref()
+                    .and_then(|resource| self.values.environment.resources.get(resource))
+                    .and_then(|availability| match availability {
+                        ResourceAvailability::Loaded | ResourceAvailability::Failed => Some(
+                            Eval::known(RuntimeValue::String(availability.as_str().to_owned())),
+                        ),
+                        ResourceAvailability::Unknown => None,
+                    })
+                    .unwrap_or_else(Eval::unknown),
+            },
             sm::Expr::Literal { value } => Eval::known(exact_json_runtime(value)),
             sm::Expr::StaticAsset { sha256, .. } => self
                 .values
@@ -8601,6 +8779,151 @@ mod tests {
                 .files
                 .iter()
                 .any(|file| file.path == dui_css::ua::HTML_USER_AGENT_PATH)
+        );
+    }
+
+    #[test]
+    fn environment_state_selects_language_and_resource_availability() {
+        let resource = "https://cdn.example/security.js";
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{"default":{
+                "environment":{
+                    "language":"ko-KR",
+                    "resources":{resource:"failed"}
+                }
+            }}
+        });
+        let values = input_values(&inputs, Some("default")).expect("inputs");
+        assert_eq!(values.environment.language.as_deref(), Some("ko-KR"));
+        assert_eq!(
+            values.environment.resources.get(resource),
+            Some(&ResourceAvailability::Failed)
+        );
+
+        let root = component(
+            "root",
+            element(
+                "root@0",
+                "div",
+                vec![text(
+                    "root@1",
+                    vec![json!({"kind":"environment","fact":"language"})],
+                )],
+            ),
+            vec![],
+        );
+        let source = model(vec![root]);
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values: values.clone(),
+                viewport: None,
+                root_font_size: None,
+            },
+        )
+        .expect("language expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root element")
+        };
+        let [sm::Node::Text(text)] = root.children.as_slice() else {
+            panic!("language text")
+        };
+        assert_eq!(
+            text.parts,
+            vec![sm::Expr::Literal {
+                value: json!("ko-KR")
+            }]
+        );
+
+        let root = component(
+            "root",
+            json!({
+                "kind":"branch",
+                "id":"root@0",
+                "on":{
+                    "kind":"binary",
+                    "operator":"===",
+                    "left":{"kind":"environment","fact":"resourceAvailability","resource":resource},
+                    "right":{"kind":"literal","value":"failed"}
+                },
+                "arms":[
+                    {"when":{"truthy":true},"children":[element("failed","strong",Vec::new())]},
+                    {"when":"otherwise","children":[element("loaded","em",Vec::new())]}
+                ],
+                "location":location(),
+            }),
+            vec![],
+        );
+        let source = model(vec![root]);
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values,
+                viewport: None,
+                root_font_size: None,
+            },
+        )
+        .expect("resource expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!(
+                "failed resource must select the strong arm: {:#?}",
+                root_component(&expanded.model).root
+            )
+        };
+        assert_eq!(root.tag, "strong");
+    }
+
+    #[test]
+    fn absent_or_explicit_unknown_environment_stays_unproven() {
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{"default":{
+                "environment":{
+                    "language":null,
+                    "resources":{"https://cdn.example/security.js":"unknown"}
+                }
+            }}
+        });
+        let values = input_values(&inputs, Some("default")).expect("inputs");
+        assert_eq!(values.environment.language, None);
+        assert_eq!(
+            InputEnvironment::default().language.as_deref(),
+            Some("en-US")
+        );
+        let root = component(
+            "root",
+            element(
+                "root@0",
+                "div",
+                vec![text(
+                    "root@1",
+                    vec![json!({"kind":"environment","fact":"language"})],
+                )],
+            ),
+            vec![],
+        );
+        let source = model(vec![root]);
+        let expanded = expand_model(
+            &source,
+            &ExpandOptions {
+                component: "root".into(),
+                values,
+                viewport: None,
+                root_font_size: None,
+            },
+        )
+        .expect("unknown expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root element")
+        };
+        assert!(
+            root.children
+                .iter()
+                .any(|node| matches!(node, sm::Node::Placeholder(_))),
+            "unknown language must become a placeholder, not an invented value: {root:#?}"
         );
     }
 }

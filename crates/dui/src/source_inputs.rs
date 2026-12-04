@@ -35,6 +35,38 @@ fn reject_unknown(
     Ok(())
 }
 
+fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Value)> {
+    let environment = object(value, context)?;
+    reject_unknown(environment, &["language", "resources"], context)?;
+    if let Some(language) = environment.get("language") {
+        match language {
+            Value::Null => {}
+            Value::String(tag) if dui_expand::valid_bcp47_language_tag(tag) => {}
+            _ => {
+                return Err(invalid(format!(
+                    "{context}.language must be a BCP 47 tag or null"
+                )));
+            }
+        }
+    }
+    if let Some(resources) = environment.get("resources") {
+        let resources = object(resources, &format!("{context}.resources"))?;
+        for (resource, availability) in resources {
+            if resource.is_empty() {
+                return Err(invalid(format!(
+                    "{context}.resources has an empty resource key"
+                )));
+            }
+            if !matches!(availability.as_str(), Some("loaded" | "failed" | "unknown")) {
+                return Err(invalid(format!(
+                    "{context}.resources.{resource} must be loaded, failed, or unknown"
+                )));
+            }
+        }
+    }
+    Ok(value.clone())
+}
+
 fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
     let root = object(value, "sourceInputs")?;
     reject_unknown(root, &["defaultState", "states", "assets"], "sourceInputs")?;
@@ -66,15 +98,16 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
         let entry = object(raw, &format!("sourceInputs.states.{state}"))?;
         reject_unknown(
             entry,
-            &["slots", "expressions", "provenance"],
+            &["slots", "expressions", "provenance", "environment"],
             &format!("sourceInputs.states.{state}"),
         )?;
         if !entry.contains_key("slots")
             && !entry.contains_key("expressions")
             && !entry.contains_key("provenance")
+            && !entry.contains_key("environment")
         {
             return Err(invalid(format!(
-                "state {state} must define slots or expressions"
+                "state {state} must define slots, expressions, or environment"
             )));
         }
         let mut clean = Map::new();
@@ -88,6 +121,15 @@ fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
                 }
                 clean.insert(field.into(), raw_values.clone());
             }
+        }
+        if let Some(raw_environment) = entry.get("environment") {
+            clean.insert(
+                "environment".into(),
+                normalized_environment(
+                    raw_environment,
+                    &format!("sourceInputs.states.{state}.environment"),
+                )?,
+            );
         }
         if let Some(raw_provenance) = entry.get("provenance") {
             let provenance = object(
@@ -1611,6 +1653,18 @@ fn opaque_texts<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
         Expr::Project { source, body, .. } => {
             opaque_texts(source, out);
             opaque_texts(body, out);
+        }
+        Expr::Function { body, .. } => opaque_texts(body, out),
+        Expr::Call { callee, arguments } => {
+            opaque_texts(callee, out);
+            for argument in arguments {
+                opaque_texts(argument, out);
+            }
+        }
+        Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                opaque_texts(argument, out);
+            }
         }
         Expr::SelectRows { source, equals, .. } => {
             opaque_texts(source, out);

@@ -549,6 +549,73 @@ fn opaque_allowed_as_recursion(expr: &m::Expr, active: &BTreeSet<String>) -> boo
     }
 }
 
+fn static_member_chain(file: &File, node: Ast<'_>) -> Option<Vec<String>> {
+    let node = unwrap_expr(node);
+    if matches!(node.kind(), "identifier" | "shorthand_property_identifier") {
+        return Some(vec![file.text(node).to_owned()]);
+    }
+    if node.kind() != "member_expression" || field(node, "optional_chain").is_some() {
+        return None;
+    }
+    let mut chain = static_member_chain(file, field(node, "object")?)?;
+    chain.push(file.name(node, "property")?.to_owned());
+    Some(chain)
+}
+
+fn empty_arguments(node: Ast<'_>) -> bool {
+    field(node, "arguments").is_some_and(|arguments| children(arguments).is_empty())
+}
+
+fn intl_constructor_name(file: &File, node: Ast<'_>) -> Option<String> {
+    let node = unwrap_expr(node);
+    let constructor = match node.kind() {
+        "call_expression" if empty_arguments(node) => field(node, "function")?,
+        "new_expression" if empty_arguments(node) => field(node, "constructor")?,
+        _ => return None,
+    };
+    let chain = static_member_chain(file, constructor)?;
+    if chain.len() == 2 && chain[0] == "Intl" {
+        Some(chain[1].clone())
+    } else {
+        None
+    }
+}
+
+fn intl_default_locale_read(file: &File, node: Ast<'_>) -> bool {
+    let node = unwrap_expr(node);
+    if node.kind() != "member_expression"
+        || field(node, "optional_chain").is_some()
+        || file.name(node, "property") != Some("locale")
+    {
+        return false;
+    }
+    let resolved_call = unwrap_expr(field(node, "object").unwrap_or(node));
+    if resolved_call.kind() != "call_expression" || !empty_arguments(resolved_call) {
+        return false;
+    }
+    let resolved_member = unwrap_expr(field(resolved_call, "function").unwrap_or(resolved_call));
+    if resolved_member.kind() != "member_expression"
+        || field(resolved_member, "optional_chain").is_some()
+        || file.name(resolved_member, "property") != Some("resolvedOptions")
+    {
+        return false;
+    }
+    let constructor = unwrap_expr(field(resolved_member, "object").unwrap_or(resolved_member));
+    intl_constructor_name(file, constructor).is_some_and(|name| {
+        matches!(
+            name.as_str(),
+            "Collator"
+                | "DateTimeFormat"
+                | "DisplayNames"
+                | "ListFormat"
+                | "NumberFormat"
+                | "PluralRules"
+                | "RelativeTimeFormat"
+                | "Segmenter"
+        )
+    })
+}
+
 fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     let node = unwrap_expr(node);
     let text = file.text(node);
@@ -567,7 +634,7 @@ fn pure_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     }
 }
 
-fn react_hook_call(file: &File, node: Ast<'_>, names: &[&str]) -> bool {
+pub(super) fn react_hook_call(file: &File, node: Ast<'_>, names: &[&str]) -> bool {
     if node.kind() != "call_expression" {
         return false;
     }
@@ -654,8 +721,10 @@ impl<'a> Compiler<'a> {
         file: &File,
         node: Ast<'_>,
     ) -> Option<m::Expr> {
-        if !matches!(node.kind(), "arrow_function" | "function_expression")
-            || field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty())
+        if !matches!(
+            node.kind(),
+            "arrow_function" | "function_expression" | "function_declaration"
+        ) || field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty())
         {
             return None;
         }
@@ -684,6 +753,38 @@ impl<'a> Compiler<'a> {
         })
     }
 
+    pub(super) fn compile_state_initializer_reference(
+        &mut self,
+        file: &File,
+        node: Ast<'_>,
+    ) -> Option<m::Expr> {
+        let node = unwrap_expr(node);
+        if matches!(node.kind(), "arrow_function" | "function_expression") {
+            return self.compile_state_initializer(file, node);
+        }
+        if node.kind() != "identifier" {
+            return None;
+        }
+        let (target, export) = symbol(self.files, file, file.text(node))?;
+        let declaration = target.declarations().into_iter().find(|declaration| {
+            target.name(*declaration, "name") == Some(export)
+                && matches!(
+                    declaration.kind(),
+                    "function_declaration" | "variable_declarator"
+                )
+        })?;
+        let function = if declaration.kind() == "function_declaration" {
+            declaration
+        } else {
+            if !declaration_is_const(target, declaration) {
+                return None;
+            }
+            let value = unwrap_expr(field(declaration, "value")?);
+            matches!(value.kind(), "arrow_function" | "function_expression").then_some(value)?
+        };
+        self.compile_state_initializer(target, function)
+    }
+
     /// Compile a bounded non-call expression written in the component render scope.
     /// Partially opaque results are rejected here so the ordinary opaque extractor keeps
     /// the original source text and direct runtime reads instead of losing them inside a
@@ -695,6 +796,42 @@ impl<'a> Compiler<'a> {
     ) -> Option<m::Expr> {
         let expr = self.expression(file, node, &Lexical::default(), true, 0);
         (!has_opaque(&expr)).then_some(expr)
+    }
+
+    fn environment_expression(
+        &self,
+        file: &File,
+        node: Ast<'_>,
+        lexical: &Lexical,
+        host_active: bool,
+    ) -> Option<m::Expr> {
+        let node = unwrap_expr(node);
+        if intl_default_locale_read(file, node) && self.global(file, "Intl", lexical, host_active) {
+            return Some(m::Expr::Environment {
+                fact: m::EnvironmentFact::Language,
+                resource: None,
+            });
+        }
+        let chain = static_member_chain(file, node)?;
+        let root = chain.first()?.as_str();
+        if !self.global(file, root, lexical, host_active) {
+            return None;
+        }
+        let chain = match chain.as_slice() {
+            [root, rest @ ..] if matches!(root.as_str(), "window" | "globalThis") => rest,
+            chain => chain,
+        };
+        let fact = if chain == ["navigator", "language"] {
+            m::EnvironmentFact::Language
+        } else if chain == ["navigator", "languages"] {
+            m::EnvironmentFact::Languages
+        } else {
+            return None;
+        };
+        Some(m::Expr::Environment {
+            fact,
+            resource: None,
+        })
     }
 
     fn host_value(&self, file: &File, name: &str, host_active: bool) -> Option<m::Expr> {
@@ -947,6 +1084,9 @@ impl<'a> Compiler<'a> {
         }
         if let Some(value) = pure_literal(file, node) {
             return m::Expr::Literal { value };
+        }
+        if let Some(environment) = self.environment_expression(file, node, lexical, host_active) {
+            return environment;
         }
         match node.kind() {
             "undefined" => m::Expr::Undefined,
@@ -1608,10 +1748,25 @@ impl<'a> Compiler<'a> {
                         arguments: all,
                     });
                 }
-                "trim" if argument_nodes.is_empty() => {
+                "trim" | "toLowerCase" | "toUpperCase" if argument_nodes.is_empty() => {
                     return Some(m::Expr::Builtin {
-                        name: "trim".into(),
+                        name: property.into(),
                         arguments: vec![receiver],
+                    });
+                }
+                "startsWith" | "endsWith" if argument_nodes.len() == 1 => {
+                    return Some(m::Expr::Builtin {
+                        name: property.into(),
+                        arguments: vec![
+                            receiver,
+                            self.expression(
+                                file,
+                                argument_nodes[0],
+                                lexical,
+                                host_active,
+                                depth + 1,
+                            ),
+                        ],
                     });
                 }
                 "replace" if argument_nodes.len() == 2 => {
