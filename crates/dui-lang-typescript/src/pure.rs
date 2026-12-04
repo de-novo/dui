@@ -2972,7 +2972,20 @@ impl<'a> Compiler<'a> {
                     });
                 }
                 if expression.kind() != "assignment_expression" {
-                    return None;
+                    // A pure expression statement still has to be evaluated before control
+                    // reaches the next statement, but its unused value cannot affect the
+                    // render result. Keep host/unknown expressions rejected via has_opaque.
+                    let value = self.expression(file, expression, lexical, host_active, depth + 1);
+                    if has_opaque(&value) {
+                        return None;
+                    }
+                    return self.statements_expression(
+                        file,
+                        tail.to_vec(),
+                        lexical,
+                        host_active,
+                        depth + 1,
+                    );
                 }
                 let left = unwrap_expr(field(expression, "left")?);
                 // React's displayName is debugging metadata and does not participate in

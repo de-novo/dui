@@ -297,6 +297,24 @@ impl File {
                         .filter_map(|d| self.name(d, "name"))
                         .find(|s| default || *s == name);
                 }
+                if field(n, "source").is_some() {
+                    return None;
+                }
+                if let Some(clause) = children(n)
+                    .into_iter()
+                    .find(|c| c.kind() == "export_clause")
+                {
+                    return children(clause).into_iter().find_map(|spec| {
+                        if spec.kind() != "export_specifier" {
+                            return None;
+                        }
+                        let local_node = field(spec, "name")?;
+                        let exported = field(spec, "alias")
+                            .map(|alias| export_text(self.text(alias)))
+                            .unwrap_or_else(|| export_text(self.text(local_node)));
+                        (exported == name).then(|| export_text(self.text(local_node)))
+                    });
+                }
                 if default {
                     if name != "default" {
                         return None;
@@ -306,24 +324,7 @@ impl File {
                         .filter(|v| v.kind() == "identifier")
                         .map(|v| self.text(v));
                 }
-                if field(n, "source").is_some() {
-                    return None;
-                }
-                children(n)
-                    .into_iter()
-                    .find(|c| c.kind() == "export_clause")
-                    .and_then(|clause| {
-                        children(clause).into_iter().find_map(|spec| {
-                            if spec.kind() != "export_specifier" {
-                                return None;
-                            }
-                            let local_node = field(spec, "name")?;
-                            let exported = field(spec, "alias")
-                                .map(|alias| export_text(self.text(alias)))
-                                .unwrap_or_else(|| export_text(self.text(local_node)));
-                            (exported == name).then(|| export_text(self.text(local_node)))
-                        })
-                    })
+                None
             })
     }
 }
