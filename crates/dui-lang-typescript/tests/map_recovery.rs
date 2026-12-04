@@ -262,19 +262,19 @@ export function useI18n() {
 }
 
 #[test]
-fn static_archive_graphs_are_indexed_by_the_selected_run() {
+fn row_dependent_json_is_linked_only_without_application_transforms() {
     let fixture = tempfile::tempdir().expect("fixture");
-    std::fs::create_dir_all(fixture.path().join("archive/a")).expect("archive dir");
+    std::fs::create_dir_all(fixture.path().join("data/a")).expect("data dir");
     std::fs::write(
-        fixture.path().join("archive/runs.json"),
+        fixture.path().join("data/rows.json"),
         r#"[{"key":"a","project":"Example"}]"#,
     )
-    .expect("runs");
+    .expect("rows");
     std::fs::write(
-        fixture.path().join("archive/a/graph.json"),
-        r#"{"nodes":[{"kind":"screen","id":"s","label":"/","nativeSource":{"name":"Native","source":"src/native.ts","projectScope":"scope"},"sourcePreview":{"status":"ready","screenId":"s","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scene":{"version":1,"entry":"Native","sourceSha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","frames":[{"tokens":[["column"],["text","hello"],["end"]],"next":[]}]}}}],"overview":[{"path":"/","width":320,"status":"verified","renderTree":[{"id":"n","tag":"div","rect":{"x":1,"y":2,"width":3,"height":4},"style":{"color":"red"}}]}],"edges":[]}"#,
+        fixture.path().join("data/a/item.json"),
+        r#"{"project":"Example","answer":42}"#,
     )
-    .expect("graph");
+    .expect("item");
     std::fs::write(
         fixture.path().join("App.tsx"),
         r#"
@@ -283,77 +283,63 @@ async function json(url: string) {
   const response = await fetch(url);
   return response.json();
 }
-declare function decodeOverview(value: unknown): unknown;
-function Viewer({ initialRuns, run, archive, sourceModel, sourceInputs }: { initialRuns: Row[]; run?: Row; archive?: any; sourceModel?: unknown; sourceInputs?: unknown }) {
-  return <main>{run?.project}{initialRuns.length}{String(archive)}</main>;
+declare function transform(value: unknown): unknown;
+function Viewer({ initialRuns, run, payload, transformed }: { initialRuns: Row[]; run?: Row; payload?: any; transformed?: unknown }) {
+  return <main>{run?.project}{initialRuns.length}{String(payload)}{String(transformed)}</main>;
 }
-const rows = await json("/archive/runs.json");
+const rows = await json("/data/rows.json");
 const key = new URLSearchParams(location.search).get("run");
 const run = key === null ? rows[0] : rows.find((row) => row.key === key);
-function archiveUrl(file: string, row: Row) { return `/archive/${row.key}/${file}`; }
-const archive = run ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
-const sourceModel = run && archive?.sourceModel ? undefined : undefined;
-const sourceInputs = run && archive?.sourceInputs ? undefined : undefined;
-document.getElementById("root").render(<Viewer initialRuns={rows} run={run} archive={archive} sourceModel={sourceModel} sourceInputs={sourceInputs} />);
+function itemUrl(file: string, row: Row) { return `/data/${row.key}/${file}`; }
+const payload = run ? await json(itemUrl("item.json", run)) : undefined;
+const transformed = run ? transform(await json(itemUrl("item.json", run))) : undefined;
+document.getElementById("root").render(<Viewer initialRuns={rows} run={run} payload={payload} transformed={transformed} />);
 "#,
     )
     .expect("app");
     let model =
         dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
-    m::validate(&model).expect("valid static archive model");
-    let slot = component(&model, "Viewer")
+    m::validate(&model).expect("valid row json model");
+    let viewer = component(&model, "Viewer");
+    let payload = viewer
         .slots
         .iter()
-        .find(|slot| slot.name == "archive")
-        .expect("archive slot");
-    let Some(Expr::Conditional { consequent, .. }) = &slot.initial else {
+        .find(|slot| slot.name == "payload")
+        .expect("payload slot");
+    let Some(Expr::Conditional { consequent, .. }) = &payload.initial else {
         panic!(
-            "archive conditional: slot {:?}, diagnostics {:?}, slots {:?}",
-            slot.initial,
-            model.diagnostics,
-            component(&model, "Viewer")
-                .slots
-                .iter()
-                .map(|s| (s.name.as_str(), s.initial.is_some()))
-                .collect::<Vec<_>>()
+            "payload conditional: slot {:?}, diagnostics {:?}",
+            payload.initial, model.diagnostics
         )
     };
     let Expr::Index { object, .. } = consequent.as_ref() else {
-        panic!("indexed archive")
+        panic!("indexed payload")
     };
     let Expr::Entries { source } = object.as_ref() else {
-        panic!("archive entries")
+        panic!("payload entries")
     };
     let text = serde_json::to_string(source).expect("serialize entries");
     assert!(
-        text.contains("\"path\":\"/\""),
-        "decoded archive missing screen: {text}"
-    );
-    assert!(
-        text.contains("\"text\":\"hello\""),
-        "decoded preview missing"
-    );
-    assert!(
-        text.contains("\"color\":\"red\""),
-        "decoded render tree missing"
+        text.contains("\"answer\":42"),
+        "raw row json missing: {text}"
     );
     assert!(
         model
             .files
             .iter()
-            .any(|file| file.path == "archive/a/graph.json")
+            .any(|file| file.path == "data/a/item.json"),
+        "row json must be an indexed source file"
     );
-    for name in ["sourceModel", "sourceInputs"] {
-        let slot = component(&model, "Viewer")
-            .slots
-            .iter()
-            .find(|slot| slot.name == name)
-            .unwrap_or_else(|| panic!("missing {name} slot"));
-        assert!(
-            matches!(slot.initial, Some(Expr::Undefined)),
-            "{name} initial"
-        );
-    }
+    let transformed = viewer
+        .slots
+        .iter()
+        .find(|slot| slot.name == "transformed")
+        .expect("transformed slot");
+    assert!(
+        transformed.initial.is_none(),
+        "application transforms stay unresolved: {:?}",
+        transformed.initial
+    );
 }
 
 #[test]
