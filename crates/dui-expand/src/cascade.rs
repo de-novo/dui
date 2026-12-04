@@ -4423,6 +4423,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
+        P::TransformOriginX | P::TransformOriginY => "transform-origin",
         _ => return None,
     })
 }
@@ -4520,6 +4521,19 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
     })
 }
 
+fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    match css_property {
+        // Registry for CSS declarations whose computed value is represented by several
+        // model properties. Cascade decisions are shared; projection below is per model
+        // property, so the shared declaration never becomes one ambiguous scalar.
+        "transform-origin" => vec![P::TransformOriginX, P::TransformOriginY],
+        _ => model_property_for_css_property(css_property)
+            .into_iter()
+            .collect(),
+    }
+}
+
 fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StyleProperty> {
     let mut out = BTreeSet::new();
     for rule in &table.rules {
@@ -4527,17 +4541,13 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
             continue;
         }
         for declaration in &rule.declarations {
-            if let Some(property) = model_property_for_css_property(&declaration.css_property) {
-                out.insert(property);
-            }
+            out.extend(model_properties_for_css_property(&declaration.css_property));
             for longhand in declaration
                 .longhands
                 .iter()
                 .chain(declaration.omitted_longhand_resets.iter())
             {
-                if let Some(property) = model_property_for_css_property(&longhand.css_property) {
-                    out.insert(property);
-                }
+                out.extend(model_properties_for_css_property(&longhand.css_property));
             }
         }
     }
@@ -5088,6 +5098,76 @@ fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) 
     }
 }
 
+fn css_wide_keyword_value(text: &str) -> Option<sm::StyleValue> {
+    match text.trim().to_ascii_lowercase().as_str() {
+        "initial" => Some("initial"),
+        "inherit" => Some("inherit"),
+        "unset" => Some("unset"),
+        "revert" => Some("revert"),
+        "revert-layer" => Some("revert-layer"),
+        _ => None,
+    }
+    .map(|value| sm::StyleValue::Keyword {
+        value: value.into(),
+    })
+}
+
+fn project_shared_css_declaration(
+    decision: Decision,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let shared = model_properties_for_css_property(&declaration_css_property);
+    if shared.len() < 2 || !shared.contains(&property) {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let Some(raw) = style_value_css_text(&value) else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    let raw = declaration_value_without_importance(&raw).trim().to_owned();
+    if let Some(keyword) = css_wide_keyword_value(&raw) {
+        return Decision::Winner {
+            value: keyword,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let evaluated = evaluate_shorthand_components(&raw, viewport);
+    let projected =
+        dui_css::value::shorthand(&declaration_css_property, &evaluated).and_then(|parts| {
+            parts
+                .into_iter()
+                .find(|(part, _)| *part == property)
+                .map(|(_, value)| value)
+        });
+    Decision::Winner {
+        value: projected.unwrap_or(value),
+        from,
+        rule_id,
+        declaration_css_property,
+    }
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -5234,6 +5314,7 @@ fn decide_declaration(
         viewport,
         color_scheme,
     );
+    let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = resolve_current_color(
         decision,
         property,

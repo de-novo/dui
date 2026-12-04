@@ -2191,6 +2191,20 @@ pub fn expand_declaration(
                 );
             }
         }
+        "transform-origin" => {
+            // Two model longhands share this one CSS declaration. Keep the declaration
+            // atomically as cascade evidence; expansion projects it into each axis only
+            // after the winning declaration and custom properties are known.
+            let reason = if value.contains("var(") && css_wide_keyword(value).is_none() {
+                "CSS custom property substitution is required before shorthand decomposition"
+            } else {
+                "CSS multi-model property requires cascade-time axis projection"
+            };
+            longhands.push(m::BuiltCssLonghand {
+                css_property: "transform-origin".into(),
+                value: raw_unresolved(value, reason),
+            });
+        }
         _ => longhands.push(longhand(name, value)),
     }
     if longhands.is_empty() {

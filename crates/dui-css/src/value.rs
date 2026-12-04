@@ -520,47 +520,99 @@ pub fn grid_area_lines(raw: &str) -> Option<[&str; 4]> {
 }
 
 pub fn transform_origin(raw: &str) -> Option<(V, V)> {
-    let parts = raw.split_ascii_whitespace().collect::<Vec<_>>();
-    if parts.is_empty() || parts.len() > 2 {
-        return None;
+    enum Part {
+        Horizontal(V),
+        Vertical(V),
+        Center,
+        Length(V),
     }
-    let length_value = |part: &str| {
-        numeric_length(part).map(|length| V::Length {
-            value: length.value,
-            unit: length.unit,
-        })
-    };
-    let center = || V::Length {
-        value: 50.0,
+
+    let percent = |value: f64| V::Length {
+        value,
         unit: m::LengthUnit::Percent,
     };
-    let horizontal = |part: &str| match part {
-        "left" => Some(V::Length {
-            value: 0.0,
-            unit: m::LengthUnit::Percent,
-        }),
-        "right" => Some(V::Length {
-            value: 100.0,
-            unit: m::LengthUnit::Percent,
-        }),
-        "center" => Some(center()),
-        _ => length_value(part),
+    let center = || percent(50.0);
+    let classify = |part: &str| -> Option<Part> {
+        match part.to_ascii_lowercase().as_str() {
+            "left" => Some(Part::Horizontal(percent(0.0))),
+            "right" => Some(Part::Horizontal(percent(100.0))),
+            "top" => Some(Part::Vertical(percent(0.0))),
+            "bottom" => Some(Part::Vertical(percent(100.0))),
+            "center" => Some(Part::Center),
+            _ => length(part).map(Part::Length),
+        }
     };
-    let vertical = |part: &str| match part {
-        "top" => Some(V::Length {
-            value: 0.0,
-            unit: m::LengthUnit::Percent,
-        }),
-        "bottom" => Some(V::Length {
-            value: 100.0,
-            unit: m::LengthUnit::Percent,
-        }),
-        "center" => Some(center()),
-        _ => length_value(part),
+    let axis_value = |part: &Part, horizontal: bool| -> Option<V> {
+        match part {
+            Part::Horizontal(value) if horizontal => Some(value.clone()),
+            Part::Vertical(value) if !horizontal => Some(value.clone()),
+            Part::Center => Some(center()),
+            Part::Length(value) => Some(value.clone()),
+            _ => None,
+        }
     };
+    let horizontal_only = |part: &Part| matches!(part, Part::Horizontal(_));
+    let vertical_only = |part: &Part| matches!(part, Part::Vertical(_));
+    let xy = |first: &str, second: &str| -> Option<(V, V)> {
+        let first = classify(first)?;
+        let second = classify(second)?;
+        if horizontal_only(&first) || horizontal_only(&second) {
+            if horizontal_only(&first) && horizontal_only(&second) {
+                return None;
+            }
+            let (horizontal, other, horizontal_first) = if horizontal_only(&first) {
+                (&first, &second, true)
+            } else {
+                (&second, &first, false)
+            };
+            if horizontal_only(other) || (!horizontal_first && matches!(other, Part::Length(_))) {
+                return None;
+            }
+            return Some((axis_value(horizontal, true)?, axis_value(other, false)?));
+        }
+        if vertical_only(&first) || vertical_only(&second) {
+            if vertical_only(&first) && vertical_only(&second) {
+                return None;
+            }
+            let (vertical, other, vertical_first) = if vertical_only(&first) {
+                (&first, &second, true)
+            } else {
+                (&second, &first, false)
+            };
+            if vertical_only(other) || (vertical_first && matches!(other, Part::Length(_))) {
+                return None;
+            }
+            return Some((axis_value(other, true)?, axis_value(vertical, false)?));
+        }
+        Some((axis_value(&first, true)?, axis_value(&second, false)?))
+    };
+    let z_length = |part: &str| {
+        let not_percent = |length: &m::Length| length.unit != m::LengthUnit::Percent;
+        match length(part)? {
+            V::Length { value, unit } => not_percent(&m::Length { value, unit }).then_some(()),
+            V::Clamp {
+                min,
+                preferred,
+                max,
+            } => (not_percent(&min) && not_percent(&preferred) && not_percent(&max)).then_some(()),
+            _ => None,
+        }
+    };
+
+    let parts = css_components(raw.trim())?;
     match parts.as_slice() {
-        [x] => Some((horizontal(x)?, center())),
-        [x, y] => Some((horizontal(x)?, vertical(y)?)),
+        [one] => {
+            let one = classify(one)?;
+            match one {
+                Part::Vertical(value) => Some((center(), value)),
+                part => Some((axis_value(&part, true)?, center())),
+            }
+        }
+        [first, second] => xy(first, second),
+        [first, second, z] => {
+            z_length(z)?;
+            xy(first, second)
+        }
         _ => None,
     }
 }
@@ -1192,6 +1244,63 @@ mod tests {
                 value: "#ffffff0f".into()
             }
         );
+    }
+
+    fn origin_pair(raw: &str) -> (V, V) {
+        transform_origin(raw).expect("transform-origin must parse")
+    }
+
+    fn length_value(value: &V) -> (f64, m::LengthUnit) {
+        let V::Length { value, unit } = value else {
+            panic!("expected length: {value:?}")
+        };
+        (*value, *unit)
+    }
+
+    #[test]
+    fn transform_origin_parses_keyword_percentage_and_length_forms() {
+        let (x, y) = origin_pair("left");
+        assert_eq!(length_value(&x), (0.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (50.0, m::LengthUnit::Percent));
+
+        let (x, y) = origin_pair("top");
+        assert_eq!(length_value(&x), (50.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (0.0, m::LengthUnit::Percent));
+
+        let (x, y) = origin_pair("10px top");
+        assert_eq!(length_value(&x), (10.0, m::LengthUnit::Px));
+        assert_eq!(length_value(&y), (0.0, m::LengthUnit::Percent));
+
+        let (x, y) = origin_pair("right 20%");
+        assert_eq!(length_value(&x), (100.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (20.0, m::LengthUnit::Percent));
+
+        let (x, y) = origin_pair("center right");
+        assert_eq!(length_value(&x), (100.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (50.0, m::LengthUnit::Percent));
+    }
+
+    #[test]
+    fn transform_origin_accepts_a_lenient_non_percent_z_component() {
+        let (x, y) = origin_pair("left 20% 5px");
+        assert_eq!(length_value(&x), (0.0, m::LengthUnit::Percent));
+        assert_eq!(length_value(&y), (20.0, m::LengthUnit::Percent));
+        assert!(transform_origin("left top 5%").is_none());
+        assert!(transform_origin("left right").is_none());
+        assert!(transform_origin("top bottom").is_none());
+        assert!(transform_origin("10px left").is_none());
+        assert!(transform_origin("bottom 10px").is_none());
+        assert!(transform_origin("left 10px").is_some());
+        assert!(transform_origin("10px bottom").is_some());
+        assert!(transform_origin("bottom left").is_some());
+    }
+
+    #[test]
+    fn transform_origin_keeps_math_functions_as_single_components() {
+        let (x, y) = origin_pair("clamp(1px, 2px, 3px) bottom");
+        assert!(matches!(x, V::Clamp { .. }));
+        assert_eq!(length_value(&y), (100.0, m::LengthUnit::Percent));
+        assert!(transform_origin("calc(100% - 10px) bottom").is_none());
     }
 
     #[test]

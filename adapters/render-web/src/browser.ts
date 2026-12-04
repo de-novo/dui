@@ -1048,6 +1048,7 @@ function applyResolvedStyle(
   values: StyleValues,
   input: Required<RenderInput>,
   roleDefault?: string,
+  unresolved: UnresolvedIssue[] = [],
 ): void {
   const style = element.style;
   style.cssText = "";
@@ -1317,9 +1318,16 @@ function applyResolvedStyle(
   const transform = transformCss(values.transform, input);
   if (transform) style.transform = transform;
   if (values.transformOriginX || values.transformOriginY) {
-    const x = scalarCss(values.transformOriginX, input) ?? "center";
-    const y = scalarCss(values.transformOriginY, input) ?? "center";
-    style.transformOrigin = `${x} ${y}`;
+    const unknownOrigin = unresolved.some(
+      (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
+    );
+    const x = values.transformOriginX ? scalarCss(values.transformOriginX, input) : "center";
+    const y = values.transformOriginY ? scalarCss(values.transformOriginY, input) : "center";
+    // CSS's center initial is valid only when that axis is absent. An unresolved
+    // axis must not silently acquire it, because a center origin is a concrete guess.
+    if (!unknownOrigin && x !== undefined && y !== undefined) {
+      style.transformOrigin = `${x} ${y}`;
+    }
   }
   setKeyword("isolation", "isolation");
 }
@@ -1959,7 +1967,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         input.unresolvedLabels && unresolved.length > 0,
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
-      applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
+      applyResolvedStyle(
+        entry.element,
+        computed.values,
+        input,
+        entry.node.role,
+        computed.unresolved,
+      );
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
       applyImageFallbackDimensions(entry);
     }
@@ -2105,7 +2119,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       renderedEntry.imageFallbackHeight = imageFallback.height;
     }
     rendered.push(renderedEntry);
-    applyResolvedStyle(element, computed.values, input, node.role);
+    applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     applyImageFallbackDimensions(renderedEntry);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
