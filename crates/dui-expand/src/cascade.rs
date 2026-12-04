@@ -5135,7 +5135,7 @@ fn collect_decisions(
                     decision,
                 ));
             }
-            if dynamic_closed && let Some(classes) = closed_classes {
+            if let Some(classes) = closed_classes {
                 for property in class_driven_properties(table, classes) {
                     if element
                         .style
