@@ -1033,10 +1033,38 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         || raw.contains("min(")
         || raw.contains("max(")
     {
+        if raw.starts_with("calc(")
+            && let Some(value) =
+                crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
+        {
+            match value {
+                crate::evaluation::CalcValue::Length(length) => {
+                    return m::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    };
+                }
+                crate::evaluation::CalcValue::Number(value)
+                    if matches!(
+                        css_property,
+                        "line-height" | "opacity" | "flex-grow" | "flex-shrink" | "order"
+                    ) =>
+                {
+                    return m::StyleValue::Number { value };
+                }
+                crate::evaluation::CalcValue::Number(_) => {}
+            }
+        }
         if let Some(value) = crate::value::length(raw) {
             return value;
         }
         return raw_unresolved(raw, "CSS calculation requires cascade-time evaluation");
+    }
+    if css_property == "backdrop-filter"
+        && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
+        && let Some(value) = crate::value::length(inner)
+    {
+        return value;
     }
     if let Some(value) = crate::value::length(raw) {
         return value;
@@ -2843,6 +2871,21 @@ mod tests {
                 .any(|declaration| declaration.css_property == "color")
         );
         assert_eq!(table.rules[3].selector, ".after");
+    }
+
+    #[test]
+    fn typed_calculation_and_backdrop_blur_parse_bounded_values() {
+        assert_eq!(
+            typed_value("line-height", "calc(1.5 / 1)"),
+            m::StyleValue::Number { value: 1.5 }
+        );
+        assert_eq!(
+            typed_value("backdrop-filter", "blur(16px)"),
+            m::StyleValue::Length {
+                value: 16.0,
+                unit: m::LengthUnit::Px
+            }
+        );
     }
 
     #[test]

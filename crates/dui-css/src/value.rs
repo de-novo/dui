@@ -87,6 +87,144 @@ fn rgb_color(s: &str) -> Option<V> {
     Some(V::Color { value: out })
 }
 
+fn split_color_args(raw: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    for (index, c) in raw.char_indices() {
+        match c {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => {
+                out.push(raw[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    out.push(raw[start..].trim());
+    if out.iter().any(|part| part.is_empty()) {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+fn hex_channels(hex: &str) -> Option<(f64, f64, f64, f64)> {
+    let raw = hex.strip_prefix('#')?;
+    if raw.len() != 6 && raw.len() != 8 {
+        return None;
+    }
+    let channel = |range: std::ops::Range<usize>| u8::from_str_radix(&raw[range], 16).ok();
+    Some((
+        channel(0..2)? as f64,
+        channel(2..4)? as f64,
+        channel(4..6)? as f64,
+        if raw.len() == 8 {
+            channel(6..8)? as f64 / 255.0
+        } else {
+            1.0
+        },
+    ))
+}
+
+fn color_parts(raw: &str) -> Option<(V, Option<f64>)> {
+    let mut words = raw.split_ascii_whitespace();
+    let mut color_text = words.next()?.to_owned();
+    // Functional color notation can contain spaces. If the first word opens a
+    // function, collect through its closing parenthesis before the percentage.
+    if color_text.contains('(') && !color_text.contains(')') {
+        for word in words.by_ref() {
+            color_text.push(' ');
+            color_text.push_str(word);
+            if word.contains(')') {
+                break;
+            }
+        }
+    }
+    let percentage = words.next().and_then(|word| {
+        word.strip_suffix('%')
+            .and_then(|number| number.parse::<f64>().ok())
+    });
+    if words.next().is_some() {
+        return None;
+    }
+    let parsed = color(&color_text)?;
+    Some((parsed, percentage))
+}
+
+fn encode_color(red: f64, green: f64, blue: f64, alpha: f64) -> V {
+    let mut out = String::from("#");
+    for channel in [red, green, blue] {
+        out.push_str(&format!("{:02x}", channel.clamp(0.0, 255.0).round() as u8));
+    }
+    if alpha < 0.9995 {
+        out.push_str(&format!(
+            "{:02x}",
+            (alpha.clamp(0.0, 1.0) * 255.0).round() as u8
+        ));
+    }
+    V::Color { value: out }
+}
+
+fn color_mix(s: &str) -> Option<V> {
+    let inner = s.strip_prefix("color-mix(")?.strip_suffix(')')?;
+    let parts = split_color_args(inner)?;
+    if parts.len() != 3 {
+        return None;
+    }
+    let space = parts[0].strip_prefix("in ")?.trim().to_ascii_lowercase();
+    if !matches!(space.as_str(), "srgb" | "oklab") {
+        return None;
+    }
+    let (first_color, first_percent) = color_parts(parts[1])?;
+    let (second_color, second_percent) = color_parts(parts[2])?;
+    let (V::Color { value: first_hex }, V::Color { value: second_hex }) =
+        (&first_color, &second_color)
+    else {
+        return None;
+    };
+    let first = hex_channels(first_hex)?;
+    let second = hex_channels(second_hex)?;
+    let (mut p1, mut p2) = match (first_percent, second_percent) {
+        (Some(a), Some(b)) => (a, b),
+        (Some(a), None) => (a, 100.0 - a),
+        (None, Some(b)) => (100.0 - b, b),
+        (None, None) => (50.0, 50.0),
+    };
+    if !(0.0..=100.0).contains(&p1) || !(0.0..=100.0).contains(&p2) || p1 + p2 <= 0.0 {
+        return None;
+    }
+    let alpha_multiplier = ((p1 + p2) / 100.0).min(1.0);
+    let sum = p1 + p2;
+    p1 /= sum;
+    p2 /= sum;
+    let alpha = (first.3 * p1 + second.3 * p2) * alpha_multiplier;
+    if space == "oklab" {
+        // In a premultiplied interpolation against fully transparent black, the
+        // transparent endpoint contributes no chroma. This is the dominant exact
+        // case and avoids guessing a conversion for arbitrary oklab mixtures.
+        let transparent_first = first.3 == 0.0;
+        let transparent_second = second.3 == 0.0;
+        if transparent_first != transparent_second {
+            let opaque = if transparent_first { second } else { first };
+            return Some(encode_color(opaque.0, opaque.1, opaque.2, alpha));
+        }
+        return None;
+    }
+    // CSS Color 5 interpolates premultiplied alpha in the gamma-encoded srgb
+    // space for `in srgb`, then unmultiplies the result.
+    if alpha <= 0.0 {
+        return Some(encode_color(0.0, 0.0, 0.0, 0.0));
+    }
+    Some(encode_color(
+        (first.0 * first.3 * p1 + second.0 * second.3 * p2) / alpha,
+        (first.1 * first.3 * p1 + second.1 * second.3 * p2) / alpha,
+        (first.2 * first.3 * p1 + second.2 * second.3 * p2) / alpha,
+        alpha,
+    ))
+}
+
 pub fn color(s: &str) -> Option<V> {
     let s = s.trim();
     if s.eq_ignore_ascii_case("transparent") {
@@ -95,6 +233,9 @@ pub fn color(s: &str) -> Option<V> {
         });
     }
     if let Some(value) = rgb_color(s) {
+        return Some(value);
+    }
+    if let Some(value) = color_mix(&s.to_ascii_lowercase()) {
         return Some(value);
     }
     if let Some(h) = s.strip_prefix('#') {
@@ -601,6 +742,26 @@ pub fn spacing_value(name: &str, raw: &str) -> Option<V> {
 
 // Physical left/right only have a direction-independent logical mapping when equal.
 pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
+    if matches!(name, "gap" | "grid-gap") {
+        let words: Vec<_> = raw.split_ascii_whitespace().collect();
+        let values: Option<Vec<V>> = words.iter().map(|word| length(word)).collect();
+        let values = values?;
+        return match values.as_slice() {
+            [one] => Some(vec![
+                (P::RowGap, one.clone()),
+                (P::ColumnGap, one.clone()),
+                (P::Gap, one.clone()),
+            ]),
+            [row, column] => {
+                let mut out = vec![(P::RowGap, row.clone()), (P::ColumnGap, column.clone())];
+                if row == column {
+                    out.push((P::Gap, row.clone()));
+                }
+                Some(out)
+            }
+            _ => None,
+        };
+    }
     if name == "transform-origin" {
         let (x, y) = transform_origin(raw)?;
         return Some(vec![(P::TransformOriginX, x), (P::TransformOriginY, y)]);
@@ -831,4 +992,58 @@ pub fn css_ident(raw: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unequal_gap_decomposes_to_axis_longhands_without_scalar_gap() {
+        let parts = shorthand("gap", "4px 6px").expect("gap shorthand");
+        assert_eq!(
+            parts,
+            vec![
+                (
+                    P::RowGap,
+                    V::Length {
+                        value: 4.0,
+                        unit: m::LengthUnit::Px
+                    }
+                ),
+                (
+                    P::ColumnGap,
+                    V::Length {
+                        value: 6.0,
+                        unit: m::LengthUnit::Px
+                    }
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn color_mix_uses_premultiplied_alpha_against_transparent() {
+        let value = color("color-mix(in srgb, #d4d4d4 70%, transparent)").expect("color mix");
+        let V::Color { value } = value else {
+            panic!("expected color");
+        };
+        assert!(value.starts_with("#d4d4d4"), "{value}");
+        assert!(value.len() == 9, "{value}");
+        assert!(
+            !value.ends_with("94"),
+            "channels must not be darkened: {value}"
+        );
+    }
+
+    #[test]
+    fn oklab_color_mix_with_transparent_keeps_opaque_chroma_and_scales_alpha() {
+        let value = color("color-mix(in oklab, #ffffff 6%, transparent)").expect("color mix");
+        assert_eq!(
+            value,
+            V::Color {
+                value: "#ffffff0f".into()
+            }
+        );
+    }
 }

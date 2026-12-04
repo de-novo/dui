@@ -6624,6 +6624,15 @@ pub fn expand_model(
         output
             .files
             .push(dui_css::ua::html_user_agent_source_file());
+        if !output
+            .files
+            .iter()
+            .any(|file| file.path == dui_css::ua::chromium_ua_baseline_source_file().path)
+        {
+            output
+                .files
+                .push(dui_css::ua::chromium_ua_baseline_source_file());
+        }
         output
             .files
             .sort_by(|left, right| left.path.cmp(&right.path));

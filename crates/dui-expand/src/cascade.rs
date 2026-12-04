@@ -4406,20 +4406,10 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
     })
 }
 
-fn rule_subject_has_class(rule: &sm::BuiltCssRule, classes: &BTreeSet<String>) -> bool {
-    rule.selector_ast
-        .compounds
-        .last()
-        .is_some_and(|subject| subject.classes.iter().any(|class| classes.contains(class)))
-}
-
-fn class_driven_properties(
-    table: &sm::BuiltCssCascade,
-    classes: &BTreeSet<String>,
-) -> BTreeSet<sm::StyleProperty> {
+fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StyleProperty> {
     let mut out = BTreeSet::new();
     for rule in &table.rules {
-        if !rule_subject_has_class(rule, classes) {
+        if dui_css::rule_targets_pseudo_element(rule) {
             continue;
         }
         for declaration in &rule.declarations {
@@ -4486,27 +4476,74 @@ fn current_color_value(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Option<sm::StyleValue> {
+    // `currentcolor` uses the element's computed color. Walk the local cascade one
+    // element at a time so an author `color` declaration on a link (including explicit
+    // `inherit`) is honored while an unmodeled UA link color still keeps the value
+    // unknown instead of silently inheriting through the link.
     let mut at = Some(element);
     while let Some(index) = at {
-        let record = tree.element(index);
-        if record.tag == "a" && record.attrs.contains_key("href") {
-            return None;
+        let rule_ids = exact_rule_ids(table, "color");
+        let decision = if rule_ids.is_empty() {
+            Decision::Absent
+        } else {
+            let set = sm::BuiltCssCandidateSet {
+                id: "current-color-candidates".into(),
+                rule_ids: rule_ids.into_iter().collect(),
+            };
+            decide_simple(
+                table,
+                &set,
+                &singleton("color"),
+                None,
+                None,
+                tree,
+                index,
+                viewport,
+                color_scheme,
+            )
+        };
+        let decision = resolve_custom_properties(
+            decision,
+            sm::StyleProperty::Color,
+            &singleton("color"),
+            table,
+            tree,
+            index,
+            viewport,
+            color_scheme,
+        );
+        match decision {
+            Decision::Winner { value, .. } => match value {
+                sm::StyleValue::Keyword { ref value }
+                    if value.eq_ignore_ascii_case("inherit")
+                        || value.eq_ignore_ascii_case("unset") =>
+                {
+                    at = tree.element(index).parent;
+                    continue;
+                }
+                sm::StyleValue::Keyword { ref value } if value.eq_ignore_ascii_case("initial") => {
+                    return Some(sm::StyleValue::Color {
+                        value: "#000000".into(),
+                    });
+                }
+                value if accepts_style_value(sm::StyleProperty::Color, &value) => {
+                    return Some(value);
+                }
+                _ => return None,
+            },
+            Decision::Absent => {
+                let record = tree.element(index);
+                if record.tag == "a" && record.attrs.contains_key("href") {
+                    return None;
+                }
+                at = record.parent;
+            }
+            Decision::Unresolved { .. } => return None,
         }
-        at = record.parent;
     }
-    inherited_seed_value(
-        table,
-        tree,
-        element,
-        "color",
-        sm::StyleProperty::Color,
-        viewport,
-        color_scheme,
-        0,
-    )
-    .or(Some(sm::StyleValue::Color {
+    Some(sm::StyleValue::Color {
         value: "#000000".into(),
-    }))
+    })
 }
 
 fn resolve_current_color(
@@ -4843,6 +4880,100 @@ fn resolve_text_decoration_inherit(
     }
 }
 
+fn fill_scalar_value(
+    property: sm::StyleProperty,
+    value: &sm::StyleValue,
+) -> Option<Option<sm::StyleValue>> {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::DotRadius | P::DotColor | P::TileWidth | P::TileHeight
+    ) {
+        return None;
+    }
+    let sm::StyleValue::FillLayers { layers } = value else {
+        return None;
+    };
+    if layers.is_empty() {
+        return Some(None);
+    }
+    let [layer] = layers.as_slice() else {
+        return Some(None);
+    };
+    let scalar = match property {
+        P::TileWidth => match &layer.size {
+            Some(sm::FillSize::Explicit {
+                width: Some(length),
+                ..
+            }) => Some(sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            }),
+            _ => None,
+        },
+        P::TileHeight => match &layer.size {
+            Some(sm::FillSize::Explicit {
+                height: Some(length),
+                ..
+            }) => Some(sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            }),
+            _ => None,
+        },
+        P::DotRadius | P::DotColor => {
+            let sm::FillPaint::RadialGradient { stops, .. } = &layer.paint else {
+                return Some(None);
+            };
+            let [ink, clear] = stops.as_slice() else {
+                return Some(None);
+            };
+            if clear.color != "#00000000" || ink.start != clear.start {
+                return Some(None);
+            }
+            if property == P::DotColor {
+                Some(sm::StyleValue::Color {
+                    value: ink.color.clone(),
+                })
+            } else {
+                ink.start.as_ref().map(|length| sm::StyleValue::Length {
+                    value: length.value,
+                    unit: length.unit,
+                })
+            }
+        }
+        _ => None,
+    }?;
+    Some(Some(scalar))
+}
+
+fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    match fill_scalar_value(property, &value) {
+        Some(Some(value)) => Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        Some(None) => Decision::Absent,
+        None => Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+    }
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
@@ -5005,6 +5136,7 @@ fn decide_declaration(
     } else {
         decision
     };
+    let decision = derive_fill_scalar_decision(decision, property);
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
@@ -5018,6 +5150,7 @@ fn decide_declaration(
 fn collect_decisions(
     node: &sm::Node,
     table: &sm::BuiltCssCascade,
+    completion_properties: &BTreeSet<sm::StyleProperty>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
     tree: &ElementTree,
@@ -5135,52 +5268,60 @@ fn collect_decisions(
                     decision,
                 ));
             }
-            if let Some(classes) = closed_classes {
-                for property in class_driven_properties(table, classes) {
-                    if element
-                        .style
-                        .iter()
-                        .any(|declaration| declaration.property == property)
-                    {
-                        continue;
-                    }
-                    let Some((reference, css_property)) = inferred_reference(property) else {
-                        continue;
-                    };
-                    let rule_ids = inferred_candidate_rule_ids(table, &css_property);
-                    if rule_ids.is_empty() {
-                        continue;
-                    }
-                    let decision = decide_declaration(
-                        table,
-                        direction_rule_ids.clone(),
-                        writing_mode_rule_ids.clone(),
+            // The cascade applies to every element, not only to declarations extraction
+            // happened to attach locally. Complete absent properties from the shared rule
+            // table. Only proven winners are added: uncertainty remains absent rather
+            // than manufacturing a value or hiding inheritance and initial values.
+            for property in completion_properties.iter().copied() {
+                if node_decisions
+                    .iter()
+                    .any(|(_, existing, _, _)| *existing == property)
+                {
+                    continue;
+                }
+                if element.style.iter().any(|declaration| {
+                    declaration.property == property
+                        && style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
+                            != Tri::No
+                }) {
+                    continue;
+                }
+                let Some((reference, css_property)) = inferred_reference(property) else {
+                    continue;
+                };
+                let rule_ids = inferred_candidate_rule_ids(table, &css_property);
+                if rule_ids.is_empty() {
+                    continue;
+                }
+                let decision = decide_declaration(
+                    table,
+                    direction_rule_ids.clone(),
+                    writing_mode_rule_ids.clone(),
+                    property,
+                    &reference,
+                    Some(rule_ids),
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                );
+                if let Decision::Winner { rule_id, .. } = &decision {
+                    counts.0 += 1;
+                    rows.push(BuiltCssCascadeRowReport {
+                        node_id: element.id.clone(),
                         property,
-                        &reference,
-                        Some(rule_ids),
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
-                    );
-                    if let Decision::Winner { rule_id, .. } = &decision {
-                        counts.0 += 1;
-                        rows.push(BuiltCssCascadeRowReport {
-                            node_id: element.id.clone(),
-                            property,
-                            css_property: reference.css_property.clone(),
-                            outcome: "winner",
-                            rule_id: Some(rule_id.clone()),
-                            reasons: Vec::new(),
-                            incompleteness: reference.incompleteness.clone(),
-                        });
-                        node_decisions.push((
-                            usize::MAX,
-                            property,
-                            reference.css_property.clone(),
-                            decision,
-                        ));
-                    }
+                        css_property: reference.css_property.clone(),
+                        outcome: "winner",
+                        rule_id: Some(rule_id.clone()),
+                        reasons: Vec::new(),
+                        incompleteness: reference.incompleteness.clone(),
+                    });
+                    node_decisions.push((
+                        usize::MAX,
+                        property,
+                        reference.css_property.clone(),
+                        decision,
+                    ));
                 }
             }
             if !node_decisions.is_empty() {
@@ -5192,6 +5333,7 @@ fn collect_decisions(
         collect_decisions(
             child,
             table,
+            completion_properties,
             direction_rule_ids.clone(),
             writing_mode_rule_ids.clone(),
             tree,
@@ -5569,6 +5711,8 @@ mod tests {
     }
 }
 
+type InheritedContext = BTreeMap<sm::StyleProperty, (sm::StyleValue, sm::StyleSource)>;
+
 fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
     Some(match property {
@@ -5616,11 +5760,11 @@ fn inherited_seed_value(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     depth: usize,
-) -> Option<sm::StyleValue> {
+) -> Option<(sm::StyleValue, sm::StyleSource)> {
     if depth > 32 {
         return None;
     }
-    let initial = || initial_inherited_value(css_property);
+    let initial = || None;
     let parent_value = |element: usize, depth: usize| {
         tree.element(element).parent.map_or_else(initial, |parent| {
             inherited_seed_value(
@@ -5668,15 +5812,17 @@ fn inherited_seed_value(
     match decision {
         Decision::Absent => parent_value(element, depth),
         Decision::Unresolved { .. } => None,
-        Decision::Winner { value, .. } => match value {
+        Decision::Winner { value, from, .. } => match value {
             sm::StyleValue::Keyword { ref value } if value == "inherit" => {
                 parent_value(element, depth)
             }
             sm::StyleValue::Keyword { ref value } if value == "unset" => {
                 parent_value(element, depth)
             }
-            sm::StyleValue::Keyword { ref value } if value == "initial" => initial(),
-            value if accepts_style_value(property, &value) => Some(value),
+            sm::StyleValue::Keyword { ref value } if value == "initial" => {
+                initial_inherited_value(css_property).map(|value| (value, from.clone()))
+            }
+            value if accepts_style_value(property, &value) => Some((value, from)),
             _ => None,
         },
     }
@@ -5687,7 +5833,7 @@ fn inherited_context(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-) -> BTreeMap<sm::StyleProperty, sm::StyleValue> {
+) -> InheritedContext {
     let mut context = BTreeMap::new();
     let body = tree
         .elements
@@ -5755,7 +5901,11 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
                 | "textarea"
         ),
         P::Color => tag == "a",
-        P::WhiteSpace => matches!(tag, "listing" | "plaintext" | "pre" | "textarea" | "xmp"),
+        P::LineHeight => matches!(tag, "optgroup" | "option"),
+        P::WhiteSpace => matches!(
+            tag,
+            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "textarea" | "xmp"
+        ),
         P::TextAlign => matches!(tag, "center" | "th"),
         _ => false,
     }
@@ -5882,7 +6032,7 @@ fn inherited_specified_value(
 
 fn resolve_inherited_keywords_node(
     node: &mut sm::Node,
-    parent_context: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    parent_context: &InheritedContext,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
@@ -5918,19 +6068,40 @@ fn resolve_inherited_keywords_node(
                 sm::StyleProperty::WhiteSpace,
             ] {
                 match inherited_specified_value(element, property, viewport, color_scheme) {
-                    InheritedSpecified::Absent => {}
+                    InheritedSpecified::Absent => {
+                        // Inherited properties have the parent's computed value when no
+                        // declaration applies to this element (CSS Cascade inherit-
+                        // defaulting). Materialize only a concretely proven parent value.
+                        if let Some((value, from)) = context.get(&property).cloned() {
+                            element.style.push(sm::StyleDeclaration {
+                                property,
+                                value: value.clone(),
+                                when: None,
+                                provenance: None,
+                                cascade: None,
+                                from: from.clone(),
+                            });
+                            context.insert(property, (value, from));
+                        }
+                    }
                     InheritedSpecified::Unknown => {
                         context.remove(&property);
                     }
                     InheritedSpecified::Value(value) => {
-                        context.insert(property, value);
+                        if let Some(declaration) = element
+                            .style
+                            .iter()
+                            .find(|declaration| declaration.property == property)
+                        {
+                            context.insert(property, (value, declaration.from.clone()));
+                        }
                     }
                     InheritedSpecified::InheritParent(index) => {
-                        if let Some(value) = parent_context.get(&property).cloned() {
+                        if let Some((value, from)) = parent_context.get(&property).cloned() {
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
                             }
-                            context.insert(property, value);
+                            context.insert(property, (value, from));
                         } else {
                             context.remove(&property);
                         }
@@ -5941,8 +6112,8 @@ fn resolve_inherited_keywords_node(
                         if let Some(value) = initial {
                             if let Some(declaration) = element.style.get_mut(index) {
                                 declaration.value = value.clone();
+                                context.insert(property, (value, declaration.from.clone()));
                             }
-                            context.insert(property, value);
                         } else {
                             context.remove(&property);
                         }
@@ -6027,9 +6198,11 @@ fn decide_with_merged_table(
     let mut residue = BTreeMap::new();
     let direction_rule_ids = exact_rule_ids(table, "direction");
     let writing_mode_rule_ids = exact_rule_ids(table, "writing-mode");
+    let completion_properties = cascade_model_properties(table);
     collect_decisions(
         root,
         table,
+        &completion_properties,
         direction_rule_ids.clone(),
         writing_mode_rule_ids.clone(),
         &tree,
@@ -6107,7 +6280,7 @@ pub(crate) fn decide_built_css_cascade(
         dom_attrs_closed,
     );
     if web_input {
-        apply_chromium_select_line_height(root);
+        apply_chromium_select_control_values(root);
     }
     report
 }
@@ -6118,14 +6291,15 @@ const CHROMIUM_SELECT_LINE_HEIGHT_REASON: &str = "Chromium computes line-height:
 /// whose used appearance is not `none` computes `line-height: normal`, whatever the author
 /// cascade says. With `appearance: none` the cascaded value applies. Measured in Chrome
 /// 158.0.8127.107 on macOS; other engines are tracked in #681.
-fn apply_chromium_select_line_height(node: &mut sm::Node) {
+fn apply_chromium_select_control_values(node: &mut sm::Node) {
     if let sm::Node::Element(element) = node
         && element.tag == "select"
     {
         adjust_select_line_height(element);
+        adjust_select_overflow(element);
     }
     for child in node.children_mut() {
-        apply_chromium_select_line_height(child);
+        apply_chromium_select_control_values(child);
     }
 }
 
@@ -6177,6 +6351,134 @@ fn adjust_select_line_height(element: &mut sm::Element) {
                 }
             }
         }
+    }
+}
+
+fn select_list_box(element: &sm::Element) -> bool {
+    let truthy = |expr: Option<&sm::Expr>| match expr {
+        Some(sm::Expr::Literal { value }) => match value {
+            Value::Bool(value) => *value,
+            Value::Number(value) => value.as_f64().is_some_and(|value| value > 1.0),
+            Value::String(value) => value.parse::<f64>().ok().is_some_and(|value| value > 1.0),
+            _ => false,
+        },
+        Some(_) => true,
+        None => false,
+    };
+    truthy(element.props.get("multiple")) || truthy(element.props.get("size"))
+}
+
+fn native_select_appearance(element: &sm::Element) -> Option<bool> {
+    let appearances: Vec<&sm::StyleDeclaration> = element
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == sm::StyleProperty::Appearance)
+        .collect();
+    if appearances
+        .iter()
+        .any(|declaration| declaration.when.is_some())
+    {
+        None
+    } else {
+        match appearances.last().map(|declaration| &declaration.value) {
+            None => Some(true),
+            Some(sm::StyleValue::Keyword { value }) => Some(value != "none"),
+            Some(_) => None,
+        }
+    }
+}
+
+/// Chromium baseline (rules/browser-chromium-ua-baseline.v1.json, `adjusters`): a
+/// drop-down select with native appearance uses overflow clip even when the author
+/// cascade supplies another overflow value. List-box selects keep their cascade.
+fn adjust_select_overflow(element: &mut sm::Element) {
+    if select_list_box(element) {
+        return;
+    }
+    let mut seen_overflow = BTreeSet::new();
+    element.style.retain(|declaration| {
+        if matches!(
+            declaration.property,
+            sm::StyleProperty::OverflowX | sm::StyleProperty::OverflowY
+        ) {
+            seen_overflow.insert(declaration.property)
+        } else {
+            true
+        }
+    });
+    let clip = sm::StyleValue::Keyword {
+        value: "clip".into(),
+    };
+    match native_select_appearance(element) {
+        Some(false) => {}
+        Some(true) => {
+            for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+                let mut seen = false;
+                for declaration in &mut element.style {
+                    if declaration.property != property {
+                        continue;
+                    }
+                    if seen {
+                        declaration.value = sm::StyleValue::Unresolved {
+                            text: declaration.from.text.clone(),
+                            reason: "duplicate overflow declarations after cascade completion"
+                                .into(),
+                            refinement: None,
+                        };
+                    } else {
+                        declaration.value = clip.clone();
+                        declaration.when = None;
+                        declaration.from = chromium_select_overflow_source();
+                        seen = true;
+                    }
+                }
+                if !seen {
+                    element.style.push(sm::StyleDeclaration {
+                        property,
+                        value: clip.clone(),
+                        when: None,
+                        provenance: None,
+                        cascade: None,
+                        from: chromium_select_overflow_source(),
+                    });
+                }
+            }
+        }
+        None => {
+            for declaration in &mut element.style {
+                if matches!(
+                    declaration.property,
+                    sm::StyleProperty::OverflowX | sm::StyleProperty::OverflowY
+                ) && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                {
+                    declaration.value = sm::StyleValue::Unresolved {
+                        text: declaration.from.text.clone(),
+                        reason: "Chromium computes overflow: clip for a native drop-down select; the select's appearance is unproven".into(),
+                        refinement: None,
+                    };
+                }
+            }
+        }
+    }
+}
+
+fn chromium_select_overflow_source() -> sm::StyleSource {
+    let json = dui_css::ua::CHROMIUM_UA_BASELINE;
+    let needle = "\"property\": \"overflow\"";
+    let start = json.find(needle).unwrap_or(0);
+    let before = &json[..start];
+    let line = before.matches('\n').count() as u32 + 1;
+    let column = (start - before.rfind('\n').map_or(0, |index| index + 1)) as u32 + 1;
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: "overflow: clip".into(),
+        location: sm::Location {
+            file: dui_css::ua::CHROMIUM_UA_BASELINE_PATH.into(),
+            line,
+            column,
+            start: start as u32,
+            end: (start + needle.len()) as u32,
+        },
     }
 }
 

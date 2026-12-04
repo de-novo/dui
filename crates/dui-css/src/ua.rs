@@ -13,6 +13,7 @@ use std::sync::OnceLock;
 pub const HTML_USER_AGENT_VERSION: u32 = 1;
 pub const HTML_USER_AGENT_PATH: &str = "dui-css/rules/html-user-agent.v1.css";
 pub const HTML_USER_AGENT_CSS: &str = include_str!("../rules/html-user-agent.v1.css");
+pub const CHROMIUM_UA_BASELINE_PATH: &str = "dui-css/rules/browser-chromium-ua-baseline.v1.json";
 pub const CHROMIUM_UA_BASELINE: &str =
     include_str!("../rules/browser-chromium-ua-baseline.v1.json");
 
@@ -61,6 +62,16 @@ pub fn html_user_agent_source_file() -> m::SourceFile {
         path: HTML_USER_AGENT_PATH.to_owned(),
         language: m::Language::Css,
         sha256: format!("{:x}", Sha256::digest(HTML_USER_AGENT_CSS.as_bytes())),
+        imports: Vec::new(),
+    }
+}
+
+/// Versioned synthetic source-file fact for the measured Chromium UA baseline.
+pub fn chromium_ua_baseline_source_file() -> m::SourceFile {
+    m::SourceFile {
+        path: CHROMIUM_UA_BASELINE_PATH.to_owned(),
+        language: m::Language::Json,
+        sha256: format!("{:x}", Sha256::digest(CHROMIUM_UA_BASELINE.as_bytes())),
         imports: Vec::new(),
     }
 }
