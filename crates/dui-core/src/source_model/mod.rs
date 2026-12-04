@@ -1372,6 +1372,8 @@ pub enum StyleProperty {
     MaxWidth,
     MinHeight,
     MaxHeight,
+    /// Preferred width-to-height ratio, following CSS Box Sizing aspect-ratio.
+    AspectRatio,
     // Color
     Color,
     Background,

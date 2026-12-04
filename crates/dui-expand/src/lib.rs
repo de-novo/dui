@@ -5279,6 +5279,13 @@ impl<'a> Expander<'a> {
                 ("height", RuntimeValue::String(raw)) => dui_css::value::length(raw)
                     .filter(|value| matches!(value, sm::StyleValue::Length { .. }))
                     .map(|value| (sm::StyleProperty::Height, value)),
+                ("aspectRatio", RuntimeValue::Number(value)) => (value.is_finite() && *value > 0.0)
+                    .then_some((
+                        sm::StyleProperty::AspectRatio,
+                        sm::StyleValue::Number { value: *value },
+                    )),
+                ("aspectRatio", RuntimeValue::String(raw)) => dui_css::value::aspect_ratio(raw)
+                    .map(|value| (sm::StyleProperty::AspectRatio, value)),
                 ("opacity", RuntimeValue::Number(value)) => Some((
                     sm::StyleProperty::Opacity,
                     sm::StyleValue::Number { value: *value },
@@ -9315,6 +9322,15 @@ mod tests {
                 value: json!("image-frame")
             })
         );
+        let aspect = root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::AspectRatio)
+            .expect("aspect-ratio declaration");
+        assert!(matches!(
+            aspect.value,
+            sm::StyleValue::Number { value } if (value - (1280.0 / 872.0)).abs() < 0.000001
+        ));
         assert!(root.unresolved_style.is_empty());
     }
 

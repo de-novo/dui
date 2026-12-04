@@ -187,6 +187,9 @@ impl Renderer for BrowserlessRenderer {
         if let Some(bootstrap) = &job.bootstrap_js {
             command.arg("--bootstrap-js").arg(bootstrap);
         }
+        if let Some(measurements) = &job.measurement_feedback {
+            command.arg("--measurements").arg(measurements);
+        }
         command
             .current_dir(&job.artifact_root)
             .stdin(Stdio::null())

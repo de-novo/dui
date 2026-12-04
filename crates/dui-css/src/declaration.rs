@@ -198,6 +198,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::Transform],
                 crate::value::transform_value(raw, crate::value::numeric_length),
             ),
+            "aspect-ratio" => (vec![P::AspectRatio], crate::value::aspect_ratio(raw)),
             "appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
@@ -236,4 +237,33 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             refinement: None,
         }),
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aspect_ratio_parses_positive_ratio_forms() {
+        for raw in ["1280 / 800", "1.6", "auto 1280/800"] {
+            let Some((props, V::Number { value })) = declaration("aspect-ratio", raw) else {
+                panic!("aspect ratio must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::AspectRatio]);
+            assert!((value - 1.6).abs() < 0.000001);
+        }
+        let Some((_, V::Keyword { value })) = declaration("aspect-ratio", "auto") else {
+            panic!("auto must remain the initial keyword")
+        };
+        assert_eq!(value, "auto");
+        for invalid in ["0", "1 / 0", "auto auto", "1 /"] {
+            let Some((_, value)) = declaration("aspect-ratio", invalid) else {
+                panic!("invalid aspect ratio must keep a declaration: {invalid}")
+            };
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
 }

@@ -684,6 +684,41 @@ pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
     (!operations.is_empty()).then_some(V::Transforms { operations })
 }
 
+/// Parse CSS Box Sizing `aspect-ratio` into its positive width/height quotient.
+/// `auto` alone is the initial keyword; `auto <ratio>` keeps the ratio because it is
+/// the preferred fallback when no intrinsic ratio exists. Other grammar stays unsupported.
+pub fn aspect_ratio(raw: &str) -> Option<V> {
+    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
+    let (has_auto, ratio_words) = match words.as_slice() {
+        [one] if one.eq_ignore_ascii_case("auto") => {
+            return Some(V::Keyword {
+                value: "auto".into(),
+            });
+        }
+        [first, rest @ ..] if first.eq_ignore_ascii_case("auto") => (true, rest),
+        [rest @ ..] => (false, rest),
+    };
+    let mut ratio_text: String = ratio_words.concat();
+    if ratio_text.is_empty() {
+        return None;
+    }
+    if has_auto && ratio_text.starts_with('/') {
+        ratio_text.remove(0);
+    }
+    let ratio = if let Some((width, height)) = ratio_text.split_once('/') {
+        let width = width.parse::<f64>().ok()?;
+        let height = height.parse::<f64>().ok()?;
+        if width > 0.0 && height > 0.0 {
+            width / height
+        } else {
+            return None;
+        }
+    } else {
+        ratio_text.parse::<f64>().ok()?
+    };
+    (ratio.is_finite() && ratio > 0.0).then_some(V::Number { value: ratio })
+}
+
 pub fn nonnegative_length(value: &V) -> bool {
     match value {
         V::Length { value, .. } => *value >= 0.,

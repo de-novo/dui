@@ -305,3 +305,172 @@ fn executed_images_above_the_individual_asset_bound_are_not_materialized() {
         "an image over 8 MiB must stay unmaterialized: {text}"
     );
 }
+
+fn report_json(path: &Path) -> Value {
+    serde_json::from_slice(&fs::read(path).expect("execution report")).expect("report json")
+}
+
+fn run_execute_with_report(root: &Path, out: &Path, report: &Path) -> (Value, String) {
+    run_expand(
+        root,
+        out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+        ],
+    )
+}
+
+#[test]
+fn layout_bridge_converges_and_measurement_reads_are_recorded() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const box = document.createElement('div');
+box.style.width = '100px';
+box.style.height = '40px';
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.appendChild(box);
+document.body.appendChild(root);
+const measure = () => {
+  const rect = box.getBoundingClientRect();
+  box.setAttribute('data-measure', String(rect.width));
+};
+measure();
+const observer = new ResizeObserver((entries) => {
+  box.setAttribute('data-observer', String(entries[0].contentRect.width));
+});
+observer.observe(box);
+"#,
+    );
+    let out = directory.path().join("measured.json");
+    let report = directory.path().join("measured-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("data-measure"), "{expanded}");
+    assert!(expanded.contains("\"value\": \"100\""), "{expanded}");
+    let report = report_json(&report);
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["maxRounds"], 4);
+    assert_eq!(bridge["converged"], true);
+    assert_eq!(bridge["rounds"].as_array().map(Vec::len), Some(2));
+    assert!(
+        bridge.to_string().contains("getBoundingClientRect"),
+        "{bridge}"
+    );
+    assert!(bridge.to_string().contains("ResizeObserver"), "{bridge}");
+}
+
+#[test]
+fn layout_bridge_stops_at_the_documented_round_bound() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const box = document.createElement('div');
+box.style.height = '10px';
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.appendChild(box);
+document.body.appendChild(root);
+const measured = box.getBoundingClientRect().width;
+box.style.width = !Number.isFinite(measured) ? '100px' : measured === 100 ? '200px' : '100px';
+box.setAttribute('data-measured', String(measured));
+"#,
+    );
+    let out = directory.path().join("oscillating.json");
+    let report = directory.path().join("oscillating-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    let report = report_json(&report);
+    let bridge = &report["layoutBridge"];
+    assert_eq!(bridge["maxRounds"], 4);
+    assert_eq!(bridge["converged"], false);
+    assert_eq!(bridge["rounds"].as_array().map(Vec::len), Some(4));
+}
+
+#[test]
+fn unknown_measurement_is_nan_and_marks_the_element_unresolved() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const box = document.createElement('div');
+box.style.width = '100px';
+box.style.height = '10px';
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.appendChild(box);
+document.body.appendChild(root);
+box.setAttribute('data-measured', String(box.offsetLeft));
+"#,
+    );
+    let out = directory.path().join("unknown-measurement.json");
+    let report = directory.path().join("unknown-measurement-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("data-dui-measurement"), "{expanded}");
+    assert!(expanded.contains("unresolved"), "{expanded}");
+    assert!(expanded.contains("NaN"), "{expanded}");
+    assert!(
+        !expanded.contains("\\\"0\\\"\n      },\n      \"kind\": \"literal\""),
+        "{expanded}"
+    );
+    let report = report_json(&report);
+    assert!(
+        report["layoutBridge"].to_string().contains("offsetLeft"),
+        "{}",
+        report["layoutBridge"]
+    );
+    assert!(
+        report["layoutBridge"].to_string().contains("unknown"),
+        "{}",
+        report["layoutBridge"]
+    );
+}
+
+#[test]
+fn layout_bridge_scales_bounding_rects_but_not_resize_observer_content_boxes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const box = document.createElement('div');
+box.style.width = '100px';
+box.style.height = '40px';
+box.style.transform = 'scale(0.5)';
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.appendChild(box);
+document.body.appendChild(root);
+box.setAttribute('data-rect', String(box.getBoundingClientRect().width));
+const observer = new ResizeObserver((entries) => {
+  box.setAttribute('data-content', String(entries[0].contentRect.width));
+});
+observer.observe(box);
+"#,
+    );
+    let out = directory.path().join("transformed-measurement.json");
+    let report = directory.path().join("transformed-measurement-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    let expanded: Value =
+        serde_json::from_slice(&fs::read(&out).expect("expanded output")).expect("expanded json");
+    let text = expanded.to_string();
+    assert!(text.contains("data-rect"), "{text}");
+    assert!(
+        text.contains("\"value\":\"50\"") || text.contains("\"value\": \"50\""),
+        "{text}"
+    );
+    assert!(text.contains("data-content"), "{text}");
+    assert!(
+        text.contains("\"value\":\"100\"") || text.contains("\"value\": \"100\""),
+        "{text}"
+    );
+}

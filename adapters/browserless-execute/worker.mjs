@@ -25,6 +25,7 @@ const seed = Number(opt('--seed') ?? 0x762762);
 const statePath = opt('--state-json');
 const entryOverride = opt('--module');
 const bootstrapPath = opt('--bootstrap-js');
+const measurementsPath = opt('--measurements');
 const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
 if (!htmlPath) {
   console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
@@ -198,7 +199,194 @@ class NeverObserver {
   disconnect() {}
   takeRecords() { return []; }
 }
-if (!window.ResizeObserver) define('ResizeObserver', NeverObserver);
+
+const layoutMeasurements = (() => {
+  if (!measurementsPath) return { round: 0, boxes: {} };
+  try {
+    const value = JSON.parse(readFileSync(measurementsPath, 'utf8'));
+    return {
+      round: Number.isFinite(value.round) ? value.round : 0,
+      boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
+    };
+  } catch {
+    return { round: 0, boxes: {} };
+  }
+})();
+const measurementReads = [];
+let measurementReadCount = 0;
+let measurementReadsTruncated = 0;
+const unresolvedMeasurementElements = new WeakMap();
+function finiteMeasurement(box) {
+  return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
+}
+function measurementBoxFor(element) {
+  const key = xpath(element);
+  const box = layoutMeasurements.boxes[key];
+  return finiteMeasurement(box) ? { key, box } : { key, box: null };
+}
+function recordMeasurementRead(element, api, found) {
+  measurementReadCount += 1;
+  if (!found.box) {
+    const prior = unresolvedMeasurementElements.get(element) ?? [];
+    if (!prior.includes(api)) prior.push(api);
+    unresolvedMeasurementElements.set(element, prior);
+  }
+  if (measurementReads.length < 1024) {
+    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown' });
+  } else {
+    measurementReadsTruncated += 1;
+  }
+}
+function rectObject(x, y, widthValue, heightValue) {
+  return {
+    x,
+    y,
+    width: widthValue,
+    height: heightValue,
+    top: y,
+    right: x + widthValue,
+    bottom: y + heightValue,
+    left: x,
+    toJSON() {
+      return {
+        x: this.x,
+        y: this.y,
+        width: this.width,
+        height: this.height,
+        top: this.top,
+        right: this.right,
+        bottom: this.bottom,
+        left: this.left,
+      };
+    },
+  };
+}
+function unknownRect() {
+  return rectObject(NaN, NaN, NaN, NaN);
+}
+function transformNeedsVisualRect(element) {
+  for (let current = element; current; current = current.parentElement) {
+    const transform = `${current.style?.getPropertyValue?.('transform') ?? ''} ${current.getAttribute?.('transform') ?? ''}`.toLowerCase();
+    if (/matrix\([^)]*\)/.test(transform)) {
+      const values = /matrix\(([^)]*)\)/.exec(transform)?.[1].split(',').map((part) => Number(part.trim())) ?? [];
+      if (values.length >= 4 && (Math.abs(values[0] - 1) > 1e-9 || Math.abs(values[1]) > 1e-9 || Math.abs(values[2]) > 1e-9 || Math.abs(values[3] - 1) > 1e-9)) return true;
+    }
+    if (/(scale|rotate|skew|matrix3d|perspective)\(/.test(transform)) return true;
+  }
+  return false;
+}
+function measuredRect(element, api) {
+  const found = measurementBoxFor(element);
+  const useVisual = found.box && transformNeedsVisualRect(element);
+  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  recordMeasurementRead(element, api, { ...found, box });
+  if (!box) return unknownRect();
+  const visual = useVisual && box.visualStatus !== 'unresolved';
+  return rectObject(
+    visual ? (box.visualX ?? box.x) : box.x,
+    visual ? (box.visualY ?? box.y) : box.y,
+    visual ? (box.visualWidth ?? box.width) : box.width,
+    visual ? (box.visualHeight ?? box.height) : box.height,
+  );
+}
+function measuredNumber(element, api, pick) {
+  const found = measurementBoxFor(element);
+  recordMeasurementRead(element, api, found);
+  return found.box ? pick(found.box) : NaN;
+}
+function installMeasurementBridge() {
+  const prototypes = [
+    window.Element?.prototype,
+    window.HTMLElement?.prototype,
+    window.SVGElement?.prototype,
+  ].filter((prototype, index, all) => prototype && all.indexOf(prototype) === index);
+  if (!prototypes.length) return;
+  for (const prototype of prototypes) {
+    Object.defineProperty(prototype, 'getBoundingClientRect', {
+      configurable: true,
+      writable: true,
+      value() { return measuredRect(this, 'getBoundingClientRect'); },
+    });
+    Object.defineProperty(prototype, 'getClientRects', {
+      configurable: true,
+      writable: true,
+      value() { return [measuredRect(this, 'getClientRects')]; },
+    });
+  }
+  const numberProperties = {
+    clientWidth: (box) => box.clientWidth ?? box.width,
+    clientHeight: (box) => box.clientHeight ?? box.height,
+    clientLeft: (box) => box.border?.left ?? 0,
+    clientTop: (box) => box.border?.top ?? 0,
+    offsetWidth: (box) => box.width,
+    offsetHeight: (box) => box.height,
+  };
+  for (const prototype of prototypes) {
+    for (const [name, pick] of Object.entries(numberProperties)) {
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get() { return measuredNumber(this, name, pick); },
+      });
+    }
+    for (const name of ['offsetLeft', 'offsetTop', 'scrollWidth', 'scrollHeight']) {
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get() {
+          const found = measurementBoxFor(this);
+          recordMeasurementRead(this, name, { ...found, box: null });
+          return NaN;
+        },
+      });
+    }
+  }
+  class LayoutResizeObserver {
+    constructor(callback) {
+      this.callback = callback;
+      this.observed = new Set();
+    }
+    observe(element) {
+      if (!element || this.observed.has(element)) return;
+      this.observed.add(element);
+      queueMicrotask(() => this.deliver(element));
+    }
+    unobserve(element) {
+      this.observed.delete(element);
+    }
+    disconnect() {
+      this.observed.clear();
+    }
+    takeRecords() { return []; }
+    deliver(element) {
+      if (!this.observed.has(element)) return;
+      const found = measurementBoxFor(element);
+      recordMeasurementRead(element, 'ResizeObserver', found);
+      const box = found.box;
+      const contentRect = box
+        ? rectObject(
+            box.contentX ?? box.x,
+            box.contentY ?? box.y,
+            box.contentWidth ?? box.width,
+            box.contentHeight ?? box.height,
+          )
+        : unknownRect();
+      const borderBoxSize = [{ inlineSize: box?.width ?? NaN, blockSize: box?.height ?? NaN }];
+      const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
+      try {
+        this.callback([{
+          target: element,
+          contentRect,
+          borderBoxSize,
+          contentBoxSize,
+          devicePixelContentBoxSize: contentBoxSize,
+        }], this);
+      } catch (error) {
+        errors.push({ type: 'resize-observer-error', message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+  define('ResizeObserver', LayoutResizeObserver);
+}
+installMeasurementBridge();
 if (!window.IntersectionObserver) define('IntersectionObserver', NeverObserver);
 if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
 // jsdom has no raster canvas. The execution spike needs the DOM tree, not pixels;
@@ -784,10 +972,13 @@ function serializeNode(node) {
   if (node.nodeType !== 1) return null;
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  const measurementReadsForNode = unresolvedMeasurementElements.get(node);
   return {
     kind: 'element',
     tag: node.localName,
     attributes: attrs,
+    xpath: xpath(node),
+    measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: provenanceFor(node),
     children: [...node.childNodes].map(serializeNode).filter(Boolean),
   };
@@ -987,7 +1178,7 @@ for (let round = 0; round < 4; round += 1) {
 
 const elements = serializeElements();
 const result = {
-  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, width, height, fixedNow, seed },
+  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settled: moduleError === null,
   moduleError,
   errors,
@@ -999,6 +1190,12 @@ const result = {
   html: window.document.documentElement.outerHTML,
   elements,
   tree: serializeDocumentTree(),
+  measurementReads: {
+    round: layoutMeasurements.round,
+    count: measurementReadCount,
+    truncated: measurementReadsTruncated,
+    reads: measurementReads,
+  },
   timerDrain,
   metrics: {
     wallMs: Math.round((performance.now() - started) * 100) / 100,

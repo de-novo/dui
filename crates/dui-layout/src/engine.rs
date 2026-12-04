@@ -37,6 +37,15 @@ pub struct TextLineFragment {
     pub style: TextStyle,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeSizes {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoxNode {
@@ -48,6 +57,10 @@ pub struct BoxNode {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    #[serde(default)]
+    pub border: EdgeSizes,
+    #[serde(default)]
+    pub padding: EdgeSizes,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -156,6 +169,11 @@ struct Record {
     translate_x: Option<sm::Length>,
     translate_y: Option<sm::Length>,
     order: i64,
+    unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    font_size: f64,
+    positioned: bool,
+    position: Option<String>,
+    transformed: bool,
 }
 
 struct Builder<'a> {
@@ -186,6 +204,494 @@ fn number(
 ) -> Option<f64> {
     match values.get(&property) {
         Some(sm::StyleValue::Number { value }) => Some(*value),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Debug)]
+enum CalcExpr {
+    Value(CalcNumeric),
+    Add(Box<CalcExpr>, Box<CalcExpr>),
+    Sub(Box<CalcExpr>, Box<CalcExpr>),
+    Mul(Box<CalcExpr>, Box<CalcExpr>),
+    Div(Box<CalcExpr>, Box<CalcExpr>),
+    Min(Vec<CalcExpr>),
+    Max(Vec<CalcExpr>),
+    Clamp(Box<CalcExpr>, Box<CalcExpr>, Box<CalcExpr>),
+}
+
+#[derive(Clone, Copy, Debug)]
+enum CalcNumeric {
+    Length { px: f64, percent: f64 },
+    Number(f64),
+}
+
+impl CalcNumeric {
+    fn length(self) -> Option<(f64, f64)> {
+        match self {
+            Self::Length { px, percent } => Some((px, percent)),
+            Self::Number(_) => None,
+        }
+    }
+}
+
+struct CalcParser<'a> {
+    text: &'a str,
+    bytes: &'a [u8],
+    pos: usize,
+    env: LayoutEnvironment,
+    font_size: f64,
+}
+
+impl<'a> CalcParser<'a> {
+    fn new(text: &'a str, env: LayoutEnvironment, font_size: f64) -> Self {
+        Self {
+            text,
+            bytes: text.as_bytes(),
+            pos: 0,
+            env,
+            font_size,
+        }
+    }
+
+    fn skip_ws(&mut self) {
+        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        self.skip_ws();
+        self.bytes.get(self.pos).copied()
+    }
+
+    fn take(&mut self, byte: u8) -> bool {
+        if self.peek() == Some(byte) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn parse_sum(&mut self) -> Option<CalcExpr> {
+        let mut left = self.parse_product()?;
+        loop {
+            let save = self.pos;
+            let Some(op) = self.peek() else { break };
+            if op != b'+' && op != b'-' {
+                break;
+            }
+            self.pos += 1;
+            let Some(right) = self.parse_product() else {
+                self.pos = save;
+                break;
+            };
+            left = if op == b'+' {
+                CalcExpr::Add(Box::new(left), Box::new(right))
+            } else {
+                CalcExpr::Sub(Box::new(left), Box::new(right))
+            };
+        }
+        Some(left)
+    }
+
+    fn parse_product(&mut self) -> Option<CalcExpr> {
+        let mut left = self.parse_primary()?;
+        loop {
+            let save = self.pos;
+            let Some(op) = self.peek() else { break };
+            if op != b'*' && op != b'/' {
+                break;
+            }
+            self.pos += 1;
+            let Some(right) = self.parse_primary() else {
+                self.pos = save;
+                break;
+            };
+            left = if op == b'*' {
+                CalcExpr::Mul(Box::new(left), Box::new(right))
+            } else {
+                CalcExpr::Div(Box::new(left), Box::new(right))
+            };
+        }
+        Some(left)
+    }
+
+    fn parse_primary(&mut self) -> Option<CalcExpr> {
+        self.skip_ws();
+        if self.take(b'(') {
+            let inner = self.parse_sum()?;
+            if !self.take(b')') {
+                return None;
+            }
+            return Some(inner);
+        }
+        if matches!(self.peek(), Some(b'+') | Some(b'-')) {
+            let negative = self.peek() == Some(b'-');
+            self.pos += 1;
+            let inner = self.parse_primary()?;
+            return Some(if negative {
+                CalcExpr::Mul(
+                    Box::new(CalcExpr::Value(CalcNumeric::Number(-1.0))),
+                    Box::new(inner),
+                )
+            } else {
+                inner
+            });
+        }
+        if self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_alphabetic())
+        {
+            let start = self.pos;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_alphabetic())
+            {
+                self.pos += 1;
+            }
+            let name = self.text[start..self.pos].to_ascii_lowercase();
+            if !self.take(b'(') {
+                return None;
+            }
+            let mut args = Vec::new();
+            loop {
+                args.push(self.parse_sum()?);
+                self.skip_ws();
+                if self.take(b')') {
+                    break;
+                }
+                if !self.take(b',') {
+                    return None;
+                }
+            }
+            return match name.as_str() {
+                "calc" if args.len() == 1 => args.into_iter().next(),
+                "min" if !args.is_empty() => Some(CalcExpr::Min(args)),
+                "max" if !args.is_empty() => Some(CalcExpr::Max(args)),
+                "clamp" if args.len() == 3 => {
+                    let mut args = args.into_iter();
+                    Some(CalcExpr::Clamp(
+                        Box::new(args.next()?),
+                        Box::new(args.next()?),
+                        Box::new(args.next()?),
+                    ))
+                }
+                _ => None,
+            };
+        }
+        self.parse_number()
+    }
+
+    fn parse_number(&mut self) -> Option<CalcExpr> {
+        self.skip_ws();
+        let start = self.pos;
+        if matches!(self.bytes.get(self.pos), Some(b'+') | Some(b'-')) {
+            self.pos += 1;
+        }
+        let mut digits = false;
+        while self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_digit())
+        {
+            digits = true;
+            self.pos += 1;
+        }
+        if self.bytes.get(self.pos) == Some(&b'.') {
+            self.pos += 1;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_digit())
+            {
+                digits = true;
+                self.pos += 1;
+            }
+        }
+        if !digits {
+            self.pos = start;
+            return None;
+        }
+        if matches!(self.bytes.get(self.pos), Some(b'e') | Some(b'E')) {
+            let exponent = self.pos;
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+') | Some(b'-')) {
+                self.pos += 1;
+            }
+            let exponent_digits = self.pos;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_digit())
+            {
+                self.pos += 1;
+            }
+            if self.pos == exponent_digits {
+                self.pos = exponent;
+            }
+        }
+        let number: f64 = self.text[start..self.pos].parse().ok()?;
+        let unit_start = self.pos;
+        while self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_alphabetic())
+        {
+            self.pos += 1;
+        }
+        let mut unit = self.text[unit_start..self.pos].to_ascii_lowercase();
+        if self.bytes.get(self.pos) == Some(&b'%') {
+            self.pos += 1;
+            unit.push('%');
+        }
+        let numeric = if unit.is_empty() {
+            CalcNumeric::Number(number)
+        } else if unit == "%" {
+            CalcNumeric::Length {
+                px: 0.0,
+                percent: number,
+            }
+        } else {
+            let length_unit = match unit.as_str() {
+                "px" => Some(sm::LengthUnit::Px),
+                "dp" => Some(sm::LengthUnit::Dp),
+                "sp" => Some(sm::LengthUnit::Sp),
+                "rem" => Some(sm::LengthUnit::Rem),
+                "em" => Some(sm::LengthUnit::Em),
+                "pt" => Some(sm::LengthUnit::Pt),
+                "vw" => Some(sm::LengthUnit::Vw),
+                "svw" => Some(sm::LengthUnit::Svw),
+                "lvw" => Some(sm::LengthUnit::Lvw),
+                "dvw" => Some(sm::LengthUnit::Dvw),
+                "vh" => Some(sm::LengthUnit::Vh),
+                "svh" => Some(sm::LengthUnit::Svh),
+                "lvh" => Some(sm::LengthUnit::Lvh),
+                "dvh" => Some(sm::LengthUnit::Dvh),
+                "vmin" => Some(sm::LengthUnit::Vmin),
+                "vmax" => Some(sm::LengthUnit::Vmax),
+                _ => None,
+            }?;
+            let length = sm::Length {
+                value: number,
+                unit: length_unit,
+            };
+            CalcNumeric::Length {
+                px: value_length_px(
+                    &sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    },
+                    self.env,
+                    self.font_size,
+                    0.0,
+                )?,
+                percent: 0.0,
+            }
+        };
+        Some(CalcExpr::Value(numeric))
+    }
+
+    fn finish(mut self) -> Option<CalcExpr> {
+        let expr = self.parse_sum()?;
+        self.skip_ws();
+        (self.pos == self.bytes.len()).then_some(expr)
+    }
+}
+
+fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
+    match expr {
+        CalcExpr::Value(value) => Some(*value),
+        CalcExpr::Add(left, right) | CalcExpr::Sub(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let right = eval_calc(right, percent_basis)?;
+            let sign = if matches!(expr, CalcExpr::Add(..)) {
+                1.0
+            } else {
+                -1.0
+            };
+            match (left, right) {
+                (
+                    CalcNumeric::Length {
+                        px: left_px,
+                        percent: left_percent,
+                    },
+                    CalcNumeric::Length {
+                        px: right_px,
+                        percent: right_percent,
+                    },
+                ) => Some(CalcNumeric::Length {
+                    px: left_px + sign * right_px,
+                    percent: left_percent + sign * right_percent,
+                }),
+                (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
+                    Some(CalcNumeric::Number(left + sign * right))
+                }
+                _ => None,
+            }
+        }
+        CalcExpr::Mul(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let right = eval_calc(right, percent_basis)?;
+            match (left, right) {
+                (CalcNumeric::Length { px, percent }, CalcNumeric::Number(factor))
+                | (CalcNumeric::Number(factor), CalcNumeric::Length { px, percent }) => {
+                    Some(CalcNumeric::Length {
+                        px: px * factor,
+                        percent: percent * factor,
+                    })
+                }
+                (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
+                    Some(CalcNumeric::Number(left * right))
+                }
+                _ => None,
+            }
+        }
+        CalcExpr::Div(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let CalcNumeric::Number(divisor) = eval_calc(right, percent_basis)? else {
+                return None;
+            };
+            if divisor == 0.0 {
+                return None;
+            }
+            match left {
+                CalcNumeric::Length { px, percent } => Some(CalcNumeric::Length {
+                    px: px / divisor,
+                    percent: percent / divisor,
+                }),
+                CalcNumeric::Number(value) => Some(CalcNumeric::Number(value / divisor)),
+            }
+        }
+        CalcExpr::Min(args) | CalcExpr::Max(args) => {
+            let mut best: Option<(CalcNumeric, f64)> = None;
+            for arg in args {
+                let value = eval_calc(arg, percent_basis)?;
+                let (px, percent) = value.length()?;
+                let total = px + percent * percent_basis / 100.0;
+                best = Some(match best {
+                    None => (value, total),
+                    Some((best_value, best_total)) => {
+                        let replace = if matches!(expr, CalcExpr::Min(_)) {
+                            total < best_total
+                        } else {
+                            total > best_total
+                        };
+                        if replace {
+                            (value, total)
+                        } else {
+                            (best_value, best_total)
+                        }
+                    }
+                });
+            }
+            best.map(|(value, _)| value)
+        }
+        CalcExpr::Clamp(min, preferred, max) => {
+            let min = eval_calc(min, percent_basis)?;
+            let preferred = eval_calc(preferred, percent_basis)?;
+            let max = eval_calc(max, percent_basis)?;
+            let (min_px, min_percent) = min.length()?;
+            let (preferred_px, preferred_percent) = preferred.length()?;
+            let (max_px, max_percent) = max.length()?;
+            let min_total = min_px + min_percent * percent_basis / 100.0;
+            let preferred_total = preferred_px + preferred_percent * percent_basis / 100.0;
+            let max_total = max_px + max_percent * percent_basis / 100.0;
+            if preferred_total <= min_total {
+                Some(min)
+            } else if preferred_total >= max_total {
+                Some(max)
+            } else {
+                Some(preferred)
+            }
+        }
+    }
+}
+
+fn calc_operators_have_required_whitespace(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    for (index, byte) in bytes.iter().enumerate() {
+        if *byte != b'+' && *byte != b'-' {
+            continue;
+        }
+        let previous = bytes[..index]
+            .iter()
+            .rev()
+            .copied()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let next = bytes[index + 1..]
+            .iter()
+            .copied()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let exponent_sign = index > 0 && matches!(bytes[index - 1], b'e' | b'E');
+        let unary = exponent_sign
+            || matches!(
+                previous,
+                None | Some(b'(') | Some(b',') | Some(b'+') | Some(b'-') | Some(b'*') | Some(b'/')
+            );
+        if !unary
+            && previous
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'%' || byte == b')')
+            && !(index > 0 && bytes[index - 1].is_ascii_whitespace())
+        {
+            return false;
+        }
+        if !unary
+            && previous
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'%' || byte == b')')
+            && !next
+                .is_some_and(|_| index + 1 < bytes.len() && bytes[index + 1].is_ascii_whitespace())
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn parse_calc_length(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<f64> {
+    let trimmed = text.trim();
+    if !calc_operators_have_required_whitespace(trimmed) {
+        return None;
+    }
+    if trimmed.len() < 6
+        || !trimmed
+            .get(..5)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc("))
+    {
+        return None;
+    }
+    if !trimmed.ends_with(')') {
+        return None;
+    }
+    let inner = &trimmed[5..trimmed.len() - 1];
+    let expr = CalcParser::new(inner, env, font_size).finish()?;
+    let value = eval_calc(&expr, percent_basis)?;
+    let (px, percent) = value.length()?;
+    let resolved = px + percent * percent_basis / 100.0;
+    resolved.is_finite().then_some(resolved)
+}
+
+fn unresolved_calc_text(value: &sm::StyleValue) -> Option<&str> {
+    match value {
+        sm::StyleValue::Unresolved { text, .. } if text.trim_start().len() >= 6 => {
+            (text.trim().len() >= 5
+                && text
+                    .trim()
+                    .get(..5)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc(")))
+            .then_some(text.as_str())
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().and_then(unresolved_calc_text)
+        }
         _ => None,
     }
 }
@@ -423,6 +929,7 @@ fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
             .map(|(property, value)| (*property, value.clone()))
             .collect(),
         unresolved: style.unresolved.clone(),
+        unresolved_values: BTreeMap::new(),
     }
 }
 
@@ -559,12 +1066,13 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" | "canvas" => Some((0.0, 0.0)),
         "img" => {
-            let width = number_prop(element, "width");
-            let height = number_prop(element, "height");
-            if let (Some(width), Some(height)) = (width, height) {
-                Some((width, height))
-            } else {
-                Some((0.0, 0.0))
+            let width =
+                number_prop(element, "width").or_else(|| number_prop(element, "intrinsicWidth"));
+            let height =
+                number_prop(element, "height").or_else(|| number_prop(element, "intrinsicHeight"));
+            match (width, height) {
+                (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some((width, height)),
+                _ => None,
             }
         }
         "svg" => {
@@ -1019,6 +1527,11 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     }
     if let Some(value) = dimension(env, font_size, style.values.get(&sm::StyleProperty::Height)) {
         out.size.height = value;
+    }
+    if let Some(value) = number(&style.values, sm::StyleProperty::AspectRatio)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+    {
+        out.aspect_ratio = Some(value as f32);
     }
     if let Some(value) = length_auto(
         env,
@@ -1969,7 +2482,8 @@ impl<'a> Builder<'a> {
         measure_insets: Size<f64>,
     ) -> NodeId {
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
-        if let Some((natural_width, natural_height)) = intrinsic
+        if taffy_style.aspect_ratio.is_none()
+            && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
         {
@@ -2019,6 +2533,7 @@ impl<'a> Builder<'a> {
             None
         };
         let inline_align = flex_horizontal_align.or(inline_align);
+        let font_size = text_style.font.size;
         let context = LeafContext {
             text,
             style: text_style,
@@ -2054,6 +2569,17 @@ impl<'a> Builder<'a> {
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
+            unresolved_values: style.unresolved_values.clone(),
+            font_size,
+            positioned: !matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                None | Some("static")
+            ),
+            position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
         });
         node
     }
@@ -2206,6 +2732,7 @@ impl<'a> Builder<'a> {
         let anonymous_style = ComputedStyle {
             values,
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
         let previous_row_column = self.table_row_column.replace(0);
@@ -2243,6 +2770,11 @@ impl<'a> Builder<'a> {
             translate_x: None,
             translate_y: None,
             order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size: 16.0,
+            positioned: false,
+            position: None,
+            transformed: false,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -2298,6 +2830,11 @@ impl<'a> Builder<'a> {
             translate_x: None,
             translate_y: None,
             order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size: 16.0,
+            positioned: false,
+            position: None,
+            transformed: false,
         });
         self.tables.push(TableLayoutPlan {
             table,
@@ -2505,6 +3042,7 @@ impl<'a> Builder<'a> {
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         if element.tag == "svg"
+            && taffy_style.aspect_ratio.is_none()
             && let Some((natural_width, natural_height)) = intrinsic
             && natural_width > 0.0
             && natural_height > 0.0
@@ -2611,6 +3149,17 @@ impl<'a> Builder<'a> {
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
+            unresolved_values: style.unresolved_values.clone(),
+            font_size: text_style(&style, self.env).font.size,
+            positioned: !matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                None | Some("static")
+            ),
+            position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -2999,6 +3548,18 @@ fn absolute_box(
         y,
         width,
         height,
+        border: EdgeSizes {
+            left: f64::from(layout.border.left),
+            top: f64::from(layout.border.top),
+            right: f64::from(layout.border.right),
+            bottom: f64::from(layout.border.bottom),
+        },
+        padding: EdgeSizes {
+            left: f64::from(layout.padding.left),
+            top: f64::from(layout.padding.top),
+            right: f64::from(layout.padding.right),
+            bottom: f64::from(layout.padding.bottom),
+        },
         unresolved: record.unresolved.clone(),
         text_lines: Vec::new(),
         children: Vec::new(),
@@ -3079,6 +3640,8 @@ fn absolute_box(
                         y: content_y + top,
                         width: right - left,
                         height: bottom - top,
+                        border: EdgeSizes::default(),
+                        padding: EdgeSizes::default(),
                         unresolved: item.unresolved.clone(),
                         text_lines: Vec::new(),
                         children: Vec::new(),
@@ -3544,6 +4107,191 @@ fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
     }
 }
 
+fn calc_length_property_name(property: sm::StyleProperty) -> Option<&'static str> {
+    Some(match property {
+        sm::StyleProperty::Width => "width",
+        sm::StyleProperty::Height => "height",
+        sm::StyleProperty::MinWidth => "minWidth",
+        sm::StyleProperty::MaxWidth => "maxWidth",
+        sm::StyleProperty::MinHeight => "minHeight",
+        sm::StyleProperty::MaxHeight => "maxHeight",
+        sm::StyleProperty::Top => "top",
+        sm::StyleProperty::Right => "right",
+        sm::StyleProperty::Bottom => "bottom",
+        sm::StyleProperty::Left => "left",
+        _ => return None,
+    })
+}
+
+fn horizontal_calc_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::Width
+            | sm::StyleProperty::MinWidth
+            | sm::StyleProperty::MaxWidth
+            | sm::StyleProperty::Left
+            | sm::StyleProperty::Right
+    )
+}
+
+fn vertical_calc_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::Height
+            | sm::StyleProperty::MinHeight
+            | sm::StyleProperty::MaxHeight
+            | sm::StyleProperty::Top
+            | sm::StyleProperty::Bottom
+    )
+}
+
+fn set_resolved_calc_length(taffy_style: &mut taffy::Style, property: sm::StyleProperty, px: f64) {
+    let size_px = px.max(0.0) as f32;
+    match property {
+        sm::StyleProperty::Width => taffy_style.size.width = Dimension::length(size_px),
+        sm::StyleProperty::Height => taffy_style.size.height = Dimension::length(size_px),
+        sm::StyleProperty::MinWidth => {
+            taffy_style.min_size.width = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MinHeight => {
+            taffy_style.min_size.height = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MaxWidth => {
+            taffy_style.max_size.width = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MaxHeight => {
+            taffy_style.max_size.height = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::Top => taffy_style.inset.top = LengthPercentageAuto::length(px as f32),
+        sm::StyleProperty::Right => {
+            taffy_style.inset.right = LengthPercentageAuto::length(px as f32)
+        }
+        sm::StyleProperty::Bottom => {
+            taffy_style.inset.bottom = LengthPercentageAuto::length(px as f32)
+        }
+        sm::StyleProperty::Left => taffy_style.inset.left = LengthPercentageAuto::length(px as f32),
+        _ => {}
+    }
+}
+
+fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
+    let mut parent = records[index].parent;
+    while let Some(taffy) = parent {
+        let parent_index = records.iter().position(|record| record.taffy == taffy)?;
+        let candidate = &records[parent_index];
+        if candidate.positioned || candidate.transformed {
+            return Some(parent_index);
+        }
+        parent = candidate.parent;
+    }
+    None
+}
+
+fn dimension_resolution_is_proven(record: &Record, horizontal: bool) -> bool {
+    let prefixes: &[&str] = if horizontal {
+        &["width:", "minWidth:", "maxWidth:"]
+    } else {
+        &["height:", "minHeight:", "maxHeight:"]
+    };
+    !record
+        .unresolved
+        .iter()
+        .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+}
+
+// CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
+// <https://www.w3.org/TR/css-values-4/#calc-computed-value>. For absolutely positioned boxes the
+// containing block is the padding box of the nearest positioned ancestor (CSS Sizing 3 §2.1,
+// <https://www.w3.org/TR/css-sizing-3/#containing-block>). That box is independent of the
+// out-of-flow child, so a first layout pass proves the basis without turning unknown into zero.
+fn resolve_absolute_percentage_calcs(
+    builder: &mut Builder<'_>,
+    viewport: Size2,
+) -> Result<bool, LayoutError> {
+    let mut updates = Vec::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        if record.position.as_deref() != Some("absolute") || record.unresolved_values.is_empty() {
+            continue;
+        }
+        let (basis_width, basis_height) = if let Some(parent_index) =
+            absolute_containing_block_index(&builder.records, index)
+        {
+            let parent = &builder.records[parent_index];
+            let layout = builder
+                .tree
+                .layout(parent.taffy)
+                .map_err(|error| LayoutError(error.to_string()))?;
+            let width = f64::from(layout.size.width)
+                - f64::from(layout.border.left)
+                - f64::from(layout.border.right);
+            let height = f64::from(layout.size.height)
+                - f64::from(layout.border.top)
+                - f64::from(layout.border.bottom);
+            (
+                (width >= 0.0 && dimension_resolution_is_proven(parent, true)).then_some(width),
+                (height >= 0.0 && dimension_resolution_is_proven(parent, false)).then_some(height),
+            )
+        } else {
+            (Some(viewport.width), Some(viewport.height))
+        };
+        for (property, value) in &record.unresolved_values {
+            let horizontal = horizontal_calc_property(*property);
+            let vertical = vertical_calc_property(*property);
+            if !horizontal && !vertical {
+                continue;
+            }
+            let Some(text) = unresolved_calc_text(value) else {
+                continue;
+            };
+            let basis = if horizontal {
+                basis_width
+            } else {
+                basis_height
+            };
+            let Some(basis) = basis.filter(|basis| basis.is_finite()) else {
+                continue;
+            };
+            let Some(px) = parse_calc_length(text, builder.env, record.font_size, basis) else {
+                continue;
+            };
+            updates.push((record.taffy, *property, px));
+        }
+    }
+    if updates.is_empty() {
+        return Ok(false);
+    }
+    let mut changed = Vec::new();
+    for (taffy, property, px) in updates {
+        let mut taffy_style = builder
+            .tree
+            .style(taffy)
+            .cloned()
+            .map_err(|error| LayoutError(error.to_string()))?;
+        set_resolved_calc_length(&mut taffy_style, property, px);
+        builder
+            .tree
+            .set_style(taffy, taffy_style)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        changed.push((taffy, property));
+    }
+    for (taffy, property) in changed {
+        if let Some(record) = builder
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == taffy)
+        {
+            record.unresolved_values.remove(&property);
+            if let Some(name) = calc_length_property_name(property) {
+                let prefix = format!("{name}:");
+                record
+                    .unresolved
+                    .retain(|entry| !entry.starts_with(&prefix));
+            }
+        }
+    }
+    Ok(true)
+}
+
 pub fn layout_model(
     model: &sm::SourceModel,
     input: &LayoutInput,
@@ -3634,6 +4382,15 @@ pub fn layout_model(
     if !builder.tables.is_empty() {
         let plans = builder.tables.clone();
         apply_automatic_table_widths(&mut builder.tree, &plans)?;
+        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    }
+    if resolve_absolute_percentage_calcs(
+        &mut builder,
+        Size2 {
+            width: input.width,
+            height: input.height,
+        },
+    )? {
         compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
     }
     let mut by_id = BTreeMap::new();
@@ -4173,6 +4930,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4194,6 +4952,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4234,6 +4993,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4303,6 +5063,7 @@ mod tests {
         let empty = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let inherited = compute_style(
             &[
@@ -4383,6 +5144,7 @@ mod tests {
         let empty = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let inherited = compute_style(
             &[
@@ -4415,6 +5177,7 @@ mod tests {
         let empty = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let inherited = compute_style(
             &[
@@ -4470,6 +5233,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4705,6 +5469,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4768,6 +5533,7 @@ mod tests {
         let inherited = ComputedStyle {
             values: BTreeMap::new(),
             unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
         };
         let env = LayoutEnvironment {
             width: 500.0,
@@ -4867,5 +5633,225 @@ mod tests {
     #[test]
     fn svg_path_bounds_follow_relative_lucide_commands() {
         assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
+    }
+    #[test]
+    fn explicit_aspect_ratio_sizes_the_automatic_cross_axis() {
+        let mut frame = element("frame", "div", Vec::new());
+        frame.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(frame);
+        let frame_box = box_by_id(&tree, "frame");
+        assert!((frame_box.width - 200.0).abs() < 0.01, "{frame_box:?}");
+        assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
+    }
+
+    #[test]
+    fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        assert_eq!(
+            parse_calc_length("calc(100% - 1.5rem)", env, 16.0, 200.0),
+            Some(176.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc((100% - 20px) / 2)", env, 16.0, 200.0),
+            Some(90.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc(min(100%, 150px) - 10px)", env, 16.0, 200.0),
+            Some(140.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc(100%-1.5rem)", env, 16.0, 200.0),
+            None
+        );
+    }
+
+    #[test]
+    fn absolute_child_percentage_calc_resolves_after_containing_block_layout() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!((child_box.width - 376.0).abs() < 0.01, "{child_box:?}");
+        assert!(child_box.unresolved.is_empty(), "{child_box:?}");
+    }
+
+    #[test]
+    fn absolute_percentage_calc_stays_unresolved_when_containing_width_is_unproven() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved width".to_owned(),
+                    text: "var(--missing-width)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!(
+            child_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("maxWidth:")),
+            "{child_box:?}"
+        );
+    }
+
+    #[test]
+    fn in_flow_percentage_calc_stays_unresolved_instead_of_guessing_zero() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!(
+            child_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("maxWidth:")),
+            "{child_box:?}"
+        );
+        assert_ne!(child_box.width, 0.0, "{child_box:?}");
+    }
+
+    #[test]
+    fn explicit_aspect_ratio_overrides_intrinsic_replaced_ratio() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut image = element("image", "img", Vec::new());
+        image.props.insert("width".to_owned(), literal("400"));
+        image.props.insert("height".to_owned(), literal("300"));
+        image.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(image);
+        let image_box = box_by_id(&tree, "image");
+        assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
+    }
+
+    #[test]
+    // Grid items with percentage sizes and compressible replaced content follow CSS Grid 1
+    // §6.6 (<https://www.w3.org/TR/css-grid-1/#min-size-auto>) and CSS Sizing 3 §5.2
+    // (<https://www.w3.org/TR/css-sizing-3/#replaced-intrinsic>).
+    fn grid_capture_frame_keeps_explicit_ratio_with_percentage_replaced_child() {
+        fn number_literal(value: f64) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::Number(
+                    serde_json::Number::from_f64(value).expect("finite"),
+                ),
+            }
+        }
+        let mut image = element("image", "img", Vec::new());
+        image
+            .props
+            .insert("intrinsicWidth".to_owned(), number_literal(400.0));
+        image
+            .props
+            .insert("intrinsicHeight".to_owned(), number_literal(200.0));
+        image.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Length {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+            ),
+            declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Length {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+            ),
+        ]);
+        let mut frame = element("frame", "div", vec![sm::Node::Element(image)]);
+        frame.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(frame);
+        let frame_box = box_by_id(&tree, "frame");
+        let image_box = box_by_id(&tree, "image");
+        assert!((frame_box.width - 200.0).abs() < 0.01, "{frame_box:?}");
+        assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
+        assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
     }
 }
