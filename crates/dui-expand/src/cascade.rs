@@ -141,16 +141,35 @@ fn location_key(location: &sm::Location) -> (String, u32, u32, u32, u32) {
 }
 
 fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<(String, u32, u32, u32, u32), sm::Node> {
-    fn visit(node: &sm::Node, out: &mut BTreeMap<(String, u32, u32, u32, u32), sm::Node>) {
-        out.entry(location_key(node.location()))
-            .or_insert_with(|| node.clone());
+    fn count_locations(
+        node: &sm::Node,
+        counts: &mut BTreeMap<(String, u32, u32, u32, u32), usize>,
+    ) {
+        *counts.entry(location_key(node.location())).or_insert(0) += 1;
         for child in node.children() {
-            visit(child, out);
+            count_locations(child, counts);
         }
+    }
+    fn visit(
+        node: &sm::Node,
+        counts: &BTreeMap<(String, u32, u32, u32, u32), usize>,
+        out: &mut BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+    ) {
+        let key = location_key(node.location());
+        if counts.get(&key).copied() == Some(1) {
+            out.insert(key, node.clone());
+        }
+        for child in node.children() {
+            visit(child, counts, out);
+        }
+    }
+    let mut counts = BTreeMap::new();
+    for component in &model.components {
+        count_locations(&component.root, &mut counts);
     }
     let mut out = BTreeMap::new();
     for component in &model.components {
-        visit(&component.root, &mut out);
+        visit(&component.root, &counts, &mut out);
     }
     out
 }
@@ -585,13 +604,13 @@ fn build_tree(
     elements[html].classes = html_classes;
     match &mut elements[html].classes {
         ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
-            for class in root_classes {
-                classes.insert(class);
+            for class in &root_classes {
+                classes.insert(class.clone());
             }
         }
         ClassEvidence::Finite { yes, .. } => {
-            for class in root_classes {
-                yes.insert(class);
+            for class in &root_classes {
+                yes.insert(class.clone());
             }
         }
     }
@@ -828,6 +847,23 @@ fn build_tree(
         } else {
             Tri::No
         };
+        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None);
+        elements[html].classes = classes;
+        match &mut elements[html].classes {
+            ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
+                for class in &root_classes {
+                    classes.insert(class.clone());
+                }
+            }
+            ClassEvidence::Finite { yes, .. } => {
+                for class in &root_classes {
+                    yes.insert(class.clone());
+                }
+            }
+        }
+        elements[html].attrs = attrs;
+        elements[html].unknown_attrs = unknown_attrs;
+        elements[html].attrs_open = attrs_open;
         for child in &root_element.children {
             if let sm::Node::Element(body_element) = child
                 && body_element.tag.eq_ignore_ascii_case("body")
@@ -842,6 +878,11 @@ fn build_tree(
                 } else {
                     Tri::No
                 };
+                let (classes, attrs, unknown_attrs, attrs_open) = element_facts(body_element, None);
+                elements[body].classes = classes;
+                elements[body].attrs = attrs;
+                elements[body].unknown_attrs = unknown_attrs;
+                elements[body].attrs_open = attrs_open;
                 for grandchild in &body_element.children {
                     visit(
                         grandchild,
@@ -878,6 +919,11 @@ fn build_tree(
         } else {
             Tri::No
         };
+        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None);
+        elements[body].classes = classes;
+        elements[body].attrs = attrs;
+        elements[body].unknown_attrs = unknown_attrs;
+        elements[body].attrs_open = attrs_open;
         for child in &root_element.children {
             visit(
                 child,
@@ -1369,6 +1415,18 @@ fn match_has(pseudo: &sm::CssPseudoClass, tree: &ElementTree, index: usize, dept
     out
 }
 
+fn focus_state(tree: &ElementTree, index: usize) -> Tri {
+    if autofocus_target_state(tree, index) == Tri::Yes {
+        return Tri::Yes;
+    }
+    let element = tree.element(index);
+    if focusable_state(tree, index) == Tri::No || element.rendered == Tri::No {
+        Tri::No
+    } else {
+        Tri::Maybe
+    }
+}
+
 fn match_pseudo(
     pseudo: &sm::CssPseudoClass,
     tree: &ElementTree,
@@ -1386,8 +1444,8 @@ fn match_pseudo(
     let element = tree.element(index);
     match pseudo.name.as_str() {
         "host" => Tri::No,
-        "focus" => autofocus_target_state(tree, index),
-        "focus-visible" => match autofocus_target_state(tree, index) {
+        "focus" => focus_state(tree, index),
+        "focus-visible" => match focus_state(tree, index) {
             Tri::No => Tri::No,
             _ => Tri::Maybe,
         },
@@ -4308,6 +4366,10 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::Direction => "flex-direction",
         P::Wrap => "flex-wrap",
         P::AlignItems => "align-items",
+        P::JustifyItems => "justify-items",
+        P::JustifySelf => "justify-self",
+        P::AlignSelf => "align-self",
+        P::AlignContent => "align-content",
         P::JustifyContent => "justify-content",
         P::Color => "color",
         P::Background => "background-color",
@@ -4343,6 +4405,10 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridColumnStart => "grid-column-start",
+        P::GridColumnEnd => "grid-column-end",
+        P::GridRowStart => "grid-row-start",
+        P::GridRowEnd => "grid-row-end",
         P::BoxShadow
         | P::ShadowX
         | P::ShadowY
@@ -4400,6 +4466,10 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "flex-direction" => P::Direction,
         "flex-wrap" => P::Wrap,
         "align-items" => P::AlignItems,
+        "justify-items" => P::JustifyItems,
+        "justify-self" => P::JustifySelf,
+        "align-self" => P::AlignSelf,
+        "align-content" => P::AlignContent,
         "justify-content" => P::JustifyContent,
         "color" => P::Color,
         "background-color" => P::Background,
@@ -4433,6 +4503,12 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "margin-bottom" => P::MarginBottom,
         "margin-inline-start" => P::MarginStart,
         "margin-inline-end" => P::MarginEnd,
+        "grid-template-columns" => P::GridTemplateColumns,
+        "grid-template-rows" => P::GridTemplateRows,
+        "grid-column-start" => P::GridColumnStart,
+        "grid-column-end" => P::GridColumnEnd,
+        "grid-row-start" => P::GridRowStart,
+        "grid-row-end" => P::GridRowEnd,
         "box-shadow" => P::BoxShadow,
         "box-sizing" => P::BoxSizing,
         "appearance" => P::Appearance,
@@ -4450,7 +4526,7 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
             continue;
         }
         for declaration in &rule.declarations {
-            if let Some(property) = model_property_for_css_property(&declaration.css_property) {
+            for property in dui_css::properties::affected(&declaration.css_property) {
                 out.insert(property);
             }
             for longhand in declaration
@@ -5797,14 +5873,16 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
 
 fn initial_inherited_value(css_property: &str) -> Option<sm::StyleValue> {
     match css_property {
-        "font-style" | "text-transform" | "white-space" => Some(sm::StyleValue::Keyword {
-            value: match css_property {
-                "font-style" => "normal",
-                "text-transform" => "none",
-                _ => "normal",
-            }
-            .into(),
-        }),
+        "font-style" | "text-transform" | "white-space" | "letter-spacing" => {
+            Some(sm::StyleValue::Keyword {
+                value: match css_property {
+                    "font-style" => "normal",
+                    "text-transform" => "none",
+                    _ => "normal",
+                }
+                .into(),
+            })
+        }
         "font-weight" => Some(sm::StyleValue::Number { value: 400.0 }),
         "line-height" => Some(sm::StyleValue::Keyword {
             value: "normal".into(),
@@ -6233,6 +6311,118 @@ fn resolve_inherited_keywords_node(
     }
 }
 
+fn proven_parent_style_value(
+    parent_style: &[sm::StyleDeclaration],
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Option<sm::StyleValue> {
+    parent_style
+        .iter()
+        .filter(|declaration| declaration.property == property)
+        .filter(|declaration| {
+            style_condition_state(declaration.when.as_ref(), viewport, color_scheme) == Tri::Yes
+        })
+        .filter_map(|declaration| match &declaration.value {
+            value if accepts_style_value(property, value) => Some(value.clone()),
+            _ => None,
+        })
+        .last()
+}
+
+fn resolve_explicit_inherit_node(
+    node: &mut sm::Node,
+    parent_style: Option<&[sm::StyleDeclaration]>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    match node {
+        sm::Node::Element(element) => {
+            if let Some(parent_style) = parent_style {
+                for declaration in &mut element.style {
+                    let is_explicit_inherit = matches!(
+                        &declaration.value,
+                        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
+                    );
+                    if !is_explicit_inherit {
+                        continue;
+                    }
+                    let parent_has_active_declaration = parent_style.iter().any(|parent| {
+                        parent.property == declaration.property
+                            && style_condition_state(parent.when.as_ref(), viewport, color_scheme)
+                                != Tri::No
+                    });
+                    declaration.value = proven_parent_style_value(
+                        parent_style,
+                        declaration.property,
+                        viewport,
+                        color_scheme,
+                    )
+                    .or_else(|| {
+                        (!parent_has_active_declaration)
+                            .then(|| {
+                                inherited_property_css(declaration.property)
+                                    .and_then(initial_inherited_value)
+                            })
+                            .flatten()
+                    })
+                    .unwrap_or_else(|| sm::StyleValue::Unresolved {
+                        text: "inherit".into(),
+                        reason: "Cannot prove the parent computed value for explicit inherit"
+                            .into(),
+                        refinement: None,
+                    });
+                }
+            }
+            let own_style = element.style.clone();
+            for child in &mut element.children {
+                resolve_explicit_inherit_node(child, Some(&own_style), viewport, color_scheme);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                resolve_explicit_inherit_node(child, parent_style, viewport, color_scheme);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
+    }
+}
+
 fn decide_with_merged_table(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -6293,6 +6483,7 @@ fn decide_with_merged_table(
     apply_decisions(root, &decisions);
     let inherited = inherited_context(table, &tree, viewport, color_scheme);
     resolve_inherited_keywords_node(root, &inherited, viewport, color_scheme);
+    resolve_explicit_inherit_node(root, None, viewport, color_scheme);
     report.decided_winner = counts.0;
     report.decided_absent = counts.1;
     report.still_unresolved = counts.2;
