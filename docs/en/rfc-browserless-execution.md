@@ -2,7 +2,7 @@
 
 English only · zh-CN and 한국어 are **not translated** in this draft.
 
-> Status: **draft for decision**, spike for [#762](https://github.com/de-novo/dui/issues/762). The spike is not on the default path.
+> Status: **decided 2026-12-05; explicit opt-in runtime implemented for [#765](https://github.com/de-novo/dui/issues/765)**. Execution remains off the default path.
 > Related decision record: PR [#763](https://github.com/de-novo/dui/pull/763), “Execute, don't simulate”.
 
 ## 1. Question
