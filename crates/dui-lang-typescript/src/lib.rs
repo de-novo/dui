@@ -121,6 +121,14 @@ fn reexported_symbol<'a>(
 }
 fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a File, &'a str)> {
     if let Some((module, export)) = file.bindings.get(name) {
+        let (module, export) = if files.contains_key(module) {
+            (module, export)
+        } else {
+            file.binding_resolutions
+                .get(name)
+                .map(|(module, export)| (module, export))
+                .unwrap_or((module, export))
+        };
         let target = files.get(module)?;
         if let Some(export) = target.exported(export) {
             return Some((target, export));
@@ -1761,7 +1769,8 @@ fn slots(
                 }
             })
         } else {
-            first_visit_hook_expression(files, file, &out, call)
+            hook_record::initial(files, file, f, call, id, &out)
+                .or_else(|| first_visit_hook_expression(files, file, &out, call))
                 .or_else(|| empty_object_values_slice(file, &out, call))
                 .or_else(|| pure_slot_expr(files, file, &out, call))
                 .or_else(|| compiled_display::hook(files, file, call))
@@ -1769,7 +1778,6 @@ fn slots(
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
                 })
                 .or_else(|| hook_scalar::initial(files, file, call, 0))
-                .or_else(|| hook_record::initial(files, file, f, call, id, &out))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };
@@ -2756,6 +2764,9 @@ fn materialize_tanstack_tables(
                         id: format!("{}.{}.cell", slot.id, id),
                         parameters: vec![m::BindingPattern::Object {
                             properties: BTreeMap::from([("row".into(), "row".into())]),
+                            rest: None,
+                            defaults: BTreeMap::new(),
+                            unsupported_defaults: Default::default(),
                         }],
                         children: vec![m::Node::Text(m::Text {
                             id: format!("{}.{}.cell.0", slot.id, id),

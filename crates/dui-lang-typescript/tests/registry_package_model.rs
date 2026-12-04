@@ -1,5 +1,5 @@
 //! Installed registry package data enters the model without executing package code.
-use dui_core::source_model::{Expr, Node};
+use dui_core::source_model::Node;
 use dui_lang_typescript::extract;
 use std::{fs, path::Path};
 
@@ -31,7 +31,7 @@ export default __iconData;
 }
 
 #[test]
-fn lucide_icon_exports_become_intrinsic_svg_with_literal_geometry() {
+fn package_data_exports_are_not_invented_as_components() {
     let dir = tempfile::tempdir().expect("temporary fixture");
     write_lucide(dir.path());
     fs::write(
@@ -54,36 +54,8 @@ export default function App() { return <main><Search aria-hidden size={32} color
     let Node::Element(svg) = &main.children[0] else {
         panic!("svg: {:?}", main.children)
     };
-    assert_eq!(svg.tag, "svg");
-    assert_eq!(svg.module, None);
-    assert_eq!(svg.package.as_deref(), Some("lucide-react@1.77.0"));
-    assert!(
-        matches!(svg.props.get("width"), Some(Expr::Literal { value }) if value.as_f64() == Some(32.0))
-    );
-    assert!(
-        matches!(svg.props.get("stroke"), Some(Expr::Literal { value }) if value.as_str() == Some("red"))
-    );
-    assert!(
-        matches!(svg.props.get("viewBox"), Some(Expr::Literal { value }) if value.as_str() == Some("0 0 24 24"))
-    );
-    assert!(
-        matches!(svg.props.get("stroke-width"), Some(Expr::Literal { value }) if value.as_f64() == Some(1.75)),
-        "a lucide strokeWidth prop lowers to the SVG attribute: {:?}",
-        svg.props
-    );
-    assert!(!svg.props.contains_key("strokeWidth"));
-    let Node::Element(path) = &svg.children[0] else {
-        panic!("path")
-    };
-    assert_eq!(path.tag, "path");
-    assert!(
-        matches!(path.props.get("d"), Some(Expr::Literal { value }) if value.as_str() == Some("m21 21-4.3-4.3"))
-    );
-    assert!(
-        svg.children
-            .iter()
-            .any(|node| matches!(node, Node::Element(element) if element.tag == "circle"))
-    );
+    assert_eq!(svg.tag, "Search");
+    assert_eq!(svg.module.as_deref(), Some("lucide-react"));
 }
 
 #[test]
@@ -131,7 +103,7 @@ export default function App() { return <main><ReactFlow><Background /></ReactFlo
 }
 
 #[test]
-fn missing_or_unknown_lucide_exports_stay_external_elements() {
+fn missing_or_unknown_package_exports_stay_external_elements() {
     for installed in [false, true] {
         let dir = tempfile::tempdir().expect("temporary fixture");
         if installed {
@@ -156,7 +128,7 @@ export default function App() { return <main><Search /><UnknownIcon /></main> }
         };
         let unknown_index = if installed { 1 } else { 0 };
         if installed {
-            assert!(matches!(&main.children[0], Node::Element(element) if element.tag == "svg"));
+            assert!(matches!(&main.children[0], Node::Element(element) if element.tag == "Search"));
         }
         let Node::Element(external) = &main.children[unknown_index] else {
             panic!("external: {:?}", main.children)

@@ -65,7 +65,11 @@ fn declaration<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&
     Some((target, node))
 }
 
-pub fn identity(files: &Files, file: &File, name: &str) -> Option<String> {
+pub fn definition<'a>(
+    files: &'a Files,
+    file: &'a File,
+    name: &'a str,
+) -> Option<(String, &'a File, Ast<'a>)> {
     let (target, d) = declaration(files, file, name)?;
     let call = field(d, "value").map(unwrap_expr)?;
     if call.kind() != "call_expression"
@@ -73,7 +77,15 @@ pub fn identity(files: &Files, file: &File, name: &str) -> Option<String> {
     {
         return None;
     }
-    Some(format!("{}#{}", target.path, target.name(d, "name")?))
+    Some((
+        format!("{}#{}", target.path, target.name(d, "name")?),
+        target,
+        d,
+    ))
+}
+
+pub fn identity(files: &Files, file: &File, name: &str) -> Option<String> {
+    definition(files, file, name).map(|(identity, _, _)| identity)
 }
 
 fn parameters<'a>(file: &'a File, function: Ast<'a>) -> Option<Vec<&'a str>> {
@@ -204,6 +216,7 @@ impl Projection<'_> {
                     return Some(m::Expr::Context {
                         context: identity(self.files, file, file.text(*arg))?,
                         path: vec![],
+                        default: None,
                     });
                 }
                 if package_call(file, target, "zustand", "useStore") {

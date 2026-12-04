@@ -179,6 +179,8 @@ fn static_scope(slots: &BTreeMap<String, RuntimeValue>) -> Scope {
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        pure_parameters: BTreeSet::new(),
+        runtime_location: None,
     }
 }
 
@@ -263,6 +265,8 @@ pub fn evaluate_static_expression(
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        pure_parameters: BTreeSet::new(),
+        runtime_location: None,
     };
     let value = expander.eval_expr(expression, &scope, None, &mut budget);
     value.known.then(|| runtime_json(&value.value))?
@@ -786,6 +790,51 @@ struct RuntimeObject {
     closed: bool,
 }
 
+fn runtime_element(tag: RuntimeValue, props: RuntimeValue) -> RuntimeValue {
+    let mut fields = BTreeMap::new();
+    fields.insert("$duiElement".into(), RuntimeValue::Bool(true));
+    fields.insert("tag".into(), tag);
+    fields.insert("props".into(), props);
+    RuntimeValue::Object(Rc::new(RuntimeObject {
+        fields,
+        closed: true,
+    }))
+}
+
+fn as_runtime_element(value: &RuntimeValue) -> Option<(&RuntimeValue, &Rc<RuntimeObject>)> {
+    let RuntimeValue::Object(object) = value else {
+        return None;
+    };
+    if !matches!(
+        object.fields.get("$duiElement"),
+        Some(RuntimeValue::Bool(true))
+    ) {
+        return None;
+    }
+    let tag = object.fields.get("tag")?;
+    let Some(RuntimeValue::Object(props)) = object.fields.get("props") else {
+        return None;
+    };
+    Some((tag, props))
+}
+
+fn empty_location() -> sm::Location {
+    sm::Location {
+        file: String::new(),
+        line: 0,
+        column: 0,
+        start: 0,
+        end: 0,
+    }
+}
+
+fn runtime_location(scope: &Scope) -> sm::Location {
+    scope
+        .runtime_location
+        .clone()
+        .unwrap_or_else(empty_location)
+}
+
 #[derive(Clone, Debug)]
 struct NodeContent {
     nodes: Vec<sm::Node>,
@@ -854,6 +903,8 @@ struct Scope {
     expressions: Rc<BTreeMap<String, Value>>,
     stack: Vec<String>,
     pure_depth: usize,
+    pure_parameters: BTreeSet<String>,
+    runtime_location: Option<sm::Location>,
 }
 
 fn json_runtime_with_closed(value: &Value, closed: bool) -> RuntimeValue {
@@ -1287,6 +1338,20 @@ fn string_split_utf16(
     )
 }
 
+fn string_char_at_utf16(input: &str, index: f64) -> Option<String> {
+    if !index.is_finite() {
+        return Some(String::new());
+    }
+    let index = index.trunc();
+    if index < 0.0 {
+        return Some(String::new());
+    }
+    let units: Vec<u16> = input.encode_utf16().collect();
+    let index = usize::try_from(index as u128).ok()?;
+    let unit = units.get(index)?;
+    String::from_utf16(std::slice::from_ref(unit)).ok()
+}
+
 fn string_slice_utf16(input: &str, start: isize, end: Option<isize>) -> Option<String> {
     let units: Vec<u16> = input.encode_utf16().collect();
     let len = units.len() as isize;
@@ -1656,7 +1721,7 @@ fn expr_label(expr: &sm::Expr) -> String {
             "[{}]",
             items.iter().map(expr_label).collect::<Vec<_>>().join(", ")
         ),
-        sm::Expr::Context { context, path } => {
+        sm::Expr::Context { context, path, .. } => {
             let mut parts = vec![context.clone()];
             parts.extend(path.iter().cloned());
             parts.join(".")
@@ -2073,6 +2138,7 @@ struct Expander<'a> {
     report: ExpandReport,
     viewport_values: Vec<sm::MockValue>,
     dom_attrs_closed: BTreeMap<String, bool>,
+    runtime_elements: usize,
 }
 
 struct TableRuntime {
@@ -2082,11 +2148,67 @@ struct TableRuntime {
 }
 
 impl<'a> Expander<'a> {
+    fn bind_pure_parameters(
+        scope: &mut Scope,
+        parameters: &[sm::BindingPattern],
+        arguments: &[Option<Eval>],
+    ) {
+        for (index, parameter) in parameters.iter().enumerate() {
+            if let sm::BindingPattern::Rest { .. } = parameter {
+                let rest = &arguments[index.min(arguments.len())..];
+                let argument = if rest
+                    .iter()
+                    .all(|value| value.as_ref().is_some_and(|value| value.known))
+                {
+                    Some(Eval::known(RuntimeValue::LocalArray(Rc::new(
+                        RefCell::new(
+                            rest.iter()
+                                .filter_map(|value| value.as_ref().map(|value| value.value.clone()))
+                                .collect(),
+                        ),
+                    ))))
+                } else {
+                    None
+                };
+                Self::bind_pure_parameter(scope, parameter, argument);
+            } else {
+                Self::bind_pure_parameter(
+                    scope,
+                    parameter,
+                    arguments.get(index).cloned().flatten(),
+                );
+            }
+        }
+    }
+
     fn bind_pure_parameter(
         scope: &mut Scope,
         parameter: &sm::BindingPattern,
         argument: Option<Eval>,
     ) {
+        fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
+            match pattern {
+                sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+                    out.insert(name.clone());
+                }
+                sm::BindingPattern::Default { pattern, .. } => pattern_names(pattern, out),
+                sm::BindingPattern::Object {
+                    properties, rest, ..
+                } => {
+                    out.extend(properties.values().cloned());
+                    if let Some(rest) = rest {
+                        out.insert(rest.clone());
+                    }
+                }
+                sm::BindingPattern::Array { items, rest } => {
+                    out.extend(items.iter().cloned());
+                    if let Some(rest) = rest {
+                        out.insert(rest.clone());
+                    }
+                }
+            }
+        }
+        pattern_names(parameter, &mut scope.pure_parameters);
         match parameter {
             sm::BindingPattern::Identifier { name } => {
                 scope.bindings.remove(name);
@@ -2096,16 +2218,88 @@ impl<'a> Expander<'a> {
                     scope.bindings.insert(name.clone(), argument.value);
                 }
             }
-            sm::BindingPattern::Object { properties } => {
+            sm::BindingPattern::Rest { name } => {
+                scope.bindings.remove(name);
+                if let Some(argument) = argument
+                    && argument.known
+                {
+                    scope.bindings.insert(name.clone(), argument.value);
+                }
+            }
+            sm::BindingPattern::Default { pattern, default } => {
+                let missing = match &argument {
+                    None => true,
+                    Some(argument) => {
+                        argument.known && matches!(argument.value, RuntimeValue::Undefined)
+                    }
+                };
+                let argument = if missing {
+                    default
+                        .clone()
+                        .map(|value| Eval::known(exact_json_runtime(&value)))
+                } else {
+                    argument
+                };
+                Self::bind_pure_parameter(scope, pattern, argument);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let object = argument
+                    .filter(|argument| argument.known)
+                    .and_then(|argument| match argument.value {
+                        RuntimeValue::Object(object) => Some(object),
+                        _ => None,
+                    });
                 for (key, name) in properties {
                     scope.bindings.remove(name);
-                    if let Some(argument) = &argument
-                        && argument.known
-                    {
-                        let value = lookup_path(&argument.value, std::slice::from_ref(key));
-                        if value.known {
-                            scope.bindings.insert(name.clone(), value.value);
+                    let Some(object) = &object else {
+                        continue;
+                    };
+                    let value = object.fields.get(key).cloned().or_else(|| {
+                        if object.fields.contains_key(key) {
+                            None
+                        } else if object.closed {
+                            Some(RuntimeValue::Undefined)
+                        } else {
+                            None
                         }
+                    });
+                    let value = match value {
+                        Some(RuntimeValue::Undefined) | None => {
+                            if unsupported_defaults.contains(key) {
+                                None
+                            } else {
+                                defaults.get(key).map(exact_json_runtime).or(value)
+                            }
+                        }
+                        value => value,
+                    };
+                    if let Some(value) = value
+                        && !matches!(value, RuntimeValue::Unknown)
+                    {
+                        scope.bindings.insert(name.clone(), value);
+                    }
+                }
+                if let Some(rest) = rest {
+                    scope.bindings.remove(rest);
+                    if let Some(object) = &object {
+                        let fields = object
+                            .fields
+                            .iter()
+                            .filter(|(key, _)| !properties.contains_key(*key))
+                            .map(|(key, value)| (key.clone(), value.clone()))
+                            .collect();
+                        scope.bindings.insert(
+                            rest.clone(),
+                            RuntimeValue::Object(Rc::new(RuntimeObject {
+                                fields,
+                                closed: object.closed,
+                            })),
+                        );
                     }
                 }
             }
@@ -2184,6 +2378,14 @@ impl<'a> Expander<'a> {
                 }
                 _ => Eval::unknown(),
             },
+            "charAt" => match (string_arg(0), values.get(1)) {
+                (Some(value), Some(RuntimeValue::Number(index))) if values.len() == 2 => {
+                    string_char_at_utf16(&value, *index)
+                        .map(|value| Eval::known(RuntimeValue::String(value)))
+                        .unwrap_or_else(Eval::unknown)
+                }
+                _ => Eval::unknown(),
+            },
             "replace" => {
                 let (Some(input), Some(pattern), Some(replacement)) =
                     (string_arg(0), values.get(1).cloned(), string_arg(2))
@@ -2196,6 +2398,45 @@ impl<'a> Expander<'a> {
                 replace_pure(&input, &pattern, &replacement)
                     .map(|value| Eval::known(RuntimeValue::String(value)))
                     .unwrap_or_else(Eval::unknown)
+            }
+            "match" => {
+                let (Some(input), Some(RuntimeValue::Object(regex))) =
+                    (string_arg(0), values.get(1))
+                else {
+                    return Eval::unknown();
+                };
+                if !matches!(
+                    regex.fields.get("$duiPureRegex"),
+                    Some(RuntimeValue::Bool(true))
+                ) || !matches!(regex.fields.get("global"), Some(RuntimeValue::Bool(true)))
+                {
+                    return Eval::unknown();
+                }
+                let Some(RuntimeValue::String(pattern)) = regex.fields.get("pattern") else {
+                    return Eval::unknown();
+                };
+                // Global String.prototype.match returns the full matches only. Capture groups,
+                // empty matches and non-ASCII input have JS/Rust regex differences outside this
+                // subset, so they stay unknown rather than approximate.
+                // https://tc39.es/ecma262/#sec-string.prototype.match
+                if !input.is_ascii() {
+                    return Eval::unknown();
+                }
+                let Some(regex) = regex::Regex::new(pattern).ok() else {
+                    return Eval::unknown();
+                };
+                if regex.captures_len() != 1 || regex.is_match("") {
+                    return Eval::unknown();
+                }
+                let matches: Vec<RuntimeValue> = regex
+                    .find_iter(&input)
+                    .map(|found| RuntimeValue::String(found.as_str().to_owned()))
+                    .collect();
+                if matches.is_empty() {
+                    Eval::known(RuntimeValue::Null)
+                } else {
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(matches))))
+                }
             }
             "regexTest" => {
                 let (Some(regex), Some(input)) = (values.first().cloned(), string_arg(1)) else {
@@ -2325,6 +2566,87 @@ impl<'a> Expander<'a> {
                 .and_then(array_items)
                 .map(|items| Eval::known(spread_marker(items)))
                 .unwrap_or_else(Eval::unknown),
+            "react.createElement" | "react.jsx" => {
+                let (Some(tag), Some(props), Some(children)) =
+                    (values.first(), values.get(1), values.get(2))
+                else {
+                    return Eval::unknown();
+                };
+                let mut fields = match props {
+                    RuntimeValue::Null | RuntimeValue::Undefined => BTreeMap::new(),
+                    RuntimeValue::Object(object) => object.fields.clone(),
+                    _ => return Eval::unknown(),
+                };
+                // createElement copies children onto the props object. The automatic runtime
+                // supplies them there already; the third compiled operand is undefined for it.
+                if !matches!(children, RuntimeValue::Undefined) {
+                    fields.insert("children".into(), children.clone());
+                }
+                Eval::known(runtime_element(
+                    tag.clone(),
+                    RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: true,
+                    })),
+                ))
+            }
+            "objectSet" => match (values.first(), values.get(1), values.get(2)) {
+                (
+                    Some(RuntimeValue::Object(object)),
+                    Some(RuntimeValue::String(key)),
+                    Some(value),
+                ) if !object.fields.keys().any(|field| field.starts_with("$dui")) => {
+                    let mut fields = object.fields.clone();
+                    fields.insert(key.clone(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: object.closed,
+                    })))
+                }
+                _ => Eval::unknown(),
+            },
+            "objectEntry" => match (values.first(), values.get(1)) {
+                (Some(RuntimeValue::String(key)), Some(value)) => {
+                    let mut fields = BTreeMap::new();
+                    fields.insert(key.clone(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: true,
+                    })))
+                }
+                (Some(RuntimeValue::Number(key)), Some(value))
+                    if key.fract() == 0.0 && key.is_finite() =>
+                {
+                    let mut fields = BTreeMap::new();
+                    fields.insert((*key as u64).to_string(), value.clone());
+                    Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        fields,
+                        closed: true,
+                    })))
+                }
+                _ => Eval::unknown(),
+            },
+            "object" => {
+                // JavaScript object spread is a left-to-right own-key merge. Nullish spread
+                // inputs are ignored (ES2018, object spread semantics); non-objects stay unknown.
+                let mut fields = BTreeMap::new();
+                let mut closed = true;
+                for value in &values {
+                    match value {
+                        RuntimeValue::Null | RuntimeValue::Undefined => {}
+                        RuntimeValue::Object(object) => {
+                            closed &= object.closed;
+                            fields.extend(object.fields.clone());
+                        }
+                        RuntimeValue::Bool(_) | RuntimeValue::Number(_) => {}
+                        _ => return Eval::unknown(),
+                    }
+                }
+                Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    fields,
+                    closed,
+                })))
+            }
             "array" => {
                 let mut out = Vec::new();
                 for value in &values {
@@ -2701,19 +3023,53 @@ impl<'a> Expander<'a> {
                 let Some(RuntimeValue::String(input)) = values.first() else {
                     return Eval::unknown();
                 };
-                let Some(RuntimeValue::String(separator)) = values.get(1) else {
-                    return Eval::unknown();
-                };
                 let limit = match values.get(2).and_then(runtime_number) {
                     Some(value) if value.is_finite() && value >= 0.0 => Some(value as usize),
                     Some(_) => return Eval::unknown(),
                     None => None,
                 };
-                string_split_utf16(input, separator, limit)
-                    .map(|items| {
+                match values.get(1) {
+                    Some(RuntimeValue::String(separator)) => {
+                        string_split_utf16(input, separator, limit)
+                            .map(|items| {
+                                Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
+                            })
+                            .unwrap_or_else(Eval::unknown)
+                    }
+                    Some(RuntimeValue::Object(object))
+                        if matches!(
+                            object.fields.get("$duiPureRegex"),
+                            Some(RuntimeValue::Bool(true))
+                        ) =>
+                    {
+                        let Some(RuntimeValue::String(pattern)) = object.fields.get("pattern")
+                        else {
+                            return Eval::unknown();
+                        };
+                        // Capturing groups are inserted into JavaScript split results, and
+                        // empty matches have iterator positions that this subset does not model.
+                        // Reject both rather than approximate. ASCII input makes the accepted
+                        // escape classes agree between JavaScript and Rust regex semantics.
+                        if !input.is_ascii() {
+                            return Eval::unknown();
+                        }
+                        let Some(regex) = regex::Regex::new(pattern).ok() else {
+                            return Eval::unknown();
+                        };
+                        if regex.captures_len() != 1 || regex.is_match("") {
+                            return Eval::unknown();
+                        }
+                        let mut items: Vec<RuntimeValue> = regex
+                            .split(input)
+                            .map(|part| RuntimeValue::String(part.to_owned()))
+                            .collect();
+                        if let Some(limit) = limit {
+                            items.truncate(limit);
+                        }
                         Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
-                    })
-                    .unwrap_or_else(Eval::unknown)
+                    }
+                    _ => Eval::unknown(),
+                }
             }
             "at" => {
                 let Some(RuntimeValue::Number(index)) = values.get(1) else {
@@ -2829,15 +3185,41 @@ impl<'a> Expander<'a> {
                     Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(items))))
                 })
                 .unwrap_or_else(Eval::unknown),
-            "keys" => values
-                .first()
-                .and_then(map_entries)
-                .map(|entries| {
+            "keys" => match values.first() {
+                Some(value) if map_entries(value).is_some() => {
+                    let entries = map_entries(value).unwrap_or_default();
                     Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
                         entries.into_iter().map(|(key, _)| key).collect(),
                     ))))
-                })
-                .unwrap_or_else(Eval::unknown),
+                }
+                Some(RuntimeValue::Object(object))
+                    if !object.fields.keys().any(|key| key.starts_with("$dui")) =>
+                {
+                    Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(
+                        object
+                            .fields
+                            .keys()
+                            .cloned()
+                            .map(RuntimeValue::String)
+                            .collect(),
+                    ))))
+                }
+                _ => Eval::unknown(),
+            },
+            "objectHas" => match (values.first(), values.get(1)) {
+                (Some(RuntimeValue::Object(object)), Some(RuntimeValue::String(key)))
+                    if !object.fields.keys().any(|field| field.starts_with("$dui")) =>
+                {
+                    if object.fields.contains_key(key) {
+                        Eval::known(RuntimeValue::Bool(true))
+                    } else if object.closed {
+                        Eval::known(RuntimeValue::Bool(false))
+                    } else {
+                        Eval::unknown()
+                    }
+                }
+                _ => Eval::unknown(),
+            },
             "size" => match values.first() {
                 Some(value) if map_entries(value).is_some() => Eval::known(RuntimeValue::Number(
                     map_entries(value).unwrap_or_default().len() as f64,
@@ -2872,6 +3254,7 @@ impl<'a> Expander<'a> {
             values: &options.values,
             viewport_values: Vec::new(),
             dom_attrs_closed: BTreeMap::new(),
+            runtime_elements: 0,
             report: ExpandReport {
                 component: options.component.clone(),
                 ..ExpandReport::default()
@@ -2906,16 +3289,69 @@ impl<'a> Expander<'a> {
             sm::BindingPattern::Identifier { name } => {
                 frame.insert(name.clone(), ProgramBinding { value, mutable });
             }
-            sm::BindingPattern::Object { properties } => {
+            sm::BindingPattern::Rest { name } => {
+                if matches!(value, RuntimeValue::Array(_) | RuntimeValue::LocalArray(_)) {
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
+            }
+            sm::BindingPattern::Default { pattern, default } => {
+                let value = if matches!(value, RuntimeValue::Undefined) {
+                    let Some(default) = default else {
+                        return false;
+                    };
+                    exact_json_runtime(default)
+                } else {
+                    value
+                };
+                return Self::program_bind_pattern(env, pattern, value, mutable);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let RuntimeValue::Object(object) = &value else {
+                    return false;
+                };
                 for (key, name) in properties {
-                    let value = lookup_path(&value, std::slice::from_ref(key));
-                    if !value.known {
+                    let present = object
+                        .fields
+                        .get(key)
+                        .cloned()
+                        .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+                    let value = match present {
+                        Some(RuntimeValue::Undefined) | None => {
+                            if unsupported_defaults.contains(key) {
+                                return false;
+                            }
+                            defaults
+                                .get(key)
+                                .map(exact_json_runtime)
+                                .or(present)
+                                .unwrap_or(RuntimeValue::Unknown)
+                        }
+                        Some(value) => value,
+                    };
+                    if matches!(value, RuntimeValue::Unknown) {
                         return false;
                     }
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
+                if let Some(rest) = rest {
+                    let fields = object
+                        .fields
+                        .iter()
+                        .filter(|(key, _)| !properties.contains_key(*key))
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect();
                     frame.insert(
-                        name.clone(),
+                        rest.clone(),
                         ProgramBinding {
-                            value: value.value,
+                            value: RuntimeValue::Object(Rc::new(RuntimeObject {
+                                fields,
+                                closed: object.closed,
+                            })),
                             mutable,
                         },
                     );
@@ -3250,7 +3686,19 @@ impl<'a> Expander<'a> {
         scope: &Scope,
         budget: &mut usize,
     ) -> Eval {
-        let mut env = vec![BTreeMap::new()];
+        let mut parameters = BTreeMap::new();
+        for name in &scope.pure_parameters {
+            if let Some(value) = scope.bindings.get(name) {
+                parameters.insert(
+                    name.clone(),
+                    ProgramBinding {
+                        value: value.clone(),
+                        mutable: true,
+                    },
+                );
+            }
+        }
+        let mut env = vec![parameters];
         match self.program_statements(statements, scope, &mut env, budget) {
             ProgramFlow::Return(value) => Eval::known(value),
             ProgramFlow::Normal => Eval::known(RuntimeValue::Undefined),
@@ -3512,12 +3960,22 @@ impl<'a> Expander<'a> {
                 nested.contexts = scope.contexts.clone();
                 nested.viewport = scope.viewport.or(nested.viewport);
                 nested.pure_depth = scope.pure_depth + 1;
-                for (index, parameter) in function.parameters.iter().enumerate() {
-                    let argument = arguments
-                        .get(index)
-                        .map(|argument| self.eval_expr(argument, scope, None, budget));
-                    Self::bind_pure_parameter(&mut nested, parameter, argument);
+                let mut flattened: Vec<Option<Eval>> = Vec::new();
+                for argument in arguments {
+                    let value = self.eval_expr(argument, scope, None, budget);
+                    if value.known
+                        && let RuntimeValue::Object(object) = &value.value
+                        && object.fields.len() == 1
+                        && let Some(RuntimeValue::Array(items)) =
+                            object.fields.get("$duiPureSpread")
+                    {
+                        flattened.extend(items.iter().cloned().map(|item| Some(Eval::known(item))));
+                    } else {
+                        flattened.push(Some(value));
+                    }
                 }
+                let arguments = flattened;
+                Self::bind_pure_parameters(&mut nested, &function.parameters, &arguments);
                 self.eval_expr(&function.body, &nested, None, budget)
             }
             sm::Expr::Builtin { name, arguments } => {
@@ -3555,16 +4013,36 @@ impl<'a> Expander<'a> {
                     if !value.known {
                         return value;
                     }
-                    out.push(value.value);
+                    if let RuntimeValue::Object(object) = &value.value
+                        && object.fields.len() == 1
+                        && let Some(RuntimeValue::Array(items)) =
+                            object.fields.get("$duiPureSpread")
+                    {
+                        out.extend(items.iter().cloned());
+                    } else {
+                        out.push(value.value);
+                    }
                 }
                 Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
-            sm::Expr::Context { context, path } => {
-                let Some(contexts) = &scope.contexts else {
-                    return Eval::unknown();
-                };
-                let Some(value) = contexts.get(context) else {
-                    return Eval::unknown();
+            sm::Expr::Context {
+                context,
+                path,
+                default,
+            } => {
+                let value = scope
+                    .contexts
+                    .as_ref()
+                    .and_then(|contexts| contexts.get(context));
+                let Some(value) = value else {
+                    let Some(default) = default else {
+                        return Eval::unknown();
+                    };
+                    let fallback = self.eval_expr(default, scope, None, budget);
+                    if !fallback.known {
+                        return Eval::unknown();
+                    };
+                    return lookup_path(&fallback.value, path);
                 };
                 if !value.known {
                     return Eval::unknown();
@@ -3573,25 +4051,39 @@ impl<'a> Expander<'a> {
             }
             sm::Expr::Record { base, fields } => {
                 let mut object = BTreeMap::new();
+                let mut closed = true;
                 if let Some(base) = base {
                     let base = self.eval_expr(base, scope, None, budget);
-                    if base.known
-                        && let RuntimeValue::Object(base_object) = &base.value
-                    {
-                        object.extend(base_object.fields.clone());
+                    if base.known {
+                        match &base.value {
+                            RuntimeValue::Object(base_object) => {
+                                closed = base_object.closed;
+                                object.extend(base_object.fields.clone());
+                            }
+                            RuntimeValue::Null
+                            | RuntimeValue::Undefined
+                            | RuntimeValue::Bool(_)
+                            | RuntimeValue::Number(_) => {}
+                            _ => closed = false,
+                        }
+                    } else {
+                        closed = false;
                     }
                 }
                 for (key, field) in fields {
                     let result = self.eval_expr(field, scope, None, budget);
-                    if result.known {
-                        object.insert(key.clone(), result.value);
-                    } else {
-                        object.remove(key);
-                    }
+                    object.insert(
+                        key.clone(),
+                        if result.known {
+                            result.value
+                        } else {
+                            RuntimeValue::Unknown
+                        },
+                    );
                 }
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
                     fields: object,
-                    closed: false,
+                    closed,
                 })))
             }
             sm::Expr::Slot { slot, path } => {
@@ -4425,7 +4917,7 @@ impl<'a> Expander<'a> {
                     format!("binding {name} has no proven value")
                 }
             }
-            sm::Expr::Context { context, path } => {
+            sm::Expr::Context { context, path, .. } => {
                 let suffix = if path.is_empty() {
                     String::new()
                 } else {
@@ -5040,6 +5532,227 @@ impl<'a> Expander<'a> {
             .collect()
     }
 
+    fn expand_runtime_children(
+        &mut self,
+        value: &RuntimeValue,
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        match value {
+            RuntimeValue::Undefined | RuntimeValue::Null | RuntimeValue::Bool(_) => Vec::new(),
+            RuntimeValue::String(text) => vec![sm::Node::Text(sm::Text {
+                id: format!("dui-runtime-child-{}", self.runtime_elements),
+                parts: vec![sm::Expr::Literal {
+                    value: Value::String(text.clone()),
+                }],
+                location: runtime_location(scope),
+            })],
+            RuntimeValue::Number(number) => vec![sm::Node::Text(sm::Text {
+                id: format!("dui-runtime-child-{}", self.runtime_elements),
+                parts: vec![sm::Expr::Literal {
+                    value: Value::String(
+                        runtime_string(&RuntimeValue::Number(*number)).unwrap_or_default(),
+                    ),
+                }],
+                location: runtime_location(scope),
+            })],
+            RuntimeValue::Array(items) => {
+                let items = items.clone();
+                let mut out = Vec::new();
+                for item in items {
+                    out.extend(self.expand_runtime_children(&item, scope, stack));
+                }
+                out
+            }
+            RuntimeValue::LocalArray(items) => {
+                let items = items.borrow().clone();
+                let mut out = Vec::new();
+                for item in items {
+                    out.extend(self.expand_runtime_children(&item, scope, stack));
+                }
+                out
+            }
+            RuntimeValue::NodeContent(content) => {
+                let content = content.clone();
+                self.expand_content(&content, &scope.contexts)
+            }
+            RuntimeValue::Object(_) if as_runtime_element(value).is_some() => {
+                self.expand_runtime_element(value, scope, stack)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn expand_runtime_value(
+        &mut self,
+        value: &RuntimeValue,
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        if as_runtime_element(value).is_some() {
+            return self.expand_runtime_element(value, scope, stack);
+        }
+        self.expand_runtime_children(value, scope, stack)
+    }
+
+    /// Expand a framework element value produced by the bounded createElement/jsx lowering.
+    /// Component tags are called as pure functions with `(props, ref)`; intrinsic tags use
+    /// the same element pipeline as statically lowered JSX. No package code ever executes.
+    fn expand_runtime_element(
+        &mut self,
+        value: &RuntimeValue,
+        scope: &Scope,
+        stack: &[String],
+    ) -> Vec<sm::Node> {
+        let Some((tag, props)) = as_runtime_element(value) else {
+            return Vec::new();
+        };
+        let (tag, props) = (tag.clone(), props.clone());
+        if let RuntimeValue::PureFunction(function) = &tag {
+            if scope.pure_depth >= 24 {
+                return vec![self.placeholder_with_subject(
+                    "component recursion limit",
+                    "component",
+                    &runtime_location(scope),
+                )];
+            }
+            let function = function.clone();
+            let mut fields = props.fields.clone();
+            let reference = fields.remove("ref").unwrap_or(RuntimeValue::Undefined);
+            let props_value = RuntimeValue::Object(Rc::new(RuntimeObject {
+                fields,
+                closed: props.closed,
+            }));
+            let mut nested = function.scope.clone();
+            nested.contexts = scope.contexts.clone();
+            nested.viewport = scope.viewport.or(nested.viewport);
+            nested.pure_depth = scope.pure_depth + 1;
+            nested.runtime_location = scope.runtime_location.clone();
+            for (index, parameter) in function.parameters.iter().enumerate() {
+                let argument = match index {
+                    0 => Some(Eval::known(props_value.clone())),
+                    1 => Some(Eval::known(reference.clone())),
+                    _ => None,
+                };
+                Self::bind_pure_parameter(&mut nested, parameter, argument);
+            }
+            let mut budget = 262_144;
+            let result = self.eval_expr(&function.body, &nested, None, &mut budget);
+            if !result.known {
+                return vec![self.placeholder_with_subject(
+                    "package component result is unproven",
+                    "component",
+                    &runtime_location(scope),
+                )];
+            }
+            return self.expand_runtime_value(&result.value, &nested, stack);
+        }
+        let RuntimeValue::String(tag) = tag else {
+            return vec![self.placeholder_with_subject(
+                "element type is unproven",
+                "element",
+                &runtime_location(scope),
+            )];
+        };
+        let supported = matches!(
+            tag.as_str(),
+            "div"
+                | "span"
+                | "svg"
+                | "path"
+                | "circle"
+                | "rect"
+                | "line"
+                | "polyline"
+                | "polygon"
+                | "ellipse"
+                | "g"
+                | "defs"
+                | "use"
+                | "title"
+                | "a"
+                | "button"
+                | "input"
+                | "img"
+                | "p"
+                | "h1"
+                | "h2"
+                | "h3"
+                | "h4"
+                | "h5"
+                | "h6"
+                | "ul"
+                | "ol"
+                | "li"
+                | "table"
+                | "thead"
+                | "tbody"
+                | "tr"
+                | "th"
+                | "td"
+                | "form"
+                | "label"
+                | "select"
+                | "option"
+                | "textarea"
+                | "main"
+                | "section"
+                | "article"
+                | "header"
+                | "footer"
+                | "nav"
+                | "aside"
+                | "small"
+                | "strong"
+                | "em"
+                | "code"
+                | "pre"
+                | "br"
+                | "hr"
+        );
+        if !supported {
+            return vec![self.placeholder_with_subject(
+                "unsupported intrinsic element",
+                &tag,
+                &runtime_location(scope),
+            )];
+        }
+        self.runtime_elements += 1;
+        let id = format!("dui-runtime-element-{}", self.runtime_elements);
+        let children_value = props.fields.get("children").cloned();
+        let children = children_value
+            .map(|value| self.expand_runtime_children(&value, scope, stack))
+            .unwrap_or_default();
+        let mut prop_exprs = BTreeMap::new();
+        for (key, value) in &props.fields {
+            if matches!(key.as_str(), "children" | "ref")
+                || matches!(value, RuntimeValue::Undefined | RuntimeValue::Null)
+            {
+                continue;
+            }
+            if let Some(expr) = Self::literal_expr(value) {
+                prop_exprs.insert(key.clone(), expr);
+            }
+        }
+        self.expand_element_like(
+            ElementInput {
+                id: &id,
+                tag: &tag,
+                role: None,
+                module: None,
+                package: None,
+                prop_sources: &[],
+                props: &prop_exprs,
+                style: &[],
+                unresolved_style: &[],
+                children: &children,
+                location: &runtime_location(scope),
+            },
+            scope,
+            stack,
+        )
+    }
+
     fn expand_content(
         &mut self,
         content: &NodeContent,
@@ -5135,6 +5848,8 @@ impl<'a> Expander<'a> {
             expressions: Rc::new(self.values.expressions.clone()),
             stack: stack.to_vec(),
             pure_depth: 0,
+            pure_parameters: BTreeSet::new(),
+            runtime_location: None,
         };
         for slot in &component.slots {
             let initial = if slot.name.starts_with("...") {
@@ -5681,10 +6396,9 @@ impl<'a> Expander<'a> {
                     nested.contexts = scope.contexts.clone();
                     nested.viewport = scope.viewport.or(nested.viewport);
                     nested.pure_depth = scope.pure_depth + 1;
-                    for (index, parameter) in function.parameters.iter().enumerate() {
-                        let argument = arguments.get(index).cloned();
-                        Self::bind_pure_parameter(&mut nested, parameter, argument);
-                    }
+                    nested.runtime_location = Some(invoke.location.clone());
+                    let arguments: Vec<Option<Eval>> = arguments.into_iter().map(Some).collect();
+                    Self::bind_pure_parameters(&mut nested, &function.parameters, &arguments);
                     let result = self.eval_expr(&function.body, &nested, None, &mut budget);
                     if !result.known {
                         return vec![self.placeholder_for_expr(
@@ -5712,6 +6426,9 @@ impl<'a> Expander<'a> {
                         }
                         RuntimeValue::NodeContent(content) => {
                             self.expand_content(content, &scope.contexts)
+                        }
+                        RuntimeValue::Object(_) if as_runtime_element(&result.value).is_some() => {
+                            self.expand_runtime_element(&result.value, &nested, stack)
                         }
                         _ => vec![self.placeholder_for_expr(
                             format!(
@@ -5753,36 +6470,8 @@ impl<'a> Expander<'a> {
                     .collect();
                 let mut nested = callable.scope.clone();
                 nested.contexts = scope.contexts.clone();
-                for (index, parameter) in callable.parameters.iter().enumerate() {
-                    let argument = arguments.get(index);
-                    match parameter {
-                        sm::BindingPattern::Identifier { name } => {
-                            nested.bindings.remove(name);
-                            if let Some(argument) = argument
-                                && argument.known
-                            {
-                                nested.bindings.insert(name.clone(), argument.value.clone());
-                            }
-                        }
-                        sm::BindingPattern::Object { properties } => {
-                            for (key, name) in properties {
-                                nested.bindings.remove(name);
-                                if let Some(argument) = argument
-                                    && argument.known
-                                {
-                                    let property =
-                                        lookup_path(&argument.value, std::slice::from_ref(key));
-                                    if property.known {
-                                        nested.bindings.insert(name.clone(), property.value);
-                                    }
-                                }
-                            }
-                        }
-                        sm::BindingPattern::Array { .. } => {
-                            Self::bind_pure_parameter(&mut nested, parameter, argument.cloned())
-                        }
-                    }
-                }
+                let arguments: Vec<Option<Eval>> = arguments.into_iter().map(Some).collect();
+                Self::bind_pure_parameters(&mut nested, &callable.parameters, &arguments);
                 self.expand_nodes(&callable.nodes, &nested, stack)
             }
             sm::Node::CreateElement(create) => {
@@ -6877,6 +7566,8 @@ mod tests {
             "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
             "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
+        root_element["props"]["data-record-missing-key"] = json!({"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"className":{"kind":"literal","value":"lucide"}}},"key":{"kind":"literal","value":"height"}},"right":{"kind":"undefined"}});
+        root_element["props"]["data-record-unknown-field-key"] = json!({"kind":"binary","operator":"in","left":{"kind":"literal","value":"maybe"},"right":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"maybe":{"kind":"opaque","text":"unproven-record-field","reads":[]}}}});
         root_element["props"]["data-fixed"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.675},{"kind":"literal","value":2}]});
         root_element["props"]["data-fixed-tie"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":0.125},{"kind":"literal","value":2}]});
         root_element["props"]["data-fixed-negative"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":-0.004},{"kind":"literal","value":2}]});
@@ -6923,6 +7614,8 @@ mod tests {
             ("data-set-add", json!([2.0])),
             ("data-number-int", json!("string")),
             ("data-missing-literal-key", json!(true)),
+            ("data-record-missing-key", json!(true)),
+            ("data-record-unknown-field-key", json!(true)),
             ("data-missing-locale-filter", json!([])),
         ];
         for (key, value) in expected {

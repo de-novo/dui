@@ -824,6 +824,12 @@
                 "sort",
                 "array",
                 "spread",
+                "object",
+                "objectHas",
+                "objectEntry",
+                "objectSet",
+                "react.createElement",
+                "react.jsx",
                 "set",
                 "setAdd",
                 "setHas",
@@ -854,6 +860,7 @@
                 "boolean",
                 "string",
                 "reverse",
+                "match",
                 "keys",
                 "size"
               ]
@@ -953,6 +960,9 @@
             },
             "path": {
               "$ref": "#/$defs/fieldPath"
+            },
+            "default": {
+              "$ref": "#/$defs/expr"
             }
           }
         },
@@ -2787,6 +2797,20 @@
               "additionalProperties": {
                 "$ref": "#/$defs/text"
               }
+            },
+            "rest": {
+              "$ref": "#/$defs/text"
+            },
+            "defaults": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "unsupportedDefaults": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              },
+              "uniqueItems": true
             }
           }
         },
@@ -2806,6 +2830,35 @@
               }
             },
             "rest": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "pattern"
+          ],
+          "properties": {
+            "kind": {
+              "const": "default"
+            },
+            "pattern": {
+              "$ref": "#/$defs/bindingPattern"
+            },
+            "default": true
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "rest"
+            },
+            "name": {
               "$ref": "#/$defs/text"
             }
           }
