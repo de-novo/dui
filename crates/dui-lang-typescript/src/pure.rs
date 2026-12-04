@@ -149,6 +149,18 @@ fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec
     if node.kind() == "rest_parameter" || pattern.kind() == "rest_pattern" {
         return None;
     }
+    if pattern.kind() == "assignment_pattern" {
+        let left = field(pattern, "left")?;
+        let right = field(pattern, "right")?;
+        let (inner, names) = binding_pattern(file, left)?;
+        return Some((
+            m::BindingPattern::Default {
+                pattern: Box::new(inner),
+                default: crate::render::static_literal(file, right),
+            },
+            names,
+        ));
+    }
     if pattern.kind() == "identifier" {
         let name = file.text(pattern).to_owned();
         return Some((
@@ -190,6 +202,16 @@ fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec
     }
     let mut properties = BTreeMap::new();
     let mut names = Vec::new();
+    let mut rest = None;
+    let mut defaults = BTreeMap::new();
+    let mut unsupported_defaults = BTreeSet::new();
+    let mut default_value = |file: &File, key: &str, node: Ast<'_>| {
+        if let Some(value) = crate::render::static_literal(file, node) {
+            defaults.insert(key.to_owned(), value);
+        } else {
+            unsupported_defaults.insert(key.to_owned());
+        }
+    };
     for child in children(pattern) {
         match child.kind() {
             "shorthand_property_identifier_pattern" => {
@@ -197,20 +219,59 @@ fn binding_pattern(file: &File, node: Ast<'_>) -> Option<(m::BindingPattern, Vec
                 properties.insert(name.clone(), name.clone());
                 names.push(name);
             }
+            "object_assignment_pattern" => {
+                let left = field(child, "left")?;
+                if left.kind() != "shorthand_property_identifier_pattern" {
+                    return None;
+                }
+                let name = file.text(left).to_owned();
+                properties.insert(name.clone(), name.clone());
+                names.push(name.clone());
+                default_value(file, &name, field(child, "right")?);
+            }
             "pair_pattern" => {
                 let key = object_key(file, field(child, "key")?)?;
-                let value = unwrap_expr(field(child, "value")?);
+                let value = field(child, "value")?;
+                let (binding, default) = if value.kind() == "assignment_pattern" {
+                    (field(value, "left")?, field(value, "right"))
+                } else {
+                    (value, None)
+                };
+                let binding = unwrap_expr(binding);
+                if binding.kind() != "identifier" {
+                    return None;
+                }
+                let name = file.text(binding).to_owned();
+                properties.insert(key.clone(), name.clone());
+                names.push(name);
+                if let Some(default) = default {
+                    default_value(file, &key, default);
+                }
+            }
+            "rest_pattern" => {
+                if rest.is_some() {
+                    return None;
+                }
+                let value = unwrap_expr(first(child)?);
                 if value.kind() != "identifier" {
                     return None;
                 }
                 let name = file.text(value).to_owned();
-                properties.insert(key, name.clone());
+                rest = Some(name.clone());
                 names.push(name);
             }
             _ => return None,
         }
     }
-    Some((m::BindingPattern::Object { properties }, names))
+    Some((
+        m::BindingPattern::Object {
+            properties,
+            rest,
+            defaults,
+            unsupported_defaults,
+        },
+        names,
+    ))
 }
 
 fn parameter_list(file: &File, function: Ast<'_>) -> Option<Vec<(m::BindingPattern, Vec<String>)>> {
@@ -2245,6 +2306,9 @@ impl<'a> Compiler<'a> {
         }
         if let m::Expr::Function { parameters, .. } = &callee
             && arguments.len() < parameters.len()
+            && parameters[arguments.len()..]
+                .iter()
+                .any(|parameter| !matches!(parameter, m::BindingPattern::Default { .. }))
         {
             return None;
         }

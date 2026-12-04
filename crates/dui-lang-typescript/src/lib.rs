@@ -2756,6 +2756,9 @@ fn materialize_tanstack_tables(
                         id: format!("{}.{}.cell", slot.id, id),
                         parameters: vec![m::BindingPattern::Object {
                             properties: BTreeMap::from([("row".into(), "row".into())]),
+                            rest: None,
+                            defaults: BTreeMap::new(),
+                            unsupported_defaults: Default::default(),
                         }],
                         children: vec![m::Node::Text(m::Text {
                             id: format!("{}.{}.cell.0", slot.id, id),

@@ -1324,12 +1324,15 @@ fn push_binding_pattern_names(
         m::BindingPattern::Identifier { name } => {
             bound.insert(name.clone());
         }
-        m::BindingPattern::Object { properties } => {
+        m::BindingPattern::Object { properties, .. } => {
             bound.extend(properties.values().cloned());
         }
         m::BindingPattern::Array { items, rest } => {
             bound.extend(items.iter().cloned());
             bound.extend(rest.iter().cloned());
+        }
+        m::BindingPattern::Default { pattern, .. } => {
+            push_binding_pattern_names(pattern, bound);
         }
     }
 }
@@ -4922,7 +4925,12 @@ impl Context<'_> {
                 _ => return None,
             }
         }
-        (!properties.is_empty()).then_some(m::BindingPattern::Object { properties })
+        (!properties.is_empty()).then_some(m::BindingPattern::Object {
+            properties,
+            rest: None,
+            defaults: BTreeMap::new(),
+            unsupported_defaults: Default::default(),
+        })
     }
     pub(crate) fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
         let parameters = self.parameter_nodes(n);
@@ -4937,9 +4945,16 @@ impl Context<'_> {
             .iter()
             .flat_map(|pattern| match pattern {
                 m::BindingPattern::Identifier { name } => vec![name.clone()],
-                m::BindingPattern::Object { properties } => properties.values().cloned().collect(),
+                m::BindingPattern::Object { properties, .. } => {
+                    properties.values().cloned().collect()
+                }
                 m::BindingPattern::Array { items, rest } => {
                     items.iter().cloned().chain(rest.iter().cloned()).collect()
+                }
+                m::BindingPattern::Default { pattern, .. } => {
+                    let mut names = std::collections::BTreeSet::new();
+                    push_binding_pattern_names(pattern, &mut names);
+                    names.into_iter().collect()
                 }
             })
             .collect::<std::collections::BTreeSet<_>>();
@@ -5647,10 +5662,29 @@ impl Context<'_> {
             children: vec![],
             location: location.clone(),
         };
+        let package_callee = if name.starts_with(char::is_uppercase)
+            && component.is_none()
+            && lucide_icon.is_none()
+            && !name.contains('.')
+        {
+            field(open, "name")
+                .filter(|name_node| name_node.kind() == "identifier")
+                .and_then(|name_node| {
+                    symbol(self.files, self.file, name).and_then(|(target, _)| {
+                        (target.path.contains("node_modules/")
+                            && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
+                        .then(|| self.pure_expression(name_node))
+                        .flatten()
+                    })
+                })
+        } else {
+            None
+        };
         if name.starts_with(char::is_uppercase)
             && component.is_none()
             && el.module.is_none()
             && lucide_icon.is_none()
+            && package_callee.is_none()
         {
             return self.placeholder(n, id, "Unresolved component");
         }
@@ -6001,6 +6035,37 @@ impl Context<'_> {
             el.children.extend(authored_children);
         } else {
             el.children = authored_children;
+        }
+        if let Some(callee) = package_callee {
+            if !prop_sources.is_empty() {
+                return self.placeholder(n, id, "Unsupported package component prop spread");
+            }
+            let mut properties = el.props;
+            let children = el.children;
+            if !children.is_empty() {
+                let value = if children.len() == 1 {
+                    let mut children = children;
+                    m::Expr::NodeValue {
+                        node: Box::new(children.remove(0)),
+                    }
+                } else {
+                    m::Expr::Array {
+                        items: children
+                            .into_iter()
+                            .map(|child| m::Expr::NodeValue {
+                                node: Box::new(child),
+                            })
+                            .collect(),
+                    }
+                };
+                properties.insert("children".into(), value);
+            }
+            return m::Node::Invoke(m::Invoke {
+                id,
+                callee,
+                arguments: vec![m::Expr::Object { properties }],
+                location,
+            });
         }
         if let Some(component) = component {
             m::Node::Instance(m::Instance {

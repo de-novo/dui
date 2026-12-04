@@ -2096,16 +2096,80 @@ impl<'a> Expander<'a> {
                     scope.bindings.insert(name.clone(), argument.value);
                 }
             }
-            sm::BindingPattern::Object { properties } => {
+            sm::BindingPattern::Default { pattern, default } => {
+                let missing = match &argument {
+                    None => true,
+                    Some(argument) => {
+                        argument.known && matches!(argument.value, RuntimeValue::Undefined)
+                    }
+                };
+                let argument = if missing {
+                    default
+                        .clone()
+                        .map(|value| Eval::known(exact_json_runtime(&value)))
+                } else {
+                    argument
+                };
+                Self::bind_pure_parameter(scope, pattern, argument);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let object = argument
+                    .filter(|argument| argument.known)
+                    .and_then(|argument| match argument.value {
+                        RuntimeValue::Object(object) => Some(object),
+                        _ => None,
+                    });
                 for (key, name) in properties {
                     scope.bindings.remove(name);
-                    if let Some(argument) = &argument
-                        && argument.known
-                    {
-                        let value = lookup_path(&argument.value, std::slice::from_ref(key));
-                        if value.known {
-                            scope.bindings.insert(name.clone(), value.value);
+                    let Some(object) = &object else {
+                        continue;
+                    };
+                    let value = object.fields.get(key).cloned().or_else(|| {
+                        if object.fields.contains_key(key) {
+                            None
+                        } else if object.closed {
+                            Some(RuntimeValue::Undefined)
+                        } else {
+                            None
                         }
+                    });
+                    let value = match value {
+                        Some(RuntimeValue::Undefined) | None => {
+                            if unsupported_defaults.contains(key) {
+                                None
+                            } else {
+                                defaults.get(key).map(exact_json_runtime).or(value)
+                            }
+                        }
+                        value => value,
+                    };
+                    if let Some(value) = value
+                        && !matches!(value, RuntimeValue::Unknown)
+                    {
+                        scope.bindings.insert(name.clone(), value);
+                    }
+                }
+                if let Some(rest) = rest {
+                    scope.bindings.remove(rest);
+                    if let Some(object) = &object {
+                        let fields = object
+                            .fields
+                            .iter()
+                            .filter(|(key, _)| !properties.contains_key(*key))
+                            .map(|(key, value)| (key.clone(), value.clone()))
+                            .collect();
+                        scope.bindings.insert(
+                            rest.clone(),
+                            RuntimeValue::Object(Rc::new(RuntimeObject {
+                                fields,
+                                closed: object.closed,
+                            })),
+                        );
                     }
                 }
             }
@@ -2329,16 +2393,20 @@ impl<'a> Expander<'a> {
                 // JavaScript object spread is a left-to-right own-key merge. Nullish spread
                 // inputs are ignored (ES2018, object spread semantics); non-objects stay unknown.
                 let mut fields = BTreeMap::new();
+                let mut closed = true;
                 for value in &values {
                     match value {
                         RuntimeValue::Null | RuntimeValue::Undefined => {}
-                        RuntimeValue::Object(object) => fields.extend(object.fields.clone()),
+                        RuntimeValue::Object(object) => {
+                            closed &= object.closed;
+                            fields.extend(object.fields.clone());
+                        }
                         _ => return Eval::unknown(),
                     }
                 }
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
                     fields,
-                    closed: false,
+                    closed,
                 })))
             }
             "array" => {
@@ -2922,16 +2990,64 @@ impl<'a> Expander<'a> {
             sm::BindingPattern::Identifier { name } => {
                 frame.insert(name.clone(), ProgramBinding { value, mutable });
             }
-            sm::BindingPattern::Object { properties } => {
+            sm::BindingPattern::Default { pattern, default } => {
+                let value = if matches!(value, RuntimeValue::Undefined) {
+                    let Some(default) = default else {
+                        return false;
+                    };
+                    exact_json_runtime(default)
+                } else {
+                    value
+                };
+                return Self::program_bind_pattern(env, pattern, value, mutable);
+            }
+            sm::BindingPattern::Object {
+                properties,
+                rest,
+                defaults,
+                unsupported_defaults,
+            } => {
+                let RuntimeValue::Object(object) = &value else {
+                    return false;
+                };
                 for (key, name) in properties {
-                    let value = lookup_path(&value, std::slice::from_ref(key));
-                    if !value.known {
+                    let present = object
+                        .fields
+                        .get(key)
+                        .cloned()
+                        .or_else(|| object.closed.then_some(RuntimeValue::Undefined));
+                    let value = match present {
+                        Some(RuntimeValue::Undefined) | None => {
+                            if unsupported_defaults.contains(key) {
+                                return false;
+                            }
+                            defaults
+                                .get(key)
+                                .map(exact_json_runtime)
+                                .or(present)
+                                .unwrap_or(RuntimeValue::Unknown)
+                        }
+                        Some(value) => value,
+                    };
+                    if matches!(value, RuntimeValue::Unknown) {
                         return false;
                     }
+                    frame.insert(name.clone(), ProgramBinding { value, mutable });
+                }
+                if let Some(rest) = rest {
+                    let fields = object
+                        .fields
+                        .iter()
+                        .filter(|(key, _)| !properties.contains_key(*key))
+                        .map(|(key, value)| (key.clone(), value.clone()))
+                        .collect();
                     frame.insert(
-                        name.clone(),
+                        rest.clone(),
                         ProgramBinding {
-                            value: value.value,
+                            value: RuntimeValue::Object(Rc::new(RuntimeObject {
+                                fields,
+                                closed: object.closed,
+                            })),
                             mutable,
                         },
                     );
@@ -5771,33 +5887,7 @@ impl<'a> Expander<'a> {
                 nested.contexts = scope.contexts.clone();
                 for (index, parameter) in callable.parameters.iter().enumerate() {
                     let argument = arguments.get(index);
-                    match parameter {
-                        sm::BindingPattern::Identifier { name } => {
-                            nested.bindings.remove(name);
-                            if let Some(argument) = argument
-                                && argument.known
-                            {
-                                nested.bindings.insert(name.clone(), argument.value.clone());
-                            }
-                        }
-                        sm::BindingPattern::Object { properties } => {
-                            for (key, name) in properties {
-                                nested.bindings.remove(name);
-                                if let Some(argument) = argument
-                                    && argument.known
-                                {
-                                    let property =
-                                        lookup_path(&argument.value, std::slice::from_ref(key));
-                                    if property.known {
-                                        nested.bindings.insert(name.clone(), property.value);
-                                    }
-                                }
-                            }
-                        }
-                        sm::BindingPattern::Array { .. } => {
-                            Self::bind_pure_parameter(&mut nested, parameter, argument.cloned())
-                        }
-                    }
+                    Self::bind_pure_parameter(&mut nested, parameter, argument.cloned());
                 }
                 self.expand_nodes(&callable.nodes, &nested, stack)
             }

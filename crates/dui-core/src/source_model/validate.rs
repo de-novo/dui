@@ -1255,7 +1255,18 @@ impl<'a> Check<'a> {
                             }
                             inner.bindings.insert(name.as_str());
                         }
-                        super::BindingPattern::Object { properties } => {
+                        super::BindingPattern::Default { pattern, .. } => {
+                            for name in binding_names(pattern) {
+                                if !bound.insert(name) {
+                                    self.error(
+                                        parameter_pointer.clone(),
+                                        format!("duplicate binding {name:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(name);
+                            }
+                        }
+                        super::BindingPattern::Object { properties, .. } => {
                             if properties.is_empty() {
                                 self.error(
                                     format!("{parameter_pointer}/properties"),
@@ -1465,7 +1476,7 @@ impl<'a> Check<'a> {
                     let parameter_pointer = format!("{pointer}/parameters/{parameter_index}");
                     let names: Vec<&str> = match parameter {
                         super::BindingPattern::Identifier { name } => vec![name.as_str()],
-                        super::BindingPattern::Object { properties } => {
+                        super::BindingPattern::Object { properties, .. } => {
                             for key in properties.keys() {
                                 self.non_empty(&parameter_pointer, key);
                             }
@@ -1476,6 +1487,7 @@ impl<'a> Check<'a> {
                             .map(String::as_str)
                             .chain(rest.iter().map(String::as_str))
                             .collect(),
+                        super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
                     };
                     for name in names {
                         self.non_empty(&parameter_pointer, name);
@@ -3059,7 +3071,7 @@ fn is_hex_color(value: &str) -> bool {
 fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
     match pattern {
         super::BindingPattern::Identifier { name } => vec![name.as_str()],
-        super::BindingPattern::Object { properties } => {
+        super::BindingPattern::Object { properties, .. } => {
             properties.values().map(String::as_str).collect()
         }
         super::BindingPattern::Array { items, rest } => items
@@ -3067,5 +3079,6 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
             .map(String::as_str)
             .chain(rest.iter().map(String::as_str))
             .collect(),
+        super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
     }
 }
