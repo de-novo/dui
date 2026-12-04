@@ -21,7 +21,7 @@
     "check:transitions": "tsc --project scripts && cargo build --locked && node scripts/check-transitions.mts",
     "check:comments": "tsc --project scripts && cargo build --locked && node scripts/check-comments.mts",
     "check:audit": "tsc --project scripts && cargo build --locked && node scripts/check-audit.mts",
-    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts",
+    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/audit-chrome-oracle.test.mts",
     "check:design-audit": "tsc --project scripts && cargo build --locked && node scripts/check-design-audit.mts",
     "check:query-params": "tsc --project scripts && cargo build --locked && node scripts/check-query-params.mts",
     "check:p2-rules": "tsc --project scripts && cargo build --locked && node scripts/check-p2-rules.mts",
@@ -73,6 +73,7 @@
   "devDependencies": {
     "@types/node": "26.6.6",
     "ajv": "8.20.0",
+    "jsdom": "31.0.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "7.0.2"
