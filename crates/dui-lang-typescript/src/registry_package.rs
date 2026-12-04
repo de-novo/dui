@@ -2,12 +2,10 @@
 //! No package is fetched and no package module is executed.
 use crate::syntax::{File, children, field};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tree_sitter::Parser;
 
 const RENDER_DELEGATION_PACK: &str = include_str!("../../../rules/render-delegation.json");
 const COMPONENT_STATE_PACK: &str = include_str!("../../../rules/component-state.json");
@@ -204,27 +202,11 @@ fn class_version_in_range(version: [u64; 3], rule: &ClassHelperRule) -> bool {
     version >= rule.minimum && version[0] < rule.maximum_major
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct IconNode {
-    pub(crate) tag: String,
-    pub(crate) props: BTreeMap<String, Value>,
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct LucideIcon {
-    pub(crate) size: f64,
-    pub(crate) nodes: Vec<IconNode>,
-    pub(crate) provenance: String,
-    pub(crate) sha256: String,
-}
-
 pub(crate) struct RegistryPackages {
-    lucide: BTreeMap<String, BTreeMap<String, LucideIcon>>,
     installed: BTreeMap<String, BTreeMap<String, String>>,
     render_rules: BTreeMap<String, String>,
     zustand_create_rules: BTreeMap<String, String>,
     class_rules: Vec<ClassHelperRule>,
-    lucide_provider: bool,
 }
 
 fn package_name(module: &str) -> Option<&str> {
@@ -287,192 +269,18 @@ fn installed_package(root: &Path, importer: &Path, package: &str) -> Option<(Pat
     None
 }
 
-fn export_map(index: &str) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    for line in index.lines() {
-        if !line.starts_with("export {") || !line.contains("./icons/") {
-            continue;
-        }
-        let Some((names, target)) = line.split_once("} from") else {
-            continue;
-        };
-        let names = names.trim_start_matches("export {");
-        let Some(file) = target
-            .split("./icons/")
-            .nth(1)
-            .and_then(|part| part.split(".mjs").next())
-        else {
-            continue;
-        };
-        for name in names.split(',') {
-            if let Some(name) = name.trim().strip_prefix("default as ") {
-                out.insert(name.to_owned(), file.to_owned());
-            }
-        }
-    }
-    out
-}
-
 fn text<'a>(src: &'a str, node: tree_sitter::Node<'_>) -> &'a str {
     node.utf8_text(src.as_bytes()).unwrap_or("")
-}
-
-fn literal_value(src: &str, node: tree_sitter::Node<'_>) -> Option<Value> {
-    match node.kind() {
-        "string" => Some(Value::String(
-            text(src, node)
-                .trim_matches('"')
-                .trim_matches('\'')
-                .to_owned(),
-        )),
-        "number" => text(src, node).parse::<f64>().ok().map(Value::from),
-        "true" => Some(Value::Bool(true)),
-        "false" => Some(Value::Bool(false)),
-        _ => None,
-    }
-}
-
-fn object_properties(src: &str, object: tree_sitter::Node<'_>) -> BTreeMap<String, Value> {
-    let mut out = BTreeMap::new();
-    for child in children(object) {
-        if child.kind() != "pair" {
-            continue;
-        }
-        let Some(key) = field(child, "key") else {
-            continue;
-        };
-        let Some(value) = field(child, "value") else {
-            continue;
-        };
-        let key = text(src, key)
-            .trim_matches('"')
-            .trim_matches('\'')
-            .to_owned();
-        if let Some(value) = literal_value(src, value) {
-            out.insert(key, value);
-        }
-    }
-    out
-}
-
-fn parse_icon(src: &str, provenance: String) -> Option<LucideIcon> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into())
-        .ok()?;
-    let tree = parser.parse(src, None)?;
-    let mut todo = vec![tree.root_node()];
-    while let Some(node) = todo.pop() {
-        todo.extend(children(node));
-        if node.kind() != "variable_declarator"
-            || field(node, "name").map(|n| text(src, n)) != Some("__iconData")
-        {
-            continue;
-        }
-        let object = field(node, "value").filter(|value| value.kind() == "object")?;
-        let mut size = 24.0;
-        let mut nodes = Vec::new();
-        for member in children(object) {
-            if member.kind() != "pair" {
-                continue;
-            }
-            let key = field(member, "key").map(|key| text(src, key));
-            let value = field(member, "value");
-            if key == Some("size")
-                && let Some(value) = value
-                    .and_then(|value| literal_value(src, value))
-                    .and_then(|v| v.as_f64())
-            {
-                size = value;
-            }
-            if key == Some("node")
-                && let Some(list) = value.filter(|value| value.kind() == "array")
-            {
-                for entry in children(list) {
-                    if entry.kind() != "array" {
-                        continue;
-                    }
-                    let parts = children(entry);
-                    let tag = parts
-                        .first()
-                        .and_then(|tag| literal_value(src, *tag))
-                        .and_then(|v| v.as_str().map(str::to_owned));
-                    let props = parts.get(1).filter(|props| props.kind() == "object");
-                    if let (Some(tag), Some(props)) = (tag, props) {
-                        let mut props = object_properties(src, *props);
-                        props.remove("key");
-                        nodes.push(IconNode { tag, props });
-                    }
-                }
-            }
-        }
-        if !nodes.is_empty() {
-            return Some(LucideIcon {
-                size,
-                nodes,
-                provenance,
-                sha256: format!("{:x}", Sha256::digest(src.as_bytes())),
-            });
-        }
-    }
-    None
-}
-
-fn lucide_icons(root: &Path, file: &File) -> BTreeMap<String, LucideIcon> {
-    let mut out = BTreeMap::new();
-    let importer = root.join(&file.path).parent().map(Path::to_owned);
-    let Some(importer) = importer else { return out };
-    let Some((package, version)) = installed_package(root, &importer, "lucide-react") else {
-        return out;
-    };
-    let Ok(index) = fs::read_to_string(package.join("dist/esm/lucide-react.mjs")) else {
-        return out;
-    };
-    let exports = export_map(&index);
-    for (module, export) in file.bindings.values() {
-        if module != "lucide-react" {
-            continue;
-        }
-        let Some(icon_file) = exports.get(export) else {
-            continue;
-        };
-        let path = package
-            .join("dist/esm/icons")
-            .join(format!("{icon_file}.mjs"));
-        let Ok(src) = fs::read_to_string(path) else {
-            continue;
-        };
-        if src.len() > 1024 * 1024 {
-            continue;
-        }
-        if let Some(icon) = parse_icon(&src, format!("lucide-react@{version}")) {
-            out.insert(export.clone(), icon);
-        }
-    }
-    out
 }
 
 impl RegistryPackages {
     pub(crate) fn load(root: &Path, files: &BTreeMap<String, Arc<File>>) -> Self {
         let rules = render_delegation_rules();
         let store_rules = store_rules();
-        let mut lucide = BTreeMap::new();
         let mut installed = BTreeMap::new();
         let mut render_rules = BTreeMap::new();
         let mut zustand_create_rules = BTreeMap::new();
-        let lucide_provider = files.values().any(|file| {
-            file.bindings
-                .values()
-                .any(|(module, export)| module == "lucide-react" && export == "LucideProvider")
-        });
         for file in files.values() {
-            if file
-                .bindings
-                .values()
-                .any(|(module, _)| module == "lucide-react")
-            {
-                lucide.insert(file.path.clone(), lucide_icons(root, file));
-            }
             let mut packages = BTreeMap::new();
             let mut modules: Vec<&str> = file
                 .bindings
@@ -530,27 +338,17 @@ impl RegistryPackages {
             }
         }
         Self {
-            lucide,
             installed,
             render_rules,
             zustand_create_rules,
             class_rules: class_helper_rules(),
-            lucide_provider,
         }
-    }
-
-    pub(crate) fn lucide_icon(&self, path: &str, export: &str) -> Option<&LucideIcon> {
-        self.lucide.get(path)?.get(export)
     }
 
     pub(crate) fn installed(&self, path: &str, package: &str) -> bool {
         self.installed
             .get(path)
             .is_some_and(|packages| packages.contains_key(package))
-    }
-
-    pub(crate) fn lucide_provider_used(&self) -> bool {
-        self.lucide_provider
     }
 
     pub(crate) fn render_rule(&self, path: &str) -> Option<(&str, String)> {
@@ -631,14 +429,6 @@ impl RegistryPackages {
         }
         if let Some(rule) = self.zustand_create_rules.get(path) {
             out.push_str(&format!("store:{rule};"));
-        }
-        if let Some(icons) = self.lucide.get(path) {
-            for (export, icon) in icons {
-                out.push_str(&format!(
-                    "lucide:{export}:{}:{};",
-                    icon.provenance, icon.sha256
-                ));
-            }
         }
         if let Some(version) = self
             .installed
