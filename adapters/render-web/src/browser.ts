@@ -31,6 +31,8 @@ type RenderedElement = {
   parentValues: StyleValues;
   scope: RenderScope;
   label: HTMLElement;
+  imageFallbackWidth?: number;
+  imageFallbackHeight?: number;
 };
 
 type RenderScope = {
@@ -1610,6 +1612,52 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
   if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
 }
 
+function positiveLengthValue(value: unknown): number | undefined {
+  const number =
+    typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
+
+function imageFallbackDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } | undefined {
+  const intrinsicWidth = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicWidth as Json, scope),
+  );
+  const intrinsicHeight = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicHeight as Json, scope),
+  );
+  const attributeWidth = positiveLengthValue(evaluateExpr(node.props?.width as Json, scope));
+  const attributeHeight = positiveLengthValue(evaluateExpr(node.props?.height as Json, scope));
+  if (attributeWidth && attributeHeight) return { width: attributeWidth, height: attributeHeight };
+  if (!intrinsicWidth || !intrinsicHeight) return undefined;
+  if (attributeWidth)
+    return { width: attributeWidth, height: (attributeWidth * intrinsicHeight) / intrinsicWidth };
+  if (attributeHeight)
+    return { width: (attributeHeight * intrinsicWidth) / intrinsicHeight, height: attributeHeight };
+  return { width: intrinsicWidth, height: intrinsicHeight };
+}
+
+function applyImageFallbackDimensions(entry: RenderedElement): void {
+  if (
+    !entry.element.classList.contains("dui-placeholder") ||
+    entry.imageFallbackWidth === undefined ||
+    entry.imageFallbackHeight === undefined ||
+    entry.element.style.width ||
+    entry.element.style.height
+  )
+    return;
+  entry.element.style.width = `${entry.imageFallbackWidth}px`;
+  entry.element.style.height = `${entry.imageFallbackHeight}px`;
+}
+
+function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTMLElement): void {
+  for (const className of image.classList) replacement.classList.add(className);
+  if (image.dataset.duiNode) replacement.dataset.duiNode = image.dataset.duiNode;
+  if (image.dataset.duiUnresolved) replacement.dataset.duiUnresolved = image.dataset.duiUnresolved;
+}
+
 function applyUnresolvedPropDiagnostics(element: HTMLElement, node: Json): void {
   for (const issue of propExpressionProblems(node))
     addPlaceholderDiagnostics(element, issue.reason);
@@ -1880,6 +1928,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const rendered: RenderedElement[] = [];
   const targets = new Map<string, HTMLElement>();
   const motions: MotionRecord[] = [];
+  let pendingImageLoads = 0;
+  let resolveImagesSettled: () => void = () => undefined;
+  const imagesSettled = new Promise<void>((resolve) => {
+    resolveImagesSettled = resolve;
+  });
+  const imageSettled = () => {
+    pendingImageLoads -= 1;
+    if (pendingImageLoads === 0) resolveImagesSettled();
+  };
   const labelLayer = document.createElement("div");
   labelLayer.className = "dui-unresolved-layer";
   let rootElement: Element | null = null;
@@ -1904,6 +1961,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
       applyResolvedStyle(entry.element, computed.values, input, entry.node.role);
       applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      applyImageFallbackDimensions(entry);
     }
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
@@ -1912,6 +1970,53 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       const updater = stateMotionUpdaters.get(record);
       updater?.();
     }
+  };
+
+  const replaceImageWithPlaceholder = (image: HTMLImageElement, node: Json): void => {
+    if (!image.parentNode) return;
+    const replacement = placeholder(
+      "image asset failed to load",
+      String(node.location?.file ?? ""),
+      "image",
+    );
+    copyImageLayoutToPlaceholder(image, replacement);
+    image.parentNode.replaceChild(replacement, image);
+    const entry = rendered.find((candidate) => candidate.element === image);
+    if (entry) entry.element = replacement;
+    if (node.id) targets.set(node.id, replacement);
+    reapply();
+  };
+
+  const watchImageAsset = (image: HTMLImageElement, node: Json): void => {
+    const counted = image.getAttribute("loading")?.toLowerCase() !== "lazy";
+    if (counted) pendingImageLoads += 1;
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      if (counted) imageSettled();
+    };
+    const failed = () => {
+      if (settled) return;
+      replaceImageWithPlaceholder(image, node);
+      settle();
+    };
+    image.addEventListener("error", failed, { once: true });
+    image.addEventListener("load", settle, { once: true });
+    window.addEventListener(
+      "load",
+      () => {
+        if (settled || !image.complete) return;
+        if (image.naturalWidth > 0) settle();
+        else failed();
+      },
+      { once: true },
+    );
+    queueMicrotask(() => {
+      if (settled || !image.complete) return;
+      if (image.naturalWidth > 0) settle();
+      else failed();
+    });
   };
 
   const renderNode = (node: Json, parentValues: StyleValues, textOnlyHost?: HTMLElement): Node => {
@@ -1975,6 +2080,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
+    if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
 
@@ -1992,24 +2098,16 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const label = document.createElement("small");
     label.className = "dui-unresolved-label";
     label.hidden = true;
-    rendered.push({ element, node, parentValues, scope, label });
+    const imageFallback = imageNode ? imageFallbackDimensions(node, scope) : undefined;
+    const renderedEntry: RenderedElement = { element, node, parentValues, scope, label };
+    if (imageFallback) {
+      renderedEntry.imageFallbackWidth = imageFallback.width;
+      renderedEntry.imageFallbackHeight = imageFallback.height;
+    }
+    rendered.push(renderedEntry);
     applyResolvedStyle(element, computed.values, input, node.role);
     applyInlineStyleProp(element, node, scope);
-    if (missingImageBytes) {
-      const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
-      const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
-      if (
-        typeof intrinsicWidth === "number" &&
-        typeof intrinsicHeight === "number" &&
-        intrinsicWidth > 0 &&
-        intrinsicHeight > 0 &&
-        computed.values.width === undefined &&
-        computed.values.height === undefined
-      ) {
-        element.style.width = `${intrinsicWidth}px`;
-        element.style.height = `${intrinsicHeight}px`;
-      }
-    }
+    applyImageFallbackDimensions(renderedEntry);
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
@@ -2070,6 +2168,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       return motions.find((entry) => entry.motion.id === id)?.started === true;
     },
   };
+  if (pendingImageLoads === 0) resolveImagesSettled();
+  (window as any).__duiRenderSettled = imagesSettled;
   (window as any).__duiRenderReady = true;
 }
 

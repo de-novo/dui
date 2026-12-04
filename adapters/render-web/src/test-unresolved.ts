@@ -1321,6 +1321,82 @@ async function main(): Promise<void> {
       );
       await cdp.closePage(textPage.page);
     }
+
+    const missingAsset = (id: string, width?: number, height?: number) => ({
+      kind: "element",
+      id,
+      tag: "img",
+      props: {
+        assetSrc: {
+          kind: "literal",
+          value: `asset-${"0".repeat(63)}${id.endsWith("known") ? "1" : "2"}.png`,
+        },
+        alt: { kind: "literal", value: "" },
+        ...(width && height
+          ? {
+              intrinsicWidth: { kind: "literal", value: width },
+              intrinsicHeight: { kind: "literal", value: height },
+            }
+          : {}),
+      },
+      children: [],
+      location,
+    });
+    const imageFailureModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "image-root",
+            tag: "main",
+            children: [missingAsset("image-known", 37, 23), missingAsset("image-unknown")],
+            location,
+          },
+        },
+      ],
+    };
+    const imagePage = await openModel(cdp, scratch, "image-failure", imageFailureModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(imagePage.page, "window.__duiRenderSettled", true);
+    const imageDiagnostics = (await cdp.evaluate(
+      imagePage.page,
+      `(() => {
+        const known = document.querySelector('[data-dui-node="image-known"]');
+        const unknown = document.querySelector('[data-dui-node="image-unknown"]');
+        return {
+          knownTag: known?.tagName ?? 'missing',
+          knownClass: known instanceof HTMLElement ? known.className : '',
+          knownWidth: known instanceof HTMLElement ? known.style.width : '',
+          knownHeight: known instanceof HTMLElement ? known.style.height : '',
+          knownTitle: known?.getAttribute('title') ?? '',
+          unknownTag: unknown?.tagName ?? 'missing',
+          unknownClass: unknown instanceof HTMLElement ? unknown.className : '',
+          unknownWidth: unknown instanceof HTMLElement ? unknown.style.width : '',
+          unknownHeight: unknown instanceof HTMLElement ? unknown.style.height : '',
+          remainingImages: document.querySelectorAll('img[data-dui-node^="image-"]').length,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(imageDiagnostics.knownTag, "DIV");
+    assert.match(String(imageDiagnostics.knownClass), /dui-placeholder/);
+    assert.equal(imageDiagnostics.knownWidth, "37px");
+    assert.equal(imageDiagnostics.knownHeight, "23px");
+    assert.match(String(imageDiagnostics.knownTitle), /image asset failed to load/);
+    assert.equal(imageDiagnostics.unknownTag, "DIV");
+    assert.match(String(imageDiagnostics.unknownClass), /dui-placeholder/);
+    assert.equal(imageDiagnostics.unknownWidth, "");
+    assert.equal(imageDiagnostics.unknownHeight, "");
+    assert.equal(imageDiagnostics.remainingImages, 0);
+    await cdp.closePage(imagePage.page);
   } finally {
     await cdp.close();
     rmSync(scratch, { recursive: true, force: true });

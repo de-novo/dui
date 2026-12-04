@@ -54,6 +54,7 @@ async function main(): Promise<void> {
     const htmlPath = resolve(out.replace(/\.png$/i, ".html"));
     writeFileSync(htmlPath, html);
     await cdp.navigate(page, pathToFileURL(htmlPath).href);
+    await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
     await cdp.evaluate(
       page,
       "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",

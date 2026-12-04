@@ -15,11 +15,15 @@ pub struct MaterializeOutcome {
 }
 
 struct Materializer {
-    project: PathBuf,
-    destinations: Vec<PathBuf>,
-    by_digest: BTreeMap<String, String>,
+    project: Option<PathBuf>,
+    archive: PathBuf,
+    project_destinations: Vec<PathBuf>,
+    archive_destinations: Vec<PathBuf>,
+    by_digest: BTreeSet<String>,
+    validated_archive_assets: BTreeMap<String, Option<(u32, u32)>>,
     total: u64,
-    written: BTreeSet<String>,
+    written: BTreeSet<(PathBuf, String)>,
+    written_names: BTreeSet<String>,
 }
 
 fn image_extension(path: &str) -> Option<&'static str> {
@@ -169,6 +173,21 @@ fn project_image_path(project: &Path, src: &str) -> Option<(PathBuf, &'static st
     None
 }
 
+fn asset_name_parts(asset: &str) -> Option<(&str, &'static str)> {
+    let rest = asset.strip_prefix("asset-")?;
+    let (digest, extension) = rest.rsplit_once('.')?;
+    if digest.len() != 64
+        || !digest
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+        || extension != extension.to_ascii_lowercase()
+    {
+        return None;
+    }
+    let canonical = image_extension(asset)?;
+    Some((digest, canonical))
+}
+
 fn literal_string(expr: &Value) -> Option<&str> {
     (expr.get("kind")?.as_str()? == "literal")
         .then(|| expr.get("value")?.as_str())
@@ -180,30 +199,83 @@ fn literal_expr(value: Value) -> Value {
 }
 
 impl Materializer {
-    fn materialize(&mut self, src: &str) -> Option<(String, Option<(u32, u32)>)> {
-        let (path, extension) = project_image_path(&self.project, src)?;
-        let bytes = fs::read(&path).ok()?;
+    fn account_digest(&mut self, digest: &str, bytes: u64) -> Option<()> {
+        if self.by_digest.contains(digest) {
+            return Some(());
+        }
+        let total = self.total.checked_add(bytes)?;
+        if total > MAX_TOTAL_BYTES {
+            return None;
+        }
+        self.total = total;
+        self.by_digest.insert(digest.to_owned());
+        Some(())
+    }
+
+    fn write_asset(&mut self, destinations: &[PathBuf], asset: &str, bytes: &[u8]) -> Option<()> {
+        let mut wrote = false;
+        for destination in destinations {
+            let key = (destination.clone(), asset.to_owned());
+            let path = destination.join(asset);
+            if fs::read(&path).is_ok_and(|existing| existing == bytes) {
+                self.written.insert(key);
+                continue;
+            }
+            if self.written.insert(key.clone()) {
+                if fs::write(&path, bytes).is_err() {
+                    self.written.remove(&key);
+                    return None;
+                }
+                wrote = true;
+            }
+        }
+        if wrote {
+            self.written_names.insert(asset.to_owned());
+        }
+        Some(())
+    }
+
+    fn validate_image(
+        &mut self,
+        digest: &str,
+        extension: &str,
+        bytes: &[u8],
+    ) -> Option<Option<(u32, u32)>> {
         if bytes.is_empty()
             || bytes.len() as u64 > MAX_IMAGE_BYTES
-            || !image_magic_matches(extension, &bytes)
+            || !image_magic_matches(extension, bytes)
         {
             return None;
         }
+        self.account_digest(digest, bytes.len() as u64)?;
+        Some(intrinsic_dimensions(extension, bytes))
+    }
+
+    fn copy_archived(&mut self, asset: &str) -> Option<Option<(u32, u32)>> {
+        if let Some(dimensions) = self.validated_archive_assets.get(asset) {
+            return Some(*dimensions);
+        }
+        let (digest, extension) = asset_name_parts(asset)?;
+        let bytes = fs::read(self.archive.join(asset)).ok()?;
+        if format!("{:x}", Sha256::digest(&bytes)) != digest {
+            return None;
+        }
+        let dimensions = self.validate_image(digest, extension, &bytes)?;
+        self.write_asset(&self.archive_destinations.clone(), asset, &bytes)?;
+        self.validated_archive_assets
+            .insert(asset.to_owned(), dimensions);
+        Some(dimensions)
+    }
+
+    fn materialize(&mut self, src: &str) -> Option<(String, Option<(u32, u32)>)> {
+        let project = self.project.as_ref()?;
+        let (path, extension) = project_image_path(project, src)?;
+        let bytes = fs::read(&path).ok()?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
+        let dimensions = self.validate_image(&digest, extension, &bytes)?;
         let asset = format!("asset-{digest}.{extension}");
-        if !self.by_digest.contains_key(&digest) {
-            self.total = self.total.checked_add(bytes.len() as u64)?;
-            if self.total > MAX_TOTAL_BYTES {
-                return None;
-            }
-            self.by_digest.insert(digest.clone(), asset.clone());
-        }
-        if self.written.insert(asset.clone()) {
-            for destination in &self.destinations {
-                fs::write(destination.join(&asset), &bytes).ok()?;
-            }
-        }
-        Some((asset, intrinsic_dimensions(extension, &bytes)))
+        self.write_asset(&self.project_destinations.clone(), &asset, &bytes)?;
+        Some((asset, dimensions))
     }
 }
 
@@ -213,22 +285,41 @@ fn materialize_node(
     outcome: &mut MaterializeOutcome,
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
-        if node.get("tag").and_then(Value::as_str) == Some("img")
-            && let Some(props) = node.get_mut("props").and_then(Value::as_object_mut)
-            && props.get("assetSrc").and_then(literal_string).is_none()
-            && let Some(src) = props.get("src").and_then(literal_string).map(str::to_owned)
-            && let Some((asset, dimensions)) = materializer.materialize(&src)
-        {
-            props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
-            if let Some((width, height)) = dimensions {
-                props
-                    .entry("intrinsicWidth")
-                    .or_insert_with(|| literal_expr(serde_json::json!(width)));
-                props
-                    .entry("intrinsicHeight")
-                    .or_insert_with(|| literal_expr(serde_json::json!(height)));
+        let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
+        if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
+            let archived = props
+                .get("assetSrc")
+                .and_then(literal_string)
+                .map(str::to_owned);
+            if let Some(asset) = archived {
+                if let Some(dimensions) = materializer.copy_archived(&asset) {
+                    if let Some((width, height)) = dimensions {
+                        props
+                            .entry("intrinsicWidth")
+                            .or_insert_with(|| literal_expr(serde_json::json!(width)));
+                        props
+                            .entry("intrinsicHeight")
+                            .or_insert_with(|| literal_expr(serde_json::json!(height)));
+                    }
+                    outcome.linked += 1;
+                } else {
+                    props.remove("assetSrc");
+                }
+            } else if is_img
+                && let Some(src) = props.get("src").and_then(literal_string).map(str::to_owned)
+                && let Some((asset, dimensions)) = materializer.materialize(&src)
+            {
+                props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
+                if let Some((width, height)) = dimensions {
+                    props
+                        .entry("intrinsicWidth")
+                        .or_insert_with(|| literal_expr(serde_json::json!(width)));
+                    props
+                        .entry("intrinsicHeight")
+                        .or_insert_with(|| literal_expr(serde_json::json!(height)));
+                }
+                outcome.linked += 1;
             }
-            outcome.linked += 1;
         }
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
             for child in children {
@@ -242,6 +333,16 @@ fn materialize_node(
     }
 }
 
+fn parent_directory(path: &Path) -> Option<PathBuf> {
+    path.parent().map(|parent| {
+        if parent.as_os_str().is_empty() {
+            PathBuf::from(".")
+        } else {
+            parent.to_path_buf()
+        }
+    })
+}
+
 fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     let snapshot = model_path.parent()?.join("snapshot.json");
     let value: Value = serde_json::from_slice(&fs::read(snapshot).ok()?).ok()?;
@@ -249,47 +350,41 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
-/// Materialize expansion-proven project-file image bytes next to the run archive and the
-/// expanded model. The pure expander stays I/O-free; this composition-root shell performs
-/// containment, digest, size and magic validation and writes only content-addressed names.
+/// Materialize expansion-proven project-file image bytes and copy image bytes already
+/// materialized in the run archive beside the expanded model. The pure expander stays
+/// I/O-free; this composition-root shell performs containment, digest, size and magic
+/// validation and writes only content-addressed names.
 pub fn materialize_expanded_model(
     model: &mut Value,
     model_path: &Path,
     out_path: Option<&Path>,
 ) -> MaterializeOutcome {
     let mut outcome = MaterializeOutcome::default();
-    let Some(project) = project_root_near_model(model_path) else {
+    let Some(archive) = parent_directory(model_path) else {
         return outcome;
     };
-    let mut destinations = Vec::new();
-    if let Some(parent) = model_path.parent() {
-        destinations.push(parent.to_path_buf());
-    }
-    if let Some(parent) = out_path.and_then(Path::parent)
-        && !destinations.iter().any(|existing| existing == parent)
+    let project = project_root_near_model(model_path);
+    let output = out_path.and_then(parent_directory);
+    let mut project_destinations = vec![archive.clone()];
+    if let Some(parent) = output.as_ref()
+        && parent != &archive
     {
-        destinations.push(parent.to_path_buf());
+        project_destinations.push(parent.clone());
     }
-    if destinations.is_empty() {
-        return outcome;
-    }
-    let before = destinations
-        .iter()
-        .flat_map(|dir| {
-            fs::read_dir(dir)
-                .into_iter()
-                .flatten()
-                .filter_map(|entry| entry.ok())
-                .map(|entry| entry.file_name())
-                .collect::<Vec<_>>()
-        })
-        .collect::<BTreeSet<_>>();
+    let archive_destinations = output
+        .filter(|parent| parent != &archive)
+        .into_iter()
+        .collect();
     let mut materializer = Materializer {
         project,
-        destinations,
-        by_digest: BTreeMap::new(),
+        archive,
+        project_destinations,
+        archive_destinations,
+        by_digest: BTreeSet::new(),
+        validated_archive_assets: BTreeMap::new(),
         total: 0,
         written: BTreeSet::new(),
+        written_names: BTreeSet::new(),
     };
     if let Some(components) = model.get_mut("components").and_then(Value::as_array_mut) {
         for component in components {
@@ -298,11 +393,7 @@ pub fn materialize_expanded_model(
             }
         }
     }
-    outcome.copied = materializer
-        .written
-        .iter()
-        .filter(|name| !before.contains(std::ffi::OsStr::new(name.as_str())))
-        .count();
+    outcome.copied = materializer.written_names.len();
     outcome.bytes = materializer.total;
     outcome
 }
@@ -377,5 +468,51 @@ mod tests {
                     .is_none()
             );
         }
+    }
+    #[test]
+    fn copies_a_valid_archived_asset_beside_the_expanded_model() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let archive = dir.path().join("archive");
+        let output = dir.path().join("out");
+        fs::create_dir_all(&archive).expect("archive");
+        fs::create_dir_all(&output).expect("output");
+        let bytes = png(23, 19);
+        let digest = format!("{:x}", Sha256::digest(&bytes));
+        let asset = format!("asset-{digest}.png");
+        fs::write(archive.join(&asset), &bytes).expect("archive asset");
+        let model_path = archive.join("source-model.json");
+        let out = output.join("expanded.json");
+        let mut value = json!({"components":[{"root":{"kind":"element","tag":"img","props":{"assetSrc":{"kind":"literal","value":asset}},"children":[]}}]});
+        let outcome = materialize_expanded_model(&mut value, &model_path, Some(&out));
+        assert_eq!(outcome.linked, 1);
+        assert_eq!(outcome.copied, 1);
+        assert_eq!(fs::read(output.join(&asset)).expect("copied asset"), bytes);
+        let props = &value["components"][0]["root"]["props"];
+        assert_eq!(props["assetSrc"]["value"], asset);
+        assert_eq!(props["intrinsicWidth"]["value"], 23);
+        assert_eq!(props["intrinsicHeight"]["value"], 19);
+    }
+
+    #[test]
+    fn drops_an_archived_asset_whose_bytes_do_not_match_the_content_digest() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let archive = dir.path().join("archive");
+        let output = dir.path().join("out");
+        fs::create_dir_all(&archive).expect("archive");
+        fs::create_dir_all(&output).expect("output");
+        let asset = format!("asset-{}.png", "0".repeat(64));
+        fs::write(archive.join(&asset), png(23, 19)).expect("archive asset");
+        let model_path = archive.join("source-model.json");
+        let out = output.join("expanded.json");
+        let mut value = json!({"components":[{"root":{"kind":"element","tag":"img","props":{"assetSrc":{"kind":"literal","value":asset}},"children":[]}}]});
+        let outcome = materialize_expanded_model(&mut value, &model_path, Some(&out));
+        assert_eq!(outcome.linked, 0);
+        assert_eq!(outcome.copied, 0);
+        assert!(!output.join(&asset).exists());
+        assert!(
+            value["components"][0]["root"]["props"]
+                .get("assetSrc")
+                .is_none()
+        );
     }
 }
