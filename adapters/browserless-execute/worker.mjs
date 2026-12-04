@@ -264,16 +264,29 @@ function rectObject(x, y, widthValue, heightValue) {
 function unknownRect() {
   return rectObject(NaN, NaN, NaN, NaN);
 }
+function transformNeedsVisualRect(element) {
+  for (let current = element; current; current = current.parentElement) {
+    const transform = `${current.style?.getPropertyValue?.('transform') ?? ''} ${current.getAttribute?.('transform') ?? ''}`.toLowerCase();
+    if (/matrix\([^)]*\)/.test(transform)) {
+      const values = /matrix\(([^)]*)\)/.exec(transform)?.[1].split(',').map((part) => Number(part.trim())) ?? [];
+      if (values.length >= 4 && (Math.abs(values[0] - 1) > 1e-9 || Math.abs(values[1]) > 1e-9 || Math.abs(values[2]) > 1e-9 || Math.abs(values[3] - 1) > 1e-9)) return true;
+    }
+    if (/(scale|rotate|skew|matrix3d|perspective)\(/.test(transform)) return true;
+  }
+  return false;
+}
 function measuredRect(element, api) {
   const found = measurementBoxFor(element);
-  const box = found.box?.visualStatus === 'unresolved' ? null : found.box;
+  const useVisual = found.box && transformNeedsVisualRect(element);
+  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
   recordMeasurementRead(element, api, { ...found, box });
   if (!box) return unknownRect();
+  const visual = useVisual && box.visualStatus !== 'unresolved';
   return rectObject(
-    box.visualX ?? box.x,
-    box.visualY ?? box.y,
-    box.visualWidth ?? box.width,
-    box.visualHeight ?? box.height,
+    visual ? (box.visualX ?? box.x) : box.x,
+    visual ? (box.visualY ?? box.y) : box.y,
+    visual ? (box.visualWidth ?? box.width) : box.width,
+    visual ? (box.visualHeight ?? box.height) : box.height,
   );
 }
 function measuredNumber(element, api, pick) {
