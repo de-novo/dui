@@ -31,6 +31,8 @@ jobs:
           npm ci --prefix fixtures/toggle
           cargo build --locked --bin dui
       - name: Run the README recipes and inspect the captured screen in Chrome
+        env:
+          DUI_CONCURRENCY: "1"
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
           node scripts/check-quickstart.mts "$RUNNER_TEMP/dui-install/dui" target/debug/dui
