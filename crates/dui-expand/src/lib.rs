@@ -4051,25 +4051,39 @@ impl<'a> Expander<'a> {
             }
             sm::Expr::Record { base, fields } => {
                 let mut object = BTreeMap::new();
+                let mut closed = true;
                 if let Some(base) = base {
                     let base = self.eval_expr(base, scope, None, budget);
-                    if base.known
-                        && let RuntimeValue::Object(base_object) = &base.value
-                    {
-                        object.extend(base_object.fields.clone());
+                    if base.known {
+                        match &base.value {
+                            RuntimeValue::Object(base_object) => {
+                                closed = base_object.closed;
+                                object.extend(base_object.fields.clone());
+                            }
+                            RuntimeValue::Null
+                            | RuntimeValue::Undefined
+                            | RuntimeValue::Bool(_)
+                            | RuntimeValue::Number(_) => {}
+                            _ => closed = false,
+                        }
+                    } else {
+                        closed = false;
                     }
                 }
                 for (key, field) in fields {
                     let result = self.eval_expr(field, scope, None, budget);
-                    if result.known {
-                        object.insert(key.clone(), result.value);
-                    } else {
-                        object.remove(key);
-                    }
+                    object.insert(
+                        key.clone(),
+                        if result.known {
+                            result.value
+                        } else {
+                            RuntimeValue::Unknown
+                        },
+                    );
                 }
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
                     fields: object,
-                    closed: false,
+                    closed,
                 })))
             }
             sm::Expr::Slot { slot, path } => {
@@ -7552,6 +7566,8 @@ mod tests {
             "data-missing-literal-key": {"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"literal","value":{"items":[]}},"key":{"kind":"literal","value":"sourceModel"}},"right":{"kind":"undefined"}},
             "data-missing-locale-filter": {"kind":"builtin","name":"filter","arguments":[{"kind":"builtin","name":"map","arguments":[{"kind":"array","items":[{"kind":"literal","value":{"width":390}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"cell"}],"body":{"kind":"index","object":{"kind":"binding","name":"cell"},"key":{"kind":"literal","value":"locale"}}}]},{"kind":"function","parameters":[{"kind":"identifier","name":"locale"}],"body":{"kind":"binary","operator":"===","left":{"kind":"unary","operator":"typeof","value":{"kind":"binding","name":"locale"}},"right":{"kind":"literal","value":"string"}}}]},
         });
+        root_element["props"]["data-record-missing-key"] = json!({"kind":"binary","operator":"===","left":{"kind":"index","object":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"className":{"kind":"literal","value":"lucide"}}},"key":{"kind":"literal","value":"height"}},"right":{"kind":"undefined"}});
+        root_element["props"]["data-record-unknown-field-key"] = json!({"kind":"binary","operator":"in","left":{"kind":"literal","value":"maybe"},"right":{"kind":"record","base":{"kind":"object","properties":{"width":{"kind":"literal","value":24}}},"fields":{"maybe":{"kind":"opaque","text":"unproven-record-field","reads":[]}}}});
         root_element["props"]["data-fixed"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":2.675},{"kind":"literal","value":2}]});
         root_element["props"]["data-fixed-tie"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":0.125},{"kind":"literal","value":2}]});
         root_element["props"]["data-fixed-negative"] = json!({"kind":"builtin","name":"number.toFixed","arguments":[{"kind":"literal","value":-0.004},{"kind":"literal","value":2}]});
@@ -7598,6 +7614,8 @@ mod tests {
             ("data-set-add", json!([2.0])),
             ("data-number-int", json!("string")),
             ("data-missing-literal-key", json!(true)),
+            ("data-record-missing-key", json!(true)),
+            ("data-record-unknown-field-key", json!(true)),
             ("data-missing-locale-filter", json!([])),
         ];
         for (key, value) in expected {
