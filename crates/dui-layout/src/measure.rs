@@ -33,6 +33,13 @@ pub trait TextMeasurer {
         style: &TextStyle,
         available_width: Option<f64>,
     ) -> TextMeasure;
+
+    /// Raw ascent/descent metrics for the text's primary shaped font, when the
+    /// platform measurer exposes them. These metrics are independent of the
+    /// CSS line-height and are used only for inline line-box alignment.
+    fn font_metrics(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+        None
+    }
 }
 
 #[derive(Clone, Debug)]
