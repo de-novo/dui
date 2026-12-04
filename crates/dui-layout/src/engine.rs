@@ -173,6 +173,7 @@ struct Record {
     font_size: f64,
     positioned: bool,
     position: Option<String>,
+    transformed: bool,
 }
 
 struct Builder<'a> {
@@ -928,7 +929,7 @@ fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
             .map(|(property, value)| (*property, value.clone()))
             .collect(),
         unresolved: style.unresolved.clone(),
-        unresolved_values: style.unresolved_values.clone(),
+        unresolved_values: BTreeMap::new(),
     }
 }
 
@@ -2575,6 +2576,10 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
         });
         node
     }
@@ -2769,6 +2774,7 @@ impl<'a> Builder<'a> {
             font_size: 16.0,
             positioned: false,
             position: None,
+            transformed: false,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -2828,6 +2834,7 @@ impl<'a> Builder<'a> {
             font_size: 16.0,
             positioned: false,
             position: None,
+            transformed: false,
         });
         self.tables.push(TableLayoutPlan {
             table,
@@ -3149,6 +3156,10 @@ impl<'a> Builder<'a> {
                 None | Some("static")
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -4167,12 +4178,25 @@ fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<u
     let mut parent = records[index].parent;
     while let Some(taffy) = parent {
         let parent_index = records.iter().position(|record| record.taffy == taffy)?;
-        if records[parent_index].positioned {
+        let candidate = &records[parent_index];
+        if candidate.positioned || candidate.transformed {
             return Some(parent_index);
         }
-        parent = records[parent_index].parent;
+        parent = candidate.parent;
     }
     None
+}
+
+fn dimension_resolution_is_proven(record: &Record, horizontal: bool) -> bool {
+    let prefixes: &[&str] = if horizontal {
+        &["width:", "minWidth:", "maxWidth:"]
+    } else {
+        &["height:", "minHeight:", "maxHeight:"]
+    };
+    !record
+        .unresolved
+        .iter()
+        .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
 }
 
 // CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
@@ -4189,27 +4213,27 @@ fn resolve_absolute_percentage_calcs(
         if record.position.as_deref() != Some("absolute") || record.unresolved_values.is_empty() {
             continue;
         }
-        let (basis_width, basis_height) =
-            if let Some(parent_index) = absolute_containing_block_index(&builder.records, index) {
-                let parent = &builder.records[parent_index];
-                let layout = builder
-                    .tree
-                    .layout(parent.taffy)
-                    .map_err(|error| LayoutError(error.to_string()))?;
-                (
-                    f64::from(layout.size.width)
-                        - f64::from(layout.border.left)
-                        - f64::from(layout.border.right),
-                    f64::from(layout.size.height)
-                        - f64::from(layout.border.top)
-                        - f64::from(layout.border.bottom),
-                )
-            } else {
-                (viewport.width, viewport.height)
-            };
-        if !basis_width.is_finite() || !basis_height.is_finite() {
-            continue;
-        }
+        let (basis_width, basis_height) = if let Some(parent_index) =
+            absolute_containing_block_index(&builder.records, index)
+        {
+            let parent = &builder.records[parent_index];
+            let layout = builder
+                .tree
+                .layout(parent.taffy)
+                .map_err(|error| LayoutError(error.to_string()))?;
+            let width = f64::from(layout.size.width)
+                - f64::from(layout.border.left)
+                - f64::from(layout.border.right);
+            let height = f64::from(layout.size.height)
+                - f64::from(layout.border.top)
+                - f64::from(layout.border.bottom);
+            (
+                (width >= 0.0 && dimension_resolution_is_proven(parent, true)).then_some(width),
+                (height >= 0.0 && dimension_resolution_is_proven(parent, false)).then_some(height),
+            )
+        } else {
+            (Some(viewport.width), Some(viewport.height))
+        };
         for (property, value) in &record.unresolved_values {
             let horizontal = horizontal_calc_property(*property);
             let vertical = vertical_calc_property(*property);
@@ -4224,9 +4248,9 @@ fn resolve_absolute_percentage_calcs(
             } else {
                 basis_height
             };
-            if !basis.is_finite() {
+            let Some(basis) = basis.filter(|basis| basis.is_finite()) else {
                 continue;
-            }
+            };
             let Some(px) = parse_calc_length(text, builder.env, record.font_size, basis) else {
                 continue;
             };
@@ -5680,6 +5704,46 @@ mod tests {
         let child_box = box_by_id(&tree, "child");
         assert!((child_box.width - 376.0).abs() < 0.01, "{child_box:?}");
         assert!(child_box.unresolved.is_empty(), "{child_box:?}");
+    }
+
+    #[test]
+    fn absolute_percentage_calc_stays_unresolved_when_containing_width_is_unproven() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved width".to_owned(),
+                    text: "var(--missing-width)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!(
+            child_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("maxWidth:")),
+            "{child_box:?}"
+        );
     }
 
     #[test]
