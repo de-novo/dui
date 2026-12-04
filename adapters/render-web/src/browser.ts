@@ -1389,7 +1389,14 @@ function roleTag(node: Json): string {
 function propExpressionProblems(node: Json): UnresolvedIssue[] {
   const issues: UnresolvedIssue[] = [];
   for (const [name, expression] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || name === "assetSrc" || name === "style") continue;
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight" ||
+      name === "style"
+    )
+      continue;
     const problem = expressionProblem(expression as Json);
     if (problem) {
       issues.push({ property: name, text: problem.text, reason: problem.reason });
@@ -1473,7 +1480,13 @@ function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderSco
 
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || name === "assetSrc") continue;
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight"
+    )
+      continue;
     if (expressionProblem(expression as Json)) continue;
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
@@ -1491,6 +1504,17 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     const asset = evaluateExpr(node.props?.assetSrc as Json, scope);
     if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
       element.src = new URL(asset, scope.input.assetBaseUrl).href;
+    }
+    const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
+    const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
+    if (
+      typeof intrinsicWidth === "number" &&
+      typeof intrinsicHeight === "number" &&
+      intrinsicWidth > 0 &&
+      intrinsicHeight > 0
+    ) {
+      if (!element.getAttribute("width")) element.width = intrinsicWidth;
+      if (!element.getAttribute("height")) element.height = intrinsicHeight;
     }
     if (!element.getAttribute("alt")) element.alt = "";
   }

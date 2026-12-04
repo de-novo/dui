@@ -7966,11 +7966,11 @@ mod tests {
     fn proven_runtime_class_and_style_objects_replace_extraction_fallbacks() {
         let mut root_element = element("root@0", "div", vec![]);
         root_element["props"] = json!({
-            "className":{"kind":"conditional","condition":{"kind":"literal","value":false},"consequent":{"kind":"literal","value":"source-frame"},"alternate":{"kind":"literal","value":"capture-frame"}},
+            "className":{"kind":"conditional","condition":{"kind":"literal","value":false},"consequent":{"kind":"literal","value":"reference-frame"},"alternate":{"kind":"literal","value":"image-frame"}},
             "style":{"kind":"object","properties":{"aspectRatio":{"kind":"literal","value":"1280 / 872"}}}
         });
         root_element["unresolvedStyle"] = json!([
-            {"syntax":"class","text":"className={sourceCard ? \"source-frame\" : \"capture-frame\"}","reason":"Unsupported style syntax","location":location()},
+            {"syntax":"class","text":"className={sourceCard ? \"reference-frame\" : \"image-frame\"}","reason":"Unsupported style syntax","location":location()},
             {"syntax":"inline","text":"style={{ aspectRatio: \"1280 / 872\" }}","reason":"Unsupported style syntax","location":location()},
         ]);
         let source = model(vec![component("root", root_element, vec![])]);
@@ -7982,7 +7982,7 @@ mod tests {
         assert_eq!(
             root.props.get("className"),
             Some(&sm::Expr::Literal {
-                value: json!("capture-frame")
+                value: json!("image-frame")
             })
         );
         assert!(root.unresolved_style.is_empty());
