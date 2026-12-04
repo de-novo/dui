@@ -1615,7 +1615,7 @@ fn slots(
                 })
                 .collect::<Vec<_>>();
             let context_initials = context_object_initial(files, file, call, id, &destructured);
-            let record_initial = hook_record::initial(files, file, f, call);
+            let record_initial = hook_record::initial(files, file, f, call, id, &out);
             let pure_initial = pure_slot_expr(files, file, &out, call);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
@@ -1769,7 +1769,7 @@ fn slots(
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
                 })
                 .or_else(|| hook_scalar::initial(files, file, call, 0))
-                .or_else(|| hook_record::initial(files, file, f, call))
+                .or_else(|| hook_record::initial(files, file, f, call, id, &out))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };

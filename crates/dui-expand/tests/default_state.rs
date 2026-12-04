@@ -544,3 +544,105 @@ fn measured_state_flows_through_context_provider_to_consumer() {
         }]
     );
 }
+
+fn resource_settlement_fixture() -> sm::SourceModel {
+    serde_json::from_value(json!({
+        "schemaVersion":1,
+        "extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+        "components":[{
+            "id":"src/test.tsx#Page",
+            "name":"Page",
+            "location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1},
+            "slots":[
+                {
+                    "id":"src/test.tsx#Page.enabled","name":"enabled","kind":"external","type":{"kind":"unknown"},
+                    "origin":"syntax","location":{"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1}
+                },
+                {
+                    "id":"src/test.tsx#Page.bag","name":"bag","kind":"local","type":{"kind":"unknown"},
+                    "origin":"syntax","location":{"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3},
+                    "initial":{"kind":"record","fields":{
+                        "enabled":{"kind":"slot","slot":"src/test.tsx#Page.enabled"},
+                        "error":{"kind":"literal","value":null}
+                    }},
+                    "firstVisit":{
+                        "kind":"conditional",
+                        "condition":{"kind":"slot","slot":"src/test.tsx#Page.bag","path":["enabled"]},
+                        "consequent":{
+                            "kind":"conditional",
+                            "condition":{"kind":"binary","operator":"===","left":{"kind":"environment","fact":"resourceAvailability","resource":"script-url"},"right":{"kind":"literal","value":"failed"}},
+                            "consequent":{"kind":"record","base":{"kind":"record","fields":{
+                                "enabled":{"kind":"slot","slot":"src/test.tsx#Page.enabled"},
+                                "error":{"kind":"literal","value":null}
+                            }},"fields":{"error":{"kind":"literal","value":"settled failure"}}},
+                            "alternate":{"kind":"opaque","text":"unproven load","reads":[]}
+                        },
+                        "alternate":{"kind":"record","fields":{
+                            "enabled":{"kind":"slot","slot":"src/test.tsx#Page.enabled"},
+                            "error":{"kind":"literal","value":null}
+                        }}
+                    }
+                }
+            ],
+            "root":{"kind":"element","id":"src/test.tsx#Page@0","tag":"p","children":[
+                {"kind":"text","id":"src/test.tsx#Page@0.0","parts":[{"kind":"slot","slot":"src/test.tsx#Page.bag","path":["error"]}],"location":{"file":"src/test.tsx","line":3,"column":1,"start":4,"end":5}}
+            ],"location":{"file":"src/test.tsx","line":3,"column":1,"start":4,"end":5}}
+        }]
+    }))
+    .expect("resource settlement fixture")
+}
+
+#[test]
+fn failed_resource_first_visit_settles_after_first_render_inputs() {
+    let model = resource_settlement_fixture();
+    let inputs = json!({
+        "defaultState":"anonymous",
+        "states":{"anonymous":{"slots":{"src/test.tsx#Page.enabled":true}}}
+    });
+    let mut values = input_values(&inputs, None).expect("inputs");
+    values.environment.resources.insert(
+        "script-url".into(),
+        dui_expand::ResourceAvailability::Failed,
+    );
+    let expanded = expand_model(
+        &model,
+        &ExpandOptions {
+            component: "src/test.tsx#Page".into(),
+            values,
+            viewport: None,
+            root_font_size: None,
+        },
+    )
+    .expect("expansion");
+    let serialized = serde_json::to_string(&expanded.model.components[0].root).expect("root json");
+    assert!(
+        serialized.contains("settled failure"),
+        "failed resource outcome must reach the render tree: {serialized}"
+    );
+}
+
+#[test]
+fn unknown_resource_first_visit_keeps_the_first_render_value() {
+    let model = resource_settlement_fixture();
+    let inputs = json!({
+        "defaultState":"anonymous",
+        "states":{"anonymous":{"slots":{"src/test.tsx#Page.enabled":true}}}
+    });
+    let values = input_values(&inputs, None).expect("inputs");
+    let expanded = expand_model(
+        &model,
+        &ExpandOptions {
+            component: "src/test.tsx#Page".into(),
+            values,
+            viewport: None,
+            root_font_size: None,
+        },
+    )
+    .expect("expansion");
+    let serialized = serde_json::to_string(&expanded.model.components[0].root).expect("root json");
+    assert!(
+        !serialized.contains("settled failure"),
+        "unknown resource outcome must not guess the failure continuation: {serialized}"
+    );
+}

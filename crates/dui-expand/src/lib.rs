@@ -134,6 +134,92 @@ impl InputExactness {
     }
 }
 
+fn collect_expression_slot_refs(expression: &sm::Expr, out: &mut BTreeSet<String>) {
+    match expression {
+        sm::Expr::Slot { slot, .. } | sm::Expr::Item { list: slot, .. } => {
+            out.insert(slot.clone());
+        }
+        _ => {}
+    }
+    if let Ok(value) = serde_json::to_value(expression) {
+        collect_serialized_slot_refs(&value, out);
+    }
+}
+
+fn collect_serialized_slot_refs(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("slot")
+                && let Some(slot) = object.get("slot").and_then(Value::as_str)
+            {
+                out.insert(slot.to_owned());
+            }
+            for child in object.values() {
+                collect_serialized_slot_refs(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                collect_serialized_slot_refs(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn static_scope(slots: &BTreeMap<String, RuntimeValue>) -> Scope {
+    Scope {
+        viewport: None,
+        contexts: None,
+        slots: slots.clone(),
+        unproven_slots: BTreeMap::new(),
+        items: BTreeMap::new(),
+        bindings: BTreeMap::new(),
+        class_slots: BTreeMap::new(),
+        expressions: Rc::new(BTreeMap::new()),
+        stack: Vec::new(),
+        pure_depth: 0,
+    }
+}
+
+fn seed_static_slot(
+    expander: &mut Expander,
+    model: &sm::SourceModel,
+    id: &str,
+    slots: &mut BTreeMap<String, RuntimeValue>,
+    visiting: &mut BTreeSet<String>,
+    depth: usize,
+) {
+    if slots.contains_key(id) || depth > 4 || !visiting.insert(id.to_owned()) {
+        return;
+    }
+    let Some(slot) = model
+        .components
+        .iter()
+        .flat_map(|component| component.slots.iter())
+        .find(|slot| slot.id == id)
+    else {
+        visiting.remove(id);
+        return;
+    };
+    if let Some(initial) = &slot.initial {
+        let mut refs = BTreeSet::new();
+        collect_expression_slot_refs(initial, &mut refs);
+        for reference in refs {
+            if reference != id {
+                seed_static_slot(expander, model, &reference, slots, visiting, depth + 1);
+            }
+        }
+        let mut budget = 65_536;
+        let scope = static_scope(slots);
+        let value = expander.eval_expr(initial, &scope, None, &mut budget);
+        if value.known && !matches!(value.value, RuntimeValue::Unknown) {
+            slots.insert(id.to_owned(), value.value);
+        }
+    }
+    visiting.remove(id);
+}
+
 /// Evaluate one already-lowered, source-proven first-render expression against the JSON
 /// static assets referenced by that expression. This helper is intentionally narrow: it
 /// performs no I/O, creates no reviewer input, and returns `None` whenever any subvalue is
@@ -155,10 +241,21 @@ pub fn evaluate_static_expression(
         root_font_size: None,
     };
     let mut expander = Expander::new(model, &options);
+    let mut budget = 262_144;
+    let mut slots = BTreeMap::new();
+    // First-visit proofs may read first-render state (for example the condition that
+    // mounts a child). Seed only the transitive slot reads of this expression, depth
+    // bounded; a cycle or an opaque initializer simply stays absent.
+    let mut refs = BTreeSet::new();
+    collect_expression_slot_refs(expression, &mut refs);
+    let mut visiting = BTreeSet::new();
+    for slot in refs {
+        seed_static_slot(&mut expander, model, &slot, &mut slots, &mut visiting, 0);
+    }
     let scope = Scope {
         viewport: None,
         contexts: None,
-        slots: BTreeMap::new(),
+        slots,
         unproven_slots: BTreeMap::new(),
         items: BTreeMap::new(),
         bindings: BTreeMap::new(),
@@ -167,7 +264,6 @@ pub fn evaluate_static_expression(
         stack: Vec::new(),
         pure_depth: 0,
     };
-    let mut budget = 262_144;
     let value = expander.eval_expr(expression, &scope, None, &mut budget);
     value.known.then(|| runtime_json(&value.value))?
 }
@@ -5100,6 +5196,35 @@ impl<'a> Expander<'a> {
                     .cloned()
                     .unwrap_or_else(|| Self::slot_declaration_detail(slot));
                 scope.unproven_slots.insert(slot.id.clone(), detail);
+            }
+        }
+        // Additive first-visit overlays are evaluated only after every first-render
+        // slot is in scope. Input states and props remain exact overrides; an unknown
+        // asynchronous edge deliberately leaves the first-render value in place.
+        for _ in 0..4 {
+            let mut changed = false;
+            for slot in &component.slots {
+                if props.contains_key(&slot.name) || self.values.slots.contains_key(&slot.id) {
+                    continue;
+                }
+                let Some(first_visit) = &slot.first_visit else {
+                    continue;
+                };
+                let mut budget = 65_536;
+                let evaluated = self.eval_expr(first_visit, &scope, None, &mut budget);
+                if !evaluated.known || matches!(evaluated.value, RuntimeValue::Unknown) {
+                    continue;
+                }
+                let before = scope.slots.get(&slot.id).and_then(runtime_json);
+                let after = runtime_json(&evaluated.value);
+                if before != after {
+                    scope.slots.insert(slot.id.clone(), evaluated.value);
+                    scope.unproven_slots.remove(&slot.id);
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
             }
         }
         for slot in &component.slots {
