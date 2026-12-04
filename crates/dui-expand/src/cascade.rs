@@ -5145,8 +5145,20 @@ fn project_shared_css_declaration(
     };
     let raw = declaration_value_without_importance(&raw).trim().to_owned();
     if let Some(keyword) = css_wide_keyword_value(&raw) {
+        let initial_origin = matches!(
+            &keyword,
+            sm::StyleValue::Keyword { value } if value == "initial" || value == "unset"
+        );
+        let value = if initial_origin {
+            sm::StyleValue::Length {
+                value: 50.0,
+                unit: sm::LengthUnit::Percent,
+            }
+        } else {
+            keyword
+        };
         return Decision::Winner {
-            value: keyword,
+            value,
             from,
             rule_id,
             declaration_css_property,

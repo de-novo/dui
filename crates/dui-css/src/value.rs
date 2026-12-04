@@ -532,6 +532,16 @@ pub fn transform_origin(raw: &str) -> Option<(V, V)> {
         unit: m::LengthUnit::Percent,
     };
     let center = || percent(50.0);
+    let length_component = |part: &str| {
+        length(part).or_else(|| {
+            crate::evaluation::calc_length(part, &std::collections::BTreeMap::new()).map(|length| {
+                V::Length {
+                    value: length.value,
+                    unit: length.unit,
+                }
+            })
+        })
+    };
     let classify = |part: &str| -> Option<Part> {
         match part.to_ascii_lowercase().as_str() {
             "left" => Some(Part::Horizontal(percent(0.0))),
@@ -539,7 +549,7 @@ pub fn transform_origin(raw: &str) -> Option<(V, V)> {
             "top" => Some(Part::Vertical(percent(0.0))),
             "bottom" => Some(Part::Vertical(percent(100.0))),
             "center" => Some(Part::Center),
-            _ => length(part).map(Part::Length),
+            _ => length_component(part).map(Part::Length),
         }
     };
     let axis_value = |part: &Part, horizontal: bool| -> Option<V> {
@@ -588,7 +598,7 @@ pub fn transform_origin(raw: &str) -> Option<(V, V)> {
     };
     let z_length = |part: &str| {
         let not_percent = |length: &m::Length| length.unit != m::LengthUnit::Percent;
-        match length(part)? {
+        match length_component(part)? {
             V::Length { value, unit } => not_percent(&m::Length { value, unit }).then_some(()),
             V::Clamp {
                 min,
@@ -1300,6 +1310,8 @@ mod tests {
         let (x, y) = origin_pair("clamp(1px, 2px, 3px) bottom");
         assert!(matches!(x, V::Clamp { .. }));
         assert_eq!(length_value(&y), (100.0, m::LengthUnit::Percent));
+        let (x, _) = origin_pair("calc(10px + 2px) bottom");
+        assert_eq!(length_value(&x), (12.0, m::LengthUnit::Px));
         assert!(transform_origin("calc(100% - 10px) bottom").is_none());
     }
 
