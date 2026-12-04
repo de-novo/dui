@@ -93,6 +93,9 @@ option { padding: 0 2px 1px; }
 /* HTML Standard 15.3.3: flow content */
 slot { display: contents; }
 
+/* SVG 2 §6.8: SVG user-agent style sheet. */
+svg:not(:root), image, marker, pattern, symbol { overflow-x: hidden; overflow-y: hidden; }
+
 /* HTML Standard 15.3.11: the hr element */
 hr { margin: 0.5em auto; border-width: 1px; border-style: inset; }
 

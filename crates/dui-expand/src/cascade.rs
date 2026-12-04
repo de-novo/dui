@@ -3917,6 +3917,25 @@ fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
     })
 }
 
+fn declaration_value_without_importance(text: &str) -> &str {
+    let trimmed = text.trim();
+    if trimmed.len() >= "!important".len()
+        && trimmed[trimmed.len() - "!important".len()..].eq_ignore_ascii_case("!important")
+    {
+        trimmed[..trimmed.len() - "!important".len()].trim_end()
+    } else {
+        trimmed
+    }
+}
+
+fn parse_backdrop_blur_text(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
+    let inner = text
+        .trim()
+        .strip_prefix("blur(")
+        .and_then(|value| value.strip_suffix(')'))?;
+    parse_length_text(inner).or_else(|| parse_calc_length_viewport(inner, viewport))
+}
+
 fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(value) = parse_length_text(text) {
@@ -4180,6 +4199,10 @@ fn resolve_custom_properties(
             declaration_css_property,
         },
         Substitution::Value { text, exact_typed } => {
+            // `!important` is declaration metadata, not part of the declaration value
+            // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
+            // remove a trailing flag before substitution-time parsing.
+            let text = declaration_value_without_importance(&text).to_owned();
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
             let typed = if pending_shorthand {
@@ -4203,6 +4226,11 @@ fn resolve_custom_properties(
                     .or_else(|| {
                         (property == sm::StyleProperty::BoxShadow)
                             .then(|| parse_box_shadow_text(&text))
+                            .flatten()
+                    })
+                    .or_else(|| {
+                        (property == sm::StyleProperty::BackdropBlur)
+                            .then(|| parse_backdrop_blur_text(&text, viewport))
                             .flatten()
                     })
                     .or_else(|| {

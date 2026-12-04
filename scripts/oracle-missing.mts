@@ -30,10 +30,10 @@ export const missingAuditProperties: MissingAuditProperty[] = [
   { modelProperty: "display", cssProperty: "display", initial: "inline" },
   { modelProperty: "position", cssProperty: "position", initial: "static" },
   { modelProperty: "zIndex", cssProperty: "zIndex", initial: "auto" },
-  { modelProperty: "top", cssProperty: "top", initial: "auto" },
-  { modelProperty: "right", cssProperty: "right", initial: "auto" },
-  { modelProperty: "bottom", cssProperty: "bottom", initial: "auto" },
-  { modelProperty: "left", cssProperty: "left", initial: "auto" },
+  // Insets (top/right/bottom/left) are deliberately not missing-audited. CSSOM
+  // resolves them to used offsets for rendered elements, so Chrome reports 0px
+  // even for the initial auto on a positioned element. A px value therefore does
+  // not discriminate a missing source declaration from used-value serialization.
   { modelProperty: "boxSizing", cssProperty: "boxSizing", initial: "content-box" },
   { modelProperty: "order", cssProperty: "order", initial: "0" },
   { modelProperty: "direction", cssProperty: "flexDirection", initial: "row" },
