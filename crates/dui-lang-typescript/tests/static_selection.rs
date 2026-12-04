@@ -1193,15 +1193,16 @@ function loadScript() {{
 function useBag(input: {{ enabled: boolean }}) {{
   const {{ enabled }} = input;
   const [message, setMessageState] = useState<string | null>(null);
+  const [ready, setReadyState] = useState(false);
   const setError = (value: string | null) => {{
     setMessageState(value);
   }};
-  return {{ message, enabled, setError }};
+  return {{ message, ready, enabled, setError, setReady: setReadyState }};
 }}
-function Loader(props: {{ onError: () => void }}) {{
+function Loader(props: {{ onError: () => void; onReady: () => void }}) {{
   const callbacks = useRef({{ onError: props.onError }});
   useEffect(() => {{
-    loadScript().catch(() => {{
+    loadScript().then(() => props.onReady()).catch(() => {{
       callbacks.current.onError();
     }});
   }}, [props.onError]);
@@ -1209,7 +1210,7 @@ function Loader(props: {{ onError: () => void }}) {{
 }}
 export function Page() {{
   const bag = useBag({{ enabled: true }});
-  return <section>{{bag.enabled ? <Loader onError={{() => bag.setError("security check failed")}} /> : null}}<p>{{bag.message}}</p></section>;
+  return <section>{{bag.enabled ? <Loader onReady={{() => bag.setReady(true)}} onError={{() => {{ bag.setError("security check failed"); }}}} /> : null}}<p>{{bag.message}}</p></section>;
 }}
 {extra}
 "#
@@ -1266,8 +1267,8 @@ fn resource_effect_dynamic_url_stays_unresolved() {
 fn resource_effect_multiple_instances_stay_unresolved() {
     let project = tempfile::tempdir().expect("fixture");
     let source = resource_fixture("").replace(
-        "<Loader onError={() => bag.setError(\"security check failed\")} />",
-        "<><Loader onError={() => bag.setError(\"security check failed\")} /><Loader onError={() => bag.setError(\"security check failed\")} /></>",
+        "<Loader onReady={() => bag.setReady(true)} onError={() => { bag.setError(\"security check failed\"); }} />",
+        "<><Loader onReady={() => bag.setReady(true)} onError={() => { bag.setError(\"security check failed\"); }} /><Loader onReady={() => bag.setReady(true)} onError={() => { bag.setError(\"security check failed\"); }} /></>",
     );
     write(&project.path().join("Page.tsx"), source);
     let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
@@ -1305,5 +1306,41 @@ fn resource_effect_parent_write_bound_stays_unresolved() {
     assert!(
         slot(&model, "Page", "bag").first_visit.is_none(),
         "more than eight parent writes are outside the documented bound"
+    );
+}
+
+#[test]
+fn settled_resource_load_effect_uses_the_then_continuation_when_proven() {
+    let project = tempfile::tempdir().expect("fixture");
+    write(&project.path().join("Page.tsx"), resource_fixture(""));
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    let first_visit = slot(&model, "Page", "bag")
+        .first_visit
+        .as_ref()
+        .expect("settled first visit");
+    let json = serde_json::to_value(first_visit).expect("json");
+    let ready = json
+        .pointer("/consequent/alternate/fields/ready/value")
+        .and_then(Value::as_bool);
+    assert_eq!(
+        ready,
+        Some(true),
+        "a proven load listener must select the then continuation: {json}"
+    );
+}
+
+#[test]
+fn resource_effect_chain_link_bound_stays_unresolved() {
+    let project = tempfile::tempdir().expect("fixture");
+    let extra_links = ".then(() => undefined)".repeat(8);
+    let source = resource_fixture("").replace(
+        "loadScript().then(() => props.onReady())",
+        &format!("loadScript(){extra_links}.then(() => props.onReady())"),
+    );
+    write(&project.path().join("Page.tsx"), source);
+    let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
+    assert!(
+        slot(&model, "Page", "bag").first_visit.is_none(),
+        "more than eight promise-chain links are outside the documented bound"
     );
 }

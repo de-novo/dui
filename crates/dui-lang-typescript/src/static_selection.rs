@@ -3041,6 +3041,9 @@ fn scan_resource_effects(files: &Files, component: &m::Component) -> Vec<Resourc
             let Some((_, base_call)) = links.iter().find(|(kind, _)| kind == "base") else {
                 continue;
             };
+            if children(field(*base_call, "arguments").unwrap_or(*base_call)).len() != 0 {
+                continue;
+            }
             let Some(base_callee) = field(*base_call, "function") else {
                 continue;
             };
