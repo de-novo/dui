@@ -1,5 +1,5 @@
 //! Resolve supported style declarations from an explicitly supplied, already bundled author stylesheet.
-use super::{P, V, modules, shorthand, uniform_gap};
+use super::{P, V, gap_shorthand, modules, shorthand, uniform_gap};
 use crate::syntax::{File, children, first};
 use dui_core::source_model as m;
 use std::cell::RefCell;
@@ -2860,7 +2860,7 @@ impl<'a> Sheet<'a> {
                 .find(|(p, _)| *p == property)
                 .map(|(_, v)| v);
         }
-        if let Some(sides) = shorthand(name, raw) {
+        if let Some(sides) = gap_shorthand(name, raw).or_else(|| shorthand(name, raw)) {
             return sides
                 .into_iter()
                 .find(|(p, _)| *p == property)

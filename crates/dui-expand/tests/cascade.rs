@@ -311,6 +311,63 @@ fn closed_static_classes_add_every_matching_shorthand_longhand() {
 }
 
 #[test]
+fn cascade_completion_applies_type_rules_without_a_local_declaration() {
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let display = rule(
+        "r1",
+        "svg",
+        json!({"compounds":[{"tag":"svg"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "display",
+        vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![display], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Display
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "block")
+        }),
+        "the per-instance cascade must not depend on extraction attaching a local row: {target:#?}"
+    );
+}
+
+#[test]
+fn proven_inherited_typography_is_materialized_on_children() {
+    let child = element("target@0", "span", "child", vec![], vec![]);
+    let mut middle = element("middle@0", "div", "middle", vec![child], vec![]);
+    middle["style"] = json!([direct_declaration(
+        "fontSize",
+        json!({"kind":"length","value":20.0,"unit":"px"}),
+        "font-size:20px;",
+    )]);
+    let root = element("root@0", "section", "shell", vec![middle], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(middle) = &root.children[0] else {
+        panic!("middle")
+    };
+    let sm::Node::Element(child) = &middle.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        child.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::FontSize
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 20.0)
+        }),
+        "the child must receive the parent's proven computed font size: {child:#?}"
+    );
+}
+
+#[test]
 fn match_limits_make_otherwise_matching_rules_uncertain() {
     let ast = json!({"compounds":[class(&["card"])]});
     let mut candidate = width_rule("r1", ast, 1, 42.0);

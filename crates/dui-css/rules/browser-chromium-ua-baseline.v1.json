@@ -130,6 +130,14 @@
   "adjusters": [
     {
       "element": "select",
+      "condition": "used appearance is not none and the control renders as a drop-down rather than a list box",
+      "property": "overflow",
+      "value": "clip",
+      "measured": "2026-12-04, Google Chrome 158.0.8127.107, macOS arm64: getComputedStyle(select).overflowX and overflowY are 'clip' when the author cascade supplies overflow:hidden on a native drop-down select",
+      "appliedBy": "dui-expand adjust_select_overflow; a list-box select keeps the cascaded overflow"
+    },
+    {
+      "element": "select",
       "condition": "used appearance is not none",
       "property": "lineHeight",
       "value": "normal",
