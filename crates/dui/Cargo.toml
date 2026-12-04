@@ -13,6 +13,7 @@ serde_json.workspace = true
 dui-core.workspace = true
 dui-expand.workspace = true
 dui-layout.workspace = true
+dui-render-browserless.workspace = true
 dui-ports.workspace = true
 dui-storage.workspace = true
 dui-app.workspace = true
@@ -25,6 +26,7 @@ signal-hook.workspace = true
 tree-sitter.workspace = true
 tree-sitter-html.workspace = true
 tree-sitter-typescript.workspace = true
+url.workspace = true
 
 [build-dependencies]
 dui-core.workspace = true

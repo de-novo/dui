@@ -1,0 +1,837 @@
+//! CLI composition for explicit browserless execution before expansion.
+//!
+//! This module is shell code: it discovers build artifacts, passes declared inputs to the
+//! renderer-port probe, and converts the untrusted settled DOM into schema-v1 data for the
+//! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
+
+use crate::failure;
+use dui_core::source_model::SourceModel;
+use dui_ports::BrowserlessExecutionJob;
+use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+#[derive(Clone, Debug, Default)]
+pub struct ExecuteOptions {
+    pub enabled: bool,
+    pub artifact_root: Option<PathBuf>,
+    pub html: Option<PathBuf>,
+    pub module: Option<String>,
+    pub bootstrap_js: Option<PathBuf>,
+    pub base_url: Option<String>,
+    pub timeout_ms: Option<u64>,
+    pub memory_mebibytes: Option<u64>,
+    pub report_path: Option<PathBuf>,
+}
+
+pub struct ExecutionPreparation {
+    pub model: SourceModel,
+    pub evidence: Option<Value>,
+    pub failure: Option<String>,
+}
+
+fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
+    for (key, value) in overlay {
+        match (
+            base.get_mut(key).and_then(Value::as_object_mut),
+            value.as_object(),
+        ) {
+            (Some(existing), Some(nested)) => merge_objects(existing, nested),
+            _ => {
+                base.insert(key.clone(), value.clone());
+            }
+        }
+    }
+}
+
+fn selected_state_name(inputs: Option<&Value>, explicit: Option<&str>) -> Option<String> {
+    let states = inputs
+        .and_then(|value| value.get("states"))
+        .and_then(Value::as_object)?;
+    if states.is_empty() {
+        return None;
+    }
+    if let Some(state) = explicit {
+        return Some(if state == "default" {
+            inputs
+                .and_then(|value| value.get("defaultState"))
+                .and_then(Value::as_str)
+                .unwrap_or("default")
+                .to_owned()
+        } else {
+            state.to_owned()
+        });
+    }
+    inputs
+        .and_then(|value| value.get("defaultState"))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| states.keys().next().cloned())
+}
+
+fn layered_state(
+    inputs: Option<&Value>,
+    explicit: Option<&str>,
+) -> Option<(String, Map<String, Value>)> {
+    let selected = selected_state_name(inputs, explicit)?;
+    let states = inputs?.get("states")?.as_object()?;
+    let declared_default = inputs
+        .and_then(|value| value.get("defaultState"))
+        .and_then(Value::as_str);
+    let mut merged = Map::new();
+    if declared_default == Some(selected.as_str())
+        && let Some(default_layer) = states.get("default").and_then(Value::as_object)
+    {
+        merge_objects(&mut merged, default_layer);
+    }
+    if let Some(entry) = states.get(&selected).and_then(Value::as_object) {
+        merge_objects(&mut merged, entry);
+    }
+    Some((selected, merged))
+}
+
+fn execution_overlay(
+    inputs: Option<&Value>,
+    explicit: Option<&str>,
+) -> (Option<String>, Map<String, Value>, Map<String, Value>) {
+    let Some((selected, state)) = layered_state(inputs, explicit) else {
+        return (None, Map::new(), Map::new());
+    };
+    let environment = state
+        .get("environment")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let execution = state
+        .get("execution")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    (Some(selected), environment, execution)
+}
+
+fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
+    let snapshot = model_path.parent()?.join("snapshot.json");
+    let value: Value = serde_json::from_slice(&fs::read(snapshot).ok()?).ok()?;
+    let root = value.get("projectRoot")?.as_str()?;
+    (!root.is_empty()).then(|| PathBuf::from(root))
+}
+
+fn has_javascript(root: &Path) -> bool {
+    for directory in [root.join("assets"), root.to_path_buf()] {
+        let Ok(entries) = fs::read_dir(directory) else {
+            continue;
+        };
+        if entries.flatten().any(|entry| {
+            entry
+                .path()
+                .extension()
+                .is_some_and(|extension| extension == "js" || extension == "mjs")
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
+fn discover_artifact_root(
+    project: &Path,
+    execution: &Map<String, Value>,
+    explicit: Option<&Path>,
+) -> Option<PathBuf> {
+    if let Some(root) = explicit {
+        return Some(root.to_path_buf());
+    }
+    if let Some(configured) = execution.get("artifactRoot").and_then(Value::as_str) {
+        let path = PathBuf::from(configured);
+        let path = if path.is_absolute() {
+            path
+        } else {
+            project.join(path)
+        };
+        if path.is_dir() {
+            return Some(path);
+        }
+    }
+    for candidate in [
+        project.join("dist/client"),
+        project.join("dist"),
+        project.join("build/client"),
+        project.join("build"),
+        project.to_path_buf(),
+    ] {
+        if candidate.is_dir() && has_javascript(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn path_in_project(project: &Path, configured: &str) -> PathBuf {
+    let path = PathBuf::from(configured);
+    if path.is_absolute() {
+        path
+    } else {
+        project.join(path)
+    }
+}
+
+fn discover_html(
+    project: &Path,
+    artifact: &Path,
+    execution: &Map<String, Value>,
+    explicit: Option<&Path>,
+) -> Option<PathBuf> {
+    if let Some(html) = explicit {
+        return Some(html.to_path_buf());
+    }
+    if let Some(configured) = execution.get("html").and_then(Value::as_str) {
+        let path = path_in_project(project, configured);
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    for candidate in [artifact.join("index.html"), project.join("index.html")] {
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn javascript_files(directory: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+    if depth > 2 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if path.is_dir() {
+            javascript_files(&path, out, depth + 1);
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "js" || extension == "mjs")
+        {
+            out.push(path);
+        }
+    }
+}
+
+fn discover_module(artifact: &Path) -> Option<String> {
+    let mut files = Vec::new();
+    javascript_files(&artifact.join("assets"), &mut files, 0);
+    if files.is_empty() {
+        javascript_files(artifact, &mut files, 0);
+    }
+    files.sort_by_key(|path| {
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let rank = if name.starts_with("index-") || name == "index.js" {
+            0
+        } else if name.starts_with("main-") || name == "main.js" {
+            1
+        } else if name.starts_with("entry-") || name == "entry.js" {
+            2
+        } else {
+            3
+        };
+        (rank, name)
+    });
+    let file = files.first()?;
+    let relative = file
+        .strip_prefix(artifact)
+        .ok()?
+        .to_string_lossy()
+        .replace('\\', "/");
+    Some(format!("/{}", relative.trim_start_matches('/')))
+}
+
+fn shell_html(module: &str) -> String {
+    format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><script type=\"module\" src=\"{module}\"></script></head><body></body></html>"
+    )
+}
+
+fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
+    model
+        .screens
+        .iter()
+        .find(|screen| screen.component == component)
+        .and_then(|screen| screen.route.clone().or(screen.route_template.clone()))
+}
+
+fn absolute_base_url(url: &str) -> String {
+    if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_owned()
+    } else if url.starts_with('/') {
+        format!("https://dui.local{url}")
+    } else {
+        format!("https://dui.local/{url}")
+    }
+}
+
+fn worker_state(inputs: Option<&Value>, explicit_state: Option<&str>) -> (Option<String>, Value) {
+    let (_selected, environment, execution) = execution_overlay(inputs, explicit_state);
+    let mut env = Map::new();
+    if let Some(language) = execution
+        .get("language")
+        .or_else(|| environment.get("language"))
+    {
+        env.insert("language".into(), language.clone());
+    }
+    if let Some(online) = execution
+        .get("navigatorOnLine")
+        .or_else(|| environment.get("navigatorOnLine"))
+    {
+        env.insert("navigatorOnLine".into(), online.clone());
+    }
+    let mut storage = Map::new();
+    if let Some(values) = environment.get("storage").and_then(Value::as_object) {
+        merge_objects(&mut storage, values);
+    }
+    if let Some(values) = execution.get("storage").and_then(Value::as_object) {
+        merge_objects(&mut storage, values);
+    }
+    env.insert("storage".into(), Value::Object(storage));
+    let mut resources = Map::new();
+    if let Some(values) = environment.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    if let Some(values) = execution.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    env.insert("resources".into(), Value::Object(resources));
+    let mut state = Map::new();
+    state.insert("environment".into(), Value::Object(env));
+    if let Some(slots) =
+        layered_state(inputs, explicit_state).and_then(|(_, entry)| entry.get("slots").cloned())
+    {
+        state.insert("slots".into(), slots);
+    }
+    if let Some(boot) = execution.get("bootData").and_then(Value::as_object) {
+        merge_objects(&mut state, boot);
+    }
+    (
+        selected_state_name(inputs, explicit_state),
+        Value::Object(state),
+    )
+}
+
+fn literal(value: Value) -> Value {
+    json!({"kind":"literal","value":value})
+}
+
+fn camel_case(name: &str) -> String {
+    let mut out = String::new();
+    let mut upper = false;
+    for ch in name.chars() {
+        if ch == '-' {
+            upper = true;
+        } else if upper {
+            out.extend(ch.to_uppercase());
+            upper = false;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn inline_style(style: &str) -> Option<Value> {
+    let mut properties = Map::new();
+    for part in style.split(';') {
+        let Some((key, value)) = part.split_once(':') else {
+            continue;
+        };
+        let key = camel_case(key.trim());
+        let value = value.trim();
+        if key.is_empty() || key.starts_with("--") || value.is_empty() {
+            continue;
+        }
+        let parsed = value
+            .parse::<f64>()
+            .map_or_else(|_| Value::String(value.to_owned()), |number| json!(number));
+        properties.insert(key, literal(parsed));
+    }
+    (!properties.is_empty()).then(|| json!({"kind":"object","properties":properties}))
+}
+
+fn relative_source_file(file: &str, project: Option<&Path>) -> String {
+    let path = Path::new(file);
+    if let Some(project) = project
+        && let Ok(relative) = path.strip_prefix(project)
+    {
+        return relative.to_string_lossy().replace('\\', "/");
+    }
+    file.to_owned()
+}
+
+fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+    if let Some(original) = provenance
+        .and_then(|value| value.get("original"))
+        .and_then(Value::as_object)
+        && let (Some(file), Some(line), Some(column)) = (
+            original.get("file").and_then(Value::as_str),
+            original.get("line").and_then(Value::as_u64),
+            original.get("column").and_then(Value::as_u64),
+        )
+    {
+        return json!({
+            "file": relative_source_file(file, project),
+            "line": line,
+            "column": column,
+            "start": 0,
+            "end": 0,
+        });
+    }
+    json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
+}
+
+fn rewrite_url_value(value: &str, base_url: &str) -> String {
+    let Ok(base) = url::Url::parse(base_url) else {
+        return value.to_owned();
+    };
+    if let Ok(parsed) = url::Url::parse(value)
+        && parsed.origin() == base.origin()
+    {
+        return parsed.path().to_owned();
+    }
+    value.to_owned()
+}
+
+fn convert_node(
+    node: &Value,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+) -> Option<Value> {
+    match node.get("kind").and_then(Value::as_str) {
+        Some("text") => {
+            let text = node
+                .get("value")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if text.trim().is_empty() {
+                return None;
+            }
+            *next_id += 1;
+            Some(json!({
+                "kind":"text",
+                "id":format!("runtime-dom@{next_id}"),
+                "parts":[literal(Value::String(text.to_owned()))],
+                "location":location_for(None, project),
+            }))
+        }
+        Some("element") => {
+            *next_id += 1;
+            let provenance = node.get("provenance").and_then(Value::as_object);
+            let mut props = Map::new();
+            if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
+                for (name, value) in attributes {
+                    if name == "style" {
+                        continue;
+                    }
+                    let value = value.as_str().unwrap_or_default();
+                    let value = if matches!(name.as_str(), "src" | "href" | "action" | "poster") {
+                        rewrite_url_value(value, base_url)
+                    } else {
+                        value.to_owned()
+                    };
+                    props.insert(name.clone(), literal(Value::String(value)));
+                }
+                if let Some(style) = attributes
+                    .get("style")
+                    .and_then(Value::as_str)
+                    .and_then(inline_style)
+                {
+                    props.insert("style".into(), style);
+                }
+            }
+            let label = provenance
+                .and_then(|value| value.get("label"))
+                .and_then(Value::as_str)
+                .unwrap_or("unmapped-runtime");
+            let confidence = provenance
+                .and_then(|value| value.get("confidence"))
+                .and_then(Value::as_str)
+                .unwrap_or("none");
+            props.insert(
+                "data-dui-provenance".into(),
+                literal(Value::String(label.to_owned())),
+            );
+            props.insert(
+                "data-dui-provenance-confidence".into(),
+                literal(Value::String(confidence.to_owned())),
+            );
+            let source = provenance
+                .and_then(|value| value.get("original"))
+                .or_else(|| provenance.and_then(|value| value.get("generated")))
+                .and_then(Value::as_object)
+                .and_then(|value| {
+                    match (
+                        value.get("file").and_then(Value::as_str),
+                        value.get("line").and_then(Value::as_u64),
+                        value.get("column").and_then(Value::as_u64),
+                    ) {
+                        (Some(file), Some(line), Some(column)) => Some(format!(
+                            "{}:{line}:{column}",
+                            relative_source_file(file, project)
+                        )),
+                        _ => None,
+                    }
+                })
+                .or_else(|| {
+                    provenance
+                        .and_then(|value| value.get("detail"))
+                        .and_then(Value::as_str)
+                        .map(str::to_owned)
+                });
+            if let Some(source) = source {
+                props.insert(
+                    "data-dui-provenance-source".into(),
+                    literal(Value::String(source)),
+                );
+            }
+            let children = node
+                .get("children")
+                .and_then(Value::as_array)
+                .map(|children| {
+                    children
+                        .iter()
+                        .filter_map(|child| convert_node(child, next_id, project, base_url))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            Some(json!({
+                "kind":"element",
+                "id":format!("runtime-dom@{next_id}"),
+                "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
+                "props":props,
+                "children":children,
+                "location":location_for(provenance, project),
+            }))
+        }
+        _ => None,
+    }
+}
+
+fn deterministic_execution_evidence(execution: &Value) -> Vec<u8> {
+    let stable = json!({
+        "tree": execution.get("tree").cloned().unwrap_or(Value::Null),
+        "elements": execution.get("elements").cloned().unwrap_or(Value::Null),
+        "network": execution.get("network").cloned().unwrap_or(Value::Null),
+        "errors": execution.get("errors").cloned().unwrap_or(Value::Null),
+        "missingBrowserApis": execution.get("missingBrowserApis").cloned().unwrap_or(Value::Null),
+    });
+    serde_json::to_vec(&stable).unwrap_or_default()
+}
+
+fn append_file_if_missing(files: &mut Vec<Value>, execution_bytes: &[u8]) {
+    if files
+        .iter()
+        .any(|file| file.get("path").and_then(Value::as_str) == Some("browserless-dom.json"))
+    {
+        return;
+    }
+    let file = json!({
+        "path":"browserless-dom.json",
+        "language":"html",
+        "sha256":format!("{:x}", Sha256::digest(execution_bytes)),
+    });
+    let index = files
+        .iter()
+        .position(|existing| {
+            existing.get("path").and_then(Value::as_str) > Some("browserless-dom.json")
+        })
+        .unwrap_or(files.len());
+    files.insert(index, file);
+}
+
+fn model_with_executed_root(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    project: Option<&Path>,
+    base_url: &str,
+) -> Result<SourceModel, String> {
+    let tree = execution
+        .get("tree")
+        .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let mut next_id = 0u64;
+    let root = convert_node(tree, &mut next_id, project, base_url)
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
+    let components = value
+        .get_mut("components")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| "source model components are not an array".to_owned())?;
+    let index = components
+        .iter()
+        .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
+        .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    let mut synthetic = components[index].clone();
+    synthetic["root"] = root;
+    *components = vec![synthetic];
+    let execution_bytes = deterministic_execution_evidence(execution);
+    if let Some(files) = value.get_mut("files").and_then(Value::as_array_mut) {
+        append_file_if_missing(files, &execution_bytes);
+    }
+    let diagnostics = value.get_mut("diagnostics").and_then(Value::as_array_mut);
+    if let Some(diagnostics) = diagnostics {
+        diagnostics.push(json!({
+            "code":"browserless-execution",
+            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
+        }));
+    } else {
+        value["diagnostics"] = json!([{
+            "code":"browserless-execution",
+            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
+        }]);
+    }
+    serde_json::from_value(value)
+        .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
+}
+
+fn execution_base_url(
+    options: &ExecuteOptions,
+    execution: &Map<String, Value>,
+    model: &SourceModel,
+    component: &str,
+) -> String {
+    if let Some(url) = &options.base_url {
+        return absolute_base_url(url);
+    }
+    if let Some(url) = execution.get("url").and_then(Value::as_str) {
+        return absolute_base_url(url);
+    }
+    if let Some(route) = route_for_component(model, component) {
+        return absolute_base_url(&route);
+    }
+    "https://dui.local/".to_owned()
+}
+
+pub fn prepare_model(
+    model: &SourceModel,
+    model_path: &Path,
+    component: &str,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    width: Option<f64>,
+    height: Option<f64>,
+    options: &ExecuteOptions,
+) -> Result<ExecutionPreparation, (u8, Value)> {
+    if !options.enabled {
+        return Ok(ExecutionPreparation {
+            model: model.clone(),
+            evidence: None,
+            failure: None,
+        });
+    }
+    let fallback = |reason: String| ExecutionPreparation {
+        model: model.clone(),
+        evidence: None,
+        failure: Some(reason),
+    };
+    let selected = match selected_state_name(inputs, state).or_else(|| state.map(str::to_owned)) {
+        Some(selected) => selected,
+        None if inputs.is_some() => {
+            return Ok(fallback(
+                "execution-input-missing: no selectable sourceInputs state".into(),
+            ));
+        }
+        None => "default".to_owned(),
+    };
+    if selected.starts_with("mock:") {
+        return Ok(fallback(
+            "execution-unavailable: synthetic internal-state mocks use the labelled static fallback".into(),
+        ));
+    }
+    let Some(project) = project_root_near_model(model_path) else {
+        return Ok(fallback(
+            "execution-input-missing: snapshot.json does not declare projectRoot".into(),
+        ));
+    };
+    let (_selected, _environment, execution) = execution_overlay(inputs, state);
+    let Some(artifact) =
+        discover_artifact_root(&project, &execution, options.artifact_root.as_deref())
+    else {
+        return Ok(fallback(
+            "execution-input-missing: no built client artifact root was found".into(),
+        ));
+    };
+    let module = options
+        .module
+        .clone()
+        .or_else(|| {
+            execution
+                .get("module")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .or_else(|| discover_module(&artifact));
+    let mut temporary_shell = None;
+    let html = match discover_html(&project, &artifact, &execution, options.html.as_deref()) {
+        Some(html) => html,
+        None => {
+            let Some(module) = module.clone() else {
+                return Ok(fallback(
+                    "execution-input-missing: no HTML shell or built JavaScript entry was found"
+                        .into(),
+                ));
+            };
+            let file =
+                tempfile::NamedTempFile::new().map_err(|error| failure(3, &error.to_string()))?;
+            fs::write(file.path(), shell_html(&module))
+                .map_err(|error| failure(3, &error.to_string()))?;
+            let path = file.path().to_path_buf();
+            temporary_shell = Some(file);
+            path
+        }
+    };
+    let base_url = execution_base_url(options, &execution, model, component);
+    let (_state_name, worker_state) = worker_state(inputs, state);
+    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
+    let memory = options
+        .memory_mebibytes
+        .unwrap_or(512)
+        .clamp(64, 512)
+        .saturating_mul(1024 * 1024);
+    let job = BrowserlessExecutionJob {
+        artifact_root: artifact,
+        html,
+        module,
+        project_root: Some(project.clone()),
+        base_url: base_url.clone(),
+        width: width.unwrap_or(1440.0).round().max(1.0) as u32,
+        height: height.unwrap_or(920.0).round().max(1.0) as u32,
+        state: worker_state,
+        bootstrap_js: options.bootstrap_js.clone().or_else(|| {
+            execution
+                .get("bootstrapJs")
+                .and_then(Value::as_str)
+                .map(|path| path_in_project(&project, path))
+        }),
+        timeout,
+        memory_cap_bytes: memory,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = match dui_ports::Renderer::execute_browserless(&mut renderer, &job) {
+        Ok(output) => output,
+        Err(error) => {
+            drop(temporary_shell);
+            return Ok(fallback(error.to_string()));
+        }
+    };
+    drop(temporary_shell);
+    let report = execution.output.clone();
+    if let Some(path) = &options.report_path {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|error| failure(3, &error.to_string()))?;
+        }
+        fs::write(
+            path,
+            serde_json::to_vec_pretty(&report).map_err(|error| failure(3, &error.to_string()))?,
+        )
+        .map_err(|error| failure(3, &error.to_string()))?;
+    }
+    match model_with_executed_root(
+        model,
+        component,
+        &execution.output,
+        Some(&project),
+        &base_url,
+    ) {
+        Ok(model) => Ok(ExecutionPreparation {
+            model,
+            evidence: execution.output.get("metrics").cloned(),
+            failure: None,
+        }),
+        Err(error) => Ok(fallback(format!("execution-output-invalid: {error}"))),
+    }
+}
+
+pub fn label_fallback(expanded_model: &mut Value, reason: &str) {
+    if !expanded_model
+        .get("diagnostics")
+        .is_some_and(Value::is_array)
+    {
+        expanded_model["diagnostics"] = json!([]);
+    }
+    if let Some(diagnostics) = expanded_model
+        .get_mut("diagnostics")
+        .and_then(Value::as_array_mut)
+    {
+        diagnostics.push(json!({
+            "code":"execution-failed",
+            "message":format!("{reason}; static expansion used as the labelled fallback")
+        }));
+    }
+}
+
+pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
+    if !expanded_model
+        .get("diagnostics")
+        .is_some_and(Value::is_array)
+    {
+        expanded_model["diagnostics"] = json!([]);
+    }
+    let _ = evidence;
+    let detail = "execution completed with deterministic runtime inputs";
+    if let Some(diagnostics) = expanded_model
+        .get_mut("diagnostics")
+        .and_then(Value::as_array_mut)
+    {
+        diagnostics.push(json!({
+            "code":"browserless-execution-evidence",
+            "message":detail,
+        }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn url_rewriting_is_limited_to_the_execution_origin() {
+        assert_eq!(
+            rewrite_url_value("https://dui.local/images/a.png", "https://dui.local/"),
+            "/images/a.png"
+        );
+        assert_eq!(
+            rewrite_url_value("https://example.invalid/images/a.png", "https://dui.local/"),
+            "https://example.invalid/images/a.png"
+        );
+    }
+
+    #[test]
+    fn state_layers_default_under_the_declared_state_and_reads_execution_overlay() {
+        let inputs = json!({
+            "defaultState":"anonymous",
+            "states":{
+                "default":{"environment":{"storage":{"theme":"dark"},"resources":{"https://dui.local/a":"failed"}},"execution":{"storage":{"lang":"ko"}}},
+                "anonymous":{"environment":{"resources":{"https://dui.local/b":{"body":{"ok":true}}}},"execution":{"url":"/login","bootData":{"hydration":{"x":1}}}}
+            }
+        });
+        let (_selected, _environment, execution) = execution_overlay(Some(&inputs), None);
+        assert_eq!(execution.get("url"), Some(&json!("/login")));
+        let (_name, state) = worker_state(Some(&inputs), None);
+        assert_eq!(state["environment"]["storage"]["theme"], json!("dark"));
+        assert_eq!(state["environment"]["storage"]["lang"], json!("ko"));
+        assert_eq!(state["hydration"], json!({"x":1}));
+    }
+}

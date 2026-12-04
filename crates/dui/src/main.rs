@@ -3,6 +3,7 @@ mod android;
 mod archive;
 mod astro_map;
 use archive::Capture;
+mod browserless_expand;
 mod chromium;
 mod coverage;
 mod design_audit;
@@ -294,6 +295,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let mut media = dui_expand::MediaEnvironment::default();
     let mut cli_language: Option<String> = None;
     let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
+    let mut execute = browserless_expand::ExecuteOptions::default();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
         if arg == "--component" {
@@ -348,6 +350,56 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 return Err(failure(2, "missing value for --cascade-report"));
             };
             cascade_report_path = Some(Path::new(value));
+        } else if arg == "--execute" {
+            execute.enabled = true;
+        } else if arg == "--execute-root" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-root"));
+            };
+            execute.artifact_root = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-html" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-html"));
+            };
+            execute.html = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-module" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-module"));
+            };
+            execute.module = Some(value.to_owned());
+        } else if arg == "--execute-bootstrap-js" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-bootstrap-js"));
+            };
+            execute.bootstrap_js = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-base-url" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-base-url"));
+            };
+            execute.base_url = Some(value.to_owned());
+        } else if arg == "--execute-timeout-ms" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-timeout-ms"));
+            };
+            execute.timeout_ms = Some(
+                value
+                    .parse::<u64>()
+                    .map_err(|_| failure(2, "invalid --execute-timeout-ms"))?,
+            );
+        } else if arg == "--execute-memory-mb" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-memory-mb"));
+            };
+            execute.memory_mebibytes = Some(
+                value
+                    .parse::<u64>()
+                    .map_err(|_| failure(2, "invalid --execute-memory-mb"))?,
+            );
+        } else if arg == "--execution-report" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execution-report"));
+            };
+            execute.report_path = Some(Path::new(value).to_path_buf());
         } else if arg == "--language" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --language"));
@@ -414,7 +466,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         } else {
             return Err(failure(
                 2,
-                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE]",
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE] [--execute …]",
             ));
         }
     }
@@ -427,12 +479,17 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
     let model: dui_core::source_model::SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
-    let values = if let Some(inputs_path) = inputs_path {
+    let inputs_json = if let Some(inputs_path) = inputs_path {
         let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
         let mut inputs: Value =
             serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
         crate::source_inputs::hydrate_archive_assets(Path::new(inputs_path), &mut inputs)?;
-        dui_expand::input_values(&inputs, state.as_deref())
+        Some(inputs)
+    } else {
+        None
+    };
+    let values = if let Some(inputs) = inputs_json.as_ref() {
+        dui_expand::input_values(inputs, state.as_deref())
             .map_err(|e| failure(2, &e.to_string()))?
     } else {
         dui_expand::InputValues::default()
@@ -451,8 +508,19 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         color_scheme: None,
         media,
     });
-    let expanded = dui_expand::expand_model(
+    let execution_preparation = browserless_expand::prepare_model(
         &model,
+        model_path,
+        &component,
+        inputs_json.as_ref(),
+        state.as_deref(),
+        width,
+        height,
+        &execute,
+    )?;
+    let expansion_model = &execution_preparation.model;
+    let expanded = dui_expand::expand_model(
+        expansion_model,
         &dui_expand::ExpandOptions {
             component: component.clone(),
             values,
@@ -463,6 +531,14 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     .map_err(|e| failure(3, &e.to_string()))?;
     let mut expanded_model =
         serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+    if let Some(reason) = execution_preparation.failure.as_deref() {
+        browserless_expand::label_fallback(&mut expanded_model, reason);
+    } else if execute.enabled {
+        browserless_expand::label_success(
+            &mut expanded_model,
+            execution_preparation.evidence.as_ref(),
+        );
+    }
     if let Some(parent) = out_path
         .and_then(Path::parent)
         .filter(|parent| !parent.as_os_str().is_empty())
@@ -489,6 +565,10 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             "status": "ok",
             "component": component,
             "output": out_path,
+            "execution": execution_preparation.failure.as_ref().map_or_else(
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
+                |reason| json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"}),
+            ),
             "report": expanded.report,
             "materializedImages": {
                 "linked": materialized.linked,
