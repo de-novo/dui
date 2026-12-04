@@ -16,6 +16,7 @@ mod fonts;
 mod hash_routes;
 mod hook_record;
 mod hook_scalar;
+mod image;
 mod initial_media_query;
 mod jsx_locals;
 mod provider;
@@ -4676,6 +4677,7 @@ fn extract_in_context_impl(
     }
     log_extract_phase("font_face_scan", font_face_start);
     static_selection::apply(project, &files, &mut model);
+    image::apply(project, &mut model);
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     canonicalize_cascade_candidate_sets(&mut model);
