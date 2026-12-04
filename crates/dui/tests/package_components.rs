@@ -39,6 +39,10 @@ import { createElement, forwardRef } from 'react';
 
 const joinClasses = (...parts) => parts.filter((part) => part).join(' ');
 const mergeProps = (base, extra) => ({ ...base, ...extra });
+const copyEntries = (entries) => entries.reduce((out, [key, value]) => {
+  out[key] = value;
+  return out;
+}, {});
 const renderNode = ([tag, attrs]) => createElement(tag, attrs);
 const nodes = [
   ['circle', { cx: 12, cy: 12, r: 8 }],
@@ -64,16 +68,20 @@ const toPascalCase = (string) => {
 };
 const makeIcon = (iconData) => {
   const Component = forwardRef(({ className = '', size = 24, color = 'currentColor', ...rest }, ref) => {
+    const defaults = copyEntries([
+      ['className', joinClasses('package-icon', className)],
+      ['width', size],
+      ['height', size],
+      ['viewBox', '0 0 24 24'],
+      ['fill', 'none'],
+      ['stroke', color],
+    ]);
     const props = mergeProps({
       ref,
-      className: joinClasses('package-icon', className),
-      width: size,
-      height: size,
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: color,
+      ...defaults,
+      ...('extra' in rest && { 'data-extra': rest.extra }),
     }, rest);
-    return createElement('svg', props, nodes.map(renderNode));
+    return createElement('svg', props, [...nodes.map(renderNode), ...[]]);
   });
   if (iconData.name) {
     Component.displayName = toPascalCase(iconData.name);

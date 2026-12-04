@@ -179,6 +179,7 @@ fn static_scope(slots: &BTreeMap<String, RuntimeValue>) -> Scope {
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        pure_parameters: BTreeSet::new(),
         runtime_location: None,
     }
 }
@@ -264,6 +265,7 @@ pub fn evaluate_static_expression(
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        pure_parameters: BTreeSet::new(),
         runtime_location: None,
     };
     let value = expander.eval_expr(expression, &scope, None, &mut budget);
@@ -901,6 +903,7 @@ struct Scope {
     expressions: Rc<BTreeMap<String, Value>>,
     stack: Vec<String>,
     pure_depth: usize,
+    pure_parameters: BTreeSet<String>,
     runtime_location: Option<sm::Location>,
 }
 
@@ -2183,6 +2186,29 @@ impl<'a> Expander<'a> {
         parameter: &sm::BindingPattern,
         argument: Option<Eval>,
     ) {
+        fn pattern_names(pattern: &sm::BindingPattern, out: &mut BTreeSet<String>) {
+            match pattern {
+                sm::BindingPattern::Identifier { name } | sm::BindingPattern::Rest { name } => {
+                    out.insert(name.clone());
+                }
+                sm::BindingPattern::Default { pattern, .. } => pattern_names(pattern, out),
+                sm::BindingPattern::Object {
+                    properties, rest, ..
+                } => {
+                    out.extend(properties.values().cloned());
+                    if let Some(rest) = rest {
+                        out.insert(rest.clone());
+                    }
+                }
+                sm::BindingPattern::Array { items, rest } => {
+                    out.extend(items.iter().cloned());
+                    if let Some(rest) = rest {
+                        out.insert(rest.clone());
+                    }
+                }
+            }
+        }
+        pattern_names(parameter, &mut scope.pure_parameters);
         match parameter {
             sm::BindingPattern::Identifier { name } => {
                 scope.bindings.remove(name);
@@ -2612,6 +2638,7 @@ impl<'a> Expander<'a> {
                             closed &= object.closed;
                             fields.extend(object.fields.clone());
                         }
+                        RuntimeValue::Bool(_) | RuntimeValue::Number(_) => {}
                         _ => return Eval::unknown(),
                     }
                 }
@@ -3659,7 +3686,19 @@ impl<'a> Expander<'a> {
         scope: &Scope,
         budget: &mut usize,
     ) -> Eval {
-        let mut env = vec![BTreeMap::new()];
+        let mut parameters = BTreeMap::new();
+        for name in &scope.pure_parameters {
+            if let Some(value) = scope.bindings.get(name) {
+                parameters.insert(
+                    name.clone(),
+                    ProgramBinding {
+                        value: value.clone(),
+                        mutable: true,
+                    },
+                );
+            }
+        }
+        let mut env = vec![parameters];
         match self.program_statements(statements, scope, &mut env, budget) {
             ProgramFlow::Return(value) => Eval::known(value),
             ProgramFlow::Normal => Eval::known(RuntimeValue::Undefined),
@@ -3974,7 +4013,15 @@ impl<'a> Expander<'a> {
                     if !value.known {
                         return value;
                     }
-                    out.push(value.value);
+                    if let RuntimeValue::Object(object) = &value.value
+                        && object.fields.len() == 1
+                        && let Some(RuntimeValue::Array(items)) =
+                            object.fields.get("$duiPureSpread")
+                    {
+                        out.extend(items.iter().cloned());
+                    } else {
+                        out.push(value.value);
+                    }
                 }
                 Eval::known(RuntimeValue::LocalArray(Rc::new(RefCell::new(out))))
             }
@@ -5787,6 +5834,7 @@ impl<'a> Expander<'a> {
             expressions: Rc::new(self.values.expressions.clone()),
             stack: stack.to_vec(),
             pure_depth: 0,
+            pure_parameters: BTreeSet::new(),
             runtime_location: None,
         };
         for slot in &component.slots {
