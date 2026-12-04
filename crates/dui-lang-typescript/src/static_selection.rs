@@ -981,14 +981,7 @@ fn static_archive_expr(
         let raw = asset.value.clone();
         let bytes = asset.bytes.clone();
         let decoded = (Some(key) == default_key)
-            .then(|| {
-                super::static_archive::decode_overview(&raw).map(|mut decoded| {
-                    super::static_archive::complete_image_dimensions(&mut decoded, |image| {
-                        load_archive_image_dimensions(project, &asset.path, image)
-                    });
-                    decoded
-                })
-            })
+            .then(|| super::static_archive::decode_overview(&raw))
             .flatten();
         let value = if let Some(decoded) = decoded {
             no_source_model &= decoded.get("sourceModel").is_none();
@@ -1094,7 +1087,7 @@ fn selected_expr(
         }
     } else {
         match default_row {
-            Some(_) if default_is_index_zero => m::Expr::Index {
+            Some(row) if default_is_index_zero => m::Expr::Index {
                 object: Box::new(collection_expr.clone()),
                 key: Box::new(m::Expr::Literal { value: 0.into() }),
             },
@@ -2266,105 +2259,6 @@ fn load_spec(project: &Path, from: &str, spec: &str) -> Option<Manifest> {
         return None;
     }
     load_local_manifest(project, &parts.join("/"))
-}
-
-fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 24
-        || bytes[..8] != [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]
-        || &bytes[12..16] != b"IHDR"
-    {
-        return None;
-    }
-    let width = u32::from_be_bytes(bytes[16..20].try_into().ok()?);
-    let height = u32::from_be_bytes(bytes[20..24].try_into().ok()?);
-    (width > 0 && height > 0).then_some((width, height))
-}
-
-fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 4 || bytes[0] != 0xff || bytes[1] != 0xd8 {
-        return None;
-    }
-    let mut at = 2;
-    while at + 4 <= bytes.len() {
-        if bytes[at] != 0xff {
-            at += 1;
-            continue;
-        }
-        while at < bytes.len() && bytes[at] == 0xff {
-            at += 1;
-        }
-        let marker = *bytes.get(at)?;
-        at += 1;
-        if marker == 0x01 || marker == 0xd8 || (0xd0..=0xd7).contains(&marker) {
-            continue;
-        }
-        if marker == 0xda {
-            return None;
-        }
-        let length = usize::from(u16::from_be_bytes(bytes.get(at..at + 2)?.try_into().ok()?));
-        if length < 2 || at + length > bytes.len() {
-            return None;
-        }
-        let frame_header = matches!(
-            marker,
-            0xc0..=0xc3 | 0xc5..=0xc7 | 0xc9..=0xcb | 0xcd..=0xcf
-        );
-        if frame_header && length >= 7 {
-            let height = u32::from(u16::from_be_bytes(bytes[at + 3..at + 5].try_into().ok()?));
-            let width = u32::from(u16::from_be_bytes(bytes[at + 5..at + 7].try_into().ok()?));
-            return (width > 0 && height > 0).then_some((width, height));
-        }
-        at += length;
-    }
-    None
-}
-
-fn image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    png_dimensions(bytes).or_else(|| jpeg_dimensions(bytes))
-}
-
-fn load_local_image_dimensions(project: &Path, relative: &str) -> Option<(u32, u32)> {
-    if relative.is_empty()
-        || relative.starts_with('/')
-        || relative.contains('\\')
-        || relative
-            .split('/')
-            .any(|part| part.is_empty() || part == "." || part == "..")
-    {
-        return None;
-    }
-    let full = project.join(relative);
-    let canonical_project = project.canonicalize().ok()?;
-    let canonical = full.canonicalize().ok()?;
-    if !canonical.starts_with(&canonical_project) || !canonical.is_file() {
-        return None;
-    }
-    const MAX_IMAGE_BYTES: u64 = 16 * 1024 * 1024;
-    let size = fs::metadata(&canonical).ok()?.len();
-    if size == 0 || size > MAX_IMAGE_BYTES {
-        return None;
-    }
-    image_dimensions(&fs::read(&canonical).ok()?)
-}
-
-fn load_archive_image_dimensions(
-    project: &Path,
-    archive_path: &str,
-    image: &str,
-) -> Option<(u32, u32)> {
-    if image.starts_with('/')
-        || image.contains(['?', '#', '%'])
-        || image.chars().any(|c| c.is_ascii_control())
-    {
-        return None;
-    }
-    let base = archive_path.rsplit_once('/').map(|(base, _)| base)?;
-    let relative = if base.is_empty() {
-        image.to_owned()
-    } else {
-        format!("{base}/{image}")
-    };
-    load_local_image_dimensions(project, &relative)
 }
 
 fn load_url(project: &Path, url: &str) -> Option<Manifest> {
