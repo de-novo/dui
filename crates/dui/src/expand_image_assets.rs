@@ -350,6 +350,37 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
+/// Stamp intrinsic image dimensions without copying any asset bytes. Browserless
+/// execution measures a document whose images have finished loading, so the
+/// deterministic layout feedback needs the same intrinsic evidence before it can
+/// answer those measurements. Resolution, containment, digest, size, and magic
+/// validation are identical to materialization; only the file copies are skipped.
+pub fn annotate_intrinsic_dimensions(model: &mut Value, model_path: &Path) {
+    let Some(archive) = parent_directory(model_path) else {
+        return;
+    };
+    let project = project_root_near_model(model_path);
+    let mut materializer = Materializer {
+        project,
+        archive,
+        project_destinations: Vec::new(),
+        archive_destinations: Vec::new(),
+        by_digest: BTreeSet::new(),
+        validated_archive_assets: BTreeMap::new(),
+        total: 0,
+        written: BTreeSet::new(),
+        written_names: BTreeSet::new(),
+    };
+    let mut outcome = MaterializeOutcome::default();
+    if let Some(components) = model.get_mut("components").and_then(Value::as_array_mut) {
+        for component in components {
+            if let Some(root) = component.get_mut("root") {
+                materialize_node(root, &mut materializer, &mut outcome);
+            }
+        }
+    }
+}
+
 /// Materialize expansion-proven project-file image bytes and copy image bytes already
 /// materialized in the run archive beside the expanded model. The pure expander stays
 /// I/O-free; this composition-root shell performs containment, digest, size and magic
