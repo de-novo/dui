@@ -269,6 +269,27 @@ function conditionApplies(
   return true;
 }
 
+// A shorthand row is redundant when every longhand it decomposes into is active:
+// those longhands are audited independently, so dropping the duplicate unresolved
+// shorthand cannot hide a wrong or missing longhand value. If any longhand is absent,
+// keep the shorthand row because it is the only remaining evidence for that axis.
+const redundantUnresolvedShorthands: Record<string, string[]> = {
+  borderColor: ["borderTopColor", "borderRightColor", "borderBottomColor", "borderLeftColor"],
+  borderStyle: ["borderTopStyle", "borderRightStyle", "borderBottomStyle", "borderLeftStyle"],
+  borderWidth: ["borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth"],
+  gap: ["rowGap", "columnGap"],
+  inset: ["top", "right", "bottom", "left"],
+  margin: ["marginTop", "marginRight", "marginBottom", "marginLeft"],
+  overflow: ["overflowX", "overflowY"],
+  padding: ["paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
+};
+
+function redundantUnresolvedShorthand(declaration: Json, activeProperties: Set<string>): boolean {
+  if (declaration.value?.kind !== "unresolved") return false;
+  const longhands = redundantUnresolvedShorthands[declaration.property];
+  return longhands !== undefined && longhands.every((property) => activeProperties.has(property));
+}
+
 function effectiveStyles(
   element: Json,
   scheme: string | undefined,
@@ -860,6 +881,7 @@ function main(): void {
     }
     for (const declaration of element.style ?? []) {
       if (styles.get(declaration.property) !== declaration) continue;
+      if (redundantUnresolvedShorthand(declaration, activeProperties)) continue;
       const audited = comparableValue(declaration, element, styles, rootFontSize);
       const cssProperty = propertyMap[declaration.property] ?? declaration.property;
       const chromeValue = dom.computed?.[cssProperty];

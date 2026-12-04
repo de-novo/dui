@@ -1145,6 +1145,36 @@ fn important_custom_property_layer_order_is_reversed() {
 }
 
 #[test]
+fn non_root_svg_uses_the_svg_user_agent_overflow() {
+    let target_node = element("target@0", "svg", "", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["unused"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-typescript".into();
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        let value = target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| &declaration.value);
+        assert!(
+            matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "hidden"),
+            "{property:?} {target:#?}"
+        );
+    }
+}
+
+#[test]
 fn substituted_backdrop_filter_blur_uses_its_length_operand() {
     let custom = custom_rule(
         "r1",
