@@ -475,13 +475,21 @@ function markerEvidence(element) {
   return null;
 }
 function provenanceFor(element) {
-  if (shellElements.has(element)) {
-    return { label: 'html-shell', confidence: 'high', detail: path.resolve(htmlPath) };
-  }
   const marker = markerEvidence(element);
   const created = elementProvenance.get(element);
   const generated = created ? firstArtifactFrame(created.stack) : null;
   const original = generated ? lookupOriginal(generated.file, generated.line, generated.column) : null;
+  if (shellElements.has(element)) {
+    if (marker) {
+      return {
+        label: 'component-marker',
+        confidence: marker.distance === 0 ? 'high' : 'medium',
+        marker,
+        detail: path.resolve(htmlPath),
+      };
+    }
+    return { label: 'html-shell', confidence: 'high', detail: path.resolve(htmlPath) };
+  }
   if (original && marker) {
     return {
       label: 'source-map+component-marker',
@@ -867,6 +875,79 @@ const errors = [];
 window.addEventListener('error', (event) => errors.push({ type: 'error', message: event.message }));
 window.addEventListener('unhandledrejection', (event) => errors.push({ type: 'unhandledrejection', message: String(event.reason) }));
 
+const initialContentEmpty = new WeakMap();
+for (const element of window.document.querySelectorAll('*')) {
+  initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
+}
+function bodyElementCount() {
+  return window.document.body?.querySelectorAll('*').length ?? 0;
+}
+function shellHasServerMarkup() {
+  if (!window.document.body) return false;
+  for (const element of window.document.body.children) {
+    if (['script', 'style', 'template', 'link', 'meta'].includes(element.localName)) continue;
+    if (element.children.length > 0 || (element.textContent ?? '').trim() !== '') return true;
+  }
+  return false;
+}
+function executableDataScript(script) {
+  const type = (script.getAttribute('type') ?? '').trim().toLowerCase();
+  return !script.src && (!type || type === 'text/javascript' || type === 'javascript');
+}
+function inlineScriptData(script) {
+  return !script.src && (script.textContent ?? '').trim() !== '';
+}
+const initialBodyElements = bodyElementCount();
+const shellServerMarkup = shellHasServerMarkup();
+const shellExecutableInlineScripts = [...window.document.querySelectorAll('script')].filter(executableDataScript).length;
+const shellInlineScriptData = [...window.document.querySelectorAll('script')].filter(inlineScriptData).length;
+const shellModuleScripts = window.document.querySelectorAll('script[type="module"][src]').length;
+const addedBodyElements = [];
+let addedBodyElementCount = 0;
+let bodyCharacterDataMutations = 0;
+const mountObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === 'characterData') {
+      if (window.document.body?.contains(record.target)) bodyCharacterDataMutations += 1;
+      continue;
+    }
+    if (record.type !== 'childList') continue;
+    for (const node of record.addedNodes) {
+      if (node?.nodeType !== 1 || !window.document.body?.contains(node)) continue;
+      addedBodyElementCount += 1;
+      if (addedBodyElements.length < 128) {
+        const parent = node.parentElement;
+        addedBodyElements.push({
+          node,
+          tag: node.localName,
+          xpath: xpath(node),
+          parentXpath: parent ? xpath(parent) : null,
+          parentWasShell: parent ? shellElements.has(parent) : false,
+          parentInitiallyEmpty: parent ? initialContentEmpty.get(parent) === true : false,
+          provenance: provenanceFor(node),
+        });
+      }
+    }
+  }
+});
+function mountEvidence() {
+  return {
+    initialBodyElementCount: initialBodyElements,
+    finalBodyElementCount: bodyElementCount(),
+    shellHasServerMarkup: shellServerMarkup,
+    executableInlineScriptCount: shellExecutableInlineScripts,
+    inlineScriptDataCount: shellInlineScriptData,
+    moduleScriptCount: shellModuleScripts,
+    addedBodyElementCount,
+    bodyCharacterDataMutations,
+    clientMounted: addedBodyElementCount > 0 || bodyCharacterDataMutations > 0,
+    addedElements: addedBodyElements.map((entry) => {
+      const { node, ...publicEntry } = entry;
+      return { ...publicEntry, presentAtSettle: window.document.documentElement.contains(node) };
+    }),
+  };
+}
+
 let moduleError = null;
 try {
   // A bootstrap is explicit input, not a framework special case. Build tools that
@@ -887,6 +968,7 @@ try {
     if (!script) throw new Error('no module script entry in HTML');
     entry = new URL(script.getAttribute('src'), baseUrl).pathname;
   }
+  mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
   const mod = await instantiateModule(entry);
   await mod.evaluate();
 } catch (error) {
@@ -913,6 +995,7 @@ const result = {
   network,
   debugY: window.__debugY,
   modules: [...moduleCache.keys()],
+  mount: mountEvidence(),
   html: window.document.documentElement.outerHTML,
   elements,
   tree: serializeDocumentTree(),
