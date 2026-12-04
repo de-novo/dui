@@ -334,6 +334,24 @@ fn is_cdp_timeout_for(method: &str, message: &str) -> bool {
         && message.ends_with(" s")
 }
 
+/// Errors observed while Chrome is still initializing its target pipeline. They are retryable
+/// only inside the explicit startup handshake; after the budget expires the real capture error
+/// still surfaces unchanged.
+fn transient_startup_probe_error(message: &str) -> bool {
+    [
+        "Browser.getVersion",
+        "Target.createBrowserContext",
+        "Target.createTarget",
+        "Target.attachToTarget",
+    ]
+    .iter()
+    .any(|method| is_cdp_timeout_for(method, message))
+        || matches!(
+            message,
+            "missing context" | "missing target" | "missing session"
+        )
+}
+
 fn startup_events_store() -> &'static std::sync::Mutex<Vec<Value>> {
     static EVENTS: std::sync::OnceLock<std::sync::Mutex<Vec<Value>>> = std::sync::OnceLock::new();
     EVENTS.get_or_init(|| std::sync::Mutex::new(Vec::new()))
@@ -921,19 +939,20 @@ impl Browser {
         Ok(browser)
     }
 
-    /// Give the browser process a bounded chance to answer a cheap DevTools probe before the
-    /// first capture. Ordinary commands keep their own timeout; if this handshake cannot prove
-    /// readiness, the caller proceeds anyway so the original command error surfaces unchanged.
-    /// Every additional probe is recorded in the report.
+    /// Exercise the same browser/context/target/attach path the first capture needs before
+    /// capture work starts. `Browser.getVersion` alone can answer while Chrome's target service
+    /// is still unavailable on a loaded runner. Ordinary commands keep their own timeout; if
+    /// this handshake cannot prove readiness, the caller proceeds anyway so the original
+    /// command error surfaces unchanged. Every additional probe is recorded in the report.
     fn wait_until_ready(&mut self) {
         let started = std::time::Instant::now();
         let mut retry = 0;
         loop {
-            match self.call(None, "Browser.getVersion", json!({})) {
-                Ok(_) => return,
+            match self.probe_capture_startup() {
+                Ok(()) => return,
                 Err(error) => {
                     let message = error.to_string();
-                    if !is_cdp_timeout_for("Browser.getVersion", &message)
+                    if !transient_startup_probe_error(&message)
                         || started.elapsed() >= CHROMIUM_STARTUP_BUDGET
                     {
                         return;
@@ -945,6 +964,38 @@ impl Browser {
                 }
             }
         }
+    }
+
+    fn probe_capture_startup(&mut self) -> Result<()> {
+        self.call(None, "Browser.getVersion", json!({}))?;
+        let ctx = self.call(None, "Target.createBrowserContext", json!({}))?["browserContextId"]
+            .as_str()
+            .ok_or("missing context")?
+            .to_owned();
+        let probe = (|| -> Result<()> {
+            let target = self.call(
+                None,
+                "Target.createTarget",
+                json!({"url":"about:blank","browserContextId":ctx.clone()}),
+            )?["targetId"]
+                .as_str()
+                .ok_or("missing target")?
+                .to_owned();
+            let attached = self.call(
+                None,
+                "Target.attachToTarget",
+                json!({"targetId":target.clone(),"flatten":true}),
+            )?;
+            attached["sessionId"].as_str().ok_or("missing session")?;
+            let _ = self.call(None, "Target.closeTarget", json!({"targetId":target}));
+            Ok(())
+        })();
+        let _ = self.call(
+            None,
+            "Target.disposeBrowserContext",
+            json!({"browserContextId":ctx}),
+        );
+        probe
     }
     fn send(&mut self, session: Option<&str>, method: &str, params: Value) -> Result<u64> {
         self.cdp.send(session, method, params)
@@ -2912,7 +2963,7 @@ mod tests {
     use super::{
         ApiMode, PausedRequest, PausedRequestAction, classify_paused_request, is_cdp_timeout_for,
         is_static_asset_path, playwright_candidates, read_cdp_frame, startup_retry_backoff,
-        transient_spawn_error,
+        transient_spawn_error, transient_startup_probe_error,
     };
 
     #[test]
@@ -2952,6 +3003,29 @@ mod tests {
             "Browser.getVersion",
             "Browser.getVersion: invalid JSON"
         ));
+    }
+
+    #[test]
+    fn startup_probe_classification_covers_only_startup_transients() {
+        for message in [
+            "Chromium did not answer Browser.getVersion within 5 s",
+            "Chromium did not answer Target.createBrowserContext within 5 s",
+            "Chromium did not answer Target.createTarget within 5 s",
+            "Chromium did not answer Target.attachToTarget within 5 s",
+            "missing context",
+            "missing target",
+            "missing session",
+        ] {
+            assert!(transient_startup_probe_error(message), "{message}");
+        }
+        for message in [
+            "Chromium did not answer Page.navigate within 5 s",
+            "Chromium disconnected during Target.attachToTarget",
+            "Target.attachToTarget: invalid target",
+            "missing path",
+        ] {
+            assert!(!transient_startup_probe_error(message), "{message}");
+        }
     }
 
     #[test]
