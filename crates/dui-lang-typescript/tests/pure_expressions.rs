@@ -300,6 +300,51 @@ export default function App() {
 }
 
 #[test]
+fn project_hook_first_visit_compiles_use_memo_guarded_result() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "hook.ts",
+        r#"
+import { useMemo } from "react";
+export function useRender(model: object | undefined) {
+  return useMemo(() => {
+    if (!model) return undefined;
+    return { ready: true };
+  }, [model]);
+}
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useRender } from "./hook";
+export default function App() {
+  const render = useRender(undefined);
+  return <main>{render ? "yes" : "no"}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "render")
+        .expect("render slot");
+    let initial = serde_json::to_string(&slot.initial).expect("initial json");
+    assert!(initial.contains("\"kind\":\"call\""), "{initial}");
+    assert!(initial.contains("\"kind\":\"conditional\""), "{initial}");
+    assert!(!initial.contains("\"kind\":\"opaque\""), "{initial}");
+}
+
+#[test]
 fn argumentless_react_state_initializes_to_undefined() {
     let dir = tempfile::tempdir().expect("fixture");
     write(

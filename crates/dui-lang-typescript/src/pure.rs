@@ -1416,6 +1416,20 @@ impl<'a> Compiler<'a> {
         }
         let function = field(node, "function")?;
         let argument_nodes = children(field(node, "arguments")?);
+        if self.first_visit_hooks
+            && react_hook_call(file, node, &["useMemo"])
+            && let Some(callback) = argument_nodes.first().map(|node| unwrap_expr(*node))
+            && matches!(callback.kind(), "arrow_function" | "function_expression")
+            && field(callback, "parameters")
+                .is_none_or(|parameters| children(parameters).is_empty())
+        {
+            let callee =
+                self.function_node(file, callback, lexical.clone(), host_active, depth + 1)?;
+            return Some(m::Expr::Call {
+                callee: Box::new(callee),
+                arguments: vec![],
+            });
+        }
         let arguments = |compiler: &mut Self| {
             argument_nodes
                 .iter()
