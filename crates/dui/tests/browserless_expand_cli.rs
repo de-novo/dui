@@ -1,0 +1,161 @@
+use serde_json::Value;
+use std::{fs, path::Path, process::Command};
+
+fn write_fixture(root: &Path, script: &str) {
+    let project = root.join("project");
+    fs::create_dir_all(project.join("dist/assets")).expect("project assets");
+    fs::write(project.join("dist/assets/index.js"), script).expect("client module");
+    fs::write(project.join("image.png"), base64_png()).expect("image");
+    let model_dir = root.join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../dui-expand/tests/fixtures/obora-shaped-model.json");
+    fs::copy(fixture, model_dir.join("source-model.json")).expect("source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot");
+    fs::write(
+        root.join("inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "environment": {"language":"en-US","resources":{}},
+                "execution": {"artifactRoot":"dist","module":"/assets/index.js","url":"/demo"}
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs");
+}
+
+fn base64_png() -> Vec<u8> {
+    // 1x1 transparent PNG. The bytes are test fixture data, not executable code.
+    const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\xcfP\x0f\0\x03\x87\x01\x80Z4}k\0\0\0\0IEND\xaeB`\x82";
+    PNG.to_vec()
+}
+
+fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("model/source-model.json"))
+        .arg("--component")
+        .arg("src/routes/login.tsx#LoginCard")
+        .arg("--inputs")
+        .arg(root.join("inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+fn successful_script() -> &'static str {
+    r#"
+const main = document.createElement('main');
+main.id = 'executed-card';
+const strong = document.createElement('strong');
+strong.textContent = 'Executed smoke';
+main.appendChild(strong);
+const img = document.createElement('img');
+img.setAttribute('src', '/image.png');
+img.setAttribute('alt', 'proof');
+main.appendChild(img);
+document.body.appendChild(main);
+fetch('/api/unanswered').then(() => {});
+"#
+}
+
+#[test]
+fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pending() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), successful_script());
+    let static_out = directory.path().join("static.json");
+    let (static_response, _) = run_expand(directory.path(), &static_out, &[]);
+    assert_eq!(static_response["execution"]["status"], "off");
+    let static_bytes = fs::read(&static_out).expect("static output");
+    assert!(!String::from_utf8_lossy(&static_bytes).contains("data-dui-provenance"));
+
+    let first = directory.path().join("executed-1.json");
+    let second = directory.path().join("executed-2.json");
+    let report = directory.path().join("execution-report.json");
+    let report_arg = format!("--execution-report={}", report.display());
+    // This CLI uses separated flag values, not `--flag=value` forms.
+    let (first_response, first_stderr) = run_expand(
+        directory.path(),
+        &first,
+        &[
+            "--execute",
+            "--execution-report",
+            report_arg
+                .strip_prefix("--execution-report=")
+                .expect("report prefix"),
+        ],
+    );
+    assert_eq!(first_response["status"], "ok", "{first_stderr}");
+    assert_eq!(first_response["execution"]["status"], "executed");
+    let (second_response, second_stderr) = run_expand(directory.path(), &second, &["--execute"]);
+    assert_eq!(second_response["status"], "ok", "{second_stderr}");
+    assert_eq!(
+        fs::read(&first).expect("first output"),
+        fs::read(&second).expect("second output"),
+        "the same explicit execution input must produce byte-identical expanded output"
+    );
+    let bytes = fs::read(&first).expect("executed output");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(
+        text.contains("asset-"),
+        "executed image is materialized: {text}"
+    );
+    assert!(text.contains("data-dui-provenance"));
+    let report: Value =
+        serde_json::from_slice(&fs::read(report).expect("execution report")).expect("report json");
+    assert_eq!(
+        report["network"]["pending"].as_array().map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(report["settled"], true);
+}
+
+#[test]
+fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "while (true) {}");
+    let out = directory.path().join("fallback.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &["--execute", "--execute-timeout-ms", "150"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("timeout-exceeded")),
+        "{}",
+        response["execution"]["reason"]
+    );
+    let bytes = fs::read(out).expect("fallback output");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("execution-failed"));
+    assert!(text.contains("static expansion used as the labelled fallback"));
+    assert!(!text.contains("data-dui-provenance"));
+}

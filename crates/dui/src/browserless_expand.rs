@@ -489,12 +489,6 @@ fn convert_node(
                         )),
                         _ => None,
                     }
-                })
-                .or_else(|| {
-                    provenance
-                        .and_then(|value| value.get("detail"))
-                        .and_then(Value::as_str)
-                        .map(str::to_owned)
                 });
             if let Some(source) = source {
                 props.insert(
@@ -523,17 +517,6 @@ fn convert_node(
         }
         _ => None,
     }
-}
-
-fn deterministic_execution_evidence(execution: &Value) -> Vec<u8> {
-    let stable = json!({
-        "tree": execution.get("tree").cloned().unwrap_or(Value::Null),
-        "elements": execution.get("elements").cloned().unwrap_or(Value::Null),
-        "network": execution.get("network").cloned().unwrap_or(Value::Null),
-        "errors": execution.get("errors").cloned().unwrap_or(Value::Null),
-        "missingBrowserApis": execution.get("missingBrowserApis").cloned().unwrap_or(Value::Null),
-    });
-    serde_json::to_vec(&stable).unwrap_or_default()
 }
 
 fn append_file_if_missing(files: &mut Vec<Value>, execution_bytes: &[u8]) {
@@ -580,9 +563,9 @@ fn model_with_executed_root(
         .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
     let mut synthetic = components[index].clone();
+    let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
     synthetic["root"] = root;
     *components = vec![synthetic];
-    let execution_bytes = deterministic_execution_evidence(execution);
     if let Some(files) = value.get_mut("files").and_then(Value::as_array_mut) {
         append_file_if_missing(files, &execution_bytes);
     }
