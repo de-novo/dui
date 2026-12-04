@@ -22,8 +22,12 @@ pub struct File {
     /// Resolved static imports in source order. The schema stores the sorted set in `imports`;
     /// stylesheet discovery uses this evaluation-order trace without executing the modules.
     pub ordered_imports: Vec<String>,
-    // Local alias -> (module or relative file, exported name).
+    // Local alias -> (module or relative file, exported name). Installed package imports keep
+    // their package specifier here so semantic package rules still recognize them.
     pub bindings: BTreeMap<String, (String, String)>,
+    /// Local alias -> resolved installed-package module and export for entries whose semantic
+    /// binding remains the package specifier. This is static module-resolution data only.
+    pub binding_resolutions: BTreeMap<String, (String, String)>,
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
@@ -892,6 +896,7 @@ struct ImportScan {
     imports: BTreeSet<String>,
     ordered_imports: Vec<String>,
     bindings: BTreeMap<String, (String, String)>,
+    binding_resolutions: BTreeMap<String, (String, String)>,
     diagnostics: Vec<Diagnostic>,
     reexports: BTreeMap<String, String>,
     dynamic_imports: BTreeMap<String, String>,
@@ -1185,6 +1190,7 @@ fn scan_imports(
     let mut imports = BTreeSet::new();
     let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
+    let mut binding_resolutions = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut reexports = BTreeMap::new();
     let mut dynamic_imports = BTreeMap::new();
@@ -1293,7 +1299,8 @@ fn scan_imports(
             }
         }
         for (alias, name) in imported {
-            let binding = if installed_javascript_extension(Path::new(&module)) && name != "*" {
+            let installed_javascript = installed_javascript_extension(Path::new(&module));
+            let binding = if installed_javascript && name != "*" {
                 package_export_target(
                     root,
                     &module,
@@ -1303,15 +1310,20 @@ fn scan_imports(
                     0,
                     &mut BTreeSet::new(),
                 )
-                .unwrap_or((module.clone(), name))
+                .unwrap_or((module.clone(), name.clone()))
             } else {
-                (module.clone(), name)
+                (module.clone(), name.clone())
             };
             if binding.0 != module && binding.0 != file.path {
                 imports.insert(binding.0.clone());
                 ordered_imports.push(binding.0.clone());
             }
-            bindings.insert(alias, binding);
+            if installed_javascript && !request.starts_with('.') {
+                bindings.insert(alias.clone(), (request.to_owned(), name));
+                binding_resolutions.insert(alias, binding);
+            } else {
+                bindings.insert(alias, binding);
+            }
         }
     }
     for stmt in children(file.tree.root_node())
@@ -1400,6 +1412,7 @@ fn scan_imports(
         imports,
         ordered_imports,
         bindings,
+        binding_resolutions,
         diagnostics,
         reexports,
         dynamic_imports,
@@ -1429,6 +1442,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         imports: BTreeSet::new(),
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
+        binding_resolutions: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
@@ -1691,6 +1705,7 @@ fn load_inner(
             if file.imports != scan.imports
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
+                || file.binding_resolutions != scan.binding_resolutions
                 || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
                 || file.unresolved_json != scan.unresolved_json
@@ -1700,6 +1715,7 @@ fn load_inner(
                 updated.imports = scan.imports;
                 updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
+                updated.binding_resolutions = scan.binding_resolutions;
                 updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;
                 updated.unresolved_json = scan.unresolved_json;

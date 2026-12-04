@@ -121,6 +121,14 @@ fn reexported_symbol<'a>(
 }
 fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a File, &'a str)> {
     if let Some((module, export)) = file.bindings.get(name) {
+        let (module, export) = if files.contains_key(module) {
+            (module, export)
+        } else {
+            file.binding_resolutions
+                .get(name)
+                .map(|(module, export)| (module, export))
+                .unwrap_or((module, export))
+        };
         let target = files.get(module)?;
         if let Some(export) = target.exported(export) {
             return Some((target, export));
