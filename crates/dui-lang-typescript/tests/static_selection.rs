@@ -1299,7 +1299,7 @@ fn resource_effect_parent_write_bound_stays_unresolved() {
         .join("\n        ");
     let source = resource_fixture("").replace(
         "bag.setError(\"security check failed\")",
-        &format!("{}", repeated.trim_end_matches(';')),
+        &repeated.trim_end_matches(';').to_string(),
     );
     write(&project.path().join("Page.tsx"), source);
     let model = extract(project.path(), Path::new("Page.tsx")).expect("extract");
