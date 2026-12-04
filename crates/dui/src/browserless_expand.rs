@@ -787,6 +787,36 @@ fn component_name_is_unique(model: &SourceModel, component: &str) -> bool {
         == 1
 }
 
+fn component_marker_matches(
+    provenance: &Map<String, Value>,
+    model: &SourceModel,
+    component_id: &str,
+) -> bool {
+    let Some(marker) = provenance.get("marker").and_then(Value::as_object) else {
+        return false;
+    };
+    if marker.get("distance").and_then(Value::as_u64) != Some(0) {
+        return false;
+    }
+    let (Some(attribute), Some(value)) = (
+        marker.get("attribute").and_then(Value::as_str),
+        marker.get("value").and_then(Value::as_str),
+    ) else {
+        return false;
+    };
+    let Some(component) = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)
+    else {
+        return false;
+    };
+    matches!(attribute, "data-dui-component" | "data-component")
+        && (value == component.id
+            || value == format!("{}#{}", component.location.file, component.name)
+            || (component_name_is_unique(model, component_id) && value == component.name))
+}
+
 fn marker_matches(
     provenance: &Map<String, Value>,
     model: &SourceModel,
@@ -842,7 +872,9 @@ fn execution_tree_has_root_proof(
     if node.get("kind").and_then(Value::as_str) == Some("element")
         && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
         && let Some(provenance) = node.get("provenance").and_then(Value::as_object)
-        && (marker_matches(provenance, model, component_id, location, end_line, project)
+        && ((tag.is_some()
+            && marker_matches(provenance, model, component_id, location, end_line, project))
+            || (tag.is_none() && component_marker_matches(provenance, model, component_id))
             || (tag.is_some() && source_map_matches(provenance, location, end_line, project)))
     {
         return true;
