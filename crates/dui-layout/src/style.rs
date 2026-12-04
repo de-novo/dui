@@ -14,6 +14,9 @@ pub struct LayoutEnvironment {
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     pub unresolved: Vec<String>,
+    /// Winning declarations that stayed unresolved. They are evidence for later layout-time
+    /// resolution only; they are not part of `values`, so the cascade fallback is unchanged.
+    pub unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
 }
 
 pub fn inherited(property: sm::StyleProperty) -> bool {
@@ -182,12 +185,14 @@ pub fn compute_style(
         }
     }
     let mut unresolved = Vec::new();
+    let mut unresolved_values = BTreeMap::new();
     for declaration in declarations {
         if !condition_holds(declaration.when.as_ref(), env) {
             continue;
         }
         match resolve_value(&declaration.value, parent, declaration.property, 0) {
             Ok(Some(value)) => {
+                unresolved_values.remove(&declaration.property);
                 values.insert(declaration.property, value);
             }
             Ok(None) => {
@@ -197,11 +202,16 @@ pub fn compute_style(
                 ));
             }
             Err(reason) => {
+                unresolved_values.insert(declaration.property, declaration.value.clone());
                 unresolved.push(format!("{}: {reason}", declaration.property_name()));
             }
         }
     }
-    ComputedStyle { values, unresolved }
+    ComputedStyle {
+        values,
+        unresolved,
+        unresolved_values,
+    }
 }
 
 pub trait PropertyName {
