@@ -20,8 +20,7 @@ fn main() {
         "Install the project's browserless runtime dependencies with npm ci"
     );
     let bundled = out_dir.join("browserless-worker.js");
-    let status = Command::new("node")
-        .arg(esbuild)
+    let status = Command::new(esbuild)
         .arg(&worker)
         .args([
             "--bundle",
