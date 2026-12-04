@@ -2546,7 +2546,7 @@ fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
 }
 
 #[test]
-fn has_stays_unknown_when_the_relevant_subtree_is_unproven() {
+fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
     let mut has_rule = rule(
         "r2",
         ".card:has(.inside)",
@@ -2584,9 +2584,9 @@ fn has_stays_unknown_when_the_relevant_subtree_is_unproven() {
     assert!(
         matches!(
             width(&target(&expanded.model)),
-            Some(sm::StyleValue::Unresolved { .. })
+            Some(sm::StyleValue::Length { value, .. }) if *value == 10.0
         ),
-        "an unproven subtree must keep :has unknown rather than proving it false"
+        "the placeholder is concrete replacement UI in the expanded render tree rather than proof of a matching descendant"
     );
 }
 

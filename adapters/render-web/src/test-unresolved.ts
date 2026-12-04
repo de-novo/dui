@@ -108,6 +108,53 @@ function fixtureModel(rootBackground: Json[]): Json {
             },
             {
               kind: "element",
+              id: "transform-contained",
+              tag: "div",
+              style: [
+                declaration("position", { kind: "keyword", value: "absolute" }),
+                declaration("maxWidth", {
+                  kind: "unresolved",
+                  text: "max-width:8px;",
+                  reason: "Cannot prove the winning built CSS cascade",
+                }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [
+                    {
+                      translate: {
+                        x: { value: -50, unit: "percent" },
+                        y: { value: 0, unit: "px" },
+                      },
+                    },
+                  ],
+                }),
+              ],
+              children: [text("transform-contained-text", "contained")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-proven",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [
+                    {
+                      translate: {
+                        x: { value: -50, unit: "percent" },
+                        y: { value: 0, unit: "px" },
+                      },
+                    },
+                  ],
+                }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
               id: "language",
               tag: "select",
               props: { value: { kind: "literal", value: "ko" } },
@@ -570,10 +617,29 @@ async function main(): Promise<void> {
           remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
           rootFontMarked: document.documentElement.classList.contains('dui-unresolved'),
           targetOutlineWidth: target instanceof HTMLElement ? getComputedStyle(target).outlineWidth : 'missing',
+          transformContainedInline: document.querySelector('[data-dui-node="transform-contained"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-contained"]').style.transform
+            : 'missing',
+          transformContainedTitle: Array.from(document.querySelectorAll('.dui-unresolved-label'))
+            .find((label) => label instanceof HTMLElement && label.dataset.duiUnresolved?.includes('transform'))
+            ?.getAttribute('title') ?? '',
+          transformProvenInline: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-proven"]').style.transform
+            : 'missing',
         };
       })()`,
     )) as Json;
     assert.equal(diagnostics.inlineWidth, "", "the width refinement must not be painted inline");
+    assert.equal(
+      diagnostics.transformContainedInline,
+      "",
+      "a percentage transform must not paint when the element size is unresolved",
+    );
+    assert.match(
+      diagnostics.transformContainedTitle,
+      /percentage transform depends on an unresolved element size/,
+    );
+    assert.notEqual(diagnostics.transformProvenInline, "");
 
     const compactPlaceholderModel = fixtureModel(resolvedBackground);
     compactPlaceholderModel.components[0].root.children = [

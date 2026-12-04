@@ -194,6 +194,10 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::Transform],
                 crate::value::translate_value(raw, crate::value::numeric_length),
             ),
+            "transform" => (
+                vec![P::Transform],
+                crate::value::transform_value(raw, crate::value::numeric_length),
+            ),
             "appearance" => (
                 vec![P::Appearance],
                 matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
