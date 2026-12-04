@@ -232,19 +232,6 @@ const usedValueOnly = new Set([
   "tileWidth",
   "tileHeight",
 ]);
-const inherited = new Set([
-  "color",
-  "fontFamily",
-  "fontSize",
-  "fontWeight",
-  "fontStyle",
-  "lineHeight",
-  "letterSpacing",
-  "textAlign",
-  "textTransform",
-  "whiteSpace",
-]);
-
 function conditionApplies(
   when: Json | undefined,
   scheme: string | undefined,
@@ -316,11 +303,7 @@ function comparableValue(
     return { value: null, unresolved: false, comparable: false, note: "used value" };
   if (value.kind === "length" && value.unit === "percent")
     return { value: null, unresolved: false, comparable: false, note: "percent" };
-  if (
-    value.kind === "keyword" &&
-    value.value === "inherit" &&
-    inherited.has(declaration.property)
-  ) {
+  if (value.kind === "keyword" && value.value === "inherit") {
     let parent = element.__parent;
     while (parent) {
       const inheritedDeclaration = (parent.style ?? [])

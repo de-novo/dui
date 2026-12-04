@@ -68,9 +68,9 @@ Values are `match / wrong / unresolved / not-comparable / missing / dropped` fro
 | `/demo` default, 390px | main | 14675 / 0 / 655 / 3108 / 335 / 0 | 499 / 572 | 0.48 |
 | `/demo` default, 390px | execution | **15509 / 0 / 2 / 3178 / 220 / 1** | **503 / 595** | **0.96** |
 | `/demo` default, 1440px | main | 8954 / 0 / 168 / 2071 / 263 / 18 | 320 / 332 | 0.43 |
-| `/demo` default, 1440px | execution | **9998 / 5 / 5 / 2313 / 278 / 36** | **350 / 389** | **0.96** |
+| `/demo` default, 1440px | execution | **10003 / 0 / 5 / 2313 / 278 / 36** | **350 / 389** | **0.96** |
 
-The five 1440px `wrong` rows are all `border-radius: inherit` on one canvas. The parent has proven `border-radius: 0`; the current audit comparison treats forced inheritance as comparable only for naturally inherited properties. This is an audit/cascade-evaluation artifact exposed by the exact tree, not evidence that the executed DOM is wrong.
+The first 1440px run exposed five `border-radius: inherit` audit artifacts on one canvas. The parent had proven `border-radius: 0`, but the audit comparison honored explicit inheritance only for naturally inherited properties. This branch fixes that generalized audit bug and adds a regression test; the runtime row above is after the fix. Expansion should still resolve forced inheritance as a computed value rather than relying on audit-side comparison.
 
 The Obora regression in `match` and `unresolved` is also not a DOM-shape regression. The exact tree removes the static extraction's local candidate evidence and sends the whole closed tree through cascade completion. Many values become unresolved custom-property or shorthand proofs (`border-*-color`, `background`, letter spacing). In other words, execution exposed how much correct-looking static output depended on extractor-attached candidate evidence rather than a complete cascade proof.
 
@@ -186,7 +186,7 @@ Nothing in this RFC puts execution on the default path. The step-2 gate remains 
 1. Land only measurement infrastructure behind an explicit flag or separate command. No default-path behavior.
 2. Add generic fixtures for: closed class lists, pending fetch, declared fetch, storage/language/URL input, virtual timers, hydration bootstrap input, unknown API, memory/timeout bound.
 3. Build a provenance alignment report. Without it the expanded tree is real but weakly attributed.
-4. Fix generalized cascade gaps exposed by exact trees. Do not special-case measurement apps. Current examples: forced `inherit` comparison/evaluation, `place-items` decomposition, custom-property shorthand decomposition, and missing candidate completion for exact runtime trees.
+4. Fix generalized cascade gaps exposed by exact trees. Do not special-case measurement apps. Current examples: `place-items` decomposition, custom-property shorthand decomposition, forced-`inherit` computed-value resolution during expansion, and missing candidate completion for exact runtime trees.
 5. Re-run the coordinator harness. Compare static, execution and hybrid rows at both widths.
 6. Only then migrate the rule families in §4, one family at a time, deleting the static implementation in the same PR that proves parity or improvement.
 7. Keep static fallback for unbuildable projects, missing artifacts, SSR-unsafe builds and synthetic internal-state mocks, explicitly labelled.
@@ -210,7 +210,7 @@ Nothing in this RFC puts execution on the default path. The step-2 gate remains 
 3. May dui execute the app's built server render when one exists, or is the input strictly the built client bundle plus serialized boot data?
 4. Should synthetic internal-state mocks remain statically expanded indefinitely, or should they be downgraded/removed when they cannot be compiled to environment inputs or interactions?
 5. What evidence is sufficient for source provenance: source-map alignment only, component markers, or a hybrid confidence label?
-6. Should the step-2 gate count known audit artifacts (for example forced `inherit` on the canvas) as `wrong`, or should generalized audit fixes land before comparing rows?
+6. Is audit-side forced-inheritance comparison sufficient for measurements, or must expansion resolve every explicit `inherit` to a computed value before execution output is accepted?
 7. What memory ceiling should be guaranteed on the default path? The spike stayed under roughly 240 MB for execution, but exact-tree cascade expansion reached 207 MB on `/demo` before optimization.
 
 ## 11. Recommendation
