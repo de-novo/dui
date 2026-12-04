@@ -573,12 +573,18 @@ fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
                 let total = px + percent * percent_basis / 100.0;
                 best = Some(match best {
                     None => (value, total),
-                    Some((best_value, best_total))
-                        if matches!(expr, CalcExpr::Min(_)) == (total < best_total) =>
-                    {
-                        (value, total)
+                    Some((best_value, best_total)) => {
+                        let replace = if matches!(expr, CalcExpr::Min(_)) {
+                            total < best_total
+                        } else {
+                            total > best_total
+                        };
+                        if replace {
+                            (value, total)
+                        } else {
+                            (best_value, best_total)
+                        }
                     }
-                    Some((best_value, best_total)) => (best_value, best_total),
                 });
             }
             best.map(|(value, _)| value)
@@ -654,7 +660,11 @@ fn parse_calc_length(
     if !calc_operators_have_required_whitespace(trimmed) {
         return None;
     }
-    if trimmed.len() < 6 || !trimmed[..5].eq_ignore_ascii_case("calc(") {
+    if trimmed.len() < 6
+        || !trimmed
+            .get(..5)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc("))
+    {
         return None;
     }
     if !trimmed.ends_with(')') {
@@ -671,8 +681,12 @@ fn parse_calc_length(
 fn unresolved_calc_text(value: &sm::StyleValue) -> Option<&str> {
     match value {
         sm::StyleValue::Unresolved { text, .. } if text.trim_start().len() >= 6 => {
-            (text.trim().len() >= 5 && text.trim()[..5].eq_ignore_ascii_case("calc("))
-                .then_some(text.as_str())
+            (text.trim().len() >= 5
+                && text
+                    .trim()
+                    .get(..5)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc(")))
+            .then_some(text.as_str())
         }
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().and_then(unresolved_calc_text)
@@ -4162,7 +4176,7 @@ fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<u
 }
 
 // CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
-// <https://www.w3.org/TR/css-values-4/#calc-serialize>. For absolutely positioned boxes the
+// <https://www.w3.org/TR/css-values-4/#calc-computed-value>. For absolutely positioned boxes the
 // containing block is the padding box of the nearest positioned ancestor (CSS Sizing 3 §2.1,
 // <https://www.w3.org/TR/css-sizing-3/#containing-block>). That box is independent of the
 // out-of-flow child, so a first layout pass proves the basis without turning unknown into zero.
