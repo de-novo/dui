@@ -482,6 +482,32 @@ async function captureOssProject(
   }
 }
 
+/**
+ * The installed static demo serves its archive from `./archive` (the meta tag injected in
+ * `main`), so its first-visit facts are known only here, not in the source checkout:
+ * the viewer runs in static-archive mode and opens the first run's decoded overview.
+ * They are written as project-declared states of the installed copy's `dui.json`.
+ */
+function declareInstalledDemoState(demoDir: string, runs: Array<Record<string, unknown>>) {
+  const defaultRun = runs[0]?.key;
+  if (typeof defaultRun !== "string") return;
+  const manifestPath = path.join(demoDir, "dui.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const states = ((manifest.sourceInputs ??= {}).states ??= {});
+  const slots = ((states.default ??= {}).slots ??= {});
+  slots["src/preview.tsx#Viewer.archive"] = { $file: `archive/${defaultRun}/overview.json` };
+  for (const slot of [
+    "src/preview.tsx#Viewer.staticDemo",
+    "src/preview.tsx#MapView.staticDemo",
+    "src/features/inspector/CommentPanel.tsx#CommentPanel.staticDemo",
+    "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail.staticDemo",
+    "src/features/diff/CaptureDiffView.tsx#CaptureDiffView.staticMode",
+  ]) {
+    slots[slot] = true;
+  }
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
 async function main() {
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
@@ -788,6 +814,7 @@ async function main() {
     }
 
     fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
+    declareInstalledDemoState(demoDir, runs);
     console.log(
       JSON.stringify({
         status: "ok",
