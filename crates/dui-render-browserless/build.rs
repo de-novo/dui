@@ -1,0 +1,44 @@
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+fn main() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
+    let worker = root.join("adapters/browserless-execute/worker.mjs");
+    let esbuild = root.join("node_modules/esbuild/bin/esbuild");
+    println!("cargo:rerun-if-changed={}", worker.display());
+    println!("cargo:rerun-if-changed={}", esbuild.display());
+    println!(
+        "cargo:rerun-if-changed={}",
+        root.join("node_modules/jsdom/LICENSE.txt").display()
+    );
+    assert!(
+        esbuild.is_file(),
+        "Install the project's browserless runtime dependencies with npm ci"
+    );
+    let bundled = out_dir.join("browserless-worker.js");
+    let status = Command::new(esbuild)
+        .arg(&worker)
+        .args([
+            "--bundle",
+            "--platform=node",
+            "--format=esm",
+            "--minify",
+            "--external:canvas",
+            "--banner:js=import { createRequire } from \"node:module\"; const require = createRequire(import.meta.url);",
+        ])
+        .arg(format!("--outfile={}", bundled.display()))
+        .status()
+        .expect("could not run esbuild for the browserless worker");
+    assert!(status.success(), "browserless worker bundle failed");
+    let license = fs::read_to_string(root.join("node_modules/jsdom/LICENSE.txt"))
+        .expect("jsdom license text");
+    let mut source = fs::read_to_string(&bundled).expect("bundled worker");
+    source.push_str("\n/*\n");
+    source.push_str(&license);
+    source.push_str("\n*/\n");
+    fs::write(&bundled, source).expect("write licensed browserless worker");
+}

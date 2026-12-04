@@ -226,6 +226,7 @@ dependencies = [
  "dui-lang-typescript",
  "dui-layout",
  "dui-ports",
+ "dui-render-browserless",
  "dui-storage",
  "png",
  "rusqlite",
@@ -237,6 +238,7 @@ dependencies = [
  "tree-sitter",
  "tree-sitter-html",
  "tree-sitter-typescript",
+ "url",
 ]
 
 [[package]]
@@ -338,6 +340,16 @@ version = "0.2.0"
 dependencies = [
  "dui-core",
  "serde_json",
+]
+
+[[package]]
+name = "dui-render-browserless"
+version = "0.2.0"
+dependencies = [
+ "dui-core",
+ "dui-ports",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
