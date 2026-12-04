@@ -310,9 +310,22 @@ pub struct RegistryCvaCompoundVariant {
     pub classes: Vec<String>,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EnvironmentFact {
+    Language,
+    Languages,
+    ResourceAvailability,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Expr {
+    Environment {
+        fact: EnvironmentFact,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        resource: Option<String>,
+    },
     /// A value supplied by the nearest enclosing provider, across component outlets.
     Context {
         context: String,

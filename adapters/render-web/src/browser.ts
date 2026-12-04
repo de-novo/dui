@@ -1898,6 +1898,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     for (const child of node.children ?? [])
       element.append(renderNode(child, childValues, childTextOnlyHost));
+    if (element instanceof HTMLSelectElement) {
+      const value = evaluateExpr(node.props?.value as Json, scope);
+      if (typeof value === "string" || typeof value === "number") element.value = String(value);
+    }
     updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
     labelLayer.append(label);
     return element;

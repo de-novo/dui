@@ -1131,6 +1131,7 @@ fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
             }
         }
         m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
         | m::Expr::Literal { .. }
         | m::Expr::StaticAsset { .. }
         | m::Expr::ViewportMatches { .. }
@@ -1530,6 +1531,7 @@ fn push_direct_reads_in_scope(
         | m::Expr::ViewportWidth
         | m::Expr::ViewportHeight
         | m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
         | m::Expr::Literal { .. }
         | m::Expr::StaticAsset { .. }
         | m::Expr::Undefined => {}
