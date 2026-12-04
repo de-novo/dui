@@ -307,6 +307,64 @@ fn collect_auth_session(
 /// How long one Chrome DevTools command may wait for its answer.
 const CDP_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Startup is slower than any steady-state command on a loaded hosted runner: the first
+/// headless Chrome after `cargo build` occasionally needs more than one ordinary command
+/// timeout. Poll in short intervals, but cap the extra startup wait at 45 s. If the cap
+/// expires, capture proceeds so the original DevTools error is returned unchanged.
+const CDP_STARTUP_TIMEOUT: Duration = Duration::from_secs(5);
+const CHROMIUM_STARTUP_BUDGET: Duration = Duration::from_secs(45);
+const BROWSER_SPAWN_ATTEMPTS: u32 = 4;
+
+fn startup_retry_backoff(retry: u32) -> Duration {
+    if retry <= 1 {
+        Duration::from_millis(500)
+    } else if retry == 2 {
+        Duration::from_secs(1)
+    } else {
+        Duration::from_secs(2)
+    }
+}
+
+fn transient_spawn_error(error: &std::io::Error) -> bool {
+    error.raw_os_error() == Some(11) || error.kind() == std::io::ErrorKind::WouldBlock
+}
+
+fn is_cdp_timeout_for(method: &str, message: &str) -> bool {
+    message.starts_with(&format!("Chromium did not answer {method} within "))
+        && message.ends_with(" s")
+}
+
+fn startup_events_store() -> &'static std::sync::Mutex<Vec<Value>> {
+    static EVENTS: std::sync::OnceLock<std::sync::Mutex<Vec<Value>>> = std::sync::OnceLock::new();
+    EVENTS.get_or_init(|| std::sync::Mutex::new(Vec::new()))
+}
+
+fn record_startup_retry(kind: &str, retry: u32, error: &str, delay: Duration) {
+    if let Ok(mut events) = startup_events_store().lock() {
+        events.push(json!({
+            "kind": kind,
+            "retry": retry,
+            "error": error,
+            "delayMs": delay.as_millis() as u64,
+        }));
+    }
+}
+
+pub(crate) fn browser_startup_report() -> Option<Value> {
+    let events = startup_events_store()
+        .lock()
+        .map(|mut events| std::mem::take(&mut *events))
+        .unwrap_or_default();
+    (!events.is_empty()).then(|| {
+        json!({
+            "startupBudgetMs": CHROMIUM_STARTUP_BUDGET.as_millis() as u64,
+            "probeTimeoutMs": CDP_STARTUP_TIMEOUT.as_millis() as u64,
+            "maxSpawnAttempts": BROWSER_SPAWN_ATTEMPTS,
+            "retries": events,
+        })
+    })
+}
+
 /// How long the live API proxy waits for an upstream response.
 const LIVE_PROXY_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -687,6 +745,9 @@ pub struct Browser {
     _interrupt: [crate::interrupt::Guard; 2],
     cdp: std::sync::Arc<CdpWriter>,
     reader: BufReader<UnixStream>,
+    /// Bytes of a partial CDP frame already consumed from `reader`. They survive a read
+    /// timeout, so retrying a start-up probe cannot corrupt the frame stream.
+    incoming: Vec<u8>,
     visit: u64,
     proxy_done: (
         std::sync::mpsc::Sender<ProxyDone>,
@@ -731,10 +792,40 @@ impl Drop for Browser {
     }
 }
 
+/// Read one NUL-terminated CDP frame without discarding a partial frame when the socket
+/// times out. `BufReader` bytes are consumed only once they are copied into `pending`.
+fn read_cdp_frame(
+    reader: &mut BufReader<UnixStream>,
+    pending: &mut Vec<u8>,
+) -> std::io::Result<Vec<u8>> {
+    loop {
+        let (consume, complete) = {
+            let available = reader.fill_buf()?;
+            if available.is_empty() {
+                return Ok(Vec::new());
+            }
+            if let Some(end) = available.iter().position(|byte| *byte == 0) {
+                pending.extend_from_slice(&available[..end]);
+                (end + 1, true)
+            } else {
+                pending.extend_from_slice(available);
+                (available.len(), false)
+            }
+        };
+        reader.consume(consume);
+        if complete {
+            return Ok(std::mem::take(pending));
+        }
+    }
+}
+
 impl Browser {
-    pub fn local(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
+    fn spawn_capture_browser(
+        executable: &Path,
+        profile: &Path,
+    ) -> std::io::Result<(Child, UnixStream, BufReader<UnixStream>)> {
         let (stream, chrome) = UnixStream::pair()?;
-        stream.set_read_timeout(Some(CDP_TIMEOUT))?;
+        stream.set_read_timeout(Some(CDP_STARTUP_TIMEOUT))?;
         stream.set_write_timeout(Some(Duration::from_secs(15)))?;
         let reader = BufReader::new(stream.try_clone()?);
         let child = Command::new("/bin/sh")
@@ -762,12 +853,32 @@ impl Browser {
             .stdout(Stdio::from(OwnedFd::from(chrome)))
             .stderr(Stdio::null())
             .spawn()?;
+        Ok((child, stream, reader))
+    }
+
+    pub fn local(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
+        let mut attempt = 0;
+        let (child, stream, reader) = loop {
+            attempt += 1;
+            match Self::spawn_capture_browser(executable, profile) {
+                Ok(parts) => break parts,
+                Err(error) => {
+                    if attempt < BROWSER_SPAWN_ATTEMPTS && transient_spawn_error(&error) {
+                        let delay = startup_retry_backoff(attempt);
+                        record_startup_retry("browser-spawn", attempt, &error.to_string(), delay);
+                        std::thread::sleep(delay);
+                        continue;
+                    }
+                    return Err(error.into());
+                }
+            }
+        };
         BROWSER_LAUNCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let interrupt = [
             crate::interrupt::kill_on_interrupt(child.id()),
             crate::interrupt::remove_on_interrupt(profile),
         ];
-        Ok(Self {
+        let mut browser = Self {
             child,
             _interrupt: interrupt,
             cdp: std::sync::Arc::new(CdpWriter {
@@ -775,6 +886,7 @@ impl Browser {
                 next_id: Default::default(),
             }),
             reader,
+            incoming: Vec::new(),
             visit: 0,
             proxy_done: std::sync::mpsc::channel(),
             proxy_pending: Default::default(),
@@ -800,7 +912,39 @@ impl Browser {
             requests: Default::default(),
             auth_flow_cache: None,
             in_html_snapshot: false,
-        })
+        };
+        browser.wait_until_ready();
+        browser
+            .reader
+            .get_ref()
+            .set_read_timeout(Some(CDP_TIMEOUT))?;
+        Ok(browser)
+    }
+
+    /// Give the browser process a bounded chance to answer a cheap DevTools probe before the
+    /// first capture. Ordinary commands keep their own timeout; if this handshake cannot prove
+    /// readiness, the caller proceeds anyway so the original command error surfaces unchanged.
+    /// Every additional probe is recorded in the report.
+    fn wait_until_ready(&mut self) {
+        let started = std::time::Instant::now();
+        let mut retry = 0;
+        loop {
+            match self.call(None, "Browser.getVersion", json!({})) {
+                Ok(_) => return,
+                Err(error) => {
+                    let message = error.to_string();
+                    if !is_cdp_timeout_for("Browser.getVersion", &message)
+                        || started.elapsed() >= CHROMIUM_STARTUP_BUDGET
+                    {
+                        return;
+                    }
+                    retry += 1;
+                    let delay = startup_retry_backoff(retry);
+                    record_startup_retry("browser-startup", retry, &message, delay);
+                    std::thread::sleep(delay);
+                }
+            }
+        }
     }
     fn send(&mut self, session: Option<&str>, method: &str, params: Value) -> Result<u64> {
         self.cdp.send(session, method, params)
@@ -832,26 +976,31 @@ impl Browser {
         params: Value,
     ) -> Result<Value> {
         let wanted = self.send(session, method, params)?;
+        let timeout = self
+            .reader
+            .get_ref()
+            .read_timeout()
+            .ok()
+            .flatten()
+            .unwrap_or(CDP_TIMEOUT);
         loop {
             self.drain_proxy();
-            let mut bytes = Vec::new();
-            let read = self.reader.read_until(0, &mut bytes).map_err(|e| {
+            let bytes = read_cdp_frame(&mut self.reader, &mut self.incoming).map_err(|e| {
                 if matches!(
                     e.kind(),
                     std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
                 ) {
                     format!(
                         "Chromium did not answer {method} within {} s",
-                        CDP_TIMEOUT.as_secs()
+                        timeout.as_secs()
                     )
                 } else {
                     format!("{method}: {e}")
                 }
             })?;
-            if read == 0 {
+            if bytes.is_empty() {
                 return Err(format!("Chromium disconnected during {method}").into());
             }
-            bytes.pop();
             let mut msg: Value = serde_json::from_slice(&bytes)?;
             match (
                 msg["method"].as_str(),
@@ -2603,6 +2752,7 @@ pub fn capture_login_session(
             next_id: Default::default(),
         }),
         reader,
+        incoming: Vec::new(),
         visit: 0,
         proxy_done: std::sync::mpsc::channel(),
         proxy_pending: Default::default(),
@@ -2760,9 +2910,86 @@ pub(crate) static BROWSER_LAUNCHES: std::sync::atomic::AtomicU64 =
 #[cfg(test)]
 mod tests {
     use super::{
-        ApiMode, PausedRequest, PausedRequestAction, classify_paused_request, is_static_asset_path,
-        playwright_candidates,
+        ApiMode, PausedRequest, PausedRequestAction, classify_paused_request, is_cdp_timeout_for,
+        is_static_asset_path, playwright_candidates, read_cdp_frame, startup_retry_backoff,
+        transient_spawn_error,
     };
+
+    #[test]
+    fn transient_spawn_error_only_covers_eagain_style_resource_pressure() {
+        assert!(transient_spawn_error(&std::io::Error::from_raw_os_error(
+            11
+        )));
+        assert!(transient_spawn_error(&std::io::Error::new(
+            std::io::ErrorKind::WouldBlock,
+            "would block"
+        )));
+        assert!(!transient_spawn_error(&std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "missing executable"
+        )));
+        assert!(!transient_spawn_error(&std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "not executable"
+        )));
+    }
+
+    #[test]
+    fn startup_timeout_classification_is_scoped_to_the_startup_probe() {
+        assert!(is_cdp_timeout_for(
+            "Browser.getVersion",
+            "Chromium did not answer Browser.getVersion within 5 s"
+        ));
+        assert!(!is_cdp_timeout_for(
+            "Browser.getVersion",
+            "Chromium did not answer Target.createBrowserContext within 15 s"
+        ));
+        assert!(!is_cdp_timeout_for(
+            "Browser.getVersion",
+            "Chromium disconnected during Browser.getVersion"
+        ));
+        assert!(!is_cdp_timeout_for(
+            "Browser.getVersion",
+            "Browser.getVersion: invalid JSON"
+        ));
+    }
+
+    #[test]
+    fn startup_retry_backoff_is_exponential_and_bounded() {
+        assert_eq!(
+            startup_retry_backoff(1),
+            std::time::Duration::from_millis(500)
+        );
+        assert_eq!(startup_retry_backoff(2), std::time::Duration::from_secs(1));
+        assert_eq!(startup_retry_backoff(3), std::time::Duration::from_secs(2));
+        assert_eq!(startup_retry_backoff(8), std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn cdp_frame_reader_preserves_partial_frames_across_timeouts() {
+        use std::io::Write;
+        let (mut writer, socket) = std::os::unix::net::UnixStream::pair().expect("socket pair");
+        socket
+            .set_read_timeout(Some(std::time::Duration::from_millis(20)))
+            .expect("read timeout");
+        let mut reader = std::io::BufReader::new(socket);
+        let mut pending = Vec::new();
+        writer
+            .write_all(br#"{"id":1"#)
+            .expect("first frame fragment");
+        let error = read_cdp_frame(&mut reader, &mut pending).expect_err("partial frame waits");
+        assert!(matches!(
+            error.kind(),
+            std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+        ));
+        assert_eq!(pending, br#"{"id":1"#);
+        writer
+            .write_all(b",\"result\":{}}\0")
+            .expect("rest of frame");
+        let frame = read_cdp_frame(&mut reader, &mut pending).expect("complete frame");
+        assert_eq!(frame, br#"{"id":1,"result":{}}"#);
+        assert!(pending.is_empty());
+    }
 
     #[test]
     fn playwright_cache_prefers_the_newest_full_chromium_over_headless_shells() {
