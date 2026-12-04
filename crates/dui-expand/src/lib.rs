@@ -179,6 +179,7 @@ fn static_scope(slots: &BTreeMap<String, RuntimeValue>) -> Scope {
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        runtime_location: None,
     }
 }
 
@@ -263,6 +264,7 @@ pub fn evaluate_static_expression(
         expressions: Rc::new(BTreeMap::new()),
         stack: Vec::new(),
         pure_depth: 0,
+        runtime_location: None,
     };
     let value = expander.eval_expr(expression, &scope, None, &mut budget);
     value.known.then(|| runtime_json(&value.value))?
@@ -824,6 +826,13 @@ fn empty_location() -> sm::Location {
     }
 }
 
+fn runtime_location(scope: &Scope) -> sm::Location {
+    scope
+        .runtime_location
+        .clone()
+        .unwrap_or_else(empty_location)
+}
+
 #[derive(Clone, Debug)]
 struct NodeContent {
     nodes: Vec<sm::Node>,
@@ -892,6 +901,7 @@ struct Scope {
     expressions: Rc<BTreeMap<String, Value>>,
     stack: Vec<String>,
     pure_depth: usize,
+    runtime_location: Option<sm::Location>,
 }
 
 fn json_runtime_with_closed(value: &Value, closed: bool) -> RuntimeValue {
@@ -5452,7 +5462,7 @@ impl<'a> Expander<'a> {
                 parts: vec![sm::Expr::Literal {
                     value: Value::String(text.clone()),
                 }],
-                location: empty_location(),
+                location: runtime_location(scope),
             })],
             RuntimeValue::Number(number) => vec![sm::Node::Text(sm::Text {
                 id: format!("dui-runtime-child-{}", self.runtime_elements),
@@ -5461,7 +5471,7 @@ impl<'a> Expander<'a> {
                         runtime_string(&RuntimeValue::Number(*number)).unwrap_or_default(),
                     ),
                 }],
-                location: empty_location(),
+                location: runtime_location(scope),
             })],
             RuntimeValue::Array(items) => {
                 let items = items.clone();
@@ -5520,7 +5530,7 @@ impl<'a> Expander<'a> {
                 return vec![self.placeholder_with_subject(
                     "component recursion limit",
                     "component",
-                    &empty_location(),
+                    &runtime_location(scope),
                 )];
             }
             let function = function.clone();
@@ -5534,6 +5544,7 @@ impl<'a> Expander<'a> {
             nested.contexts = scope.contexts.clone();
             nested.viewport = scope.viewport.or(nested.viewport);
             nested.pure_depth = scope.pure_depth + 1;
+            nested.runtime_location = scope.runtime_location.clone();
             for (index, parameter) in function.parameters.iter().enumerate() {
                 let argument = match index {
                     0 => Some(Eval::known(props_value.clone())),
@@ -5548,7 +5559,7 @@ impl<'a> Expander<'a> {
                 return vec![self.placeholder_with_subject(
                     "package component result is unproven",
                     "component",
-                    &empty_location(),
+                    &runtime_location(scope),
                 )];
             }
             return self.expand_runtime_value(&result.value, &nested, stack);
@@ -5557,7 +5568,7 @@ impl<'a> Expander<'a> {
             return vec![self.placeholder_with_subject(
                 "element type is unproven",
                 "element",
-                &empty_location(),
+                &runtime_location(scope),
             )];
         };
         let supported = matches!(
@@ -5620,7 +5631,7 @@ impl<'a> Expander<'a> {
             return vec![self.placeholder_with_subject(
                 "unsupported intrinsic element",
                 &tag,
-                &empty_location(),
+                &runtime_location(scope),
             )];
         }
         self.runtime_elements += 1;
@@ -5652,7 +5663,7 @@ impl<'a> Expander<'a> {
                 style: &[],
                 unresolved_style: &[],
                 children: &children,
-                location: &empty_location(),
+                location: &runtime_location(scope),
             },
             scope,
             stack,
@@ -5754,6 +5765,7 @@ impl<'a> Expander<'a> {
             expressions: Rc::new(self.values.expressions.clone()),
             stack: stack.to_vec(),
             pure_depth: 0,
+            runtime_location: None,
         };
         for slot in &component.slots {
             let initial = if slot.name.starts_with("...") {
@@ -6300,6 +6312,7 @@ impl<'a> Expander<'a> {
                     nested.contexts = scope.contexts.clone();
                     nested.viewport = scope.viewport.or(nested.viewport);
                     nested.pure_depth = scope.pure_depth + 1;
+                    nested.runtime_location = Some(invoke.location.clone());
                     let arguments: Vec<Option<Eval>> = arguments.into_iter().map(Some).collect();
                     Self::bind_pure_parameters(&mut nested, &function.parameters, &arguments);
                     let result = self.eval_expr(&function.body, &nested, None, &mut budget);
