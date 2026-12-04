@@ -1335,6 +1335,20 @@ fn string_split_utf16(
     )
 }
 
+fn string_char_at_utf16(input: &str, index: f64) -> Option<String> {
+    if !index.is_finite() {
+        return Some(String::new());
+    }
+    let index = index.trunc();
+    if index < 0.0 {
+        return Some(String::new());
+    }
+    let units: Vec<u16> = input.encode_utf16().collect();
+    let index = usize::try_from(index as u128).ok()?;
+    let unit = units.get(index)?;
+    String::from_utf16(std::slice::from_ref(unit)).ok()
+}
+
 fn string_slice_utf16(input: &str, start: isize, end: Option<isize>) -> Option<String> {
     let units: Vec<u16> = input.encode_utf16().collect();
     let len = units.len() as isize;
@@ -2335,6 +2349,14 @@ impl<'a> Expander<'a> {
                     } else {
                         value.ends_with(&needle)
                     }))
+                }
+                _ => Eval::unknown(),
+            },
+            "charAt" => match (string_arg(0), values.get(1)) {
+                (Some(value), Some(RuntimeValue::Number(index))) if values.len() == 2 => {
+                    string_char_at_utf16(&value, *index)
+                        .map(|value| Eval::known(RuntimeValue::String(value)))
+                        .unwrap_or_else(Eval::unknown)
                 }
                 _ => Eval::unknown(),
             },

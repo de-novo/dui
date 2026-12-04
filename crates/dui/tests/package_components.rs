@@ -45,18 +45,42 @@ const nodes = [
   ['path', { d: 'M8 12h8' }],
 ];
 
-const BaseIcon = forwardRef(({ className = '', size = 24, color = 'currentColor', ...rest }, ref) => {
-  const props = mergeProps({
-    ref,
-    className: joinClasses('package-icon', className),
-    width: size,
-    height: size,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: color,
-  }, rest);
-  return createElement('svg', props, nodes.map(renderNode));
-});
+const toCamelCase = (string) => {
+  let out = '';
+  let upperNext = false;
+  for (const ch of string) {
+    if (ch === '-' || ch === '_' || ch <= ' ') {
+      upperNext = out.length > 0;
+      continue;
+    }
+    out += upperNext ? ch.toUpperCase() : ch;
+    upperNext = false;
+  }
+  return out;
+};
+const toPascalCase = (string) => {
+  const camelCase = toCamelCase(string);
+  return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+};
+const makeIcon = (iconData) => {
+  const Component = forwardRef(({ className = '', size = 24, color = 'currentColor', ...rest }, ref) => {
+    const props = mergeProps({
+      ref,
+      className: joinClasses('package-icon', className),
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: color,
+    }, rest);
+    return createElement('svg', props, nodes.map(renderNode));
+  });
+  if (iconData.name) {
+    Component.displayName = toPascalCase(iconData.name);
+  }
+  return Component;
+};
+const BaseIcon = makeIcon({ name: 'badge-icon', size: 24, node: nodes });
 
 export default function BadgeIcon(props) {
   return createElement(BaseIcon, mergeProps({ 'data-icon': 'badge' }, props));

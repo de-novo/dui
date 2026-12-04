@@ -2499,7 +2499,7 @@ impl<'a> Compiler<'a> {
                         arguments: all,
                     });
                 }
-                "startsWith" | "endsWith" if argument_nodes.len() == 1 => {
+                "startsWith" | "endsWith" | "charAt" if argument_nodes.len() == 1 => {
                     return Some(m::Expr::Builtin {
                         name: property.into(),
                         arguments: vec![
