@@ -308,6 +308,7 @@ fn html_attributes(tag: &str) -> Vec<(String, String)> {
 fn module_from_html(html: &Path) -> Option<String> {
     let source = fs::read_to_string(html).ok()?;
     let lowercase = source.to_ascii_lowercase();
+    let mut modules = Vec::new();
     let mut offset = 0usize;
     while let Some(relative) = lowercase[offset..].find("<script") {
         let start = offset + relative;
@@ -319,12 +320,14 @@ fn module_from_html(html: &Path) -> Option<String> {
             .any(|(name, value)| name == "type" && value.eq_ignore_ascii_case("module"));
         if type_is_module {
             if let Some((_, src)) = attributes.iter().find(|(name, _)| name == "src") {
-                return Some(src.split(['?', '#']).next().unwrap_or(src).to_owned());
+                modules.push(src.split(['?', '#']).next().unwrap_or(src).to_owned());
             }
         }
         offset = end + 1;
     }
-    None
+    modules.sort();
+    modules.dedup();
+    (modules.len() == 1).then(|| modules.first().cloned())?
 }
 
 fn manifest_entry_from_object(object: &Map<String, Value>, entries: &mut Vec<String>) {
@@ -688,11 +691,50 @@ fn normalized_evidence_file(file: &str, project: Option<&Path>) -> String {
         .to_owned()
 }
 
-fn location_end_line(project: Option<&Path>, location: &dui_core::source_model::Location) -> u32 {
+fn normalized_model_file(file: &str, project: Option<&Path>) -> String {
+    let raw = file.replace('\\', "/");
     let Some(project) = project else {
+        return raw.trim_start_matches("./").to_owned();
+    };
+    if project.join(&raw).is_file() {
+        return raw.trim_start_matches("./").to_owned();
+    }
+    let project_text = project.to_string_lossy().replace('\\', "/");
+    let mut best: Option<String> = None;
+    let parts: Vec<&str> = project_text
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    for width in 1..=parts.len().min(4) {
+        let suffix = parts[parts.len() - width..].join("/");
+        if raw == suffix {
+            best = Some(String::new());
+        } else if let Some(stripped) = raw.strip_prefix(&format!("{suffix}/")) {
+            best = Some(stripped.to_owned());
+        }
+    }
+    best.unwrap_or(raw).trim_start_matches("./").to_owned()
+}
+
+fn source_path_in_project(
+    project: Option<&Path>,
+    location: &dui_core::source_model::Location,
+) -> Option<PathBuf> {
+    let project = project?;
+    let direct = project.join(&location.file);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let normalized = normalized_model_file(&location.file, Some(project));
+    let path = project.join(normalized);
+    path.is_file().then_some(path)
+}
+
+fn location_end_line(project: Option<&Path>, location: &dui_core::source_model::Location) -> u32 {
+    let Some(path) = source_path_in_project(project, location) else {
         return location.line;
     };
-    let Ok(bytes) = fs::read(project.join(&location.file)) else {
+    let Ok(bytes) = fs::read(path) else {
         return location.line;
     };
     let start = (location.start as usize).min(bytes.len());
@@ -719,7 +761,7 @@ fn source_map_matches(
     ) else {
         return false;
     };
-    normalized_evidence_file(file, project) == location.file
+    normalized_evidence_file(file, project) == normalized_model_file(&location.file, project)
         && line >= u64::from(location.line)
         && line <= u64::from(end_line)
 }
@@ -780,7 +822,8 @@ fn marker_matches(
     if attribute == "data-source"
         && let Some((file, line)) = data_source_location(value)
     {
-        return normalized_evidence_file(file, project) == location.file
+        return normalized_evidence_file(file, project)
+            == normalized_model_file(&location.file, project)
             && line >= u64::from(location.line)
             && line <= u64::from(end_line);
     }
@@ -791,16 +834,16 @@ fn execution_tree_has_root_proof(
     node: &Value,
     model: &SourceModel,
     component_id: &str,
-    tag: &str,
+    tag: Option<&str>,
     location: &dui_core::source_model::Location,
     end_line: u32,
     project: Option<&Path>,
 ) -> bool {
     if node.get("kind").and_then(Value::as_str) == Some("element")
-        && node.get("tag").and_then(Value::as_str) == Some(tag)
+        && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
         && let Some(provenance) = node.get("provenance").and_then(Value::as_object)
-        && (source_map_matches(provenance, location, end_line, project)
-            || marker_matches(provenance, model, component_id, location, end_line, project))
+        && (marker_matches(provenance, model, component_id, location, end_line, project)
+            || (tag.is_some() && source_map_matches(provenance, location, end_line, project)))
     {
         return true;
     }
@@ -825,25 +868,49 @@ fn entry_mount_proof(
     execution: &Value,
     model: &SourceModel,
     component_id: &str,
-    tag: &str,
+    tag: Option<&str>,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+    base_url: &str,
 ) -> bool {
-    if !model
-        .screens
-        .iter()
-        .any(|screen| screen.component == component_id)
-    {
-        return false;
-    }
+    let screen_bound = url::Url::parse(base_url).is_ok_and(|url| {
+        let path = url.path().trim_end_matches('/');
+        let path = if path.is_empty() { "/" } else { path };
+        model.screens.iter().any(|screen| {
+            screen.component == component_id
+                && screen
+                    .route
+                    .as_deref()
+                    .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+        })
+    });
     execution
         .get("mount")
         .and_then(|mount| mount.get("addedElements"))
         .and_then(Value::as_array)
         .is_some_and(|elements| {
             elements.iter().any(|element| {
-                element.get("tag").and_then(Value::as_str) == Some(tag)
-                    && element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
-                    && element.get("parentInitiallyEmpty").and_then(Value::as_bool) == Some(true)
-                    && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true)
+                let tag_matches = tag.is_none_or(|expected| {
+                    element.get("tag").and_then(Value::as_str) == Some(expected)
+                });
+                let mounted_into_empty_shell =
+                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
+                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
+                            == Some(true)
+                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !tag_matches || !mounted_into_empty_shell {
+                    return false;
+                }
+                if screen_bound {
+                    return true;
+                }
+                let Some(provenance) = element.get("provenance").and_then(Value::as_object) else {
+                    return false;
+                };
+                marker_matches(provenance, model, component_id, location, end_line, project)
+                    || (tag.is_some()
+                        && source_map_matches(provenance, location, end_line, project))
             })
         })
 }
@@ -853,6 +920,7 @@ fn validate_executed_tree(
     component: &str,
     execution: &Value,
     project: Option<&Path>,
+    base_url: &str,
 ) -> Result<(), String> {
     let mount = execution
         .get("mount")
@@ -876,13 +944,11 @@ fn validate_executed_tree(
             "component {component} does not exist in the source model"
         ));
     };
-    let Node::Element(root) = &component_model.root else {
-        return Err(
-            "execution-proof-missing: the component root is not a statically known element"
-                .to_owned(),
-        );
+    let (root_tag, proof_location) = match &component_model.root {
+        Node::Element(root) => (Some(root.tag.as_str()), &root.location),
+        _ => (None, &component_model.location),
     };
-    let end_line = location_end_line(project, &root.location);
+    let end_line = location_end_line(project, proof_location);
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
@@ -890,12 +956,20 @@ fn validate_executed_tree(
         tree,
         model,
         component,
-        &root.tag,
-        &root.location,
+        root_tag,
+        proof_location,
         end_line,
         project,
-    ) || entry_mount_proof(execution, model, component, &root.tag)
-    {
+    ) || entry_mount_proof(
+        execution,
+        model,
+        component,
+        root_tag,
+        proof_location,
+        end_line,
+        project,
+        base_url,
+    ) {
         return Ok(());
     }
     Err(
@@ -1089,8 +1163,13 @@ pub fn prepare_model(
         )
         .map_err(|error| failure(3, &error.to_string()))?;
     }
-    if let Err(reason) = validate_executed_tree(model, component, &execution.output, Some(&project))
-    {
+    if let Err(reason) = validate_executed_tree(
+        model,
+        component,
+        &execution.output,
+        Some(&project),
+        &base_url,
+    ) {
         return Ok(fallback(reason));
     }
     match model_with_executed_root(
