@@ -56,6 +56,7 @@ const RENDERER_CSS = `
 .dui-placeholder-region .dui-placeholder-content{justify-content:center}
 .dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}
 .dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dui-node]:focus:not(.dui-unresolved){outline:none}
 .dui-unresolved{outline:1px dashed #d97706;outline-offset:1px}
 .dui-unresolved-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}
 .dui-unresolved-label{position:absolute;display:block;box-sizing:border-box;min-width:12px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;text-align:center;white-space:nowrap;pointer-events:none}
@@ -185,6 +186,8 @@ const LENGTH_PROPERTIES = new Set([
   "borderRightWidth",
   "borderBottomWidth",
   "borderLeftWidth",
+  "outlineWidth",
+  "outlineOffset",
   "backdropBlur",
   "lineHeight",
   "fontOpticalSize",
@@ -1163,6 +1166,14 @@ function applyResolvedStyle(
   setColor("border-bottom-color", "borderBottomColor");
   setColor("border-left-color", "borderLeftColor");
 
+  const outline = scalarCss(values.outline, input);
+  if (outline) style.setProperty("outline", outline);
+  setLength("outline-width", "outlineWidth");
+  setKeyword("outline-style", "outlineStyle");
+  setColor("outline-color", "outlineColor");
+  setKeyword("outline-color", "outlineColor");
+  setLength("outline-offset", "outlineOffset");
+
   if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
 
   const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
@@ -1490,12 +1501,14 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     if (expressionProblem(expression as Json)) continue;
     const value = evaluateExpr(expression as Json, scope);
     if (value === undefined || value === null) continue;
+    const attributeName = domAttributeName(element, name);
+    if (attributeName.toLowerCase() === "autofocus") continue;
     if (typeof value === "boolean") {
-      if (value) element.setAttribute(domAttributeName(element, name), "");
+      if (value) element.setAttribute(attributeName, "");
       if (name === "disabled" && "disabled" in element)
         (element as HTMLButtonElement).disabled = value;
     } else if (typeof value === "string" || typeof value === "number") {
-      element.setAttribute(domAttributeName(element, name), String(value));
+      element.setAttribute(attributeName, String(value));
       if (name === "value" && "value" in element)
         (element as HTMLInputElement).value = String(value);
     }
