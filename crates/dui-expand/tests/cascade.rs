@@ -1019,6 +1019,104 @@ fn inherited_custom_property_resolves_var_width() {
 }
 
 #[test]
+fn omitted_border_color_currentcolor_uses_the_computed_color() {
+    let mut border = rule(
+        "r1",
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        1,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":{"kind":"length","value":0.0,"unit":"px"}}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+        ],
+        json!(null),
+    );
+    border["declarations"][0]["omittedLonghandResets"] = json!([
+        {"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut color = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#112233"}}
+    ]);
+    let target_decl = declaration("borderTopColor", "border-top-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![border, color], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let border_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(border_color, Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
+    let light = rule(
+        "r1",
+        "test",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
+        json!(null),
+    );
+    let dark = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}],"attributes":[{"name":"data-theme","operator":"equals","value":"dark"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
+        json!(null),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![light, dark, width_rule], vec![]);
+    source.document_style = Some(sm::DocumentStyle {
+        mount_ancestors: vec![
+            sm::DocumentElementFacts {
+                tag: "html".into(),
+                classes: vec![],
+                attributes: std::collections::BTreeMap::from([("lang".into(), "en".into())]),
+                location: serde_json::from_value(location()).expect("location"),
+            },
+            sm::DocumentElementFacts {
+                tag: "body".into(),
+                classes: vec![],
+                attributes: Default::default(),
+                location: serde_json::from_value(location()).expect("location"),
+            },
+        ],
+        ..Default::default()
+    });
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
 fn important_custom_property_layer_order_is_reversed() {
     let important = custom_rule(
         "r1",
@@ -1042,6 +1140,69 @@ fn important_custom_property_layer_order_is_reversed() {
     let (_, target) = custom_width_case(vec![important, normal, width_rule]);
     assert!(
         matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn substituted_backdrop_filter_blur_uses_its_length_operand() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--blur",
+        json!({"kind":"length","value":16.0,"unit":"px"}),
+    );
+    let filter = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "backdrop-filter",
+        vec![
+            json!({"cssProperty":"backdrop-filter","value":{"kind":"unresolved","text":"blur(var(--blur))","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_decl = declaration("backdropBlur", "backdrop-filter");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![custom, filter], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let blur = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BackdropBlur)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(blur, Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == 16.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn trailing_important_is_not_part_of_a_substituted_declaration_value() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let mut width_rule = var_width_rule("r2", 2, "var(--x) !important");
+    width_rule["important"] = json!(true);
+    width_rule["declarations"][0]["important"] = json!(true);
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
         "{target:#?}"
     );
 }
