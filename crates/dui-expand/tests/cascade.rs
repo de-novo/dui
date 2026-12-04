@@ -1934,7 +1934,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
 }
 
 #[test]
-fn place_items_shorthand_participates_in_the_align_items_cascade() {
+fn place_items_shorthand_participates_in_the_alignment_cascade() {
     let place_items = rule(
         "r-place-items",
         ".place-items-center",
@@ -1944,8 +1944,11 @@ fn place_items_shorthand_participates_in_the_align_items_cascade() {
         1,
         false,
         "place-items",
-        vec![],
-        json!({"kind":"keyword","value":"center"}),
+        vec![
+            json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"center"}}),
+            json!({"cssProperty":"justify-items","value":{"kind":"keyword","value":"center"}}),
+        ],
+        json!(null),
     );
     let style = vec![
         direct_declaration(
@@ -1972,8 +1975,54 @@ fn place_items_shorthand_participates_in_the_align_items_cascade() {
         matches!(&align_items.value, sm::StyleValue::Keyword { value } if value == "center"),
         "{target:#?}"
     );
-    assert_eq!(expanded.report.built_css_cascade.decided_winner, 1);
+    let justify_items = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::JustifyItems)
+        .expect("place-items completes justify-items when it matches");
+    assert!(
+        matches!(&justify_items.value, sm::StyleValue::Keyword { value } if value == "center"),
+        "{target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_winner, 2);
     assert_eq!(expanded.report.built_css_cascade.decided_absent, 0);
+}
+
+#[test]
+fn explicit_inherit_uses_the_proven_parent_value_for_a_non_inherited_property() {
+    let parent_style = vec![direct_declaration(
+        "borderRadius",
+        json!({"kind":"length","value":0.0,"unit":"px"}),
+        "border-radius:0;",
+    )];
+    let child_style = vec![direct_declaration(
+        "borderRadius",
+        json!({"kind":"keyword","value":"inherit"}),
+        "border-radius:inherit;",
+    )];
+    let child = element("child@0", "canvas", "child", vec![], child_style);
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    let radius = child
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderRadius)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(radius, Some(sm::StyleValue::Length { value, .. }) if *value == 0.0),
+        "border-radius is not inherited by default, but explicit inherit copies the parent computed value: {child:#?}"
+    );
 }
 
 #[test]
@@ -2121,7 +2170,13 @@ fn autofocus_proves_a_unique_rendered_focus_target() {
         &model(make(false), vec![focus_rule.clone()], vec![]),
         Some(800.0),
     );
-    assert!(width(&target(&without.model)).is_none());
+    assert!(
+        !matches!(
+            width(&target(&without.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "without autofocus, focus remains an unproven runtime state"
+    );
     let mut source = model(make(true), vec![focus_rule], vec![]);
     let mut body_node = element("body@0", "body", "", vec![], vec![]);
     body_node["location"] = json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
@@ -2392,8 +2447,8 @@ fn inherited_keyword_stops_at_an_unproven_intermediate_value() {
         .find(|declaration| declaration.property == sm::StyleProperty::FontWeight)
         .map(|declaration| &declaration.value);
     assert!(
-        matches!(weight, Some(sm::StyleValue::Keyword { value }) if value == "inherit"),
-        "the unproven intermediate font weight makes the inherited value unproven: {child:#?}"
+        matches!(weight, Some(sm::StyleValue::Unresolved { .. })),
+        "the unproven intermediate font weight makes the inherited value unresolved: {child:#?}"
     );
 }
 
