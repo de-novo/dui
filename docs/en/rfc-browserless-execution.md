@@ -220,3 +220,20 @@ Proceed to a gated implementation spike, not default rollout.
 The evidence is strong enough to justify the architecture: `/demo` produced a byte-for-byte-equivalent body structure at both widths and increased matched style values while reducing unresolved values by two orders of magnitude. Obora shows that execution is only one part of the system: hydration bootstrap data, cascade completeness and renderer shorthand support decide whether the exact tree becomes a better picture.
 
 The immediate next work is therefore not “execute more apps”. It is the generalized plumbing: sandbox contract, hydration input contract, provenance alignment, direct concrete-tree expansion, and the cascade/render fixes listed above. Until those pass the coordinator gates, static simulation remains necessary as a labelled fallback.
+
+## 12. Decision
+
+The maintainer decided on 2026-12-05, answering §10:
+
+| Question | Decision |
+|---|---|
+| Runtime | **Node plus jsdom, with isolation.** Execution runs in a separate process with no network access, a memory cap, a timeout, and a read-only view of the project. Before the default switch, re-evaluate whether stronger isolation (an embeddable engine) is required. |
+| Server render | **Client only.** Execute the built client bundle and the boot data serialized into the page. Never execute the app's server render code, which may reach databases or secrets. |
+| Memory ceiling | **512 MB per execution.** Exceeding the cap or the timeout marks that state as execution-failed with the reason, and the static result is used as the labelled fallback. |
+| Next work | **Execution hardening first:** a layout bridge that answers measurement APIs from dui-layout, image-asset wiring for executed DOM, and the cascade gaps the exact tree exposed (Obora). Switch the default only after the coordinator gates pass. Static syntax-rule work stops except for regressions. |
+
+Questions 1, 4, 5 and 6 follow the §11 recommendation until measured otherwise:
+- execution is an adapter behind the existing ports (no fourth port);
+- synthetic internal-state mocks stay as labelled static fallbacks;
+- provenance is a hybrid of source maps and component markers, with a confidence label;
+- expansion, not the audit, must resolve explicit `inherit` before execution output is accepted.
