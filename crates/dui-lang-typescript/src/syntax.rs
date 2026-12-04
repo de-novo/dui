@@ -814,7 +814,7 @@ fn installed_script(root: &Path, from: &str, request: &str) -> Option<String> {
     if !target.starts_with("./") || target.contains("\\") || target.contains('\0') {
         return None;
     }
-    if target
+    if target[2..]
         .split('/')
         .any(|part| part.is_empty() || part == "." || part == "..")
     {
@@ -1132,9 +1132,6 @@ fn package_export_target(
         let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
             continue;
         };
-        let Some(target) = resolve(root, &file.path, request, aliases, packages) else {
-            continue;
-        };
         let mut matched_local = None;
         for spec in children(stmt)
             .into_iter()
@@ -1161,6 +1158,12 @@ fn package_export_target(
             matched_local = Some(requested.to_owned());
         }
         let Some(local) = matched_local else {
+            continue;
+        };
+        // Resolve only the matching re-export. Large package barrels can contain
+        // thousands of unrelated file references; touching each one is outside the
+        // bounded selective-resolution design even when those files are never parsed.
+        let Some(target) = resolve(root, &file.path, request, aliases, packages) else {
             continue;
         };
         if let Some(resolved) =
