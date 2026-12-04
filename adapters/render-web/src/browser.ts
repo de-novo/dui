@@ -746,12 +746,17 @@ const VERTICAL_SIZE_UNCERTAINTIES = new Set([
 // When a sizing input stayed unresolved, applying the transform would turn that uncertainty
 // into a confident off-layout paint shift. Keep the box in flow and report the transform as
 // unresolved instead of guessing either the size or the translation.
-function containUncertainPercentTransform(values: StyleValues, unresolved: UnresolvedIssue[]): void {
+function containUncertainPercentTransform(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
   const axes = transformPercentAxes(values.transform);
   if (!axes.x && !axes.y) return;
   const uncertain = new Set(unresolved.map((issue) => issue.property));
-  const horizontal = axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
-  const vertical = axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  const horizontal =
+    axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  const vertical =
+    axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
   if (!horizontal && !vertical) return;
   delete values.transform;
   unresolved.push({
