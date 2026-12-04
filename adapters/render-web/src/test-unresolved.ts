@@ -625,6 +625,125 @@ async function main(): Promise<void> {
     );
     await cdp.closePage(compact.page);
 
+    const focusModel = fixtureModel(resolvedBackground);
+    focusModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "focus-none",
+        tag: "input",
+        props: { autoFocus: { kind: "literal", value: true } },
+        style: [declaration("outline", { kind: "keyword", value: "none" })],
+        children: [],
+        location,
+      },
+      {
+        kind: "element",
+        id: "focus-unresolved-outline",
+        tag: "input",
+        style: [
+          declaration("outlineStyle", {
+            kind: "unresolved",
+            text: "var(--focus-outline-style)",
+            reason: "Cannot prove the winning built CSS cascade",
+          }),
+        ],
+        children: [],
+        location,
+      },
+      {
+        kind: "element",
+        id: "focus-declared-outline",
+        tag: "input",
+        style: [
+          declaration(
+            "outlineWidth",
+            { kind: "length", value: 3, unit: "px" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineStyle",
+            { kind: "keyword", value: "solid" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineColor",
+            { kind: "color", value: "#ff0000" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineOffset",
+            { kind: "length", value: 2, unit: "px" },
+            { interaction: "focus" },
+          ),
+        ],
+        children: [],
+        location,
+      },
+    ];
+    const focusPage = await openModel(cdp, scratch, "focus-outline", focusModel, {
+      component: "root",
+      colorScheme: "dark",
+      unresolvedLabels: false,
+    });
+    const focusDiagnostics = (await cdp.evaluate(
+      focusPage.page,
+      `(async () => {
+        const key = (element) => element instanceof HTMLElement ? element.dataset.duiNode ?? element.localName : 'none';
+        const state = () => {
+          const none = document.querySelector('[data-dui-node="focus-none"]');
+          const unresolved = document.querySelector('[data-dui-node="focus-unresolved-outline"]');
+          const declared = document.querySelector('[data-dui-node="focus-declared-outline"]');
+          const noneStyle = none ? getComputedStyle(none) : undefined;
+          const unresolvedStyle = unresolved ? getComputedStyle(unresolved) : undefined;
+          const declaredStyle = declared ? getComputedStyle(declared) : undefined;
+          return {
+            active: key(document.activeElement),
+            noneInline: none instanceof HTMLElement ? none.style.outline : 'missing',
+            noneComputed: noneStyle?.outlineStyle ?? 'missing',
+            unresolvedInline: unresolved instanceof HTMLElement ? unresolved.style.outlineStyle : 'missing',
+            unresolvedComputed: unresolvedStyle?.outlineStyle ?? 'missing',
+            declaredWidth: declaredStyle?.outlineWidth ?? 'missing',
+            declaredStyle: declaredStyle?.outlineStyle ?? 'missing',
+            declaredColor: declaredStyle?.outlineColor ?? 'missing',
+            declaredOffset: declaredStyle?.outlineOffset ?? 'missing',
+          };
+        };
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        const initial = state();
+        document.querySelector('[data-dui-node="focus-none"]')?.focus();
+        await frame();
+        const noneFocused = state();
+        document.querySelector('[data-dui-node="focus-unresolved-outline"]')?.focus();
+        await frame();
+        const unresolvedFocused = state();
+        document.querySelector('[data-dui-node="focus-declared-outline"]')?.focus();
+        await frame();
+        return { initial, noneFocused, unresolvedFocused, declaredFocused: state() };
+      })()`,
+      true,
+    )) as Json;
+    assert.notEqual(
+      focusDiagnostics.initial.active,
+      "focus-none",
+      "autofocus must not be replayed as host browser focus",
+    );
+    assert.equal(focusDiagnostics.initial.noneInline, "none");
+    assert.equal(focusDiagnostics.noneFocused.active, "focus-none");
+    assert.equal(focusDiagnostics.noneFocused.noneComputed, "none");
+    assert.equal(focusDiagnostics.unresolvedFocused.active, "focus-unresolved-outline");
+    assert.equal(focusDiagnostics.unresolvedFocused.unresolvedInline, "");
+    assert.equal(
+      focusDiagnostics.unresolvedFocused.unresolvedComputed,
+      "none",
+      "an unresolved outline must not fall back to the host browser focus ring",
+    );
+    assert.equal(focusDiagnostics.declaredFocused.active, "focus-declared-outline");
+    assert.equal(focusDiagnostics.declaredFocused.declaredWidth, "3px");
+    assert.equal(focusDiagnostics.declaredFocused.declaredStyle, "solid");
+    assert.equal(focusDiagnostics.declaredFocused.declaredColor, "rgb(255, 0, 0)");
+    assert.equal(focusDiagnostics.declaredFocused.declaredOffset, "2px");
+    await cdp.closePage(focusPage.page);
+
     const customPropertiesModel = fixtureModel(resolvedBackground);
     customPropertiesModel.builtCssCascade = {
       version: 1,
