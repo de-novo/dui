@@ -224,7 +224,18 @@ function measurementBoxFor(element) {
   const box = layoutMeasurements.boxes[key];
   return finiteMeasurement(box) ? { key, box } : { key, box: null };
 }
-function recordMeasurementRead(element, api, found) {
+function roundedMeasurement(value) {
+  return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : undefined;
+}
+function rectMeasurementAnswer(rect) {
+  const answer = {};
+  for (const key of ['x', 'y', 'width', 'height', 'top', 'right', 'bottom', 'left']) {
+    const value = roundedMeasurement(rect?.[key]);
+    if (value !== undefined) answer[key] = value;
+  }
+  return Object.keys(answer).length ? answer : undefined;
+}
+function recordMeasurementRead(element, api, found, answer) {
   measurementReadCount += 1;
   if (!found.box) {
     const prior = unresolvedMeasurementElements.get(element) ?? [];
@@ -232,7 +243,7 @@ function recordMeasurementRead(element, api, found) {
     unresolvedMeasurementElements.set(element, prior);
   }
   if (measurementReads.length < 1024) {
-    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown' });
+    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown', answer });
   } else {
     measurementReadsTruncated += 1;
   }
@@ -279,20 +290,25 @@ function measuredRect(element, api) {
   const found = measurementBoxFor(element);
   const useVisual = found.box && transformNeedsVisualRect(element);
   const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
-  recordMeasurementRead(element, api, { ...found, box });
-  if (!box) return unknownRect();
+  if (!box) {
+    recordMeasurementRead(element, api, { ...found, box });
+    return unknownRect();
+  }
   const visual = useVisual && box.visualStatus !== 'unresolved';
-  return rectObject(
+  const rect = rectObject(
     visual ? (box.visualX ?? box.x) : box.x,
     visual ? (box.visualY ?? box.y) : box.y,
     visual ? (box.visualWidth ?? box.width) : box.width,
     visual ? (box.visualHeight ?? box.height) : box.height,
   );
+  recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
+  return rect;
 }
 function measuredNumber(element, api, pick) {
   const found = measurementBoxFor(element);
-  recordMeasurementRead(element, api, found);
-  return found.box ? pick(found.box) : NaN;
+  const value = found.box ? pick(found.box) : NaN;
+  recordMeasurementRead(element, api, found, roundedMeasurement(value));
+  return value;
 }
 function installMeasurementBridge() {
   const prototypes = [
@@ -359,7 +375,6 @@ function installMeasurementBridge() {
     deliver(element) {
       if (!this.observed.has(element)) return;
       const found = measurementBoxFor(element);
-      recordMeasurementRead(element, 'ResizeObserver', found);
       const box = found.box;
       const contentRect = box
         ? rectObject(
@@ -369,6 +384,7 @@ function installMeasurementBridge() {
             box.contentHeight ?? box.height,
           )
         : unknownRect();
+      recordMeasurementRead(element, 'ResizeObserver', found, rectMeasurementAnswer(contentRect));
       const borderBoxSize = [{ inlineSize: box?.width ?? NaN, blockSize: box?.height ?? NaN }];
       const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
       try {

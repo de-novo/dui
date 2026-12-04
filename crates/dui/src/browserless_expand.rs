@@ -1587,8 +1587,20 @@ fn collect_measurement_boxes(
     }
 }
 
+/// Layout feedback answers what a browser measures once the document settles, and
+/// that includes images that have finished loading. Expansion itself stays I/O-free,
+/// so the composition root stamps validated intrinsic dimensions into a measurement
+/// copy of the model; the copy never feeds back into expansion or output.
+fn annotated_feedback_model(model: &SourceModel, model_path: &Path) -> SourceModel {
+    let Ok(mut value) = serde_json::to_value(model) else {
+        return model.clone();
+    };
+    crate::expand_image_assets::annotate_intrinsic_dimensions(&mut value, model_path);
+    serde_json::from_value(value).unwrap_or_else(|_| model.clone())
+}
+
 fn measurement_feedback(
-    expanded: &dui_expand::ExpandedModel,
+    model: &sm::SourceModel,
     component: &str,
     width: f64,
     height: f64,
@@ -1603,11 +1615,10 @@ fn measurement_feedback(
         color_scheme: None,
     };
     let mut measurer = DeterministicTextMeasurer::default();
-    let tree = layout_model(&expanded.model, &input, &mut measurer)
+    let tree = layout_model(model, &input, &mut measurer)
         .map_err(|error| format!("layout-unavailable: {error}"))?;
     let mut xpaths = std::collections::BTreeMap::new();
-    if let Some(component_model) = expanded
-        .model
+    if let Some(component_model) = model
         .components
         .iter()
         .find(|candidate| candidate.id == component)
@@ -1615,8 +1626,7 @@ fn measurement_feedback(
         collect_execution_xpaths(&component_model.root, &mut xpaths);
     }
     let mut elements = std::collections::BTreeMap::new();
-    if let Some(component_model) = expanded
-        .model
+    if let Some(component_model) = model
         .components
         .iter()
         .find(|candidate| candidate.id == component)
@@ -1839,8 +1849,9 @@ pub fn prepare_model(
                     break;
                 }
             };
+            let feedback_model = annotated_feedback_model(&expanded.model, model_path);
             let feedback = match measurement_feedback(
-                &expanded,
+                &feedback_model,
                 component,
                 layout_width,
                 layout_height,
