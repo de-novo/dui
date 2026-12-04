@@ -257,7 +257,7 @@ const { SyntaxKind: K, NodeFlags } = compiler.ast;
 // Browserless source-input type queries. This mode still uses only the project's official
 // TypeScript compiler; it never falls back to a reimplemented checker.
 if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
-  type Query = { id: string; file: string; start: number; end: number };
+  type Query = { id: string; file: string; start: number; end: number; anyKind?: boolean };
   const queries = ((spec as { typeQueries?: Query[] }).typeQueries ?? []).filter(
     (q) =>
       typeof q?.id === "string" &&
@@ -382,13 +382,18 @@ if (Array.isArray((spec as { typeQueries?: unknown }).typeQueries)) {
         }
         continue;
       }
+      const positionedQueries = fileQueries.map((query) => ({
+        query,
+        startPosition: byteToPosition(query.start),
+        endPosition: byteToPosition(query.end),
+      }));
       const found = new Map<string, Syntax>();
       const visit = (node: Syntax) => {
         const start = node.getStart(sf);
-        for (const query of fileQueries) {
+        for (const { query, startPosition, endPosition } of positionedQueries) {
           if (
-            start === byteToPosition(query.start) &&
-            node.kind === K.Identifier &&
+            start === startPosition &&
+            (query.anyKind === true ? node.end === endPosition : node.kind === K.Identifier) &&
             !found.has(query.id)
           ) {
             found.set(query.id, node);

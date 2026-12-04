@@ -1942,14 +1942,38 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
         .ok_or_else(|| failure(2, "entry outside source root"))?;
     let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
-    let (model, _) = dui_lang_typescript::extract_incremental_watched(
+    let (mut model, _) = dui_lang_typescript::extract_incremental_watched(
         &source_root,
         Path::new(&source_entry),
         &mut cache,
         true,
     )
     .map_err(|e| failure(2, &e))?;
-    let queries = crate::source_inputs::type_queries(&model)
+    let mut queries = crate::source_inputs::type_queries(&model);
+    if crate::compiler_spike::enabled() {
+        // Spike-only: reuse the already-running official-compiler oracle to ask for every
+        // slot binding, not only runtime-input candidates. This stays outside the default
+        // path and lets the spike measure how far checker semantics translate into schema-v1.
+        let mut have = queries
+            .iter()
+            .filter_map(|query| query.get("id").and_then(Value::as_str).map(str::to_owned))
+            .collect::<std::collections::BTreeSet<_>>();
+        for component in &model.components {
+            for slot in &component.slots {
+                if have.insert(slot.id.clone()) {
+                    queries.push(json!({
+                        "id": slot.id,
+                        "file": slot.location.file,
+                        "start": slot.location.start,
+                        "end": slot.location.end,
+                        "anyKind": true,
+                    }));
+                }
+            }
+        }
+        queries.truncate(1024);
+    }
+    let queries = queries
         .into_iter()
         .map(|mut query| {
             if let Some(file) = query.get("file").and_then(Value::as_str) {
@@ -1967,6 +1991,10 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         })
         .collect::<Vec<_>>();
     let oracle = crate::typescript::input_types(&project_dir, &queries)?;
+    if crate::compiler_spike::enabled() {
+        let (typed, valued) = crate::compiler_spike::apply(&mut model, oracle.as_ref());
+        eprintln!("compiler-spike: translated {typed} slot types, {valued} singleton values");
+    }
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
         &source_root,

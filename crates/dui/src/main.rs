@@ -4,6 +4,7 @@ mod archive;
 mod astro_map;
 use archive::Capture;
 mod chromium;
+mod compiler_spike;
 mod coverage;
 mod design_audit;
 mod electron;
