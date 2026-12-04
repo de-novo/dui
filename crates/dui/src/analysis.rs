@@ -1525,6 +1525,9 @@ fn execute_with_locales(
             report["htmlReflow"] = reflow;
         }
     }
+    if let Some(startup) = crate::chromium::browser_startup_report() {
+        report["browserStartup"] = startup;
+    }
     // Map cards draw a small copy of each capture while they are small on screen (#350). It is
     // derived from the PNG, so cached captures get theirs here too.
     if let Some(cells) = report["cells"].as_array() {

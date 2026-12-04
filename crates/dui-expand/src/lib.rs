@@ -112,6 +112,26 @@ pub struct InputValues {
     /// in-memory values; adapters decide how archive or project bytes enter the inputs.
     pub assets: BTreeMap<String, Value>,
     pub environment: InputEnvironment,
+    exact_slots: BTreeMap<String, InputExactness>,
+    exact_expressions: BTreeMap<String, InputExactness>,
+}
+
+/// Tracks which parts of a declared input came from an immutable static JSON asset.
+/// Hand-written input objects stay open because reviewers may supply partial fixtures;
+/// an asset is the complete file bytes and is therefore a closed object graph.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+struct InputExactness {
+    exact: bool,
+    object: BTreeMap<String, InputExactness>,
+    array: Vec<InputExactness>,
+}
+
+impl InputExactness {
+    fn present(&self) -> bool {
+        self.exact
+            || self.object.values().any(Self::present)
+            || self.array.iter().any(Self::present)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -231,7 +251,7 @@ fn resolve_asset_refs(
     value: &Value,
     assets: &BTreeMap<String, Value>,
     depth: usize,
-) -> Result<Value, ExpandError> {
+) -> Result<(Value, InputExactness), ExpandError> {
     if depth > 64 {
         return Err(error(
             "sourceInputs asset references exceed the depth bound",
@@ -250,33 +270,68 @@ fn resolve_asset_refs(
                         "sourceInputs references missing static asset {reference}"
                     )));
                 };
-                return resolve_asset_refs(value, assets, depth + 1);
+                let (value, _) = resolve_asset_refs(value, assets, depth + 1)?;
+                return Ok((
+                    value,
+                    InputExactness {
+                        exact: true,
+                        ..InputExactness::default()
+                    },
+                ));
             }
             let mut out = Map::new();
+            let mut exact_object = BTreeMap::new();
             for (key, value) in object {
-                out.insert(key.clone(), resolve_asset_refs(value, assets, depth + 1)?);
+                let (value, exactness) = resolve_asset_refs(value, assets, depth + 1)?;
+                if exactness.present() {
+                    exact_object.insert(key.clone(), exactness);
+                }
+                out.insert(key.clone(), value);
             }
-            Ok(Value::Object(out))
+            Ok((
+                Value::Object(out),
+                InputExactness {
+                    exact: false,
+                    object: exact_object,
+                    array: Vec::new(),
+                },
+            ))
         }
         Value::Array(items) => {
             let mut out = Vec::with_capacity(items.len());
+            let mut exact_array = Vec::with_capacity(items.len());
             for item in items {
-                out.push(resolve_asset_refs(item, assets, depth + 1)?);
+                let (value, exactness) = resolve_asset_refs(item, assets, depth + 1)?;
+                out.push(value);
+                exact_array.push(exactness);
             }
-            Ok(Value::Array(out))
+            Ok((
+                Value::Array(out),
+                InputExactness {
+                    exact: false,
+                    object: BTreeMap::new(),
+                    array: exact_array,
+                },
+            ))
         }
-        _ => Ok(value.clone()),
+        _ => Ok((value.clone(), InputExactness::default())),
     }
 }
 
 fn resolve_asset_map(
     values: BTreeMap<String, Value>,
     assets: &BTreeMap<String, Value>,
-) -> Result<BTreeMap<String, Value>, ExpandError> {
-    values
-        .into_iter()
-        .map(|(key, value)| resolve_asset_refs(&value, assets, 0).map(|value| (key, value)))
-        .collect()
+) -> Result<(BTreeMap<String, Value>, BTreeMap<String, InputExactness>), ExpandError> {
+    let mut resolved = BTreeMap::new();
+    let mut exact = BTreeMap::new();
+    for (key, value) in values {
+        let (value, exactness) = resolve_asset_refs(&value, assets, 0)?;
+        if exactness.present() {
+            exact.insert(key.clone(), exactness);
+        }
+        resolved.insert(key, value);
+    }
+    Ok((resolved, exact))
 }
 
 fn layer_environment(
@@ -557,8 +612,8 @@ pub fn input_values(
         )?;
     }
     let assets = input_assets(root)?;
-    let slots = resolve_asset_map(slots, &assets)?;
-    let expressions = resolve_asset_map(expressions, &assets)?;
+    let (slots, exact_slots) = resolve_asset_map(slots, &assets)?;
+    let (expressions, exact_expressions) = resolve_asset_map(expressions, &assets)?;
     Ok(InputValues {
         slots,
         expressions,
@@ -566,6 +621,8 @@ pub fn input_values(
         expression_provenance,
         assets,
         environment,
+        exact_slots,
+        exact_expressions,
     })
 }
 
@@ -693,6 +750,46 @@ fn json_runtime(value: &Value) -> RuntimeValue {
 
 fn exact_json_runtime(value: &Value) -> RuntimeValue {
     json_runtime_with_closed(value, true)
+}
+
+fn input_json_runtime(
+    value: &Value,
+    exactness: Option<&InputExactness>,
+    inherited_exact: bool,
+) -> RuntimeValue {
+    let exact = inherited_exact || exactness.is_some_and(|exactness| exactness.exact);
+    match value {
+        Value::Array(items) => RuntimeValue::Array(
+            items
+                .iter()
+                .enumerate()
+                .map(|(index, item)| {
+                    input_json_runtime(
+                        item,
+                        exactness.and_then(|exactness| exactness.array.get(index)),
+                        exact,
+                    )
+                })
+                .collect(),
+        ),
+        Value::Object(fields) => RuntimeValue::Object(Rc::new(RuntimeObject {
+            fields: fields
+                .iter()
+                .map(|(key, value)| {
+                    (
+                        key.clone(),
+                        input_json_runtime(
+                            value,
+                            exactness.and_then(|exactness| exactness.object.get(key)),
+                            exact,
+                        ),
+                    )
+                })
+                .collect(),
+            closed: exact,
+        })),
+        _ => json_runtime_with_closed(value, false),
+    }
 }
 
 fn runtime_json(value: &RuntimeValue) -> Option<Value> {
@@ -3293,7 +3390,11 @@ impl<'a> Expander<'a> {
             sm::Expr::Undefined => Eval::known(RuntimeValue::Undefined),
             sm::Expr::Opaque { text, .. } => {
                 if let Some(value) = scope.expressions.get(text) {
-                    Eval::known(json_runtime(value))
+                    Eval::known(input_json_runtime(
+                        value,
+                        self.values.exact_expressions.get(text),
+                        false,
+                    ))
                 } else {
                     Eval::unknown()
                 }
@@ -4813,7 +4914,11 @@ impl<'a> Expander<'a> {
             } else if let Some(value) = props.get(&slot.name) {
                 Eval::known(value.clone())
             } else if let Some(value) = self.values.slots.get(&slot.id) {
-                Eval::known(json_runtime(value))
+                Eval::known(input_json_runtime(
+                    value,
+                    self.values.exact_slots.get(&slot.id),
+                    false,
+                ))
             } else if let Some(initial) = &slot.initial {
                 let mut budget = 262_144;
                 let evaluated = self.eval_expr(initial, &scope, None, &mut budget);
@@ -7544,6 +7649,11 @@ mod tests {
             json!([1, 2])
         );
         assert_eq!(values.assets[&sha]["name"], json!("proven"));
+        assert!(values.exact_slots["row"].exact);
+        assert!(
+            values.exact_expressions["nested"].object["items"].array[0].exact,
+            "nested asset references keep exact immutable JSON semantics"
+        );
 
         let missing = json!({
             "states":{"default":{"slots":{"row":{"$asset":"b".repeat(64)}}}}

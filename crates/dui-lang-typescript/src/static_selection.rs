@@ -271,7 +271,7 @@ fn link_props(
     }
     let mut linked_components = Vec::new();
     let mut ambiguous = false;
-    let mut archive_files_to_record = Vec::new();
+    let mut row_files_to_record = Vec::new();
     for target_id in targets {
         let Some(component) = model
             .components
@@ -344,16 +344,11 @@ fn link_props(
                 linked = true;
             }
         }
-        // A static archive graph is a finite local JSON input keyed by the same manifest rows.
-        // Decode each row's graph through the viewer's documented record projection and keep the
-        // query-selected row indirection instead of guessing one run.
-        if let Some((
-            archive_prop,
-            archive_expr,
-            archive_files,
-            no_source_model,
-            no_source_inputs,
-        )) = static_archive_expr(
+        // A row-dependent JSON read is a finite local input keyed by the same manifest rows.
+        // Link it only when the binding is the fetched JSON value itself. A value passed
+        // through application code stays unresolved because the extractor does not execute or
+        // reproduce application transformations.
+        if let Some((json_prop, json_expr, json_files)) = row_json_expr(
             project,
             file,
             files,
@@ -364,33 +359,16 @@ fn link_props(
             array,
             selection,
             &component.id,
-            manifest,
         ) {
             if let Some(slot) = component
                 .slots
                 .iter_mut()
-                .find(|slot| slot.name == archive_prop && slot.initial.is_none())
+                .find(|slot| slot.name == json_prop && slot.initial.is_none())
             {
-                slot.initial = Some(archive_expr);
+                slot.initial = Some(json_expr);
                 linked = true;
             }
-            archive_files_to_record.extend(archive_files);
-            for (missing_prop, absent) in [
-                ("sourceModel", no_source_model),
-                ("sourceInputs", no_source_inputs),
-            ] {
-                if absent
-                    && let Some(idents) = props_for.get(missing_prop)
-                    && idents.len() == 1
-                    && let Some(slot) = component
-                        .slots
-                        .iter_mut()
-                        .find(|slot| slot.name == *missing_prop && slot.initial.is_none())
-                {
-                    slot.initial = Some(m::Expr::Undefined);
-                    linked = true;
-                }
-            }
+            row_files_to_record.extend(json_files);
         }
         if !linked {
             continue;
@@ -416,7 +394,7 @@ fn link_props(
         );
         linked_components.push((screen_id, screen_name, screen_location));
     }
-    for (path, sha256) in archive_files_to_record {
+    for (path, sha256) in row_files_to_record {
         record_source_file(
             model,
             &file.path,
@@ -482,24 +460,6 @@ fn tree_uses_ident(file: &File, node: Ast<'_>, ident: &str) -> bool {
         pending.extend(children(node));
     }
     false
-}
-
-fn tree_has_texts(file: &File, node: Ast<'_>, first_text: &str, second_text: &str) -> (bool, bool) {
-    let mut pending = vec![node];
-    let mut first = false;
-    let mut second = false;
-    while let Some(node) = pending.pop() {
-        if matches!(
-            node.kind(),
-            "identifier" | "property_identifier" | "shorthand_property_identifier"
-        ) {
-            let text = file.text(node);
-            first |= text == first_text;
-            second |= text == second_text;
-        }
-        pending.extend(children(node));
-    }
-    (first, second)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -892,41 +852,43 @@ fn eval_static_value(
     }
 }
 
-fn fetched_url_in_expression<'a>(
+fn direct_json_url<'a>(
     files: &Files,
     file: &'a File,
     node: Ast<'a>,
-    depth: usize,
+    run_binding: &str,
 ) -> Option<Ast<'a>> {
-    if depth > 24 {
-        return None;
-    }
-    let node = unwrap_expr(node);
-    if node.kind() == "call_expression" {
+    fn json_url<'a>(files: &Files, file: &'a File, node: Ast<'a>) -> Option<Ast<'a>> {
+        let node = unwrap_await(node);
+        if node.kind() != "call_expression" {
+            return None;
+        }
         if let Some(name) = callee_name(file, node)
             && json_wrapper(files, file, name)
         {
             return sole_argument(node);
         }
-        if let Some(receiver) = json_receiver(file, node) {
-            return fetched_argument(file, receiver);
-        }
+        let receiver = json_receiver(file, node)?;
+        fetched_argument(file, receiver)
     }
-    for child in children(node) {
-        if matches!(
-            child.kind(),
-            "arrow_function" | "function_expression" | "function_declaration"
-        ) {
-            continue;
-        }
-        if let Some(found) = fetched_url_in_expression(files, file, child, depth + 1) {
-            return Some(found);
-        }
+
+    let node = unwrap_await(node);
+    if node.kind() == "call_expression" {
+        return json_url(files, file, node);
     }
-    None
+    if node.kind() != "ternary_expression" {
+        return None;
+    }
+    let condition = field(node, "condition").map(unwrap_expr)?;
+    if condition.kind() != "identifier" || file.text(condition) != run_binding {
+        return None;
+    }
+    let consequence = field(node, "consequence").map(unwrap_expr)?;
+    let alternate = field(node, "alternative").map(unwrap_expr)?;
+    (alternate.kind() == "undefined").then(|| json_url(files, file, consequence))?
 }
 
-fn static_archive_expr(
+fn row_json_expr(
     project: &Path,
     file: &File,
     files: &Files,
@@ -937,33 +899,23 @@ fn static_archive_expr(
     rows: &[Value],
     selection: &Selection,
     component_id: &str,
-    _manifest: &Manifest,
-) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
-    let (archive_prop, archive_ident, binding) = props_for.iter().find_map(|(prop, idents)| {
+) -> Option<(String, m::Expr, Vec<(String, String)>)> {
+    let (json_prop, _, binding) = props_for.iter().find_map(|(prop, idents)| {
         if idents.len() != 1 {
             return None;
         }
         let ident = idents.iter().next()?;
         let binding = bindings.get(ident)?;
         (tree_uses_ident(file, binding.value, run_binding)
-            && fetched_url_in_expression(files, file, binding.value, 0).is_some())
+            && direct_json_url(files, file, binding.value, run_binding).is_some())
         .then(|| (prop.clone(), ident.clone(), binding))
     })?;
     let run_props = props_for.iter().find_map(|(prop, idents)| {
         (idents.len() == 1 && idents.contains(run_binding)).then_some(prop.clone())
     })?;
-    let url_argument = fetched_url_in_expression(files, file, binding.value, 0)?;
+    let url_argument = direct_json_url(files, file, binding.value, run_binding)?;
     let mut pairs = Vec::new();
-    let mut archive_files = Vec::new();
-    let mut no_source_model = true;
-    let mut no_source_inputs = true;
-    let default_key = match &selection.default {
-        Default::IndexZero => rows
-            .first()
-            .and_then(|row| row.get(&selection.key_field))
-            .and_then(Value::as_str),
-        Default::Key(key) => Some(key.as_str()),
-    };
+    let mut json_files = Vec::new();
     for row in rows {
         let key = row.get(&selection.key_field).and_then(Value::as_str)?;
         if key.is_empty() || key.contains('/') || key.contains('\\') || key.contains("..") {
@@ -977,48 +929,20 @@ fn static_archive_expr(
             return None;
         };
         let asset = load_url(project, &url)?;
-        let relative = asset.path.clone();
-        let raw = asset.value.clone();
-        let bytes = asset.bytes.clone();
-        let decoded = (Some(key) == default_key)
-            .then(|| super::static_archive::decode_overview(&raw))
-            .flatten();
-        let value = if let Some(decoded) = decoded {
-            no_source_model &= decoded.get("sourceModel").is_none();
-            no_source_inputs &= decoded.get("sourceInputs").is_none();
-            m::Expr::Literal { value: decoded }
-        } else if bytes.len() <= 64 * 1024 {
-            no_source_model &= raw.get("sourceModel").is_none();
-            no_source_inputs &= raw.get("sourceInputs").is_none();
-            m::Expr::Literal { value: raw }
+        let value = if asset.bytes.len() <= 64 * 1024 {
+            m::Expr::Literal {
+                value: asset.value.clone(),
+            }
         } else {
             m::Expr::StaticAsset {
                 path: asset.path.clone(),
                 sha256: asset.sha256.clone(),
             }
         };
-        archive_files.push((relative, asset.sha256.clone()));
+        json_files.push((asset.path.clone(), asset.sha256.clone()));
         pairs.push(m::Expr::Array {
             items: vec![m::Expr::Literal { value: key.into() }, value],
         });
-    }
-    for (prop, absent) in [
-        ("sourceModel", &mut no_source_model),
-        ("sourceInputs", &mut no_source_inputs),
-    ] {
-        let proven = props_for.get(prop).is_some_and(|idents| {
-            idents.len() == 1
-                && idents
-                    .iter()
-                    .next()
-                    .and_then(|ident| bindings.get(ident))
-                    .is_some_and(|binding| {
-                        let (uses_archive, uses_member) =
-                            tree_has_texts(file, binding.value, &archive_ident, prop);
-                        uses_archive && uses_member
-                    })
-        });
-        *absent &= proven;
     }
     if pairs.is_empty() {
         return None;
@@ -1044,13 +968,7 @@ fn static_archive_expr(
         consequent: Box::new(indexed),
         alternate: Box::new(m::Expr::Undefined),
     };
-    Some((
-        archive_prop,
-        expr,
-        archive_files,
-        no_source_model,
-        no_source_inputs,
-    ))
+    Some((json_prop, expr, json_files))
 }
 
 fn describe_default(selection: &Selection) -> String {
