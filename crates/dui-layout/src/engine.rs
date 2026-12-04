@@ -102,6 +102,8 @@ struct InlineItem {
     atomic: bool,
     horizontal_start: f64,
     horizontal_end: f64,
+    vertical_start: f64,
+    vertical_end: f64,
     vertical_extras: f64,
     intrinsic: Option<(f64, f64)>,
     style: TextStyle,
@@ -123,6 +125,8 @@ struct InlineSegment {
     width: f64,
     height: f64,
     ascent: f64,
+    layout_ascent: f64,
+    layout_descent: f64,
     style: TextStyle,
 }
 
@@ -1087,7 +1091,12 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if tag == "table" || matches!(display, "table" | "inline-table") {
         out.item_is_table = true;
     }
-    if leaf && matches!(display, "inline" | "inline-block") {
+    if leaf
+        && matches!(
+            display,
+            "inline" | "inline-block" | "inline-flex" | "inline-grid"
+        )
+    {
         out.item_is_table = true;
     }
     out
@@ -1106,7 +1115,10 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
             let style = compute_style(&element.style, inherited, env);
             let display = keyword(&style.values, sm::StyleProperty::Display)
                 .unwrap_or_else(|| default_display(&element.tag));
-            matches!(display, "inline" | "inline-block")
+            matches!(
+                display,
+                "inline" | "inline-block" | "inline-flex" | "inline-grid"
+            )
         }
         sm::Node::Fragment(fragment) => fragment
             .children
@@ -1146,13 +1158,31 @@ fn inline_content_for(
             match node {
                 sm::Node::Text(text) => {
                     let style = text_style(inherited, env);
-                    for ch in text
+                    let content = text
                         .parts
                         .iter()
                         .filter_map(literal_expr)
-                        .collect::<String>()
-                        .chars()
+                        .collect::<String>();
+                    let content = match keyword(&inherited.values, sm::StyleProperty::TextTransform)
                     {
+                        Some("uppercase") => content.to_uppercase(),
+                        Some("lowercase") => content.to_lowercase(),
+                        Some("capitalize") => {
+                            let mut output = String::with_capacity(content.len());
+                            let mut boundary = true;
+                            for ch in content.chars() {
+                                if boundary {
+                                    output.extend(ch.to_uppercase());
+                                } else {
+                                    output.push(ch);
+                                }
+                                boundary = ch.is_whitespace();
+                            }
+                            output
+                        }
+                        _ => content,
+                    };
+                    for ch in content.chars() {
                         chars.push(InlineChar {
                             ch,
                             item: containing_item,
@@ -1186,10 +1216,17 @@ fn inline_content_for(
                             horizontal_style_px(&style.values, *property, env, font_size)
                         })
                         .sum();
-                        let vertical_extras: f64 = [
+                        let vertical_start: f64 = [
                             sm::StyleProperty::PaddingTop,
-                            sm::StyleProperty::PaddingBottom,
                             sm::StyleProperty::BorderTopWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let vertical_end: f64 = [
+                            sm::StyleProperty::PaddingBottom,
                             sm::StyleProperty::BorderBottomWidth,
                         ]
                         .iter()
@@ -1197,6 +1234,7 @@ fn inline_content_for(
                             horizontal_style_px(&style.values, *property, env, font_size)
                         })
                         .sum();
+                        let vertical_extras = vertical_start + vertical_end;
                         let intrinsic = if element.tag.eq_ignore_ascii_case("select") {
                             let text = select_measure_text(element, &item_text_style, measurer);
                             let measured = measurer.measure(&text, &item_text_style, None);
@@ -1242,6 +1280,8 @@ fn inline_content_for(
                             atomic,
                             horizontal_start,
                             horizontal_end,
+                            vertical_start,
+                            vertical_end,
                             vertical_extras,
                             intrinsic,
                             style: item_text_style.clone(),
@@ -1308,6 +1348,35 @@ fn inline_content_for(
             if style.line_height.is_none() {
                 measured_normal_line_height = measured_normal_line_height.max(measured.height);
             }
+            let (natural_height, natural_ascent) = if style.line_height.is_some() {
+                let natural_style = TextStyle {
+                    line_height: None,
+                    ..style.clone()
+                };
+                let natural = measurer.measure(&text, &natural_style, None);
+                (natural.height, natural.ascent)
+            } else {
+                (measured.height, measured.ascent)
+            };
+            let (natural_ascent, natural_descent) = measurer
+                .font_metrics(&text, style)
+                .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
+            let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
+                // Blink uses integral font ascent/descent metrics when
+                // distributing half-leading. The rounding is observable with
+                // mixed proportional and monospace runs: fractional raw metrics
+                // would either erase or exaggerate the line-box expansion.
+                let natural_ascent = natural_ascent.round();
+                let natural_descent = natural_descent.round();
+                let line_height = line_height.max(style.font.size);
+                let half_leading = (line_height - natural_ascent - natural_descent) / 2.0;
+                (
+                    natural_ascent + half_leading,
+                    natural_descent + half_leading,
+                )
+            } else {
+                (natural_ascent, natural_descent)
+            };
             segments.push(InlineSegment {
                 item: chars[start].item,
                 node_id: chars[start].node_id.clone(),
@@ -1319,6 +1388,8 @@ fn inline_content_for(
                     style.font.size * 1.2
                 },
                 ascent: measured.ascent,
+                layout_ascent,
+                layout_descent,
                 style: style.clone(),
             });
             start = end;
@@ -1433,6 +1504,32 @@ fn inline_content_for(
                 .intrinsic
                 .map(|(_, height)| height + item.vertical_extras)
                 .unwrap_or(token.line_height + item.vertical_extras);
+            let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
+                (outer_height, 0.0)
+            } else {
+                let content_ascent = token
+                    .segments
+                    .iter()
+                    .filter(|segment| segment.item == Some(item_index))
+                    .map(|segment| segment.layout_ascent)
+                    .fold(0.0f64, f64::max);
+                let content_descent = token
+                    .segments
+                    .iter()
+                    .filter(|segment| segment.item == Some(item_index))
+                    .map(|segment| segment.layout_descent)
+                    .fold(0.0f64, f64::max);
+                (
+                    item.vertical_start + content_ascent,
+                    item.vertical_end + content_descent,
+                )
+            };
+            for segment in &mut token.segments {
+                if segment.item == Some(item_index) {
+                    segment.layout_ascent = atomic_layout_ascent;
+                    segment.layout_descent = atomic_layout_descent;
+                }
+            }
             let item_style = item.style.clone();
             if let Some((width, _)) = item.intrinsic {
                 token.segments.clear();
@@ -1443,6 +1540,8 @@ fn inline_content_for(
                     width: width + item.horizontal_start + item.horizontal_end,
                     height: outer_height,
                     ascent: 0.0,
+                    layout_ascent: atomic_layout_ascent,
+                    layout_descent: atomic_layout_descent,
                     style: item_style.clone(),
                 });
                 token.width = width + item.horizontal_start + item.horizontal_end;
@@ -1466,6 +1565,8 @@ fn inline_content_for(
                         width: item.horizontal_start,
                         height: outer_height,
                         ascent: 0.0,
+                        layout_ascent: atomic_layout_ascent,
+                        layout_descent: atomic_layout_descent,
                         style: item_style.clone(),
                     },
                 );
@@ -1478,6 +1579,8 @@ fn inline_content_for(
                     width: item.horizontal_end,
                     height: outer_height,
                     ascent: 0.0,
+                    layout_ascent: atomic_layout_ascent,
+                    layout_descent: atomic_layout_descent,
                     style: item_style,
                 });
             }
@@ -2540,6 +2643,31 @@ struct InlineLine {
     line_height: f64,
 }
 
+fn inline_entries_line_height(
+    entries: &[InlineLineEntry],
+    tokens: &[InlineToken],
+    fallback_line_height: f64,
+) -> f64 {
+    let mut ascent = 0.0f64;
+    let mut descent = 0.0f64;
+    let mut has_content = false;
+    for entry in entries {
+        let Some(token_index) = entry.token else {
+            continue;
+        };
+        for segment in &tokens[token_index].segments {
+            ascent = ascent.max(segment.layout_ascent);
+            descent = descent.max(segment.layout_descent);
+            has_content = true;
+        }
+    }
+    if has_content {
+        (ascent + descent).max(fallback_line_height)
+    } else {
+        fallback_line_height
+    }
+}
+
 fn layout_inline_tokens(
     tokens: &[InlineToken],
     width_limit: Option<f64>,
@@ -2564,12 +2692,15 @@ fn layout_inline_tokens(
         width: &mut f64,
         line_height: &mut f64,
         fallback_line_height: f64,
+        tokens: &[InlineToken],
     ) {
         if !entries.is_empty() {
+            let metrics_line_height =
+                inline_entries_line_height(entries, tokens, fallback_line_height);
             lines.push(InlineLine {
                 entries: std::mem::take(entries),
                 width: *width,
-                line_height: *line_height,
+                line_height: (*line_height).max(metrics_line_height),
             });
         }
         *width = 0.0;
@@ -2584,6 +2715,7 @@ fn layout_inline_tokens(
                 &mut line_width,
                 &mut line_height,
                 fallback_line_height,
+                tokens,
             );
             pending_space = 0.0;
             pending_space_token = None;
@@ -2622,6 +2754,7 @@ fn layout_inline_tokens(
                 &mut line_width,
                 &mut line_height,
                 fallback_line_height,
+                tokens,
             );
             pending_space = 0.0;
             pending_space_token = None;
@@ -2649,6 +2782,7 @@ fn layout_inline_tokens(
         &mut line_width,
         &mut line_height,
         fallback_line_height,
+        tokens,
     );
     lines
 }
@@ -3058,10 +3192,7 @@ fn compute_tree_layout(
                     } else if min_content {
                         Some(0.0)
                     } else {
-                        known_dimensions
-                            .width
-                            .or_else(|| available_space.width.into_option())
-                            .map(f64::from)
+                        available_space.width.into_option().map(f64::from)
                     };
                     let width_limit =
                         width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
@@ -3556,6 +3687,8 @@ mod tests {
                 width,
                 height: 10.0,
                 ascent: 8.0,
+                layout_ascent: 8.0,
+                layout_descent: 2.0,
                 style: test_text_style(),
             }],
             width,
@@ -3855,6 +3988,19 @@ mod tests {
     }
 
     #[test]
+    fn text_transform_uppercase_changes_measured_and_rendered_text() {
+        let mut root = sized_text_root("root", "aa bb", 100.0);
+        root.style.push(declaration(
+            sm::StyleProperty::TextTransform,
+            keyword("uppercase"),
+        ));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "AA BB");
+    }
+
+    #[test]
     fn text_line_fragments_wrap_at_soft_spaces() {
         let tree = layout_test_tree(sized_text_root("root", "aa bb cc", 20.0));
         let lines = &box_by_id(&tree, "root").text_lines;
@@ -4108,6 +4254,73 @@ mod tests {
             Some(9.0)
         );
         assert!((tokens[0].line_height - 25.2).abs() < 0.001);
+        let layout_height = tokens[0]
+            .segments
+            .iter()
+            .map(|segment| segment.layout_ascent + segment.layout_descent)
+            .fold(0.0f64, f64::max);
+        assert!((layout_height - 25.2).abs() < 0.001);
+    }
+
+    struct BrowserRoundedMetricsMeasurer;
+
+    impl TextMeasurer for BrowserRoundedMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let height = style.line_height.unwrap_or(16.0);
+            TextMeasure {
+                width: text.chars().count() as f64 * 5.0,
+                height,
+                ascent: height * 0.75,
+            }
+        }
+
+        fn font_metrics(&mut self, _text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+            if style.font.family == "mono" {
+                Some((12.6, 3.3))
+            } else {
+                Some((13.4, 2.6))
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_line_height_uses_integral_font_metrics_for_half_leading() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(13.5)),
+                declaration(sm::StyleProperty::LineHeight, px(20.925)),
+                declaration(sm::StyleProperty::FontFamily, keyword("sans")),
+            ],
+            &empty,
+            env,
+        );
+        let mut mono = element("mono", "code", vec![text("mono-text", "code")]);
+        mono.style
+            .push(declaration(sm::StyleProperty::FontFamily, keyword("mono")));
+        let nodes = vec![text("plain", "plain"), sm::Node::Element(mono)];
+        let mut measurer = BrowserRoundedMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 20.925);
+        assert!(
+            (height - 20.925).abs() < 0.001,
+            "raw fractional metrics would expand this mixed-font line to 21.275px; got {height}"
+        );
     }
 
     #[test]
@@ -4387,6 +4600,69 @@ mod tests {
             dark: false,
         };
         assert!(!inline_level(&circle, &inherited, env));
+    }
+
+    #[test]
+    fn fixed_width_leaf_text_wraps_at_content_width() {
+        let mut leaf = displayed(
+            element(
+                "leaf",
+                "div",
+                vec![text("leaf-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        leaf.style.extend([
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(10.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(10.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(10.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(10.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+        ]);
+
+        let tree = layout_test_tree(leaf);
+        let leaf_box = box_by_id(&tree, "leaf");
+        assert!(
+            leaf_box.height >= 44.0,
+            "text must wrap at the 80px content width, not the 100px border width: {leaf_box:?}"
+        );
+    }
+
+    #[test]
+    fn inline_flex_leaf_shrinks_to_fit_text() {
+        let link = displayed(
+            element("link", "a", vec![text("link-text", "short")]),
+            "inline-flex",
+        );
+        let tree = layout_test_tree(element("root", "main", vec![sm::Node::Element(link)]));
+        let link_box = box_by_id(&tree, "link");
+        assert!(
+            link_box.width < 100.0,
+            "inline-level flex boxes are shrink-to-fit: {link_box:?}"
+        );
+    }
+
+    #[test]
+    fn inline_flex_elements_are_inline_level_in_mixed_inline_content() {
+        let inner = displayed(
+            element("inner", "span", vec![text("inner-text", "inside")]),
+            "inline-flex",
+        );
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+        };
+        assert!(inline_level(&sm::Node::Element(inner), &inherited, env));
     }
 
     #[test]

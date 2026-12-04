@@ -523,6 +523,72 @@ function cssCustomPropertyText(text: unknown, customProperties: Set<string>): st
   return text;
 }
 
+function splitCssComponents(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote = "";
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quote) {
+      if (character === "\\") index += 1;
+      else if (character === quote) quote = "";
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === "(" || character === "[") {
+      depth += 1;
+    } else if (character === ")" || character === "]") {
+      depth = Math.max(0, depth - 1);
+    } else if (/\s/.test(character) && depth === 0) {
+      if (index > start) parts.push(text.slice(start, index));
+      while (index + 1 < text.length && /\s/.test(text[index + 1])) index += 1;
+      start = index + 1;
+    }
+  }
+  if (text.length > start) parts.push(text.slice(start));
+  return parts;
+}
+
+function sourceCssPropertyName(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  return /^\s*(--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:/.exec(text)?.[1];
+}
+
+function sourceCssValueText(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  const match = /^\s*(?:--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:\s*([\s\S]*?)\s*;?\s*$/.exec(text);
+  const value = match?.[1];
+  return value && !value.includes(";") ? value : undefined;
+}
+
+function shorthandCssTextForProperty(property: string, text: string, sourceText: unknown): string {
+  const source = sourceCssPropertyName(sourceText);
+  const parts = splitCssComponents(text);
+  if (!source || parts.length < 2) return text;
+  const second = parts[1] ?? parts[0];
+  if (source === "margin-inline" || source === "padding-inline" || source === "inset-inline") {
+    if (property.endsWith("Start") || property === "left") return parts[0];
+    if (property.endsWith("End") || property === "right") return second;
+  }
+  if (source === "margin-block" || source === "padding-block" || source === "inset-block") {
+    if (property === "marginTop" || property === "paddingTop" || property === "top")
+      return parts[0];
+    if (property === "marginBottom" || property === "paddingBottom" || property === "bottom")
+      return second;
+  }
+  if (source === "overflow") {
+    if (property === "overflowX") return parts[0];
+    if (property === "overflowY") return second;
+  }
+  if (source === "gap" || source === "grid-gap") {
+    if (property === "rowGap") return parts[0];
+    if (property === "columnGap") return second;
+  }
+  return text;
+}
+
 function resolveStyleValue(
   value: Json,
   property: string,
@@ -530,11 +596,18 @@ function resolveStyleValue(
   tokens: Map<string, Json>,
   depth = 0,
   customProperties: Set<string> = new Set(),
+  sourceText?: unknown,
 ): { value?: Json; unresolved?: Json } {
   if (value.kind === "unresolved") {
-    const text = cssCustomPropertyText(value.text, customProperties);
+    let text = cssCustomPropertyText(value.text, customProperties);
+    if (!text && typeof value.text === "string" && !sourceCssPropertyName(value.text)) {
+      text = cssCustomPropertyText(sourceCssValueText(sourceText), customProperties);
+    }
     if (text && LENGTH_PROPERTIES.has(property))
-      return { value: { kind: "cssText", value: text }, unresolved: value };
+      return {
+        value: { kind: "cssText", value: shorthandCssTextForProperty(property, text, sourceText) },
+        unresolved: value,
+      };
     return { unresolved: value };
   }
   if (depth > 8)
@@ -543,7 +616,15 @@ function resolveStyleValue(
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)
       return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
-    return resolveStyleValue(resolved, property, parentValues, tokens, depth + 1, customProperties);
+    return resolveStyleValue(
+      resolved,
+      property,
+      parentValues,
+      tokens,
+      depth + 1,
+      customProperties,
+      sourceText,
+    );
   }
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
@@ -581,6 +662,7 @@ function computeStyleValues(
       tokens,
       0,
       customProperties,
+      declaration.from?.text,
     );
     if (resolved.unresolved) {
       unresolved.push({
