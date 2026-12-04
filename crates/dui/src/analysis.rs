@@ -1370,9 +1370,6 @@ fn execute_with_locales(
     coverage["observedBranchOutcomes"] = json!(expected.intersection(&hits).count());
     let mock_diagnostics = collect_mock_diagnostics(spec, analysis, &cells);
     let mut report = json!({"browser":browser_version,"os":std::env::consts::OS,"scenarios":rounds,"discoveredRoutes":discovered_routes,"unobservedSlots":unseen,"diagnostics":analysis["diagnostics"],"sourceFiles":analysis["sourceFiles"],"versions":analysis["versions"],"compiler":analysis["compiler"],"path":spec["path"],"remainingPlans":remaining,"coverage":coverage,"unobservedBranches":expected.difference(&hits).collect::<Vec<_>>(),"runtimeOnlyInstrumentedBranches":hits.difference(&expected).collect::<Vec<_>>(),"cells":cells});
-    if let Some(startup) = crate::chromium::browser_startup_report() {
-        report["browserStartup"] = startup;
-    }
     if !primitive_limitations.is_empty() {
         report["primitiveLimitations"] = json!(primitive_limitations);
     }
@@ -1527,6 +1524,9 @@ fn execute_with_locales(
             }
             report["htmlReflow"] = reflow;
         }
+    }
+    if let Some(startup) = crate::chromium::browser_startup_report() {
+        report["browserStartup"] = startup;
     }
     // Map cards draw a small copy of each capture while they are small on screen (#350). It is
     // derived from the PNG, so cached captures get theirs here too.
