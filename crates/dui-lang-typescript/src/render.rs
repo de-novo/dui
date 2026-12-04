@@ -990,17 +990,25 @@ fn object_merge_expr(base: &m::Expr, overlay: &m::Expr) -> m::Expr {
             properties.extend(overlay_properties.clone());
             m::Expr::Object { properties }
         }
-        _ => m::Expr::Opaque {
-            text: "useRender merged style".into(),
-            reads: vec![base.clone(), overlay.clone()],
-        },
+        _ => {
+            let mut reads = Vec::new();
+            push_direct_reads(base, &mut reads);
+            push_direct_reads(overlay, &mut reads);
+            m::Expr::Opaque {
+                text: "useRender merged style".into(),
+                reads,
+            }
+        }
     }
 }
 
 fn event_merge_expr(render: &m::Expr, internal: &m::Expr) -> m::Expr {
+    let mut reads = Vec::new();
+    push_direct_reads(render, &mut reads);
+    push_direct_reads(internal, &mut reads);
     m::Expr::Opaque {
         text: "useRender merged event handler".into(),
-        reads: vec![render.clone(), internal.clone()],
+        reads,
     }
 }
 
@@ -1324,12 +1332,18 @@ fn push_binding_pattern_names(
         m::BindingPattern::Identifier { name } => {
             bound.insert(name.clone());
         }
-        m::BindingPattern::Object { properties } => {
+        m::BindingPattern::Rest { name } => {
+            bound.insert(name.clone());
+        }
+        m::BindingPattern::Object { properties, .. } => {
             bound.extend(properties.values().cloned());
         }
         m::BindingPattern::Array { items, rest } => {
             bound.extend(items.iter().cloned());
             bound.extend(rest.iter().cloned());
+        }
+        m::BindingPattern::Default { pattern, .. } => {
+            push_binding_pattern_names(pattern, bound);
         }
     }
 }
@@ -1339,41 +1353,37 @@ fn push_program_direct_reads(
     bound: &std::collections::BTreeSet<String>,
     reads: &mut Vec<m::Expr>,
 ) {
+    let mut scope = bound.clone();
     for statement in statements {
         match statement {
             m::ProgramStatement::Declare { pattern, value, .. } => {
                 if let Some(value) = value {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
-                let mut inner = bound.clone();
-                push_binding_pattern_names(pattern, &mut inner);
-                // Later statements receive the widened scope from their caller only when the
-                // extractor models declaration chains. Inside a program the binding is local,
-                // so reads of it need not be host reads; treating it as bound here is safe.
-                let _ = inner;
+                push_binding_pattern_names(pattern, &mut scope);
             }
             m::ProgramStatement::Assign { value, .. } => {
-                push_direct_reads_in_scope(value, bound, reads)
+                push_direct_reads_in_scope(value, &scope, reads)
             }
             m::ProgramStatement::Evaluate { expression } => {
-                push_direct_reads_in_scope(expression, bound, reads)
+                push_direct_reads_in_scope(expression, &scope, reads)
             }
             m::ProgramStatement::If {
                 condition,
                 consequent,
                 alternate,
             } => {
-                push_direct_reads_in_scope(condition, bound, reads);
-                push_program_direct_reads(consequent, bound, reads);
-                push_program_direct_reads(alternate, bound, reads);
+                push_direct_reads_in_scope(condition, &scope, reads);
+                push_program_direct_reads(consequent, &scope, reads);
+                push_program_direct_reads(alternate, &scope, reads);
             }
             m::ProgramStatement::ForOf {
                 pattern,
                 source,
                 body,
             } => {
-                push_direct_reads_in_scope(source, bound, reads);
-                let mut inner = bound.clone();
+                push_direct_reads_in_scope(source, &scope, reads);
+                let mut inner = scope.clone();
                 push_binding_pattern_names(pattern, &mut inner);
                 push_program_direct_reads(body, &inner, reads);
             }
@@ -1383,8 +1393,8 @@ fn push_program_direct_reads(
                 update,
                 body,
             } => {
-                push_program_direct_reads(init, bound, reads);
-                let mut inner = bound.clone();
+                let mut inner = scope.clone();
+                push_program_direct_reads(init, &inner, reads);
                 for statement in init {
                     if let m::ProgramStatement::Declare { pattern, .. } = statement {
                         push_binding_pattern_names(pattern, &mut inner);
@@ -1399,23 +1409,23 @@ fn push_program_direct_reads(
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
             m::ProgramStatement::Return { value } => {
                 if let Some(value) = value {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
             }
             m::ProgramStatement::Push { target, values } => {
-                push_direct_reads_in_scope(target, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
                 for value in values {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
             }
             m::ProgramStatement::SetAdd { target, value } => {
-                push_direct_reads_in_scope(target, bound, reads);
-                push_direct_reads_in_scope(value, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
             }
             m::ProgramStatement::MapSet { target, key, value } => {
-                push_direct_reads_in_scope(target, bound, reads);
-                push_direct_reads_in_scope(key, bound, reads);
-                push_direct_reads_in_scope(value, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(key, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
             }
         }
     }
@@ -1826,11 +1836,14 @@ impl Context<'_> {
                 .into_iter()
                 .any(|child| uses_name(file, child, name))
         }
-        substitutions
+        let mut reads = Vec::new();
+        for (_, expr) in substitutions
             .iter()
             .filter(|(name, _)| uses_name(self.file, node, name))
-            .map(|(_, expr)| expr.clone())
-            .collect()
+        {
+            push_direct_reads(expr, &mut reads);
+        }
+        reads
     }
 
     /// Lower a bounded expression inside a single-return project function after replacing
@@ -3395,6 +3408,11 @@ impl Context<'_> {
         }
     }
 
+    fn pure_expression_lazy(&self, n: Ast<'_>) -> Option<m::Expr> {
+        crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()))
+            .compile_render_expression_lazy(self.file, n)
+    }
+
     fn pure_expression_with_locals(
         &self,
         n: Ast<'_>,
@@ -3861,166 +3879,6 @@ impl Context<'_> {
         }
     }
 
-    fn lucide_children(
-        &self,
-        icon: &crate::registry_package::LucideIcon,
-        id: &str,
-        location: &m::Location,
-    ) -> Vec<m::Node> {
-        icon.nodes
-            .iter()
-            .enumerate()
-            .map(|(index, child)| {
-                m::Node::Element(m::Element {
-                    prop_sources: vec![],
-                    id: format!("{id}.{index}"),
-                    tag: child.tag.clone(),
-                    role: None,
-                    module: None,
-                    package: None,
-                    class_evidence: None,
-                    props: child
-                        .props
-                        .iter()
-                        .map(|(key, value)| {
-                            (
-                                key.clone(),
-                                m::Expr::Literal {
-                                    value: value.clone(),
-                                },
-                            )
-                        })
-                        .collect(),
-                    style: vec![],
-                    unresolved_style: vec![],
-                    children: vec![],
-                    location: location.clone(),
-                })
-            })
-            .collect()
-    }
-
-    fn literal_number(value: &m::Expr) -> Option<f64> {
-        match value {
-            m::Expr::Literal { value } => value.as_f64(),
-            _ => None,
-        }
-    }
-
-    fn apply_lucide_props(&self, el: &mut m::Element, default_size: f64, provider: bool) {
-        if !el.props.contains_key("width") {
-            el.props.insert(
-                "width".into(),
-                if provider {
-                    m::Expr::Opaque {
-                        text: "LucideProvider size".into(),
-                        reads: vec![],
-                    }
-                } else {
-                    m::Expr::Literal {
-                        value: default_size.into(),
-                    }
-                },
-            );
-        }
-        if !el.props.contains_key("height") {
-            el.props.insert(
-                "height".into(),
-                if provider {
-                    m::Expr::Opaque {
-                        text: "LucideProvider size".into(),
-                        reads: vec![],
-                    }
-                } else {
-                    m::Expr::Literal {
-                        value: default_size.into(),
-                    }
-                },
-            );
-        }
-        for (key, value) in [
-            (
-                "viewBox",
-                format!("0 0 {default_size} {default_size}").into(),
-            ),
-            ("fill", "none".into()),
-            ("stroke", "currentColor".into()),
-            ("stroke-width", 2.0.into()),
-            ("stroke-linecap", "round".into()),
-            ("stroke-linejoin", "round".into()),
-        ] {
-            el.props
-                .entry(key.into())
-                .or_insert(m::Expr::Literal { value });
-        }
-        if provider {
-            if !el.props.contains_key("color") {
-                el.props.insert(
-                    "stroke".into(),
-                    m::Expr::Opaque {
-                        text: "LucideProvider color".into(),
-                        reads: vec![],
-                    },
-                );
-            }
-            if !el.props.contains_key("strokeWidth") {
-                el.props.insert(
-                    "stroke-width".into(),
-                    m::Expr::Opaque {
-                        text: "LucideProvider strokeWidth".into(),
-                        reads: vec![],
-                    },
-                );
-            }
-        }
-        let size = el.props.remove("size");
-        if let Some(size) = size {
-            el.props.insert("width".into(), size.clone());
-            el.props.insert("height".into(), size);
-        }
-        if let Some(color) = el.props.remove("color") {
-            el.props.insert("stroke".into(), color);
-        }
-        let stroke_width = el.props.remove("strokeWidth");
-        let absolute = el
-            .props
-            .remove("absoluteStrokeWidth")
-            .and_then(|value| match value {
-                m::Expr::Literal { value } => value.as_bool(),
-                _ => None,
-            })
-            .unwrap_or(false);
-        if let Some(stroke_width) = stroke_width {
-            let width = if absolute {
-                Self::literal_number(&stroke_width).and_then(|stroke| {
-                    el.props
-                        .get("width")
-                        .and_then(Self::literal_number)
-                        .filter(|size| *size != 0.0)
-                        .map(|size| stroke * default_size / size)
-                })
-            } else {
-                None
-            };
-            el.props.insert(
-                "stroke-width".into(),
-                width.map_or(stroke_width, |width| m::Expr::Literal {
-                    value: width.into(),
-                }),
-            );
-        } else if absolute
-            && let Some(width) = el.props.get("width").and_then(Self::literal_number)
-            && width != 0.0
-        {
-            el.props.insert(
-                "stroke-width".into(),
-                m::Expr::Literal {
-                    value: (2.0 * default_size / width).into(),
-                },
-            );
-        }
-    }
-
     fn use_render_props<'tree>(
         &mut self,
         input: Option<Ast<'tree>>,
@@ -4290,9 +4148,11 @@ impl Context<'_> {
                         continue;
                     }
                     if key == "ref" {
+                        let mut reads = Vec::new();
+                        push_direct_reads(value, &mut reads);
                         let merged = m::Expr::Opaque {
                             text: "useRender ref merging is unresolved".into(),
-                            reads: vec![value.clone()],
+                            reads,
                         };
                         el.props.insert(key.clone(), merged);
                         continue;
@@ -4922,7 +4782,12 @@ impl Context<'_> {
                 _ => return None,
             }
         }
-        (!properties.is_empty()).then_some(m::BindingPattern::Object { properties })
+        (!properties.is_empty()).then_some(m::BindingPattern::Object {
+            properties,
+            rest: None,
+            defaults: BTreeMap::new(),
+            unsupported_defaults: Default::default(),
+        })
     }
     pub(crate) fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
         let parameters = self.parameter_nodes(n);
@@ -4937,9 +4802,17 @@ impl Context<'_> {
             .iter()
             .flat_map(|pattern| match pattern {
                 m::BindingPattern::Identifier { name } => vec![name.clone()],
-                m::BindingPattern::Object { properties } => properties.values().cloned().collect(),
+                m::BindingPattern::Rest { name } => vec![name.clone()],
+                m::BindingPattern::Object { properties, .. } => {
+                    properties.values().cloned().collect()
+                }
                 m::BindingPattern::Array { items, rest } => {
                     items.iter().cloned().chain(rest.iter().cloned()).collect()
+                }
+                m::BindingPattern::Default { pattern, .. } => {
+                    let mut names = std::collections::BTreeSet::new();
+                    push_binding_pattern_names(pattern, &mut names);
+                    names.into_iter().collect()
                 }
             })
             .collect::<std::collections::BTreeSet<_>>();
@@ -4957,11 +4830,26 @@ impl Context<'_> {
         })
     }
     fn is_react_create_element(&self, n: Ast<'_>) -> bool {
-        field(n, "function").is_some_and(|function| {
-            function.kind() == "member_expression"
-                && self.file.name(function, "property") == Some("createElement")
-                && field(function, "object").is_some_and(|object| self.file.text(object) == "React")
-        })
+        let Some(function) = field(n, "function") else {
+            return false;
+        };
+        if function.kind() == "identifier" {
+            return self
+                .file
+                .bindings
+                .get(self.file.text(function))
+                .is_some_and(|(module, export)| module == "react" && export == "createElement");
+        }
+        function.kind() == "member_expression"
+            && self.file.name(function, "property") == Some("createElement")
+            && field(function, "object").is_some_and(|object| {
+                object.kind() == "identifier"
+                    && self.file.bindings.get(self.file.text(object)).is_some_and(
+                        |(module, export)| {
+                            module == "react" && matches!(export.as_str(), "default" | "*")
+                        },
+                    )
+            })
     }
     fn unique_declarator<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
         let mut pending = vec![file.tree.root_node()];
@@ -5278,6 +5166,7 @@ impl Context<'_> {
                     on: m::Expr::Context {
                         context: BASE_UI_DIALOG_CONTEXT.into(),
                         path: vec![],
+                        default: None,
                     },
                     arms: vec![
                         m::Arm {
@@ -5584,47 +5473,21 @@ impl Context<'_> {
                 location,
             });
         }
-        let lucide_icon = if component.is_none() {
-            binding
-                .and_then(|(module, export)| {
-                    (module == "lucide-react")
-                        .then(|| self.registry?.lucide_icon(&self.file.path, export))
-                        .flatten()
-                })
-                .or_else(|| {
-                    alias.as_ref().and_then(|(module, export)| {
-                        (module == "lucide-react")
-                            .then(|| self.registry?.lucide_icon(&self.file.path, export))
-                            .flatten()
-                    })
-                })
-        } else {
-            None
-        };
         let mut el = m::Element {
             prop_sources: vec![],
             id: id.clone(),
-            tag: lucide_icon.map_or_else(
-                || {
-                    alias
-                        .as_ref()
-                        .map_or_else(|| name.into(), |(_, export)| export.clone())
-                },
-                |_| "svg".into(),
-            ),
+            tag: alias
+                .as_ref()
+                .map_or_else(|| name.into(), |(_, export)| export.clone()),
             role: None,
-            module: if lucide_icon.is_some() {
-                None
-            } else {
-                alias.map(|(module, _)| module).or_else(|| {
-                    binding
-                        .filter(|(module, _)| {
-                            !module.starts_with('.') && !self.files.contains_key(module)
-                        })
-                        .map(|(module, _)| module.clone())
-                })
-            },
-            package: lucide_icon.map(|icon| icon.provenance.clone()),
+            module: alias.map(|(module, _)| module).or_else(|| {
+                binding
+                    .filter(|(module, _)| {
+                        !module.starts_with('.') && !self.files.contains_key(module)
+                    })
+                    .map(|(module, _)| module.clone())
+            }),
+            package: None,
             props: BTreeMap::new(),
             class_evidence: None,
             style: vec![],
@@ -5632,10 +5495,25 @@ impl Context<'_> {
             children: vec![],
             location: location.clone(),
         };
+        let package_callee =
+            if name.starts_with(char::is_uppercase) && component.is_none() && !name.contains('.') {
+                field(open, "name")
+                    .filter(|name_node| name_node.kind() == "identifier")
+                    .and_then(|name_node| {
+                        symbol(self.files, self.file, name).and_then(|(target, _)| {
+                            (target.path.contains("node_modules/")
+                                && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
+                            .then(|| self.pure_expression_lazy(name_node))
+                            .flatten()
+                        })
+                    })
+            } else {
+                None
+            };
         if name.starts_with(char::is_uppercase)
             && component.is_none()
             && el.module.is_none()
-            && lucide_icon.is_none()
+            && package_callee.is_none()
         {
             return self.placeholder(n, id, "Unresolved component");
         }
@@ -5955,37 +5833,37 @@ impl Context<'_> {
         el.style
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
         let authored_children = self.child_nodes(n, &id);
-        if let Some(icon) = lucide_icon {
-            if name.starts_with(char::is_uppercase) {
-                self.apply_sheet_classes(open, &mut el, class_text.as_deref());
+        el.children = authored_children;
+        if let Some(callee) = package_callee {
+            if !prop_sources.is_empty() {
+                return self.placeholder(n, id, "Unsupported package component prop spread");
             }
-            self.apply_lucide_props(
-                &mut el,
-                icon.size,
-                self.registry
-                    .is_some_and(|registry| registry.lucide_provider_used()),
-            );
-            // lucide documents the `lucide` class for every icon. Any icon-specific
-            // companion class is not fixed public evidence for every installed version,
-            // so keep the class input open rather than allowing absence proofs.
-            let mut classes = vec![
-                m::Expr::Literal {
-                    value: "lucide".into(),
-                },
-                m::Expr::Opaque {
-                    text: "lucide-react package icon classes".into(),
-                    reads: vec![],
-                },
-            ];
-            if let Some(class_name) = el.props.remove("className") {
-                classes.push(class_name);
+            let mut properties = el.props;
+            let children = el.children;
+            if !children.is_empty() {
+                let value = if children.len() == 1 {
+                    let mut children = children;
+                    m::Expr::NodeValue {
+                        node: Box::new(children.remove(0)),
+                    }
+                } else {
+                    m::Expr::Array {
+                        items: children
+                            .into_iter()
+                            .map(|child| m::Expr::NodeValue {
+                                node: Box::new(child),
+                            })
+                            .collect(),
+                    }
+                };
+                properties.insert("children".into(), value);
             }
-            el.props
-                .insert("className".into(), m::Expr::Array { items: classes });
-            el.children = self.lucide_children(icon, &id, &location);
-            el.children.extend(authored_children);
-        } else {
-            el.children = authored_children;
+            return m::Node::Invoke(m::Invoke {
+                id,
+                callee,
+                arguments: vec![m::Expr::Object { properties }],
+                location,
+            });
         }
         if let Some(component) = component {
             m::Node::Instance(m::Instance {

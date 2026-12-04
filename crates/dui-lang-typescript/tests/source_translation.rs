@@ -920,7 +920,7 @@ export default function App() {
             found = function.parameters.iter().any(|parameter| {
                 matches!(
                     parameter,
-                    m::BindingPattern::Object { properties } if properties.get("filter").is_some()
+                    m::BindingPattern::Object { properties, .. } if properties.get("filter").is_some()
                 )
             });
         }

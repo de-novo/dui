@@ -69,6 +69,38 @@ fn registry_classes(model: &m::SourceModel) -> Vec<m::RegistryClass> {
 }
 
 #[test]
+fn installed_class_helper_implementation_keeps_the_package_semantic_binding() {
+    let dir = tempfile::tempdir().expect("project");
+    let package = dir.path().join("node_modules/clsx");
+    write(
+        &package.join("package.json"),
+        r#"{"name":"clsx","version":"2.1.1","main":"./dist/clsx.mjs"}"#,
+    );
+    write(
+        &package.join("dist/clsx.mjs"),
+        "export default function clsx() { return ''; }
+",
+    );
+    write(
+        &dir.path().join("App.tsx"),
+        r#"import clsx from "clsx";
+export default function App() {
+  return <div className={clsx("a", "b")} />;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let classes = registry_classes(&model);
+    assert!(
+        classes
+            .iter()
+            .any(|class| class.helper == m::RegistryClassHelper::Clsx
+                && class.package == "clsx@2.1.1"),
+        "the installed implementation must not hide the documented package binding: {classes:#?}"
+    );
+}
+
+#[test]
 fn installed_clsx_and_cn_calls_carry_versioned_provenance() {
     let model = extract_source(
         &[("clsx", "2.1.1"), ("cn", "0.5.2")],
