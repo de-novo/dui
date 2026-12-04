@@ -1,5 +1,7 @@
 # Web 查看器架构
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。
+
 [English](../en/web-viewer.md) | 简体中文 | [한국어](../ko/web-viewer.md)
 
 ## 1. 范围与入口
