@@ -990,17 +990,25 @@ fn object_merge_expr(base: &m::Expr, overlay: &m::Expr) -> m::Expr {
             properties.extend(overlay_properties.clone());
             m::Expr::Object { properties }
         }
-        _ => m::Expr::Opaque {
-            text: "useRender merged style".into(),
-            reads: vec![base.clone(), overlay.clone()],
-        },
+        _ => {
+            let mut reads = Vec::new();
+            push_direct_reads(base, &mut reads);
+            push_direct_reads(overlay, &mut reads);
+            m::Expr::Opaque {
+                text: "useRender merged style".into(),
+                reads,
+            }
+        }
     }
 }
 
 fn event_merge_expr(render: &m::Expr, internal: &m::Expr) -> m::Expr {
+    let mut reads = Vec::new();
+    push_direct_reads(render, &mut reads);
+    push_direct_reads(internal, &mut reads);
     m::Expr::Opaque {
         text: "useRender merged event handler".into(),
-        reads: vec![render.clone(), internal.clone()],
+        reads,
     }
 }
 
@@ -1345,41 +1353,37 @@ fn push_program_direct_reads(
     bound: &std::collections::BTreeSet<String>,
     reads: &mut Vec<m::Expr>,
 ) {
+    let mut scope = bound.clone();
     for statement in statements {
         match statement {
             m::ProgramStatement::Declare { pattern, value, .. } => {
                 if let Some(value) = value {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
-                let mut inner = bound.clone();
-                push_binding_pattern_names(pattern, &mut inner);
-                // Later statements receive the widened scope from their caller only when the
-                // extractor models declaration chains. Inside a program the binding is local,
-                // so reads of it need not be host reads; treating it as bound here is safe.
-                let _ = inner;
+                push_binding_pattern_names(pattern, &mut scope);
             }
             m::ProgramStatement::Assign { value, .. } => {
-                push_direct_reads_in_scope(value, bound, reads)
+                push_direct_reads_in_scope(value, &scope, reads)
             }
             m::ProgramStatement::Evaluate { expression } => {
-                push_direct_reads_in_scope(expression, bound, reads)
+                push_direct_reads_in_scope(expression, &scope, reads)
             }
             m::ProgramStatement::If {
                 condition,
                 consequent,
                 alternate,
             } => {
-                push_direct_reads_in_scope(condition, bound, reads);
-                push_program_direct_reads(consequent, bound, reads);
-                push_program_direct_reads(alternate, bound, reads);
+                push_direct_reads_in_scope(condition, &scope, reads);
+                push_program_direct_reads(consequent, &scope, reads);
+                push_program_direct_reads(alternate, &scope, reads);
             }
             m::ProgramStatement::ForOf {
                 pattern,
                 source,
                 body,
             } => {
-                push_direct_reads_in_scope(source, bound, reads);
-                let mut inner = bound.clone();
+                push_direct_reads_in_scope(source, &scope, reads);
+                let mut inner = scope.clone();
                 push_binding_pattern_names(pattern, &mut inner);
                 push_program_direct_reads(body, &inner, reads);
             }
@@ -1389,8 +1393,8 @@ fn push_program_direct_reads(
                 update,
                 body,
             } => {
-                push_program_direct_reads(init, bound, reads);
-                let mut inner = bound.clone();
+                let mut inner = scope.clone();
+                push_program_direct_reads(init, &inner, reads);
                 for statement in init {
                     if let m::ProgramStatement::Declare { pattern, .. } = statement {
                         push_binding_pattern_names(pattern, &mut inner);
@@ -1405,23 +1409,23 @@ fn push_program_direct_reads(
             m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
             m::ProgramStatement::Return { value } => {
                 if let Some(value) = value {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
             }
             m::ProgramStatement::Push { target, values } => {
-                push_direct_reads_in_scope(target, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
                 for value in values {
-                    push_direct_reads_in_scope(value, bound, reads);
+                    push_direct_reads_in_scope(value, &scope, reads);
                 }
             }
             m::ProgramStatement::SetAdd { target, value } => {
-                push_direct_reads_in_scope(target, bound, reads);
-                push_direct_reads_in_scope(value, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
             }
             m::ProgramStatement::MapSet { target, key, value } => {
-                push_direct_reads_in_scope(target, bound, reads);
-                push_direct_reads_in_scope(key, bound, reads);
-                push_direct_reads_in_scope(value, bound, reads);
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(key, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
             }
         }
     }
@@ -1832,11 +1836,14 @@ impl Context<'_> {
                 .into_iter()
                 .any(|child| uses_name(file, child, name))
         }
-        substitutions
+        let mut reads = Vec::new();
+        for (_, expr) in substitutions
             .iter()
             .filter(|(name, _)| uses_name(self.file, node, name))
-            .map(|(_, expr)| expr.clone())
-            .collect()
+        {
+            push_direct_reads(expr, &mut reads);
+        }
+        reads
     }
 
     /// Lower a bounded expression inside a single-return project function after replacing
@@ -4141,9 +4148,11 @@ impl Context<'_> {
                         continue;
                     }
                     if key == "ref" {
+                        let mut reads = Vec::new();
+                        push_direct_reads(value, &mut reads);
                         let merged = m::Expr::Opaque {
                             text: "useRender ref merging is unresolved".into(),
-                            reads: vec![value.clone()],
+                            reads,
                         };
                         el.props.insert(key.clone(), merged);
                         continue;
