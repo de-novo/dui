@@ -7,6 +7,7 @@ mod chromium;
 mod coverage;
 mod design_audit;
 mod electron;
+mod expand_image_assets;
 mod gpui;
 mod host;
 mod html_map;
@@ -460,8 +461,12 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         },
     )
     .map_err(|e| failure(3, &e.to_string()))?;
+    let mut expanded_model =
+        serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+    let materialized =
+        expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
     let model_json =
-        serde_json::to_vec_pretty(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+        serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(cascade_report_path) = cascade_report_path {
         let report_json = serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
             .map_err(|e| failure(3, &e.to_string()))?;
@@ -484,6 +489,11 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             "component": component,
             "output": out_path,
             "report": expanded.report,
+            "materializedImages": {
+                "linked": materialized.linked,
+                "copied": materialized.copied,
+                "bytes": materialized.bytes,
+            },
         }))
     } else {
         Ok(json!({

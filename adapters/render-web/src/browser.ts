@@ -1495,7 +1495,8 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
-      name === "intrinsicHeight"
+      name === "intrinsicHeight" ||
+      ((name === "src" || name === "srcset") && (node.tag === "img" || node.role === "image"))
     )
       continue;
     if (expressionProblem(expression as Json)) continue;
@@ -1883,7 +1884,18 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         fragment.append(renderNode(child, parentValues, textOnlyHost));
       return fragment;
     }
-    const element = createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
+    const imageNode = node.tag === "img" || node.role === "image";
+    const imageAsset = imageNode ? evaluateExpr(node.props?.assetSrc as Json, scope) : undefined;
+    const missingImageBytes =
+      imageNode &&
+      !(
+        typeof imageAsset === "string" &&
+        imageAsset.length > 0 &&
+        scope.input.assetBaseUrl.length > 0
+      );
+    const element = missingImageBytes
+      ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
+      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
     element.dataset.duiNode = node.id;
     if (node.id) targets.set(node.id, element);
     applyProps(element, node, scope);
@@ -1906,6 +1918,21 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     rendered.push({ element, node, parentValues, scope, label });
     applyResolvedStyle(element, computed.values, input, node.role);
     applyInlineStyleProp(element, node, scope);
+    if (missingImageBytes) {
+      const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
+      const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
+      if (
+        typeof intrinsicWidth === "number" &&
+        typeof intrinsicHeight === "number" &&
+        intrinsicWidth > 0 &&
+        intrinsicHeight > 0 &&
+        computed.values.width === undefined &&
+        computed.values.height === undefined
+      ) {
+        element.style.width = `${intrinsicWidth}px`;
+        element.style.height = `${intrinsicHeight}px`;
+      }
+    }
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
     const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);

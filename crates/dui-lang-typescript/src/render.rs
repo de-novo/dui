@@ -5965,18 +5965,25 @@ impl Context<'_> {
                 self.registry
                     .is_some_and(|registry| registry.lucide_provider_used()),
             );
-            // lucide documents the `lucide` class for every icon. Any icon-specific
-            // companion class is not fixed public evidence for every installed version,
-            // so keep the class input open rather than allowing absence proofs.
-            let mut classes = vec![
-                m::Expr::Literal {
-                    value: "lucide".into(),
-                },
-                m::Expr::Opaque {
+            // lucide documents the `lucide` class for every icon. Icon data in versions
+            // that carry a static `name`/`aliases` object also determines the companion
+            // classes; older opaque package shapes stay open rather than allowing absence proofs.
+            let mut classes = vec![m::Expr::Literal {
+                value: "lucide".into(),
+            }];
+            if let Some(name) = &icon.name {
+                classes.push(m::Expr::Literal {
+                    value: format!("lucide-{name}").into(),
+                });
+                classes.extend(icon.aliases.iter().map(|alias| m::Expr::Literal {
+                    value: format!("lucide-{alias}").into(),
+                }));
+            } else {
+                classes.push(m::Expr::Opaque {
                     text: "lucide-react package icon classes".into(),
                     reads: vec![],
-                },
-            ];
+                });
+            }
             if let Some(class_name) = el.props.remove("className") {
                 classes.push(class_name);
             }

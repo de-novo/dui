@@ -443,6 +443,106 @@ pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Lengt
     })
 }
 
+/// Parse the bounded CSS `transform` shorthand for two-dimensional translate, scale and
+/// rotate functions. Functions outside that closed subset stay unresolved.
+pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
+    let raw = raw.trim();
+    if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
+        return None;
+    }
+    let parts = css_components(raw)?;
+    let mut operations = Vec::new();
+    for part in parts {
+        let open = part.find('(')?;
+        if !part.ends_with(')') {
+            return None;
+        }
+        let name = &part[..open];
+        let inner = &part[open + 1..part.len() - 1];
+        let args: Vec<&str> = if inner.contains(',') {
+            inner.split(',').map(str::trim).collect()
+        } else {
+            inner.split_ascii_whitespace().collect()
+        };
+        let operation = match (name, args.as_slice()) {
+            ("translate", [x]) | ("translate", [x, _]) if args.len() <= 2 => {
+                let y = if args.len() == 2 {
+                    parse_length(args[1])?
+                } else {
+                    m::Length {
+                        value: 0.,
+                        unit: m::LengthUnit::Px,
+                    }
+                };
+                m::TransformOperation::Translate(m::TranslateOperation {
+                    translate: m::TranslateAxes {
+                        x: parse_length(x)?,
+                        y,
+                    },
+                })
+            }
+            ("translateX", [x]) | ("translateY", [x]) => {
+                let zero = m::Length {
+                    value: 0.,
+                    unit: m::LengthUnit::Px,
+                };
+                let (x, y) = if name == "translateX" {
+                    (parse_length(x)?, zero)
+                } else {
+                    (zero, parse_length(x)?)
+                };
+                m::TransformOperation::Translate(m::TranslateOperation {
+                    translate: m::TranslateAxes { x, y },
+                })
+            }
+            ("scale", [x]) | ("scale", [x, _]) if args.len() <= 2 => {
+                let x = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
+                let y = if args.len() == 2 {
+                    args[1]
+                        .trim()
+                        .parse::<f64>()
+                        .ok()
+                        .filter(|v| v.is_finite())?
+                } else {
+                    x
+                };
+                m::TransformOperation::Scale(m::ScaleOperation {
+                    scale: m::ScaleAxes { x, y },
+                })
+            }
+            ("scaleX", [x]) | ("scaleY", [x]) => {
+                let value = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
+                let (x, y) = if name == "scaleX" {
+                    (value, 1.0)
+                } else {
+                    (1.0, value)
+                };
+                m::TransformOperation::Scale(m::ScaleOperation {
+                    scale: m::ScaleAxes { x, y },
+                })
+            }
+            ("rotate", [degrees]) => {
+                let degrees = degrees
+                    .strip_suffix("deg")
+                    .unwrap_or(degrees)
+                    .trim()
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())?;
+                m::TransformOperation::Rotate(m::RotateOperation {
+                    rotate: m::RotateDegrees { degrees },
+                })
+            }
+            _ => return None,
+        };
+        operations.push(operation);
+    }
+    // CSS transform lists apply right-to-left to the painted point, so the model's
+    // paint-time order is the reverse of the written order.
+    operations.reverse();
+    (!operations.is_empty()).then_some(V::Transforms { operations })
+}
+
 pub fn nonnegative_length(value: &V) -> bool {
     match value {
         V::Length { value, .. } => *value >= 0.,
@@ -831,4 +931,26 @@ pub fn css_ident(raw: &str) -> Option<String> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transform_parses_bounded_translate_scale_and_rotate() {
+        let Some(V::Transforms { operations }) =
+            transform_value("translate(-50%, 1rem)", numeric_length)
+        else {
+            panic!("translate transform");
+        };
+        assert_eq!(operations.len(), 1);
+        let Some(V::Transforms { operations }) =
+            transform_value("scale(2) rotate(15deg)", numeric_length)
+        else {
+            panic!("scale rotate transform");
+        };
+        assert_eq!(operations.len(), 2);
+        assert!(transform_value("matrix(1, 0, 0, 1, 0, 0)", numeric_length).is_none());
+    }
 }

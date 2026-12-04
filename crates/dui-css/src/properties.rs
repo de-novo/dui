@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 pub const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
     ("translate", P::Transform),
+    ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),
     ("transform-origin", P::TransformOriginY),
     ("order", P::Order),
