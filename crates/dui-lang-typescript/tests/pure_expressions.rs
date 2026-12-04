@@ -14,6 +14,70 @@ fn model_text(model: &m::SourceModel) -> String {
 }
 
 #[test]
+fn context_catalog_functions_compile_when_bounded() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "messages.ts",
+        r#"
+export const TEXTS = {
+  en: {
+    simple: "ok",
+    label: (count) => `${count} total`,
+    fixed: (value) => `${value.toFixed(1)}%`,
+  },
+  alt: {
+    simple: "alt",
+    label: (count) => `${count} alt`,
+    fixed: (value) => `${value.toFixed(1)}%`,
+  },
+};
+"#,
+    );
+    write(
+        dir.path(),
+        "locale.tsx",
+        r#"
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { TEXTS } from "./messages";
+const LocaleContext = createContext({ locale: "en", t: TEXTS.en });
+export function LocaleProvider({children}: {children: ReactNode}) {
+  const [locale] = useState("en");
+  return <LocaleContext.Provider value={{ locale, t: TEXTS[locale] }}>{children}</LocaleContext.Provider>;
+}
+export function useText() { return useContext(LocaleContext); }
+"#,
+    );
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+import { useText } from "./locale";
+export default function App() {
+  const { t } = useText();
+  return <main>{t.label(2)}{t.fixed(4.25)}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let slot = app
+        .slots
+        .iter()
+        .find(|slot| slot.name == "t")
+        .expect("t slot");
+    let text = serde_json::to_string(&slot.initial).expect("initial json");
+    assert!(text.contains("\"kind\":\"function\""), "{text}");
+    assert!(text.contains("\"name\":\"number.toFixed\""), "{text}");
+    assert!(!text.contains("(count) =>"), "{text}");
+}
+
+#[test]
 fn pure_project_functions_compile_across_files_with_closures_memo_and_builtins() {
     let dir = tempfile::tempdir().expect("fixture");
     write(
@@ -64,6 +128,7 @@ export default function App({row}: {row: {key: string}}) {
     {encodeURIComponent(row.key)}
     {row.key.replace("a", "b")}
     {row.key.slice(1)}
+    {(2.675).toFixed(2)}
     {[1,2,3].filter((n) => n > 1).map((n) => String(n))}
     {Boolean([1,2,3].map((n) => n).find((n) => n === 2))}
     {[1,2,3].some((n) => n === 2)}{[1,2,3].every((n) => n > 0)}
@@ -80,6 +145,7 @@ export default function App({row}: {row: {key: string}}) {
         "\"kind\":\"builtin\"",
         "\"name\":\"encodeURIComponent\"",
         "\"name\":\"replace\"",
+        "\"name\":\"number.toFixed\"",
         "\"name\":\"filter\"",
         "\"name\":\"map\"",
         "\"name\":\"some\"",
@@ -706,6 +772,78 @@ export default function App({items}: {items: {id: string}[]}) {
             "callback parameter {escaped} escaped into the outer reads: {reads:#?}"
         );
     }
+}
+
+#[test]
+fn immutable_local_chains_compile_inside_render_callbacks() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({items, imageUrl}: {items: {cells: {image?: string}[]}[]; imageUrl: (name: string) => string}) {
+  return <main>{items.map((row) => {
+    const cell = row.cells[0];
+    const direct = cell?.image ? imageUrl(cell.image) : undefined;
+    const src = direct;
+    return <img key={cell?.image} src={src} alt="" />;
+  })}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    assert!(
+        !text.contains("\"src\":{\"kind\":\"opaque\""),
+        "callback-local chained src must not be opaque: {text}"
+    );
+    assert!(
+        text.contains("\"kind\":\"optionalIndex\""),
+        "optional cell read should remain in the lowered expression: {text}"
+    );
+}
+
+#[test]
+fn immutable_local_chains_compile_project_helper_calls() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+type Cell = {width: number; image?: string};
+type Screen = {cells: Cell[]};
+function preferredCellForWidth(screen: Screen, width?: number) {
+  if (width !== undefined) {
+    const exact = screen.cells.find((c) => c.width === width && c.image);
+    if (exact) return exact;
+  }
+  return screen.cells.find((c) => c.image) ?? screen.cells[0];
+}
+function resolveUrl(mode: string, diff: object | undefined, before: string | undefined, after: string, fallback: string | undefined) {
+  if (!diff) return fallback;
+  return `${before}/${after}/${mode}`;
+}
+export default function App({items, width, diffActive, diffsByPath, diffVisualMode, beforeRunKey, afterRunKey, imageUrl}: {items: Screen[]; width?: number; diffActive: boolean; diffsByPath: Record<string, object>; diffVisualMode: string; beforeRunKey?: string; afterRunKey: string; imageUrl: (name: string) => string}) {
+  return <main>{items.map((screen) => {
+    const cell = preferredCellForWidth(screen, width);
+    const screenDiff = diffActive ? diffsByPath[screen.path] : undefined;
+    const fallbackSrc = cell?.image ? imageUrl(cell.image) : undefined;
+    const src = screenDiff
+      ? resolveUrl(diffVisualMode, screenDiff, beforeRunKey, afterRunKey, fallbackSrc)
+      : fallbackSrc;
+    return <img key={cell?.image} src={src} alt="" />;
+  })}</main>;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let text = model_text(&model);
+    assert!(
+        !text.contains("\"src\":{\"kind\":\"opaque\""),
+        "callback-local chained src must not be opaque: {text}"
+    );
 }
 
 #[test]

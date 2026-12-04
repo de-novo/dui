@@ -823,10 +823,15 @@ fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -
             Some(m::Expr::Object { properties })
         }
         "array" => render::static_literal(file, n).map(|value| m::Expr::Literal { value }),
-        "arrow_function" | "function_expression" => Some(m::Expr::Opaque {
-            text: file.text(n).into(),
-            reads: vec![],
-        }),
+        "arrow_function" | "function_expression" => {
+            let mut compiler = pure::Compiler::new(files, None);
+            compiler.compile_render_expression(file, n).or_else(|| {
+                Some(m::Expr::Opaque {
+                    text: file.text(n).into(),
+                    reads: vec![],
+                })
+            })
+        }
         _ => None,
     }
 }

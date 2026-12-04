@@ -1702,7 +1702,43 @@ fn insert_state_value(
 /// Build the product-defined first-visit state. Values come only from the state
 /// contract itself (empty storage/query) or from a fallback/catalog value already present
 /// in the extracted source model. Custom host globals deliberately receive no value.
-fn generated_default_state(_project: &Path, model: &SourceModel) -> Option<Value> {
+fn collect_static_asset_refs(value: &Value, refs: &mut BTreeMap<String, String>) {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("staticAsset")
+                && let (Some(path), Some(sha256)) = (
+                    object.get("path").and_then(Value::as_str),
+                    object.get("sha256").and_then(Value::as_str),
+                )
+            {
+                refs.insert(sha256.to_owned(), path.to_owned());
+            }
+            for child in object.values() {
+                collect_static_asset_refs(child, refs);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                collect_static_asset_refs(child, refs);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn first_visit_input_value(project: &Path, model: &SourceModel, expr: &Expr) -> Option<Value> {
+    let encoded = serde_json::to_value(expr).ok()?;
+    let mut refs = BTreeMap::new();
+    collect_static_asset_refs(&encoded, &mut refs);
+    let mut assets = BTreeMap::new();
+    for (sha256, path) in refs {
+        let bytes = fs::read(project.join(path)).ok()?;
+        assets.insert(sha256, serde_json::from_slice(&bytes).ok()?);
+    }
+    dui_expand::evaluate_static_expression(model, expr, assets)
+}
+
+fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value> {
     let mut slots = Map::new();
     let mut expressions = Map::new();
     let mut slot_provenance = Map::new();
@@ -1737,7 +1773,9 @@ fn generated_default_state(_project: &Path, model: &SourceModel) -> Option<Value
                     format!("static-asset: {path}"),
                 );
             }
-            if let Some(Expr::Literal { value }) = &slot.first_visit {
+            if let Some(first_visit) = &slot.first_visit
+                && let Some(value) = first_visit_input_value(project, model, first_visit)
+            {
                 insert_state_value(
                     &mut slots,
                     &mut expressions,
@@ -1745,7 +1783,7 @@ fn generated_default_state(_project: &Path, model: &SourceModel) -> Option<Value
                     &mut expression_provenance,
                     Some(&slot.id),
                     None,
-                    value.clone(),
+                    value,
                     format!(
                         "default state: first client external-store snapshot proven from project source at {at}"
                     ),
@@ -2656,5 +2694,48 @@ export default function Panel(){
             .expect("inputs")
             .expect("generated");
         assert_eq!(inputs, again);
+    }
+    #[test]
+    fn compiled_first_visit_pure_data_enters_only_the_default_layer() {
+        let mut raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let slot_id = "src/routes/login.tsx#LoginPage.session";
+        let slot = raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .iter_mut()
+            .flat_map(|component| component["slots"].as_array_mut().expect("slots").iter_mut())
+            .find(|slot| slot["id"] == json!(slot_id))
+            .expect("slot");
+        slot["firstVisit"] = json!({
+            "kind":"call",
+            "callee":{
+                "kind":"function",
+                "parameters":[{"kind":"identifier","name":"raw"}],
+                "body":{"kind":"object","properties":{
+                    "total":{"kind":"index","object":{"kind":"binding","name":"raw"},"key":{"kind":"literal","value":"total"}}
+                }}
+            },
+            "arguments":[{"kind":"literal","value":{"total":7}}]
+        });
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root(dir.path(), dir.path(), &model)
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(
+            inputs["states"]["default"]["slots"][slot_id],
+            json!({"total":7.0})
+        );
+        assert!(
+            inputs["states"]
+                .as_object()
+                .expect("states")
+                .keys()
+                .all(|name| name == "default" || !name.starts_with("mock:")),
+            "compiled first-render data must not become a mock override"
+        );
     }
 }
