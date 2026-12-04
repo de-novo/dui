@@ -327,11 +327,8 @@ fn integrate_archive_model(
     model: &sm::SourceModel,
     entries: &[PathBuf],
 ) -> Result<(), String> {
-    fs::write(
-        out.join("source-model.json"),
-        model.to_json().map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
+    crate::analysis::store_serialized(&out.join("source-model.json"), model)
+        .map_err(|(_, error)| error.to_string())?;
     let inputs =
         crate::source_inputs::configured(project, model).map_err(|(_, error)| error.to_string())?;
     if let Some(inputs) = inputs {

@@ -1986,7 +1986,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     }
     archive::publish(archive::provenance(project)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
-        fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+        analysis::store_serialized(&out.join("source-model.json"), &model)?;
         if let Some(inputs) = &source_inputs {
             crate::source_inputs::store_archive(
                 &out.join(crate::source_inputs::ARCHIVE_FILE),

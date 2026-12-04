@@ -391,7 +391,7 @@ pub(crate) fn integrate_extraction(
     extra_limitations: &[String],
 ) -> Result<(), (u8, Value)> {
     let model = &extraction.model;
-    fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+    analysis::store_serialized(&out.join("source-model.json"), &model)?;
     copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
 
     let projection = project_model(model);
@@ -522,7 +522,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         "coverage":crate::coverage::base(&[])});
     archive::publish(archive::provenance(project)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
-        fs::write(out.join("source-model.json"), model.to_json().map_err(io)?).map_err(io)?;
+        analysis::store_serialized(&out.join("source-model.json"), &model)?;
         copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;

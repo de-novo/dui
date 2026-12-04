@@ -311,12 +311,12 @@ pub(crate) fn run(project: &Path, manifest: &Path, out: &Path) -> Reply {
         let graph = crate::graph_view::with_cells(base_graph, &report)?;
         fs::write(
             out.join("report.json"),
-            serde_json::to_vec_pretty(&report).map_err(|e| failure(3, &e.to_string()))?,
+            serde_json::to_vec(&report).map_err(|e| failure(3, &e.to_string()))?,
         )
         .map_err(|e| failure(3, &e.to_string()))?;
         fs::write(
             out.join("graph.json"),
-            serde_json::to_vec_pretty(&graph).map_err(|e| failure(3, &e.to_string()))?,
+            serde_json::to_vec(&graph).map_err(|e| failure(3, &e.to_string()))?,
         )
         .map_err(|e| failure(3, &e.to_string()))?;
         return Ok(report);
@@ -460,12 +460,12 @@ pub(crate) fn run(project: &Path, manifest: &Path, out: &Path) -> Reply {
     let graph = crate::graph_view::with_cells(base_graph, &report)?;
     fs::write(
         out.join("report.json"),
-        serde_json::to_vec_pretty(&report).map_err(|e| failure(3, &e.to_string()))?,
+        serde_json::to_vec(&report).map_err(|e| failure(3, &e.to_string()))?,
     )
     .map_err(|e| failure(3, &e.to_string()))?;
     fs::write(
         out.join("graph.json"),
-        serde_json::to_vec_pretty(&graph).map_err(|e| failure(3, &e.to_string()))?,
+        serde_json::to_vec(&graph).map_err(|e| failure(3, &e.to_string()))?,
     )
     .map_err(|e| failure(3, &e.to_string()))?;
 

@@ -128,3 +128,9 @@ pub trait CommentRepository {
 - **内容寻址捕获缓存（[#8](https://github.com/de-novo/dui/issues/8)）：** `crates/dui/src/cache.rs` 为每个格子计算 `CacheInputs`（源文件哈希、编译器事实、模拟数据、状态、宽度、语言区域、`dui` 版本、规则包、渲染器环境）；命中时零渲染直接复用已存储的 `ImageBlob`（硬链接到运行目录）和 `Evidence`，未命中时报告具体变更输入。支持 `--force` / MCP `force: true` 强制重绘，以及 `dui prune [--max-bytes N]` / MCP `prune` 清理未引用块（`npm run check:cache`）。
 - **内存测试适配器：** `dui_core::storage::MemoryStore`（基于 `BTreeMap`，零 I/O）。
 - **未来的远程 Postgres 同步：** 通过 API 同步，不共享 SQLite 文件，并沿用相同的文本 ID、epoch 毫秒时间戳与 JSON 列结构。
+
+### 归档编码与运行保留
+
+运行产物是数据，而不是文本排版。新归档把 `source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 写成不含无意义空白的紧凑 JSON。所有读取方都解析 JSON 值，因此紧凑格式与美化格式可以互换。人工查看时使用 `dui show FILE` 或 `dui show RUN_DIR FILE`；它把易读的美化形式输出到 stdout，不会修改归档。
+
+`dui prune [--max-bytes N]` 和 MCP `prune` 先应用地图运行保留规则。每个项目和分支始终保留最新的 20 个归档运行；把 `DUI_MAP_RUNS_TO_KEEP` 设为非负整数可修改该默认值。只有更旧且无证据的源地图捕获会被删除：它没有任何列出的格子。含任一所列格子的运行都是捕获证据，永远不会成为地图保留清理的候选，因此历史记录或 diff 对所用的捕获不在此清理范围内。清理绝不会删除被批注引用、或作为实时保存来源引用的运行。对符合条件的运行，它会同时删除 `~/.dui/projects/` 下的运行目录和 SQLite 行；随后的未引用块清理会回收失去引用的块。结果除缓存字段 `removedBlobs`、`remainingBlobs`、`remainingBytes` 外，还报告 `removedRuns`、`removedRunBytes`、`protectedMapRuns`、`mapRunKeepPerBranch` 和总 `freedBytes`（运行产物字节加块字节）。
