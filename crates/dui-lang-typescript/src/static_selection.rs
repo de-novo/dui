@@ -3821,6 +3821,9 @@ enum SetterWrite {
     Literal(Value),
 }
 
+type StateWrites = BTreeMap<String, m::Expr>;
+type SettlementAssignments = BTreeMap<usize, (StateWrites, StateWrites)>;
+
 fn callback_state_updates(
     files: &Files,
     file: &File,
@@ -4154,8 +4157,7 @@ fn apply_resource_settlement(
         .filter(|(index, _)| Some(*index) != record_index)
         .map(|(_, slot)| slot.name.clone())
         .collect();
-    let mut assignments: BTreeMap<usize, (BTreeMap<String, m::Expr>, BTreeMap<String, m::Expr>)> =
-        BTreeMap::new();
+    let mut assignments: SettlementAssignments = BTreeMap::new();
     if let Some(index) = record_index {
         let record_failure = failure
             .iter()
