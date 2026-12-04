@@ -1761,7 +1761,8 @@ fn slots(
                 }
             })
         } else {
-            first_visit_hook_expression(files, file, &out, call)
+            hook_record::initial(files, file, f, call, id, &out)
+                .or_else(|| first_visit_hook_expression(files, file, &out, call))
                 .or_else(|| empty_object_values_slice(file, &out, call))
                 .or_else(|| pure_slot_expr(files, file, &out, call))
                 .or_else(|| compiled_display::hook(files, file, call))
@@ -1769,7 +1770,6 @@ fn slots(
                     measurement::measurement_call_expr(files, file, call, &out, props_object)
                 })
                 .or_else(|| hook_scalar::initial(files, file, call, 0))
-                .or_else(|| hook_record::initial(files, file, f, call, id, &out))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };
