@@ -104,6 +104,7 @@ export async function verifyNativeMapViewer(archiveDir: string) {
             const card = el.closest(${JSON.stringify(surface)});
             return (card.dataset.screenId || card.dataset.id) === ${JSON.stringify(selected.id)};
           });
+          el.scrollIntoView({ block: "center", inline: "nearest" });
           const rect = el.getBoundingClientRect();
           const x = Math.min(Math.max(rect.left + rect.width / 2, 1), innerWidth - 1);
           const y = Math.min(Math.max(rect.top + rect.height / 2, 1), innerHeight - 1);
