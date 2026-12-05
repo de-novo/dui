@@ -8340,7 +8340,10 @@ mod font_relative_calc_tests {
         let sm::StyleValue::Unresolved { text, .. } = &value else {
             panic!("custom text must stay unresolved")
         };
-        assert!(!text.trim().is_empty(), "empty evidence text is schema-invalid");
+        assert!(
+            !text.trim().is_empty(),
+            "empty evidence text is schema-invalid"
+        );
     }
 
     #[test]

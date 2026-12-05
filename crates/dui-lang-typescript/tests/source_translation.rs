@@ -1336,7 +1336,10 @@ export default function Button({asChild = false, children}: {asChild?: boolean; 
         .find(|c| c.name == "Button")
         .expect("Button");
     let root = serde_json::to_value(&component.root).expect("json");
-    assert_eq!(root["kind"], "branch", "mixed host choice must not pick one arm statically: {root:#?}");
+    assert_eq!(
+        root["kind"], "branch",
+        "mixed host choice must not pick one arm statically: {root:#?}"
+    );
     let arms = root["arms"].as_array().expect("arms");
     let otherwise = &arms[1]["children"][0];
     assert_eq!(otherwise["tag"], "button");
