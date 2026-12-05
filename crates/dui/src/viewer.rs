@@ -44,6 +44,7 @@ struct ViewerState {
     audit_cache: BTreeMap<String, Value>,
     hot_sessions: BTreeMap<String, hot_reload::HotSession>,
     execution_enabled: bool,
+    execution_assets: tempfile::TempDir,
 }
 
 impl Drop for ViewerState {
@@ -62,6 +63,19 @@ fn read_optional_json(path: &Path) -> Option<Value> {
     fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+}
+
+fn execution_asset(root: &Path, name: &str) -> Option<(Vec<u8>, &'static str)> {
+    if !crate::snapshot_assets::is_asset_name(name) {
+        return None;
+    }
+    let media = crate::snapshot_assets::media_type(name)?;
+    let root = root.canonicalize().ok()?;
+    let path = root.join(name).canonicalize().ok()?;
+    if path.parent() != Some(root.as_path()) || !path.is_file() {
+        return None;
+    }
+    fs::read(path).ok().map(|bytes| (bytes, media))
 }
 
 fn resolve_project_path(meta: Option<&Value>) -> Option<PathBuf> {
@@ -868,10 +882,16 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             .get("revision")
             .and_then(|value| value.parse::<u64>().ok());
         if query.get("execute").is_some_and(|value| value != "0") {
-            let execution_enabled = state
-                .lock()
-                .map(|guard| guard.execution_enabled)
-                .unwrap_or(false);
+            let (execution_enabled, asset_root) = {
+                let Ok(guard) = state.lock() else {
+                    send_json(&mut stream, 500, &json!({"status":"error"}));
+                    return;
+                };
+                (
+                    guard.execution_enabled,
+                    guard.execution_assets.path().to_path_buf(),
+                )
+            };
             let Some((current_revision, model)) = session.execution_snapshot() else {
                 send_json(
                     &mut stream,
@@ -945,6 +965,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                 .execution_service()
                 .request(execution::ExecutionWork {
                     archive_root: root,
+                    asset_root,
                     model,
                     revision: current_revision,
                     component: component.clone(),
@@ -1155,6 +1176,24 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     &bytes,
                 );
             }
+            return;
+        }
+        let execution_root = state
+            .lock()
+            .ok()
+            .map(|guard| guard.execution_assets.path().to_path_buf());
+        if let Some((bytes, media)) = execution_root
+            .as_deref()
+            .and_then(|root| execution_asset(root, archive_name))
+        {
+            send_response_with(
+                &mut stream,
+                200,
+                media,
+                "public, max-age=31536000, immutable",
+                "Access-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\n",
+                &bytes,
+            );
             return;
         }
         send_response(&mut stream, 404, "text/plain", "no-store", b"");
@@ -1533,6 +1572,8 @@ pub fn serve(
     open_browser: bool,
     execution_enabled: bool,
 ) -> Reply {
+    let execution_assets = tempfile::tempdir()
+        .map_err(|e| failure(3, &format!("failed to create execution asset cache: {e}")))?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
         .map_err(|e| failure(3, &format!("failed to bind viewer port: {e}")))?;
     let actual_port = listener
@@ -1568,6 +1609,7 @@ pub fn serve(
         audit_cache: BTreeMap::new(),
         hot_sessions: BTreeMap::new(),
         execution_enabled,
+        execution_assets,
     }));
 
     for incoming in listener.incoming() {
@@ -1601,5 +1643,18 @@ mod tests {
             snapshot_policy("127.0.0.1:4000")
                 .contains("font-src data: http://127.0.0.1:4000/archive/;")
         );
+    }
+
+    #[test]
+    fn execution_assets_are_flat_content_addressed_files() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let name = format!("asset-{}.png", "0".repeat(64));
+        fs::write(dir.path().join(&name), b"png-bytes").expect("asset");
+        assert_eq!(
+            execution_asset(dir.path(), &name).map(|(bytes, media)| (bytes, media)),
+            Some((b"png-bytes".to_vec(), "image/png"))
+        );
+        assert!(execution_asset(dir.path(), "missing.png").is_none());
+        assert!(execution_asset(dir.path(), "../asset.png").is_none());
     }
 }
