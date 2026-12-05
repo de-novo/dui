@@ -109,6 +109,7 @@ struct ElementRecord {
     children_unknown: bool,
     rendered: Tri,
     inline_display: bool,
+    inline_custom_properties: BTreeMap<String, String>,
     empty: Tri,
 }
 
@@ -181,6 +182,7 @@ struct ElementCascadeFingerprint<'a> {
     children_unknown: bool,
     rendered: Tri,
     inline_display: bool,
+    inline_custom_properties: &'a BTreeMap<String, String>,
     empty: Tri,
 }
 
@@ -210,6 +212,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             children_unknown: element.children_unknown,
             rendered: element.rendered,
             inline_display: element.inline_display,
+            inline_custom_properties: &element.inline_custom_properties,
             empty: element.empty,
         })
         .collect();
@@ -274,6 +277,45 @@ fn scalar_text(value: &Value) -> Option<String> {
         Value::Bool(true) => Some(String::new()),
         _ => None,
     }
+}
+
+fn inline_custom_scalar(value: &Value) -> Option<String> {
+    match value {
+        Value::String(value) => Some(value.clone()),
+        Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
+}
+
+fn inline_custom_properties(element: &sm::Element) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    let Some(expr) = element.props.get("style") else {
+        return out;
+    };
+    match expr {
+        sm::Expr::Literal {
+            value: Value::Object(properties),
+        } => {
+            for (name, value) in properties {
+                if name.starts_with("--")
+                    && let Some(value) = inline_custom_scalar(value)
+                {
+                    out.insert(name.clone(), value);
+                }
+            }
+        }
+        sm::Expr::Object { properties } => {
+            for (name, value) in properties {
+                if name.starts_with("--")
+                    && let Some(value) = literal(value).and_then(inline_custom_scalar)
+                {
+                    out.insert(name.clone(), value);
+                }
+            }
+        }
+        _ => {}
+    }
+    out
 }
 
 fn html_boolean_attribute(name: &str) -> bool {
@@ -595,6 +637,7 @@ fn add_synthetic(
         children_unknown: false,
         rendered: Tri::Maybe,
         inline_display: false,
+        inline_custom_properties: BTreeMap::new(),
         empty: Tri::No,
     });
     if let Some(parent) = parent {
@@ -638,6 +681,7 @@ fn add_static_synthetic(
         children_unknown: false,
         rendered: Tri::Maybe,
         inline_display: false,
+        inline_custom_properties: BTreeMap::new(),
         empty: Tri::Yes,
     });
     if let Some(parent) = parent {
@@ -794,6 +838,7 @@ fn build_tree(
                         declaration.property == sm::StyleProperty::Display
                             && declaration.from.syntax != sm::StyleSyntax::Stylesheet
                     }),
+                    inline_custom_properties: inline_custom_properties(element),
                     empty,
                 });
                 elements[parent].children.push(index);
@@ -928,6 +973,7 @@ fn build_tree(
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
+        elements[html].inline_custom_properties = inline_custom_properties(root_element);
         elements[html].empty = if root_element.children.is_empty() {
             Tri::Yes
         } else {
@@ -959,6 +1005,7 @@ fn build_tree(
                     declaration.property == sm::StyleProperty::Display
                         && declaration.from.syntax != sm::StyleSyntax::Stylesheet
                 });
+                elements[body].inline_custom_properties = inline_custom_properties(body_element);
                 elements[body].empty = if body_element.children.is_empty() {
                     Tri::Yes
                 } else {
@@ -1000,6 +1047,7 @@ fn build_tree(
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
+        elements[body].inline_custom_properties = inline_custom_properties(root_element);
         elements[body].empty = if root_element.children.is_empty() {
             Tri::Yes
         } else {
@@ -2402,6 +2450,7 @@ type ElementStateRows = Rc<Vec<(usize, Tri, Vec<String>)>>;
 struct ElementCascadeSignature {
     rule_states: ElementStateRows,
     direction_proof: Option<WritingProof>,
+    inline_custom_properties: BTreeMap<String, String>,
 }
 
 fn hash_bytes(hash: &mut u64, bytes: &[u8]) {
@@ -2429,6 +2478,16 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         Some(WritingProof::Unknown) => 3,
     };
     hash_bytes(&mut hash, &[direction]);
+    hash_bytes(
+        &mut hash,
+        &(signature.inline_custom_properties.len() as u64).to_le_bytes(),
+    );
+    for (name, value) in &signature.inline_custom_properties {
+        hash_bytes(&mut hash, &(name.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, name.as_bytes());
+        hash_bytes(&mut hash, &(value.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, value.as_bytes());
+    }
     hash
 }
 
@@ -2576,6 +2635,7 @@ fn element_context_id_uncached(
         let signature = ElementCascadeSignature {
             rule_states,
             direction_proof: dir_attribute_proof(tree, index),
+            inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
         };
         context = intern_context(intern_element_signature(signature), context);
     }
@@ -2707,6 +2767,8 @@ thread_local! {
     static DECISION_CACHE: RefCell<
         BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>,
     > = RefCell::new(BTreeMap::new());
+    static FILL_LONGHAND_DECISION_CACHE: RefCell<BTreeMap<(usize, usize, usize), Decision>> =
+        RefCell::new(BTreeMap::new());
     static ELEMENT_CONTEXT_CACHE: RefCell<BTreeMap<(usize, usize), usize>> =
         RefCell::new(BTreeMap::new());
     static ELEMENT_STATE_ROWS: RefCell<BTreeMap<(usize, usize), ElementStateRows>> =
@@ -3643,12 +3705,33 @@ fn custom_property_value_uncached(
     };
     let initial = custom_initial_value(registration);
     let rule_ids: Vec<String> = exact_rule_ids(table, name).as_slice().to_vec();
-    if rule_ids.is_empty() {
-        return initial;
-    }
+    let custom_properties = singleton(name);
+    let important_states = |index: usize| {
+        let mut certain = false;
+        let mut possible = false;
+        for rule_id in &rule_ids {
+            let Some(rule) = rule_by_id(table, rule_id) else {
+                continue;
+            };
+            let important = contribution(rule, &custom_properties, None)
+                .is_some_and(|contribution| contribution.important);
+            if !important {
+                continue;
+            }
+            match rule_state(rule, tree, index, viewport, color_scheme).0 {
+                Tri::Yes => {
+                    certain = true;
+                    possible = true;
+                }
+                Tri::Maybe => possible = true,
+                Tri::No => {}
+            }
+        }
+        (certain, possible)
+    };
     let set = sm::BuiltCssCandidateSet {
         id: "custom-property-candidates".into(),
-        rule_ids,
+        rule_ids: rule_ids.clone(),
     };
     let mut state = initial.clone();
     for index in chain {
@@ -3701,6 +3784,14 @@ fn custom_property_value_uncached(
             }
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
         }
+        if let Some(raw) = tree.element(index).inline_custom_properties.get(name) {
+            let (important_certain, important_possible) = important_states(index);
+            if important_possible && !important_certain {
+                state = CustomEnvironmentValue::Unknown;
+            } else if !important_certain {
+                state = custom_value_from_raw(raw);
+            }
+        }
     }
     state
 }
@@ -3741,6 +3832,7 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     }
     if !preserve_cross_round_decisions {
         DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
+        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
     }
 }
 
@@ -4921,6 +5013,18 @@ fn resolve_custom_properties(
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
             let text = declaration_value_without_importance(&text).to_owned();
+            if declaration_css_property == "background-size" {
+                return Decision::Winner {
+                    value: sm::StyleValue::Unresolved {
+                        text,
+                        reason: "Cannot determine style value locally from built CSS".into(),
+                        refinement: None,
+                    },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
             let exact_typed =
                 exact_typed.filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }));
             let typed = if pending_shorthand {
@@ -4940,6 +5044,11 @@ fn resolve_custom_properties(
                 )
             } else {
                 exact_typed
+                    .or_else(|| {
+                        dui_css::declaration(&declaration_css_property, &text)
+                            .map(|(_, value)| value)
+                            .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }))
+                    })
                     .or_else(|| parse_substituted_value(&text, viewport))
                     .or_else(|| {
                         (property == sm::StyleProperty::BoxShadow)
@@ -4959,7 +5068,14 @@ fn resolve_custom_properties(
                     })
             };
             if let Some(typed) = typed {
-                if accepts_style_value(property, &typed) {
+                let fill_scalar_context = matches!(
+                    property,
+                    sm::StyleProperty::DotRadius
+                        | sm::StyleProperty::DotColor
+                        | sm::StyleProperty::TileWidth
+                        | sm::StyleProperty::TileHeight
+                ) && matches!(typed, sm::StyleValue::FillLayers { .. });
+                if accepts_style_value(property, &typed) || fill_scalar_context {
                     Decision::Winner {
                         value: typed,
                         from,
@@ -5033,6 +5149,7 @@ fn style_css_property(property: sm::StyleProperty) -> Option<&'static str> {
         P::JustifyContent => "justify-content",
         P::Color => "color",
         P::Background => "background-color",
+        P::FillLayers => "background-image",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -5135,6 +5252,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "justify-content" => P::JustifyContent,
         "color" => P::Color,
         "background-color" => P::Background,
+        "background-image" => P::FillLayers,
         "color-scheme" => P::ColorScheme,
         "border-color" => P::BorderColor,
         "border-width" => P::BorderWidth,
@@ -5684,6 +5802,42 @@ fn resolve_text_decoration_inherit(
     }
 }
 
+fn fill_size_scalar_text(
+    property: sm::StyleProperty,
+    text: &str,
+) -> Option<Option<sm::StyleValue>> {
+    use sm::StyleProperty as P;
+    if !matches!(property, P::TileWidth | P::TileHeight) {
+        return None;
+    }
+    let parts = split_top_level_commas(text.trim())?;
+    if parts.len() != 1 {
+        return Some(None);
+    }
+    let size = dui_css::fill::parse_size(parts[0].trim())?;
+    let length = match (property, size) {
+        (
+            P::TileWidth,
+            sm::FillSize::Explicit {
+                width: Some(length),
+                ..
+            },
+        ) => Some(length),
+        (
+            P::TileHeight,
+            sm::FillSize::Explicit {
+                height: Some(length),
+                ..
+            },
+        ) => Some(length),
+        _ => None,
+    };
+    Some(length.map(|length| sm::StyleValue::Length {
+        value: length.value,
+        unit: length.unit,
+    }))
+}
+
 fn fill_scalar_value(
     property: sm::StyleProperty,
     value: &sm::StyleValue,
@@ -5694,6 +5848,11 @@ fn fill_scalar_value(
         P::DotRadius | P::DotColor | P::TileWidth | P::TileHeight
     ) {
         return None;
+    }
+    if let sm::StyleValue::Unresolved { text, .. } = value
+        && let parsed @ Some(_) = fill_size_scalar_text(property, text)
+    {
+        return parsed;
     }
     let sm::StyleValue::FillLayers { layers } = value else {
         return None;
@@ -5749,6 +5908,185 @@ fn fill_scalar_value(
         _ => None,
     }?;
     Some(Some(scalar))
+}
+
+fn fill_size_list_text(text: &str) -> Option<Vec<sm::FillSize>> {
+    let parts = split_top_level_commas(text.trim())?;
+    if parts.iter().any(|part| part.trim().is_empty()) {
+        return None;
+    }
+    parts
+        .into_iter()
+        .map(|part| dui_css::fill::parse_size(part.trim()))
+        .collect::<Option<Vec<_>>>()
+}
+
+fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSize>>> {
+    match value {
+        sm::StyleValue::Keyword { value }
+            if matches!(
+                value.to_ascii_lowercase().as_str(),
+                "initial" | "unset" | "revert" | "revert-layer"
+            ) =>
+        {
+            Some(None)
+        }
+        sm::StyleValue::FillLayers { layers } => {
+            if layers.is_empty() {
+                return Some(None);
+            }
+            layers
+                .iter()
+                .rev()
+                .map(|layer| layer.size.clone())
+                .collect::<Option<Vec<_>>>()
+                .map(Some)
+        }
+        sm::StyleValue::Unresolved { text, .. } => fill_size_list_text(text).map(Some),
+        sm::StyleValue::Length { .. } | sm::StyleValue::Keyword { .. } => {
+            style_value_css_text(value).and_then(|text| fill_size_list_text(&text).map(Some))
+        }
+        sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::Token { .. } => None,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn raw_fill_size_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let css_property = "background-size";
+    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    let key = (
+        cascade_table_id(table),
+        context,
+        cascade_css_property_id(css_property),
+    );
+    if let Some(cached) =
+        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return cached;
+    }
+    let rule_ids = inferred_candidate_rule_ids(table, css_property);
+    let decision = if rule_ids.is_empty() {
+        Decision::Absent
+    } else {
+        let properties = singleton(css_property);
+        let decision = decide_simple(
+            table,
+            &rule_ids,
+            &properties,
+            None,
+            None,
+            Some(Rc::as_ptr(&rule_ids) as usize),
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        );
+        resolve_custom_properties(
+            decision,
+            sm::StyleProperty::FillLayers,
+            &properties,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    };
+    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, decision.clone());
+    });
+    decision
+}
+
+fn compose_fill_size_decision(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let sm::StyleValue::FillLayers { mut layers } = value else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    if layers.is_empty() {
+        return Decision::Winner {
+            value: sm::StyleValue::FillLayers { layers },
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    match raw_fill_size_decision(table, tree, element, viewport, color_scheme) {
+        Decision::Absent => {}
+        Decision::Unresolved { reason, .. } => {
+            return Decision::Winner {
+                value: sm::StyleValue::Unresolved {
+                    text: format!("background-size: {reason}"),
+                    reason,
+                    refinement: None,
+                },
+                from,
+                rule_id,
+                declaration_css_property,
+            };
+        }
+        Decision::Winner { value, .. } => match fill_size_list_value(&value) {
+            Some(None) => {}
+            Some(Some(sizes)) if !sizes.is_empty() => {
+                let layer_count = layers.len();
+                for (index, layer) in layers.iter_mut().enumerate() {
+                    let css_index = layer_count - 1 - index;
+                    layer.size = Some(sizes[css_index % sizes.len()].clone());
+                }
+            }
+            _ => {
+                let reason =
+                    "background-size requires unsupported layered-fill evaluation".to_owned();
+                return Decision::Winner {
+                    value: sm::StyleValue::Unresolved {
+                        text: format!("background-size: {reason}"),
+                        reason,
+                        refinement: None,
+                    },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+        },
+    }
+    Decision::Winner {
+        value: sm::StyleValue::FillLayers { layers },
+        from,
+        rule_id,
+        declaration_css_property,
+    }
 }
 
 fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
@@ -6128,6 +6466,11 @@ fn decide_declaration_uncached(
         decision
     };
     let decision = derive_fill_scalar_decision(decision, property);
+    let decision = if property == sm::StyleProperty::FillLayers {
+        compose_fill_size_decision(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
     if let Decision::Winner { value, .. } = &decision
         && !accepts_style_value(property, value)
     {
