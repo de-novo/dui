@@ -254,7 +254,8 @@ test("audit does not align opaque package component nodes as DOM elements", () =
     );
     assert.equal(result.status, 0, result.stderr);
     const report = JSON.parse(readFileSync(outPath, "utf8"));
-    assert.equal(report.alignment.modelElements, 2);
+    assert.equal(report.alignment.modelElements, 1);
+    assert.equal(report.alignment.opaqueBoundaryElements, 2);
     assert.equal(
       report.alignment.pairs.some((pair: Record<string, unknown>) => pair.tagMatch === false),
       false,

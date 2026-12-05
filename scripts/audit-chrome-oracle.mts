@@ -934,8 +934,18 @@ function main(): void {
     model.documentStyle?.rootFontSize?.unit === "px" ? model.documentStyle.rootFontSize.value : 16;
   const scheme = model.documentStyle?.colorScheme;
   const modelWithParents: Json[] = [];
-  collectModelElements(component.root)
-    .filter((element) => !element.module)
+  const insideOpaquePackageBoundary = (element: Json) => {
+    for (let parent = element.__parent; parent; parent = parent.__parent) {
+      if (parent.module) return true;
+    }
+    return false;
+  };
+  const collected = collectModelElements(component.root);
+  const opaqueBoundaryElements = collected.filter(
+    (element) => element.module || insideOpaquePackageBoundary(element),
+  ).length;
+  collected
+    .filter((element) => !element.module && !insideOpaquePackageBoundary(element))
     .forEach((element, index) => {
       element.__modelIndex = index;
       modelWithParents.push(element);
@@ -1100,6 +1110,7 @@ ${dom.computed.backgroundSize}`
     counts,
     alignment: {
       ...alignment,
+      opaqueBoundaryElements,
       tagMismatches: alignment.tagMismatches.map((pair) => ({
         modelIndex: pair.modelIndex,
         chromeIndex: pair.chromeIndex,
