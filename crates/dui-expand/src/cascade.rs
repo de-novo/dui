@@ -2,14 +2,16 @@
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 
 const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuiltCssCascadeReport {
     pub decided_winner: u64,
@@ -21,13 +23,13 @@ pub struct BuiltCssCascadeReport {
     pub rows: Vec<BuiltCssCascadeRowReport>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuiltCssCascadeRowReport {
     pub node_id: String,
     pub property: sm::StyleProperty,
     pub css_property: String,
-    pub outcome: &'static str,
+    pub outcome: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -37,7 +39,7 @@ pub struct BuiltCssCascadeRowReport {
     pub incompleteness: Vec<sm::BuiltCssCascadeIncompleteness>,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 enum Tri {
     No,
     Maybe,
@@ -68,7 +70,7 @@ impl Tri {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 enum ClassEvidence {
     Closed(BTreeSet<String>),
     PartiallyKnown(BTreeSet<String>),
@@ -93,7 +95,7 @@ impl ClassEvidence {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ElementRecord {
     tag: String,
     classes: ClassEvidence,
@@ -110,6 +112,7 @@ struct ElementRecord {
     empty: Tri,
 }
 
+#[derive(Serialize)]
 struct ElementTree {
     elements: Vec<ElementRecord>,
     by_id: BTreeMap<String, usize>,
@@ -128,6 +131,89 @@ impl ElementTree {
         }
         out
     }
+}
+
+fn collect_selector_attribute_names(selector: &sm::CssSelectorAst, out: &mut BTreeSet<String>) {
+    for compound in &selector.compounds {
+        for attribute in &compound.attributes {
+            out.insert(attribute.name.to_ascii_lowercase());
+        }
+        if !compound.ids.is_empty() {
+            out.insert("id".into());
+        }
+        for pseudo in &compound.pseudo_classes {
+            for nested in &pseudo.selectors {
+                collect_selector_attribute_names(nested, out);
+            }
+        }
+    }
+}
+
+fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<String> {
+    let mut out = BTreeSet::from([
+        "autofocus".to_owned(),
+        "checked".to_owned(),
+        "contenteditable".to_owned(),
+        "controls".to_owned(),
+        "dir".to_owned(),
+        "disabled".to_owned(),
+        "hidden".to_owned(),
+        "href".to_owned(),
+        "inert".to_owned(),
+        "tabindex".to_owned(),
+    ]);
+    for rule in &table.rules {
+        collect_selector_attribute_names(&rule.selector_ast, &mut out);
+    }
+    out
+}
+
+#[derive(Serialize)]
+struct ElementCascadeFingerprint<'a> {
+    tag: &'a str,
+    classes: &'a ClassEvidence,
+    attrs: BTreeMap<&'a str, &'a str>,
+    unknown_attrs: Vec<&'a str>,
+    attrs_open: bool,
+    parent: Option<usize>,
+    children: &'a [usize],
+    positional_unknown: bool,
+    children_unknown: bool,
+    rendered: Tri,
+    inline_display: bool,
+    empty: Tri,
+}
+
+fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String>) -> Vec<u8> {
+    let rows: Vec<_> = tree
+        .elements
+        .iter()
+        .map(|element| ElementCascadeFingerprint {
+            tag: &element.tag,
+            classes: &element.classes,
+            attrs: element
+                .attrs
+                .iter()
+                .filter(|(name, _)| relevant_attrs.contains(&name.to_ascii_lowercase()))
+                .map(|(name, value)| (name.as_str(), value.as_str()))
+                .collect(),
+            unknown_attrs: element
+                .unknown_attrs
+                .iter()
+                .filter(|name| relevant_attrs.contains(&name.to_ascii_lowercase()))
+                .map(String::as_str)
+                .collect(),
+            attrs_open: element.attrs_open,
+            parent: element.parent,
+            children: &element.children,
+            positional_unknown: element.positional_unknown,
+            children_unknown: element.children_unknown,
+            rendered: element.rendered,
+            inline_display: element.inline_display,
+            empty: element.empty,
+        })
+        .collect();
+    serde_json::to_vec(&rows).unwrap_or_default()
 }
 
 fn location_key(location: &sm::Location) -> (String, u32, u32, u32, u32) {
@@ -971,7 +1057,7 @@ fn compute_rendered_states(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) {
-    let rule_ids = exact_rule_ids(table, "display").into_iter().collect();
+    let rule_ids = exact_rule_ids(table, "display").iter().cloned().collect();
     let set = sm::BuiltCssCandidateSet {
         id: "display-prepass".into(),
         rule_ids,
@@ -981,8 +1067,9 @@ fn compute_rendered_states(
         let properties = singleton("display");
         let decision = decide_simple(
             table,
-            &set,
+            &set.rule_ids,
             &properties,
+            None,
             None,
             None,
             tree,
@@ -1539,7 +1626,7 @@ fn match_pseudo(
     }
 }
 
-fn match_compound(
+fn match_compound_uncached(
     compound: &sm::CssSelectorCompound,
     tree: &ElementTree,
     index: usize,
@@ -1580,6 +1667,23 @@ fn match_compound(
     result
 }
 
+fn match_compound(
+    compound: &sm::CssSelectorCompound,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    let key = (compound as *const _ as usize, index, depth.min(25));
+    if let Some(cached) = COMPOUND_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let result = match_compound_uncached(compound, tree, index, depth);
+    COMPOUND_MATCH_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result);
+    });
+    result
+}
+
 fn previous_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
     let element = tree.element(index);
     let parent = element.parent?;
@@ -1591,7 +1695,7 @@ fn previous_sibling(tree: &ElementTree, index: usize) -> Option<usize> {
         .map(|position| siblings[position])
 }
 
-fn match_complex(
+fn match_complex_uncached(
     selector: &sm::CssSelectorAst,
     tree: &ElementTree,
     index: usize,
@@ -1726,6 +1830,23 @@ fn match_complex(
     } else {
         state
     }
+}
+
+fn match_complex(
+    selector: &sm::CssSelectorAst,
+    tree: &ElementTree,
+    index: usize,
+    depth: usize,
+) -> Tri {
+    let key = (selector as *const _ as usize, index, depth.min(25));
+    if let Some(cached) = COMPLEX_MATCH_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let result = match_complex_uncached(selector, tree, index, depth);
+    COMPLEX_MATCH_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, result);
+    });
+    result
 }
 
 fn length_px(length: &sm::Length, initial_font_size: f64) -> Option<f64> {
@@ -1997,7 +2118,7 @@ type Rank = (u8, i64, [u32; 3], u32);
 
 #[derive(Clone)]
 struct Contribution<'a> {
-    value: sm::StyleValue,
+    value: Cow<'a, sm::StyleValue>,
     from: &'a sm::StyleSource,
     declaration_css_property: &'a str,
     declaration_index: usize,
@@ -2100,8 +2221,8 @@ fn contribution<'a>(
             .iter()
             .find(|longhand| css_properties.contains(&longhand.css_property));
         let selected = match (direct, reset) {
-            (Some(longhand), _) => Some(longhand.value.clone()),
-            (None, Some(longhand)) => Some(longhand.value.clone()),
+            (Some(longhand), _) => Some(Cow::Borrowed(&longhand.value)),
+            (None, Some(longhand)) => Some(Cow::Borrowed(&longhand.value)),
             (None, None) => None,
         };
         // CSS's background shorthand participates in background-color even when the
@@ -2115,12 +2236,12 @@ fn contribution<'a>(
                     .longhands
                     .iter()
                     .find(|longhand| longhand.css_property == "background")
-                    .map(|longhand| longhand.value.clone())
-                    .or(Some(sm::StyleValue::Unresolved {
+                    .map(|longhand| Cow::Borrowed(&longhand.value))
+                    .or(Some(Cow::Owned(sm::StyleValue::Unresolved {
                         text: declaration.from.text.clone(),
                         reason: "Cannot decompose CSS shorthand locally".into(),
                         refinement: None,
-                    }))
+                    })))
             } else if css_properties
                 .iter()
                 .any(|property| shorthand_covers(&declaration.css_property, property))
@@ -2133,7 +2254,7 @@ fn contribution<'a>(
                     .longhands
                     .iter()
                     .find(|longhand| longhand.css_property == declaration.css_property)
-                    .map(|longhand| longhand.value.clone())
+                    .map(|longhand| Cow::Borrowed(&longhand.value))
             } else {
                 None
             }
@@ -2157,7 +2278,48 @@ fn contribution<'a>(
     best
 }
 
-fn rule_state(
+fn rightmost_positive_definitely_no(
+    rule: &sm::BuiltCssRule,
+    tree: &ElementTree,
+    element: usize,
+) -> bool {
+    let Some(compound) = rule.selector_ast.compounds.last() else {
+        return false;
+    };
+    let record = tree.element(element);
+    if let Some(tag) = &compound.tag
+        && &record.tag != tag
+    {
+        return true;
+    }
+    if compound
+        .classes
+        .iter()
+        .any(|class| record.classes.contains(class) == Tri::No)
+    {
+        return true;
+    }
+    for id in &compound.ids {
+        let state = attr_state(
+            record,
+            &sm::CssAttributeSelector {
+                name: "id".into(),
+                operator: Some(sm::CssAttributeOperator::Equals),
+                value: Some(id.clone()),
+                case_insensitive: false,
+            },
+        );
+        if state == Tri::No {
+            return true;
+        }
+    }
+    compound
+        .attributes
+        .iter()
+        .any(|attribute| attr_state(record, attribute) == Tri::No)
+}
+
+fn rule_state_uncached(
     rule: &sm::BuiltCssRule,
     tree: &ElementTree,
     element: usize,
@@ -2216,6 +2378,228 @@ fn rule_state(
     (state, reasons)
 }
 
+fn rule_state(
+    rule: &sm::BuiltCssRule,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> (Tri, Vec<String>) {
+    let key = (rule as *const _ as usize, element);
+    if let Some(cached) = RULE_STATE_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let state = rule_state_uncached(rule, tree, element, viewport, color_scheme);
+    RULE_STATE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, state.clone());
+    });
+    state
+}
+
+type ElementStateRows = Rc<Vec<(usize, Tri, Vec<String>)>>;
+
+#[derive(Debug, Eq, PartialEq)]
+struct ElementCascadeSignature {
+    rule_states: ElementStateRows,
+    direction_proof: Option<WritingProof>,
+}
+
+fn hash_bytes(hash: &mut u64, bytes: &[u8]) {
+    for byte in bytes {
+        *hash ^= u64::from(*byte);
+        *hash = hash.wrapping_mul(0x100000001b3);
+    }
+}
+
+fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
+    let mut hash = 0xcbf29ce484222325u64;
+    for (rule_index, state, reasons) in signature.rule_states.iter() {
+        hash_bytes(&mut hash, &(*rule_index as u64).to_le_bytes());
+        hash_bytes(&mut hash, &[*state as u8]);
+        hash_bytes(&mut hash, &(reasons.len() as u64).to_le_bytes());
+        for reason in reasons {
+            hash_bytes(&mut hash, &(reason.len() as u64).to_le_bytes());
+            hash_bytes(&mut hash, reason.as_bytes());
+        }
+    }
+    let direction = match signature.direction_proof {
+        None => 0,
+        Some(WritingProof::LtrHorizontal) => 1,
+        Some(WritingProof::Unsupported) => 2,
+        Some(WritingProof::Unknown) => 3,
+    };
+    hash_bytes(&mut hash, &[direction]);
+    hash
+}
+
+fn intern_element_signature(signature: ElementCascadeSignature) -> usize {
+    let fingerprint = signature_fingerprint(&signature);
+    if let Some(existing) = SIGNATURE_INTERNS.with(|cache| {
+        cache.borrow().get(&fingerprint).and_then(|entries| {
+            entries
+                .iter()
+                .find(|(_, cached)| cached.as_ref() == &signature)
+                .map(|(id, _)| *id)
+        })
+    }) {
+        return existing;
+    }
+    let id = SIGNATURE_NEXT_ID.with(|next| {
+        let id = next.get();
+        next.set(id + 1);
+        id
+    });
+    SIGNATURE_INTERNS.with(|cache| {
+        cache
+            .borrow_mut()
+            .entry(fingerprint)
+            .or_default()
+            .push((id, Rc::new(signature)));
+    });
+    id
+}
+
+fn intern_context(own_signature: usize, parent_context: usize) -> usize {
+    let key = (own_signature, parent_context);
+    if let Some(existing) = CONTEXT_INTERNS.with(|cache| cache.borrow().get(&key).copied()) {
+        return existing;
+    }
+    let id = CONTEXT_NEXT_ID.with(|next| {
+        let id = next.get();
+        next.set(id + 1);
+        id
+    });
+    CONTEXT_INTERNS.with(|cache| {
+        cache.borrow_mut().insert(key, id);
+    });
+    id
+}
+
+fn cascade_table_id(table: &sm::BuiltCssCascade) -> usize {
+    let ptr = table as *const _ as usize;
+    if let Some(existing) = TABLE_PTR_IDS.with(|cache| cache.borrow().get(&ptr).copied()) {
+        return existing;
+    }
+    let bytes = serde_json::to_vec(table).unwrap_or_default();
+    let id = if let Some(existing) =
+        TABLE_CONTENT_IDS.with(|cache| cache.borrow().get(&bytes).copied())
+    {
+        existing
+    } else {
+        let id = TABLE_NEXT_ID.with(|next| {
+            let id = next.get();
+            next.set(id + 1);
+            id
+        });
+        TABLE_CONTENT_IDS.with(|cache| {
+            cache.borrow_mut().insert(bytes, id);
+        });
+        id
+    };
+    TABLE_PTR_IDS.with(|cache| {
+        cache.borrow_mut().insert(ptr, id);
+    });
+    id
+}
+
+fn cascade_candidate_id(table_id: usize, rule_ids: &Rc<Vec<String>>) -> usize {
+    let ptr = Rc::as_ptr(rule_ids) as usize;
+    let ptr_key = (table_id, ptr);
+    if let Some(existing) = CANDIDATE_PTR_IDS.with(|cache| cache.borrow().get(&ptr_key).copied()) {
+        return existing;
+    }
+    let bytes = serde_json::to_vec(rule_ids.as_ref()).unwrap_or_default();
+    let content_key = (table_id, bytes);
+    let id = if let Some(existing) =
+        CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow().get(&content_key).copied())
+    {
+        existing
+    } else {
+        let id = CANDIDATE_NEXT_ID.with(|next| {
+            let id = next.get();
+            next.set(id + 1);
+            id
+        });
+        CANDIDATE_CONTENT_IDS.with(|cache| {
+            cache.borrow_mut().insert(content_key, id);
+        });
+        id
+    };
+    CANDIDATE_PTR_IDS.with(|cache| {
+        cache.borrow_mut().insert(ptr_key, id);
+    });
+    id
+}
+
+fn cascade_environment_key(
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> String {
+    format!("{viewport:?}:{color_scheme:?}")
+}
+
+fn element_context_id_uncached(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> usize {
+    let mut chain = Vec::new();
+    let mut current = Some(element);
+    while let Some(index) = current {
+        chain.push(index);
+        current = tree.element(index).parent;
+    }
+    chain.reverse();
+    let mut context = 0;
+    for index in chain {
+        let rule_states: ElementStateRows = Rc::new(
+            table
+                .rules
+                .iter()
+                .enumerate()
+                .filter_map(|(rule_index, rule)| {
+                    if rightmost_positive_definitely_no(rule, tree, index) {
+                        return None;
+                    }
+                    let (state, reasons) = rule_state(rule, tree, index, viewport, color_scheme);
+                    (state != Tri::No).then_some((rule_index, state, reasons))
+                })
+                .collect(),
+        );
+        ELEMENT_STATE_ROWS.with(|cache| {
+            cache
+                .borrow_mut()
+                .insert((cascade_table_id(table), index), rule_states.clone());
+        });
+        let signature = ElementCascadeSignature {
+            rule_states,
+            direction_proof: dir_attribute_proof(tree, index),
+        };
+        context = intern_context(intern_element_signature(signature), context);
+    }
+    context
+}
+
+fn element_context_id(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> usize {
+    let key = (cascade_table_id(table), element);
+    if let Some(cached) = ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let context = element_context_id_uncached(table, tree, element, viewport, color_scheme);
+    ELEMENT_CONTEXT_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, context);
+    });
+    context
+}
+
 fn rank(
     table: &sm::BuiltCssCascade,
     rule: &sm::BuiltCssRule,
@@ -2242,6 +2626,7 @@ fn rank(
     )
 }
 
+#[derive(Clone)]
 enum Decision {
     Winner {
         value: sm::StyleValue,
@@ -2256,7 +2641,7 @@ enum Decision {
     },
 }
 
-fn uniform_shorthand_parts(css_property: &str) -> Option<Vec<String>> {
+fn uniform_shorthand_parts_uncached(css_property: &str) -> Option<Vec<String>> {
     let sides = ["top", "right", "bottom", "left"];
     match css_property {
         "gap" => Some(vec!["row-gap".into(), "column-gap".into()]),
@@ -2280,16 +2665,140 @@ fn uniform_shorthand_parts(css_property: &str) -> Option<Vec<String>> {
 }
 
 thread_local! {
+    static UNIFORM_SHORTHAND_PARTS_CACHE: RefCell<BTreeMap<String, Option<Rc<Vec<String>>>>> =
+        RefCell::new(BTreeMap::new());
+}
+
+fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<String>>> {
+    if let Some(cached) =
+        UNIFORM_SHORTHAND_PARTS_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
+    {
+        return cached;
+    }
+    let value = uniform_shorthand_parts_uncached(css_property).map(Rc::new);
+    UNIFORM_SHORTHAND_PARTS_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(css_property.to_owned(), value.clone());
+    });
+    value
+}
+
+thread_local! {
     static RULE_INDEX_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, usize>>> =
         RefCell::new(BTreeMap::new());
+    static RULE_STATE_CACHE: RefCell<BTreeMap<(usize, usize), (Tri, Vec<String>)>> =
+        RefCell::new(BTreeMap::new());
+    static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize), Tri>> =
+        RefCell::new(BTreeMap::new());
+    static COMPLEX_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize), Tri>> =
+        RefCell::new(BTreeMap::new());
+    static INFERRED_CANDIDATES_CACHE: RefCell<BTreeMap<(usize, String), BTreeSet<String>>> =
+        RefCell::new(BTreeMap::new());
+    static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<Vec<String>>>> =
+        RefCell::new(BTreeMap::new());
+    static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<Vec<String>>>> =
+        RefCell::new(BTreeMap::new());
+    static CANDIDATE_RULE_INDEX_CACHE: RefCell<
+        BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>,
+    > = RefCell::new(BTreeMap::new());
+    static WRITING_PROOF_CACHE: RefCell<BTreeMap<(usize, usize), WritingProof>> =
+        RefCell::new(BTreeMap::new());
+    static DECISION_CACHE: RefCell<
+        BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>,
+    > = RefCell::new(BTreeMap::new());
+    static ELEMENT_CONTEXT_CACHE: RefCell<BTreeMap<(usize, usize), usize>> =
+        RefCell::new(BTreeMap::new());
+    static ELEMENT_STATE_ROWS: RefCell<BTreeMap<(usize, usize), ElementStateRows>> =
+        RefCell::new(BTreeMap::new());
+    static SIGNATURE_INTERNS: RefCell<
+        BTreeMap<u64, Vec<(usize, Rc<ElementCascadeSignature>)>>,
+    > = RefCell::new(BTreeMap::new());
+    static SIGNATURE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+    static CONTEXT_INTERNS: RefCell<BTreeMap<(usize, usize), usize>> =
+        RefCell::new(BTreeMap::new());
+    static CONTEXT_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+    static TABLE_PTR_IDS: RefCell<BTreeMap<usize, usize>> = RefCell::new(BTreeMap::new());
+    static TABLE_CONTENT_IDS: RefCell<BTreeMap<Vec<u8>, usize>> = RefCell::new(BTreeMap::new());
+    static TABLE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+    static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = RefCell::new(None);
+    static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = RefCell::new(None);
+    static CANDIDATE_PTR_IDS: RefCell<BTreeMap<(usize, usize), usize>> =
+        RefCell::new(BTreeMap::new());
+    static CANDIDATE_CONTENT_IDS: RefCell<BTreeMap<(usize, Vec<u8>), usize>> =
+        RefCell::new(BTreeMap::new());
+    static CANDIDATE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+    static CSS_PROPERTY_IDS: RefCell<BTreeMap<String, usize>> = RefCell::new(BTreeMap::new());
+    static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+}
+
+fn rule_index_by_id(table: &sm::BuiltCssCascade, rule_id: &str) -> Option<usize> {
+    RULE_INDEX_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .entry(table as *const _ as usize)
+            .or_insert_with(|| {
+                table
+                    .rules
+                    .iter()
+                    .enumerate()
+                    .map(|(index, rule)| (rule.id.clone(), index))
+                    .collect()
+            })
+            .get(rule_id)
+            .copied()
+    })
+}
+
+fn rule_by_id<'a>(table: &'a sm::BuiltCssCascade, rule_id: &str) -> Option<&'a sm::BuiltCssRule> {
+    rule_index_by_id(table, rule_id).and_then(|index| table.rules.get(index))
+}
+
+fn cached_candidate_rule_indices(
+    table: &sm::BuiltCssCascade,
+    candidate_rule_ids: &[String],
+    cache_key: usize,
+) -> Rc<Vec<Option<usize>>> {
+    let key = (table as *const _ as usize, cache_key);
+    if let Some(cached) = CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return cached;
+    }
+    let indices: Rc<Vec<Option<usize>>> = Rc::new(
+        candidate_rule_ids
+            .iter()
+            .map(|rule_id| rule_index_by_id(table, rule_id))
+            .collect(),
+    );
+    CANDIDATE_RULE_INDEX_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, indices.clone());
+    });
+    indices
+}
+
+enum CandidateRuleIdIter<'a> {
+    Direct(std::slice::Iter<'a, String>),
+    Merged(std::vec::IntoIter<&'a str>),
+}
+
+impl<'a> Iterator for CandidateRuleIdIter<'a> {
+    type Item = &'a str;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Self::Direct(iter) => iter.next().map(String::as_str),
+            Self::Merged(iter) => iter.next(),
+        }
+    }
 }
 
 fn decide_simple(
     table: &sm::BuiltCssCascade,
-    set: &sm::BuiltCssCandidateSet,
+    candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
     extra_rule_ids: Option<&BTreeSet<String>>,
+    candidate_cache_key: Option<usize>,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
@@ -2302,28 +2811,34 @@ fn decide_simple(
         rule_id: String,
         contribution: Contribution<'a>,
     }
-    let mut candidate_rule_ids: BTreeSet<&str> = set.rule_ids.iter().map(String::as_str).collect();
-    if let Some(extra) = extra_rule_ids {
-        candidate_rule_ids.extend(extra.iter().map(String::as_str));
-    }
+    let cached_rule_indices = candidate_cache_key
+        .map(|key| cached_candidate_rule_indices(table, candidate_rule_ids, key));
+    let state_row = ELEMENT_STATE_ROWS.with(|cache| {
+        cache
+            .borrow()
+            .get(&(cascade_table_id(table), element))
+            .cloned()
+    });
+    let candidate_rule_ids = match extra_rule_ids {
+        Some(extra) => {
+            let merged = candidate_rule_ids
+                .iter()
+                .map(String::as_str)
+                .chain(extra.iter().map(String::as_str))
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect::<Vec<_>>();
+            CandidateRuleIdIter::Merged(merged.into_iter())
+        }
+        None => CandidateRuleIdIter::Direct(candidate_rule_ids.iter()),
+    };
     let mut candidates = Vec::new();
-    for rule_id in candidate_rule_ids {
-        let rule_index = RULE_INDEX_CACHE.with(|cache| {
-            cache
-                .borrow_mut()
-                .entry(table as *const _ as usize)
-                .or_insert_with(|| {
-                    table
-                        .rules
-                        .iter()
-                        .enumerate()
-                        .map(|(index, rule)| (rule.id.clone(), index))
-                        .collect()
-                })
-                .get(rule_id)
-                .copied()
-        });
-        let Some(rule) = rule_index.and_then(|index| table.rules.get(index)) else {
+    for (candidate_position, rule_id) in candidate_rule_ids.enumerate() {
+        let rule_index = cached_rule_indices
+            .as_ref()
+            .and_then(|indices| indices.get(candidate_position).copied().flatten())
+            .or_else(|| rule_index_by_id(table, rule_id));
+        let Some(rule_index) = rule_index else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
                 reasons: vec![format!(
@@ -2331,10 +2846,25 @@ fn decide_simple(
                 )],
             };
         };
+        let rule = &table.rules[rule_index];
         let Some(contribution) = contribution(rule, css_properties, shorthand_alias) else {
             continue;
         };
-        let (state, reasons) = rule_state(rule, tree, element, viewport, color_scheme);
+        let (state, reasons) = if rightmost_positive_definitely_no(rule, tree, element) {
+            (Tri::No, Vec::new())
+        } else {
+            state_row
+                .as_ref()
+                .and_then(|row| {
+                    row.binary_search_by_key(&rule_index, |(index, _, _)| *index)
+                        .ok()
+                        .map(|position| {
+                            let (_, state, reasons) = &row[position];
+                            (*state, reasons.clone())
+                        })
+                })
+                .unwrap_or_else(|| rule_state(rule, tree, element, viewport, color_scheme))
+        };
         if state == Tri::No {
             continue;
         }
@@ -2387,7 +2917,7 @@ fn decide_simple(
             .all(|candidate| candidate.contribution.value == first.contribution.value)
         {
             return Decision::Winner {
-                value: first.contribution.value.clone(),
+                value: first.contribution.value.as_ref().clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
                 declaration_css_property: first.contribution.declaration_css_property.to_owned(),
@@ -2412,7 +2942,7 @@ fn decide_simple(
     Decision::Absent
 }
 
-fn exact_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
+fn exact_rule_ids_uncached(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for rule in &table.rules {
         if rule.declarations.iter().any(|declaration| {
@@ -2429,8 +2959,43 @@ fn exact_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> BTreeSet<S
     out
 }
 
+fn exact_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> Rc<Vec<String>> {
+    let key = (table as *const _ as usize, format!("exact:{css_property}"));
+    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let ids: Vec<String> = exact_rule_ids_uncached(table, css_property)
+        .into_iter()
+        .collect();
+    let ids = Rc::new(ids);
+    INFERRED_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, ids.clone());
+    });
+    ids
+}
+
 fn singleton(css_property: &str) -> BTreeSet<String> {
     BTreeSet::from([css_property.to_owned()])
+}
+
+thread_local! {
+    static SINGLETON_PROPERTIES_CACHE: RefCell<BTreeMap<String, Rc<BTreeSet<String>>>> =
+        RefCell::new(BTreeMap::new());
+}
+
+fn singleton_cached(css_property: &str) -> Rc<BTreeSet<String>> {
+    if let Some(cached) =
+        SINGLETON_PROPERTIES_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
+    {
+        return cached;
+    }
+    let value = Rc::new(singleton(css_property));
+    SINGLETON_PROPERTIES_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(css_property.to_owned(), value.clone());
+    });
+    value
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -2475,8 +3040,9 @@ fn inherited_keyword(
     let properties = singleton(property);
     match decide_simple(
         table,
-        &set,
+        &set.rule_ids,
         &properties,
+        None,
         None,
         None,
         tree,
@@ -2524,7 +3090,7 @@ fn dir_attribute_proof(tree: &ElementTree, element: usize) -> Option<WritingProo
     None
 }
 
-fn writing_proof(
+fn writing_proof_uncached(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
@@ -2573,7 +3139,35 @@ fn writing_proof(
     }
 }
 
-fn logical_competitors(css_property: &str) -> Option<BTreeSet<String>> {
+fn writing_proof(
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> WritingProof {
+    let key = (table as *const _ as usize, element);
+    if let Some(cached) = WRITING_PROOF_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
+        return cached;
+    }
+    let proof = writing_proof_uncached(
+        table,
+        direction_rule_ids,
+        writing_mode_rule_ids,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    WRITING_PROOF_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, proof);
+    });
+    proof
+}
+
+fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> {
     let mut out = BTreeSet::new();
     let mut add = |values: &[&str]| {
         out.extend(values.iter().map(|value| (*value).to_owned()));
@@ -2682,6 +3276,26 @@ fn logical_competitors(css_property: &str) -> Option<BTreeSet<String>> {
         }
     }
     if out.len() > 1 { Some(out) } else { None }
+}
+
+thread_local! {
+    static LOGICAL_COMPETITORS_CACHE: RefCell<BTreeMap<String, Option<Rc<BTreeSet<String>>>>> =
+        RefCell::new(BTreeMap::new());
+}
+
+fn logical_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
+    if let Some(cached) =
+        LOGICAL_COMPETITORS_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
+    {
+        return cached;
+    }
+    let value = logical_competitors_uncached(css_property).map(Rc::new);
+    LOGICAL_COMPETITORS_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(css_property.to_owned(), value.clone());
+    });
+    value
 }
 
 #[derive(Clone, Debug)]
@@ -2886,7 +3500,7 @@ fn decide_custom_local(
     let properties = singleton(name);
     let mut candidates = Vec::new();
     for rule_id in &set.rule_ids {
-        let Some(rule) = table.rules.iter().find(|rule| rule.id == *rule_id) else {
+        let Some(rule) = rule_by_id(table, rule_id) else {
             return Decision::Unresolved {
                 reason: format!("candidate rule {rule_id} is missing from the cascade table"),
                 reasons: vec![format!(
@@ -2931,19 +3545,19 @@ fn decide_custom_local(
         let first = winners[0];
         if winners.iter().all(|candidate| {
             equivalent_custom_values(
-                &candidate.contribution.value,
-                &first.contribution.value,
+                candidate.contribution.value.as_ref(),
+                first.contribution.value.as_ref(),
                 registration,
             )
         }) && challenging.iter().all(|candidate| {
             equivalent_custom_values(
-                &candidate.contribution.value,
-                &first.contribution.value,
+                candidate.contribution.value.as_ref(),
+                first.contribution.value.as_ref(),
                 registration,
             )
         }) {
             return Decision::Winner {
-                value: first.contribution.value.clone(),
+                value: first.contribution.value.as_ref().clone(),
                 from: first.contribution.from.clone(),
                 rule_id: first.rule_id.clone(),
                 declaration_css_property: first.contribution.declaration_css_property.to_owned(),
@@ -2972,15 +3586,16 @@ fn decide_custom_local(
         };
         if challenging
             .iter()
-            .all(|candidate| initial_matches(&candidate.contribution.value))
+            .all(|candidate| initial_matches(candidate.contribution.value.as_ref()))
         {
             return Decision::Absent;
         }
     }
     decide_simple(
         table,
-        set,
+        &set.rule_ids,
         &properties,
+        None,
         None,
         None,
         tree,
@@ -3021,7 +3636,7 @@ fn custom_property_value_uncached(
         RegistrationSemantics::Unknown => unreachable!(),
     };
     let initial = custom_initial_value(registration);
-    let rule_ids: Vec<String> = exact_rule_ids(table, name).into_iter().collect();
+    let rule_ids: Vec<String> = exact_rule_ids(table, name).as_slice().to_vec();
     if rule_ids.is_empty() {
         return initial;
     }
@@ -3103,9 +3718,32 @@ fn custom_property_value(
     value
 }
 
-fn clear_custom_value_cache() {
+fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_caches: bool) {
     CUSTOM_VALUE_CACHE.with(|cache| cache.borrow_mut().clear());
     RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
+    RULE_STATE_CACHE.with(|cache| cache.borrow_mut().clear());
+    COMPOUND_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
+    COMPLEX_MATCH_CACHE.with(|cache| cache.borrow_mut().clear());
+    INFERRED_CANDIDATES_CACHE.with(|cache| cache.borrow_mut().clear());
+    INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
+    CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow_mut().clear());
+    CANDIDATE_RULE_INDEX_CACHE.with(|cache| cache.borrow_mut().clear());
+    WRITING_PROOF_CACHE.with(|cache| cache.borrow_mut().clear());
+    if !preserve_tree_caches {
+        ELEMENT_CONTEXT_CACHE.with(|cache| cache.borrow_mut().clear());
+        ELEMENT_STATE_ROWS.with(|cache| cache.borrow_mut().clear());
+    }
+    if !preserve_cross_round_decisions {
+        DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
+        SIGNATURE_INTERNS.with(|cache| cache.borrow_mut().clear());
+        SIGNATURE_NEXT_ID.with(|next| next.set(1));
+        CONTEXT_INTERNS.with(|cache| cache.borrow_mut().clear());
+        CONTEXT_NEXT_ID.with(|next| next.set(1));
+        TABLE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
+        TABLE_NEXT_ID.with(|next| next.set(1));
+        CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
+        CANDIDATE_NEXT_ID.with(|next| next.set(1));
+    }
 }
 
 fn split_var_content(content: &str) -> Option<(&str, Option<&str>)> {
@@ -4093,7 +4731,7 @@ fn normalize_font_family_list(raw: &str) -> Option<String> {
         }
         false
     }
-    for part in &parts {
+    for part in parts.iter() {
         if matches!(
             part.to_ascii_lowercase().as_str(),
             "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
@@ -4554,24 +5192,41 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
     out
 }
 
-fn inferred_candidate_rule_ids(
+fn inferred_candidate_rule_ids_uncached(
     table: &sm::BuiltCssCascade,
     css_property: &str,
-) -> BTreeSet<String> {
+) -> Rc<Vec<String>> {
     let mut properties = singleton(css_property);
     if let Some(competitors) = logical_competitors(css_property) {
-        properties.extend(competitors);
+        properties.extend(competitors.iter().cloned());
     }
     if let Some(parts) = uniform_shorthand_parts(css_property) {
-        properties.extend(parts);
+        properties.extend(parts.iter().cloned());
     }
-    table
+    let ids = table
         .rules
         .iter()
         .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
         .filter(|rule| contribution(rule, &properties, Some(css_property)).is_some())
         .map(|rule| rule.id.clone())
-        .collect()
+        .collect::<BTreeSet<_>>();
+    let ids = ids.into_iter().collect();
+    Rc::new(ids)
+}
+
+fn inferred_candidate_rule_ids(table: &sm::BuiltCssCascade, css_property: &str) -> Rc<Vec<String>> {
+    let key = (
+        table as *const _ as usize,
+        format!("inferred:{css_property}"),
+    );
+    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let out = inferred_candidate_rule_ids_uncached(table, css_property);
+    INFERRED_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, out.clone());
+    });
+    out
 }
 
 fn inferred_reference(
@@ -4612,12 +5267,13 @@ fn current_color_value(
         } else {
             let set = sm::BuiltCssCandidateSet {
                 id: "current-color-candidates".into(),
-                rule_ids: rule_ids.into_iter().collect(),
+                rule_ids: rule_ids.iter().cloned().collect(),
             };
             decide_simple(
                 table,
-                &set,
+                &set.rule_ids,
                 &singleton("color"),
+                None,
                 None,
                 None,
                 tree,
@@ -4755,12 +5411,13 @@ fn computed_text_decoration_line(
     } else {
         let set = sm::BuiltCssCandidateSet {
             id: "text-decoration-computed-candidates".into(),
-            rule_ids: rule_ids.into_iter().collect(),
+            rule_ids: rule_ids.iter().cloned().collect(),
         };
         decide_simple(
             table,
-            &set,
+            &set.rule_ids,
             &singleton(css_property),
+            None,
             None,
             None,
             tree,
@@ -4860,12 +5517,13 @@ fn inherited_font_weight(
     }
     let set = sm::BuiltCssCandidateSet {
         id: "inherited-font-weight".into(),
-        rule_ids: rule_ids.into_iter().collect(),
+        rule_ids: rule_ids.iter().cloned().collect(),
     };
     let decision = decide_simple(
         table,
-        &set,
+        &set.rule_ids,
         &singleton("font-weight"),
+        None,
         None,
         None,
         tree,
@@ -5180,38 +5838,140 @@ fn project_shared_css_declaration(
     }
 }
 
+fn base_candidate_rule_ids(
+    table: &sm::BuiltCssCascade,
+    candidate_set_id: &str,
+) -> Option<Rc<Vec<String>>> {
+    let key = (
+        table as *const _ as usize,
+        format!("candidate-set:{candidate_set_id}"),
+    );
+    if let Some(cached) = CANDIDATE_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return Some(cached);
+    }
+    let set = table
+        .candidate_sets
+        .iter()
+        .find(|set| set.id == candidate_set_id)?;
+    let ids: Vec<String> = set
+        .rule_ids
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let ids = Rc::new(ids);
+    CANDIDATE_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, ids.clone());
+    });
+    Some(ids)
+}
+
+fn cascade_css_property_id(css_property: &str) -> usize {
+    if let Some(existing) = CSS_PROPERTY_IDS.with(|cache| cache.borrow().get(css_property).copied())
+    {
+        return existing;
+    }
+    let id = CSS_PROPERTY_NEXT_ID.with(|next| {
+        let id = next.get();
+        next.set(id + 1);
+        id
+    });
+    CSS_PROPERTY_IDS.with(|cache| {
+        cache.borrow_mut().insert(css_property.to_owned(), id);
+    });
+    id
+}
+
 fn decide_declaration(
     table: &sm::BuiltCssCascade,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
-    inferred_rule_ids: Option<BTreeSet<String>>,
+    inferred_rule_ids: Option<Rc<Vec<String>>>,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let inferred_set = inferred_rule_ids.map(|rule_ids| sm::BuiltCssCandidateSet {
-        id: reference.candidate_set_id.clone(),
-        rule_ids: rule_ids.into_iter().collect(),
+    let candidate_key = inferred_rule_ids
+        .as_ref()
+        .map(|rule_ids| cascade_candidate_id(cascade_table_id(table), rule_ids))
+        .unwrap_or_else(|| reference.candidate_set_id.as_ptr() as usize);
+    if inferred_rule_ids.is_none() {
+        return decide_declaration_uncached(
+            table,
+            direction_rule_ids,
+            writing_mode_rule_ids,
+            property,
+            reference,
+            inferred_rule_ids,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        );
+    }
+    let context = element_context_id(table, tree, element, viewport, color_scheme);
+    let key = (
+        cascade_table_id(table),
+        context,
+        property,
+        cascade_css_property_id(&reference.css_property),
+        candidate_key,
+        inferred_rule_ids.is_some(),
+    );
+    if let Some(cached) = DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let decision = decide_declaration_uncached(
+        table,
+        direction_rule_ids,
+        writing_mode_rule_ids,
+        property,
+        reference,
+        inferred_rule_ids,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    DECISION_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, decision.clone());
     });
-    let set = if let Some(set) = inferred_set.as_ref() {
-        set
+    decision
+}
+
+fn decide_declaration_uncached(
+    table: &sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    property: sm::StyleProperty,
+    reference: &sm::BuiltCssCascadeReference,
+    inferred_rule_ids: Option<Rc<Vec<String>>>,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let base_rule_ids;
+    let candidate_cache_key;
+    let candidate_rule_ids: &[String] = if let Some(rule_ids) = inferred_rule_ids.as_ref() {
+        candidate_cache_key = Some(Rc::as_ptr(rule_ids) as usize);
+        rule_ids.as_slice()
     } else {
-        let Some(set) = table
-            .candidate_sets
-            .iter()
-            .find(|set| set.id == reference.candidate_set_id)
-        else {
+        let Some(ids) = base_candidate_rule_ids(table, &reference.candidate_set_id) else {
             return unresolved_decision(
                 "candidate set is missing from the built-CSS cascade table".into(),
                 vec!["candidate set is missing from the built-CSS cascade table".into()],
             );
         };
-        set
+        base_rule_ids = ids;
+        candidate_cache_key = Some(Rc::as_ptr(&base_rule_ids) as usize);
+        base_rule_ids.as_slice()
     };
-    let mut properties = singleton(&reference.css_property);
+    let mut properties = singleton_cached(&reference.css_property);
     let mut extra_rule_ids = None;
     if let Some(competitors) = logical_competitors(&reference.css_property) {
         match writing_proof(
@@ -5224,7 +5984,7 @@ fn decide_declaration(
             color_scheme,
         ) {
             WritingProof::LtrHorizontal => {
-                properties = competitors;
+                properties = competitors.clone();
                 extra_rule_ids = None;
             }
             WritingProof::Unsupported => {
@@ -5239,14 +5999,15 @@ fn decide_declaration(
     }
     let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
         let mut outcomes = Vec::new();
-        for part in &parts {
-            let part_properties = singleton(part);
+        for part in parts.iter() {
+            let part_properties = singleton_cached(part);
             let outcome = decide_simple(
                 table,
-                set,
-                &part_properties,
+                candidate_rule_ids,
+                part_properties.as_ref(),
                 Some(&reference.css_property),
                 extra_rule_ids.as_ref(),
+                candidate_cache_key,
                 tree,
                 element,
                 viewport,
@@ -5255,7 +6016,7 @@ fn decide_declaration(
             outcomes.push(resolve_custom_properties(
                 outcome,
                 property,
-                &part_properties,
+                part_properties.as_ref(),
                 table,
                 tree,
                 element,
@@ -5306,10 +6067,11 @@ fn decide_declaration(
     } else {
         decide_simple(
             table,
-            set,
-            &properties,
+            candidate_rule_ids,
+            properties.as_ref(),
             None,
             extra_rule_ids.as_ref(),
+            candidate_cache_key,
             tree,
             element,
             viewport,
@@ -5319,7 +6081,7 @@ fn decide_declaration(
     let decision = resolve_custom_properties(
         decision,
         property,
-        &properties,
+        properties.as_ref(),
         table,
         tree,
         element,
@@ -5447,16 +6209,16 @@ fn collect_decisions(
                 let (outcome, rule_id, reasons) = match &decision {
                     Decision::Winner { rule_id, .. } => {
                         counts.0 += 1;
-                        ("winner", Some(rule_id.clone()), Vec::new())
+                        ("winner".to_owned(), Some(rule_id.clone()), Vec::new())
                     }
                     Decision::Absent => {
                         counts.1 += 1;
-                        ("absent", None, Vec::new())
+                        ("absent".to_owned(), None, Vec::new())
                     }
                     Decision::Unresolved { reason, reasons } => {
                         counts.2 += 1;
                         *residue.entry(reason.clone()).or_insert(0) += 1;
-                        ("unresolved", None, reasons.clone())
+                        ("unresolved".to_owned(), None, reasons.clone())
                     }
                 };
                 rows.push(BuiltCssCascadeRowReport {
@@ -5518,7 +6280,7 @@ fn collect_decisions(
                         node_id: element.id.clone(),
                         property,
                         css_property: reference.css_property.clone(),
-                        outcome: "winner",
+                        outcome: "winner".to_owned(),
                         rule_id: Some(rule_id.clone()),
                         reasons: Vec::new(),
                         incompleteness: reference.incompleteness.clone(),
@@ -5589,7 +6351,11 @@ fn user_agent_properties() -> &'static [(sm::StyleProperty, String)] {
     })
 }
 
-fn user_agent_has_important_candidate(css_property: &str) -> bool {
+thread_local! {
+    static UA_IMPORTANT_CACHE: RefCell<BTreeMap<String, bool>> = RefCell::new(BTreeMap::new());
+}
+
+fn user_agent_has_important_candidate_uncached(css_property: &str) -> bool {
     dui_css::ua::html_user_agent_cascade()
         .model
         .rules
@@ -5606,13 +6372,23 @@ fn user_agent_has_important_candidate(css_property: &str) -> bool {
         })
 }
 
+fn user_agent_has_important_candidate(css_property: &str) -> bool {
+    if let Some(cached) = UA_IMPORTANT_CACHE.with(|cache| cache.borrow().get(css_property).copied())
+    {
+        return cached;
+    }
+    let value = user_agent_has_important_candidate_uncached(css_property);
+    UA_IMPORTANT_CACHE.with(|cache| {
+        cache.borrow_mut().insert(css_property.to_owned(), value);
+    });
+    value
+}
+
 fn winner_is_important(table: &sm::BuiltCssCascade, decision: &Decision) -> bool {
     match decision {
-        Decision::Winner { rule_id, .. } => table
-            .rules
-            .iter()
-            .find(|rule| &rule.id == rule_id)
-            .is_some_and(|rule| rule.important),
+        Decision::Winner { rule_id, .. } => {
+            rule_by_id(table, rule_id).is_some_and(|rule| rule.important)
+        }
         Decision::Absent | Decision::Unresolved { .. } => false,
     }
 }
@@ -5687,7 +6463,7 @@ fn collect_user_agent_decisions(
                     node_id: element.id.clone(),
                     property,
                     css_property: reference.css_property.clone(),
-                    outcome: "winner",
+                    outcome: "winner".to_owned(),
                     rule_id: Some(rule_id.clone()),
                     reasons: Vec::new(),
                     incompleteness: reference.incompleteness.clone(),
@@ -6022,12 +6798,13 @@ fn inherited_seed_value(
     } else {
         let set = sm::BuiltCssCandidateSet {
             id: "inherited-value-candidates".into(),
-            rule_ids: rule_ids.into_iter().collect(),
+            rule_ids: rule_ids.iter().cloned().collect(),
         };
         decide_simple(
             table,
-            &set,
+            &set.rule_ids,
             &singleton(css_property),
+            None,
             None,
             None,
             tree,
@@ -6528,7 +7305,13 @@ fn decide_with_merged_table(
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
-    clear_custom_value_cache();
+    TABLE_PTR_IDS.with(|cache| cache.borrow_mut().clear());
+    CANDIDATE_PTR_IDS.with(|cache| cache.borrow_mut().clear());
+    let table_id = cascade_table_id(&merged_table);
+    let environment_key = cascade_environment_key(viewport, color_scheme);
+    let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
+        environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
+    });
     let mount_ancestors = source_model
         .document_style
         .as_ref()
@@ -6541,12 +7324,28 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
     );
+    let relevant_attrs = cascade_relevant_attribute_names(table);
+    let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
+    let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
+        cached.borrow().as_ref() == Some(&(table_id, environment_key.clone(), tree_key.clone()))
+    });
+    clear_custom_value_cache(preserve_cross_round_decisions, preserve_tree_caches);
+    LAST_DECISION_ENVIRONMENT.with(|environment| {
+        *environment.borrow_mut() = Some((table_id, environment_key.clone()));
+    });
+    LAST_DECISION_TREE.with(|cached| {
+        *cached.borrow_mut() = Some((table_id, environment_key, tree_key));
+    });
     compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
     let mut residue = BTreeMap::new();
-    let direction_rule_ids = exact_rule_ids(table, "direction");
-    let writing_mode_rule_ids = exact_rule_ids(table, "writing-mode");
+    let direction_rule_ids: BTreeSet<String> =
+        exact_rule_ids(table, "direction").iter().cloned().collect();
+    let writing_mode_rule_ids: BTreeSet<String> = exact_rule_ids(table, "writing-mode")
+        .iter()
+        .cloned()
+        .collect();
     let completion_properties = cascade_model_properties(table);
     collect_decisions(
         root,

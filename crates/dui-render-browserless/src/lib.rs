@@ -231,7 +231,7 @@ impl Renderer for BrowserlessRenderer {
                 killed_reason = Some(reason);
                 break;
             }
-            thread::sleep(Duration::from_millis(25));
+            thread::sleep(Duration::from_millis(5));
         }
         let output = child.wait_with_output()?;
         if let Some(reason) = killed_reason {
