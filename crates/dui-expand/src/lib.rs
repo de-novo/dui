@@ -4201,9 +4201,10 @@ impl<'a> Expander<'a> {
                         },
                     );
                 }
+                let closed = !fields.contains_key("$duiTable");
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
                     fields,
-                    closed: true,
+                    closed,
                 })))
             }
             sm::Expr::Unary { operator, value } => {
@@ -5373,7 +5374,11 @@ impl<'a> Expander<'a> {
         for (name, expr) in props {
             let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
-            if !value.known || matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+            if matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+                continue;
+            }
+            if !value.known {
+                out.insert(name.clone(), RuntimeValue::Unknown);
                 continue;
             }
             if name.starts_with("...") {
@@ -5536,14 +5541,24 @@ impl<'a> Expander<'a> {
                 name != "children"
                     && !matches!(
                         value,
-                        RuntimeValue::Unknown
-                            | RuntimeValue::Undefined
+                        RuntimeValue::Undefined
                             | RuntimeValue::Null
                             | RuntimeValue::NodeContent(_)
                             | RuntimeValue::FunctionContent(_)
                     )
             })
-            .filter_map(|(name, value)| Self::literal_expr(&value).map(|expr| (name, expr)))
+            .filter_map(|(name, value)| {
+                if matches!(value, RuntimeValue::Unknown) {
+                    return Some((
+                        name,
+                        sm::Expr::Opaque {
+                            text: "unproven runtime value".into(),
+                            reads: vec![],
+                        },
+                    ));
+                }
+                Self::literal_expr(&value).map(|expr| (name, expr))
+            })
             .collect()
     }
 
@@ -7690,6 +7705,82 @@ mod tests {
         );
         let source = model(vec![root]);
         expand(&source, slots).expect("registry helper expansion")
+    }
+
+    #[test]
+    fn incomplete_table_facade_does_not_invent_missing_runtime_state() {
+        let table_initial = json!({"kind":"object","properties":{
+            "$duiTable":{"kind":"literal","value":1},
+            "data":{"kind":"slot","slot":"root.data"},
+            "columns":{"kind":"literal","value":[]},
+            "state":{"kind":"object","properties":{
+                "pagination":{"kind":"object","properties":{
+                    "pageIndex":{"kind":"literal","value":0},
+                    "pageSize":{"kind":"literal","value":10}
+                }}
+            }}
+        }});
+        let mut table_slot = slot("root", "table", "external");
+        table_slot["initial"] = table_initial;
+        let mut root_element = element("root@0", "button", vec![]);
+        root_element["props"] = json!({
+            "data-next-disabled":{"kind":"unary","operator":"!","value":{"kind":"slot","slot":"root.table","path":["canNextPage"]}}
+        });
+        let root = component(
+            "root",
+            root_element,
+            vec![slot("root", "data", "prop"), table_slot],
+        );
+        let source = model(vec![root]);
+
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_ne!(
+            root.props.get("data-next-disabled"),
+            Some(&sm::Expr::Literal { value: true.into() }),
+            "an unproven table must not make a missing facade member undefined: {:#?}",
+            root.props.get("data-next-disabled")
+        );
+
+        let rows = Value::Array((0..11).map(|_| json!({})).collect());
+        let expanded =
+            expand(&source, BTreeMap::from([("root.data".to_owned(), rows)])).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-next-disabled"),
+            Some(&sm::Expr::Literal {
+                value: false.into()
+            }),
+            "a proven second page must still evaluate through the table runtime: {:#?}",
+            root.props.get("data-next-disabled")
+        );
+    }
+
+    #[test]
+    fn unproven_element_props_remain_attribute_evidence() {
+        let mut root_element = element("root@0", "button", vec![]);
+        root_element["props"] = json!({
+            "disabled":{"kind":"unary","operator":"!","value":{"kind":"slot","slot":"root.enabled"}}
+        });
+        let root = component(
+            "root",
+            root_element,
+            vec![slot("root", "enabled", "external")],
+        );
+        let source = model(vec![root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert!(
+            matches!(root.props.get("disabled"), Some(sm::Expr::Opaque { .. })),
+            "an unproven DOM prop must remain explicit attribute evidence: {:#?}",
+            root.props.get("disabled")
+        );
     }
 
     #[test]
