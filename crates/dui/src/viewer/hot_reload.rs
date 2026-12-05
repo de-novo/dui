@@ -796,6 +796,10 @@ fn semantic_affected_files(model: &SourceModel, changed: &[String]) -> BTreeSet<
     affected
 }
 
+fn semantic_changed_paths(source_root: &Path, changed: &[String]) -> Vec<PathBuf> {
+    changed.iter().map(|path| source_root.join(path)).collect()
+}
+
 fn apply_hot_semantic_overlay(
     source_root: &Path,
     mut model: SourceModel,
@@ -828,10 +832,7 @@ fn apply_hot_semantic_overlay(
             .collect::<Vec<_>>()
     };
     if !selected.is_empty() {
-        let changed_paths = changed
-            .iter()
-            .map(|path| source_root.join(path))
-            .collect::<Vec<_>>();
+        let changed_paths = semantic_changed_paths(source_root, changed);
         let oracle = service.as_mut().and_then(|service| {
             tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
         });
@@ -981,6 +982,15 @@ fn watch_loop(
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
             inner.executions.cancel_stale();
+            let changed_paths = semantic_changed_paths(&source_root, &changed);
+            if let Some(service) = semantic_service.as_mut()
+                && service
+                    .warm_types(&changed_paths, structure_changed)
+                    .is_err()
+            {
+                let _ = semantic_service.take();
+                semantic_rows.clear();
+            }
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
             match extract_current(

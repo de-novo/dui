@@ -143,20 +143,13 @@ impl TypeScriptSemanticSession {
     /// batch is a valid service query; its response is discarded by the first blocking
     /// request, which preserves request order without making startup wait for project open.
     fn begin_warmup(&mut self) -> Result<(), String> {
-        self.next_id += 1;
-        let mut line = serde_json::to_vec(&json!({
+        self.write_request(json!({
             "op": "query",
-            "id": self.next_id,
             "queries": [],
             "fileChanges": [],
             "invalidateAll": false,
         }))
-        .map_err(|error| error.to_string())?;
-        line.push(b'\n');
-        self.stdin
-            .write_all(&line)
-            .and_then(|()| self.stdin.flush())
-            .map_err(|error| error.to_string())
+        .map(|_| ())
     }
 
     fn receive_startup(&mut self) -> Result<bool, String> {
@@ -203,7 +196,7 @@ impl TypeScriptSemanticSession {
         }
     }
 
-    fn request(&mut self, mut request: Value) -> Result<Value, String> {
+    fn write_request(&mut self, mut request: Value) -> Result<u64, String> {
         if self.failed {
             return Err("compiler service is unavailable".into());
         }
@@ -221,6 +214,11 @@ impl TypeScriptSemanticSession {
             self.stop();
             return Err("compiler service is not writable".into());
         }
+        Ok(id)
+    }
+
+    fn request(&mut self, request: Value) -> Result<Value, String> {
+        let id = self.write_request(request)?;
         let response = self.receive_response(id)?;
         self.check_memory(&response)?;
         if response.get("status").and_then(Value::as_str) != Some("ok") {
@@ -255,6 +253,20 @@ impl TypeScriptSemanticSession {
 }
 
 impl TypeOracleSession for TypeScriptSemanticSession {
+    fn warm_types(
+        &mut self,
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<(), String> {
+        self.write_request(json!({
+            "op": "query",
+            "queries": [],
+            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
+            "invalidateAll": invalidate_all,
+        }))
+        .map(|_| ())
+    }
+
     fn query_types(
         &mut self,
         queries: &[Value],

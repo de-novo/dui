@@ -42,6 +42,17 @@ pub struct TypeOracleHealth {
 /// A batched compiler-type query session. Implementations live in concrete adapters;
 /// callers treat every error as unavailable type evidence and keep syntax facts.
 pub trait TypeOracleSession: Send {
+    /// Start compiler work whose result is needed by a later query. This is a latency
+    /// hint only: it never changes query answers, and the default implementation is a no-op.
+    fn warm_types(
+        &mut self,
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<(), String> {
+        let _ = (changed_files, invalidate_all);
+        Ok(())
+    }
+
     fn query_types(
         &mut self,
         queries: &[Value],
