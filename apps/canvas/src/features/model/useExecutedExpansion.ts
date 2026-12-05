@@ -75,7 +75,7 @@ export function useExecutedExpansion({
           params.set("height", String(height));
         }
         if (state) params.set("state", state);
-        const response = await fetch(`${sourceModelApiUrl(executionRunKey)}?${params}`, {
+        const response = await fetch(`${sourceModelApiUrl(executionRunKey)}&${params}`, {
           cache: "no-store",
           signal: controller.signal,
         });
