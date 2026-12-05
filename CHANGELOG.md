@@ -5,7 +5,9 @@ English | [한국어](docs/ko/changelog.md) | [简体中文](docs/zh-CN/changelo
 All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — v0.2.0
+## [Unreleased]
+
+## [v0.2.0] - 2026-12-06
 
 ### Highlights
 
@@ -174,7 +176,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Official TypeScript 6/7 compiler analysis, typed GET auto-mocks, Vite host, and Chromium CDP capture across viewport widths.
 - Local capture archiving under `~/.dui/` grouped by project, branch, and worktree, plus the source installer.
 
-[Unreleased]: https://github.com/de-novo/dui/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/de-novo/dui/compare/v0.2.0...HEAD
+[v0.2.0]: https://github.com/de-novo/dui/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/de-novo/dui/releases/tag/v0.1.0
 [v0.0.9]: https://github.com/de-novo/dui/compare/v0.0.8...v0.0.9
 [v0.0.8]: https://github.com/de-novo/dui/compare/v0.0.7...v0.0.8
