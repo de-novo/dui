@@ -3390,3 +3390,248 @@ fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
         "{target:#?}"
     );
 }
+
+#[test]
+fn shared_jsx_branch_location_still_finds_the_source_element_for_dynamic_classes() {
+    let class_name = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"root.flag","path":[]},
+        "consequent":{"kind":"literal","value":"card tone-alert"},
+        "alternate":{"kind":"literal","value":"card tone-alert"},
+    });
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "",
+        vec![],
+        vec![json!({
+            "property":"color",
+            "value":{"kind":"color","value":"#ff0000"},
+            "from":{"syntax":"stylesheet","text":"color:#ff0000","location":shared_location},
+        })],
+    );
+    target_node["props"]["className"] = class_name;
+    target_node["location"] = shared_location.clone();
+    let branch = json!({
+        "kind":"branch","id":"branch@0",
+        "on":{"kind":"literal","value":false},
+        "arms":[
+            {"when":{"truthy":true},"children":[{"kind":"placeholder","id":"placeholder@0","reason":"branch not taken","location":shared_location}]},
+            {"when":"otherwise","children":[target_node]},
+        ],
+        "location":shared_location,
+    });
+    let root = element("root@0", "section", "shell", vec![branch], vec![]);
+    let base = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
+        json!(null),
+    );
+    let selected = rule(
+        "r2",
+        ".tone-alert",
+        json!({"compounds":[class(&["tone-alert"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![base, selected], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        "the source element must be found even when its JSX branch shares the location: {target:#?}"
+    );
+}
+
+#[test]
+fn undescribed_component_children_do_not_disprove_has_svg() {
+    let icon = json!({
+        "kind":"element","id":"icon@0","tag":"SearchIcon","module":"icon-package",
+        "props":{"className":{"kind":"literal","value":"icon"}},
+        "children":[],"location":location(),
+    });
+    let target_node = element("target@0", "button", "card later", vec![icon], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let plain = rule(
+        "r1",
+        ".later",
+        json!({"compounds":[class(&["later"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "padding-inline-end",
+        vec![
+            json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":48,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let has_svg = rule(
+        "r2",
+        ".card:has(>svg)",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"combinators":["child"],"parseError":true}]}]}]}),
+        [0, 1, 1],
+        None,
+        2,
+        false,
+        "padding-inline-end",
+        vec![
+            json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":12,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![plain, has_svg], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::PaddingEnd
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 48.0)
+        }),
+        "an opaque component child must not prove that :has(>svg) is false: {target:#?}"
+    );
+}
+
+#[test]
+fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "",
+        vec![],
+        vec![json!({
+            "property":"color",
+            "value":{"kind":"color","value":"#ff0000"},
+            "from":{"syntax":"stylesheet","text":"color:#ff0000","location":shared_location},
+        })],
+    );
+    target_node["propSources"] = json!([
+        {"kind":"object","properties":{"className":{"kind":"opaque","text":"runtimeClassName","reads":[]}}},
+    ]);
+    target_node["location"] = shared_location.clone();
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let red = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![red], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Color
+                && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#ff0000")
+        }),
+        "a dynamic class that cannot be proven closed must not preserve a guessed concrete cascade value: {target:#?}"
+    );
+}
+
+#[test]
+fn legacy_axis_gap_scalar_is_canonicalized_to_the_axis_longhand() {
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let row_gap = json!({
+        "kind":"length","value":8,"unit":"px"
+    });
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            json!({"property":"gap","value":row_gap,"from":{"syntax":"stylesheet","text":"row-gap:8px","location":shared_location}}),
+            json!({"property":"rowGap","value":row_gap,"from":{"syntax":"stylesheet","text":"row-gap:8px","location":shared_location}}),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::Gap),
+        "row-gap must not claim the uniform gap scalar: {target:#?}"
+    );
+    assert!(
+        target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::RowGap),
+        "the axis longhand remains represented: {target:#?}"
+    );
+}
+
+#[test]
+fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
+    let mut target_node = element(
+        "target@0",
+        "span",
+        "",
+        vec![],
+        vec![json!({
+            "property":"borderStyle",
+            "value":{"kind":"keyword","value":"solid"},
+            "from":{"syntax":"stylesheet","text":"border:0 solid;","location":location()},
+        })],
+    );
+    target_node["props"]["style"] = json!({
+        "kind":"object","properties":{"border":{"kind":"literal","value":"medium"}}
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BorderStyle
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "none")
+                && declaration.from.syntax == sm::StyleSyntax::Inline
+        }),
+        "border: medium resets the omitted border-style longhand to none: {target:#?}"
+    );
+}
+
+#[test]
+fn runtime_inline_camel_case_string_keeps_css_declaration_source() {
+    let mut target_node = element("target@0", "span", "", vec![], vec![]);
+    target_node["props"]["style"] = json!({
+        "kind":"object","properties":{"marginTop":{"kind":"literal","value":"10px"}}
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::MarginTop
+                && matches!(&declaration.value, sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 10.0)
+                && declaration.from.text == "margin-top: 10px;"
+        }),
+        "runtime marginTop keeps a CSS declaration as its inline provenance: {target:#?}"
+    );
+}

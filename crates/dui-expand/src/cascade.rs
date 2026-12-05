@@ -98,6 +98,7 @@ impl ClassEvidence {
 #[derive(Clone, Debug, Serialize)]
 struct ElementRecord {
     tag: String,
+    opaque_component: bool,
     classes: ClassEvidence,
     attrs: BTreeMap<String, String>,
     unknown_attrs: BTreeSet<String>,
@@ -172,6 +173,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
 #[derive(Serialize)]
 struct ElementCascadeFingerprint<'a> {
     tag: &'a str,
+    opaque_component: bool,
     classes: &'a ClassEvidence,
     attrs: BTreeMap<&'a str, &'a str>,
     unknown_attrs: Vec<&'a str>,
@@ -192,6 +194,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
         .iter()
         .map(|element| ElementCascadeFingerprint {
             tag: &element.tag,
+            opaque_component: element.opaque_component,
             classes: &element.classes,
             attrs: element
                 .attrs
@@ -229,24 +232,34 @@ fn location_key(location: &sm::Location) -> (String, u32, u32, u32, u32) {
     )
 }
 
-fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<(String, u32, u32, u32, u32), sm::Node> {
-    fn count_locations(
-        node: &sm::Node,
-        counts: &mut BTreeMap<(String, u32, u32, u32, u32), usize>,
-    ) {
-        *counts.entry(location_key(node.location())).or_insert(0) += 1;
+type SourceElementKey = ((String, u32, u32, u32, u32), String);
+
+fn source_element_key(element: &sm::Element) -> SourceElementKey {
+    (
+        location_key(&element.location),
+        element.tag.to_ascii_lowercase(),
+    )
+}
+
+fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<SourceElementKey, sm::Node> {
+    fn count_locations(node: &sm::Node, counts: &mut BTreeMap<SourceElementKey, usize>) {
+        if let sm::Node::Element(element) = node {
+            *counts.entry(source_element_key(element)).or_insert(0) += 1;
+        }
         for child in node.children() {
             count_locations(child, counts);
         }
     }
     fn visit(
         node: &sm::Node,
-        counts: &BTreeMap<(String, u32, u32, u32, u32), usize>,
-        out: &mut BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+        counts: &BTreeMap<SourceElementKey, usize>,
+        out: &mut BTreeMap<SourceElementKey, sm::Node>,
     ) {
-        let key = location_key(node.location());
-        if counts.get(&key).copied() == Some(1) {
-            out.insert(key, node.clone());
+        if let sm::Node::Element(element) = node {
+            let key = source_element_key(element);
+            if counts.get(&key).copied() == Some(1) {
+                out.insert(key, node.clone());
+            }
         }
         for child in node.children() {
             visit(child, counts, out);
@@ -415,6 +428,38 @@ fn static_class_expr(expr: &sm::Expr) -> bool {
     }
 }
 
+fn prop_source_has_dynamic_class(expr: &sm::Expr) -> bool {
+    match expr {
+        sm::Expr::Object { properties } => ["className", "class"].iter().any(|name| {
+            properties
+                .get(*name)
+                .is_some_and(|expr| !static_class_expr(expr))
+        }),
+        sm::Expr::Record { base, fields } => {
+            if let Some(expr) = ["className", "class"]
+                .iter()
+                .find_map(|name| fields.get(*name))
+            {
+                !static_class_expr(expr)
+            } else {
+                base.as_ref().is_some_and(|base| match base.as_ref() {
+                    sm::Expr::Object { .. } | sm::Expr::Record { .. } => {
+                        prop_source_has_dynamic_class(base)
+                    }
+                    // An opaque spread record can carry a class attribute even when no
+                    // local field names it.
+                    _ => true,
+                })
+            }
+        }
+        sm::Expr::Array { items } => items.iter().any(prop_source_has_dynamic_class),
+        sm::Expr::Literal { .. } | sm::Expr::Undefined => false,
+        // Ordered prop sources are object-like by contract. When the object itself is
+        // opaque, its class property is dynamic evidence rather than a closed empty set.
+        _ => true,
+    }
+}
+
 fn source_has_dynamic_class(source: &sm::Node) -> bool {
     let sm::Node::Element(element) = source else {
         return false;
@@ -424,7 +469,10 @@ fn source_has_dynamic_class(source: &sm::Node) -> bool {
             .props
             .get(*name)
             .is_some_and(|expr| !static_class_expr(expr))
-    })
+    }) || element
+        .prop_sources
+        .iter()
+        .any(prop_source_has_dynamic_class)
 }
 
 fn element_facts(
@@ -583,7 +631,7 @@ fn element_facts(
 }
 
 fn document_node_facts(
-    source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, sm::Node>,
     tag: &str,
 ) -> (
     ClassEvidence,
@@ -626,6 +674,7 @@ fn add_synthetic(
     let index = elements.len();
     elements.push(ElementRecord {
         tag: tag.into(),
+        opaque_component: false,
         classes: ClassEvidence::PartiallyKnown(classes),
         attrs: BTreeMap::new(),
         unknown_attrs: BTreeSet::new(),
@@ -670,6 +719,7 @@ fn add_static_synthetic(
     let index = elements.len();
     elements.push(ElementRecord {
         tag: fact.tag.to_ascii_lowercase(),
+        opaque_component: false,
         classes: ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
         attrs: fact.attributes.clone(),
         unknown_attrs: BTreeSet::new(),
@@ -692,7 +742,7 @@ fn add_static_synthetic(
 
 fn build_tree(
     root: &sm::Node,
-    source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
@@ -772,17 +822,13 @@ fn build_tree(
         parent: usize,
         elements: &mut Vec<ElementRecord>,
         by_id: &mut BTreeMap<String, usize>,
-        source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+        source_index: &BTreeMap<SourceElementKey, sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
         dom_attrs_closed: &BTreeMap<String, bool>,
     ) {
         match node {
             sm::Node::Element(element) => {
-                let source = source_index
-                    .get(&location_key(&element.location))
-                    .filter(|source| {
-                        matches!(source, sm::Node::Element(source_element) if source_element.tag.eq_ignore_ascii_case(&element.tag))
-                    });
+                let source = source_index.get(&source_element_key(element));
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source);
                 if let Some(closed) = dom_attrs_closed.get(&element.id) {
@@ -824,6 +870,8 @@ fn build_tree(
                 };
                 elements.push(ElementRecord {
                     tag: element.tag.to_ascii_lowercase(),
+                    opaque_component: element.module.is_some()
+                        || element.tag.chars().next().is_some_and(char::is_uppercase),
                     classes,
                     attrs,
                     unknown_attrs,
@@ -1680,6 +1728,10 @@ fn match_compound_uncached(
     if let Some(tag) = &compound.tag {
         result = result.and(if &element.tag == tag {
             Tri::Yes
+        } else if element.opaque_component {
+            // An undescribed component is not the platform tag it was invoked as. Its
+            // rendered root may be the requested intrinsic tag, zero nodes, or several.
+            Tri::Maybe
         } else {
             Tri::No
         });
@@ -2358,6 +2410,7 @@ fn rightmost_positive_definitely_no(
     let record = tree.element(element);
     if let Some(tag) = &compound.tag
         && &record.tag != tag
+        && !record.opaque_component
     {
         return true;
     }
@@ -6760,17 +6813,12 @@ fn collect_decisions(
 ) {
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
-            let closed_classes = match &tree.element(element_index).classes {
-                ClassEvidence::Closed(classes) => Some(classes),
-                ClassEvidence::Finite { yes, .. } => Some(yes),
-                _ => None,
-            };
-            let dynamic_closed = tree.element(element_index).dynamic_class
-                && closed_classes.is_some()
-                && element
-                    .class_evidence
-                    .as_ref()
-                    .is_some_and(|evidence| evidence.closed);
+            // Class-dependent extraction is hypothetical whenever the source class
+            // expression is dynamic, including when execution-independent proof can
+            // only enumerate part of the class set. Rechecking with tri-state evidence
+            // either proves the same winner again or degrades the declaration to unknown;
+            // it must not preserve a merely guessed concrete value.
+            let dynamic_stylesheet = tree.element(element_index).dynamic_class;
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
@@ -6784,7 +6832,7 @@ fn collect_decisions(
                 let inherited_color = declaration.property == sm::StyleProperty::Color
                     && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
-                let resolved_dynamic_stylesheet = dynamic_closed
+                let resolved_dynamic_stylesheet = dynamic_stylesheet
                     && declaration.when.is_none()
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet
                     && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
@@ -7180,7 +7228,27 @@ fn apply_decisions(
                                 removals.insert(*index);
                             }
                         }
-                        Decision::Unresolved { .. } => {}
+                        Decision::Unresolved { reason, .. } => {
+                            // Once a declaration has been selected for cascade re-proof,
+                            // an unresolved outcome means the extracted value was only a
+                            // hypothesis. Keeping the old concrete value would turn that
+                            // hypothesis into a false fact.
+                            if *index != usize::MAX
+                                && let Some(declaration) = element.style.get(*index)
+                            {
+                                replacements.insert(
+                                    *index,
+                                    (
+                                        sm::StyleValue::Unresolved {
+                                            text: declaration.from.text.clone(),
+                                            reason: reason.clone(),
+                                            refinement: None,
+                                        },
+                                        declaration.from.clone(),
+                                    ),
+                                );
+                            }
+                        }
                     }
                 }
                 for (index, (value, from)) in replacements {
@@ -8012,6 +8080,46 @@ fn decide_with_merged_table(
     report
 }
 
+fn axis_gap_longhand(text: &str) -> Option<sm::StyleProperty> {
+    let (property, _) = text.split_once(':')?;
+    match property.trim().to_ascii_lowercase().as_str() {
+        "row-gap" | "grid-row-gap" => Some(sm::StyleProperty::RowGap),
+        "column-gap" | "grid-column-gap" => Some(sm::StyleProperty::ColumnGap),
+        _ => None,
+    }
+}
+
+fn canonicalize_axis_gap_declarations(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node {
+        let mut index = 0;
+        while index < element.style.len() {
+            let axis = if element.style[index].property == sm::StyleProperty::Gap
+                && element.style[index].from.syntax == sm::StyleSyntax::Stylesheet
+            {
+                axis_gap_longhand(&element.style[index].from.text)
+            } else {
+                None
+            };
+            if let Some(axis) = axis {
+                if element
+                    .style
+                    .iter()
+                    .enumerate()
+                    .any(|(other, declaration)| other != index && declaration.property == axis)
+                {
+                    element.style.remove(index);
+                    continue;
+                }
+                element.style[index].property = axis;
+            }
+            index += 1;
+        }
+    }
+    for child in node.children_mut() {
+        canonicalize_axis_gap_declarations(child);
+    }
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -8048,6 +8156,7 @@ pub(crate) fn decide_built_css_cascade(
                 .cloned(),
         );
     }
+    canonicalize_axis_gap_declarations(root);
     let report = decide_with_merged_table(
         root,
         source_model,
