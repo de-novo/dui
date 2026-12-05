@@ -475,6 +475,35 @@ fn static_document_component(model: &SourceModel, component: &str) -> bool {
         && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
 }
 
+fn classic_script_type(type_value: &str) -> bool {
+    let essence = type_value
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    essence.is_empty()
+        || matches!(
+            essence.as_str(),
+            "application/ecmascript"
+                | "application/javascript"
+                | "application/x-ecmascript"
+                | "application/x-javascript"
+                | "text/ecmascript"
+                | "text/javascript"
+                | "text/javascript1.0"
+                | "text/javascript1.1"
+                | "text/javascript1.2"
+                | "text/javascript1.3"
+                | "text/javascript1.4"
+                | "text/javascript1.5"
+                | "text/jscript"
+                | "text/livescript"
+                | "text/x-ecmascript"
+                | "text/x-javascript"
+        )
+}
+
 fn classify_static_document(
     model: &SourceModel,
     component: &str,
@@ -516,8 +545,7 @@ fn classify_static_document(
             unsupported.push("an import map makes the module graph unproven".to_owned());
             continue;
         }
-        let classic = type_value.is_empty()
-            || matches!(type_value.as_str(), "text/javascript" | "javascript");
+        let classic = classic_script_type(&type_value);
         if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
             continue;
         }
