@@ -234,10 +234,10 @@ impl Intent<'_> {
     pub fn failure_with(
         &self,
         observed: &Value,
-        corroborated: &std::collections::BTreeSet<String>,
+        witnessed: &std::collections::BTreeSet<String>,
     ) -> Option<Failure> {
         let bound = self.inputs.keys().all(|k| {
-            corroborated.contains(k)
+            witnessed.contains(k)
                 || self
                     .assertions
                     .iter()

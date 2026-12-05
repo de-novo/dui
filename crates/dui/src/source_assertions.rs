@@ -39,6 +39,12 @@ pub(crate) fn attach_derived(project: &Path, profile: &mut Value) {
     let mut status = json!({"status":"unavailable"});
     match extract_model(project) {
         Ok(Some(model)) => {
+            if let Ok(dump) = std::env::var("DUI_DUMP_MODEL")
+                && !dump.is_empty()
+                && let Ok(text) = serde_json::to_string(&model)
+            {
+                let _ = std::fs::write(dump, text);
+            }
             let assertions = dui_core::screen_assertion::derive_assertions(&model);
             status = json!({
                 "status": if assertions.is_empty() { "no-derivable-assertions" } else { "derived" },

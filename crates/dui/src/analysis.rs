@@ -958,13 +958,13 @@ fn execute_with_locales(
                         hits.extend(observed.iter().map(|s| s.to_string()));
                         // The stored verdict may come from an older verifier; judge the stored
                         // observation with this build's.
-                        let corroborated: BTreeSet<String> = obs["visualWitness"]
+                        let witnessed: BTreeSet<String> = obs["visualWitness"]
                             .as_object()
                             .map(|w| w.keys().cloned().collect())
                             .unwrap_or_default();
                         let intent =
                             verification_intent(&spec, *width, &row, &checks, analysis, facts);
-                        let failure = intent.failure_with(&obs, &corroborated);
+                        let failure = intent.failure_with(&obs, &witnessed);
                         let reason = failure
                             .as_ref()
                             .map(|f| intent.describe(f, &obs, spec["readySelector"].as_str()));
@@ -1078,7 +1078,7 @@ fn execute_with_locales(
                             // Corroborate non-JSX-branch UI states (e.g., CSS theme / i18n dictionary
                             // lookups) when changing the slot produces a verified visual pixel change
                             // relative to the scenario's unmodified baseline capture.
-                            let mut corroborated = BTreeSet::new();
+                            let mut witnessed = BTreeSet::new();
                             let mut witness_record: BTreeMap<String, &'static str> =
                                 BTreeMap::new();
                             if index > 0
@@ -1099,7 +1099,7 @@ fn execute_with_locales(
                                                 base_hash,
                                             )
                                         {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record.insert(k.clone(), kind);
                                             if kind == "visible-change" {
                                                 proven_visual_slots.insert(k.clone());
@@ -1114,7 +1114,7 @@ fn execute_with_locales(
                                             continue;
                                         }
                                         if proven_visual_slots.contains(k) {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record.insert(k.clone(), "proven-visual-slot");
                                         } else if dui_core::verification::slot_witness(
                                             req_val,
@@ -1123,7 +1123,7 @@ fn execute_with_locales(
                                             base_hash,
                                         ) == Some("matches-unmodified-value")
                                         {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record
                                                 .insert(k.clone(), "matches-unmodified-value");
                                         }
@@ -1138,7 +1138,7 @@ fn execute_with_locales(
 
                             let intent =
                                 verification_intent(&spec, *width, &row, &checks, analysis, facts);
-                            let reason = intent.failure_with(&obs, &corroborated);
+                            let reason = intent.failure_with(&obs, &witnessed);
                             let cell_status = match &reason {
                                 None => {
                                     verified += usize::from(!plan_only);

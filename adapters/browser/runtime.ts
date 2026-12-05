@@ -1167,7 +1167,9 @@ declare var __duiProbe: {
     const matches = document.querySelectorAll(selector);
     const screenAssertion = screenAssertionEvidence(assertion);
     return {
-      ready: matches.length > 0 && screenAssertion?.visible !== false,
+      // A source-model assertion is exact screen proof: when present, its visibility is the
+      // readiness signal and the generic heuristic selector no longer gates readiness.
+      ready: screenAssertion ? screenAssertion.visible === true : matches.length > 0,
       selectorVisible: Array.from(matches).some(
         (node) =>
           node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&

@@ -73,6 +73,9 @@ pub struct ScreenAssertion {
 struct Candidate {
     fact: AssertionFact,
     score: u32,
+    /// Visibility-risk penalty applied at selection time, after the uniqueness bonus,
+    /// so a unique but conditionally visible fact cannot beat an always-visible one.
+    penalty: u32,
 }
 
 #[derive(Clone, Default)]
@@ -231,6 +234,7 @@ fn attribute_assertion(
             source: AssertionSource::new(location, &component.id, node_id),
         },
         score,
+        penalty: 0,
     })
 }
 
@@ -242,6 +246,14 @@ fn unconditionally_hidden(element: &crate::source_model::Element) -> bool {
                 &declaration.value,
                 StyleValue::Keyword { value } if value == "none"
             )
+    })
+}
+
+fn conditionally_hidden(element: &crate::source_model::Element) -> bool {
+    // Any width/theme/state-conditioned display directive makes the element's visibility
+    // dependent on capture conditions, so facts inside cannot prove unconditional presence.
+    element.style.iter().any(|declaration| {
+        declaration.when.is_some() && declaration.property == StyleProperty::Display
     })
 }
 
@@ -259,6 +271,7 @@ fn collect_node(
     depth: usize,
     heading: bool,
     opaque: usize,
+    cond_hidden: usize,
     out: &mut Vec<Candidate>,
 ) {
     if depth > 24 {
@@ -269,13 +282,13 @@ fn collect_node(
             if let Some(value) = resolve_text(&text.parts, env) {
                 let len = value.chars().count().min(80) as u32;
                 let base = 40 + len + if heading { 120 } else { 0 };
-                let penalty = (opaque as u32) * 40;
                 out.push(Candidate {
                     fact: AssertionFact::Text {
                         text: value,
                         source: AssertionSource::new(&text.location, &component.id, &text.id),
                     },
-                    score: base.saturating_sub(penalty),
+                    score: base,
+                    penalty: (opaque as u32) * 40 + (cond_hidden as u32) * 2000,
                 });
             }
         }
@@ -287,9 +300,10 @@ fn collect_node(
             // nothing, but their light-DOM children may still be rendered. Traversal
             // continues with a score penalty; runtime visibility is the empirical gate.
             let opaque_here = opaque + usize::from(element.module.is_some());
+            let cond_here = cond_hidden + usize::from(conditionally_hidden(element));
             if element.module.is_none() {
                 for (name, expr) in &element.props {
-                    if let Some(candidate) = attribute_assertion(
+                    if let Some(mut candidate) = attribute_assertion(
                         component,
                         &element.id,
                         &element.location,
@@ -297,6 +311,7 @@ fn collect_node(
                         expr,
                         env,
                     ) {
+                        candidate.penalty = (opaque as u32) * 40 + (cond_here as u32) * 2000;
                         out.push(candidate);
                     }
                 }
@@ -317,6 +332,7 @@ fn collect_node(
                     depth + 1,
                     child_heading,
                     opaque_here,
+                    cond_here,
                     out,
                 );
             }
@@ -333,6 +349,7 @@ fn collect_node(
                     depth + 1,
                     heading,
                     opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -349,6 +366,7 @@ fn collect_node(
                     depth + 1,
                     heading,
                     opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -365,6 +383,7 @@ fn collect_node(
                     depth + 1,
                     heading,
                     opaque,
+                    cond_hidden,
                     out,
                 );
             }
@@ -404,6 +423,7 @@ fn collect_node(
                 depth + 1,
                 heading,
                 opaque,
+                cond_hidden,
                 out,
             );
             let children_rendered = target
@@ -425,6 +445,7 @@ fn collect_node(
                         depth + 1,
                         heading,
                         opaque,
+                        cond_hidden,
                         out,
                     );
                 }
@@ -463,6 +484,7 @@ fn screen_candidates(
         &mut BTreeSet::from([component.id.clone()]),
         0,
         false,
+        0,
         0,
         &mut out,
     );
@@ -508,7 +530,8 @@ pub fn derive_assertions(model: &SourceModel) -> BTreeMap<String, ScreenAssertio
             continue;
         };
         let Some(best) = candidates[&index].iter().max_by_key(|candidate| {
-            candidate.score + u32::from(uses.get(&candidate.fact.key()) == Some(&1)) * 1000
+            (candidate.score + u32::from(uses.get(&candidate.fact.key()) == Some(&1)) * 1000)
+                .saturating_sub(candidate.penalty)
         }) else {
             continue;
         };
