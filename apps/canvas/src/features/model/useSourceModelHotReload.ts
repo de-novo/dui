@@ -10,7 +10,7 @@ import {
   type SourceModelPatch,
 } from "./hotReload";
 
-type HotState = { archive: ScreenMap; model?: Model };
+type HotState = { archive: ScreenMap; model?: Model; revision: number };
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -26,7 +26,11 @@ export function useSourceModelHotReload(
   initialModel: Model | undefined,
   enabled: boolean,
 ): HotState {
-  const [state, setState] = useState<HotState>({ archive: initialArchive, model: initialModel });
+  const [state, setState] = useState<HotState>({
+    archive: initialArchive,
+    model: initialModel,
+    revision: 0,
+  });
   useEffect(() => {
     if (!enabled || !initialModel) return;
     let stopped = false;
@@ -34,6 +38,7 @@ export function useSourceModelHotReload(
     let model: Model = initialModel;
     let revision: number | undefined;
     let statusRevision: number | undefined;
+    let publishedRevision = 0;
 
     async function poll() {
       let retry = 0;
@@ -82,7 +87,10 @@ export function useSourceModelHotReload(
           }
           revision = nextRevision;
           statusRevision = nextStatusRevision;
-          if (changed && !stopped) setState({ archive, model });
+          if ((changed || publishedRevision !== nextRevision) && !stopped) {
+            publishedRevision = nextRevision;
+            setState({ archive, model, revision: nextRevision });
+          }
           retry = 0;
         } catch {
           if (stopped) return;

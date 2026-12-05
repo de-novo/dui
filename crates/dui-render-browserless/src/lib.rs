@@ -13,6 +13,7 @@ use std::{
     io::ErrorKind,
     path::PathBuf,
     process::{Command, Stdio},
+    sync::atomic::Ordering,
     thread,
     time::{Duration, Instant},
 };
@@ -227,9 +228,14 @@ impl Renderer for BrowserlessRenderer {
                 break;
             }
             let pid = child.id();
-            if let Some(reason) =
+            let cancelled = job
+                .cancellation
+                .as_ref()
+                .is_some_and(|flag| flag.load(Ordering::Relaxed))
+                .then(|| "execution-cancelled: stale hot-reload generation".to_owned());
+            if let Some(reason) = cancelled.or_else(|| {
                 terminated_reason(started, job.timeout, rss_bytes(pid), job.memory_cap_bytes)
-            {
+            }) {
                 let _ = child.kill();
                 killed_reason = Some(reason);
                 break;

@@ -17,6 +17,7 @@ use std::{
     time::Duration,
 };
 
+mod execution;
 mod hot_reload;
 mod responsive;
 
@@ -42,6 +43,7 @@ struct ViewerState {
     archive_graphs: BTreeMap<String, Arc<ArchiveGraph>>,
     audit_cache: BTreeMap<String, Value>,
     hot_sessions: BTreeMap<String, hot_reload::HotSession>,
+    execution_enabled: bool,
 }
 
 impl Drop for ViewerState {
@@ -865,6 +867,94 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
         let since = query
             .get("revision")
             .and_then(|value| value.parse::<u64>().ok());
+        if query.get("execute").is_some_and(|value| value != "0") {
+            let execution_enabled = state
+                .lock()
+                .map(|guard| guard.execution_enabled)
+                .unwrap_or(false);
+            let Some((current_revision, model)) = session.execution_snapshot() else {
+                send_json(
+                    &mut stream,
+                    500,
+                    &json!({"status":"error","reason":"watch-state-poisoned"}),
+                );
+                return;
+            };
+            let requested_revision = since.unwrap_or(current_revision);
+            if requested_revision != current_revision {
+                send_json(
+                    &mut stream,
+                    200,
+                    &json!({
+                        "status":"ok",
+                        "execution":{
+                            "status":"stale",
+                            "result":"static",
+                            "reason":"source-model-revision-changed",
+                            "modelRevision":current_revision,
+                        }
+                    }),
+                );
+                return;
+            }
+            if !execution_enabled {
+                send_json(
+                    &mut stream,
+                    200,
+                    &json!({
+                        "status":"ok",
+                        "execution":{
+                            "status":"disabled",
+                            "result":"static",
+                            "reason":"execution-disabled-by-no-execute",
+                            "modelRevision":current_revision,
+                        }
+                    }),
+                );
+                return;
+            }
+            let Some(component) = query.get("component").filter(|value| !value.is_empty()) else {
+                send_json(
+                    &mut stream,
+                    400,
+                    &json!({"status":"error","reason":"missing-component"}),
+                );
+                return;
+            };
+            let Some(width) = query
+                .get("width")
+                .and_then(|value| value.parse::<f64>().ok())
+                .filter(|width| width.is_finite() && *width > 0.0)
+            else {
+                send_json(
+                    &mut stream,
+                    400,
+                    &json!({"status":"error","reason":"missing-or-invalid-width"}),
+                );
+                return;
+            };
+            let height = query
+                .get("height")
+                .and_then(|value| value.parse::<f64>().ok())
+                .filter(|height| height.is_finite() && *height > 0.0);
+            let state_name = query
+                .get("state")
+                .filter(|value| !value.is_empty())
+                .cloned();
+            let body = session
+                .execution_service()
+                .request(execution::ExecutionWork {
+                    archive_root: root,
+                    model,
+                    revision: current_revision,
+                    component: component.clone(),
+                    state: state_name,
+                    width,
+                    height,
+                });
+            send_json(&mut stream, 200, &body);
+            return;
+        }
         let status_since = query
             .get("statusRevision")
             .and_then(|value| value.parse::<u64>().ok());
@@ -1437,7 +1527,12 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
     send_response(&mut stream, 404, "text/plain", "no-store", b"Not Found");
 }
 
-pub fn serve(run_dirs: Vec<PathBuf>, port: u16, open_browser: bool) -> Reply {
+pub fn serve(
+    run_dirs: Vec<PathBuf>,
+    port: u16,
+    open_browser: bool,
+    execution_enabled: bool,
+) -> Reply {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
         .map_err(|e| failure(3, &format!("failed to bind viewer port: {e}")))?;
     let actual_port = listener
@@ -1472,6 +1567,7 @@ pub fn serve(run_dirs: Vec<PathBuf>, port: u16, open_browser: bool) -> Reply {
         archive_graphs: BTreeMap::new(),
         audit_cache: BTreeMap::new(),
         hot_sessions: BTreeMap::new(),
+        execution_enabled,
     }));
 
     for incoming in listener.incoming() {

@@ -14,6 +14,7 @@ use std::{
     fs,
     io::Read,
     path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
     time::Duration,
 };
 
@@ -29,6 +30,7 @@ pub struct ExecuteOptions {
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
     pub language: Option<String>,
+    pub cancellation: Option<Arc<AtomicBool>>,
 }
 
 pub enum PreparedExpansion {
@@ -1676,6 +1678,7 @@ struct ProbeContext {
     static_document: bool,
     timeout: Duration,
     memory_cap_bytes: u64,
+    cancellation: Option<Arc<AtomicBool>>,
 }
 
 fn execute_probe(
@@ -1699,6 +1702,7 @@ fn execute_probe(
         timeout: context.timeout,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
+        cancellation: context.cancellation.clone(),
     };
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
@@ -2874,6 +2878,7 @@ pub fn prepare_model(
         static_document,
         timeout,
         memory_cap_bytes: memory,
+        cancellation: options.cancellation.clone(),
     };
     let executed_cache = expand_options
         .and_then(|expand_options| {
@@ -3080,6 +3085,23 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn fallback_label_states_the_failure_and_static_provenance() {
+        let mut expanded = json!({"schemaVersion":1});
+        label_fallback(&mut expanded, "execution-test-failure");
+        let diagnostic = expanded["diagnostics"]
+            .as_array()
+            .and_then(|items| items.last())
+            .expect("fallback diagnostic");
+        assert_eq!(diagnostic["code"], "execution-failed");
+        assert!(
+            diagnostic["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("execution-test-failure")
+                    && message.contains("static expansion"))
+        );
+    }
 
     #[test]
     fn exact_json_parser_preserves_float_bits() {
