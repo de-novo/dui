@@ -417,7 +417,7 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
             images.insert("source-model.json".into());
             // Source-model adapters archive bounded local media beside the model under the same
             // content-addressed contract as snapshot resources.
-            for entry in fs::read_dir(&root).into_iter().flatten().flatten() {
+            for entry in fs::read_dir(root).into_iter().flatten().flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
                     images.insert(name);
@@ -1651,7 +1651,7 @@ mod tests {
         let name = format!("asset-{}.png", "0".repeat(64));
         fs::write(dir.path().join(&name), b"png-bytes").expect("asset");
         assert_eq!(
-            execution_asset(dir.path(), &name).map(|(bytes, media)| (bytes, media)),
+            execution_asset(dir.path(), &name),
             Some((b"png-bytes".to_vec(), "image/png"))
         );
         assert!(execution_asset(dir.path(), "missing.png").is_none());

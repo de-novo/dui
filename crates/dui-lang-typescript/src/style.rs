@@ -478,10 +478,10 @@ fn classes(s: &str, tokens: &[m::Token]) -> Option<(Vec<P>, V)> {
         return Some((props.into(), scaled_spacing(s, step, tokens)));
     }
     if group == "radius" {
-        if key == "md" {
-            if let Some(base) = unique_token(tokens, "--radius") {
-                return Some((props.into(), token_value(base)));
-            }
+        if key == "md"
+            && let Some(base) = unique_token(tokens, "--radius")
+        {
+            return Some((props.into(), token_value(base)));
         }
         if key == "none" {
             return Some((

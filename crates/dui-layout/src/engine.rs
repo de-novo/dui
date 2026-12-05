@@ -3830,15 +3830,15 @@ fn absolute_box(
     let height = f64::from(layout.size.height);
     let mut x = offset_x + f64::from(layout.location.x);
     let mut y = offset_y + f64::from(layout.location.y);
-    if let Some(length) = &record.translate_x {
-        if let Some(px) = crate::style::length_px_public(length, 16.0, width) {
-            x += px;
-        }
+    if let Some(length) = &record.translate_x
+        && let Some(px) = crate::style::length_px_public(length, 16.0, width)
+    {
+        x += px;
     }
-    if let Some(length) = &record.translate_y {
-        if let Some(px) = crate::style::length_px_public(length, 16.0, height) {
-            y += px;
-        }
+    if let Some(length) = &record.translate_y
+        && let Some(px) = crate::style::length_px_public(length, 16.0, height)
+    {
+        y += px;
     }
     let mut out = BoxNode {
         id: record.model_id.clone(),
@@ -5590,7 +5590,7 @@ mod tests {
         const FALLBACK_DESCENT: f64 = 3.41250691562891;
 
         fn uses_fallback(text: &str) -> bool {
-            text.chars().any(|ch| !ch.is_ascii())
+            !text.is_ascii()
         }
 
         fn shaped_metrics(text: &str) -> (f64, f64) {

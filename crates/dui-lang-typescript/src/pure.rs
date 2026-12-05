@@ -103,8 +103,7 @@ fn opaque_statements(file: &File, statements: &[Ast<'_>]) -> m::Expr {
             .iter()
             .map(|statement| file.text(*statement))
             .collect::<Vec<_>>()
-            .join("\n")
-            .into(),
+            .join("\n"),
         reads: vec![],
     }
 }
@@ -665,41 +664,34 @@ pub(crate) fn opaque_only_in_lazy_arms(expr: &m::Expr) -> bool {
     visit(expr, false)
 }
 
-fn opaque_allowed_in_lazy_arm(expr: &m::Expr, active: &BTreeSet<String>) -> bool {
+fn opaque_allowed_in_lazy_arm(expr: &m::Expr) -> bool {
     if is_opaque(expr) {
         return true;
     }
     match expr {
-        m::Expr::Function { body, .. } => opaque_allowed_in_lazy_arm(body, active),
+        m::Expr::Function { body, .. } => opaque_allowed_in_lazy_arm(body),
         m::Expr::Program { .. } => true,
         m::Expr::Call { callee, arguments } => {
-            opaque_allowed_in_lazy_arm(callee, active)
-                && arguments
-                    .iter()
-                    .all(|a| opaque_allowed_in_lazy_arm(a, active))
+            opaque_allowed_in_lazy_arm(callee) && arguments.iter().all(opaque_allowed_in_lazy_arm)
         }
-        m::Expr::Builtin { arguments, .. } => arguments
-            .iter()
-            .all(|a| opaque_allowed_in_lazy_arm(a, active)),
-        m::Expr::Array { items } => items.iter().all(|a| opaque_allowed_in_lazy_arm(a, active)),
-        m::Expr::Object { properties } => properties
-            .values()
-            .all(|a| opaque_allowed_in_lazy_arm(a, active)),
+        m::Expr::Builtin { arguments, .. } => arguments.iter().all(opaque_allowed_in_lazy_arm),
+        m::Expr::Array { items } => items.iter().all(opaque_allowed_in_lazy_arm),
+        m::Expr::Object { properties } => properties.values().all(opaque_allowed_in_lazy_arm),
         m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
-            opaque_allowed_in_lazy_arm(object, active) && opaque_allowed_in_lazy_arm(key, active)
+            opaque_allowed_in_lazy_arm(object) && opaque_allowed_in_lazy_arm(key)
         }
         m::Expr::Conditional {
             condition,
             consequent,
             alternate,
         } => {
-            opaque_allowed_in_lazy_arm(condition, active)
-                && opaque_allowed_in_lazy_arm(consequent, active)
-                && opaque_allowed_in_lazy_arm(alternate, active)
+            opaque_allowed_in_lazy_arm(condition)
+                && opaque_allowed_in_lazy_arm(consequent)
+                && opaque_allowed_in_lazy_arm(alternate)
         }
-        m::Expr::Unary { value, .. } => opaque_allowed_in_lazy_arm(value, active),
+        m::Expr::Unary { value, .. } => opaque_allowed_in_lazy_arm(value),
         m::Expr::Binary { left, right, .. } => {
-            opaque_allowed_in_lazy_arm(left, active) && opaque_allowed_in_lazy_arm(right, active)
+            opaque_allowed_in_lazy_arm(left) && opaque_allowed_in_lazy_arm(right)
         }
         _ => true,
     }
@@ -740,8 +732,8 @@ fn opaque_allowed_as_recursion(expr: &m::Expr, active: &BTreeSet<String>) -> boo
             alternate,
         } => {
             opaque_allowed_as_recursion(condition, active)
-                && opaque_allowed_in_lazy_arm(consequent, active)
-                && opaque_allowed_in_lazy_arm(alternate, active)
+                && opaque_allowed_in_lazy_arm(consequent)
+                && opaque_allowed_in_lazy_arm(alternate)
         }
         m::Expr::Unary { value, .. } => opaque_allowed_as_recursion(value, active),
         m::Expr::Binary { left, right, .. } => {

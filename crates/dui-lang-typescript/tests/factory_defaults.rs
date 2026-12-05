@@ -25,7 +25,7 @@ fn slot<'a>(component: &'a m::Component, name: &str) -> &'a m::Slot {
         .unwrap_or_else(|| panic!("missing slot {name}"))
 }
 
-fn object_fields<'a>(expr: &'a m::Expr) -> &'a std::collections::BTreeMap<String, m::Expr> {
+fn object_fields(expr: &m::Expr) -> &std::collections::BTreeMap<String, m::Expr> {
     match expr {
         m::Expr::Object { properties } => properties,
         other => panic!("expected object, got {other:?}"),
@@ -351,7 +351,7 @@ fn assert_opaque(expr: &m::Expr, text: &str) {
     assert_eq!(opaque_text(expr), Some(text), "opaque field: {expr:?}");
 }
 
-fn index_fields<'a>(slot_value: &'a m::Slot) -> &'a std::collections::BTreeMap<String, m::Expr> {
+fn index_fields(slot_value: &m::Slot) -> &std::collections::BTreeMap<String, m::Expr> {
     assert_eq!(slot_value.kind, m::SlotKind::Local, "{}", slot_value.name);
     let m::Expr::Index { object, .. } = slot_value.initial.as_ref().unwrap_or_else(|| {
         panic!("{} has no initial", slot_value.name);

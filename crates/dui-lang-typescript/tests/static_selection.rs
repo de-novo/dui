@@ -118,7 +118,7 @@ fn selected_key_is_static_and_the_query_stays_null() {
     );
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source(
+        picker_source(
             r#"item === null ? rows.find((row) => row.key === "cedar") : rows.find((row) => row.key === item)"#,
         ),
     );
@@ -183,7 +183,7 @@ fn missing_key_does_not_fall_back_and_absent_file_stays_unresolved() {
     write(&project.path().join("index.html"), "<!doctype html>");
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source(
+        picker_source(
             r#"item === null ? rows.find((row) => row.key === "birch") : rows.find((row) => row.key === item)"#,
         ),
     );
@@ -276,7 +276,7 @@ fn cold_then_warm_edits_follow_the_manifest_and_the_source_key() {
 
     write(
         &project.path().join("Picker.tsx"),
-        &source.replace("\"cedar\"", "\"slate\""),
+        source.replace("\"cedar\"", "\"slate\""),
     );
     let warm_source = extract(project.path(), Path::new("Picker.tsx")).expect("warm source");
     assert_eq!(
@@ -326,7 +326,7 @@ fn index_zero_reads_archive_runs_not_a_project_root_file() {
     );
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
+        picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
     );
     let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
     assert_eq!(
@@ -354,7 +354,7 @@ fn index_zero_reads_archive_runs_not_a_project_root_file() {
 
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source_named(
+        picker_source_named(
             "key",
             "item",
             r#"key === null ? rows[0] : rows.find((row) => row.key === key)"#,
@@ -658,7 +658,7 @@ fn comments_and_non_meta_tags_do_not_supply_archive_base() {
     );
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
+        picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
     );
     let model = extract(project.path(), Path::new("Picker.tsx")).expect("extract");
     assert_eq!(
@@ -746,7 +746,7 @@ fn manifest_fetch_preserves_request_identity() {
     ] {
         write(
             &root.join("Picker.tsx"),
-            &picker.replace("json(runsIndexUrl())", &format!("json({request:?})")),
+            picker.replace("json(runsIndexUrl())", &format!("json({request:?})")),
         );
         let model = extract(root, Path::new("Picker.tsx")).expect("extract");
         let selected = slot(&model, "Picker", "selected");
@@ -799,7 +799,7 @@ document.getElementById("root").render(<Picker selected={selected}/>);
     ] {
         write(
             &root.join("src/Picker.tsx"),
-            &picker.replace("../archive/runs.json?run=other.json", spec),
+            picker.replace("../archive/runs.json?run=other.json", spec),
         );
         let model = extract(root, Path::new("src/Picker.tsx")).expect("extract");
         let initial = &slot(&model, "Picker", "selected").initial;
@@ -956,7 +956,7 @@ fn large_json_is_referenced_by_digest_and_expands_through_inputs() {
     write(&project.path().join("index.html"), "<!doctype html>");
     write(
         &project.path().join("Picker.tsx"),
-        &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
+        picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
             .replace("\"/archive/runs.json\"", "\"/data/rows.json\"")
             .replace("`${base}/runs.json`", "`${base}/data/rows.json`"),
     );

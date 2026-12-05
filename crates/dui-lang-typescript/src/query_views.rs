@@ -140,13 +140,9 @@ fn find_import<'a>(file: &'a File, node: Ast<'a>) -> Option<(String, Ast<'a>)> {
 
 fn parameter_name(file: &File, arrow: Ast<'_>) -> Option<String> {
     let parameter = field(arrow, "parameter").or_else(|| {
-        field(arrow, "parameters").and_then(first).map(|p| {
-            if p.kind() == "required_parameter" {
-                field(p, "pattern").unwrap_or(p)
-            } else {
-                field(p, "pattern").unwrap_or(p)
-            }
-        })
+        field(arrow, "parameters")
+            .and_then(first)
+            .map(|p| field(p, "pattern").unwrap_or(p))
     })?;
     (parameter.kind() == "identifier").then(|| file.text(parameter).into())
 }

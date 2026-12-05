@@ -57,7 +57,7 @@ fn extract_page(root: &Path) -> m::SourceModel {
     extract(root, &root.join("src/App.tsx")).expect("extract")
 }
 
-fn component<'a>(model: &'a m::SourceModel) -> &'a m::Component {
+fn component(model: &m::SourceModel) -> &m::Component {
     model
         .components
         .iter()
@@ -69,7 +69,7 @@ fn root_json(model: &m::SourceModel) -> String {
     serde_json::to_string(&component(model).root).expect("root")
 }
 
-fn slot<'a>(model: &'a m::SourceModel) -> &'a m::Slot {
+fn slot(model: &m::SourceModel) -> &m::Slot {
     component(model)
         .slots
         .iter()

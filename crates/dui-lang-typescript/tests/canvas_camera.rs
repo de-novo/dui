@@ -321,7 +321,7 @@ fn find_transform(node: &m::Node, class: &str) -> Option<(f64, f64, f64)> {
     Some((x?.0, x?.1, zoom?))
 }
 
-fn expanded_root<'m>(expanded: &'m dui_expand::ExpandedModel) -> &'m m::Node {
+fn expanded_root(expanded: &dui_expand::ExpandedModel) -> &m::Node {
     &expanded
         .model
         .components

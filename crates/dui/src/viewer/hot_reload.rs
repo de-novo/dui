@@ -436,13 +436,13 @@ fn scan_sources(root: &Path) -> BTreeMap<String, (u64, u128)> {
                 .ok()
                 .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
                 .map_or(0, |time| time.as_nanos());
-            if let Ok(relative) = path.strip_prefix(root) {
-                if let Some(path) = relative.to_str() {
-                    out.insert(
-                        path.replace(std::path::MAIN_SEPARATOR, "/"),
-                        (meta.len(), modified),
-                    );
-                }
+            if let Ok(relative) = path.strip_prefix(root)
+                && let Some(path) = relative.to_str()
+            {
+                out.insert(
+                    path.replace(std::path::MAIN_SEPARATOR, "/"),
+                    (meta.len(), modified),
+                );
             }
         }
     }

@@ -780,7 +780,7 @@ pub fn aspect_ratio(raw: &str) -> Option<V> {
             });
         }
         [first, rest @ ..] if first.eq_ignore_ascii_case("auto") => (true, rest),
-        [rest @ ..] => (false, rest),
+        rest => (false, rest),
     };
     let mut ratio_text: String = ratio_words.concat();
     if ratio_text.is_empty() {

@@ -11,7 +11,7 @@ fn component<'a>(model: &'a m::SourceModel, name: &str) -> &'a m::Component {
         .expect(name)
 }
 
-fn binary<'a>(expr: &'a m::Expr) -> (&'a str, &'a m::Expr, &'a m::Expr) {
+fn binary(expr: &m::Expr) -> (&str, &m::Expr, &m::Expr) {
     let m::Expr::Binary {
         operator,
         left,

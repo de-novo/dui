@@ -602,7 +602,7 @@ export default function App({rows, width, active, changedOnly}: {rows: any; widt
             .expect("initial json");
         assert_eq!(initial["kind"], "index", "{name}: {initial}");
         let text = serde_json::to_string(&initial).expect("initial text");
-        assert!(text.contains("viewFor") == false, "{name}: {text}");
+        assert!(!text.contains("viewFor"), "{name}: {text}");
         assert!(text.contains("\"kind\":\"conditional\""), "{name}: {text}");
     }
 }

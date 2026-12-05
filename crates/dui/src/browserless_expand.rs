@@ -167,18 +167,15 @@ fn discover_artifact_root(
             return Some(path);
         }
     }
-    for candidate in [
+    [
         project.join("dist/client"),
         project.join("dist"),
         project.join("build/client"),
         project.join("build"),
         project.to_path_buf(),
-    ] {
-        if candidate.is_dir() && has_artifact_evidence(&candidate) {
-            return Some(candidate);
-        }
-    }
-    None
+    ]
+    .into_iter()
+    .find(|candidate| candidate.is_dir() && has_artifact_evidence(candidate))
 }
 
 fn path_in_project(project: &Path, configured: &str) -> PathBuf {
@@ -227,15 +224,10 @@ fn discover_html(
             return Some(path);
         }
     }
-    for candidate in route_html_candidates(artifact, base_url)
+    route_html_candidates(artifact, base_url)
         .into_iter()
         .chain([artifact.join("index.html"), project.join("index.html")])
-    {
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-    None
+        .find(|candidate| candidate.is_file())
 }
 
 fn javascript_files(directory: &Path, out: &mut Vec<PathBuf>, depth: usize) {
@@ -1936,10 +1928,10 @@ fn transform_length_px(
     value.is_finite().then_some(value)
 }
 
-fn element_style_value<'a>(
-    element: Option<&'a sm::Element>,
+fn element_style_value(
+    element: Option<&sm::Element>,
     property: sm::StyleProperty,
-) -> Option<&'a sm::StyleValue> {
+) -> Option<&sm::StyleValue> {
     element?
         .style
         .iter()
@@ -1980,7 +1972,7 @@ fn origin_length(
         Some(sm::StyleValue::Length { value, unit }) => transform_length_px(
             &sm::Length {
                 value: *value,
-                unit: unit.clone(),
+                unit: *unit,
             },
             reference,
             viewport_width,

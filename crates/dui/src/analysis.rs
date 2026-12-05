@@ -600,7 +600,7 @@ fn execute_with_locales(
         .flatten()
         .enumerate()
     {
-        let case = merge_scenario_case(&spec, overrides)?;
+        let case = merge_scenario_case(spec, overrides)?;
         scenarios.push_back((format!("case-{}", i + 1), case));
     }
     let mut configured_paths: BTreeSet<String> = scenarios
