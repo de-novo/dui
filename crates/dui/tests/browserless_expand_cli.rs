@@ -267,6 +267,38 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
 }
 
 #[test]
+fn executed_dom_preserves_whitespace_only_text_nodes() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const main = document.createElement('main');
+main.id = 'whitespace-card';
+main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+main.appendChild(document.createTextNode('캡처 후 미검증'));
+main.appendChild(document.createTextNode(' '));
+main.appendChild(document.createTextNode('2'));
+document.body.appendChild(main);
+"#,
+    );
+    let out = directory.path().join("executed-whitespace.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert_eq!(
+        expanded_text_by_id(
+            &expanded,
+            "src/routes/login.tsx#LoginCard",
+            "whitespace-card"
+        )
+        .as_deref(),
+        Some("캡처 후 미검증 2"),
+        "{expanded}"
+    );
+}
+
+#[test]
 fn client_shell_that_never_mounts_fails_closed_with_static_fallback() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), "// the entry evaluates but never mounts");
