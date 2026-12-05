@@ -306,3 +306,7 @@ Rollback is per cell and global:
 6. Does Node plus jsdom need stronger OS-level isolation before execution can be default even for one screen?
 
 Recommendation: keep the global default static for now. Land the measurement and hardening work, then consider a narrowly scoped per-screen executed default only for cells that pass §13.4 with fresh coordinator evidence.
+
+### 13.7 Outcome (decided 2026-12-05)
+
+The maintainer chose **“전환, 정적 먼저 표시 (추천)”**: switch to execution, with the static result shown first. The production rule is therefore not a synchronous default execution and not a per-screen hard-coded allowlist. `dui open` paints the static expansion immediately, runs the existing Node + jsdom sandbox in the background with bounded parallelism, and swaps a card to the executed expansion only when execution succeeds for the current source-model revision. Failure keeps the static expansion with `execution-failed (reason)`; provenance and language source remain visible. Hot reload cancels or discards stale work, `--no-execute` restores the static-only path, and the no-browser/no-emulator default-path rule remains unchanged ([#795](https://github.com/de-novo/dui/issues/795)).

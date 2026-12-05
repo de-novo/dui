@@ -17,6 +17,7 @@ import {
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import { SourceStatePicker } from "../model/StatePicker";
+import { useExecutedExpansion } from "../model/useExecutedExpansion";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import { defaultModelViewportHeight } from "../../model/selection";
 import { memo, useContext, useState } from "react";
@@ -68,6 +69,8 @@ const MobileApproximateCard = memo(
     height,
     imageUrl,
     input,
+    runKey,
+    requestedState,
   }: {
     renderer?: SourceModelRenderer;
     model?: Model;
@@ -76,12 +79,23 @@ const MobileApproximateCard = memo(
     height?: number;
     imageUrl: (name: string) => string;
     input?: SourceInputRenderContext;
+    runKey?: string;
+    requestedState?: string | null;
   }) {
     const { t } = useI18n();
     const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
+    const execution = useExecutedExpansion({
+      runKey,
+      component: screen.component,
+      width,
+      height,
+      state: requestedState,
+      sourceModel: model,
+    });
+    const renderedModel = execution.model ?? model;
     const render = useApproximateModelRender(
       renderer,
-      model,
+      renderedModel,
       screen.component,
       width,
       height,
@@ -89,10 +103,27 @@ const MobileApproximateCard = memo(
       input,
     );
     if (!render) return null;
+    const executionLabel =
+      execution.status === "executed"
+        ? t.executedModel
+        : execution.status === "execution-failed"
+          ? t.executionFailedModel(execution.reason ?? "unknown")
+          : execution.status === "disabled"
+            ? t.executionDisabledModel
+            : execution.status === "unavailable"
+              ? t.executionUnavailableModel(execution.reason ?? "unknown")
+              : t.executionPendingStatic;
     return (
       <>
         <div className="mobile-deck-status-row">
-          <span>{t.approximateModel}</span>
+          <span
+            data-execution-status={execution.status}
+            data-execution-reason={execution.reason}
+            data-execution-language={execution.language}
+            data-execution-language-source={execution.languageSource}
+          >
+            {executionLabel}
+          </span>
         </div>
         <div className="mobile-deck-frame mobile-deck-frame-model" data-showing="model">
           <ApproximateModelFrame render={render} showUnresolved={false} />
@@ -115,7 +146,9 @@ const MobileApproximateCard = memo(
     before.width === after.width &&
     before.height === after.height &&
     before.imageUrl === after.imageUrl &&
-    before.input === after.input,
+    before.input === after.input &&
+    before.runKey === after.runKey &&
+    before.requestedState === after.requestedState,
 );
 
 export type MobileViewMode = "deck" | "map";
@@ -331,6 +364,8 @@ export function MobileScreenDeck({
                     }
                     imageUrl={imageUrl}
                     input={modelInput}
+                    runKey={afterRunKey}
+                    requestedState={requestedState}
                   />
                 )}
                 {screen.nativeSource && !cell && !src && !screen.component && (
