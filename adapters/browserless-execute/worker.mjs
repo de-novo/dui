@@ -1422,6 +1422,7 @@ function executeExternalClassicScript(script) {
   }
 }
 function executableClassicScript(script) {
+  if (script.hasAttribute('nomodule')) return false;
   const type = (script.getAttribute('type') ?? '').split(';')[0].trim().toLowerCase();
   return !type || [
     'application/ecmascript',

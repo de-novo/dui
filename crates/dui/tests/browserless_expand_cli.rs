@@ -118,6 +118,52 @@ fn run_static_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String)
     run_static_expand_component(root, "index.html#document", out, extra)
 }
 
+fn expanded_text(node: &Value) -> String {
+    if node.get("kind").and_then(Value::as_str) == Some("text") {
+        return node
+            .get("parts")
+            .and_then(Value::as_array)
+            .map(|parts| {
+                parts
+                    .iter()
+                    .filter_map(|part| part.get("value").and_then(Value::as_str))
+                    .collect::<String>()
+            })
+            .unwrap_or_default();
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .map(|children| children.iter().map(expanded_text).collect::<String>())
+        .unwrap_or_default()
+}
+
+fn expanded_element_text<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    let element_id = node
+        .get("props")
+        .and_then(|props| props.get("id"))
+        .and_then(|expression| expression.get("value"))
+        .and_then(Value::as_str);
+    if element_id == Some(id) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| expanded_element_text(child, id))
+}
+
+fn expanded_text_by_id(expanded: &str, component: &str, id: &str) -> Option<String> {
+    let model: Value = serde_json::from_str(expanded).ok()?;
+    let root = model
+        .get("components")?
+        .as_array()?
+        .iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(component))?
+        .get("root")?;
+    expanded_element_text(root, id).map(expanded_text)
+}
+
 fn base64_png() -> Vec<u8> {
     // 1x1 transparent PNG. The bytes are test fixture data, not executable code.
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\xcfP\x0f\0\x03\x87\x01\x80Z4}k\0\0\0\0IEND\xaeB`\x82";
@@ -425,6 +471,26 @@ fn static_document_executes_inline_scripts_without_a_javascript_file() {
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(
         expanded.contains("Inline-only static document"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_nomodule_classic_scripts_do_not_execute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// modern engines do not execute nomodule scripts",
+        r#"<script nomodule>document.querySelector('#tab').textContent = 'Executed nomodule script';</script><script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-nomodule.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("Static"),
         "{expanded}"
     );
 }
