@@ -228,7 +228,8 @@ function srgbColorChannels(text: string): number[] | null {
 
 function colorEquivalent(left: string, right: string): boolean {
   const leftColor = rgbColorChannels(left) ?? oklchColorChannels(left) ?? srgbColorChannels(left);
-  const rightColor = rgbColorChannels(right) ?? oklchColorChannels(right) ?? srgbColorChannels(right);
+  const rightColor =
+    rgbColorChannels(right) ?? oklchColorChannels(right) ?? srgbColorChannels(right);
   return leftColor !== null && rightColor !== null && rgbDistance(leftColor, rightColor) <= 2.5;
 }
 
@@ -285,7 +286,8 @@ function backgroundComparison(
   const actualColor = String(actual.color ?? "");
   const expectedColor = String(expected.backgroundColor ?? "");
   const colorEqual =
-    normalizeBackgroundPart("color", actualColor) === normalizeBackgroundPart("color", expectedColor) ||
+    normalizeBackgroundPart("color", actualColor) ===
+      normalizeBackgroundPart("color", expectedColor) ||
     colorEquivalent(actualColor, expectedColor);
   details.color = { actual: actual.color, expected: expected.backgroundColor, equal: colorEqual };
   if (!colorEqual) mismatches.push("color");
