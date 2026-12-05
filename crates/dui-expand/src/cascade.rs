@@ -428,6 +428,38 @@ fn static_class_expr(expr: &sm::Expr) -> bool {
     }
 }
 
+fn prop_source_has_dynamic_class(expr: &sm::Expr) -> bool {
+    match expr {
+        sm::Expr::Object { properties } => ["className", "class"].iter().any(|name| {
+            properties
+                .get(*name)
+                .is_some_and(|expr| !static_class_expr(expr))
+        }),
+        sm::Expr::Record { base, fields } => {
+            if let Some(expr) = ["className", "class"]
+                .iter()
+                .find_map(|name| fields.get(*name))
+            {
+                !static_class_expr(expr)
+            } else {
+                base.as_ref().is_some_and(|base| match base.as_ref() {
+                    sm::Expr::Object { .. } | sm::Expr::Record { .. } => {
+                        prop_source_has_dynamic_class(base)
+                    }
+                    // An opaque spread record can carry a class attribute even when no
+                    // local field names it.
+                    _ => true,
+                })
+            }
+        }
+        sm::Expr::Array { items } => items.iter().any(prop_source_has_dynamic_class),
+        sm::Expr::Literal { .. } | sm::Expr::Undefined => false,
+        // Ordered prop sources are object-like by contract. When the object itself is
+        // opaque, its class property is dynamic evidence rather than a closed empty set.
+        _ => true,
+    }
+}
+
 fn source_has_dynamic_class(source: &sm::Node) -> bool {
     let sm::Node::Element(element) = source else {
         return false;
@@ -437,7 +469,10 @@ fn source_has_dynamic_class(source: &sm::Node) -> bool {
             .props
             .get(*name)
             .is_some_and(|expr| !static_class_expr(expr))
-    })
+    }) || element
+        .prop_sources
+        .iter()
+        .any(prop_source_has_dynamic_class)
 }
 
 fn element_facts(

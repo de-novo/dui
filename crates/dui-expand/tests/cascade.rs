@@ -3522,8 +3522,9 @@ fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
             "from":{"syntax":"stylesheet","text":"color:#ff0000","location":shared_location},
         })],
     );
-    target_node["props"]["className"] =
-        json!({"kind":"opaque","text":"runtimeClassName","reads":[]});
+    target_node["propSources"] = json!([
+        {"kind":"object","properties":{"className":{"kind":"opaque","text":"runtimeClassName","reads":[]}}},
+    ]);
     target_node["location"] = shared_location.clone();
     let root = element("root@0", "section", "shell", vec![target_node], vec![]);
     let red = rule(
