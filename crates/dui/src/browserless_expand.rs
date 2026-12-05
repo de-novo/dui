@@ -2402,12 +2402,8 @@ impl ExactJsonParser<'_> {
             b'{' => self.parse_object(depth - 1),
             b'[' => self.parse_array(depth - 1),
             b'"' => self.parse_string().map(Value::String),
-            b't' => self
-                .expect_bytes(b"true")
-                .then_some(Value::Bool(true)),
-            b'f' => self
-                .expect_bytes(b"false")
-                .then_some(Value::Bool(false)),
+            b't' => self.expect_bytes(b"true").then_some(Value::Bool(true)),
+            b'f' => self.expect_bytes(b"false").then_some(Value::Bool(false)),
             b'n' => self.expect_bytes(b"null").then_some(Value::Null),
             b'-' | b'0'..=b'9' => self.parse_number().map(Value::Number),
             _ => None,

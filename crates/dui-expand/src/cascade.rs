@@ -3735,14 +3735,6 @@ fn clear_custom_value_cache(preserve_cross_round_decisions: bool, preserve_tree_
     }
     if !preserve_cross_round_decisions {
         DECISION_CACHE.with(|cache| cache.borrow_mut().clear());
-        SIGNATURE_INTERNS.with(|cache| cache.borrow_mut().clear());
-        SIGNATURE_NEXT_ID.with(|next| next.set(1));
-        CONTEXT_INTERNS.with(|cache| cache.borrow_mut().clear());
-        CONTEXT_NEXT_ID.with(|next| next.set(1));
-        TABLE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
-        TABLE_NEXT_ID.with(|next| next.set(1));
-        CANDIDATE_CONTENT_IDS.with(|cache| cache.borrow_mut().clear());
-        CANDIDATE_NEXT_ID.with(|next| next.set(1));
     }
 }
 
