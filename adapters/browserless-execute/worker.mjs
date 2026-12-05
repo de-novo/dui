@@ -1613,15 +1613,43 @@ try {
   // Execute classic document scripts in document order. External same-origin files are
   // part of the explicit static-document contract; module graphs stay on the explicit loader.
   executeInitialClassicScripts();
-  let entry = entryOverride;
-  if (!entry) {
-    const script = window.document.querySelector('script[type="module"][src]');
-    if (!script && !documentScriptsMode) throw new Error('no module script entry in HTML');
-    if (script) entry = new URL(script.getAttribute('src'), baseUrl).pathname;
+  let entries = [];
+  if (entryOverride) {
+    entries = [{ src: entryOverride, inline: null, index: -1 }];
+  } else {
+    const scripts = [...window.document.querySelectorAll('script[type="module"]')];
+    if (!scripts.length && !documentScriptsMode) throw new Error('no module script entry in HTML');
+    entries = scripts.map((script, index) => ({
+      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
+      inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
+      index,
+    }));
   }
   mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
-  if (entry) {
-    const mod = await instantiateModule(entry);
+  for (const entry of entries) {
+    let mod;
+    if (entry.inline === null) {
+      mod = await instantiateModule(entry.src);
+    } else {
+      const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${entry.index}`;
+      mod = new vm.SourceTextModule(entry.inline, {
+        context,
+        identifier,
+        initializeImportMeta(meta) {
+          meta.url = identifier;
+          meta.resolve = (spec) => {
+            const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
+            return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
+          };
+        },
+        importModuleDynamically: async (spec) => {
+          const dynamic = await instantiateModule(spec, path.resolve(htmlPath));
+          if (dynamic.status === "linked") await dynamic.evaluate();
+          return dynamic;
+        },
+      });
+      await mod.link((spec) => instantiateModule(spec, path.resolve(htmlPath)));
+    }
     await mod.evaluate();
   }
 } catch (error) {

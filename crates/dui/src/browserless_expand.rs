@@ -341,10 +341,11 @@ fn html_attributes(tag: &str) -> Vec<(String, String)> {
     attributes
 }
 
-fn module_from_html(html: &Path) -> Option<String> {
+fn module_script_evidence_from_html(html: &Path) -> Option<(Vec<String>, usize)> {
     let source = fs::read_to_string(html).ok()?;
     let lowercase = source.to_ascii_lowercase();
     let mut modules = Vec::new();
+    let mut inline_modules = 0usize;
     let mut offset = 0usize;
     while let Some(relative) = lowercase[offset..].find("<script") {
         let start = offset + relative;
@@ -357,18 +358,28 @@ fn module_from_html(html: &Path) -> Option<String> {
         if type_is_module {
             if let Some((_, src)) = attributes.iter().find(|(name, _)| name == "src") {
                 modules.push(src.split(['?', '#']).next().unwrap_or(src).to_owned());
+            } else {
+                inline_modules += 1;
             }
         }
         offset = end + 1;
     }
     modules.sort();
     modules.dedup();
-    (modules.len() == 1).then(|| modules.first().cloned())?
+    Some((modules, inline_modules))
+}
+
+fn html_has_module_scripts(html: &Path) -> bool {
+    module_script_evidence_from_html(html)
+        .is_some_and(|(modules, inline)| inline > 0 || !modules.is_empty())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum DocumentClassification {
-    StaticDocument { executable_scripts: usize },
+    StaticDocument {
+        executable_scripts: usize,
+        module_scripts: usize,
+    },
     ClientApplication,
     UnsupportedStaticDocument(String),
 }
@@ -483,6 +494,35 @@ fn static_document_component(model: &SourceModel, component: &str) -> bool {
         && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
 }
 
+fn static_html_evidence_component(
+    model: &SourceModel,
+    component: &str,
+    project: &Path,
+    html: &Path,
+) -> bool {
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return false;
+    };
+    if static_document_component(model, component) {
+        return false;
+    }
+    let Node::Fragment(root) = &component_model.root else {
+        return false;
+    };
+    let file = root.location.file.trim_start_matches("./");
+    if file.is_empty() || file.starts_with('/') || file.split('/').any(|part| part == "..") {
+        return false;
+    }
+    let candidate = project.join(file);
+    let Ok(candidate) = fs::canonicalize(candidate) else {
+        return false;
+    };
+    let Ok(html) = fs::canonicalize(html) else {
+        return false;
+    };
+    candidate == html
+}
+
 fn classic_script_type(type_value: &str) -> bool {
     let essence = type_value
         .split(';')
@@ -515,12 +555,15 @@ fn classic_script_type(type_value: &str) -> bool {
 fn classify_static_document(
     model: &SourceModel,
     component: &str,
+    project: &Path,
     artifact: &Path,
     html: &Path,
     base_url: &str,
     explicit_client_entry: bool,
 ) -> DocumentClassification {
-    if explicit_client_entry || !static_document_component(model, component) {
+    let document_component = static_document_component(model, component);
+    let evidenced_static_html = static_html_evidence_component(model, component, project, html);
+    if explicit_client_entry || (!document_component && !evidenced_static_html) {
         return DocumentClassification::ClientApplication;
     }
     let Ok(source) = fs::read_to_string(html) else {
@@ -579,7 +622,9 @@ fn classify_static_document(
             executable_scripts += 1;
         }
     }
-    if module_scripts > 0 || module_from_client_manifest(artifact).is_some() {
+    if (module_scripts > 0 && !evidenced_static_html)
+        || module_from_client_manifest(artifact).is_some()
+    {
         return DocumentClassification::ClientApplication;
     }
     if !unsupported.is_empty() {
@@ -588,7 +633,10 @@ fn classify_static_document(
             unsupported.join("; ")
         ));
     }
-    DocumentClassification::StaticDocument { executable_scripts }
+    DocumentClassification::StaticDocument {
+        executable_scripts,
+        module_scripts,
+    }
 }
 
 fn manifest_entry_from_object(object: &Map<String, Value>, entries: &mut Vec<String>) {
@@ -1277,7 +1325,10 @@ fn json_u64(value: Option<&Value>) -> u64 {
     value.and_then(Value::as_u64).unwrap_or_default()
 }
 
-fn validate_static_document_execution(execution: &Value) -> Result<(), String> {
+fn validate_static_document_execution(
+    execution: &Value,
+    allow_module_scripts: bool,
+) -> Result<(), String> {
     let mount = execution
         .get("mount")
         .and_then(Value::as_object)
@@ -1287,7 +1338,7 @@ fn validate_static_document_execution(execution: &Value) -> Result<(), String> {
             "execution-input-missing: the static document has no shipped body markup".to_owned(),
         );
     }
-    if json_u64(mount.get("moduleScriptCount")) != 0 {
+    if !allow_module_scripts && json_u64(mount.get("moduleScriptCount")) != 0 {
         return Err(
             "execution-input-missing: a module entry requires the client boot-data contract"
                 .to_owned(),
@@ -1348,9 +1399,10 @@ fn validate_executed_tree(
     project: Option<&Path>,
     base_url: &str,
     static_document: bool,
+    allow_static_module_scripts: bool,
 ) -> Result<(), String> {
     if static_document {
-        validate_static_document_execution(execution)?;
+        validate_static_document_execution(execution, allow_static_module_scripts)?;
     } else {
         let mount = execution
             .get("mount")
@@ -1604,10 +1656,47 @@ fn model_with_executed_root(
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let fragment_static_root = static_document
+        && model
+            .components
+            .iter()
+            .find(|entry| entry.id == component)
+            .is_some_and(|entry| matches!(entry.root, Node::Fragment(_)));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
-    let mut root = convert_node(tree, &mut next_id, project, base_url, &images)
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut root = if fragment_static_root {
+        let component_model = model
+            .components
+            .iter()
+            .find(|entry| entry.id == component)
+            .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+        let mut fragment =
+            serde_json::to_value(&component_model.root).map_err(|error| error.to_string())?;
+        let body = tree
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"));
+        let children = body
+            .and_then(|body| body.get("children"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|child| {
+                !matches!(
+                    child.get("tag").and_then(Value::as_str),
+                    Some("script" | "template")
+                )
+            })
+            .filter_map(|child| convert_node(child, &mut next_id, project, base_url, &images))
+            .collect::<Vec<_>>();
+        fragment["children"] = Value::Array(children);
+        fragment
+    } else {
+        convert_node(tree, &mut next_id, project, base_url, &images)
+            .ok_or_else(|| "execution output tree is not an element".to_owned())?
+    };
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
@@ -1617,7 +1706,7 @@ fn model_with_executed_root(
         .iter()
         .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
-    if static_document {
+    if static_document && !fragment_static_root {
         let evidence = static_document_evidence_map(&components[index]["root"]);
         copy_static_document_evidence(&mut root, &evidence);
     }
@@ -1676,6 +1765,7 @@ struct ProbeContext {
     state: Value,
     bootstrap_js: Option<PathBuf>,
     static_document: bool,
+    static_document_module_scripts: bool,
     timeout: Duration,
     memory_cap_bytes: u64,
     cancellation: Option<Arc<AtomicBool>>,
@@ -1714,6 +1804,7 @@ fn execute_probe(
         Some(&context.project_root),
         &context.base_url,
         context.static_document,
+        context.static_document_module_scripts,
     )?;
     let converted = model_with_executed_root(
         model,
@@ -2806,6 +2897,7 @@ pub fn prepare_model(
     let classification = classify_static_document(
         model,
         component,
+        &project,
         &artifact,
         &html,
         &base_url,
@@ -2817,6 +2909,13 @@ pub fn prepare_model(
     let static_document = matches!(
         classification,
         DocumentClassification::StaticDocument { .. }
+    );
+    let static_document_module_scripts = matches!(
+        classification,
+        DocumentClassification::StaticDocument {
+            module_scripts: 1..,
+            ..
+        }
     );
     let module = if static_document {
         None
@@ -2830,21 +2929,23 @@ pub fn prepare_model(
                     .and_then(Value::as_str)
                     .map(str::to_owned)
             })
-            .or_else(|| module_from_html(&html))
             .or_else(|| module_from_client_manifest(&artifact))
             .or_else(|| discover_module(&artifact));
-        let Some(module) = module else {
+        if let Some(module) = module {
+            if !module_inside_artifact(&artifact, &module) {
+                return Ok(fallback(
+                    "execution-input-missing: the built client entry is outside the client artifact root"
+                        .into(),
+                ));
+            }
+            Some(module)
+        } else if html_has_module_scripts(&html) {
+            None
+        } else {
             return Ok(fallback(
                 "execution-input-missing: no built client entry was proven by the HTML shell, client manifest, or an unambiguous artifact".into(),
             ));
-        };
-        if !module_inside_artifact(&artifact, &module) {
-            return Ok(fallback(
-                "execution-input-missing: the built client entry is outside the client artifact root"
-                    .into(),
-            ));
         }
-        Some(module)
     };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     if let Some(language) = options.language.as_deref()
@@ -2876,6 +2977,7 @@ pub fn prepare_model(
                 .map(|path| path_in_project(&project, path))
         }),
         static_document,
+        static_document_module_scripts,
         timeout,
         memory_cap_bytes: memory,
         cancellation: options.cancellation.clone(),
@@ -2902,6 +3004,9 @@ pub fn prepare_model(
     let mut execution_dependencies = std::collections::BTreeSet::new();
     if let Some(module) = context.module.as_ref() {
         execution_dependencies.insert(module.clone());
+    }
+    if let Some((modules, _)) = module_script_evidence_from_html(&context.html) {
+        execution_dependencies.extend(modules);
     }
     execution_dependencies.insert(context.html.to_string_lossy().into_owned());
     if let Some(bootstrap) = context.bootstrap_js.as_ref() {
