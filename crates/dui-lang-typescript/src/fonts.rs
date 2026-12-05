@@ -1217,10 +1217,9 @@ fn intake_sheet(
                     diagnostics,
                     font_cache,
                     total_bytes,
-                ) {
-                    if !sources.contains(&source) {
-                        sources.push(source);
-                    }
+                ) && !sources.contains(&source)
+                {
+                    sources.push(source);
                 }
             }
             if sources.is_empty() {

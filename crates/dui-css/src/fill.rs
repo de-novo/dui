@@ -550,19 +550,19 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
                 after_slash = true;
                 continue;
             }
-            if paint.is_none() && token != "none" && parse_paint(&token).is_some() {
-                paint = Some(parse_paint(&token)?);
+            if paint.is_none() && token != "none" && parse_paint(token).is_some() {
+                paint = Some(parse_paint(token)?);
                 continue;
             }
-            if color_seen.is_none() && parse_color(&token).is_some() {
-                color_seen = parse_color(&token);
+            if color_seen.is_none() && parse_color(token).is_some() {
+                color_seen = parse_color(token);
                 continue;
             }
-            if let Some(value) = parse_repeat(&token) {
+            if let Some(value) = parse_repeat(token) {
                 repeat = value;
                 continue;
             }
-            if let Some(value) = parse_box(&token) {
+            if let Some(value) = parse_box(token) {
                 boxes.push(value);
                 continue;
             }

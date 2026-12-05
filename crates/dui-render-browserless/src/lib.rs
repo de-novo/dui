@@ -26,7 +26,7 @@ struct ExecutionError(String);
 
 impl fmt::Display for ExecutionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.description())
+        f.write_str(self.description())
     }
 }
 
@@ -246,7 +246,7 @@ impl Renderer for BrowserlessRenderer {
         if let Some(reason) = killed_reason {
             return Err(execution_error(reason));
         }
-        let stderr = String::from_utf8_lossy(&output.stderr).to_owned();
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
         if !output.status.success() {
             return Err(execution_error(format!(
                 "execution-crashed: worker exited with {}: {}",

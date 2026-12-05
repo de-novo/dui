@@ -426,10 +426,10 @@ fn member_built_css_sizes_an_escaped_utility_class() {
             let mut nodes = vec![&component.root];
             let mut out = Vec::new();
             while let Some(node) = nodes.pop() {
-                if let dui_core::source_model::Node::Element(element) = node {
-                    if element.tag == "svg" {
-                        out.push(element);
-                    }
+                if let dui_core::source_model::Node::Element(element) = node
+                    && element.tag == "svg"
+                {
+                    out.push(element);
                 }
                 nodes.extend(node.children());
             }

@@ -229,7 +229,6 @@ dependencies = [
  "dui-render-browserless",
  "dui-storage",
  "png",
- "rusqlite",
  "serde",
  "serde_json",
  "sha2",
@@ -297,7 +296,6 @@ dependencies = [
  "sha2",
  "tempfile",
  "tree-sitter",
- "tree-sitter-css",
  "tree-sitter-html",
  "tree-sitter-javascript",
 ]
@@ -347,7 +345,6 @@ dependencies = [
 name = "dui-render-browserless"
 version = "0.2.0"
 dependencies = [
- "dui-core",
  "dui-ports",
  "serde_json",
  "tempfile",

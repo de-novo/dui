@@ -26,7 +26,7 @@ fn raw_preferred_language() -> Option<String> {
         if !output.status.success() {
             return None;
         }
-        return parse_apple_languages(&String::from_utf8_lossy(&output.stdout));
+        parse_apple_languages(&String::from_utf8_lossy(&output.stdout))
     }
 
     #[cfg(target_os = "linux")]

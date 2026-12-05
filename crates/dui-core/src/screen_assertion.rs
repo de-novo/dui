@@ -264,7 +264,6 @@ fn is_heading(tag: &str, role: Option<&str>) -> bool {
 fn collect_node(
     node: &Node,
     component: &Component,
-    model: &SourceModel,
     components: &BTreeMap<&str, &Component>,
     env: &Env,
     visiting: &mut BTreeSet<String>,
@@ -325,7 +324,6 @@ fn collect_node(
                 collect_node(
                     child,
                     component,
-                    model,
                     components,
                     env,
                     visiting,
@@ -342,7 +340,6 @@ fn collect_node(
                 collect_node(
                     child,
                     component,
-                    model,
                     components,
                     env,
                     visiting,
@@ -359,7 +356,6 @@ fn collect_node(
                 collect_node(
                     child,
                     component,
-                    model,
                     components,
                     env,
                     visiting,
@@ -376,7 +372,6 @@ fn collect_node(
                 collect_node(
                     child,
                     component,
-                    model,
                     components,
                     env,
                     visiting,
@@ -416,7 +411,6 @@ fn collect_node(
             collect_node(
                 &target.root,
                 target,
-                model,
                 components,
                 &child_env,
                 visiting,
@@ -438,7 +432,6 @@ fn collect_node(
                     collect_node(
                         child,
                         component,
-                        model,
                         components,
                         env,
                         visiting,
@@ -478,7 +471,6 @@ fn screen_candidates(
     collect_node(
         &component.root,
         component,
-        model,
         components,
         &Env::default(),
         &mut BTreeSet::from([component.id.clone()]),

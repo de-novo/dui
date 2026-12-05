@@ -402,10 +402,7 @@ fn unresolved_reason(fact: &DeclFact, vars: &Variables) -> String {
 
 fn trace_error(fact: &DeclFact, vars: &Variables) -> Option<ResolveError> {
     let mut stack = Vec::new();
-    match resolve_text(&fact.raw, fact.target, vars, false, &mut stack, 0) {
-        Err(error) => Some(error),
-        Ok(_) => None,
-    }
+    resolve_text(&fact.raw, fact.target, vars, false, &mut stack, 0).err()
 }
 
 fn color_refinement(fact: &DeclFact, vars: &Variables) -> Option<Box<V>> {
@@ -483,11 +480,7 @@ fn vars_for(collected: &Collected, target: Target, scheme: Option<Scope>) -> Var
     }
 }
 
-fn facts_on<'a>(
-    collected: &'a Collected,
-    element: Target,
-    scheme: Option<Scope>,
-) -> Vec<&'a VarFact> {
+fn facts_on(collected: &Collected, element: Target, scheme: Option<Scope>) -> Vec<&VarFact> {
     let base = match element {
         Target::Root => Scope::Root,
         Target::Body => Scope::Body,

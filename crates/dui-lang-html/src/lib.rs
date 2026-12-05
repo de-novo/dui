@@ -2289,10 +2289,10 @@ if ({"##,
             .collect()
     }
 
-    fn cascade_reference<'a>(
-        element: &'a m::Element,
+    fn cascade_reference(
+        element: &m::Element,
         property: m::StyleProperty,
-    ) -> Option<&'a m::BuiltCssCascadeReference> {
+    ) -> Option<&m::BuiltCssCascadeReference> {
         element
             .style
             .iter()

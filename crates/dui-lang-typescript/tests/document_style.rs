@@ -968,10 +968,7 @@ fn extract_document(root: &Path) -> m::DocumentStyle {
     model.document_style.expect("document style")
 }
 
-fn declarations<'a>(
-    style: &'a m::DocumentElementStyle,
-    property: P,
-) -> Vec<&'a m::StyleDeclaration> {
+fn declarations(style: &m::DocumentElementStyle, property: P) -> Vec<&m::StyleDeclaration> {
     style
         .style
         .iter()

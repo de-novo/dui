@@ -355,10 +355,10 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             return error_response(work, reason);
         }
     };
-    if let Some(error) = input_error {
-        if preparation.failure.is_none() {
-            preparation.failure = Some(error);
-        }
+    if let Some(error) = input_error
+        && preparation.failure.is_none()
+    {
+        preparation.failure = Some(error);
     }
 
     let prepared = preparation.expanded.take();

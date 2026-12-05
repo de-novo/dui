@@ -36,7 +36,7 @@ fn extract(dir: &Path) -> m::SourceModel {
     model
 }
 
-fn images<'a>(model: &'a m::SourceModel) -> Vec<&'a m::Element> {
+fn images(model: &m::SourceModel) -> Vec<&m::Element> {
     let mut found = Vec::new();
     fn walk<'a>(node: &'a m::Node, found: &mut Vec<&'a m::Element>) {
         if let m::Node::Element(element) = node

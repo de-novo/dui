@@ -275,18 +275,10 @@ fn rule_set<S: Stylesheet + ?Sized>(
             let mut limits = context.limits.clone();
             limits.append(&mut selector_limits);
             if !ast.parse_error {
-                if ast
-                    .combinators
-                    .iter()
-                    .any(|c| *c == m::CssCombinator::AdjacentSibling)
-                {
+                if ast.combinators.contains(&m::CssCombinator::AdjacentSibling) {
                     limits.insert("adjacent-sibling-combinator".into());
                 }
-                if ast
-                    .combinators
-                    .iter()
-                    .any(|c| *c == m::CssCombinator::GeneralSibling)
-                {
+                if ast.combinators.contains(&m::CssCombinator::GeneralSibling) {
                     limits.insert("general-sibling-combinator".into());
                 }
             }
@@ -716,14 +708,13 @@ fn parse_attribute(content: &str) -> (m::CssAttributeSelector, bool) {
         (content.trim(), None)
     };
     let mut insensitive = false;
-    if let Some(raw) = value {
-        if let Some(flag) = raw.split_whitespace().last()
-            && matches!(flag, "i" | "I" | "s" | "S")
-            && raw.len() > flag.len()
-        {
-            insensitive = matches!(flag, "i" | "I");
-            value = Some(raw[..raw.len() - flag.len()].trim());
-        }
+    if let Some(raw) = value
+        && let Some(flag) = raw.split_whitespace().last()
+        && matches!(flag, "i" | "I" | "s" | "S")
+        && raw.len() > flag.len()
+    {
+        insensitive = matches!(flag, "i" | "I");
+        value = Some(raw[..raw.len() - flag.len()].trim());
     }
     let value = value.map(|raw| {
         let raw = raw.trim();
@@ -864,7 +855,7 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
             c if depth == 0 && c.is_whitespace() => {
-                if selector[start..pos].trim().len() > 0 {
+                if !selector[start..pos].trim().is_empty() {
                     pieces.push((true, selector[start..pos].trim().into()));
                 }
                 while pos < selector.len()
@@ -886,7 +877,7 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
                 continue;
             }
             '>' | '+' | '~' if depth == 0 => {
-                if selector[start..pos].trim().len() > 0 {
+                if !selector[start..pos].trim().is_empty() {
                     pieces.push((true, selector[start..pos].trim().into()));
                 }
                 pieces.push((false, c.into()));
@@ -906,7 +897,7 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
         }
         pos += c.len_utf8();
     }
-    if selector[start..].trim().len() > 0 {
+    if !selector[start..].trim().is_empty() {
         pieces.push((true, selector[start..].trim().into()));
     }
     let compounds_text: Vec<_> = pieces
@@ -1074,7 +1065,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     }
     if css_property == "font-family" && !raw.is_empty() && !raw.ends_with(',') {
         return m::StyleValue::Keyword {
-            value: raw.split_whitespace().collect::<Vec<_>>().join(" ").into(),
+            value: raw.split_whitespace().collect::<Vec<_>>().join(" "),
         };
     }
     if let Ok(value) = raw.parse::<f64>()
@@ -1467,7 +1458,7 @@ fn flex_basis_word(word: &str) -> bool {
         || word.starts_with("max(")
 }
 
-fn parse_flex<'a>(raw: &'a str) -> Option<[&'a str; 3]> {
+fn parse_flex(raw: &str) -> Option<[&str; 3]> {
     let trimmed = raw.trim();
     if trimmed.eq_ignore_ascii_case("none") {
         return Some(["0", "0", "auto"]);
@@ -1558,10 +1549,8 @@ fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
                 | "extra-expanded"
                 | "ultra-expanded"
         ) {
-            if lower == "italic" || lower == "oblique" {
-                if style.replace(word).is_some() {
-                    return None;
-                }
+            if (lower == "italic" || lower == "oblique") && style.replace(word).is_some() {
+                return None;
             }
         } else if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
             || word.parse::<u16>().is_ok_and(|n| (1..=1000).contains(&n))
@@ -1638,7 +1627,7 @@ fn parse_text_decoration(raw: &str) -> Option<Vec<(&'static str, String)>> {
             lower.as_str(),
             "underline" | "overline" | "line-through" | "blink"
         ) {
-            if line.iter().any(|old| *old == lower) {
+            if line.contains(&lower) {
                 return None;
             }
             line.push(lower);
@@ -1911,11 +1900,7 @@ pub fn expand_declaration(
                 "inset"
             };
             for (index, part) in logical.iter().enumerate() {
-                let property = if name.contains("inline") {
-                    format!("{base}-{part}")
-                } else {
-                    format!("{base}-{part}")
-                };
+                let property = format!("{base}-{part}");
                 let token = words
                     .get(index)
                     .copied()
@@ -2435,7 +2420,8 @@ mod tests {
 
     #[test]
     fn grid_template_tracks_parse_minmax_before_calculation_classification() {
-        for property in ["grid-template-rows"] {
+        {
+            let property = "grid-template-rows";
             let declaration = expand_declaration(
                 property,
                 "minmax(0,1fr) auto auto",

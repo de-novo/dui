@@ -23,7 +23,7 @@ const MAXIMUM_MAJOR: u64 = 1;
 const MAX_SCAN: usize = 65536;
 
 fn semver(version: &str) -> Option<[u64; 3]> {
-    let mut parts = version.split(|c: char| c == '.' || c == '-' || c == '+');
+    let mut parts = version.split(['.', '-', '+']);
     let mut out = [0u64; 3];
     for part in out.iter_mut() {
         *part = parts.next()?.parse().ok()?;
@@ -134,7 +134,7 @@ fn local_declarator_value<'a>(file: &File, node: Ast<'a>, name: &str) -> Option<
 
 /// A project function is a camera-fit computation when its bounded transitive body reads the
 /// runtime viewport through `getBoundingClientRect`. Checked by syntax, never by execution.
-fn function_reads_viewport(files: &Files, file: &File, function: Ast<'_>, depth: usize) -> bool {
+fn function_reads_viewport(file: &File, function: Ast<'_>, depth: usize) -> bool {
     if depth > 4 {
         return false;
     }
@@ -163,7 +163,7 @@ fn function_reads_viewport(files: &Files, file: &File, function: Ast<'_>, depth:
         let name = file.text(function_node);
         let resolved = project_function(file, name);
         if let Some(target) = resolved
-            && function_reads_viewport(files, file, target, depth + 1)
+            && function_reads_viewport(file, target, depth + 1)
         {
             return true;
         }
@@ -327,13 +327,13 @@ fn scan_component(files: &Files, file: &File, component: Ast<'_>) -> Scan {
                             "canvas: project_function({})={} reads_viewport={}",
                             file.text(callee),
                             t.is_some(),
-                            t.is_some_and(|tt| function_reads_viewport(files, file, tt, 0))
+                            t.is_some_and(|tt| function_reads_viewport(file, tt, 0))
                         );
                     }
                     t.is_some()
                 }
                 && let Some(target) = project_function(file, file.text(callee))
-                && function_reads_viewport(files, file, target, 0)
+                && function_reads_viewport(file, target, 0)
             {
                 let key = file.text(call).to_owned();
                 fits.insert(key);
@@ -419,46 +419,43 @@ fn substitute_rects(expr: m::Expr) -> m::Expr {
             .collect(),
         }
     }
-    fn map(expr: m::Expr, f: &mut dyn FnMut(m::Expr) -> m::Expr) -> m::Expr {
+    fn map(expr: m::Expr) -> m::Expr {
         match expr {
             m::Expr::Builtin { name, arguments } if name == "elementRect" => rect_object(),
             m::Expr::Builtin { name, arguments } => m::Expr::Builtin {
                 name,
-                arguments: arguments.into_iter().map(|a| map(a, f)).collect(),
+                arguments: arguments.into_iter().map(map).collect(),
             },
             m::Expr::Call { callee, arguments } => m::Expr::Call {
-                callee: Box::new(map(*callee, f)),
-                arguments: arguments.into_iter().map(|a| map(a, f)).collect(),
+                callee: Box::new(map(*callee)),
+                arguments: arguments.into_iter().map(map).collect(),
             },
             m::Expr::Array { items } => m::Expr::Array {
-                items: items.into_iter().map(|a| map(a, f)).collect(),
+                items: items.into_iter().map(map).collect(),
             },
             m::Expr::Object { properties } => m::Expr::Object {
-                properties: properties
-                    .into_iter()
-                    .map(|(k, v)| (k, map(v, f)))
-                    .collect(),
+                properties: properties.into_iter().map(|(k, v)| (k, map(v))).collect(),
             },
             m::Expr::Index { object, key } => m::Expr::Index {
-                object: Box::new(map(*object, f)),
-                key: Box::new(map(*key, f)),
+                object: Box::new(map(*object)),
+                key: Box::new(map(*key)),
             },
             m::Expr::OptionalIndex { object, key } => m::Expr::OptionalIndex {
-                object: Box::new(map(*object, f)),
-                key: Box::new(map(*key, f)),
+                object: Box::new(map(*object)),
+                key: Box::new(map(*key)),
             },
             m::Expr::Conditional {
                 condition,
                 consequent,
                 alternate,
             } => m::Expr::Conditional {
-                condition: Box::new(map(*condition, f)),
-                consequent: Box::new(map(*consequent, f)),
-                alternate: Box::new(map(*alternate, f)),
+                condition: Box::new(map(*condition)),
+                consequent: Box::new(map(*consequent)),
+                alternate: Box::new(map(*alternate)),
             },
             m::Expr::Unary { operator, value } => m::Expr::Unary {
                 operator,
-                value: Box::new(map(*value, f)),
+                value: Box::new(map(*value)),
             },
             m::Expr::Binary {
                 operator,
@@ -466,21 +463,21 @@ fn substitute_rects(expr: m::Expr) -> m::Expr {
                 right,
             } => m::Expr::Binary {
                 operator,
-                left: Box::new(map(*left, f)),
-                right: Box::new(map(*right, f)),
+                left: Box::new(map(*left)),
+                right: Box::new(map(*right)),
             },
             m::Expr::Function { parameters, body } => m::Expr::Function {
                 parameters,
-                body: Box::new(map(*body, f)),
+                body: Box::new(map(*body)),
             },
             m::Expr::Record { base, fields } => m::Expr::Record {
-                base: base.map(|base| Box::new(map(*base, f))),
-                fields: fields.into_iter().map(|(k, v)| (k, map(v, f))).collect(),
+                base: base.map(|base| Box::new(map(*base))),
+                fields: fields.into_iter().map(|(k, v)| (k, map(v))).collect(),
             },
             other => other,
         }
     }
-    map(expr, &mut |e| e)
+    map(expr)
 }
 
 fn string_part(expr: m::Expr) -> m::Expr {

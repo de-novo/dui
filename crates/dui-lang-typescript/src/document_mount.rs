@@ -23,7 +23,7 @@ fn identifier_boundary(src: &str, at: usize, end: usize) -> bool {
     before && after
 }
 
-fn first_argument<'a>(src: &'a str, open: usize) -> Option<&'a str> {
+fn first_argument(src: &str, open: usize) -> Option<&str> {
     let bytes = src.as_bytes();
     let mut depth = 1usize;
     let mut quote = None::<u8>;

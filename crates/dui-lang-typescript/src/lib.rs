@@ -135,7 +135,7 @@ fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a Fi
         if let Some(export) = target.exported(export) {
             return Some((target, export));
         }
-        return reexported_symbol(files, target, export, 0);
+        reexported_symbol(files, target, export, 0)
     } else {
         Some((file, name))
     }
@@ -1068,12 +1068,11 @@ fn context_object_initial(
         };
         let initial = value
             .and_then(|value| {
-                if value.kind() == "identifier" || value.kind() == "shorthand_property_identifier" {
-                    if let Some(initial) =
+                if (value.kind() == "identifier" || value.kind() == "shorthand_property_identifier")
+                    && let Some(initial) =
                         provider_state_initial(files, hook_file, object, hook_file.text(value))
-                    {
-                        return Some(initial);
-                    }
+                {
+                    return Some(initial);
                 }
                 if value.kind() == "subscript_expression" {
                     let object_name =
@@ -2460,7 +2459,7 @@ fn lower_table_template(
         registry: None,
         use_render_rule: None,
     };
-    Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
+    serde_json::to_value(cx.render_function(function, id)).ok()
 }
 
 fn table_diagnostic(model: &mut m::SourceModel, code: &str, message: &str, location: m::Location) {
@@ -2636,7 +2635,7 @@ fn materialize_tanstack_tables(
                 let text = file.text(*node);
                 let body = text
                     .rsplit("=>")
-                    .nth(0)?
+                    .next()?
                     .trim()
                     .trim_start_matches("row.")
                     .trim();
@@ -2994,7 +2993,7 @@ fn log_render_file(path: &str, cached: bool, start: Instant) {
     if timing_enabled() {
         eprintln!(
             "{{\"kind\":\"render-file\",\"path\":\"{}\",\"cached\":{},\"ms\":{:.3},\"wallMs\":{}}}",
-            path.replace('\\', "\\").replace('"', "\""),
+            path,
             cached,
             start.elapsed().as_secs_f64() * 1000.0,
             timing_wall_ms()

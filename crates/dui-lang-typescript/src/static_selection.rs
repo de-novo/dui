@@ -810,7 +810,7 @@ fn link_direct_props(
         if ident != binding_name {
             continue;
         }
-        let Some(component) = component_id(file, &tag) else {
+        let Some(component) = component_id(file, tag) else {
             continue;
         };
         props_for
@@ -1309,7 +1309,7 @@ fn eval_static_function(
     }
     let body = field(function, "body")?;
     if body.kind() != "statement_block" {
-        return eval_static_value(files, file, body, &mut env, html, depth + 1);
+        return eval_static_value(files, file, body, &env, html, depth + 1);
     }
     match eval_static_statements(files, file, &children(body), &mut env, html, depth + 1) {
         Flow::Return(value) => Some(value),
@@ -2524,7 +2524,7 @@ fn meta_content(file: &File, func: Ast<'_>, html: &str) -> Option<Fold> {
     let mut saw_host_null = false;
     let mut final_return = None;
     for ret in returns {
-        if children(body).iter().any(|child| *child == ret) {
+        if children(body).contains(&ret) {
             if final_return.is_some() {
                 return None;
             }
@@ -3025,9 +3025,7 @@ fn scan_resource_effects(files: &Files, component: &m::Component) -> Vec<Resourc
                     break;
                 };
                 let method = method.to_owned();
-                if method == "catch" {
-                    links.push((method, node));
-                } else if method == "then" {
+                if method == "catch" || method == "then" {
                     links.push((method, node));
                 } else {
                     links.clear();
@@ -3041,7 +3039,7 @@ fn scan_resource_effects(files: &Files, component: &m::Component) -> Vec<Resourc
             let Some((_, base_call)) = links.iter().find(|(kind, _)| kind == "base") else {
                 continue;
             };
-            if children(field(*base_call, "arguments").unwrap_or(*base_call)).len() != 0 {
+            if !children(field(*base_call, "arguments").unwrap_or(*base_call)).is_empty() {
                 continue;
             }
             let Some(base_callee) = field(*base_call, "function") else {
@@ -3480,11 +3478,10 @@ fn continuation_callback_prop(
         } else if callee.kind() == "member_expression" {
             let property = file.name(callee, "property")?.to_owned();
             let object = unwrap_expr(field(callee, "object")?);
-            if object.kind() == "identifier" && Some(file.text(object)) == props_name {
-                Some(property)
-            } else if object.kind() == "member_expression"
-                && file.name(object, "property") == Some("current")
-                && ref_exposes_prop(file, component, field(object, "object")?, &property)
+            if (object.kind() == "identifier" && Some(file.text(object)) == props_name)
+                || (object.kind() == "member_expression"
+                    && file.name(object, "property") == Some("current")
+                    && ref_exposes_prop(file, component, field(object, "object")?, &property))
             {
                 Some(property)
             } else {
@@ -3675,23 +3672,22 @@ fn link_resource_effect(
             return;
         }
         let settle = updates;
-        if let Some(success_prop) = &effect.success_prop {
-            if instance
+        if let Some(success_prop) = &effect.success_prop
+            && instance
                 .get("props")
                 .and_then(|props| props.get(success_prop))
                 .is_some()
-                && let Some((_, success_callback)) =
-                    jsx_prop_at(files, file, line, &effect.child, success_prop)
-                && let Some(updates) = callback_state_updates(
-                    files,
-                    file,
-                    &model.components[owner_index],
-                    success_callback,
-                    catalogs,
-                )
-            {
-                success_settle = updates;
-            }
+            && let Some((_, success_callback)) =
+                jsx_prop_at(files, file, line, &effect.child, success_prop)
+            && let Some(updates) = callback_state_updates(
+                files,
+                file,
+                &model.components[owner_index],
+                success_callback,
+                catalogs,
+            )
+        {
+            success_settle = updates;
         }
         apply_resource_settlement(model, owner_index, effect, mount, settle, success_settle);
     }
