@@ -2178,6 +2178,9 @@ struct ElementInput<'a> {
 struct Expander<'a> {
     components: BTreeMap<String, &'a sm::Component>,
     slot_declarations: BTreeMap<String, &'a sm::Slot>,
+    edge_ids_by_from: BTreeMap<String, Vec<String>>,
+    edge_targets_by_id: BTreeMap<String, &'a sm::Expr>,
+    edge_target_values: BTreeMap<String, Vec<Option<Value>>>,
     values: &'a InputValues,
     report: ExpandReport,
     viewport_values: Vec<sm::MockValue>,
@@ -3308,6 +3311,25 @@ impl<'a> Expander<'a> {
                         .collect::<Vec<_>>()
                 })
                 .collect(),
+            edge_ids_by_from: model.edges.iter().fold(
+                BTreeMap::new(),
+                |mut grouped: BTreeMap<String, Vec<String>>, edge| {
+                    grouped
+                        .entry(edge.from.clone())
+                        .or_default()
+                        .push(edge.id.clone());
+                    grouped
+                },
+            ),
+            edge_targets_by_id: model
+                .edges
+                .iter()
+                .filter_map(|edge| match &edge.to {
+                    sm::EdgeTarget::Opaque { expr } => Some((edge.id.clone(), expr)),
+                    sm::EdgeTarget::Screen { .. } | sm::EdgeTarget::Route { .. } => None,
+                })
+                .collect(),
+            edge_target_values: BTreeMap::new(),
             values: &options.values,
             viewport_values: Vec::new(),
             dom_attrs_closed: BTreeMap::new(),
@@ -6610,7 +6632,30 @@ impl<'a> Expander<'a> {
         })]
     }
 
+    fn record_edge_targets(&mut self, from: &str, scope: &Scope) {
+        let Some(edge_ids) = self.edge_ids_by_from.get(from).cloned() else {
+            return;
+        };
+        for edge_id in edge_ids {
+            let Some(expr) = self.edge_targets_by_id.get(&edge_id).copied() else {
+                continue;
+            };
+            let mut budget = 262_144;
+            let value = self.eval_expr(expr, scope, None, &mut budget);
+            let value = if value.known {
+                runtime_json(&value.value)
+            } else {
+                None
+            };
+            self.edge_target_values
+                .entry(edge_id)
+                .or_default()
+                .push(value);
+        }
+    }
+
     fn expand_node(&mut self, node: &sm::Node, scope: &Scope, stack: &[String]) -> Vec<sm::Node> {
+        self.record_edge_targets(node.id(), scope);
         match node {
             sm::Node::Fragment(fragment) => {
                 let mut inner = scope.clone();
@@ -7542,6 +7587,22 @@ fn simplify_proven_equality_conditions(node: &mut sm::Node) {
     }
 }
 
+fn expanded_edge_target(values: &[Option<Value>]) -> sm::Expr {
+    if let Some(first) = values.first()
+        && first.is_some()
+        && values.iter().all(|value| value == first)
+        && let Some(value) = first
+    {
+        return sm::Expr::Literal {
+            value: value.clone(),
+        };
+    }
+    sm::Expr::Opaque {
+        text: "unproven edge target".into(),
+        reads: vec![],
+    }
+}
+
 /// Expand `options.component` inside a schema-v1 model. The source model is not mutated;
 /// the returned model keeps every source fact, while the target root is a plain
 /// element/text/layer/placeholder tree suitable for renderers that implement only those
@@ -7653,6 +7714,11 @@ pub fn expand_model(
         }
     }
     for edge in &mut output.edges {
+        if let Some(values) = expander.edge_target_values.get(&edge.id)
+            && let sm::EdgeTarget::Opaque { expr } = &mut edge.to
+        {
+            *expr = expanded_edge_target(values);
+        }
         if let Some(mapped) = id_map.get(&edge.from) {
             edge.from = mapped.clone();
         }
@@ -8600,6 +8666,87 @@ mod tests {
             })
             .collect();
         assert_eq!(values, vec![json!("a"), json!("b")]);
+    }
+
+    #[test]
+    fn nested_edge_targets_expand_in_their_source_scope() {
+        let list = json!({
+            "kind":"list",
+            "id":"child@0.1",
+            "source":{"kind":"literal","value":[{"href":"/first"}]},
+            "item":"item",
+            "itemType":{"kind":"unknown"},
+            "children":[element("child@0.1.0", "a", vec![])],
+            "location":location(),
+        });
+        let child = component(
+            "child",
+            element(
+                "child@0",
+                "div",
+                vec![element("child@0.0", "a", vec![]), list],
+            ),
+            vec![slot("child", "href", "prop")],
+        );
+        let instance = json!({
+            "kind":"instance",
+            "id":"root@0.0",
+            "component":"child",
+            "props":{"href":{"kind":"literal","value":"/docs"}},
+            "location":location(),
+        });
+        let root = component("root", element("root@0", "div", vec![instance]), vec![]);
+        let mut source = model(vec![child, root]);
+        let location = || sm::Location {
+            file: "src/test.tsx".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        source.edges = vec![
+            sm::Edge {
+                id: "child@0.0:link".into(),
+                from: "child@0.0".into(),
+                kind: sm::EdgeKind::Link,
+                to: sm::EdgeTarget::Opaque {
+                    expr: sm::Expr::Slot {
+                        slot: "child.href".into(),
+                        path: vec![],
+                    },
+                },
+                origin: sm::Origin::Syntax,
+                location: location(),
+            },
+            sm::Edge {
+                id: "child@0.1.0:link".into(),
+                from: "child@0.1.0".into(),
+                kind: sm::EdgeKind::Link,
+                to: sm::EdgeTarget::Opaque {
+                    expr: sm::Expr::Item {
+                        list: "child@0.1".into(),
+                        path: vec!["href".into()],
+                    },
+                },
+                origin: sm::Origin::Syntax,
+                location: location(),
+            },
+        ];
+        sm::validate(&source).expect("source model");
+
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let targets: Vec<_> = expanded
+            .model
+            .edges
+            .iter()
+            .map(|edge| match &edge.to {
+                sm::EdgeTarget::Opaque {
+                    expr: sm::Expr::Literal { value },
+                } => value.clone(),
+                other => panic!("edge target must be expanded literally: {other:?}"),
+            })
+            .collect();
+        assert_eq!(targets, vec![json!("/docs"), json!("/first")]);
     }
 
     #[test]
