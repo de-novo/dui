@@ -2038,12 +2038,6 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     )
     .map_err(|e| failure(2, &e))?;
     let oracle = query_semantic_overlay_once(&project_dir, &source_root, &model);
-    let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
-        &project_dir,
-        &source_root,
-        &model,
-        oracle.as_ref(),
-    )?;
     let mut model = model;
     if let Some(oracle) = &oracle {
         let overlay =
@@ -2055,6 +2049,12 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             );
         }
     }
+    let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
+        &project_dir,
+        &source_root,
+        &model,
+        oracle.as_ref(),
+    )?;
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
@@ -2101,6 +2101,35 @@ mod tests {
         entry(project)
             .expect("entry should succeed")
             .and_then(|path| project_relative_entry(project, &path))
+    }
+
+    struct FailedHealthService;
+
+    impl dui_ports::TypeOracleSession for FailedHealthService {
+        fn query_types(&mut self, _: &[Value], _: &[PathBuf], _: bool) -> Result<Value, String> {
+            Ok(json!({"status":"ok","inputTypes":[]}))
+        }
+
+        fn health(&mut self) -> Result<dui_ports::TypeOracleHealth, String> {
+            Ok(dui_ports::TypeOracleHealth {
+                ok: false,
+                memory_bytes: 0,
+                compiler: None,
+                capabilities: Vec::new(),
+            })
+        }
+    }
+
+    #[test]
+    fn unhealthy_semantic_service_falls_back_to_syntax_evidence() {
+        let mut service: Box<dyn dui_ports::TypeOracleSession> = Box::new(FailedHealthService);
+        assert!(query_semantic_service(&mut service, &[json!({"id":"x"})], &[], false).is_none());
+    }
+
+    #[test]
+    fn missing_project_compiler_is_unavailable_not_a_map_error() {
+        let dir = tempfile::tempdir().expect("project");
+        assert!(start_semantic_service(dir.path()).is_none());
     }
 
     #[test]

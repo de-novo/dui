@@ -332,7 +332,7 @@ setInterval(()=>{},1000);
 "#;
         let (project, _) = fixture(script);
         let mut service =
-            start_test_service(project.path(), script, Duration::from_millis(30), u64::MAX)
+            start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
                 .expect("ready fake service");
         assert!(
             service
@@ -343,12 +343,89 @@ setInterval(()=>{},1000);
     }
 
     #[test]
+    fn health_false_is_reported_without_inventing_evidence() {
+        if !node_available() {
+            return;
+        }
+        let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
+(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
+  const request=JSON.parse(line);
+  console.log(JSON.stringify({id:request.id,status:"ok",health:{ok:false,memoryBytes:1,capabilities:[]},memoryBytes:1}));
+});
+"#;
+        let (project, _) = fixture(script);
+        let mut service =
+            start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
+                .expect("ready fake service");
+        let health = service.health().expect("health response");
+        assert!(!health.ok);
+    }
+
+    #[test]
+    fn unstable_compiler_end_to_end_literal_domain() {
+        if !node_available() {
+            return;
+        }
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("workspace");
+        if !workspace
+            .join("node_modules/typescript/package.json")
+            .is_file()
+        {
+            return;
+        }
+        let target = workspace.join("target/semantic-oracle-test");
+        std::fs::create_dir_all(&target).expect("target fixture root");
+        let project = tempfile::tempdir_in(target).expect("project");
+        let source = "export const value: \"ready\" | \"idle\" = \"ready\";\n";
+        std::fs::write(project.path().join("index.ts"), source).expect("source");
+        std::fs::write(
+            project.path().join("tsconfig.json"),
+            r#"{"compilerOptions":{"strict":true,"target":"ES2022"},"files":["index.ts"]}"#,
+        )
+        .expect("tsconfig");
+        let start = source.find("value").expect("identifier");
+        let query = json!({
+            "id":"value",
+            "file":project.path().join("index.ts"),
+            "start":start,
+            "end":start + "value".len(),
+            "anyKind":true,
+        });
+        let mut service = TypeScriptSemanticSession::start(
+            project.path(),
+            Path::new("tsconfig.json"),
+            512 * 1024 * 1024,
+            Duration::from_secs(10),
+            SERVICE_SOURCE,
+        )
+        .expect("service start result")
+        .expect("official compiler service");
+        let result = service
+            .query_types(&[query], &[], false)
+            .expect("query succeeds");
+        let row = &result["inputTypes"][0];
+        assert_eq!(row["evidence"], json!("checked"));
+        assert_eq!(row["targetIdentifier"], json!(true));
+        let members = row["shape"]["members"].as_array().expect("literal union");
+        let values = members
+            .iter()
+            .filter_map(|member| member["value"].as_str())
+            .collect::<Vec<_>>();
+        assert!(values.contains(&"ready"));
+        assert!(values.contains(&"idle"));
+        assert!(service.health().expect("health").ok);
+    }
+
+    #[test]
     fn memory_cap_is_unavailable_evidence() {
         if !node_available() {
             return;
         }
         let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
-require("node:readline").createInterface({input:process.stdin}).on("line",(line)=>{
+(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
   const request=JSON.parse(line);
   console.log(JSON.stringify({id:request.id,status:"ok",health:{ok:true,memoryBytes:2048,capabilities:[]},memoryBytes:2048}));
 });

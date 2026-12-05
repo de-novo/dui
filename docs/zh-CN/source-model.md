@@ -14,6 +14,8 @@
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
+> 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、512 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
+
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
 源码模型是源码对其 UI 的声明。语言适配器根据语法写出模型，官方编译器可以对其细化。近似渲染器、热重载、槽位与状态切换以及之后的导出只读取这个模型，因此新语言只需要一个写出该模型的适配器。

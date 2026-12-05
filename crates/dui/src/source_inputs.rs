@@ -596,6 +596,7 @@ struct MockInput {
     type_name: String,
     shape: Value,
     syntax_shape: Value,
+    legacy_compiler_evidence: bool,
     location: dui_core::source_model::Location,
     first_visit: bool,
     environment_conditional_first_visit: bool,
@@ -833,7 +834,7 @@ pub(crate) fn semantic_type_queries(model: &SourceModel) -> Vec<Value> {
     out
 }
 
-fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value, bool)> {
+fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value, bool, bool)> {
     let mut out = BTreeMap::new();
     if let Some(value) = oracle
         .and_then(|v| v.get("inputTypes"))
@@ -853,7 +854,14 @@ fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value, b
                 .cloned()
                 .unwrap_or_else(|| json!({"kind":"unknown"}));
             let checked = row.get("evidence").and_then(Value::as_str) != Some("unavailable");
-            out.insert(id.to_owned(), (ty, shape, checked));
+            // The pre-overlay input oracle only matched identifier nodes. The semantic overlay
+            // deliberately accepts other expression kinds, but states made representable only by
+            // that richer evidence are lower priority than the existing review states.
+            let legacy = row
+                .get("targetIdentifier")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            out.insert(id.to_owned(), (ty, shape, checked, legacy));
         }
     }
     out
@@ -916,10 +924,12 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                 dui_core::source_model::TypeRef::Function => "function".into(),
                 dui_core::source_model::TypeRef::Unknown { .. } => "unknown".into(),
             });
-            let (type_name, shape) = compiler
-                .get(&slot.id)
-                .filter(|(_, _, checked)| *checked)
-                .map(|(ty, shape, _)| (ty.clone(), shape.clone()))
+            let compiler_shape = compiler.get(&slot.id).filter(|(_, _, checked, _)| *checked);
+            let legacy_compiler_evidence = compiler_shape
+                .map(|(_, _, _, legacy)| *legacy)
+                .unwrap_or(false);
+            let (type_name, shape) = compiler_shape
+                .map(|(ty, shape, _, _)| (ty.clone(), shape.clone()))
                 .unwrap_or_else(|| (fallback_type_name, syntax_shape.clone()));
             out.push(MockInput {
                 slot_id: slot.id.clone(),
@@ -929,6 +939,7 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                 type_name,
                 shape,
                 syntax_shape,
+                legacy_compiler_evidence,
                 location: slot.location.clone(),
                 first_visit: slot.first_visit.is_some(),
                 environment_conditional_first_visit: slot
@@ -1441,7 +1452,8 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         if input.measurement {
             measured_controls.push(input.clone());
         }
-        let legacy_query = legacy_type_query_slots.contains(&input.slot_id);
+        let legacy_query =
+            legacy_type_query_slots.contains(&input.slot_id) && input.legacy_compiler_evidence;
         let syntax_values: BTreeSet<String> = if legacy_query {
             BTreeSet::new()
         } else {
@@ -2777,6 +2789,113 @@ export default function Panel(){
                 );
             }
         }
+    }
+
+    #[test]
+    fn enriched_compiler_shapes_do_not_displace_existing_review_states() {
+        let mut raw: Value = serde_json::from_str(include_str!(
+            "../../dui-expand/tests/fixtures/obora-shaped-model.json"
+        ))
+        .expect("fixture");
+        let location = json!({"file":"src/noise.tsx","line":1,"column":1,"start":0,"end":8});
+        let noise_ids = (0..12)
+            .map(|index| format!("src/noise.tsx#Noise.enriched{index}"))
+            .collect::<Vec<_>>();
+        let noise_slots = noise_ids
+            .iter()
+            .enumerate()
+            .map(|(index, id)| {
+                json!({
+                    "id":id,
+                    "name":format!("enriched{index}"),
+                    "kind":"external",
+                    "type":{"kind":"unknown"},
+                    "origin":"syntax",
+                    "location":location.clone(),
+                })
+            })
+            .collect::<Vec<_>>();
+        raw["components"]
+            .as_array_mut()
+            .expect("components")
+            .insert(
+                0,
+                json!({
+                    "id":"src/noise.tsx#Noise",
+                    "name":"Noise",
+                    "location":location.clone(),
+                    "slots":noise_slots,
+                    "root":{
+                        "kind":"element",
+                        "id":"src/noise.tsx#Noise@0",
+                        "tag":"main",
+                        "children":[],
+                        "location":location.clone(),
+                    },
+                }),
+            );
+        let model: SourceModel = serde_json::from_value(raw).expect("model");
+        let bag_id = "src/routes/login.tsx#LoginPage.bag";
+        assert!(
+            type_queries(&model)
+                .iter()
+                .any(|query| query["id"] == json!(bag_id)),
+            "the regression input is inside the legacy type-query budget"
+        );
+
+        let boolean_fields = (0..64)
+            .map(|index| {
+                json!({"name":format!("field{index}"),"optional":false,"shape":{"kind":"boolean"}})
+            })
+            .collect::<Vec<_>>();
+        let rich_object = json!({"kind":"object","fields":boolean_fields});
+        let mut rows = noise_ids
+            .iter()
+            .map(|id| {
+                json!({
+                    "id":id,
+                    "type":"RichNoise",
+                    "shape":rich_object,
+                    "evidence":"checked",
+                    "targetIdentifier":false
+                })
+            })
+            .collect::<Vec<_>>();
+        rows.push(json!({
+            "id":bag_id,
+            "type":"Bag | null",
+            "shape":{"kind":"union","members":[
+                {"kind":"literal","value":null},
+                {"kind":"object","fields":[
+                    {"name":"busy","optional":false,"shape":{"kind":"boolean"}},
+                    {"name":"step","optional":false,"shape":{"kind":"union","members":[
+                        {"kind":"literal","value":"email"},
+                        {"kind":"literal","value":"password"}
+                    ]}}
+                ]}
+            ]},
+            "evidence":"checked",
+            "targetIdentifier":true
+        }));
+        let oracle = json!({"inputTypes":rows});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let states = inputs["states"].as_object().expect("states");
+        assert_eq!(
+            states["mock:LoginPage.bag-object"]["slots"][bag_id]["busy"],
+            json!(false),
+            "the pre-overlay Obora review state must survive richer compiler-only shapes"
+        );
+        let noise_states = states
+            .keys()
+            .filter(|name| name.starts_with("mock:Noise.enriched"))
+            .count();
+        assert!(
+            noise_states < 12 * 65,
+            "enriched-only variants are lower priority under the variant cap: {noise_states}"
+        );
     }
 
     #[test]

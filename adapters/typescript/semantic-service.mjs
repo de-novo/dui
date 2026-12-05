@@ -345,6 +345,7 @@ function queryTypes(request) {
         type: target && type ? checker.typeToString(type) : "unknown",
         shape: target ? describeType(checker, type, 0, target, new Set()) : { kind: "unknown" },
         evidence: target ? "checked" : "unavailable",
+        targetIdentifier: target ? target.kind === K.Identifier : false,
       });
     }
   }

@@ -78,36 +78,6 @@ impl TypeOracle for TypeScript {
     }
 }
 
-/// Ask the official TypeScript oracle for the types of source-input bindings.
-/// A missing or unsupported project compiler is not a map failure: syntax-only
-/// extraction remains the browserless default and the inputs simply stay unmocked.
-pub(crate) fn input_types(project: &Path, queries: &[Value]) -> Result<Option<Value>, (u8, Value)> {
-    if queries.is_empty() || scan(project).is_err() {
-        return Ok(None);
-    }
-    let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-    let spec = temp.path().join("input-types.json");
-    let tsconfig = if project.join("tsconfig.app.json").is_file() {
-        "tsconfig.app.json"
-    } else {
-        "tsconfig.json"
-    };
-    let manifest = json!({
-        "tsconfig": tsconfig,
-        "typeQueries": queries,
-    });
-    fs::write(
-        &spec,
-        serde_json::to_vec_pretty(&manifest).map_err(|e| failure(3, &e.to_string()))?,
-    )
-    .map_err(|e| failure(3, &e.to_string()))?;
-    match TypeScript.facts(project, &spec) {
-        Ok(value) => Ok(Some(value)),
-        Err((4, _)) => Ok(None),
-        Err(error) => Err(error),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
