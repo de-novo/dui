@@ -1,0 +1,30 @@
+{
+  "compared": 14,
+  "swiftuiOnly": [],
+  "differing": [
+    {
+      "id": "grid",
+      "deltas": {
+        "x": 0,
+        "y": 0,
+        "width": -140,
+        "height": 0
+      },
+      "maxAbsDelta": 140,
+      "web": {
+        "id": "grid",
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 25
+      },
+      "swiftui": {
+        "height": 25,
+        "id": "grid",
+        "width": 250,
+        "x": 0,
+        "y": 0
+      }
+    }
+  ]
+}

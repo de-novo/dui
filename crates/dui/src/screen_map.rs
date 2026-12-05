@@ -35,12 +35,12 @@ pub(crate) fn capture_target(
     }
     // An explicit host/profile keeps its existing route discovery and capture contract.
     if !capture && target.is_none() && !project.join("dui.json").exists() {
-        if let Some(entry) = crate::tsx_map::entry(&project)? {
+        let non_tsx_framework =
+            crate::surface::is_next_project(&project) || crate::vue::is_vue_project(&project);
+        if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
-        if !crate::vue::is_vue_project(&project)
-            && let Some(entry) = dui_lang_html::conventional_entry(&project)
-        {
+        if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
             return crate::html_map::publish(&project, &entry);
         }
     }
@@ -48,7 +48,18 @@ pub(crate) fn capture_target(
     let manifest = work.path().join("map.json");
     let explicit = target.is_some();
     match target {
-        None => discover(&project, &manifest)?,
+        None => {
+            if !capture
+                && !project.join("dui.json").exists()
+                && !is_vite_project(&project)
+                && !crate::vue::is_vue_project(&project)
+                && crate::surface::detect_map_surface(&project)?.is_none()
+                && let Some(err) = crate::tsx_map::unproven_entry_diagnostic(&project)?
+            {
+                return Err(err);
+            }
+            discover(&project, &manifest)?
+        }
         Some(target) => {
             let profile = match target {
                 WebTarget::Url(url) if is_vite_project(&project) => url_with_router(&project, url)?,
@@ -117,8 +128,13 @@ fn summary_line(report: &Value) -> Option<String> {
             1 => "1 screen".to_owned(),
             n => format!("{n} screens"),
         };
+        let without_runtime = if report["surface"] == dui_core::surface::SURFACE_ANDROID_MOBILE {
+            "without an emulator"
+        } else {
+            "without a browser"
+        };
         return Some(format!(
-            "dui map: {screens}, {cells} planned without a browser, {captured} captured, {coverage_detail} in {}; capture them with --capture",
+            "dui map: {screens}, {cells} planned {without_runtime}, {captured} captured, {coverage_detail} in {}; capture them with --capture",
             seconds(&timings["wallMs"])
         ));
     }
@@ -155,16 +171,51 @@ fn summary_line(report: &Value) -> Option<String> {
         let parts: Vec<String> = kinds.iter().map(|(k, n)| format!("{n} {k}")).collect();
         line.push_str(&format!("; unverified after capture: {}", parts.join(", ")));
     }
+    if let Some(diags) = report["mockDiagnostics"]
+        .as_array()
+        .filter(|d| !d.is_empty())
+    {
+        let codes: Vec<&str> = diags.iter().filter_map(|d| d["code"].as_str()).collect();
+        if !codes.is_empty() {
+            line.push_str(&format!("; mock diagnostics: {}", codes.join(", ")));
+        }
+    }
     Some(line)
 }
 
-fn web_manifest(project: &Path, target: WebTarget<'_>) -> Reply {
-    let mut profile = match fs::read(project.join("dui.json")) {
-        Ok(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|e| failure(2, &format!("invalid dui.json: {e}")))?,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => json!({}),
-        Err(e) => return Err(io(e)),
+fn resolve_profile_paths(project: &Path, profile: &mut Value) {
+    // The generated manifest lives outside the project. Keep profile resources
+    // relative to the user's dui.json when passing them to the existing renderer.
+    let resolve_entry = |entry: &mut Value| {
+        for key in ["storageState", "mockPreload", "localesDir"] {
+            if let Some(rel) = entry.get(key).and_then(Value::as_str)
+                && !rel.is_empty()
+                && !Path::new(rel).is_absolute()
+            {
+                entry[key] = json!(project.join(rel));
+            }
+        }
+        if let Some(packs) = entry.get_mut("rulePacks").and_then(Value::as_array_mut) {
+            for pack in packs {
+                if let Some(rel) = pack.as_str()
+                    && !rel.is_empty()
+                    && !Path::new(rel).is_absolute()
+                {
+                    *pack = json!(project.join(rel));
+                }
+            }
+        }
     };
+    resolve_entry(profile);
+    if let Some(scenarios) = profile.get_mut("scenarios").and_then(Value::as_array_mut) {
+        for scenario in scenarios {
+            resolve_entry(scenario);
+        }
+    }
+}
+
+fn web_manifest(project: &Path, target: WebTarget<'_>) -> Reply {
+    let mut profile = crate::surface::read_project_profile(project)?;
     let fields = profile
         .as_object_mut()
         .ok_or_else(|| failure(2, "dui.json must be an object"))?;
@@ -215,91 +266,8 @@ fn web_manifest(project: &Path, target: WebTarget<'_>) -> Reply {
     );
     fields.remove("rendererUrl");
     apply_discovery_defaults(&mut profile);
-    // The generated manifest lives outside the project. Keep profile resources
-    // relative to the user's dui.json when passing them to the existing renderer.
-    for key in ["storageState", "mockPreload", "localesDir"] {
-        if let Some(rel) = profile[key].as_str() {
-            profile[key] = json!(project.join(rel));
-        }
-    }
-    if let Some(packs) = profile["rulePacks"].as_array_mut() {
-        for pack in packs {
-            if let Some(rel) = pack.as_str() {
-                *pack = json!(project.join(rel));
-            }
-        }
-    }
+    resolve_profile_paths(project, &mut profile);
     Ok(profile)
-}
-
-fn package_has_dep(pkg: &Value, name: &str) -> bool {
-    pkg["dependencies"].get(name).is_some() || pkg["devDependencies"].get(name).is_some()
-}
-
-fn has_config_prefix(project: &Path, prefix: &str) -> bool {
-    ["ts", "mts", "cts", "js", "mjs", "cjs"]
-        .iter()
-        .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
-}
-
-/// Detect non-Vite web hosts (Next.js App Router, plain static HTML, or explicit `host` in `dui.json`)
-/// so `dui map .` and `dui scan .` work zero-config across any web stack without requiring `vite`.
-fn detect_non_vite_manifest(project: &Path) -> Option<Value> {
-    let profile: Value = fs::read(project.join("dui.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_else(|| json!({}));
-
-    let explicit_host = profile["host"].as_str();
-    if let Some(host) = explicit_host {
-        if host != "vite" {
-            let mut merged = profile.clone();
-            if merged.get("widths").is_none() {
-                merged["widths"] = json!([375, 1280]);
-            }
-            if merged.get("routeSelector").is_none()
-                && matches!(host, "next" | "nextjs" | "static" | "url" | "command")
-            {
-                merged["routeSelector"] = json!("a[href]");
-            }
-            return Some(merged);
-        }
-        return None;
-    }
-
-    let app_root = profile["appRoot"]
-        .as_str()
-        .map(|rel| project.join(rel))
-        .unwrap_or_else(|| project.to_path_buf());
-    let pkg: Value = fs::read(app_root.join("package.json"))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or(Value::Null);
-
-    let has_vite = package_has_dep(&pkg, "vite")
-        || package_has_dep(&pkg, "astro")
-        || has_config_prefix(&app_root, "vite.config")
-        || has_config_prefix(&app_root, "astro.config");
-    let has_next = package_has_dep(&pkg, "next") || has_config_prefix(&app_root, "next.config");
-    let has_static_html =
-        app_root.join("index.html").is_file() || app_root.join("public/index.html").is_file();
-
-    let detected_host = if has_next && !has_vite {
-        Some("next")
-    } else if !has_vite && has_static_html && pkg.is_null() {
-        Some("static")
-    } else {
-        None
-    }?;
-
-    let mut manifest = if profile.is_object() {
-        profile
-    } else {
-        json!({})
-    };
-    manifest["host"] = json!(detected_host);
-    apply_discovery_defaults(&mut manifest);
-    Some(manifest)
 }
 
 fn apply_discovery_defaults(manifest: &mut Value) {
@@ -315,18 +283,20 @@ fn apply_discovery_defaults(manifest: &mut Value) {
 }
 
 pub(crate) fn discover(project: &Path, manifest: &Path) -> Result<(), (u8, serde_json::Value)> {
-    if let Some(non_vite) = detect_non_vite_manifest(project) {
+    if let Some(non_vite) = crate::surface::detect_map_surface(project)? {
         // `"host": "url"` on a Vite project: read the router, then capture the running app.
-        let profile = match non_vite["url"].as_str() {
+        let mut profile = match non_vite["url"].as_str() {
             Some(url) if non_vite["host"] == "url" && is_vite_project(project) => {
                 url_with_router(project, url)?
             }
             _ => non_vite,
         };
+        resolve_profile_paths(project, &mut profile);
         let bytes = serde_json::to_vec_pretty(&profile).map_err(io)?;
         return fs::write(manifest, bytes).map_err(io);
     }
-    let routed = vite_discovery(project)?;
+    let mut routed = vite_discovery(project)?;
+    resolve_profile_paths(project, &mut routed);
     fs::write(manifest, serde_json::to_vec(&routed).map_err(io)?).map_err(io)
 }
 
@@ -343,7 +313,8 @@ fn is_vite_project(project: &Path) -> bool {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or(Value::Null);
-    package_has_dep(&pkg, "vite") || has_config_prefix(&app_root, "vite.config")
+    crate::surface::package_has_dep(&pkg, "vite")
+        || crate::surface::has_config_prefix(&app_root, "vite.config")
 }
 
 /// Map a running Vite app at `url` with the routes its router declares. Link crawl still runs
@@ -400,6 +371,7 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
         }
         profile["screenDiscovery"]["sources"][&requested] = json!({"kind": "entry"});
     }
+    resolve_profile_paths(project, &mut profile);
     Ok(profile)
 }
 
@@ -510,6 +482,21 @@ mod tests {
             "dui map: 1 screen, 2 planned without a browser, 0 captured, no captured renderable cells \
              in 1.0 s; capture them with --capture"
         );
+        let android_planned = json!({
+            "surface": dui_core::surface::SURFACE_ANDROID_MOBILE,
+            "browser": null,
+            "coverage": {"planned": 2, "captured": 0, "verified": 0, "capturedRenderable": 0},
+            "timings": {"wallMs": 1_000},
+            "cells": [
+                {"path": "/settings", "status": "unverified", "reason": "not-rendered"},
+                {"path": "/settings", "status": "unverified", "reason": "not-rendered"},
+            ],
+        });
+        assert_eq!(
+            summary_line(&android_planned).expect("line"),
+            "dui map: 1 screen, 2 planned without an emulator, 0 captured, no captured renderable cells \
+             in 1.0 s; capture them with --capture"
+        );
     }
 
     #[test]
@@ -520,7 +507,9 @@ mod tests {
             r#"{"name":"demo-next","dependencies":{"next":"16.4.6","react":"19.3.1"}}"#,
         )
         .expect("write package.json");
-        let next_manifest = detect_non_vite_manifest(next_dir.path()).expect("detected next");
+        let next_manifest = crate::surface::detect_map_surface(next_dir.path())
+            .expect("detect next")
+            .expect("detected next");
         assert_eq!(next_manifest["host"], "next");
         assert_eq!(next_manifest["routeSelector"], "a[href]");
 
@@ -530,7 +519,9 @@ mod tests {
             "<!doctype html><h1>Hello</h1>",
         )
         .expect("write index.html");
-        let static_manifest = detect_non_vite_manifest(static_dir.path()).expect("detected static");
+        let static_manifest = crate::surface::detect_map_surface(static_dir.path())
+            .expect("detect static")
+            .expect("detected static");
         assert_eq!(static_manifest["host"], "static");
 
         let vite_dir = tempfile::tempdir().expect("tempdir");
@@ -539,6 +530,131 @@ mod tests {
             r#"{"name":"demo-vite","devDependencies":{"vite":"8.0.0"}}"#,
         )
         .expect("write package.json");
-        assert!(detect_non_vite_manifest(vite_dir.path()).is_none());
+        assert!(
+            crate::surface::detect_map_surface(vite_dir.path())
+                .expect("detect vite")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn non_vite_unproven_tsx_project_gives_entry_diagnostic_before_requiring_vite() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("package.json"),
+            r#"{"name":"browserify-no-bootstrap","devDependencies":{"browserify":"16.2.3"}}"#,
+        )
+        .expect("write package.json");
+        fs::create_dir_all(dir.path().join("js")).expect("mkdir js");
+        fs::write(
+            dir.path().join("js/footer.tsx"),
+            "export function Footer(){return <footer/>;}",
+        )
+        .expect("write footer");
+        fs::write(
+            dir.path().join("js/item.tsx"),
+            "export function Item(){return <li/>;}",
+        )
+        .expect("write item");
+
+        let (code, body) = capture(dir.path(), false).expect_err("should require --entry");
+        assert_eq!(code, 2);
+        assert_eq!(body["candidates"], json!(["js/footer.tsx", "js/item.tsx"]));
+        let reason = body["reason"].as_str().expect("reason");
+        assert!(reason.contains("--entry"));
+        assert!(!reason.to_ascii_lowercase().contains("vite"));
+    }
+
+    #[test]
+    fn nextjs_project_is_not_intercepted_by_tsx_entry_discovery() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        fs::write(
+            dir.path().join("package.json"),
+            r#"{"name":"next-demo","dependencies":{"next":"16.4.6","react":"19.3.1"}}"#,
+        )
+        .expect("write package.json");
+        fs::create_dir_all(dir.path().join("src")).expect("mkdir src");
+        fs::write(
+            dir.path().join("src/A.tsx"),
+            "export function A(){return <main/>;}",
+        )
+        .expect("write A");
+        fs::write(
+            dir.path().join("src/B.tsx"),
+            "export function B(){return <main/>;}",
+        )
+        .expect("write B");
+        assert!(crate::surface::is_next_project(dir.path()));
+        let detected = crate::surface::detect_map_surface(dir.path())
+            .expect("detect next")
+            .expect("next manifest");
+        assert_eq!(detected["host"], "next");
+    }
+
+    #[test]
+    fn resolve_profile_paths_normalizes_relative_mock_and_auth_paths_including_scenarios() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let project = dir.path().canonicalize().expect("project");
+        let abs_preload = project.join("already-abs.mjs");
+        let mut profile = json!({
+            "storageState": "auth/state.json",
+            "mockPreload": abs_preload,
+            "localesDir": "locales",
+            "rulePacks": ["rules/custom.json"],
+            "scenarios": [
+                {
+                    "path": "/alt",
+                    "storageState": "auth/alt.json",
+                    "mockPreload": "mocks/alt.mjs"
+                }
+            ]
+        });
+        resolve_profile_paths(&project, &mut profile);
+        assert_eq!(
+            profile["storageState"],
+            json!(project.join("auth/state.json"))
+        );
+        assert_eq!(profile["mockPreload"], json!(abs_preload));
+        assert_eq!(profile["localesDir"], json!(project.join("locales")));
+        assert_eq!(
+            profile["rulePacks"],
+            json!([project.join("rules/custom.json")])
+        );
+        assert_eq!(
+            profile["scenarios"][0]["storageState"],
+            json!(project.join("auth/alt.json"))
+        );
+        assert_eq!(
+            profile["scenarios"][0]["mockPreload"],
+            json!(project.join("mocks/alt.mjs"))
+        );
+
+        let mut minimal = json!({"host": "next", "widths": [375, 1280]});
+        resolve_profile_paths(&project, &mut minimal);
+        assert!(minimal.get("scenarios").is_none());
+        assert!(minimal.get("rulePacks").is_none());
+    }
+
+    #[test]
+    fn summary_line_appends_mock_diagnostics_codes_when_present() {
+        let report = json!({
+            "browser": "test-browser",
+            "coverage": {"planned": 1, "captured": 1, "verified": 0, "capturedRenderable": 1},
+            "timings": {"wallMs": 1_500, "slowestPhase": "settle", "capturedCells": 1, "totals": {"settleMs": 1_200}},
+            "mockDiagnostics": [
+                {"code": "compiler-mocks-unavailable", "message": "unavailable"},
+                {"code": "unreusable-mock-preload", "message": "preload"}
+            ],
+            "cells": [
+                {"status": "unverified", "reason": "not-ready: main", "image": "a.png"}
+            ],
+        });
+        let line = summary_line(&report).expect("summary line");
+        assert!(
+            line.ends_with(
+                "; mock diagnostics: compiler-mocks-unavailable, unreusable-mock-preload"
+            ),
+            "unexpected summary line: {line}"
+        );
     }
 }

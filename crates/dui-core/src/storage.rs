@@ -424,6 +424,8 @@ mod tests {
                 renderer: Some("Chrome/157".into()),
                 dui_version: "0.0.2".into(),
                 versions: BTreeMap::new(),
+                language: None,
+                language_source: None,
             },
             BTreeSet::from(["src/App.tsx".into()]),
         );

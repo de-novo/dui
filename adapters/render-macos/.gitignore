@@ -1,0 +1,9 @@
+.build/
+captures/
+check-*.log
+check-*.err
+check-*.exit
+validator/target/
+
+tools/__pycache__/
+*.pyc

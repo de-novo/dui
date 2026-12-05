@@ -1,0 +1,101 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { adapterRoot, type Json } from "./cells.js";
+import { ChromeCdp } from "./chrome.js";
+import { pageHtml } from "./render-page.js";
+
+function option(name: string): string | undefined {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+function numberOption(name: string, fallback: number): number {
+  const value = Number(option(name));
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+async function main(): Promise<void> {
+  const modelPath = option("--model");
+  if (!modelPath) throw new Error("expected --model MODEL.json");
+  const width = numberOption("--width", 390);
+  const height = numberOption("--height", 844);
+  const out = resolve(option("--out") ?? resolve(adapterRoot, "out/render-model.png"));
+  const htmlOut = option("--html-out") ? resolve(option("--html-out")!) : undefined;
+  const boxesOut = option("--boxes-out") ? resolve(option("--boxes-out")!) : undefined;
+  const component = option("--component") ?? "";
+  const slotsPath = option("--slots");
+  const slots = slotsPath ? JSON.parse(readFileSync(slotsPath, "utf8")) : {};
+  const model = JSON.parse(readFileSync(modelPath, "utf8")) as Json;
+  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  const debugUnresolved = process.argv.includes("--debug-unresolved");
+  const colorScheme = option("--color-scheme");
+  const unresolvedLabels = !process.argv.includes("--no-unresolved-labels");
+  const html = pageHtml(
+    model,
+    {
+      component,
+      slots,
+      ...(colorScheme ? { colorScheme } : {}),
+      unresolvedLabels,
+      assetBaseUrl: pathToFileURL(`${dirname(resolve(modelPath))}/`).href,
+    },
+    browserJs,
+    debugUnresolved,
+  );
+  mkdirSync(dirname(out), { recursive: true });
+  if (htmlOut) {
+    mkdirSync(dirname(htmlOut), { recursive: true });
+    writeFileSync(htmlOut, html);
+  }
+  const cdp = await ChromeCdp.launch();
+  try {
+    const page = await cdp.page(width, height);
+    const htmlPath = resolve(out.replace(/\.png$/i, ".html"));
+    writeFileSync(htmlPath, html);
+    await cdp.navigate(page, pathToFileURL(htmlPath).href);
+    await cdp.evaluate(page, "window.__duiRenderSettled ?? Promise.resolve(true)", true);
+    await cdp.evaluate(
+      page,
+      "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      true,
+    );
+    writeFileSync(out, await cdp.screenshot(page));
+    if (boxesOut) {
+      const boxes = await cdp.evaluate(
+        page,
+        `[...document.querySelectorAll("[data-dui-node]")].map((element) => {
+          const rect = element.getBoundingClientRect();
+          const computed = getComputedStyle(element);
+          return {
+            id: element.getAttribute("data-dui-node"),
+            tag: element.localName,
+            x: rect.x,
+            y: rect.y,
+            width: rect.width,
+            height: rect.height,
+            visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
+            background: {
+              image: computed.backgroundImage,
+              size: computed.backgroundSize,
+              position: computed.backgroundPosition,
+              repeat: computed.backgroundRepeat,
+              origin: computed.backgroundOrigin,
+              clip: computed.backgroundClip,
+              color: computed.backgroundColor,
+            },
+          };
+        })`,
+        false,
+      );
+      mkdirSync(dirname(boxesOut), { recursive: true });
+      writeFileSync(boxesOut, `${JSON.stringify(boxes, null, 2)}\n`);
+    }
+    await cdp.closePage(page);
+  } finally {
+    await cdp.close();
+  }
+  console.log(JSON.stringify({ output: out, width, height, renderer: "web" }));
+}
+
+await main();

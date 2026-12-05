@@ -1,0 +1,30 @@
+//! Pure CSS parsing and cascade-model construction shared by web adapters.
+//!
+//! The crate uses no file, network, clock, process, or randomness APIs. Callers pass in
+//! stylesheet text and ordering evidence; output is deterministic model data.
+
+pub mod candidate;
+pub mod cascade;
+pub mod combine;
+mod declaration;
+pub mod evaluation;
+pub mod fill;
+pub mod properties;
+mod source;
+pub mod supports;
+pub mod ua;
+pub mod value;
+
+pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
+pub use cascade::{
+    CascadeTable, css_property, expand_declaration, parse_file, parse_selector,
+    rule_targets_pseudo_element, selector_subject_is_pseudo_element, split_declarations,
+    typed_value,
+};
+pub use combine::{
+    BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
+    finish_concatenated_cascade, line_starts, remap_location, segment_for,
+};
+pub use declaration::declaration;
+pub use source::{Stylesheet, StylesheetFile, children, parse_stylesheet};
+pub use supports::{SupportFact, evaluate_supports};

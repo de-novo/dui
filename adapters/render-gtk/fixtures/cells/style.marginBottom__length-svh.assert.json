@@ -1,0 +1,72 @@
+{
+  "cell": "style.marginBottom=length:svh",
+  "mapping": "GTK 4 native layout: Gtk.Widget.margin-bottom is set numerically and Gtk.Box allocates the widget with that margin. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 49,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 260,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 261,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 49,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 50,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 279,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 280,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

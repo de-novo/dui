@@ -1,0 +1,3087 @@
+use dui_core::source_model as sm;
+use dui_expand::{ExpandOptions, InputValues, MediaEnvironment, Viewport, expand_model};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+
+fn location() -> Value {
+    json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
+}
+
+fn element(id: &str, tag: &str, class: &str, children: Vec<Value>, style: Vec<Value>) -> Value {
+    json!({
+        "kind":"element","id":id,"tag":tag,
+        "props":{"className":{"kind":"literal","value":class},"data-kind":{"kind":"literal","value":"main"}},
+        "style":style,"children":children,"location":location(),
+    })
+}
+
+fn declaration(property: &str, css_property: &str) -> Value {
+    json!({
+        "property":property,
+        "value":{"kind":"unresolved","text":format!("{css_property}:test"),"reason":"Cannot prove the winning built CSS cascade"},
+        "cascade":{"candidateSetId":"c000001","cssProperty":css_property,"proof":"definition-local-incomplete"},
+        "from":{"syntax":"stylesheet","text":format!("{css_property}:test"),"location":location()},
+    })
+}
+
+fn rule(
+    id: &str,
+    selector: &str,
+    ast: Value,
+    specificity: [u32; 3],
+    layer: Option<&str>,
+    order: u32,
+    important: bool,
+    css_property: &str,
+    longhands: Vec<Value>,
+    value: Value,
+) -> Value {
+    let mut rule = json!({
+        "id":id,"selector":selector,"selectorAst":ast,"specificity":specificity,
+        "sourceOrder":order,"important":important,
+        "declarations":[{"cssProperty":css_property,"important":important,"longhands":longhands,
+            "from":{"syntax":"stylesheet","text":format!("{css_property}:x"),"location":location()}}],
+    });
+    if let Some(layer) = layer {
+        rule["layer"] = json!(layer);
+    }
+    if longhands.is_empty() {
+        rule["declarations"][0]["longhands"] = json!([{"cssProperty":css_property,"value":value}]);
+    }
+    rule
+}
+
+fn width_rule(id: &str, ast: Value, order: u32, width: f64) -> Value {
+    rule(
+        id,
+        "test",
+        ast,
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":width,"unit":"px"}})],
+        json!(null),
+    )
+}
+
+fn model(root: Value, rules: Vec<Value>, layers: Vec<Value>) -> sm::SourceModel {
+    model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        rules,
+        layers,
+    )
+}
+
+fn model_components(
+    components: Vec<Value>,
+    rules: Vec<Value>,
+    layers: Vec<Value>,
+) -> sm::SourceModel {
+    let rule_ids: Vec<Value> = rules.iter().map(|rule| rule["id"].clone()).collect();
+    let match_limits: Vec<String> = rules
+        .iter()
+        .flat_map(|rule| {
+            rule.get("matchLimits")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(|value| value.as_str().map(str::to_owned))
+                .collect::<Vec<_>>()
+        })
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    serde_json::from_value(json!({
+        "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+        "components":components,
+        "builtCssCascade":{"version":1,"layers":layers,"rules":rules,
+            "candidateSets":[{"id":"c000001","ruleIds":rule_ids}],
+            "matchLimits":match_limits,},
+    }))
+    .expect("test model")
+}
+
+fn class(classes: &[&str]) -> Value {
+    json!({"classes":classes})
+}
+
+fn expand(source: &sm::SourceModel, width: Option<f64>) -> dui_expand::ExpandedModel {
+    expand_model(
+        source,
+        &ExpandOptions {
+            component: "root".into(),
+            values: InputValues::default(),
+            viewport: width.map(|width| Viewport {
+                width,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+        },
+    )
+    .expect("expansion")
+}
+
+fn target(model: &sm::SourceModel) -> sm::Element {
+    let sm::Node::Element(root) = &model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(target) = &root.children[0] else {
+        panic!("target")
+    };
+    target.clone()
+}
+
+fn case(ast: Value) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card w-[700px]",
+        vec![],
+        vec![target_decl],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule("r1", ast, 1, 42.0)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn width(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Width)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn descendant_child_attribute_escaped_and_logical_selectors_match() {
+    for ast in [
+        json!({"compounds":[class(&["shell"]),class(&["card"])],"combinators":["descendant"]}),
+        json!({"compounds":[class(&["shell"]),class(&["card"])],"combinators":["child"]}),
+        json!({"compounds":[{"classes":["card"],"attributes":[{"name":"data-kind","operator":"equals","value":"main"}]}]}),
+        json!({"compounds":[class(&["w-[700px]"])]}),
+        json!({"compounds":[{"pseudoClasses":[{"name":"is","selectors":[{"compounds":[class(&["card"])]}]}]}]}),
+        json!({"compounds":[{"pseudoClasses":[{"name":"where","selectors":[{"compounds":[class(&["shell"])]}]}]},class(&["card"])],"combinators":["descendant"]}),
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[class(&["other"])]}]}]}]}),
+    ] {
+        let (_, target) = case(ast);
+        assert!(
+            matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            "{target:#?}"
+        );
+    }
+}
+
+#[test]
+fn viewport_conditional_stylesheet_declarations_are_redecided_at_the_expansion_width() {
+    let conditional = json!({"maxWidth":{"value":600,"unit":"px"}});
+    let target_decl = json!({
+        "property":"width",
+        "value":{"kind":"length","value":21,"unit":"px"},
+        "when":conditional,
+        "from":{"syntax":"stylesheet","text":"width:21px","location":location()},
+    });
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut media_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    media_rule["when"] = json!([{"query":"(width<=600px)","maxWidth":{"value":600,"unit":"px"}}]);
+
+    let wide_source = model(root.clone(), vec![media_rule.clone()], vec![]);
+    let wide = expand(&wide_source, Some(800.0));
+    assert!(width(&target(&wide.model)).is_none());
+
+    let narrow_source = model(root, vec![media_rule], vec![]);
+    let narrow = expand(&narrow_source, Some(500.0));
+    let narrow_target = target(&narrow.model);
+    assert!(
+        matches!(width(&narrow_target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0)
+    );
+    assert!(
+        narrow_target
+            .style
+            .iter()
+            .all(|declaration| declaration.when.is_none())
+    );
+}
+
+#[test]
+fn absence_removes_the_declaration_and_is_deterministic() {
+    let ast = json!({"compounds":[class(&["other"])]});
+    let (expanded, target) = case(ast);
+    assert!(width(&target).is_none());
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
+    let repeat_ast = json!({"compounds":[class(&["other"])]});
+    let (_, repeat_target) = case(repeat_ast.clone());
+    let (_, second_target) = case(repeat_ast);
+    assert_eq!(
+        serde_json::to_value(&repeat_target).expect("serialize"),
+        serde_json::to_value(&second_target).expect("serialize")
+    );
+}
+
+#[test]
+fn closed_dynamic_class_expressions_add_matching_missing_declarations() {
+    let tones = json!({"kind":"object","properties":{
+        "calm":{"kind":"literal","value":"tone-calm"},
+        "alert":{"kind":"literal","value":"tone-alert"},
+    }});
+    let class_name = json!({"kind":"array","items":[
+        {"kind":"literal","value":"card"},
+        {"kind":"index","object":tones,"key":{"kind":"literal","value":"alert"}},
+        {"kind":"binary","operator":"&&","left":{"kind":"literal","value":false},"right":{"kind":"literal","value":"tone-pulse"}},
+    ]});
+    let mut target_node = element("target@0", "div", "", vec![], vec![]);
+    target_node["props"]["className"] = class_name;
+    target_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let color_rule = rule(
+        "r1",
+        ".tone-alert",
+        json!({"compounds":[class(&["tone-alert"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let width_rule_value = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    let source = model(root, vec![color_rule, width_rule_value], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        "the selected finite lookup class must add its proven color: {target:#?}"
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "the closed class list must add the matching width winner: {target:#?}"
+    );
+    assert!(
+        !target.style.iter().any(|declaration| matches!(&declaration.value, sm::StyleValue::Unresolved { text, .. } if text.contains("tone-pulse"))),
+        "the proven-false && input must not contribute a class: {target:#?}"
+    );
+}
+
+#[test]
+fn closed_static_classes_add_every_matching_shorthand_longhand() {
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let overflow = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "overflow",
+        vec![
+            json!({"cssProperty":"overflow-x","value":{"kind":"keyword","value":"visible"}}),
+            json!({"cssProperty":"overflow-y","value":{"kind":"keyword","value":"visible"}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![overflow], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        assert!(
+            target.style.iter().any(|declaration| {
+                declaration.property == property
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "visible")
+            }),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn cascade_completion_applies_type_rules_without_a_local_declaration() {
+    let target_node = element("target@0", "svg", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let display = rule(
+        "r1",
+        "svg",
+        json!({"compounds":[{"tag":"svg"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "display",
+        vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![display], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Display
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "block")
+        }),
+        "the per-instance cascade must not depend on extraction attaching a local row: {target:#?}"
+    );
+}
+
+#[test]
+fn proven_inherited_typography_is_materialized_on_children() {
+    let child = element("target@0", "span", "child", vec![], vec![]);
+    let mut middle = element("middle@0", "div", "middle", vec![child], vec![]);
+    middle["style"] = json!([direct_declaration(
+        "fontSize",
+        json!({"kind":"length","value":20.0,"unit":"px"}),
+        "font-size:20px;",
+    )]);
+    let root = element("root@0", "section", "shell", vec![middle], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(middle) = &root.children[0] else {
+        panic!("middle")
+    };
+    let sm::Node::Element(child) = &middle.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        child.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::FontSize
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 20.0)
+        }),
+        "the child must receive the parent's proven computed font size: {child:#?}"
+    );
+}
+
+#[test]
+fn match_limits_make_otherwise_matching_rules_uncertain() {
+    let ast = json!({"compounds":[class(&["card"])]});
+    let mut candidate = width_rule("r1", ast, 1, 42.0);
+    candidate["matchLimits"] = json!([":has()"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![candidate], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(matches!(
+        width(&target),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert_eq!(expanded.report.built_css_cascade.still_unresolved, 1);
+}
+
+#[test]
+fn media_width_negation_and_colour_scheme_are_evaluated() {
+    let mut media_rule = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 20.0);
+    media_rule["specificity"] = json!([0, 2, 0]);
+    media_rule["when"] = json!([{"query":"not all and (width>=40rem)","unsupported":["media-logic:not all and (width>=40rem)"]}]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            media_rule,
+        ],
+        vec![],
+    );
+    let narrow = expand(&source, Some(390.0));
+    assert!(
+        matches!(width(&target(&narrow.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 20.0)
+    );
+    let wide = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&wide.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0)
+    );
+}
+
+#[test]
+fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
+    let layers = vec![
+        json!({"name":"base","order":0}),
+        json!({"name":"utilities","order":1}),
+    ];
+    let ast = json!({"compounds":[class(&["card"])]});
+    let value = |width: f64| {
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":width,"unit":"px"}})]
+    };
+    let rules = vec![
+        rule(
+            "a-base-normal",
+            "x",
+            ast.clone(),
+            [0, 1, 0],
+            Some("base"),
+            1,
+            false,
+            "width",
+            value(1.0),
+            json!(null),
+        ),
+        rule(
+            "b-utility-normal",
+            "x",
+            ast.clone(),
+            [0, 1, 0],
+            Some("utilities"),
+            2,
+            false,
+            "width",
+            value(2.0),
+            json!(null),
+        ),
+        rule(
+            "c-base-important",
+            "x",
+            ast.clone(),
+            [0, 1, 0],
+            Some("base"),
+            3,
+            true,
+            "width",
+            value(3.0),
+            json!(null),
+        ),
+        rule(
+            "d-utility-important",
+            "x",
+            ast.clone(),
+            [0, 1, 0],
+            Some("utilities"),
+            4,
+            true,
+            "width",
+            value(4.0),
+            json!(null),
+        ),
+    ];
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, layers), Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 3.0),
+        "important layered order must reverse"
+    );
+
+    let reset = json!({"cssProperty":"border","important":false,"longhands":[{"cssProperty":"border-top-width","value":{"kind":"length","value":1,"unit":"px"}}],
+        "omittedLonghandResets":[
+            {"cssProperty":"border-top-style","value":{"kind":"keyword","value":"none"}},
+            {"cssProperty":"border-right-style","value":{"kind":"keyword","value":"none"}},
+            {"cssProperty":"border-bottom-style","value":{"kind":"keyword","value":"none"}},
+            {"cssProperty":"border-left-style","value":{"kind":"keyword","value":"none"}}],
+        "from":{"syntax":"stylesheet","text":"border:1px","location":location()}});
+    let mut reset_rule = width_rule("reset", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    reset_rule["declarations"] = json!([reset]);
+    let target_decl = declaration("borderStyle", "border-style");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![reset_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(target.style.iter().any(|declaration| {
+        declaration.property == sm::StyleProperty::BorderStyle
+            && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "none")
+    }));
+}
+
+#[test]
+fn document_root_dark_class_and_colour_scheme_media_participate() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut dark_rule = width_rule(
+        "r1",
+        json!({"compounds":[class(&["dark"]),class(&["card"])],"combinators":["descendant"]}),
+        1,
+        44.0,
+    );
+    dark_rule["when"] = json!([{"query":"(prefers-color-scheme: dark)","colorScheme":"dark"}]);
+    let mut source = model(root, vec![dark_rule], vec![]);
+    source.document_style = serde_json::from_value(json!({
+        "root":{"style":[{
+            "property":"colorScheme","value":{"kind":"keyword","value":"dark"},
+            "from":{"syntax":"stylesheet","text":"color-scheme:dark","location":location()}
+        }]}
+    }))
+    .expect("document style");
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 44.0),
+        "proven document dark evidence must complete the html ancestor and media condition"
+    );
+}
+
+#[test]
+fn document_scheme_class_resolves_inherited_custom_properties() {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let custom = |id: &str, ast: Value, layer: Option<&str>, order: u32, color: f64| {
+        rule(
+            id,
+            "test",
+            ast,
+            [0, 1, 0],
+            layer,
+            order,
+            false,
+            "--x",
+            vec![json!({"cssProperty":"--x","value":{"kind":"length","value":color,"unit":"px"}})],
+            json!(null),
+        )
+    };
+    let rules = vec![
+        custom(
+            "r1",
+            json!({"compounds":[{"pseudoClasses":[{"name":"root","element":false}]}]}),
+            Some("theme"),
+            1,
+            12.0,
+        ),
+        custom("r2", json!({"compounds":[class(&["dark"])]}), None, 2, 12.0),
+        custom("r3", json!({"compounds":[class(&["light"])]}), None, 3, 6.0),
+        var_width_rule("r4", 4, "var(--x)"),
+    ];
+    let mut source = model(root, rules, vec![json!({"name":"theme","order":0})]);
+    source.document_style = serde_json::from_value(json!({
+        "root":{"style":[{
+            "property":"colorScheme","value":{"kind":"keyword","value":"dark"},
+            "from":{"syntax":"stylesheet","text":"color-scheme:dark","location":location()}
+        }]}
+    }))
+    .expect("document style");
+    let mut body_node = element("body@0", "body", "", vec![], vec![]);
+    body_node["location"] = json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
+    let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+    html_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":10,"end":40});
+    let document: sm::Component = serde_json::from_value(json!({
+        "id":"document","name":"document","location":location(),
+        "root":html_node,
+    }))
+    .expect("document component");
+    source.components.push(document);
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "document scheme evidence must complete the inherited custom-property environment: {:#?}",
+        target(&expanded.model)
+    );
+}
+
+#[test]
+fn opaque_background_shorthand_still_resets_background_color() {
+    let target_decl = declaration("background", "background-color");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut background_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    background_rule["declarations"] = json!([{
+        "cssProperty":"background","important":false,
+        "longhands":[{"cssProperty":"background","value":{"kind":"unresolved","text":"0 0","reason":"Cannot decompose CSS shorthand locally"}}],
+        "omittedLonghandResets":[],
+        "from":{"syntax":"stylesheet","text":"background:0 0","location":location()}
+    }]);
+    let expanded = expand(&model(root, vec![background_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(target.style.iter().any(|declaration| {
+        declaration.property == sm::StyleProperty::Background
+            && matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == "Cannot decompose CSS shorthand locally")
+    }));
+}
+
+fn class_case(class_expr: Value, ast: Value) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "", vec![], vec![target_decl]);
+    target_node["props"]["className"] = class_expr;
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![width_rule("r1", ast, 1, 42.0)], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn finite_conditionals_concatenation_and_join_keep_tri_state_classes() {
+    let conditional = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"root.flag","path":[]},
+        "consequent":{"kind":"literal","value":"card active"},
+        "alternate":{"kind":"literal","value":"card"},
+    });
+    let (expanded, target) = class_case(conditional, json!({"compounds":[class(&["other"])]}));
+    assert!(
+        width(&target).is_none(),
+        "a class in neither finite arm is proven absent"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
+    let evidence = target.class_evidence.expect("class evidence");
+    assert!(evidence.closed);
+    let presence = |name: &str| {
+        evidence
+            .classes
+            .iter()
+            .find(|fact| fact.name == name)
+            .map(|fact| fact.presence)
+    };
+    assert_eq!(presence("card"), Some(sm::ElementClassPresence::Present));
+    assert_eq!(presence("active"), Some(sm::ElementClassPresence::Maybe));
+
+    let concatenation = json!({
+        "kind":"binary","operator":"+",
+        "left":{"kind":"literal","value":"card"},
+        "right":{"kind":"conditional","condition":{"kind":"literal","value":true},"consequent":{"kind":"literal","value":" active"},"alternate":{"kind":"literal","value":""}},
+    });
+    let (_, target) = class_case(concatenation, json!({"compounds":[class(&["active"])]}));
+    assert!(matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0));
+
+    let join = json!({
+        "kind":"opaque","text":"[\"card\", flag && \"active\"].join(\" \")",
+        "reads":[{"kind":"slot","slot":"root.flag","path":[]}]
+    });
+    let (_, target) = class_case(join, json!({"compounds":[class(&["card"])]}));
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn opaque_class_strings_keep_the_class_set_open() {
+    let opaque = json!({"kind":"opaque","text":"runtimeClassName","reads":[]});
+    let (expanded, target) = class_case(opaque, json!({"compounds":[class(&["other"])]}));
+    assert!(
+        width(&target).is_some(),
+        "opaque class evidence must not prove absence"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 0);
+    assert!(!target.class_evidence.expect("class evidence").closed);
+}
+
+#[test]
+fn cascade_incomplete_declarations_recheck_expanded_class_matches() {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "", vec![], vec![target_decl]);
+    target_node["props"]["className"] = json!({
+        "kind":"conditional",
+        "condition":{"kind":"literal","value":true},
+        "consequent":{"kind":"literal","value":"card"},
+        "alternate":{"kind":"literal","value":""},
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0),
+            width_rule("r2", json!({"compounds":[class(&["other"])]}), 2, 7.0),
+        ],
+        vec![],
+    );
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .candidate_sets[0]
+        .rule_ids = vec!["r2".into()];
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "expansion must reconsider rules omitted by the source-local candidate proof: {:#?}",
+        target(&expanded.model)
+    );
+}
+
+#[test]
+fn lucide_package_class_array_stays_open_with_static_evidence() {
+    let array = json!({
+        "kind":"array",
+        "items":[
+            {"kind":"literal","value":"lucide"},
+            {"kind":"opaque","text":"lucide-react package icon classes","reads":[]},
+        ],
+    });
+    let (expanded, target) = class_case(array, json!({"compounds":[class(&["lucide"])]}));
+    let evidence = target.class_evidence.expect("lucide class evidence");
+    assert!(!evidence.closed, "package-controlled classes stay open");
+    assert!(
+        evidence.classes.iter().any(|fact| fact.name == "lucide"
+            && fact.presence == sm::ElementClassPresence::Present),
+        "the documented static lucide class is a proven array item: {evidence:#?}"
+    );
+    assert_eq!(
+        expanded.report.built_css_cascade.decided_absent, 0,
+        "an open package class set cannot prove a lucide rule absent"
+    );
+}
+
+#[test]
+fn caller_class_provenance_survives_component_inlining() {
+    let child_root = json!({
+        "kind":"element","id":"child@0","tag":"div",
+        "props":{"className":{"kind":"slot","slot":"child.className","path":[]}},
+        "style":[],"children":[],"location":location(),
+    });
+    let child = json!({"id":"child","name":"child","location":location(),"root":child_root,
+        "slots":[{"id":"child.className","name":"className","kind":"prop","optional":true,"type":{"kind":"unknown"},"source":"className","origin":"syntax","location":location()}]});
+    let instance = json!({"kind":"instance","id":"root@instance","component":"child",
+        "props":{"className":{"kind":"literal","value":"caller-class"}},"location":location()});
+    let root = json!({"kind":"element","id":"root@0","tag":"section","props":{},"style":[],"children":[instance],"location":location()});
+    let source: sm::SourceModel = serde_json::from_value(json!({
+        "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+        "components":[child,{"id":"root","name":"root","location":location(),"root":root}]
+    })).expect("model");
+    let expanded = expand(&source, None);
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("child")
+    };
+    let evidence = child
+        .class_evidence
+        .as_ref()
+        .expect("caller class evidence");
+    let fact = evidence
+        .classes
+        .iter()
+        .find(|fact| fact.name == "caller-class")
+        .expect("caller class");
+    assert_eq!(fact.presence, sm::ElementClassPresence::Present);
+    assert!(
+        fact.sources
+            .iter()
+            .any(|source| source.instance == "root@instance" && source.prop == "className"),
+        "{fact:#?}"
+    );
+}
+
+fn logical_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("paddingStart", "padding-inline-start");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        rules,
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn padding_start(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::PaddingStart)
+        .map(|declaration| &declaration.value)
+}
+
+fn logical_length_rule(
+    id: &str,
+    css_property: &str,
+    order: u32,
+    important: bool,
+    layer: Option<&str>,
+    width: f64,
+) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        layer,
+        order,
+        important,
+        css_property,
+        vec![
+            json!({"cssProperty":css_property,"value":{"kind":"length","value":width,"unit":"px"}}),
+        ],
+        json!(null),
+    )
+}
+
+#[test]
+fn logical_and_physical_padding_compete_in_one_ltr_cascade() {
+    let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
+    let logical = logical_length_rule("r2", "padding-inline-start", 2, false, None, 20.0);
+    let (_, target) = logical_case(vec![physical, logical]);
+    assert!(
+        matches!(padding_start(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 20.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn important_logical_layer_wins_in_reverse_layer_order() {
+    let important_base = logical_length_rule("r1", "padding-left", 1, true, Some("base"), 10.0);
+    let normal_utilities = logical_length_rule(
+        "r2",
+        "padding-inline-start",
+        2,
+        false,
+        Some("utilities"),
+        20.0,
+    );
+    let (_, target) = logical_case(vec![important_base, normal_utilities]);
+    assert!(
+        matches!(padding_start(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn rtl_and_unproven_direction_keep_logical_rows_residual() {
+    let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
+    let logical = logical_length_rule("r2", "padding-inline-start", 2, false, None, 20.0);
+    let mut rtl = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        3,
+        false,
+        "direction",
+        vec![json!({"cssProperty":"direction","value":{"kind":"keyword","value":"rtl"}})],
+        json!(null),
+    );
+    let (expanded_rtl, target_rtl) =
+        logical_case(vec![physical.clone(), logical.clone(), rtl.clone()]);
+    assert!(matches!(
+        padding_start(&target_rtl),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert_eq!(expanded_rtl.report.built_css_cascade.still_unresolved, 1);
+
+    rtl["declarations"][0]["longhands"] = json!([{
+        "cssProperty":"direction",
+        "value":{"kind":"unresolved","text":"var(--direction)","reason":"unknown"}
+    }]);
+    let (expanded_unknown, target_unknown) = logical_case(vec![physical, logical, rtl]);
+    assert!(matches!(
+        padding_start(&target_unknown),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    assert_eq!(
+        expanded_unknown.report.built_css_cascade.still_unresolved,
+        1
+    );
+}
+
+fn custom_rule(
+    id: &str,
+    class_name: &str,
+    order: u32,
+    important: bool,
+    layer: Option<&str>,
+    name: &str,
+    value: Value,
+) -> Value {
+    let ast = if class_name == "shell" {
+        json!({"compounds":[{"tag":"html"}]})
+    } else {
+        json!({"compounds":[class(&[class_name])]})
+    };
+    rule(
+        id,
+        "test",
+        ast,
+        [0, 1, 0],
+        layer,
+        order,
+        important,
+        name,
+        vec![json!({"cssProperty":name,"value":value})],
+        json!(null),
+    )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "width",
+        vec![
+            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    )
+}
+
+fn custom_width_case_with_registrations(
+    rules: Vec<Value>,
+    registrations: Vec<sm::BuiltCssRegisteredProperty>,
+) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        rules,
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = registrations;
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn custom_width_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    custom_width_case_with_registrations(rules, vec![])
+}
+
+fn registered_property(
+    name: &str,
+    syntax: &str,
+    inherits: bool,
+    initial_value: Option<&str>,
+) -> sm::BuiltCssRegisteredProperty {
+    sm::BuiltCssRegisteredProperty {
+        name: name.into(),
+        syntax: syntax.into(),
+        inherits,
+        initial_value: initial_value.map(str::to_owned),
+        location: sm::Location {
+            file: "src/test.tsx".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        },
+    }
+}
+
+fn uncertain_universal_custom_rule(id: &str, order: u32, name: &str, value: Value) -> Value {
+    let mut rule = rule(
+        id,
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        order,
+        false,
+        name,
+        vec![json!({"cssProperty":name,"value":value})],
+        json!(null),
+    );
+    rule["matchLimits"] = json!(["supports"]);
+    rule
+}
+
+#[test]
+fn inherited_custom_property_resolves_var_width() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn omitted_border_color_currentcolor_uses_the_computed_color() {
+    let mut border = rule(
+        "r1",
+        "test",
+        json!({"compounds":[{"universal":true}]}),
+        [0, 0, 0],
+        None,
+        1,
+        false,
+        "border",
+        vec![
+            json!({"cssProperty":"border-top-width","value":{"kind":"length","value":0.0,"unit":"px"}}),
+            json!({"cssProperty":"border-top-style","value":{"kind":"keyword","value":"solid"}}),
+        ],
+        json!(null),
+    );
+    border["declarations"][0]["omittedLonghandResets"] = json!([
+        {"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}
+    ]);
+    let mut color = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 42.0);
+    color["declarations"][0]["cssProperty"] = json!("color");
+    color["declarations"][0]["longhands"] = json!([
+        {"cssProperty":"color","value":{"kind":"color","value":"#112233"}}
+    ]);
+    let target_decl = declaration("borderTopColor", "border-top-color");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![border, color], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let border_color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderTopColor)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(border_color, Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
+    let light = rule(
+        "r1",
+        "test",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
+        json!(null),
+    );
+    let dark = rule(
+        "r2",
+        "test",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}],"attributes":[{"name":"data-theme","operator":"equals","value":"dark"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
+        json!(null),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![light, dark, width_rule], vec![]);
+    source.document_style = Some(sm::DocumentStyle {
+        mount_ancestors: vec![
+            sm::DocumentElementFacts {
+                tag: "html".into(),
+                classes: vec![],
+                attributes: std::collections::BTreeMap::from([("lang".into(), "en".into())]),
+                location: serde_json::from_value(location()).expect("location"),
+            },
+            sm::DocumentElementFacts {
+                tag: "body".into(),
+                classes: vec![],
+                attributes: Default::default(),
+                location: serde_json::from_value(location()).expect("location"),
+            },
+        ],
+        ..Default::default()
+    });
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn important_custom_property_layer_order_is_reversed() {
+    let important = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        Some("base"),
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let normal = custom_rule(
+        "r2",
+        "card",
+        2,
+        false,
+        Some("utilities"),
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let (_, target) = custom_width_case(vec![important, normal, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn non_root_svg_uses_the_svg_user_agent_overflow() {
+    let target_node = element("target@0", "svg", "", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["unused"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-typescript".into();
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
+        let value = target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| &declaration.value);
+        assert!(
+            matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "hidden"),
+            "{property:?} {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn substituted_backdrop_filter_blur_uses_its_length_operand() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--blur",
+        json!({"kind":"length","value":16.0,"unit":"px"}),
+    );
+    let filter = rule(
+        "r2",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "backdrop-filter",
+        vec![
+            json!({"cssProperty":"backdrop-filter","value":{"kind":"unresolved","text":"blur(var(--blur))","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let target_decl = declaration("backdropBlur", "backdrop-filter");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![custom, filter], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let blur = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BackdropBlur)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(blur, Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == 16.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn trailing_important_is_not_part_of_a_substituted_declaration_value() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let mut width_rule = var_width_rule("r2", 2, "var(--x) !important");
+    width_rule["important"] = json!(true);
+    width_rule["declarations"][0]["important"] = json!(true);
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn var_fallback_chains_and_cycles_are_resolved() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--missing, var(--x, 8px))");
+    let (_, target) = custom_width_case(vec![custom.clone(), width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+
+    let width_rule = var_width_rule("r2", 2, "var(--missing, var(--missing-too, 8px))");
+    let (_, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 8.0),
+        "{target:#?}"
+    );
+
+    let a = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--a",
+        json!({"kind":"unresolved","text":"var(--b)","reason":"CSS custom property depends on the element cascade environment"}),
+    );
+    let b = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--b",
+        json!({"kind":"unresolved","text":"var(--a)","reason":"CSS custom property depends on the element cascade environment"}),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--a, 9px)");
+    let (_, target) = custom_width_case(vec![a, b, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 9.0),
+        "{target:#?}"
+    );
+}
+
+fn pending_border_rule(id: &str, order: u32, text: &str) -> Value {
+    let longhands = ["top", "right", "bottom", "left"]
+        .into_iter()
+        .flat_map(|side| {
+            ["width", "style", "color"].map(move |part| {
+                json!({"cssProperty":format!("border-{side}-{part}"),"value":{"kind":"unresolved","text":text,"reason":"CSS custom property substitution is required before shorthand decomposition"}})
+            })
+        })
+        .collect::<Vec<_>>();
+    let mut rule = rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        "border",
+        longhands,
+        json!(null),
+    );
+    rule["declarations"][0]["from"]["text"] = json!(format!("border:{text};"));
+    rule
+}
+
+fn border_target_style() -> Vec<Value> {
+    vec![
+        declaration("borderTopWidth", "border-top-width"),
+        declaration("borderTopStyle", "border-top-style"),
+        declaration("borderTopColor", "border-top-color"),
+    ]
+}
+
+fn border_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_node = element("target@0", "div", "card", vec![], border_target_style());
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+fn border_value<'a>(
+    target: &'a sm::Element,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn pending_shorthand_rule(
+    id: &str,
+    order: u32,
+    css_property: &str,
+    text: &str,
+    targets: &[&str],
+) -> Value {
+    let longhands = targets
+        .iter()
+        .map(|target| {
+            json!({"cssProperty":target,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property substitution is required before shorthand decomposition"}})
+        })
+        .collect::<Vec<_>>();
+    let mut rule = rule(
+        id,
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        css_property,
+        longhands,
+        json!(null),
+    );
+    rule["declarations"][0]["from"]["text"] = json!(format!("{css_property}:{text};"));
+    rule
+}
+
+fn proven_root_font(source: &mut sm::SourceModel, value: f64) {
+    source.document_style = Some(sm::DocumentStyle {
+        root: Some(sm::DocumentElementStyle {
+            style: vec![sm::StyleDeclaration {
+                property: sm::StyleProperty::FontSize,
+                value: sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px,
+                },
+                when: None,
+                provenance: None,
+                cascade: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: format!("font-size:{value}px"),
+                    location: sm::Location {
+                        file: "src/test.tsx".into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                },
+            }],
+        }),
+        ..Default::default()
+    });
+}
+
+fn calc_shorthand_case(rules: Vec<Value>) -> sm::Element {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("rowGap", "row-gap"),
+            declaration("columnGap", "column-gap"),
+            declaration("paddingStart", "padding-inline-start"),
+            declaration("paddingEnd", "padding-inline-end"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    proven_root_font(&mut source, 13.0);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn calc_var_shorthand_evaluates_lengths_before_decomposition() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--s",
+        json!({"kind":"length","value":0.25,"unit":"rem"}),
+    );
+    let gap = pending_shorthand_rule(
+        "r2",
+        2,
+        "gap",
+        "calc(var(--s) * 2)",
+        &["row-gap", "column-gap"],
+    );
+    let padding = pending_shorthand_rule(
+        "r3",
+        3,
+        "padding-inline",
+        "calc(var(--s) * 4)",
+        &["padding-inline-start", "padding-inline-end"],
+    );
+    let target = calc_shorthand_case(vec![custom, gap, padding]);
+    for property in [sm::StyleProperty::RowGap, sm::StyleProperty::ColumnGap] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Length { value, unit }) if (*value - 6.5).abs() < 0.000001 && *unit == sm::LengthUnit::Px),
+            "{property:?}: {target:#?}"
+        );
+    }
+    for property in [
+        sm::StyleProperty::PaddingStart,
+        sm::StyleProperty::PaddingEnd,
+    ] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Length { value, unit }) if (*value - 13.0).abs() < 0.000001 && *unit == sm::LengthUnit::Px),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+fn font_shorthand_case(rules: Vec<Value>) -> sm::Element {
+    let target_node = element(
+        "target@0",
+        "strong",
+        "card",
+        vec![],
+        vec![
+            declaration("fontWeight", "font-weight"),
+            declaration("fontSize", "font-size"),
+            declaration("lineHeight", "line-height"),
+            declaration("fontFamily", "font-family"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    proven_root_font(&mut source, 13.0);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn font_var_shorthand_preserves_size_line_height_pair() {
+    let size = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--text-body",
+        json!({"kind":"length","value":0.875,"unit":"rem"}),
+    );
+    let family = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--font-mono",
+        json!({"kind":"keyword","value":"monospace"}),
+    );
+    let font = pending_shorthand_rule(
+        "r3",
+        3,
+        "font",
+        "600 var(--text-body)/1.4 var(--font-mono)",
+        &[
+            "font-style",
+            "font-weight",
+            "font-size",
+            "line-height",
+            "font-family",
+        ],
+    );
+    let target = font_shorthand_case(vec![size, family, font]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::LineHeight), Some(sm::StyleValue::Number { value }) if (*value - 1.4).abs() < 0.000001),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::FontSize), Some(sm::StyleValue::Length { value, unit }) if (*value - 0.875).abs() < 0.000001 && *unit == sm::LengthUnit::Rem),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn calc_var_shorthand_with_unproven_variable_stays_unresolved() {
+    let uncertain = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--s",
+        json!({"kind":"length","value":0.25,"unit":"rem"}),
+    );
+    let gap = pending_shorthand_rule(
+        "r2",
+        2,
+        "gap",
+        "calc(var(--s) * 2)",
+        &["row-gap", "column-gap"],
+    );
+    let target = calc_shorthand_case(vec![uncertain, gap]);
+    for property in [sm::StyleProperty::RowGap, sm::StyleProperty::ColumnGap] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS custom property substitution is required before shorthand decomposition"),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn var_shorthand_substitutes_in_element_environment_before_decomposition() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopWidth), Some(sm::StyleValue::Length { value, unit }) if *value == 1.0 && *unit == sm::LengthUnit::Px),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "solid"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn var_shorthand_applies_omitted_longhand_resets_after_substitution() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px var(--line)");
+    let (_, target) = border_case(vec![custom, border]);
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopStyle), Some(sm::StyleValue::Keyword { value }) if value == "none"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border_value(&target, sm::StyleProperty::BorderTopColor), Some(sm::StyleValue::Color { value }) if value == "#112233"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_inherit_uses_the_parent_computed_value() {
+    let parent_rule = rule(
+        "r1",
+        ".shell",
+        json!({"compounds":[class(&["shell"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "text-decoration-line",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+        ],
+        json!(null),
+    );
+    let inherit_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"inherit"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "a",
+        "card",
+        vec![],
+        vec![declaration("textDecorationLine", "text-decoration-line")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![parent_rule, inherit_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let line = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::TextDecorationLine);
+    assert!(
+        matches!(line.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn unproven_shorthand_custom_property_keeps_every_longhand_unresolved() {
+    let uncertain = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--line",
+        json!({"kind":"color","value":"#112233"}),
+    );
+    let border = pending_border_rule("r2", 2, "1px solid var(--line)");
+    let (_, target) = border_case(vec![uncertain, border]);
+    for property in [
+        sm::StyleProperty::BorderTopWidth,
+        sm::StyleProperty::BorderTopStyle,
+        sm::StyleProperty::BorderTopColor,
+    ] {
+        assert!(
+            matches!(border_value(&target, property), Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS custom property substitution is required before shorthand decomposition"),
+            "{property:?}: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn registered_custom_property_initial_does_not_inherit() {
+    let root_value = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![root_value, width_rule],
+        vec![registered_property("--x", "*", false, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+
+    let root_value = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":12.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![root_value, width_rule],
+        vec![registered_property("--x", "*", true, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn uncertain_reset_equal_to_registration_initial_collapses() {
+    let reset = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--x",
+        json!({"kind":"keyword","value":"initial"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![reset, width_rule],
+        vec![registered_property("--x", "*", false, Some("6px"))],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn uncertain_universal_reset_without_initial_uses_the_fallback() {
+    let reset = uncertain_universal_custom_rule(
+        "r1",
+        1,
+        "--x",
+        json!({"kind":"keyword","value":"initial"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x, 8px)");
+    let (_, target) = custom_width_case_with_registrations(
+        vec![reset, width_rule],
+        vec![registered_property("--x", "*", false, None)],
+    );
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 8.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
+    let target_decl = declaration("boxShadow", "box-shadow");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let shadow_rule = rule(
+        "r-shadow",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "box-shadow",
+        vec![
+            json!({"cssProperty":"box-shadow","value":{"kind":"unresolved","text":"var(--shadow-a), var(--shadow-b)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let mut source = model(root, vec![shadow_rule], vec![]);
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = vec![
+        registered_property("--shadow-a", "*", false, Some("0 0 #0000")),
+        registered_property("--shadow-b", "*", false, Some("1px 2px 3px 4px #336699")),
+    ];
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let shadow = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
+    assert!(
+        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "rgba(0,0,0,0) 0px 0px 0px 0px,rgb(51,102,153) 1px 2px 3px 4px"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn invalid_at_computed_value_time_removes_the_declaration() {
+    let custom = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"color","value":"#ff0000ff"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (expanded, target) = custom_width_case(vec![custom, width_rule]);
+    assert!(width(&target).is_none(), "{target:#?}");
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 1);
+}
+
+fn direct_declaration(property: &str, value: Value, text: &str) -> Value {
+    json!({
+        "property":property,
+        "value":value,
+        "from":{"syntax":"stylesheet","text":text,"location":location()},
+    })
+}
+
+#[test]
+fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
+    let border_custom = custom_rule(
+        "r-border",
+        "shell",
+        1,
+        false,
+        None,
+        "--border",
+        json!({"kind":"color","value":"#ffffff17"}),
+    );
+    let foreground_custom = custom_rule(
+        "r-foreground",
+        "shell",
+        2,
+        false,
+        None,
+        "--foreground",
+        json!({"kind":"color","value":"#eeeef0"}),
+    );
+    let mut base_button = rule(
+        "r-base",
+        "test",
+        json!({"compounds":[{"tag":"button"}]}),
+        [0, 0, 1],
+        Some("base"),
+        3,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"keyword","value":"inherit"}})],
+        json!(null),
+    );
+    base_button["selector"] = json!("button");
+    let mut utility_color = rule(
+        "r-color",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        4,
+        false,
+        "color",
+        vec![
+            json!({"cssProperty":"color","value":{"kind":"unresolved","text":"var(--foreground)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    utility_color["selector"] = json!(".card");
+    let mut utility_border = rule(
+        "r-border-use",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        Some("utilities"),
+        5,
+        false,
+        "border-color",
+        vec![
+            json!({"cssProperty":"border-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-top-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-right-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-bottom-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":"border-left-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    utility_border["selector"] = json!(".card");
+    let style = vec![
+        direct_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        ),
+        direct_declaration(
+            "borderTopColor",
+            json!({"kind":"unresolved","text":"var(--border)","reason":"Cannot determine style value from built CSS"}),
+            "border-color:var(--border);",
+        ),
+    ];
+    let target_node = element("target@0", "button", "card", vec![], style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            base_button,
+            border_custom,
+            utility_border,
+            utility_color,
+            foreground_custom,
+        ],
+        vec![
+            json!({"name":"base","order":0}),
+            json!({"name":"utilities","order":1}),
+        ],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|d| d.property == sm::StyleProperty::Color);
+    let border = target
+        .style
+        .iter()
+        .find(|d| d.property == sm::StyleProperty::BorderTopColor);
+    assert!(
+        matches!(color.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#eeeef0"),
+        "{target:#?}"
+    );
+    assert!(
+        matches!(border.map(|d| &d.value), Some(sm::StyleValue::Color { value }) if value == "#ffffff17"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn place_items_shorthand_participates_in_the_alignment_cascade() {
+    let place_items = rule(
+        "r-place-items",
+        ".place-items-center",
+        json!({"compounds":[class(&["place-items-center"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "place-items",
+        vec![
+            json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"center"}}),
+            json!({"cssProperty":"justify-items","value":{"kind":"keyword","value":"center"}}),
+        ],
+        json!(null),
+    );
+    let style = vec![
+        direct_declaration(
+            "display",
+            json!({"kind":"keyword","value":"grid"}),
+            "display:grid",
+        ),
+        direct_declaration(
+            "alignItems",
+            json!({"kind":"unresolved","text":"place-items:center","reason":"Cannot determine style value from built CSS"}),
+            "place-items:center",
+        ),
+    ];
+    let target_node = element("target@0", "main", "place-items-center", vec![], style);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![place_items], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let align_items = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::AlignItems)
+        .expect("place-items must not be proved absent when it matches");
+    assert!(
+        matches!(&align_items.value, sm::StyleValue::Keyword { value } if value == "center"),
+        "{target:#?}"
+    );
+    let justify_items = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::JustifyItems)
+        .expect("place-items completes justify-items when it matches");
+    assert!(
+        matches!(&justify_items.value, sm::StyleValue::Keyword { value } if value == "center"),
+        "{target:#?}"
+    );
+    assert_eq!(expanded.report.built_css_cascade.decided_winner, 2);
+    assert_eq!(expanded.report.built_css_cascade.decided_absent, 0);
+}
+
+#[test]
+fn explicit_inherit_uses_the_proven_parent_value_for_a_non_inherited_property() {
+    let parent_style = vec![direct_declaration(
+        "borderRadius",
+        json!({"kind":"length","value":0.0,"unit":"px"}),
+        "border-radius:0;",
+    )];
+    let child_style = vec![direct_declaration(
+        "borderRadius",
+        json!({"kind":"keyword","value":"inherit"}),
+        "border-radius:inherit;",
+    )];
+    let child = element("child@0", "canvas", "child", vec![], child_style);
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    let radius = child
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderRadius)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(radius, Some(sm::StyleValue::Length { value, .. }) if *value == 0.0),
+        "border-radius is not inherited by default, but explicit inherit copies the parent computed value: {child:#?}"
+    );
+}
+
+#[test]
+fn viewport_lengths_resolve_only_with_a_viewport_and_are_deterministic() {
+    let style = vec![
+        direct_declaration(
+            "minHeight",
+            json!({"kind":"unresolved","text":"min-height:100dvh","reason":"Viewport or clamp length is only available as a typed refinement","refinement":{"kind":"length","value":100.0,"unit":"dvh"}}),
+            "min-height:100dvh",
+        ),
+        direct_declaration(
+            "height",
+            json!({"kind":"unresolved","text":"height:min(60dvh,520px)","reason":"Cannot determine style value from built CSS"}),
+            "height:min(60dvh,520px)",
+        ),
+    ];
+    let make = || {
+        let target_node = element("target@0", "div", "card", vec![], style.clone());
+        element("root@0", "section", "shell", vec![target_node], vec![])
+    };
+    let source = model(
+        make(),
+        vec![width_rule(
+            "r-unused",
+            json!({"compounds":[class(&["other"])]}),
+            1,
+            1.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let expanded_target = target(&expanded.model);
+    for (property, expected) in [
+        (sm::StyleProperty::MinHeight, 844.0),
+        (sm::StyleProperty::Height, 506.4),
+    ] {
+        let declaration = expanded_target
+            .style
+            .iter()
+            .find(|d| d.property == property)
+            .expect("declaration");
+        assert!(
+            matches!(&declaration.value, sm::StyleValue::Length { value, unit } if (*value - expected).abs() < 0.001 && *unit == sm::LengthUnit::Px),
+            "{declaration:#?}"
+        );
+        assert_eq!(
+            declaration.provenance,
+            Some(sm::StyleDeclarationProvenance::Viewport)
+        );
+    }
+    let repeat = expand(&source, Some(800.0));
+    assert_eq!(
+        serde_json::to_value(&expanded.model).expect("model json"),
+        serde_json::to_value(&repeat.model).expect("model json")
+    );
+
+    let without_viewport = expand(&source, None);
+    let unexpanded_target = target(&without_viewport.model);
+    assert!(
+        unexpanded_target
+            .style
+            .iter()
+            .all(|d| matches!(d.value, sm::StyleValue::Unresolved { .. }))
+    );
+}
+
+#[test]
+fn same_valued_uncertain_challenger_does_not_change_the_proven_value() {
+    let mut uncertain = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 10.0);
+    uncertain["matchLimits"] = json!(["@supports"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            uncertain,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0)
+    );
+}
+
+#[test]
+fn host_selectors_do_not_match_the_original_document_tree() {
+    let root_custom = rule(
+        "r1",
+        ":root",
+        json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
+        json!(null),
+    );
+    let host_custom = rule(
+        "r2",
+        ":host",
+        json!({"compounds":[{"pseudoClasses":[{"name":"host"}]}]}),
+        [0, 0, 1],
+        None,
+        2,
+        false,
+        "--x",
+        vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
+        json!(null),
+    );
+    let width_rule = var_width_rule("r3", 3, "var(--x)");
+    let (_, target) = custom_width_case(vec![root_custom, host_custom, width_rule]);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn autofocus_proves_a_unique_rendered_focus_target() {
+    let focus_rule = rule(
+        "r1",
+        ".card:focus",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+        [0, 2, 0],
+        None,
+        1,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let make = |autofocus: bool| {
+        let target_decl = declaration("width", "width");
+        let mut target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+        if autofocus {
+            target_node["props"]["autoFocus"] = json!({"kind":"literal","value":true});
+        }
+        element("root@0", "section", "shell", vec![target_node], vec![])
+    };
+    let without = expand(
+        &model(make(false), vec![focus_rule.clone()], vec![]),
+        Some(800.0),
+    );
+    assert!(
+        !matches!(
+            width(&target(&without.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "without autofocus, focus remains an unproven runtime state"
+    );
+    let mut source = model(make(true), vec![focus_rule], vec![]);
+    let mut body_node = element("body@0", "body", "", vec![], vec![]);
+    body_node["location"] = json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
+    let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+    html_node["location"] = json!({"file":"src/test.tsx","line":2,"column":1,"start":10,"end":40});
+    let document: sm::Component = serde_json::from_value(json!({
+        "id":"document","name":"document","location":location(),
+        "root":html_node,
+    }))
+    .expect("document component");
+    source.components.push(document);
+    let with = expand(&source, Some(800.0));
+    let with_target = target(&with.model);
+    assert!(
+        matches!(
+            width(&with_target),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 42.0
+        ),
+        "{with_target:#?}"
+    );
+}
+
+#[test]
+fn boolean_and_nullish_react_props_follow_dom_attribute_presence() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let disabled_rule = rule(
+        "r2",
+        ".card[disabled]",
+        json!({"compounds":[{"classes":["card"],"attributes":[{"name":"disabled"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    target_node["props"]["disabled"] = json!({"kind":"literal","value":false});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![base, disabled_rule], vec![]), Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "false is absence for the HTML boolean disabled attribute"
+    );
+
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let aria_presence_rule = rule(
+        "r2",
+        ".card[aria-disabled]",
+        json!({"compounds":[{"classes":["card"],"attributes":[{"name":"aria-disabled"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    target_node["props"]["aria-disabled"] = json!({"kind":"literal","value":false});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![base, aria_presence_rule], vec![]),
+        Some(800.0),
+    );
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "aria false is the rendered string false, not an absent attribute"
+    );
+}
+
+#[test]
+fn initial_user_interaction_pseudo_classes_are_false() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    for pseudo in [
+        "user-invalid",
+        "user-valid",
+        "-moz-ui-invalid",
+        "-moz-ui-valid",
+    ] {
+        let challenger = rule(
+            "r2",
+            "interaction",
+            json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":pseudo}]}]}),
+            [0, 2, 0],
+            None,
+            2,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+            json!(null),
+        );
+        let target_decl = declaration("width", "width");
+        let target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let expanded = expand(
+            &model(root, vec![base.clone(), challenger], vec![]),
+            Some(800.0),
+        );
+        assert!(
+            matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+            "{pseudo} needs user interaction and is false on the initial static render"
+        );
+    }
+}
+
+#[test]
+fn has_evaluates_closed_descendant_evidence_in_both_directions() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let make_has_rule = |present: bool| {
+        let ast = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&[if present { "inside" } else { "missing" }])]}]}]}]});
+        let mut challenger = rule(
+            "r2",
+            "has",
+            ast,
+            [0, 3, 0],
+            None,
+            2,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+            json!(null),
+        );
+        challenger["matchLimits"] = json!([":has()"]);
+        challenger
+    };
+    let make_model = |child_class: &str, present: bool| {
+        let target_decl = declaration("width", "width");
+        let child = element("target@1", "span", child_class, vec![], vec![]);
+        let target_node = element("target@0", "div", "card", vec![child], vec![target_decl]);
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        model(root, vec![base.clone(), make_has_rule(present)], vec![])
+    };
+    let absent = expand(&make_model("inside", false), Some(800.0));
+    assert!(
+        matches!(width(&target(&absent.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "a closed tree without the requested descendant proves :has false"
+    );
+    let present = expand(&make_model("inside", true), Some(800.0));
+    assert!(
+        matches!(width(&target(&present.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a matching descendant in a closed tree proves :has true"
+    );
+}
+
+#[test]
+fn display_none_blocks_the_autofocus_focus_proof() {
+    let focus_rule = rule(
+        "r1",
+        ".card:focus",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+        [0, 2, 0],
+        None,
+        1,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let mut display_rule = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 0.0);
+    display_rule["declarations"] = json!([{
+        "cssProperty":"display","important":false,
+        "longhands":[{"cssProperty":"display","value":{"kind":"keyword","value":"none"}}],
+        "from":{"syntax":"stylesheet","text":"display:none","location":location()}
+    }]);
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+    target_node["props"]["autoFocus"] = json!({"kind":"literal","value":true});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![focus_rule, display_rule], vec![]),
+        Some(800.0),
+    );
+    assert!(
+        width(&target(&expanded.model)).is_none(),
+        "a display:none element is not rendered and cannot receive autofocus"
+    );
+}
+
+#[test]
+fn css_wide_inherit_uses_the_proven_inherited_parent_value() {
+    let body_rule = rule(
+        "r1",
+        "body",
+        json!({"compounds":[{"tag":"body"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "font-weight",
+        vec![json!({"cssProperty":"font-weight","value":{"kind":"number","value":400.0}})],
+        json!(null),
+    );
+    let input_rule = rule(
+        "r2",
+        "input",
+        json!({"compounds":[{"tag":"input"}]}),
+        [0, 0, 1],
+        None,
+        2,
+        false,
+        "font",
+        vec![json!({"cssProperty":"font-weight","value":{"kind":"keyword","value":"inherit"}})],
+        json!(null),
+    );
+    let target_decl = declaration("fontWeight", "font-weight");
+    let target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![body_rule, input_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    let weight = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontWeight)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(weight, Some(sm::StyleValue::Number { value }) if *value == 400.0),
+        "font:inherit copies inherit to font-weight, which then uses the body's proven value: {target:#?}"
+    );
+}
+
+#[test]
+fn inherited_keyword_stops_at_an_unproven_intermediate_value() {
+    let body_rule = rule(
+        "r1",
+        "body",
+        json!({"compounds":[{"tag":"body"}]}),
+        [0, 0, 1],
+        None,
+        1,
+        false,
+        "font-weight",
+        vec![json!({"cssProperty":"font-weight","value":{"kind":"number","value":400.0}})],
+        json!(null),
+    );
+    let middle_style = vec![direct_declaration(
+        "fontWeight",
+        json!({"kind":"unresolved","text":"var(--weight)","reason":"test uncertainty"}),
+        "font-weight:var(--weight);",
+    )];
+    let child_style = vec![direct_declaration(
+        "fontWeight",
+        json!({"kind":"keyword","value":"inherit"}),
+        "font-weight:inherit;",
+    )];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let middle = element("middle@0", "div", "middle", vec![child], middle_style);
+    let root = element("root@0", "section", "shell", vec![middle], vec![]);
+    let expanded = expand(&model(root, vec![body_rule], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(middle) = &root.children[0] else {
+        panic!("middle")
+    };
+    let sm::Node::Element(child) = &middle.children[0] else {
+        panic!("child")
+    };
+    let weight = child
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontWeight)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(weight, Some(sm::StyleValue::Unresolved { .. })),
+        "the unproven intermediate font weight makes the inherited value unresolved: {child:#?}"
+    );
+}
+
+#[test]
+fn inherited_keyword_uses_a_proven_intermediate_value() {
+    let middle_style = vec![direct_declaration(
+        "fontWeight",
+        json!({"kind":"number","value":500.0}),
+        "font-weight:500;",
+    )];
+    let child_style = vec![direct_declaration(
+        "fontWeight",
+        json!({"kind":"keyword","value":"inherit"}),
+        "font-weight:inherit;",
+    )];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let middle = element("middle@0", "div", "middle", vec![child], middle_style);
+    let root = element("root@0", "section", "shell", vec![middle], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(middle) = &root.children[0] else {
+        panic!("middle")
+    };
+    let sm::Node::Element(child) = &middle.children[0] else {
+        panic!("child")
+    };
+    let weight = child
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FontWeight)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(weight, Some(sm::StyleValue::Number { value }) if *value == 500.0),
+        "the child inherits the intermediate element's proven weight: {child:#?}"
+    );
+}
+
+#[test]
+fn sibling_combinators_use_closed_tree_order() {
+    for combinator in ["adjacent-sibling", "general-sibling"] {
+        let mut sibling_rule = rule(
+            "r1",
+            "sibling",
+            json!({"compounds":[class(&["before"]),class(&["card"])],"combinators":[combinator]}),
+            [0, 2, 0],
+            None,
+            1,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+            json!(null),
+        );
+        sibling_rule["matchLimits"] = json!([format!("{combinator}-combinator")]);
+        let target_decl = declaration("width", "width");
+        let before = element("before@0", "span", "before", vec![], vec![]);
+        let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+        let root = element(
+            "root@0",
+            "section",
+            "shell",
+            vec![before, target_node],
+            vec![],
+        );
+        let expanded = expand(&model(root, vec![sibling_rule], vec![]), Some(800.0));
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("root")
+        };
+        let sm::Node::Element(target) = &root.children[1] else {
+            panic!("target")
+        };
+        assert!(
+            matches!(width(target), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+            "{combinator} must match the closed preceding sibling order: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn uncertain_child_order_keeps_sibling_combinators_unresolved() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let mut sibling_rule = rule(
+        "r2",
+        "sibling",
+        json!({"compounds":[class(&["before"]),class(&["card"])],"combinators":["adjacent-sibling"]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    sibling_rule["matchLimits"] = json!(["adjacent-sibling-combinator"]);
+    let before = element("before@0", "span", "before", vec![], vec![]);
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child",
+        "location":location(),
+    });
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element(
+        "root@0",
+        "section",
+        "shell",
+        vec![before, placeholder, target_node],
+        vec![],
+    );
+    let expanded = expand(&model(root, vec![base, sibling_rule], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(target) = &root.children[2] else {
+        panic!("target")
+    };
+    assert!(
+        matches!(width(target), Some(sm::StyleValue::Unresolved { .. })),
+        "an uncertain child position must not prove or disprove the adjacent sibling: {target:#?}"
+    );
+}
+
+#[test]
+fn autofocus_focusability_uses_contenteditable_and_inert_evidence() {
+    let make_focus_rule = || {
+        rule(
+            "r1",
+            ".card:focus",
+            json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+            [0, 2, 0],
+            None,
+            1,
+            false,
+            "width",
+            vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+            json!(null),
+        )
+    };
+    let make = |editable: Value, inert: Option<Value>| {
+        let target_decl = declaration("width", "width");
+        let mut target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+        target_node["props"]["autoFocus"] = json!({"kind":"literal","value":true});
+        target_node["props"]["contentEditable"] = json!({"kind":"literal","value":editable});
+        if let Some(inert) = inert {
+            target_node["props"]["inert"] = json!({"kind":"literal","value":inert});
+        }
+        element("root@0", "section", "shell", vec![target_node], vec![])
+    };
+    let with_document = |root: Value, focus_rule: Value| {
+        let mut source = model(root, vec![focus_rule], vec![]);
+        let mut body_node = element("body@0", "body", "", vec![], vec![]);
+        body_node["location"] =
+            json!({"file":"src/test.tsx","line":3,"column":1,"start":20,"end":30});
+        let mut html_node = element("html@0", "html", "", vec![body_node], vec![]);
+        html_node["location"] =
+            json!({"file":"src/test.tsx","line":2,"column":1,"start":10,"end":40});
+        let document: sm::Component = serde_json::from_value(json!({
+            "id":"document","name":"document","location":location(),
+            "root":html_node,
+        }))
+        .expect("document component");
+        source.components.push(document);
+        source
+    };
+    let editable = expand(
+        &with_document(make(Value::Bool(true), None), make_focus_rule()),
+        Some(800.0),
+    );
+    assert!(
+        matches!(width(&target(&editable.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a rendered contenteditable autofocus target is focusable"
+    );
+    for (editable, inert) in [
+        (Value::Bool(false), None),
+        (Value::Bool(true), Some(Value::Bool(true))),
+    ] {
+        let expanded = expand(
+            &with_document(make(editable, inert), make_focus_rule()),
+            Some(800.0),
+        );
+        assert!(
+            width(&target(&expanded.model)).is_none(),
+            "contenteditable=false or an inert target cannot be the autofocus target"
+        );
+    }
+}
+
+#[test]
+fn closed_finite_class_evidence_preserves_maybe_alternatives() {
+    fn slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop",
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["props"]["className"] = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"child.capture","path":[]},
+        "consequent":{"kind":"literal","value":"capture-frame"},
+        "alternate":{"kind":"literal","value":"model-frame-shell"},
+    });
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[slot("child","capture")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},"location":location(),
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let source = model_components(
+        vec![child, root_component],
+        vec![width_rule(
+            "r1",
+            json!({"compounds":[class(&["capture-frame"])]}),
+            1,
+            42.0,
+        )],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    assert!(
+        matches!(width(child), Some(sm::StyleValue::Unresolved { .. })),
+        "a closed finite maybe class is uncertain, not proven absent: {child:#?}"
+    );
+}
+
+#[test]
+fn pseudo_element_subject_rules_never_style_the_originating_element() {
+    let pseudo_ast = json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"before","element":true}]}]});
+    let mut pseudo_rule = width_rule("r2", pseudo_ast, 2, 42.0);
+    pseudo_rule["matchLimits"] = json!(["pseudo-element:before"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            pseudo_rule,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the pseudo-element rule must be excluded even when it is later in source order"
+    );
+}
+
+#[test]
+fn exact_instance_class_closure_proves_unpassed_caller_classes_absent() {
+    fn slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop",
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "base",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["props"]["className"] = json!({"kind":"array","items":[
+        {"kind":"literal","value":"base"},
+        {"kind":"slot","slot":"child.className"},
+    ]});
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[slot("child","className")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},"location":location(),
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let source = model_components(
+        vec![child, root_component],
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["base"])]}), 1, 10.0),
+            width_rule("r2", json!({"compounds":[class(&["caller"])]}), 2, 42.0),
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    assert!(
+        matches!(width(child), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "an omitted className prop closes the exact-instance class list: {child:#?}"
+    );
+}
+
+#[test]
+fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let mut opaque_challenger = rule(
+        "r2",
+        ".card.missing:broken(",
+        json!({"compounds":[{"classes":["card","missing"]}],"parseError":true}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    opaque_challenger["matchLimits"] = json!(["selector-parse-error"]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![base, opaque_challenger], vec![]),
+        Some(800.0),
+    );
+    assert!(
+        matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the parsed required class is absent, so the partially opaque challenger cannot match"
+    );
+}
+
+#[test]
+fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
+    let mut has_rule = rule(
+        "r2",
+        ".card:has(.inside)",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["inside"])]}]}]}]}),
+        [0, 3, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    has_rule["matchLimits"] = json!([":has()"]);
+    let placeholder = json!({
+        "kind":"placeholder","id":"placeholder@0","reason":"runtime child","location":location(),
+    });
+    let target_decl = declaration("width", "width");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![placeholder],
+        vec![target_decl],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            has_rule,
+        ],
+        vec![],
+    );
+    let expanded = expand(&source, Some(800.0));
+    assert!(
+        matches!(
+            width(&target(&expanded.model)),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 10.0
+        ),
+        "the placeholder is concrete replacement UI in the expanded render tree rather than proof of a matching descendant"
+    );
+}
+
+#[test]
+fn is_certain_branch_survives_a_cross_component_has_branch() {
+    let declaration = json!({
+        "property":"direction",
+        "value":{"kind":"keyword","value":"row"},
+        "when":{"maxWidth":{"value":768,"unit":"px"}},
+        "from":{"syntax":"stylesheet","text":"flex-direction:row","location":location()},
+    });
+    let instance = json!({
+        "kind":"instance","id":"child@0","component":"child","props":{},"children":[],"location":location(),
+    });
+    let root = element("root@0", "main", "a", vec![instance], vec![declaration]);
+    let child_root = element("child-root@0", "span", "b", vec![], vec![]);
+    let ast = json!({"compounds":[{"pseudoClasses":[{"name":"is","selectors":[
+        {"compounds":[class(&["a"])]},
+        {"compounds":[{"classes":["a"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["b"])]}]}]}]},
+    ]}]}]});
+    let mut media_rule = rule(
+        "r1",
+        ":is(.a,.a:has(.b))",
+        ast,
+        [0, 2, 0],
+        None,
+        1,
+        false,
+        "flex-direction",
+        vec![json!({"cssProperty":"flex-direction","value":{"kind":"keyword","value":"column"}})],
+        json!(null),
+    );
+    media_rule["when"] = json!([{"query":"(width<=768px)","maxWidth":{"value":768,"unit":"px"}}]);
+    let source = model_components(
+        vec![
+            json!({"id":"root","name":"root","location":location(),"root":root}),
+            json!({"id":"child","name":"child","location":location(),"root":child_root}),
+        ],
+        vec![media_rule],
+        vec![],
+    );
+
+    let narrow = expand(&source, Some(390.0));
+    let sm::Node::Element(narrow_root) = &narrow.model.components[0].root else {
+        panic!("root")
+    };
+    let direction = narrow_root
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Direction)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(direction, Some(sm::StyleValue::Keyword { value }) if value == "column"),
+        "{narrow_root:#?}"
+    );
+}
+
+fn style_object_custom(target: &mut Value, name: &str, value: &str) {
+    target["props"]["style"] = json!({"kind":"literal","value":{name:value}});
+}
+
+fn inline_custom_width_case(
+    rules: Vec<Value>,
+    inline_value: &str,
+) -> (dui_expand::ExpandedModel, sm::Element) {
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    style_object_custom(&mut target_node, "--x", inline_value);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, rules, vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    (expanded, target)
+}
+
+#[test]
+fn inline_object_custom_property_participates_without_a_stylesheet_rule() {
+    let width_rule = var_width_rule("r1", 1, "var(--x, 8px)");
+    let (_, target) = inline_custom_width_case(vec![width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn inline_object_custom_property_follows_normal_and_important_cascade_order() {
+    let normal_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        false,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![normal_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
+        "{target:#?}"
+    );
+
+    let important_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![important_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 6.0),
+        "{target:#?}"
+    );
+}
+
+fn raw_background_rule(id: &str, css_property: &str, order: u32, text: &str) -> Value {
+    rule(
+        id,
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        order,
+        false,
+        css_property,
+        vec![
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    )
+}
+
+fn fill_layers(target: &sm::Element) -> Option<&sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn substituted_background_image_parses_as_fill_layers() {
+    let dot = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--dot",
+        json!({"kind":"color","value":"#ffffff14"}),
+    );
+    let image = raw_background_rule(
+        "r2",
+        "background-image",
+        2,
+        "radial-gradient(var(--dot) 1px, transparent 1px)",
+    );
+    let target_decl = declaration("fillLayers", "background-image");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![dot, image], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+        panic!("fill layers did not resolve: {target:#?}")
+    };
+    assert_eq!(layers.len(), 1);
+    assert!(
+        matches!(&layers[0].paint, sm::FillPaint::RadialGradient { stops, .. } if stops.len() == 2),
+        "{layers:#?}"
+    );
+}
+
+#[test]
+fn independent_background_size_composes_with_the_winning_image_layers() {
+    let color = custom_rule(
+        "r1",
+        "shell",
+        1,
+        false,
+        None,
+        "--c",
+        json!({"kind":"color","value":"#ff0000ff"}),
+    );
+    let size = custom_rule(
+        "r2",
+        "shell",
+        2,
+        false,
+        None,
+        "--s",
+        json!({"kind":"length","value":20.0,"unit":"px"}),
+    );
+    let image = raw_background_rule(
+        "r3",
+        "background-image",
+        3,
+        "linear-gradient(var(--c) 1px, transparent 1px)",
+    );
+    let size_rule = raw_background_rule("r4", "background-size", 4, "var(--s) var(--s)");
+    let target_decl = declaration("fillLayers", "background-image");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![color, size, image, size_rule], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let Some(sm::StyleValue::FillLayers { layers }) = fill_layers(&target) else {
+        panic!("fill layers did not resolve: {target:#?}")
+    };
+    assert_eq!(layers.len(), 1);
+    assert!(
+        matches!(
+            &layers[0].size,
+            Some(sm::FillSize::Explicit {
+                width: Some(sm::Length {
+                    value: 20.0,
+                    unit: sm::LengthUnit::Px
+                }),
+                height: Some(sm::Length {
+                    value: 20.0,
+                    unit: sm::LengthUnit::Px
+                }),
+            })
+        ),
+        "{layers:#?}"
+    );
+}
+
+#[test]
+fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
+    let mut important_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    important_custom["matchLimits"] = json!(["@supports"]);
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![important_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { .. })),
+        "{target:#?}"
+    );
+}

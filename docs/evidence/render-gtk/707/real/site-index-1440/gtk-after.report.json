@@ -1,0 +1,1926 @@
+{
+  "unresolved": [
+    {
+      "property": "backdropBlur",
+      "text": "blur(14px)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "color-mix(in srgb, #0b0b0e 82%, transparent)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "backdropBlur",
+      "text": "backdropBlur: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "background",
+      "text": "background: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderTopColor",
+      "text": "color-mix(in srgb, #ef803f 35%, transparent)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "borderRightColor",
+      "text": "color-mix(in srgb, #ef803f 35%, transparent)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "borderBottomColor",
+      "text": "color-mix(in srgb, #ef803f 35%, transparent)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "borderLeftColor",
+      "text": "color-mix(in srgb, #ef803f 35%, transparent)",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "borderTopColor",
+      "text": "borderTopColor: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderRightColor",
+      "text": "borderRightColor: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderBottomColor",
+      "text": "borderBottomColor: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "borderLeftColor",
+      "text": "borderLeftColor: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "maxWidth",
+      "text": "64ch",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "maxWidth",
+      "text": "maxWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "shadowX: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "shadowY: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "shadowBlur: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "shadowSpread: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "shadowColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "boxShadow: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "CSS value",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "auto",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot prove the winning built CSS cascade",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "0 18px 48px rgba(0, 0, 0, 0.45)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowX",
+      "text": "shadowX: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowY",
+      "text": "shadowY: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowBlur",
+      "text": "shadowBlur: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowSpread",
+      "text": "shadowSpread: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "shadowColor",
+      "text": "shadowColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "boxShadow",
+      "text": "boxShadow: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "fillLayers: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "radial-gradient(#ffffff14 1px, transparent 1px)",
+      "reason": "CSS value after custom-property substitution requires unsupported evaluation",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "20px 20px",
+      "reason": "Cannot determine style value locally from built CSS",
+      "unrenderable": false
+    },
+    {
+      "property": "colorScheme",
+      "text": "document color scheme",
+      "reason": "Document color scheme is unproven; using the visible light fallback",
+      "unrenderable": false
+    },
+    {
+      "property": "rootFontSize",
+      "text": "document root font size",
+      "reason": "Document root font size is unproven; using the visible 16px fallback",
+      "unrenderable": false
+    },
+    {
+      "property": "dotRadius",
+      "text": "dotRadius: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "dotColor",
+      "text": "dotColor: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "fillLayers",
+      "text": "fillLayers: CSS value after custom-property substitution requires unsupported evaluation",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileWidth",
+      "text": "tileWidth: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    },
+    {
+      "property": "tileHeight",
+      "text": "tileHeight: Cannot determine style value locally from built CSS",
+      "reason": "shared layout used the cascade fallback without this declaration",
+      "unrenderable": false
+    }
+  ],
+  "unrenderable": [
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "zIndex",
+      "text": "zIndex",
+      "reason": "unrenderable: GTK widget layout has no CSS z-index field",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowY",
+      "text": "overflowY",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "verticalAlign",
+      "text": "verticalAlign",
+      "reason": "unrenderable: GTK box/flow layout has no CSS inline vertical-align",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowY",
+      "text": "overflowY",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no exact GTK auto-fit API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no exact GTK auto-fit API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "overflowX",
+      "text": "overflowX",
+      "reason": "unrenderable: GTK clipping is widget-wide, not independently per axis",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no exact GTK auto-fit API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "gridColumnMinimum",
+      "text": "gridColumnMinimum",
+      "reason": "unrenderable: automatic responsive grid tracks have no exact GTK auto-fit API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "boxSizing",
+      "text": "boxSizing",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    },
+    {
+      "property": "colorScheme",
+      "text": "colorScheme",
+      "reason": "unrenderable: no native GTK or CSS-in-GTK API",
+      "unrenderable": true
+    }
+  ]
+}

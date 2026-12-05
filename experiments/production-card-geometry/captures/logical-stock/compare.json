@@ -1,0 +1,285 @@
+{
+  "pinnedEntryRun": "0001795893139455-8GbmjE",
+  "pinnedSourceEntry": "src/preview.tsx",
+  "newRuns": [
+    "0001795894437981-bRdo1X",
+    "0001795894443096-nVtw5g"
+  ],
+  "extraRuns": [],
+  "ordinaryMatchesPinnedGraph": true,
+  "ordinaryMatchesPinnedModel": true,
+  "bareMatchesPinnedGraph": true,
+  "bareMatchesPinnedModel": true,
+  "ordinaryMatchesBareGraph": true,
+  "ordinaryMatchesBareModel": true,
+  "exits": {
+    "ordinary": "0",
+    "directBare": "0"
+  },
+  "stderrTails": {
+    "ordinary": "",
+    "directBare": ""
+  },
+  "stdoutTails": {
+    "ordinary": "s.ts\",\"src/features/map/snapshotSlots.ts\",\"src/features/model/ApproximateModelFrame.tsx\",\"src/features/model/ModelView.tsx\",\"src/features/model/hotReload.ts\",\"src/features/model/modelDocument.ts\",\"src/features/model/sourceInputs.ts\",\"src/features/model/useSourceModelHotReload.ts\",\"src/features/workspace/EmptyWorkspace.tsx\",\"src/features/workspace/WorkPicker.tsx\",\"src/features/workspace/WorkspaceRail.tsx\",\"src/i18n/LocaleContext.tsx\",\"src/i18n/messages.ts\",\"src/model/audit.ts\",\"src/model/canvasDiff.ts\",\"src/model/comments.ts\",\"src/model/diff.ts\",\"src/model/elementInspect.ts\",\"src/model/layoutGuides.ts\",\"src/model/linkAnchors.ts\",\"src/model/runLabels.ts\",\"src/model/selection.ts\",\"src/model/snapshotFidelity.ts\",\"src/model/widthPreview.ts\",\"src/preview.tsx\"],\"sourceModel\":\"source-model.json\"}\n",
+    "directBare": "s.ts\",\"src/features/map/snapshotSlots.ts\",\"src/features/model/ApproximateModelFrame.tsx\",\"src/features/model/ModelView.tsx\",\"src/features/model/hotReload.ts\",\"src/features/model/modelDocument.ts\",\"src/features/model/sourceInputs.ts\",\"src/features/model/useSourceModelHotReload.ts\",\"src/features/workspace/EmptyWorkspace.tsx\",\"src/features/workspace/WorkPicker.tsx\",\"src/features/workspace/WorkspaceRail.tsx\",\"src/i18n/LocaleContext.tsx\",\"src/i18n/messages.ts\",\"src/model/audit.ts\",\"src/model/canvasDiff.ts\",\"src/model/comments.ts\",\"src/model/diff.ts\",\"src/model/elementInspect.ts\",\"src/model/layoutGuides.ts\",\"src/model/linkAnchors.ts\",\"src/model/runLabels.ts\",\"src/model/selection.ts\",\"src/model/snapshotFidelity.ts\",\"src/model/widthPreview.ts\",\"src/preview.tsx\"],\"sourceModel\":\"source-model.json\"}\n"
+  },
+  "pinned": {
+    "run": "0001795893139455-8GbmjE",
+    "sourceEntry": "src/preview.tsx",
+    "browser": null,
+    "graph": {
+      "sha256": "533d6d09f1d6e930577f8b19a7bb64b63af4171426dfa836bf3723cdb0338699",
+      "bytes": 4508
+    },
+    "sourceModel": {
+      "sha256": "200bc90221010dff2b22a1ba20f6c47573679f03a9b4fee91f5787edadd3c82a",
+      "bytes": 2144802
+    },
+    "screens": [
+      {
+        "id": "route:/",
+        "name": "Viewer",
+        "component": "src/preview.tsx#Viewer",
+        "location": {
+          "column": 9,
+          "end": 33370,
+          "file": "src/preview.tsx",
+          "line": 941,
+          "start": 33315
+        }
+      },
+      {
+        "id": "route:/?view=diff",
+        "name": "CaptureDiffView",
+        "component": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView",
+        "location": {
+          "column": 11,
+          "end": 30757,
+          "file": "src/preview.tsx",
+          "line": 858,
+          "start": 30518
+        }
+      },
+      {
+        "id": "route:/?view=model",
+        "name": "ModelView",
+        "component": "src/features/model/ModelView.tsx#ModelView",
+        "location": {
+          "column": 7,
+          "end": 32176,
+          "file": "src/preview.tsx",
+          "line": 906,
+          "start": 32163
+        }
+      }
+    ],
+    "discoveryKind": "tsx-source",
+    "declared": 3,
+    "limitations": [
+      "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
+      "React Router object routes support statically resolvable paths, nested children, element components and literal lazy imports; wildcard routes are not named screens.",
+      "Imperative navigation is mapped only when a useNavigate call is reachable from an onClick handler. Forwarded callbacks, effects and runtime-only navigation are not resolved.",
+      "Nested routes that resolve to the same path use the deepest leaf screen; parent layout composition is not represented."
+    ],
+    "diagnostics": [
+      {
+        "code": "unresolved-import",
+        "location": {
+          "column": 20,
+          "end": 301,
+          "file": "src/features/model/modelDocument.ts",
+          "line": 4,
+          "start": 249
+        },
+        "message": "../../../../../schemas/source-model.v1.schema.json"
+      },
+      {
+        "code": "runtime-query-gate",
+        "location": {
+          "column": 11,
+          "end": 30757,
+          "file": "src/preview.tsx",
+          "line": 858,
+          "start": 30518
+        },
+        "message": "The query-selected view also depends on runtime values"
+      }
+    ],
+    "duiVersion": "0.2.0-dev+3b2f54fd7007",
+    "commit": "3b2f54fd7007e5069e5b13945271a052dddc6c0a"
+  },
+  "rows": {
+    "ordinary": {
+      "run": "0001795894437981-bRdo1X",
+      "sourceEntry": "src/preview.tsx",
+      "browser": null,
+      "graph": {
+        "sha256": "533d6d09f1d6e930577f8b19a7bb64b63af4171426dfa836bf3723cdb0338699",
+        "bytes": 4508
+      },
+      "sourceModel": {
+        "sha256": "200bc90221010dff2b22a1ba20f6c47573679f03a9b4fee91f5787edadd3c82a",
+        "bytes": 2144802
+      },
+      "screens": [
+        {
+          "id": "route:/",
+          "name": "Viewer",
+          "component": "src/preview.tsx#Viewer",
+          "location": {
+            "column": 9,
+            "end": 33370,
+            "file": "src/preview.tsx",
+            "line": 941,
+            "start": 33315
+          }
+        },
+        {
+          "id": "route:/?view=diff",
+          "name": "CaptureDiffView",
+          "component": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView",
+          "location": {
+            "column": 11,
+            "end": 30757,
+            "file": "src/preview.tsx",
+            "line": 858,
+            "start": 30518
+          }
+        },
+        {
+          "id": "route:/?view=model",
+          "name": "ModelView",
+          "component": "src/features/model/ModelView.tsx#ModelView",
+          "location": {
+            "column": 7,
+            "end": 32176,
+            "file": "src/preview.tsx",
+            "line": 906,
+            "start": 32163
+          }
+        }
+      ],
+      "discoveryKind": "tsx-source",
+      "declared": 3,
+      "limitations": [
+        "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
+        "React Router object routes support statically resolvable paths, nested children, element components and literal lazy imports; wildcard routes are not named screens.",
+        "Imperative navigation is mapped only when a useNavigate call is reachable from an onClick handler. Forwarded callbacks, effects and runtime-only navigation are not resolved.",
+        "Nested routes that resolve to the same path use the deepest leaf screen; parent layout composition is not represented."
+      ],
+      "diagnostics": [
+        {
+          "code": "unresolved-import",
+          "location": {
+            "column": 20,
+            "end": 301,
+            "file": "src/features/model/modelDocument.ts",
+            "line": 4,
+            "start": 249
+          },
+          "message": "../../../../../schemas/source-model.v1.schema.json"
+        },
+        {
+          "code": "runtime-query-gate",
+          "location": {
+            "column": 11,
+            "end": 30757,
+            "file": "src/preview.tsx",
+            "line": 858,
+            "start": 30518
+          },
+          "message": "The query-selected view also depends on runtime values"
+        }
+      ],
+      "duiVersion": "0.2.0-dev+3b2f54fd7007",
+      "commit": "3b2f54fd7007e5069e5b13945271a052dddc6c0a"
+    },
+    "directBare": {
+      "run": "0001795894443096-nVtw5g",
+      "sourceEntry": "src/preview.tsx",
+      "browser": null,
+      "graph": {
+        "sha256": "533d6d09f1d6e930577f8b19a7bb64b63af4171426dfa836bf3723cdb0338699",
+        "bytes": 4508
+      },
+      "sourceModel": {
+        "sha256": "200bc90221010dff2b22a1ba20f6c47573679f03a9b4fee91f5787edadd3c82a",
+        "bytes": 2144802
+      },
+      "screens": [
+        {
+          "id": "route:/",
+          "name": "Viewer",
+          "component": "src/preview.tsx#Viewer",
+          "location": {
+            "column": 9,
+            "end": 33370,
+            "file": "src/preview.tsx",
+            "line": 941,
+            "start": 33315
+          }
+        },
+        {
+          "id": "route:/?view=diff",
+          "name": "CaptureDiffView",
+          "component": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView",
+          "location": {
+            "column": 11,
+            "end": 30757,
+            "file": "src/preview.tsx",
+            "line": 858,
+            "start": 30518
+          }
+        },
+        {
+          "id": "route:/?view=model",
+          "name": "ModelView",
+          "component": "src/features/model/ModelView.tsx#ModelView",
+          "location": {
+            "column": 7,
+            "end": 32176,
+            "file": "src/preview.tsx",
+            "line": 906,
+            "start": 32163
+          }
+        }
+      ],
+      "discoveryKind": "tsx-source",
+      "declared": 3,
+      "limitations": [
+        "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
+        "React Router object routes support statically resolvable paths, nested children, element components and literal lazy imports; wildcard routes are not named screens.",
+        "Imperative navigation is mapped only when a useNavigate call is reachable from an onClick handler. Forwarded callbacks, effects and runtime-only navigation are not resolved.",
+        "Nested routes that resolve to the same path use the deepest leaf screen; parent layout composition is not represented."
+      ],
+      "diagnostics": [
+        {
+          "code": "unresolved-import",
+          "location": {
+            "column": 20,
+            "end": 301,
+            "file": "src/features/model/modelDocument.ts",
+            "line": 4,
+            "start": 249
+          },
+          "message": "../../../../../schemas/source-model.v1.schema.json"
+        },
+        {
+          "code": "runtime-query-gate",
+          "location": {
+            "column": 11,
+            "end": 30757,
+            "file": "src/preview.tsx",
+            "line": 858,
+            "start": 30518
+          },
+          "message": "The query-selected view also depends on runtime values"
+        }
+      ],
+      "duiVersion": "0.2.0-dev+3b2f54fd7007",
+      "commit": "3b2f54fd7007e5069e5b13945271a052dddc6c0a"
+    }
+  },
+  "note": "No --capture, no route overlay, no fixture overlay. direct-bare is `dui map` with no arguments from apps/canvas. ordinary is `dui map apps/canvas` from the repo root. The pinned run is the earlier --entry src/preview.tsx map and was not regenerated."
+}

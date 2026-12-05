@@ -1,21 +1,20 @@
 import {
   Fragment,
+  memo,
   useCallback,
-  useContext,
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
-  useRef,
   useMemo,
+  useRef,
   useState,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
 
-import { Search, Map as MapIcon } from "lucide-react";
+import { Maximize, Map as MapIcon, Minus, Plus, Search } from "lucide-react";
 import { useI18n } from "../../i18n/LocaleContext";
-import { MapGuideOptions } from "./MapCardGuides";
 import { CaptureCard } from "./CaptureCard";
 import { clearLane, layoutMap } from "./layout";
 import { cardCell, type EdgeStart } from "../../model/selection";
@@ -28,33 +27,17 @@ import {
 } from "./snapshotSlots";
 import { liveCell, useLiveFrame } from "./liveFrames";
 import {
-  Background,
-  BaseEdge,
-  ControlButton,
-  Controls,
-  EdgeLabelRenderer,
-  Handle,
-  MarkerType,
-  MiniMap,
-  PanOnScrollMode,
-  Position,
-  ReactFlow,
-  getSmoothStepPath,
-  getViewportForBounds,
-  useViewportStore,
-  type Viewport,
-  type FitViewOptions,
-  useReactFlow,
-  type Edge,
-  type EdgeProps,
-  type Node,
-  type NodeProps,
-  type OnNodesChange,
-} from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
-import type { Screen, ScreenMap as Archive } from "../../data/overview";
+  createCanvas,
+  panCanvas2DView,
+  zoomCanvas2DViewAt,
+  type Canvas2DSceneInput,
+  type Canvas2DViewState,
+  type DenovoCanvas2DRuntime,
+} from "@de-novo/canvas/2d";
+import "@de-novo/canvas/styles.css";
+import type { Cell, Screen, ScreenMap as Archive } from "../../data/overview";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
 import type { CanvasDiffVisualMode, ScreenCanvasDiff } from "../../model/canvasDiff";
 
 /** Where an outgoing link edge starts on a card: the first anchor to its target, and the others. */
@@ -66,264 +49,254 @@ type CardAnchor = {
   others: AnchorBox[];
 };
 
-type CardNode = Node<
-  {
-    screen: Screen;
-    anchors?: CardAnchor[];
-    /** The run whose cards without a capture are rendered from source, when its project runs. */
-    liveRun?: string;
-    sourceModel?: Model;
-    modelRenderer?: SourceModelRenderer;
-    modelHeight?: number;
-    modelInput?: SourceInputRenderContext;
-    width: number;
-    cardWidth: number;
-    frameHeight: number;
-    selected: boolean;
-    related: boolean;
-    dimmed: boolean;
-    openComments: number;
-    imageUrl: (name: string) => string;
-    screenDiff?: ScreenCanvasDiff;
-    diffVisualMode?: CanvasDiffVisualMode;
-    beforeRunKey?: string;
-    afterRunKey?: string;
-  },
-  "screen"
->;
+type Point = { x: number; y: number };
+type SceneNode = NonNullable<Canvas2DSceneInput["nodes"]>[number];
+type Camera = { width: number; height: number; view: Canvas2DViewState };
 
 const minMapZoom = 0.02;
+
+function cssColor(name: string, fallback: string): string {
+  if (typeof getComputedStyle !== "function") return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
 const maxMapZoom = 3;
+const mapLayer = "screens";
+const emptyScene: Canvas2DSceneInput = {
+  id: "dui-screen-map-empty",
+  mode: "2d",
+  background: "transparent",
+  layers: [{ id: mapLayer, name: "Screens" }],
+  nodes: [],
+};
 
-function ResponsiveOverview({
-  padding,
-  measured,
-}: {
-  padding: FitViewOptions["padding"];
-  measured: boolean;
-}) {
-  const width = useViewportStore((state) => state.width);
-  const height = useViewportStore((state) => state.height);
-  const flow = useReactFlow();
-  const ready = measured && flow.viewportInitialized;
-  const lastFit = useRef<Viewport | null>(null);
-  const refit = useEffectEvent(() => {
-    const bounds = flow.getNodesBounds(flow.getNodes());
-    const next = getViewportForBounds(bounds, width, height, minMapZoom, maxMapZoom, padding);
-    const current = flow.getViewport();
-    const previous = lastFit.current;
-    // Leave a user-selected camera in place until the next explicit Fit view.
-    if (
-      !previous ||
-      (Math.abs(current.x - previous.x) < 0.5 &&
-        Math.abs(current.y - previous.y) < 0.5 &&
-        Math.abs(current.zoom - previous.zoom) < 0.00001)
-    ) {
-      void flow.setViewport(next);
-    }
-    lastFit.current = next;
-  });
-  useLayoutEffect(() => {
-    if (ready && width && height) refit();
-  }, [ready, width, height, padding]);
-  return null;
+const clampZoom = (zoom: number) => Math.min(maxMapZoom, Math.max(minMapZoom, zoom));
+
+type Port = "top" | "right" | "bottom" | "left";
+type EdgeVisual = {
+  id: string;
+  source: string;
+  target: string;
+  path: string;
+  label?: string;
+  labelPoint: Point;
+  above: boolean;
+  focused: boolean;
+  stroke: string;
+  strokeWidth: number;
+  dash?: string;
+  opacity: number;
+  ariaLabel: string;
+};
+
+function portPoint(
+  port: Port,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  kind: "source" | "target",
+): Point {
+  // React Flow's map handles sat at 46% on the source side and 54% on the
+  // target side, which keeps opposing edges in a bidirectional pair apart.
+  const along = kind === "source" ? 0.46 : 0.54;
+  switch (port) {
+    case "left":
+      return { x, y: y + height * along };
+    case "right":
+      return { x: x + width, y: y + height * along };
+    case "top":
+      return { x: x + width * along, y };
+    case "bottom":
+      return { x: x + width * along, y: y + height };
+  }
 }
 
-// React Flow scales the entire card, including SVG strokes. Keep guides legible
-// at overview zoom without rerendering every card when the camera moves.
-function MapGuideScale({ root }: { root: RefObject<HTMLDivElement | null> }) {
-  const { frames, guides } = useContext(MapGuideOptions);
-  const zoom = useViewportStore((state) => (frames || guides ? state.transform[2] : 1));
-  useLayoutEffect(() => {
-    root.current?.style.setProperty("--map-guide-unit", 1 / zoom + "px");
-  }, [root, zoom]);
-  return null;
+function buildRoundedPolyline(pts: Point[], radius = 24): string {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const next = pts[i + 1];
+    const dx1 = curr.x - prev.x;
+    const dy1 = curr.y - prev.y;
+    const dx2 = next.x - curr.x;
+    const dy2 = next.y - curr.y;
+    const len1 = Math.hypot(dx1, dy1);
+    const len2 = Math.hypot(dx2, dy2);
+    if (len1 < 1 || len2 < 1) {
+      d += ` L ${curr.x} ${curr.y}`;
+      continue;
+    }
+    const r = Math.min(radius, len1 / 2, len2 / 2);
+    const p1x = curr.x - (dx1 / len1) * r;
+    const p1y = curr.y - (dy1 / len1) * r;
+    const p2x = curr.x + (dx2 / len2) * r;
+    const p2y = curr.y + (dy2 / len2) * r;
+    d += ` L ${p1x} ${p1y} Q ${curr.x} ${curr.y} ${p2x} ${p2y}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L ${last.x} ${last.y}`;
+  return d;
 }
 
-function ZoomOneToOneButton({
-  fitOptions,
-  target,
-  cardWidth,
-  frameHeight,
-}: {
-  fitOptions: FitViewOptions;
-  target?: { position: { x: number; y: number }; frameHeight?: number };
-  cardWidth: number;
-  frameHeight: number;
-}) {
-  const { t } = useI18n();
-  const { setCenter, zoomTo, zoomIn, zoomOut, fitView } = useReactFlow();
+function withoutDuplicatePoints(points: Point[]): Point[] {
+  return points.filter(
+    (point, index) =>
+      index === 0 ||
+      Math.abs(point.x - points[index - 1].x) > 0.001 ||
+      Math.abs(point.y - points[index - 1].y) > 0.001,
+  );
+}
 
-  const jumpOneToOne = () => {
-    if (target) {
-      const focusH = Math.min(target.frameHeight ?? frameHeight, 800);
-      void setCenter(target.position.x + cardWidth / 2, target.position.y + focusH / 2, {
-        zoom: 1,
-        duration: 200,
-      });
-    } else {
-      void zoomTo(1, { duration: 200 });
-    }
+function smoothStepPath(
+  source: Point,
+  target: Point,
+  sourcePort: Port,
+  targetPort: Port,
+  offset: number,
+): { path: string; label: Point } {
+  const direction = (port: Port): Point =>
+    port === "left"
+      ? { x: -1, y: 0 }
+      : port === "right"
+        ? { x: 1, y: 0 }
+        : port === "top"
+          ? { x: 0, y: -1 }
+          : { x: 0, y: 1 };
+  const sourceDirection = direction(sourcePort);
+  const targetDirection = direction(targetPort);
+  const sourceStub = {
+    x: source.x + sourceDirection.x * offset,
+    y: source.y + sourceDirection.y * offset,
   };
+  const targetStub = {
+    x: target.x + targetDirection.x * offset,
+    y: target.y + targetDirection.y * offset,
+  };
+  let points: Point[];
+  let label: Point;
+  if (sourceDirection.x !== 0) {
+    const midX = (sourceStub.x + targetStub.x) / 2;
+    points = [
+      source,
+      sourceStub,
+      { x: midX, y: sourceStub.y },
+      { x: midX, y: targetStub.y },
+      targetStub,
+      target,
+    ];
+    label = { x: midX, y: (source.y + target.y) / 2 };
+  } else {
+    const midY = (sourceStub.y + targetStub.y) / 2;
+    points = [
+      source,
+      sourceStub,
+      { x: sourceStub.x, y: midY },
+      { x: targetStub.x, y: midY },
+      targetStub,
+      target,
+    ];
+    label = { x: (source.x + target.x) / 2, y: midY };
+  }
+  return { path: buildRoundedPolyline(withoutDuplicatePoints(points), 24), label };
+}
 
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      const el = event.target as HTMLElement | null;
-      if (
-        el &&
-        (el.tagName === "INPUT" ||
-          el.tagName === "TEXTAREA" ||
-          el.tagName === "SELECT" ||
-          el.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.key === "+" || event.key === "=") {
-        event.preventDefault();
-        void zoomIn({ duration: 150 });
-      } else if (event.key === "-") {
-        event.preventDefault();
-        void zoomOut({ duration: 150 });
-      } else if (event.key === "0") {
-        event.preventDefault();
-        jumpOneToOne();
-      } else if (event.key === "!" || (event.shiftKey && event.key === "1")) {
-        event.preventDefault();
-        void fitView({ ...fitOptions, duration: 200 });
-      }
+function edgePath({
+  source,
+  target,
+  sourcePort,
+  targetPort,
+  anchored,
+  multiColumn,
+  gutterY,
+  colGap,
+}: {
+  source: Point;
+  target: Point;
+  sourcePort: Port;
+  targetPort: Port;
+  anchored?: { outY: number; sideX: number };
+  multiColumn: boolean;
+  gutterY?: number;
+  colGap: number;
+}): { path: string; label: Point } {
+  if (anchored) {
+    // Out of the card beside the anchor, never across the capture's content.
+    const dir = target.x >= anchored.sideX ? 1 : -1;
+    const stub = Math.min(88, Math.max(44, colGap * 0.34));
+    const exitX = anchored.sideX + dir * stub;
+    const entryX = target.x - dir * stub;
+    const route =
+      multiColumn && gutterY !== undefined
+        ? [
+            { x: exitX, y: gutterY },
+            { x: entryX, y: gutterY },
+            { x: entryX, y: target.y },
+          ]
+        : [{ x: exitX, y: target.y }];
+    return {
+      path: buildRoundedPolyline(
+        [
+          source,
+          { x: source.x, y: anchored.outY },
+          { x: exitX, y: anchored.outY },
+          ...route,
+          target,
+        ],
+        28,
+      ),
+      label:
+        multiColumn && gutterY !== undefined
+          ? { x: (exitX + entryX) / 2, y: gutterY }
+          : { x: exitX, y: (anchored.outY + target.y) / 2 },
     };
-    addEventListener("keydown", onKey);
-    return () => removeEventListener("keydown", onKey);
-  });
-
-  return (
-    <ControlButton
-      onClick={jumpOneToOne}
-      title={`${t.zoomOneToOne} (0)`}
-      aria-label={t.zoomOneToOne}
-    >
-      <span className="zoom-1x-label">1:1</span>
-    </ControlButton>
+  }
+  if (multiColumn && gutterY !== undefined) {
+    const dir = target.x >= source.x ? 1 : -1;
+    const stub = Math.min(88, Math.max(44, colGap * 0.34));
+    const exitX = source.x + dir * stub;
+    const entryX = target.x - dir * stub;
+    return {
+      path: buildRoundedPolyline(
+        [
+          source,
+          { x: exitX, y: source.y },
+          { x: exitX, y: gutterY },
+          { x: entryX, y: gutterY },
+          { x: entryX, y: target.y },
+          target,
+        ],
+        28,
+      ),
+      label: { x: (exitX + entryX) / 2, y: gutterY },
+    };
+  }
+  return smoothStepPath(
+    source,
+    target,
+    sourcePort,
+    targetPort,
+    Math.min(80, Math.max(36, colGap * 0.28)),
   );
 }
 
-// The last node object built for each screen. A re-measured card changes the layout, which
-// rebuilds every node; a card whose node is equal to its previous one keeps that object, so
-// React Flow re-renders only the cards that changed.
-const previousCards = new WeakMap<object, CardNode>();
-function sameCardAsBefore(node: CardNode): CardNode {
-  const prior = previousCards.get(node.data.screen);
-  if (
-    prior &&
-    prior.position.x === node.position.x &&
-    prior.position.y === node.position.y &&
-    prior.selected === node.selected &&
-    prior.className === node.className &&
-    prior.ariaLabel === node.ariaLabel &&
-    shallowEqual(prior.data, node.data)
-  )
-    return prior;
-  previousCards.set(node.data.screen, node);
-  return node;
-}
-function shallowEqual<T extends object>(a: T, b: T): boolean {
-  const keys = Object.keys(a) as (keyof T)[];
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]));
-}
-
-// Shared style objects: Handle is memoized, and a new object per render would re-render all
-// eight handles of every card that renders.
-const handleStyles = {
-  source: { side: { top: "46%" }, axis: { left: "46%" } },
-  target: { side: { top: "54%" }, axis: { left: "54%" } },
-} as const;
-function handleStyle(position: Position, kind: "source" | "target") {
-  const sides = position === Position.Left || position === Position.Right;
-  return sides ? handleStyles[kind].side : handleStyles[kind].axis;
-}
-
-function Card({
-  id,
-  data,
-  positionAbsoluteX,
-  positionAbsoluteY,
-  width,
-  height,
-}: NodeProps<CardNode>) {
-  const cell = cardCell(data.screen, data.width);
-  // A faithful snapshot replaces the PNG while the card is large enough on screen and in view.
-  // The selector returns a boolean, so panning and zooming re-render a card only when that
-  // answer changes.
-  const usable = snapshotUsable(cell?.snapshot).show === "snapshot" && !data.screenDiff;
-  const wanted = useViewportStore((state) => {
-    if (!usable) return false;
-    const [tx, ty, zoom] = state.transform;
-    const left = positionAbsoluteX * zoom + tx;
-    const top = positionAbsoluteY * zoom + ty;
-    const w = (width ?? data.cardWidth) * zoom;
-    const h = (height ?? data.frameHeight) * zoom;
-    return (
-      data.cardWidth * zoom >= SNAPSHOT_MIN_SCREEN_WIDTH &&
-      left < state.width &&
-      left + w > 0 &&
-      top < state.height &&
-      top + h > 0
-    );
-  });
-  const granted = useSnapshotFrame(id, wanted);
-  // Small on screen, a card draws the capture's thumbnail (docs/en/web-viewer.md#shared-screen-maps).
-  const small = useViewportStore(
-    (state) => data.cardWidth * state.transform[2] * devicePixelRatio <= THUMBNAIL_WIDTH,
-  );
-  // A card without a capture is rendered from source only when asked: rendering holds a browser.
-  const live =
-    data.liveRun && !data.screenDiff ? liveCell(data.screen, cell, data.width) : undefined;
-  const [requested, setRequested] = useState(false);
-  const liveFrame = useLiveFrame(data.liveRun, live, requested);
-  return (
-    <>
-      {Object.values(Position).map((position) => (
-        <Fragment key={position}>
-          <Handle
-            type="source"
-            id={position}
-            position={position}
-            style={handleStyle(position, "source")}
-          />
-          <Handle
-            type="target"
-            id={position}
-            position={position}
-            style={handleStyle(position, "target")}
-          />
-        </Fragment>
-      ))}
-      <CaptureCard
-        screen={data.screen}
-        cell={cell}
-        imageUrl={data.imageUrl}
-        snapshotUrl={granted && cell?.snapshot ? data.imageUrl(cell.snapshot.file) : undefined}
-        small={small}
-        overlay={data.anchors && <LinkAnchors anchors={data.anchors} selected={data.selected} />}
-        live={live ? { ...liveFrame, request: () => setRequested(true) } : undefined}
-        sourceModel={data.sourceModel}
-        modelRenderer={data.modelRenderer}
-        selected={data.selected}
-        related={data.related}
-        dimmed={data.dimmed}
-        cardWidth={data.cardWidth}
-        frameHeight={data.frameHeight}
-        modelWidth={data.width}
-        modelHeight={data.modelHeight}
-        modelInput={data.modelInput}
-        openComments={data.openComments}
-        screenDiff={data.screenDiff}
-        diffVisualMode={data.diffVisualMode}
-        beforeRunKey={data.beforeRunKey}
-        afterRunKey={data.afterRunKey}
-      />
-    </>
-  );
+function cardHtmlNode(screen: Screen, position: Point, width: number, height: number): SceneNode {
+  return {
+    id: screen.id,
+    layerId: mapLayer,
+    type: "html",
+    html: screen.id,
+    position: [position.x, position.y],
+    rotation: 0,
+    scale: [1, 1],
+    width,
+    height,
+    visible: true,
+    locked: true,
+    metadata: {},
+    parentId: null,
+  } as SceneNode;
 }
 
 const percent = (fraction: number) => `${fraction * 100}%`;
@@ -358,14 +331,6 @@ function LinkAnchors({ anchors, selected }: { anchors: CardAnchor[]; selected: b
               </>
             )}
             <span className="link-anchor-dot" style={{ left: percent(x), top: percent(y) }} />
-            <Handle
-              type="source"
-              id={id}
-              position={exit === "up" ? Position.Top : Position.Bottom}
-              className="link-anchor-handle"
-              style={{ left: percent(x), top: percent(y) }}
-              isConnectable={false}
-            />
           </Fragment>
         );
       })}
@@ -373,151 +338,202 @@ function LinkAnchors({ anchors, selected }: { anchors: CardAnchor[]; selected: b
   );
 }
 
-type GutterEdgeData = {
-  /** An edge leaving from an anchor inside the card goes straight out through the top or
-   * bottom border to `outY`, then beside the card to `sideX`, the border facing its target. */
-  anchored?: { outY: number; sideX: number };
-  colGap: number;
-  gutterY?: number;
-  multiColumn: boolean;
-  highlighted: boolean;
-  labelFontSize: number;
-  /** Overlay or replay-verified edges keep the primary color when focused. */
-  emphasized: boolean;
-};
-
-type MapEdge = Edge<GutterEdgeData, "gutter">;
-
-function buildRoundedPolyline(pts: { x: number; y: number }[], radius = 24): string {
-  if (pts.length < 2) return "";
-  let d = `M ${pts[0].x} ${pts[0].y}`;
-  for (let i = 1; i < pts.length - 1; i += 1) {
-    const prev = pts[i - 1];
-    const curr = pts[i];
-    const next = pts[i + 1];
-    const dx1 = curr.x - prev.x;
-    const dy1 = curr.y - prev.y;
-    const dx2 = next.x - curr.x;
-    const dy2 = next.y - curr.y;
-    const len1 = Math.hypot(dx1, dy1);
-    const len2 = Math.hypot(dx2, dy2);
-    if (len1 < 1 || len2 < 1) {
-      d += ` L ${curr.x} ${curr.y}`;
-      continue;
-    }
-    const r = Math.min(radius, len1 / 2, len2 / 2);
-    const p1x = curr.x - (dx1 / len1) * r;
-    const p1y = curr.y - (dy1 / len1) * r;
-    const p2x = curr.x + (dx2 / len2) * r;
-    const p2y = curr.y + (dy2 / len2) * r;
-    d += ` L ${p1x} ${p1y} Q ${curr.x} ${curr.y} ${p2x} ${p2y}`;
-  }
-  const last = pts[pts.length - 1];
-  d += ` L ${last.x} ${last.y}`;
-  return d;
-}
-
-function GutterEdge({
-  id,
-  sourceX: handleX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
-  style,
-  markerEnd,
-  label,
-  data,
-}: EdgeProps<MapEdge>) {
-  const colGap = data?.colGap ?? 220;
-  const multiColumn = Boolean(data?.multiColumn);
-  const gutterY = data?.gutterY;
-  let edgePath: string;
-  let labelX: number;
-  let labelY: number;
-  const sourceX = handleX;
-  const anchored = data?.anchored;
-
-  if (anchored) {
-    // Out of the card beside the anchor, never across the capture's content.
-    const dir = targetX >= anchored.sideX ? 1 : -1;
-    const stub = Math.min(88, Math.max(44, colGap * 0.34));
-    const exitX = anchored.sideX + dir * stub;
-    const entryX = targetX - dir * stub;
-    const route =
-      multiColumn && gutterY !== undefined
-        ? [
-            { x: exitX, y: gutterY },
-            { x: entryX, y: gutterY },
-            { x: entryX, y: targetY },
-          ]
-        : [{ x: exitX, y: targetY }];
-    edgePath = buildRoundedPolyline(
-      [
-        { x: sourceX, y: sourceY },
-        { x: sourceX, y: anchored.outY },
-        { x: exitX, y: anchored.outY },
-        ...route,
-        { x: targetX, y: targetY },
-      ],
-      28,
-    );
-    labelX = multiColumn && gutterY !== undefined ? (exitX + entryX) / 2 : exitX;
-    labelY = multiColumn && gutterY !== undefined ? gutterY : (anchored.outY + targetY) / 2;
-  } else if (multiColumn && gutterY !== undefined) {
-    const dir = targetX >= sourceX ? 1 : -1;
-    const stub = Math.min(88, Math.max(44, colGap * 0.34));
-    const exitX = sourceX + dir * stub;
-    const entryX = targetX - dir * stub;
-    edgePath = buildRoundedPolyline(
-      [
-        { x: sourceX, y: sourceY },
-        { x: exitX, y: sourceY },
-        { x: exitX, y: gutterY },
-        { x: entryX, y: gutterY },
-        { x: entryX, y: targetY },
-        { x: targetX, y: targetY },
-      ],
-      28,
-    );
-    labelX = (exitX + entryX) / 2;
-    labelY = gutterY;
-  } else {
-    [edgePath, labelX, labelY] = getSmoothStepPath({
-      sourceX,
-      sourceY,
-      sourcePosition,
-      targetX,
-      targetY,
-      targetPosition,
-      borderRadius: 24,
-      offset: Math.min(80, Math.max(36, colGap * 0.28)),
-    });
-  }
-
-  return (
-    <>
-      <BaseEdge id={id} path={edgePath} style={style} markerEnd={markerEnd} />
-      {label && data?.highlighted && (
-        <EdgeLabelRenderer>
-          <div
-            className="map-edge-label"
-            style={{
-              transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
-              fontSize: `${data.labelFontSize}px`,
-            }}
-          >
-            {label}
-          </div>
-        </EdgeLabelRenderer>
-      )}
-    </>
+function wantsSnapshotFrame(
+  cell: Cell | undefined,
+  screenDiff: ScreenCanvasDiff | undefined,
+  camera: Camera | null,
+  cardWidth: number,
+  position: Point,
+  height: number,
+): boolean {
+  if (snapshotUsable(cell?.snapshot).show !== "snapshot" || screenDiff || !camera) return false;
+  const { view } = camera;
+  const zoom = view.zoom;
+  return Boolean(
+    cardWidth * zoom >= SNAPSHOT_MIN_SCREEN_WIDTH &&
+    position.x * zoom + view.offset[0] < camera.width &&
+    (position.x + cardWidth) * zoom + view.offset[0] > 0 &&
+    position.y * zoom + view.offset[1] < camera.height &&
+    (position.y + height) * zoom + view.offset[1] > 0,
   );
 }
 
-const nodeTypes = { screen: Card };
-const edgeTypes = { gutter: GutterEdge };
+const MeasuredCard = memo(function MeasuredCard({
+  id,
+  cardWidth,
+  cell,
+  snapshotWanted,
+  small,
+  selected,
+  related,
+  anchors,
+  screen,
+  width,
+  liveRun,
+  sourceModel,
+  modelRenderer,
+  modelHeight,
+  modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
+  dimmed,
+  openComments,
+  imageUrl,
+  screenDiff,
+  diffVisualMode,
+  beforeRunKey,
+  afterRunKey,
+  frameHeight,
+  onHeight,
+}: {
+  id: string;
+  cardWidth: number;
+  cell?: Cell;
+  snapshotWanted: boolean;
+  small: boolean;
+  selected: boolean;
+  related: boolean;
+  anchors?: CardAnchor[];
+  screen: Screen;
+  width: number;
+  liveRun?: string;
+  sourceModel?: Model;
+  modelRenderer?: SourceModelRenderer;
+  modelHeight?: number;
+  modelInput?: SourceInputRenderContext;
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
+  dimmed: boolean;
+  openComments: number;
+  imageUrl: (name: string) => string;
+  screenDiff?: ScreenCanvasDiff;
+  diffVisualMode?: CanvasDiffVisualMode;
+  beforeRunKey?: string;
+  afterRunKey?: string;
+  frameHeight: number;
+  onHeight: (id: string, height: number) => void;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const granted = useSnapshotFrame(id, snapshotWanted);
+  const live = liveRun && !screenDiff ? liveCell(screen, cell, width) : undefined;
+  const [requested, setRequested] = useState(false);
+  const liveFrame = useLiveFrame(liveRun, live, requested);
+
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const outer = element.parentElement;
+    outer?.classList.toggle("selected-screen", selected);
+    outer?.classList.toggle("related-screen", related);
+  }, [selected, related]);
+
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    const measure = () => {
+      const liveZoom = Number.parseFloat(
+        getComputedStyle(element).getPropertyValue("--dc-html-zoom"),
+      );
+      const scale = Number.isFinite(liveZoom) && liveZoom > 0 ? liveZoom : 1;
+      const next = element.getBoundingClientRect().height / Math.max(0.0001, scale);
+      if (Number.isFinite(next) && next > 0) onHeight(id, next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [id, onHeight]);
+
+  return (
+    <div ref={root} className="denovo-html-scaler" style={{ width: cardWidth }}>
+      <CaptureCard
+        screen={screen}
+        cell={cell}
+        imageUrl={imageUrl}
+        snapshotUrl={granted && cell?.snapshot ? imageUrl(cell.snapshot.file) : undefined}
+        small={small}
+        overlay={anchors && <LinkAnchors anchors={anchors} selected={selected} />}
+        live={live ? { ...liveFrame, request: () => setRequested(true) } : undefined}
+        sourceModel={sourceModel}
+        modelRenderer={modelRenderer}
+        selected={selected}
+        related={related}
+        dimmed={dimmed}
+        cardWidth={cardWidth}
+        frameHeight={frameHeight}
+        modelWidth={width}
+        modelHeight={modelHeight}
+        modelInput={modelInput}
+        sourceInputs={sourceInputs}
+        requestedState={requestedState}
+        onSelectSourceState={onSelectSourceState}
+        openComments={openComments}
+        screenDiff={screenDiff}
+        diffVisualMode={diffVisualMode}
+        beforeRunKey={beforeRunKey}
+        afterRunKey={afterRunKey}
+      />
+    </div>
+  );
+});
+
+function viewportOf(runtime: DenovoCanvas2DRuntime): { width: number; height: number } {
+  const rect = runtime.canvas.getBoundingClientRect();
+  return { width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+}
+
+function fitCamera(
+  runtime: DenovoCanvas2DRuntime,
+  bounds: { minX: number; minY: number; maxX: number; maxY: number },
+  padding: { left: number; right: number; top: number; bottom: number },
+): Canvas2DViewState {
+  const viewport = viewportOf(runtime);
+  const contentWidth = Math.max(1, bounds.maxX - bounds.minX);
+  const contentHeight = Math.max(1, bounds.maxY - bounds.minY);
+  const availableWidth = Math.max(1, viewport.width - padding.left - padding.right);
+  const availableHeight = Math.max(1, viewport.height - padding.top - padding.bottom);
+  const zoom = clampZoom(Math.min(availableWidth / contentWidth, availableHeight / contentHeight));
+  const centreX = padding.left + availableWidth / 2;
+  const centreY = padding.top + availableHeight / 2;
+  return {
+    offset: [
+      centreX - ((bounds.minX + bounds.maxX) / 2) * zoom,
+      centreY - ((bounds.minY + bounds.maxY) / 2) * zoom,
+    ],
+    zoom,
+  } as Canvas2DViewState;
+}
+
+function ControlButton({
+  label,
+  title,
+  pressed,
+  className,
+  onClick,
+  children,
+}: {
+  label: string;
+  title?: string;
+  pressed?: boolean;
+  className?: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`react-flow__controls-button map-canvas-control${className ? ` ${className}` : ""}`}
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={pressed}
+      title={title ?? label}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function ScreenMap({
   desktop,
@@ -534,6 +550,9 @@ export function ScreenMap({
   modelRenderer,
   modelHeight,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
   selectedId,
   focusActive = false,
   openCommentsByPath,
@@ -564,6 +583,10 @@ export function ScreenMap({
   modelHeight?: number;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable input states and the URL state, for source-model cards. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
   selectedId?: string | null;
   focusActive?: boolean;
   openCommentsByPath?: Record<string, number>;
@@ -577,49 +600,145 @@ export function ScreenMap({
   onClearSelection?: () => void;
 }) {
   const { t } = useI18n();
-  const flowElement = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const edgeBackContentRef = useRef<SVGSVGElement>(null);
+  const edgeFrontContentRef = useRef<SVGSVGElement>(null);
+  const edgeLabelContentRef = useRef<HTMLDivElement>(null);
+  const cardContentRef = useRef<HTMLDivElement>(null);
+  const runtimeRef = useRef<DenovoCanvas2DRuntime | null>(null);
+  const [runtimeVersion, setRuntimeVersion] = useState(0);
   const [miniMap, setMiniMap] = useState(false);
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
-  const measureNodes = useCallback<OnNodesChange<CardNode>>((changes) => {
-    const sizes = changes.toArray().filter((change) => change.type === "dimensions");
-    if (!sizes.length) return;
-    setHeights((previous) => {
-      let updated: Map<string, number> | undefined;
-      for (const { id, dimensions } of sizes) {
-        const height = dimensions?.height;
-        if (height && previous.get(id) !== height) {
-          (updated ??= new Map(previous)).set(id, height);
-        }
-      }
-      return updated ?? previous;
-    });
-  }, []);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [camera, setCamera] = useState<Camera | null>(null);
+  const [themeVersion, setThemeVersion] = useState(0);
+  const selectRef = useRef(select);
+  const lastFit = useRef<Canvas2DViewState | null>(null);
   const expandModelContent = Boolean(sourceModel && modelRenderer);
   const layout = useMemo(
     () => layoutMap(archive, width, mode, heights, expandModelContent),
     [archive, width, mode, heights, expandModelContent],
   );
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const { cardWidth, frameHeight, column, row } = layout.metrics;
+  const { cardWidth, contentWidth, frameHeight, column, row } = layout.metrics;
   const colGap = column - cardWidth;
   const rowGap = row - frameHeight;
   const strokeWidth = Math.max(2, Math.round(cardWidth / 320));
   const labelFontSize = Math.max(12, Math.round(cardWidth / 48));
   const activeFocusId = hoveredId ?? (focusActive ? selectedId : null);
+  const cameraZoom = camera?.view.zoom ?? 1;
   const dimming = Boolean(focusActive && selectedId);
   const edgeFocusActive = Boolean(activeFocusId);
-  const relatedIds = useMemo(() => {
-    const set = new Set<string>();
-    if (!focusActive || !selectedId) return set;
-    set.add(selectedId);
-    for (const link of layout.links) {
-      if (link.source === selectedId) set.add(link.target);
-      if (link.target === selectedId) set.add(link.source);
+
+  const applyEdgeCamera = useCallback((view: Canvas2DViewState) => {
+    const cssTransform = `translate(${view.offset[0]}px, ${view.offset[1]}px) scale(${view.zoom})`;
+    for (const ref of [edgeBackContentRef, edgeFrontContentRef]) {
+      if (ref.current) ref.current.style.transform = cssTransform;
     }
-    return set;
-  }, [focusActive, selectedId, layout.links]);
-  // Where each link edge leaves its card: the anchor to the target on the capture the card
-  // shows. Diff mode can show another capture, so it keeps edges on the card border.
+    if (edgeLabelContentRef.current) {
+      edgeLabelContentRef.current.style.transform = cssTransform;
+    }
+    if (cardContentRef.current) {
+      cardContentRef.current.style.transform = cssTransform;
+      cardContentRef.current.style.setProperty("--dc-html-zoom", String(view.zoom));
+      cardContentRef.current.style.setProperty(
+        "--map-guide-unit",
+        `${1 / Math.max(view.zoom, minMapZoom)}px`,
+      );
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    selectRef.current = select;
+  });
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => setThemeVersion((v) => v + 1));
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const onHeight = useCallback((id: string, height: number) => {
+    setHeights((previous) => {
+      const rounded = Math.round(height * 10) / 10;
+      if (Math.abs((previous.get(id) ?? 0) - rounded) < 0.5) return previous;
+      const next = new Map(previous);
+      next.set(id, rounded);
+      return next;
+    });
+  }, []);
+
+  const onCardClick = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const id = event.currentTarget.dataset.id;
+    if (id) selectRef.current(id, event.currentTarget);
+  }, []);
+  const onCardKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.currentTarget !== event.target || (event.key !== "Enter" && event.key !== " "))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = event.currentTarget.dataset.id;
+    if (id) selectRef.current(id, event.currentTarget);
+  }, []);
+  const onCardPointerEnter = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    setHoveredId(event.currentTarget.dataset.id ?? null);
+  }, []);
+  const onCardPointerLeave = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const id = event.currentTarget.dataset.id;
+    setHoveredId((current) => (current === id ? null : current));
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const runtime = createCanvas(stage, {
+      scene: emptyScene,
+      renderer: "canvas2d",
+      canvas2d: {
+        navigation: {
+          enablePan: true,
+          enableZoom: true,
+          minZoom: minMapZoom,
+          maxZoom: maxMapZoom,
+        },
+        minimap: {
+          position: "top-right",
+          width: 180,
+          height: 120,
+          interactive: true,
+        },
+      },
+      theme: {
+        background:
+          document.documentElement.dataset.theme === "dark"
+            ? "#141414"
+            : cssColor("--background", "#f8f8f8"),
+        gridColor: "transparent",
+        selectionColor: "transparent",
+        overlayColor: "transparent",
+      },
+    });
+    runtimeRef.current = runtime;
+    setRuntimeVersion((v) => v + 1);
+    return () => {
+      runtime.destroy();
+      runtimeRef.current = null;
+    };
+  }, []);
+
+  const padding = useMemo(
+    () => ({
+      left: railInset + 18,
+      right: 18,
+      top: Math.max(48, Math.ceil(topInset) + 18),
+      bottom: 18,
+    }),
+    [railInset, topInset],
+  );
+
   const anchors = useMemo(() => {
     const placed = new Map(layout.nodes.map((n) => [n.screen.id, n]));
     const bySource = new Map<string, CardAnchor[]>();
@@ -647,93 +766,8 @@ export function ScreenMap({
     }
     return bySource;
   }, [layout, width, diffActive, edgeStart]);
-  // React Flow remeasures and re-renders a node whenever its object changes. Node objects are
-  // built without selection; selecting then replaces only the selected and related cards.
-  // Fading the other cards during selection focus is done in CSS (`data-node-focus`).
-  const baseNodes = useMemo<CardNode[]>(
-    () =>
-      layout.nodes.map(({ screen, position, frameHeight: nodeFrameHeight }) => {
-        const screenDiff = diffsByPath?.[screen.path];
-        const diffDimmed = diffActive && !screenDiff;
-        const classes = [
-          mode === "focus:" + screen.id ? "focus-screen" : "",
-          diffDimmed ? "dimmed-screen" : "",
-          screenDiff ? `diff-node-${screenDiff.kind}` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return {
-          id: screen.id,
-          type: "screen",
-          position,
-          selected: false,
-          data: {
-            screen,
-            anchors: anchors.get(screen.id),
-            liveRun,
-            sourceModel,
-            modelRenderer,
-            modelHeight,
-            modelInput,
-            width,
-            cardWidth,
-            frameHeight: nodeFrameHeight,
-            selected: false,
-            related: false,
-            dimmed: diffDimmed,
-            openComments: openCommentsByPath?.[screen.path] ?? 0,
-            imageUrl,
-            screenDiff,
-            diffVisualMode,
-            beforeRunKey,
-            afterRunKey,
-          },
-          ariaLabel: screen.path,
-          className: classes || undefined,
-        };
-      }),
-    [
-      layout.nodes,
-      anchors,
-      liveRun,
-      sourceModel,
-      modelRenderer,
-      modelHeight,
-      modelInput,
-      diffsByPath,
-      diffActive,
-      mode,
-      width,
-      cardWidth,
-      openCommentsByPath,
-      imageUrl,
-      diffVisualMode,
-      beforeRunKey,
-      afterRunKey,
-    ],
-  );
-  const nodes = useMemo<CardNode[]>(
-    () =>
-      baseNodes.map((node) => {
-        const isSelected = node.id === selectedId;
-        const isRelated = dimming && !isSelected && relatedIds.has(node.id);
-        if (!isSelected && !isRelated) return sameCardAsBefore(node);
-        const className = [node.className, isSelected ? "selected-screen" : "related-screen"]
-          .filter(Boolean)
-          .join(" ");
-        return sameCardAsBefore({
-          ...node,
-          selected: isSelected,
-          data: { ...node.data, selected: isSelected, related: isRelated },
-          ariaLabel: isSelected ? `${node.data.screen.path} (selected)` : node.ariaLabel,
-          className,
-        });
-      }),
-    [baseNodes, selectedId, dimming, relatedIds],
-  );
-  // Edge geometry depends only on the layout. Hover and selection emphasis below reuse these
-  // objects for every edge they do not touch, so React Flow re-renders only the changed edges.
-  const baseEdges = useMemo<MapEdge[]>(() => {
+
+  const edgeVisuals = useMemo<EdgeVisual[]>(() => {
     const positions = new Map(layout.nodes.map((n) => [n.screen.id, n.position]));
     const cardHeights = new Map(
       layout.nodes.map((n) => [n.screen.id, heights.get(n.screen.id) ?? n.frameHeight]),
@@ -776,248 +810,699 @@ export function ScreenMap({
         obstacles.map((r) => ({ top: r.y - radius, bottom: r.y + r.h + radius })),
       );
     };
-    return layout.links.map(
-      ({ source, target, origin, provenance, replayVerified, action }, edgeIdx) => {
-        const a = positions.get(source)!,
-          b = positions.get(target)!;
-        const dx = Math.abs(b.x - a.x);
-        const multiColumn = dx > column * 1.1;
-        const interveningSibling =
-          a.x === b.x &&
-          cardRects.some(
-            (r) => r.x === a.x && r.y > Math.min(a.y, b.y) && r.y < Math.max(a.y, b.y),
-          );
-        const anchor = anchors.get(source)?.find((x) => x.id === `anchor:${target}`);
-        const anchorDir = sideOf(source, target);
-        const [out, into] = anchor
-          ? [
-              anchor.exit === "up" ? Position.Top : Position.Bottom,
-              anchorDir < 0 ? Position.Right : a.x === b.x ? Position.Right : Position.Left,
-            ]
-          : interveningSibling
-            ? [Position.Right, Position.Right]
-            : a.x === b.x
-              ? a.y < b.y
-                ? [Position.Bottom, Position.Top]
-                : [Position.Top, Position.Bottom]
-              : a.x < b.x
-                ? [Position.Right, Position.Left]
-                : [Position.Left, Position.Right];
-        const originText =
-          origin === "overlay"
-            ? "Discovered overlay"
-            : origin === "anchor"
-              ? "Discovered anchor"
-              : "Discovered link";
-        const isOverlayEdge = origin === "overlay";
-        const emphasized = isOverlayEdge || Boolean(replayVerified);
-        const strokeColor = emphasized ? "var(--primary)" : "var(--map-link)";
-        const strokeDasharray =
-          provenance === "verified" ? undefined : provenance === "inferred" ? "2 4" : "5 4";
-        const edgeLabel = action?.label
-          ? action.label
-          : replayVerified
-            ? "Verified"
-            : provenance === "inferred"
-              ? "Inferred"
-              : layout.total === 1
-                ? "Extracted"
-                : undefined;
-        const trackOffset = ((edgeIdx % 3) - 1) * 18;
-        const preferredGutterY = b.y - Math.max(64, Math.round(rowGap * 0.42)) + trackOffset;
-        const gutterY = multiColumn
-          ? findClearGutterY(
-              a.x + (b.x >= a.x ? cardWidth : 0),
-              b.x + (b.x >= a.x ? 0 : cardWidth),
-              preferredGutterY,
-            )
-          : preferredGutterY;
-        return {
-          id: JSON.stringify([source, target]),
-          source,
-          target,
-          type: "gutter",
-          // An anchored edge starts on the card, so it is drawn above it.
-          zIndex: anchor ? 1 : 0,
-          sourceHandle: anchor?.id ?? out,
-          targetHandle: into,
-          label: edgeLabel,
-          data: {
-            ...(anchor
-              ? (() => {
-                  const lift = Math.min(
-                    rowGap * 0.4,
-                    liftBase + liftStep * (outRank.get(JSON.stringify([source, target])) ?? 0),
-                  );
-                  return {
-                    anchored: {
-                      outY:
-                        anchor.exit === "up" ? a.y - lift : a.y + cardHeights.get(source)! + lift,
-                      sideX: anchorDir > 0 ? a.x + cardWidth : a.x,
-                    },
-                  };
-                })()
-              : {}),
-            colGap,
-            gutterY,
-            multiColumn,
-            highlighted: layout.total <= 6,
-            labelFontSize,
-            emphasized,
-          },
-          ariaLabel: replayVerified
-            ? `Replay-verified transition from ${source} to ${target}`
-            : `${originText} (${provenance}) from ${source} to ${target}, not replay-verified`,
-          style: {
-            stroke: strokeColor,
-            strokeWidth,
-            strokeDasharray,
-            opacity: isOverlayEdge ? 0.72 : 0.28,
-          },
-          markerEnd: { type: MarkerType.ArrowClosed, color: strokeColor, width: 16, height: 16 },
-        } satisfies MapEdge;
-      },
-    );
-  }, [layout, anchors, heights, cardWidth, column, rowGap, colGap, strokeWidth, labelFontSize]);
-  // The focused card's edges are drawn on top in full strength. Every other edge keeps its
-  // object and is dimmed by the `data-edge-focus` rule in preview.css.
-  const edges = useMemo<MapEdge[]>(() => {
-    if (!activeFocusId) return baseEdges;
-    return baseEdges.map((edge) => {
-      if (edge.source !== activeFocusId && edge.target !== activeFocusId) return edge;
-      const stroke = edge.data?.emphasized ? "var(--primary)" : "var(--foreground)";
+    return layout.links.map((link, edgeIdx) => {
+      const a = positions.get(link.source)!;
+      const b = positions.get(link.target)!;
+      const heightA = cardHeights.get(link.source)!;
+      const heightB = cardHeights.get(link.target)!;
+      const dx = Math.abs(b.x - a.x);
+      const multiColumn = dx > column * 1.1;
+      const interveningSibling =
+        a.x === b.x &&
+        cardRects.some((r) => r.x === a.x && r.y > Math.min(a.y, b.y) && r.y < Math.max(a.y, b.y));
+      const anchor = anchors.get(link.source)?.find((x) => x.id === `anchor:${link.target}`);
+      const anchorDir = sideOf(link.source, link.target);
+      const [out, into]: [Port, Port] = anchor
+        ? [
+            anchor.exit === "up" ? "top" : "bottom",
+            anchorDir < 0 ? "right" : a.x === b.x ? "right" : "left",
+          ]
+        : interveningSibling
+          ? ["right", "right"]
+          : a.x === b.x
+            ? a.y < b.y
+              ? ["bottom", "top"]
+              : ["top", "bottom"]
+            : a.x < b.x
+              ? ["right", "left"]
+              : ["left", "right"];
+      const sourceNode = layout.nodes.find((n) => n.screen.id === link.source)!;
+      const horizontalChrome = cardWidth >= 800 ? 26 : 10;
+      const frameWidth = Math.max(1, cardWidth - horizontalChrome);
+      const frameX = horizontalChrome / 2;
+      const frameY = horizontalChrome / 2;
+      const captureFrameHeight = sourceNode.frameHeight * (frameWidth / Math.max(1, contentWidth));
+      const source: Point = anchor
+        ? {
+            x: a.x + frameX + (anchor.box.x + anchor.box.width / 2) * frameWidth,
+            y:
+              a.y +
+              frameY +
+              (anchor.exit === "up" ? anchor.box.y : anchor.box.y + anchor.box.height) *
+                captureFrameHeight,
+          }
+        : portPoint(out, a.x, a.y, cardWidth, heightA, "source");
+      const target = portPoint(into, b.x, b.y, cardWidth, heightB, "target");
+      const trackOffset = ((edgeIdx % 3) - 1) * 18;
+      const preferredGutterY = b.y - Math.max(64, Math.round(rowGap * 0.42)) + trackOffset;
+      const gutterY = multiColumn
+        ? findClearGutterY(
+            a.x + (b.x >= a.x ? cardWidth : 0),
+            b.x + (b.x >= a.x ? 0 : cardWidth),
+            preferredGutterY,
+          )
+        : preferredGutterY;
+      const anchored = anchor
+        ? (() => {
+            const lift = Math.min(
+              rowGap * 0.4,
+              liftBase + liftStep * (outRank.get(JSON.stringify([link.source, link.target])) ?? 0),
+            );
+            return {
+              outY: anchor.exit === "up" ? a.y - lift : a.y + heightA + lift,
+              sideX: anchorDir > 0 ? a.x + cardWidth : a.x,
+            };
+          })()
+        : undefined;
+      const geometry = edgePath({
+        source,
+        target,
+        sourcePort: out,
+        targetPort: into,
+        anchored,
+        multiColumn,
+        gutterY,
+        colGap,
+      });
+      const focused = activeFocusId === link.source || activeFocusId === link.target;
+      const emphasized = link.origin === "overlay" || Boolean(link.replayVerified);
+      const stroke = focused
+        ? emphasized
+          ? "var(--primary)"
+          : "var(--foreground)"
+        : emphasized
+          ? "var(--primary)"
+          : "var(--map-link)";
+      const dash =
+        link.provenance === "verified" ? undefined : link.provenance === "inferred" ? "2 4" : "5 4";
+      const label = link.action?.label
+        ? link.action.label
+        : link.replayVerified
+          ? "Verified"
+          : link.provenance === "inferred"
+            ? "Inferred"
+            : layout.total === 1
+              ? "Extracted"
+              : undefined;
+      const originText =
+        link.origin === "overlay"
+          ? "Discovered overlay"
+          : link.origin === "anchor"
+            ? "Discovered anchor"
+            : "Discovered link";
       return {
-        ...edge,
-        zIndex: 10,
-        className: "edge-focus",
-        data: { ...edge.data!, highlighted: true },
-        style: { ...edge.style, stroke, strokeWidth: Math.round(strokeWidth * 1.7), opacity: 1 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 16, height: 16 },
+        id: JSON.stringify([link.source, link.target]),
+        source: link.source,
+        target: link.target,
+        path: geometry.path,
+        label: label && (focused || layout.total <= 6) ? label : undefined,
+        labelPoint: geometry.label,
+        above: Boolean(anchor),
+        focused,
+        stroke,
+        strokeWidth: focused ? Math.round(strokeWidth * 1.7) : strokeWidth,
+        dash,
+        opacity: focused ? 1 : link.origin === "overlay" ? 0.72 : 0.28,
+        ariaLabel: link.replayVerified
+          ? `Replay-verified transition from ${link.source} to ${link.target}`
+          : `${originText} (${link.provenance}) from ${link.source} to ${link.target}, not replay-verified`,
       };
     });
-  }, [baseEdges, activeFocusId, strokeWidth]);
+  }, [
+    layout,
+    anchors,
+    heights,
+    cardWidth,
+    contentWidth,
+    column,
+    rowGap,
+    colGap,
+    strokeWidth,
+    activeFocusId,
+  ]);
 
-  // Stable handlers: React Flow re-renders every node when a handler prop changes identity.
-  const onNodeMouseEnter = useCallback((_: unknown, node: CardNode) => setHoveredId(node.id), []);
-  const onNodeMouseLeave = useCallback(() => setHoveredId(null), []);
-  // `select` is a new function on every parent render; read the latest one at click time.
-  const selectRef = useRef(select);
-  useLayoutEffect(() => {
-    selectRef.current = select;
-  });
-  const onNodeClick = useCallback((_: unknown, node: CardNode) => selectRef.current(node.id), []);
-  const onPaneClick = useCallback(() => {
-    if (focusActive) onClearSelection?.();
-  }, [focusActive, onClearSelection]);
+  const scene = useMemo<Canvas2DSceneInput>(() => {
+    void themeVersion;
+    return {
+      id: `dui-screen-map:${mode}:${width}`,
+      mode: "2d",
+      background:
+        document.documentElement.dataset.theme === "dark"
+          ? "#141414"
+          : cssColor("--background", "#f8f8f8"),
+      layers: [{ id: mapLayer, name: "Screens" }],
+      nodes: layout.nodes.map((placed) =>
+        cardHtmlNode(
+          placed.screen,
+          placed.position,
+          cardWidth,
+          heights.get(placed.screen.id) ?? placed.frameHeight + 64,
+        ),
+      ),
+    };
+  }, [layout, heights, cardWidth, mode, width, themeVersion]);
 
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const node = (event.target as Element | null)?.closest?.(".react-flow__node");
-    const id = node?.getAttribute("data-id");
-    if (id && archive.screens.some((s) => s.id === id)) {
-      event.preventDefault();
-      select(id, node);
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    runtime.update(scene);
+    runtime.render();
+  }, [scene, runtimeVersion]);
+
+  const sceneBounds = useMemo(() => {
+    if (!layout.nodes.length) return { minX: 0, minY: 0, maxX: 1, maxY: 1 };
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const node of layout.nodes) {
+      minX = Math.min(minX, node.position.x);
+      minY = Math.min(minY, node.position.y);
+      maxX = Math.max(maxX, node.position.x + cardWidth);
+      maxY = Math.max(
+        maxY,
+        node.position.y + (heights.get(node.screen.id) ?? node.frameHeight + 64),
+      );
     }
-  }
+    return { minX, minY, maxX, maxY };
+  }, [layout, cardWidth, heights]);
 
-  const fitOptions = useMemo<FitViewOptions>(
-    () => ({
-      padding: {
-        left: `${railInset + 18}px`,
-        right: "18px",
-        top: `${Math.max(48, Math.ceil(topInset) + 18)}px`,
-        bottom: "18px",
-      },
-      minZoom: minMapZoom,
-    }),
-    [railInset, topInset],
-  );
+  const fitNow = useCallback(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    const next = fitCamera(runtime, sceneBounds, padding);
+    runtime.current.setViewState(next);
+    lastFit.current = next;
+  }, [sceneBounds, padding]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime || !layout.nodes.length) return;
+    const frame = requestAnimationFrame(() => {
+      const current = runtime.current.viewState;
+      const previous = lastFit.current;
+      if (
+        !previous ||
+        (Math.abs(current.offset[0] - previous.offset[0]) < 0.5 &&
+          Math.abs(current.offset[1] - previous.offset[1]) < 0.5 &&
+          Math.abs(current.zoom - previous.zoom) < 0.00001)
+      ) {
+        fitNow();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [fitNow, layout.nodes, heights, runtimeVersion]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    const stage = stageRef.current;
+    if (!runtime || !stage) return;
+    const resize = new ResizeObserver(() => {
+      runtime.resize();
+      const previous = lastFit.current;
+      const current = runtime.current.viewState;
+      if (
+        previous &&
+        Math.abs(current.offset[0] - previous.offset[0]) < 0.5 &&
+        Math.abs(current.offset[1] - previous.offset[1]) < 0.5 &&
+        Math.abs(current.zoom - previous.zoom) < 0.00001
+      ) {
+        fitNow();
+      }
+    });
+    resize.observe(stage);
+    return () => resize.disconnect();
+  }, [fitNow, runtimeVersion]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    const stage = stageRef.current;
+    if (!runtime || !stage) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const rect = runtime.canvas.getBoundingClientRect();
+      const cursor: readonly [number, number] = [
+        event.clientX - rect.left,
+        event.clientY - rect.top,
+      ];
+      const unit = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? rect.height : 1;
+      if (event.ctrlKey || event.metaKey) {
+        const factor = Math.exp(-event.deltaY * unit * 0.0025);
+        runtime.current.setViewState(
+          zoomCanvas2DViewAt(
+            runtime.current.viewState,
+            clampZoom(runtime.current.viewState.zoom * factor),
+            cursor,
+          ),
+        );
+      } else {
+        runtime.current.setViewState(
+          panCanvas2DView(runtime.current.viewState, [
+            -event.deltaX * unit * 1.2,
+            -event.deltaY * unit * 1.2,
+          ]),
+        );
+      }
+    };
+    stage.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => stage.removeEventListener("wheel", onWheel, { capture: true });
+  }, [runtimeVersion]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    let down: { x: number; y: number } | null = null;
+    const pointFor = (event: PointerEvent | MouseEvent): readonly [number, number] => {
+      const rect = runtime.canvas.getBoundingClientRect();
+      return [event.clientX - rect.left, event.clientY - rect.top];
+    };
+    const hitScreen = (event: PointerEvent | MouseEvent): string | null => {
+      const hit = runtime.hitTest({ point: pointFor(event) as [number, number] });
+      return hit.kind === "node" && hit.nodeId && archive.screens.some((s) => s.id === hit.nodeId)
+        ? hit.nodeId
+        : null;
+    };
+    const onPointerMove = (event: PointerEvent) => setHoveredId(hitScreen(event));
+    const onPointerDown = (event: PointerEvent) => {
+      down = { x: event.clientX, y: event.clientY };
+    };
+    const onClick = (event: MouseEvent) => {
+      if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) > 6) return;
+      const id = hitScreen(event);
+      if (id) selectRef.current(id);
+      else if (focusActive) onClearSelection?.();
+    };
+    runtime.canvas.addEventListener("pointermove", onPointerMove);
+    runtime.canvas.addEventListener("pointerdown", onPointerDown);
+    runtime.canvas.addEventListener("click", onClick);
+    return () => {
+      runtime.canvas.removeEventListener("pointermove", onPointerMove);
+      runtime.canvas.removeEventListener("pointerdown", onPointerDown);
+      runtime.canvas.removeEventListener("click", onClick);
+    };
+  }, [archive.screens, focusActive, onClearSelection, runtimeVersion]);
+
+  useEffect(() => {
+    const runtime = runtimeRef.current;
+    if (!runtime) return;
+    let raf = 0;
+    let changedAt = 0;
+    let latest: Camera | null = null;
+    const tick = (now: number) => {
+      const rect = runtime.canvas.getBoundingClientRect();
+      const next: Camera = {
+        width: rect.width,
+        height: rect.height,
+        view: runtime.current.viewState,
+      };
+      applyEdgeCamera(next.view);
+      const current = latest;
+      if (
+        !current ||
+        current.width !== next.width ||
+        current.height !== next.height ||
+        current.view.zoom !== next.view.zoom ||
+        current.view.offset[0] !== next.view.offset[0] ||
+        current.view.offset[1] !== next.view.offset[1]
+      ) {
+        latest = next;
+        changedAt = now;
+      } else if (latest && now - changedAt > 90) {
+        const settled = latest;
+        latest = null;
+        setCamera((previous) =>
+          previous &&
+          previous.width === settled.width &&
+          previous.height === settled.height &&
+          previous.view.zoom === settled.view.zoom &&
+          previous.view.offset[0] === settled.view.offset[0] &&
+          previous.view.offset[1] === settled.view.offset[1]
+            ? previous
+            : settled,
+        );
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [applyEdgeCamera, runtimeVersion]);
+
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const el = event.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.tagName === "SELECT" ||
+          el.isContentEditable)
+      )
+        return;
+      const runtime = runtimeRef.current;
+      if (!runtime) return;
+      const viewport = viewportOf(runtime);
+      const centre: readonly [number, number] = [viewport.width / 2, viewport.height / 2];
+      if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        runtime.current.setViewState(
+          zoomCanvas2DViewAt(
+            runtime.current.viewState,
+            clampZoom(runtime.current.viewState.zoom * 1.2),
+            centre,
+          ),
+        );
+      } else if (event.key === "-") {
+        event.preventDefault();
+        runtime.current.setViewState(
+          zoomCanvas2DViewAt(
+            runtime.current.viewState,
+            clampZoom(runtime.current.viewState.zoom / 1.2),
+            centre,
+          ),
+        );
+      } else if (event.key === "0") {
+        event.preventDefault();
+        const target = layout.nodes.find((n) => n.screen.id === selectedId) ?? layout.nodes[0];
+        if (target) {
+          const focusH = Math.min(target.frameHeight, 800);
+          runtime.current.setViewState({
+            offset: [
+              viewport.width / 2 - (target.position.x + cardWidth / 2),
+              viewport.height / 2 - (target.position.y + focusH / 2),
+            ],
+            zoom: 1,
+          } as Canvas2DViewState);
+        }
+      } else if (event.key === "!" || (event.shiftKey && event.key === "1")) {
+        event.preventDefault();
+        fitNow();
+      }
+    };
+    addEventListener("keydown", onKey);
+    return () => removeEventListener("keydown", onKey);
+  }, [fitNow, layout.nodes, selectedId, cardWidth]);
 
   return (
-    <ReactFlow
-      ref={flowElement}
-      key={JSON.stringify([mode, width])}
-      nodes={nodes}
-      onNodesChange={measureNodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      edgeTypes={edgeTypes}
-      // Edges carry no action; as Tab stops they only add focus targets without an indicator.
-      edgesFocusable={false}
-      fitView
-      minZoom={minMapZoom}
-      maxZoom={maxMapZoom}
-      panOnDrag
-      panOnScroll
-      panOnScrollMode={PanOnScrollMode.Free}
-      panOnScrollSpeed={1.2}
-      zoomOnScroll={false}
-      zoomOnPinch
-      zoomOnDoubleClick={false}
-      zoomActivationKeyCode={["Meta", "Control"]}
-      fitViewOptions={fitOptions}
-      nodesDraggable={false}
-      nodesConnectable={false}
-      onKeyDown={handleKeyDown}
+    <div
+      ref={rootRef}
+      className="map-flow-host react-flow"
+      data-minimap={desktop && miniMap ? "" : undefined}
       data-edge-focus={edgeFocusActive ? "" : undefined}
       data-node-focus={dimming ? "" : undefined}
-      onNodeMouseEnter={onNodeMouseEnter}
-      onNodeMouseLeave={onNodeMouseLeave}
-      onNodeClick={onNodeClick}
-      onPaneClick={onPaneClick}
+      role="presentation"
     >
-      <MapGuideScale root={flowElement} />
-      <ResponsiveOverview
-        padding={fitOptions.padding}
-        measured={nodes.length > 0 && nodes.every((node) => heights.has(node.id))}
-      />
-      <Background color="var(--map-grid)" gap={20} size={1} />
-      {desktop && miniMap && (
-        <MiniMap
-          position="top-right"
-          pannable
-          zoomable
-          ariaLabel={t.miniMap}
-          bgColor="var(--card)"
-          nodeColor="var(--muted-foreground)"
-          maskColor="var(--glass-surface)"
-        />
-      )}
-      <div className="map-toolbar">
-        <Controls
-          fitViewOptions={fitOptions}
-          showInteractive={false}
-          orientation={desktop ? "vertical" : "horizontal"}
+      <div ref={stageRef} className="denovo-map-stage" aria-label={t.screenMap}>
+        <svg
+          ref={edgeBackContentRef}
+          className="map-edge-layer map-edge-layer-back react-flow__viewport"
+          aria-hidden="true"
         >
+          <defs>
+            <pattern id="dui-map-grid-pattern" patternUnits="userSpaceOnUse" width="20" height="20">
+              <circle cx="1" cy="1" r="0.8" fill="var(--map-grid)" />
+            </pattern>
+            {(
+              [
+                ["link", "var(--map-link)"],
+                ["primary", "var(--primary)"],
+                ["foreground", "var(--foreground)"],
+              ] as const
+            ).map(([name, color]) => (
+              <marker
+                key={name}
+                id={`dui-map-arrow-${name}`}
+                markerWidth="16"
+                markerHeight="16"
+                viewBox="-10 -10 20 20"
+                refX="0"
+                refY="0"
+                orient="auto"
+                markerUnits="strokeWidth"
+              >
+                <polyline
+                  points="-5,-4 0,0 -5,4 -5,-4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1"
+                  stroke={color}
+                  fill={color}
+                />
+              </marker>
+            ))}
+          </defs>
+          <g>
+            <rect
+              x="-100000"
+              y="-100000"
+              width="200000"
+              height="200000"
+              fill="url(#dui-map-grid-pattern)"
+            />
+            {edgeVisuals
+              .filter((edge) => !edge.above)
+              .map((edge) => (
+                <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
+                  <path
+                    className="react-flow__edge-path"
+                    data-source={edge.source}
+                    data-target={edge.target}
+                    d={edge.path}
+                    fill="none"
+                    style={{
+                      stroke: edge.stroke,
+                      strokeWidth: edge.strokeWidth,
+                      strokeDasharray: edge.dash,
+                      opacity: edge.opacity,
+                    }}
+                    vectorEffect="non-scaling-stroke"
+                    markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
+                  >
+                    <title>{edge.ariaLabel}</title>
+                  </path>
+                </g>
+              ))}
+          </g>
+        </svg>
+        <svg
+          ref={edgeFrontContentRef}
+          className="map-edge-layer map-edge-layer-front"
+          aria-hidden="true"
+        >
+          <g>
+            {edgeVisuals
+              .filter((edge) => edge.above)
+              .map((edge) => (
+                <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
+                  <path
+                    className="react-flow__edge-path"
+                    data-source={edge.source}
+                    data-target={edge.target}
+                    d={edge.path}
+                    fill="none"
+                    style={{
+                      stroke: edge.stroke,
+                      strokeWidth: edge.strokeWidth,
+                      strokeDasharray: edge.dash,
+                      opacity: edge.opacity,
+                    }}
+                    vectorEffect="non-scaling-stroke"
+                    markerEnd={`url(#dui-map-arrow-${edge.stroke === "var(--primary)" ? "primary" : edge.stroke === "var(--foreground)" ? "foreground" : "link"})`}
+                  >
+                    <title>{edge.ariaLabel}</title>
+                  </path>
+                </g>
+              ))}
+          </g>
+        </svg>
+        <div className="map-edge-label-plane" aria-hidden="true">
+          <div ref={edgeLabelContentRef} className="map-edge-label-content">
+            {edgeVisuals.map((edge) =>
+              edge.label ? (
+                <div
+                  key={edge.id}
+                  className="map-edge-label"
+                  style={{
+                    transform: `translate(-50%, -50%) translate(${edge.labelPoint.x}px, ${edge.labelPoint.y}px)`,
+                    fontSize: `${labelFontSize}px`,
+                  }}
+                >
+                  {edge.label}
+                </div>
+              ) : null,
+            )}
+          </div>
+        </div>
+        <div className="map-card-plane">
+          <div ref={cardContentRef} className="map-card-plane-content">
+            {layout.nodes.map((placed) => {
+              const isSelected = placed.screen.id === selectedId;
+              const isRelated = Boolean(
+                dimming &&
+                !isSelected &&
+                layout.links.some(
+                  (link) =>
+                    (link.source === selectedId && link.target === placed.screen.id) ||
+                    (link.target === selectedId && link.source === placed.screen.id),
+                ),
+              );
+              const screenDiff = diffsByPath?.[placed.screen.path];
+              const height = heights.get(placed.screen.id) ?? placed.frameHeight + 64;
+              const cell = cardCell(placed.screen, width);
+              return (
+                <div
+                  key={placed.screen.id}
+                  className="react-flow__node denovo-html-node"
+                  data-id={placed.screen.id}
+                  // Card bodies can contain their own controls, so a native button would nest them.
+                  // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+                  role="button"
+                  tabIndex={0}
+                  aria-label={placed.screen.id}
+                  onClick={onCardClick}
+                  onKeyDown={onCardKeyDown}
+                  onPointerEnter={onCardPointerEnter}
+                  onPointerLeave={onCardPointerLeave}
+                  style={{
+                    width: cardWidth,
+                    height,
+                    transform: `translate(${placed.position.x}px, ${placed.position.y}px)`,
+                  }}
+                >
+                  <MeasuredCard
+                    id={placed.screen.id}
+                    cardWidth={cardWidth}
+                    cell={cell}
+                    snapshotWanted={wantsSnapshotFrame(
+                      cell,
+                      screenDiff,
+                      camera,
+                      cardWidth,
+                      placed.position,
+                      height,
+                    )}
+                    small={cardWidth * cameraZoom * devicePixelRatio <= THUMBNAIL_WIDTH}
+                    selected={isSelected}
+                    related={isRelated}
+                    anchors={anchors.get(placed.screen.id)}
+                    screen={placed.screen}
+                    width={width}
+                    liveRun={liveRun}
+                    sourceModel={sourceModel}
+                    modelRenderer={modelRenderer}
+                    modelHeight={modelHeight}
+                    modelInput={modelInput}
+                    sourceInputs={sourceInputs}
+                    requestedState={requestedState}
+                    onSelectSourceState={onSelectSourceState}
+                    dimmed={Boolean(diffActive && !screenDiff)}
+                    openComments={openCommentsByPath?.[placed.screen.path] ?? 0}
+                    imageUrl={imageUrl}
+                    screenDiff={screenDiff}
+                    diffVisualMode={diffVisualMode}
+                    beforeRunKey={beforeRunKey}
+                    afterRunKey={afterRunKey}
+                    frameHeight={placed.frameHeight}
+                    onHeight={onHeight}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="map-toolbar">
+        <div
+          className={`react-flow__controls map-canvas-controls ${desktop ? "vertical" : "horizontal"}`}
+        >
+          <ControlButton
+            label={t.zoomIn}
+            className="react-flow__controls-zoomin"
+            title={`${t.zoomIn} (+)`}
+            onClick={() => {
+              const runtime = runtimeRef.current;
+              if (!runtime) return;
+              const viewport = viewportOf(runtime);
+              runtime.current.setViewState(
+                zoomCanvas2DViewAt(
+                  runtime.current.viewState,
+                  clampZoom(runtime.current.viewState.zoom * 1.2),
+                  [viewport.width / 2, viewport.height / 2],
+                ),
+              );
+            }}
+          >
+            <Plus aria-hidden="true" />
+          </ControlButton>
+          <ControlButton
+            label={t.zoomOut}
+            className="react-flow__controls-zoomout"
+            title={`${t.zoomOut} (-)`}
+            onClick={() => {
+              const runtime = runtimeRef.current;
+              if (!runtime) return;
+              const viewport = viewportOf(runtime);
+              runtime.current.setViewState(
+                zoomCanvas2DViewAt(
+                  runtime.current.viewState,
+                  clampZoom(runtime.current.viewState.zoom / 1.2),
+                  [viewport.width / 2, viewport.height / 2],
+                ),
+              );
+            }}
+          >
+            <Minus aria-hidden="true" />
+          </ControlButton>
+          <ControlButton
+            label={t.fitView}
+            className="react-flow__controls-fitview"
+            title={`${t.fitView} (!)`}
+            onClick={fitNow}
+          >
+            <Maximize aria-hidden="true" />
+          </ControlButton>
           {desktop && (
             <>
               <ControlButton
+                label={t.findScreen}
+                title={`${t.findScreen} (⌘/Ctrl K)`}
                 onClick={openSearch}
-                aria-label={t.findScreen}
-                title={t.findScreen + " (⌘/Ctrl K)"}
-                aria-keyshortcuts="Meta+K Control+K"
               >
                 <Search aria-hidden="true" />
               </ControlButton>
               <ControlButton
+                label={t.miniMap}
+                pressed={miniMap}
                 onClick={() => setMiniMap((open) => !open)}
-                aria-label={t.miniMap}
-                aria-pressed={miniMap}
-                title={t.miniMap}
               >
                 <MapIcon aria-hidden="true" />
               </ControlButton>
             </>
           )}
-          <ZoomOneToOneButton
-            fitOptions={fitOptions}
-            target={layout.nodes.find((n) => n.screen.id === selectedId) ?? layout.nodes[0]}
-            cardWidth={cardWidth}
-            frameHeight={frameHeight}
-          />
-        </Controls>
+          <ControlButton
+            label={t.zoomOneToOne}
+            title={`${t.zoomOneToOne} (0)`}
+            onClick={() => {
+              const runtime = runtimeRef.current;
+              const target =
+                layout.nodes.find((n) => n.screen.id === selectedId) ?? layout.nodes[0];
+              if (!runtime || !target) return;
+              const viewport = viewportOf(runtime);
+              const focusH = Math.min(target.frameHeight, 800);
+              runtime.current.setViewState({
+                offset: [
+                  viewport.width / 2 - (target.position.x + cardWidth / 2),
+                  viewport.height / 2 - (target.position.y + focusH / 2),
+                ],
+                zoom: 1,
+              } as Canvas2DViewState);
+            }}
+          >
+            <span className="zoom-1x-label">1:1</span>
+          </ControlButton>
+        </div>
         {mapOptions}
       </div>
-    </ReactFlow>
+    </div>
   );
 }

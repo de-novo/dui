@@ -74,6 +74,90 @@ pub const SURFACE_ELECTRON_DESKTOP: &str = "electron-desktop";
 pub const SURFACE_UNIVERSAL_TUI: &str = "universal-tui";
 pub const SURFACE_ANDROID_MOBILE: &str = "android-mobile";
 pub const SURFACE_IOS_MOBILE: &str = "ios-mobile";
+pub const SURFACE_RUST: &str = "rust";
+
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ProjectSurfaceSignals {
+    pub has_package_json: bool,
+    pub has_vite: bool,
+    pub has_next: bool,
+    pub has_static_html: bool,
+    pub has_cargo_toml: bool,
+    pub has_android_manifest: bool,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct UnsupportedSurface {
+    pub surface: &'static str,
+    pub manifest: Option<&'static str>,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum MapSurfaceResolution {
+    ExplicitHost,
+    DetectedHost(&'static str),
+    ViteDiscovery,
+    Unsupported(UnsupportedSurface),
+}
+
+pub fn classify_map_surface(
+    manifest: &Value,
+    signals: &ProjectSurfaceSignals,
+) -> MapSurfaceResolution {
+    if let Some(host) = manifest.get("host").and_then(Value::as_str) {
+        return if host == "vite" {
+            MapSurfaceResolution::ViteDiscovery
+        } else {
+            MapSurfaceResolution::ExplicitHost
+        };
+    }
+    if resolve_surface_id(manifest) == SURFACE_GPUI_DESKTOP {
+        let reason = if signals.has_cargo_toml {
+            "Rust/GPUI desktop surface discovery is not supported by `dui map` (found Cargo.toml with GPUI manifest); use `dui run PROJECT MANIFEST` for explicit GPUI fixture capture"
+        } else {
+            "Rust/GPUI desktop surface discovery is not supported by `dui map`; use `dui run PROJECT MANIFEST` for explicit GPUI fixture capture"
+        };
+        return MapSurfaceResolution::Unsupported(UnsupportedSurface {
+            surface: SURFACE_GPUI_DESKTOP,
+            manifest: signals.has_cargo_toml.then_some("Cargo.toml"),
+            reason: reason.to_owned(),
+        });
+    }
+    if let Some(surface) = manifest.get("surface").and_then(Value::as_str) {
+        match surface {
+            "android" | "android-mobile" => return MapSurfaceResolution::DetectedHost("android"),
+            "ios" | "ios-mobile" => return MapSurfaceResolution::DetectedHost("ios"),
+            "tui" | "universal-tui" => return MapSurfaceResolution::DetectedHost("pty"),
+            "electron" | "electron-desktop" => {
+                return MapSurfaceResolution::DetectedHost("electron");
+            }
+            "next" | "nextjs" | "nextjs-web" => return MapSurfaceResolution::DetectedHost("next"),
+            _ => {}
+        }
+    }
+    if signals.has_next && !signals.has_vite {
+        return MapSurfaceResolution::DetectedHost("next");
+    }
+    if !signals.has_vite && signals.has_static_html && !signals.has_package_json {
+        return MapSurfaceResolution::DetectedHost("static");
+    }
+    if signals.has_vite || signals.has_package_json {
+        return MapSurfaceResolution::ViteDiscovery;
+    }
+    if signals.has_android_manifest {
+        return MapSurfaceResolution::DetectedHost("android");
+    }
+    if signals.has_cargo_toml {
+        return MapSurfaceResolution::Unsupported(UnsupportedSurface {
+            surface: SURFACE_RUST,
+            manifest: Some("Cargo.toml"),
+            reason: "Rust surface discovery is not supported by `dui map` (found Cargo.toml without a supported web or mobile host)"
+                .to_owned(),
+        });
+    }
+    MapSurfaceResolution::ViteDiscovery
+}
 
 pub fn resolve_surface_id(manifest: &Value) -> &'static str {
     if let Some(surface) = manifest.get("surface").and_then(Value::as_str) {
@@ -183,5 +267,72 @@ mod tests {
             let serialized = serde_json::to_string(&kind).expect("serialize surface kind");
             assert_eq!(serialized, format!("\"{kind}\""));
         }
+    }
+
+    #[test]
+    fn classifies_rust_android_and_web_map_surfaces_deterministically() {
+        let gpui_manifest = json!({"runtime": "gpui-kit", "path": "/settings", "widths": [480]});
+        let gpui_signals = ProjectSurfaceSignals {
+            has_cargo_toml: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            classify_map_surface(&gpui_manifest, &gpui_signals),
+            MapSurfaceResolution::Unsupported(UnsupportedSurface {
+                surface: SURFACE_GPUI_DESKTOP,
+                manifest: Some("Cargo.toml"),
+                ..
+            })
+        ));
+
+        let desktop_signals = ProjectSurfaceSignals {
+            has_cargo_toml: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            classify_map_surface(&json!({}), &desktop_signals),
+            MapSurfaceResolution::Unsupported(UnsupportedSurface {
+                surface: SURFACE_RUST,
+                manifest: Some("Cargo.toml"),
+                ..
+            })
+        ));
+
+        let hybrid_web_signals = ProjectSurfaceSignals {
+            has_cargo_toml: true,
+            has_package_json: true,
+            has_vite: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            classify_map_surface(&json!({}), &hybrid_web_signals),
+            MapSurfaceResolution::ViteDiscovery
+        );
+
+        let hybrid_static_signals = ProjectSurfaceSignals {
+            has_cargo_toml: true,
+            has_static_html: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            classify_map_surface(&json!({}), &hybrid_static_signals),
+            MapSurfaceResolution::DetectedHost("static")
+        );
+
+        let android_signals = ProjectSurfaceSignals {
+            has_android_manifest: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            classify_map_surface(&json!({}), &android_signals),
+            MapSurfaceResolution::DetectedHost("android")
+        );
+        assert_eq!(
+            classify_map_surface(
+                &json!({"host": "android", "widths": [1080]}),
+                &android_signals
+            ),
+            MapSurfaceResolution::ExplicitHost
+        );
     }
 }

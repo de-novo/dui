@@ -1,0 +1,101 @@
+{
+  "integratedCommit": "d593183567d057a90b5db80ef5582948a0378b1d",
+  "binary": "/home/user/dui/target/release/dui",
+  "findings": [
+    {
+      "name": "map appRoot exit",
+      "ok": true,
+      "detail": "status 0 screens 2 stderr "
+    },
+    {
+      "name": "workspace-relative ids",
+      "ok": true,
+      "detail": "{\"files\":[\"apps/shop/src/app/(counter)/layout.tsx\",\"apps/shop/src/app/(counter)/orders/page.tsx\",\"apps/shop/src/app/(counter)/tickets/page.tsx\",\"apps/shop/src/app/layout.tsx\",\"packages/catalog/src/orders.ts\"],\"screens\":[{\"id\":\"route:/orders\",\"route\":\"/orders\",\"file\":\"apps/shop/src/app/(counter)/orders/page.tsx\",\"component\":\"next-app-router:/orders#route\"},{\"id\":\"route:/tickets\",\"route\":\"/tickets\",\"file\":\"apps/shop/src/app/(counter)/tickets/page.tsx\",\"component\":\"next-app-router:/tickets#route\"}]}"
+    },
+    {
+      "name": "sibling excluded",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "alias resolved from workspace root",
+      "ok": true,
+      "detail": "packages/catalog/src/orders.ts"
+    },
+    {
+      "name": "archive project is the workspace",
+      "ok": true,
+      "detail": "{\"snapshotRoot\":\"/tmp/dui-507-home-Ct07RS/workspace\",\"snapshotApp\":\"\",\"workspace\":\"/tmp/dui-507-home-Ct07RS/workspace\"}"
+    },
+    {
+      "name": "nested layout and page strings",
+      "ok": true,
+      "detail": "shell/group/page present in model"
+    },
+    {
+      "name": "colliding route is the selected member",
+      "ok": true,
+      "detail": "[{\"id\":\"route:/orders\",\"route\":\"/orders\",\"file\":\"apps/shop/src/app/(counter)/orders/page.tsx\",\"component\":\"next-app-router:/orders#route\"},{\"id\":\"route:/tickets\",\"route\":\"/tickets\",\"file\":\"apps/shop/src/app/(counter)/tickets/page.tsx\",\"component\":\"next-app-router:/tickets#route\"}]"
+    },
+    {
+      "name": "default no-config project root",
+      "ok": true,
+      "detail": "[\"src/app/(counter)/layout.tsx\",\"src/app/(counter)/orders/page.tsx\",\"src/app/(counter)/tickets/page.tsx\",\"src/app/layout.tsx\"]"
+    },
+    {
+      "name": "reject traversal",
+      "ok": true,
+      "detail": "status 2 {\"reason\":\"appRoot must be inside the mapped workspace\",\"status\":\"error\"}\n\n"
+    },
+    {
+      "name": "reject absolute",
+      "ok": true,
+      "detail": "status 2 {\"reason\":\"appRoot must be inside the mapped workspace\",\"status\":\"error\"}\n\n"
+    },
+    {
+      "name": "reject escaping symlink",
+      "ok": true,
+      "detail": "status 2 {\"reason\":\"appRoot must be a directory inside the mapped workspace\",\"status\":\"error\"}\n\n"
+    }
+  ],
+  "selected": {
+    "status": 0,
+    "output": "/tmp/dui-507-home-Ct07RS/.dui/projects/d52fe69461f06c31a26031e766467233856b22d5740f081f4f9077429f45d16c/runs/0001795894570500-HWbzMN",
+    "files": [
+      "apps/shop/src/app/(counter)/layout.tsx",
+      "apps/shop/src/app/(counter)/orders/page.tsx",
+      "apps/shop/src/app/(counter)/tickets/page.tsx",
+      "apps/shop/src/app/layout.tsx",
+      "packages/catalog/src/orders.ts"
+    ],
+    "screens": [
+      {
+        "id": "route:/orders",
+        "route": "/orders",
+        "file": "apps/shop/src/app/(counter)/orders/page.tsx",
+        "component": "next-app-router:/orders#route"
+      },
+      {
+        "id": "route:/tickets",
+        "route": "/tickets",
+        "file": "apps/shop/src/app/(counter)/tickets/page.tsx",
+        "component": "next-app-router:/tickets#route"
+      }
+    ],
+    "snapshot": {
+      "projectRoot": "/tmp/dui-507-home-Ct07RS/workspace",
+      "app": "",
+      "worktree": null
+    },
+    "sourceModelError": null
+  },
+  "plain": {
+    "status": 0,
+    "files": [
+      "src/app/(counter)/layout.tsx",
+      "src/app/(counter)/orders/page.tsx",
+      "src/app/(counter)/tickets/page.tsx",
+      "src/app/layout.tsx"
+    ]
+  }
+}

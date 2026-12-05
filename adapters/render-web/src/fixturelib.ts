@@ -1,0 +1,1160 @@
+import type { Json } from "./cells.js";
+
+export type SceneDecl = {
+  property: string;
+  value: Json;
+  when?: Json;
+};
+
+export type SceneNode = {
+  id: string;
+  tag?: string;
+  role?: string;
+  text?: string;
+  props?: Record<string, unknown>;
+  style?: SceneDecl[];
+  children?: SceneNode[];
+  target?: boolean;
+};
+
+export type View = { width: number; height: number };
+export const VIEWS: View[] = [
+  { width: 390, height: 844 },
+  { width: 1440, height: 920 },
+];
+
+export const FONT_SCALE = 1.5;
+export const STAGE_WIDTH = 180;
+export const STAGE_HEIGHT = 120;
+export const TARGET_STAGE = { x: 0, y: 0, width: STAGE_WIDTH, height: STAGE_HEIGHT };
+export const REFERENCE_STAGE = { x: 0, y: 130, width: STAGE_WIDTH, height: STAGE_HEIGHT };
+export const BASELINE_STAGE = { x: 0, y: 260, width: STAGE_WIDTH, height: STAGE_HEIGHT };
+
+export const length = (value: number, unit = "px"): Json => ({ kind: "length", value, unit });
+export const number = (value: number): Json => ({ kind: "number", value });
+export const color = (value: string): Json => ({ kind: "color", value });
+export const keyword = (value: string): Json => ({ kind: "keyword", value });
+export const decl = (property: string, value: Json, when?: Json): SceneDecl => ({
+  property,
+  value,
+  when,
+});
+
+export const LENGTH_EXAMPLES: Record<string, number> = {
+  px: 24,
+  rem: 1.5,
+  em: 1.2,
+  percent: 30,
+  pt: 18,
+  dp: 24,
+  vw: 6,
+  vh: 3,
+  svw: 6,
+  svh: 3,
+  lvw: 6,
+  lvh: 3,
+  dvw: 6,
+  dvh: 3,
+  vmin: 6,
+  vmax: 2,
+  sp: 16,
+};
+
+export function htmlEscape(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export function attrEscape(value: string): string {
+  return htmlEscape(value).replaceAll("'", "&#39;");
+}
+
+export function lengthCss(value: Json, _view: View): string {
+  const amount = Number(value.value);
+  switch (value.unit) {
+    case "percent":
+      return `${amount}%`;
+    case "dp":
+      return `${amount}px`;
+    case "sp":
+      return `${amount * FONT_SCALE}px`;
+    default:
+      return `${amount}${value.unit}`;
+  }
+}
+
+export function scalarCss(value: Json | undefined, view: View): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "length") return lengthCss(value, view);
+  if (value.kind === "clamp") {
+    return `clamp(${lengthCss(value.min, view)}, ${lengthCss(value.preferred, view)}, ${lengthCss(value.max, view)})`;
+  }
+  if (value.kind === "number") return String(value.value);
+  if (value.kind === "color") return value.value;
+  if (value.kind === "keyword") return value.value;
+  return undefined;
+}
+
+function keywordOf(value: Json | undefined): string | undefined {
+  return value?.kind === "keyword" ? String(value.value) : undefined;
+}
+
+function sizeCss(value: Json | undefined, view: View): string | undefined {
+  const keywordValue = keywordOf(value);
+  if (keywordValue === "auto") return "auto";
+  if (keywordValue === "fill") return "100%";
+  if (keywordValue === "fit") return "fit-content";
+  return scalarCss(value, view);
+}
+
+function trackCss(track: Json | string, view: View): string {
+  if (typeof track === "string") return track;
+  if (track.fr !== undefined) return `${track.fr}fr`;
+  if (track.min !== undefined)
+    return `minmax(${trackCss(track.min, view)}, ${trackCss(track.max, view)})`;
+  return lengthCss(track, view);
+}
+
+function transformCss(value: Json | undefined, view: View): string | undefined {
+  if (!value || value.kind !== "transforms") return undefined;
+  return [...(value.operations ?? [])]
+    .reverse()
+    .map((operation: Json) => {
+      if (operation.translate) {
+        return `translate(${lengthCss(operation.translate.x, view)}, ${lengthCss(operation.translate.y, view)})`;
+      }
+      if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
+      if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
+      return "";
+    })
+    .filter(Boolean)
+    .join(" ");
+}
+
+function push(css: string[], property: string, value: string | undefined): void {
+  if (value !== undefined && value !== "") css.push(`${property}: ${value}`);
+}
+
+function pushLength(
+  css: string[],
+  property: string,
+  modelProperty: string,
+  value: Json | undefined,
+  view: View,
+): void {
+  void modelProperty;
+  push(css, property, scalarCss(value, view));
+}
+
+function pushNumber(css: string[], property: string, value: Json | undefined): void {
+  if (value?.kind === "number") push(css, property, String(value.value));
+}
+
+function pushColor(css: string[], property: string, value: Json | undefined): void {
+  if (value?.kind === "color") push(css, property, value.value);
+}
+
+function pushKeyword(css: string[], property: string, value: Json | undefined): void {
+  const keywordValue = keywordOf(value);
+  if (keywordValue !== undefined) push(css, property, keywordValue);
+}
+
+/**
+ * Independent browser-native rendering of one neutral declaration. This is the oracle the
+ * adapter is compared with; custom neutral concepts are expanded explicitly instead of
+ * reusing adapter code.
+ */
+export function referenceCssFor(
+  property: string,
+  value: Json,
+  view: View,
+  allValues: Record<string, Json> = {},
+): string[] {
+  const css: string[] = [];
+  const scalar = scalarCss(value, view);
+  const keywordValue = keywordOf(value);
+  switch (property) {
+    case "display":
+    case "overflowX":
+      push(css, property === "overflowX" ? "overflow-x" : property, scalar);
+      break;
+    case "overflowY":
+      push(css, "overflow-y", scalar);
+      break;
+    case "direction":
+      if (keywordValue === "row" || keywordValue === "column") {
+        css.push("display: flex", `flex-direction: ${keywordValue}`);
+      } else if (keywordValue === "overlay") {
+        css.push("display: grid");
+      }
+      break;
+    case "alignItems": {
+      const mapped =
+        keywordValue === "start"
+          ? "flex-start"
+          : keywordValue === "end"
+            ? "flex-end"
+            : keywordValue;
+      push(css, "align-items", mapped);
+      break;
+    }
+    case "justifyContent": {
+      const mapped = keywordValue
+        ?.replace(/^start$/, "flex-start")
+        .replace(/^end$/, "flex-end")
+        .replace(/([a-z])([A-Z])/g, "$1-$2")
+        .toLowerCase();
+      push(css, "justify-content", mapped);
+      break;
+    }
+    case "justifyItems":
+    case "justifySelf":
+    case "alignSelf":
+    case "alignContent": {
+      const flexEdges = property === "alignSelf" || property === "alignContent";
+      const mapped = keywordValue
+        ?.replace(/^start$/, flexEdges ? "flex-start" : "start")
+        .replace(/^end$/, flexEdges ? "flex-end" : "end")
+        .replace(/([a-z])([A-Z])/g, "$1-$2")
+        .toLowerCase();
+      const cssProperty = property.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+      push(css, cssProperty, mapped);
+      break;
+    }
+    case "wrap":
+      push(css, "flex-wrap", scalar);
+      break;
+    case "grow":
+      pushNumber(css, "flex-grow", value);
+      break;
+    case "shrink":
+      pushNumber(css, "flex-shrink", value);
+      break;
+    case "order":
+      pushNumber(css, "order", value);
+      break;
+    case "flexBasis":
+      push(css, "flex-basis", scalar);
+      break;
+    case "gridColumnMinimum": {
+      const minimum = keywordValue === "single" ? "0px" : scalar;
+      if (minimum)
+        css.push(
+          `grid-template-columns: repeat(${keywordValue === "single" ? "1" : "auto-fit"}, minmax(${minimum}, 1fr))`,
+        );
+      break;
+    }
+    case "rowGap":
+      pushLength(css, "row-gap", property, value, view);
+      break;
+    case "columnGap":
+      pushLength(css, "column-gap", property, value, view);
+      break;
+    case "gap":
+      pushLength(css, "gap", property, value, view);
+      break;
+    case "paddingTop":
+      pushLength(css, "padding-top", property, value, view);
+      break;
+    case "paddingBottom":
+      pushLength(css, "padding-bottom", property, value, view);
+      break;
+    case "paddingStart":
+      pushLength(css, "padding-inline-start", property, value, view);
+      break;
+    case "paddingEnd":
+      pushLength(css, "padding-inline-end", property, value, view);
+      break;
+    case "marginTop":
+    case "marginBottom":
+    case "marginStart":
+    case "marginEnd": {
+      const name = property
+        .replace("Start", "InlineStart")
+        .replace("End", "InlineEnd")
+        .replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+        .replace("inline-start", "inline-start")
+        .replace("inline-end", "inline-end");
+      push(css, name, keywordValue ?? scalar);
+      break;
+    }
+    case "width":
+    case "height":
+    case "minWidth":
+    case "maxWidth":
+    case "minHeight":
+    case "maxHeight": {
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      push(css, name, sizeCss(value, view));
+      break;
+    }
+    case "color":
+      pushColor(css, "color", value);
+      break;
+    case "background":
+      pushColor(css, "background-color", value);
+      break;
+    case "borderColor":
+      pushColor(css, "border-color", value);
+      break;
+    case "opacity":
+      pushNumber(css, "opacity", value);
+      break;
+    case "fontFamily":
+      if (value.kind === "keyword") push(css, "font-family", value.value);
+      break;
+    case "fontSize":
+      pushLength(css, "font-size", property, value, view);
+      break;
+    case "fontWeight":
+      pushNumber(css, "font-weight", value);
+      break;
+    case "fontStyle":
+      pushKeyword(css, "font-style", value);
+      break;
+    case "lineHeight": {
+      const spacing = scalarCss(allValues.lineSpacing, view);
+      if (spacing) {
+        const base = value.kind === "number" ? `${value.value}em` : scalar;
+        push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
+      } else if (value.kind === "number") {
+        push(css, "line-height", String(value.value));
+      } else {
+        pushLength(css, "line-height", property, value, view);
+      }
+      break;
+    }
+    case "lineSpacing": {
+      const baseValue = allValues.lineHeight;
+      const base =
+        baseValue?.kind === "number" ? `${baseValue.value}em` : scalarCss(baseValue, view);
+      const spacing = scalarCss(value, view);
+      if (spacing) push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
+      break;
+    }
+    case "letterSpacing":
+      pushLength(css, "letter-spacing", property, value, view);
+      break;
+    case "textAlign":
+      pushKeyword(css, "text-align", value);
+      break;
+    case "textDecorationLine":
+      pushKeyword(css, "text-decoration-line", value);
+      break;
+    case "borderCollapse":
+      pushKeyword(css, "border-collapse", value);
+      break;
+    case "verticalAlign":
+      pushKeyword(css, "vertical-align", value);
+      break;
+    case "textTransform":
+      pushKeyword(css, "text-transform", value);
+      break;
+    case "whiteSpace":
+      pushKeyword(css, "white-space", value);
+      break;
+    case "fontOpticalSize":
+      if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
+      else if (value.kind === "length" && value.unit === "px") {
+        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${value.value}`);
+      } else if (scalar) {
+        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${scalar}`);
+      }
+      break;
+    case "backdropBlur":
+      if (scalar) push(css, "backdrop-filter", `blur(${scalar})`);
+      break;
+    case "position":
+      pushKeyword(css, "position", value);
+      break;
+    case "top":
+    case "right":
+    case "bottom":
+    case "left":
+      push(css, property, keywordValue ?? scalar);
+      break;
+    case "zIndex":
+      if (value.kind === "number") push(css, "z-index", String(value.value));
+      else pushKeyword(css, "z-index", value);
+      break;
+    case "borderRadius":
+      pushLength(css, "border-radius", property, value, view);
+      break;
+    case "borderWidth":
+      pushLength(css, "border-width", property, value, view);
+      break;
+    case "borderTopLeftRadius":
+    case "borderTopRightRadius":
+    case "borderBottomRightRadius":
+    case "borderBottomLeftRadius":
+    case "borderTopWidth":
+    case "borderRightWidth":
+    case "borderBottomWidth":
+    case "borderLeftWidth": {
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      pushLength(css, name, property, value, view);
+      break;
+    }
+    case "borderStyle":
+    case "borderTopStyle":
+    case "borderRightStyle":
+    case "borderBottomStyle":
+    case "borderLeftStyle": {
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      pushKeyword(css, name, value);
+      break;
+    }
+    case "borderTopColor":
+    case "borderRightColor":
+    case "borderBottomColor":
+    case "borderLeftColor": {
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+      pushColor(css, name, value);
+      break;
+    }
+    case "dotRadius":
+    case "dotColor":
+    case "tileWidth":
+    case "tileHeight": {
+      const radius = scalarCss(allValues.dotRadius ?? length(1), view) ?? "1px";
+      const dot = scalarCss(allValues.dotColor ?? color("#000000"), view) ?? "#000000";
+      const width = scalarCss(allValues.tileWidth ?? length(8), view) ?? "8px";
+      const height = scalarCss(allValues.tileHeight ?? length(8), view) ?? "8px";
+      css.push(
+        `background-image: radial-gradient(circle at center, ${dot} 0, ${dot} ${radius}, transparent ${radius}, transparent 100%)`,
+        `background-size: ${width} ${height}`,
+      );
+      break;
+    }
+    case "boxShadow":
+      if (value.kind === "keyword") push(css, "box-shadow", value.value);
+      break;
+    case "shadowX":
+    case "shadowY":
+    case "shadowBlur":
+    case "shadowSpread":
+    case "shadowColor": {
+      if (!allValues.boxShadow) {
+        const part = (entry: Json | undefined, fallback: string) =>
+          scalarCss(entry, view) ?? fallback;
+        push(
+          css,
+          "box-shadow",
+          `${part(allValues.shadowX, "0px")} ${part(allValues.shadowY, "0px")} ${part(allValues.shadowBlur, "0px")} ${part(allValues.shadowSpread, "0px")} ${part(allValues.shadowColor, "#000000")}`,
+        );
+      }
+      break;
+    }
+    case "writingDirection":
+      pushKeyword(css, "direction", value);
+      break;
+    case "boxSizing":
+      pushKeyword(css, "box-sizing", value);
+      break;
+    case "gridTemplateColumns":
+    case "gridTemplateRows": {
+      if (value.kind === "tracks") {
+        const name =
+          property === "gridTemplateColumns" ? "grid-template-columns" : "grid-template-rows";
+        push(
+          css,
+          name,
+          value.tracks.map((track: Json | string) => trackCss(track, view)).join(" "),
+        );
+      }
+      break;
+    }
+    case "gridColumnStart":
+    case "gridRowStart": {
+      const name = property === "gridColumnStart" ? "grid-column-start" : "grid-row-start";
+      if (value.kind === "number") push(css, name, String(value.value));
+      else pushKeyword(css, name, value);
+      break;
+    }
+    case "gridColumnEnd":
+    case "gridRowEnd": {
+      const name = property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
+      if (value.kind === "number") push(css, name, String(value.value));
+      else pushKeyword(css, name, value);
+      break;
+    }
+    case "gridColumnSpan":
+    case "gridRowSpan": {
+      const end = property === "gridColumnSpan" ? allValues.gridColumnEnd : allValues.gridRowEnd;
+      if (!end && value.kind === "number") {
+        push(
+          css,
+          property === "gridColumnSpan" ? "grid-column-end" : "grid-row-end",
+          `span ${value.value}`,
+        );
+      }
+      break;
+    }
+    case "transform":
+      push(css, "transform", transformCss(value, view));
+      break;
+    case "transformOriginX":
+    case "transformOriginY": {
+      const x =
+        scalarCss(property === "transformOriginX" ? value : allValues.transformOriginX, view) ??
+        "center";
+      const y =
+        scalarCss(property === "transformOriginY" ? value : allValues.transformOriginY, view) ??
+        "center";
+      push(css, "transform-origin", `${x} ${y}`);
+      break;
+    }
+    case "isolation":
+      pushKeyword(css, "isolation", value);
+      break;
+    default:
+      break;
+  }
+  return css;
+}
+
+const INHERITED_PROPERTIES = new Set([
+  "borderCollapse",
+  "color",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "letterSpacing",
+  "lineHeight",
+  "textAlign",
+  "textTransform",
+  "whiteSpace",
+  "writingDirection",
+]);
+
+const LOCATION: Json = {
+  file: "src/Fixture.tsx",
+  line: 1,
+  column: 1,
+  start: 0,
+  end: 1,
+};
+
+function styleSource(text: string): Json {
+  return { syntax: "inline", text, location: LOCATION };
+}
+
+function literalExpr(value: unknown): Json {
+  return { kind: "literal", value };
+}
+
+function clone<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function findTarget(node: SceneNode): SceneNode | undefined {
+  if (node.target) return node;
+  for (const child of node.children ?? []) {
+    const found = findTarget(child);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function modelNode(node: SceneNode): Json {
+  const children: Json[] = [];
+  if (node.text !== undefined) {
+    children.push({
+      kind: "text",
+      id: `${node.id}/text`,
+      parts: [literalExpr(node.text)],
+      location: LOCATION,
+    });
+  }
+  for (const child of node.children ?? []) children.push(modelNode(child));
+  const props: Record<string, Json> = {};
+  for (const [name, value] of Object.entries(node.props ?? {})) props[name] = literalExpr(value);
+  const out: Json = {
+    kind: "element",
+    id: node.id,
+    tag: node.tag ?? "div",
+    location: LOCATION,
+  };
+  if (node.role) out.role = node.role;
+  if (Object.keys(props).length) out.props = props;
+  if (node.style?.length) {
+    out.style = node.style.map((entry) => ({
+      property: entry.property,
+      value: entry.value,
+      ...(entry.when ? { when: entry.when } : {}),
+      from: styleSource(`${entry.property}: fixture`),
+    }));
+  }
+  if (children.length) out.children = children;
+  return out;
+}
+
+function tokenDefinitions(tokens: Json[]): Json[] {
+  return tokens.map((token) => ({
+    id: token.id,
+    name: token.name,
+    group: token.group ?? "other",
+    value: token.value,
+    syntax: "theme",
+    location: LOCATION,
+  }));
+}
+
+export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
+  const model: Json = {
+    schemaVersion: 1,
+    extractor: { name: "dui-render-web-fixture", version: "0.2.0" },
+    files: [
+      {
+        path: "src/Fixture.tsx",
+        language: "typescript",
+        sha256: "0000000000000000000000000000000000000000000000000000000000000000",
+      },
+    ],
+    components: [
+      {
+        id: "src/Fixture.tsx#Fixture",
+        name: "Fixture",
+        location: LOCATION,
+        root: modelNode(root),
+      },
+    ],
+  };
+  if (tokens.length) model.tokens = tokenDefinitions(tokens);
+  return model;
+}
+
+function resolveSceneValue(
+  value: Json,
+  property: string,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+): Json | undefined {
+  if (value.kind === "unresolved") return undefined;
+  if (value.kind === "token") return value.resolved ?? tokens.get(value.token)?.value;
+  if (value.kind === "keyword" && value.value === "inherit") return parentValues[property];
+  return value;
+}
+
+function nodeValues(
+  node: SceneNode,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+): Record<string, Json> {
+  const values: Record<string, Json> = {};
+  for (const property of INHERITED_PROPERTIES) {
+    if (parentValues[property]) values[property] = parentValues[property];
+  }
+  for (const declaration of node.style ?? []) {
+    const resolved = resolveSceneValue(
+      declaration.value,
+      declaration.property,
+      parentValues,
+      tokens,
+    );
+    if (resolved) values[declaration.property] = resolved;
+  }
+  return values;
+}
+
+function referenceTag(node: SceneNode): string {
+  if (node.role === "container") return "div";
+  if (node.role === "text") return "span";
+  if (node.role === "image") return "img";
+  if (node.role === "button") return "button";
+  if (node.role === "textField") return "input";
+  if (node.role === "list") return "ul";
+  if (node.role === "listItem") return "li";
+  if (node.role === "scroll") return "div";
+  if (node.role === "link") return "a";
+  return node.tag ?? "div";
+}
+
+function referenceAttributes(node: SceneNode): string {
+  const attributes: string[] = [];
+  for (const [name, value] of Object.entries(node.props ?? {})) {
+    if (name.startsWith("on") || value === undefined || value === null) continue;
+    if (typeof value === "boolean") {
+      if (value) attributes.push(name);
+    } else {
+      attributes.push(`${name}="${attrEscape(String(value))}"`);
+    }
+  }
+  const tag = referenceTag(node);
+  if (tag === "img" && !attributes.some((attribute) => attribute.startsWith("alt")))
+    attributes.push('alt=""');
+  if (tag === "a" && !attributes.some((attribute) => attribute.startsWith("href")))
+    attributes.push('href="#"');
+  return attributes.length ? ` ${attributes.join(" ")}` : "";
+}
+
+function referenceHtmlNode(
+  node: SceneNode,
+  parentValues: Record<string, Json>,
+  tokens: Map<string, Json>,
+  view: View,
+): string {
+  const values = nodeValues(node, parentValues, tokens);
+  const css: string[] = [];
+  const declared = new Set<string>();
+  for (const declaration of node.style ?? []) {
+    const resolved = resolveSceneValue(
+      declaration.value,
+      declaration.property,
+      parentValues,
+      tokens,
+    );
+    if (!resolved) continue;
+    declared.add(declaration.property);
+    css.push(...referenceCssFor(declaration.property, resolved, view, values));
+  }
+  for (const property of INHERITED_PROPERTIES) {
+    const resolved = values[property];
+    if (resolved && !declared.has(property))
+      css.push(...referenceCssFor(property, resolved, view, values));
+  }
+  const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
+  const children: string[] = [];
+  if (node.text !== undefined) children.push(htmlEscape(node.text));
+  for (const child of node.children ?? []) {
+    let html = referenceHtmlNode(child, values, tokens, view);
+    if (overlay) html = html.replace('style="', 'style="grid-area: 1/1; ');
+    children.push(html);
+  }
+  const tag = referenceTag(node);
+  const style = css.length ? ` style="${attrEscape(css.join("; "))}"` : "";
+  if (["img", "input", "br"].includes(tag)) return `<${tag}${referenceAttributes(node)}${style}>`;
+  return `<${tag}${referenceAttributes(node)}${style}>${children.join("")}</${tag}>`;
+}
+
+export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string {
+  return referenceHtmlNode(
+    scene,
+    {},
+    new Map(tokens.map((token) => [token.id, token] as const)),
+    view,
+  );
+}
+
+export type PreparedScene = {
+  scene: SceneNode;
+  tokens: Json[];
+  input: Json;
+};
+
+export function prepareScene(
+  scene: SceneNode,
+  finalDeclaration: SceneDecl,
+  tokens: Json[] = [],
+  input: Json = {},
+): PreparedScene {
+  const copy = clone(scene);
+  const target = findTarget(copy);
+  if (!target) throw new Error("scene has no target node");
+  target.style = [...(target.style ?? []), finalDeclaration];
+  return { scene: copy, tokens, input: { fontScale: FONT_SCALE, ...input } };
+}
+
+export function sceneArtifacts(
+  prepared: PreparedScene,
+  view: View,
+): {
+  model: Json;
+  referenceHtml: string;
+  baselineHtml: string;
+} {
+  const tokens = new Map(prepared.tokens.map((token) => [token.id, token] as const));
+  const model = baseModel(prepared.scene, prepared.tokens);
+  const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
+  const baselineScene = clone(prepared.scene);
+  const target = findTarget(baselineScene);
+  target?.style?.pop();
+  const baselineHtml = referenceHtmlNode(baselineScene, {}, tokens, view);
+  return { model, referenceHtml, baselineHtml };
+}
+
+export function boxScene(
+  options: {
+    targetStyle?: SceneDecl[];
+    targetText?: string;
+    child?: boolean;
+    targetTag?: string;
+    targetRole?: string;
+    parentStyle?: SceneDecl[];
+  } = {},
+): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+      decl("fontSize", length(20)),
+      decl("color", color("#111111")),
+      decl("position", keyword("relative")),
+      ...(options.parentStyle ?? []),
+    ],
+    children: [
+      {
+        id: "target",
+        tag: options.targetTag ?? "div",
+        role: options.targetRole,
+        target: true,
+        text: options.targetText ?? "Ag\nMoon",
+        style: [
+          decl("width", length(80)),
+          decl("height", length(50)),
+          decl("background", color("#dddddd")),
+          decl("borderWidth", length(2)),
+          decl("borderStyle", keyword("solid")),
+          decl("borderColor", color("#111111")),
+          ...(options.targetStyle ?? []),
+        ],
+        children: options.child
+          ? [
+              {
+                id: "target-child",
+                tag: "div",
+                style: [
+                  decl("width", length(18)),
+                  decl("height", length(18)),
+                  decl("background", color("#ff0000")),
+                ],
+              },
+            ]
+          : [],
+      },
+    ],
+  };
+}
+
+export function flexContainerScene(targetStyle: SceneDecl[] = []): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
+    children: [
+      {
+        id: "target",
+        tag: "div",
+        target: true,
+        style: [
+          decl("display", keyword("flex")),
+          decl("width", length(140)),
+          decl("height", length(80)),
+          decl("background", color("#eeeeee")),
+          ...targetStyle,
+        ],
+        children: [
+          {
+            id: "a",
+            tag: "div",
+            style: [
+              decl("width", length(24)),
+              decl("height", length(24)),
+              decl("background", color("#ff0000")),
+            ],
+          },
+          {
+            id: "b",
+            tag: "div",
+            style: [
+              decl("width", length(30)),
+              decl("height", length(30)),
+              decl("background", color("#0000ff")),
+            ],
+          },
+          {
+            id: "c",
+            tag: "div",
+            style: [
+              decl("width", length(20)),
+              decl("height", length(20)),
+              decl("background", color("#008000")),
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function flexChildScene(targetStyle: SceneDecl[] = []): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("display", keyword("flex")),
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("fontSize", length(20)),
+      decl("background", color("#eeeeee")),
+    ],
+    children: [
+      {
+        id: "before",
+        tag: "div",
+        style: [
+          decl("width", length(24)),
+          decl("height", length(24)),
+          decl("background", color("#ff0000")),
+        ],
+      },
+      {
+        id: "target",
+        tag: "div",
+        target: true,
+        text: "Ag",
+        style: [
+          decl("width", length(30)),
+          decl("height", length(30)),
+          decl("background", color("#0000ff")),
+          ...targetStyle,
+        ],
+      },
+      {
+        id: "after",
+        tag: "div",
+        style: [
+          decl("width", length(24)),
+          decl("height", length(24)),
+          decl("background", color("#008000")),
+        ],
+      },
+    ],
+  };
+}
+
+export function gridScene(targetStyle: SceneDecl[] = [], targetIsChild = false): SceneNode {
+  const containerStyle = [
+    decl("display", keyword("grid")),
+    decl("width", length(150)),
+    decl("height", length(90)),
+    decl("background", color("#eeeeee")),
+  ];
+  const childBase = [
+    decl("width", length(24)),
+    decl("height", length(20)),
+    decl("background", color("#ff0000")),
+  ];
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
+    children: [
+      {
+        id: "grid",
+        tag: "div",
+        target: !targetIsChild,
+        style: [...containerStyle, ...(targetIsChild ? [] : targetStyle)],
+        children: [
+          {
+            id: "target",
+            tag: "div",
+            target: targetIsChild,
+            text: "Ag",
+            style: [...childBase, ...(targetIsChild ? targetStyle : [])],
+          },
+          {
+            id: "b",
+            tag: "div",
+            style: [
+              decl("width", length(24)),
+              decl("height", length(20)),
+              decl("background", color("#0000ff")),
+            ],
+          },
+          {
+            id: "c",
+            tag: "div",
+            style: [
+              decl("width", length(24)),
+              decl("height", length(20)),
+              decl("background", color("#008000")),
+            ],
+          },
+          {
+            id: "d",
+            tag: "div",
+            style: [
+              decl("width", length(22)),
+              decl("height", length(18)),
+              decl("background", color("#aa00aa")),
+            ],
+          },
+          {
+            id: "e",
+            tag: "div",
+            style: [
+              decl("width", length(20)),
+              decl("height", length(18)),
+              decl("background", color("#aa5500")),
+            ],
+          },
+          {
+            id: "f",
+            tag: "div",
+            style: [
+              decl("width", length(18)),
+              decl("height", length(18)),
+              decl("background", color("#008888")),
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function overflowScene(targetStyle: SceneDecl[] = []): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+    ],
+    children: [
+      {
+        id: "target",
+        tag: "div",
+        target: true,
+        style: [
+          decl("width", length(60)),
+          decl("height", length(45)),
+          decl("background", color("#dddddd")),
+          ...targetStyle,
+        ],
+        children: [
+          {
+            id: "wide",
+            tag: "div",
+            style: [
+              decl("width", length(110)),
+              decl("height", length(80)),
+              decl("background", color("#ff0000")),
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+export function positionScene(targetStyle: SceneDecl[] = []): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("position", keyword("relative")),
+      decl("background", color("#eeeeee")),
+    ],
+    children: [
+      {
+        id: "position-spacer",
+        tag: "div",
+        style: [decl("width", length(1)), decl("height", length(30))],
+      },
+      {
+        id: "target",
+        tag: "div",
+        target: true,
+        text: "Ag",
+        style: [
+          decl("width", length(40)),
+          decl("height", length(30)),
+          decl("background", color("#0000ff")),
+          decl("position", keyword("relative")),
+          ...targetStyle,
+        ],
+      },
+      {
+        id: "sibling",
+        tag: "div",
+        style: [
+          decl("width", length(40)),
+          decl("height", length(30)),
+          decl("background", color("#ff0000")),
+          decl("position", keyword("absolute")),
+          decl("top", length(15)),
+          decl("left", length(20)),
+        ],
+      },
+    ],
+  };
+}
+
+export function textScene(targetStyle: SceneDecl[] = [], text = "Ag jy\nMoon lines"): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("fontSize", length(20)),
+      decl("color", color("#111111")),
+    ],
+    children: [
+      {
+        id: "target",
+        tag: "div",
+        target: true,
+        text,
+        style: [
+          decl("width", length(120)),
+          decl("background", color("#eeeeee")),
+          decl("fontSize", length(20)),
+          ...targetStyle,
+        ],
+      },
+    ],
+  };
+}
+
+export function tableScene(targetStyle: SceneDecl[] = [], targetCell = false): SceneNode {
+  const cellStyle = [
+    decl("borderWidth", length(2)),
+    decl("borderStyle", keyword("solid")),
+    decl("borderColor", color("#0000ff")),
+    decl("width", length(50)),
+    decl("height", length(30)),
+    decl("background", color("#eeeeee")),
+  ];
+  return {
+    id: "root",
+    tag: "div",
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
+    children: [
+      {
+        id: "table",
+        tag: "table",
+        target: !targetCell,
+        style: [...(targetCell ? [] : targetStyle)],
+        children: [
+          {
+            id: "row",
+            tag: "tr",
+            children: [
+              {
+                id: "target",
+                tag: "td",
+                target: targetCell,
+                text: "Ag",
+                style: [...cellStyle, ...(targetCell ? targetStyle : [])],
+              },
+              { id: "other", tag: "td", text: "zz", style: cellStyle },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}

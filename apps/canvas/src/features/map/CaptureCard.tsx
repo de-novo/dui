@@ -1,12 +1,18 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { SourceCardBody } from "../../components/NativeSourceEvidence";
 import { Button } from "../../components/ui/button";
 import { MapCardGuides } from "./MapCardGuides";
 import { isNotCaptured, type Cell, type Screen } from "../../data/overview";
 import { useI18n } from "../../i18n/LocaleContext";
-import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
+import {
+  ApproximateModelFrame,
+  HideUnresolvedMarkersContext,
+  useApproximateModelRender,
+} from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { SourceStatePicker } from "../model/StatePicker";
+import { defaultModelViewportHeight } from "../../model/selection";
 import {
   resolveCardDiffImageUrl,
   type CanvasDiffVisualMode,
@@ -58,6 +64,9 @@ export function CaptureCard({
   modelRenderer,
   modelHeight,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
 }: {
   screen: Screen;
   cell?: Cell;
@@ -95,18 +104,26 @@ export function CaptureCard({
   modelHeight?: number;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable source-input states and the URL state they are browsed through. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
 }) {
   const { t } = useI18n();
+  const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
   const modelRender = useApproximateModelRender(
     modelRenderer,
     sourceModel,
     screen.component,
-    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 375,
-    modelHeight ?? frameHeight,
+    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 390,
+    modelHeight ?? defaultModelViewportHeight(modelWidth ?? 0, frameHeight ?? 0),
     imageUrl,
     modelInput,
   );
   const modelCard = !screenDiff && modelRender ? modelRender : undefined;
+  const showStatePicker = Boolean(
+    sourceModel && screen.component && sourceInputs && onSelectSourceState,
+  );
   const [loadedSize, setLoadedSize] = useState<{ src: string; w: number; h: number } | null>(null);
   const { notCaptured, unverifiedAfterCapture, unavailable } = captureBadgeCounts(screen.cells);
   const logicalCardWidth = modelWidth ?? cardWidth;
@@ -343,9 +360,24 @@ export function CaptureCard({
             {screen.sourceLocation.line === undefined ? "" : ":" + screen.sourceLocation.line}
           </small>
         )}
+        {showStatePicker && (
+          <span className="card-state-control nodrag nopan">
+            <SourceStatePicker
+              model={sourceModel}
+              inputs={sourceInputs}
+              component={screen.component}
+              requestedState={requestedState ?? null}
+              screenName={screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}
+              onSelect={onSelectSourceState!}
+            />
+          </span>
+        )}
         {modelCard && <small>{t.approximateModel}</small>}
         {modelCard && modelCard.unresolved.length > 0 && (
-          <small title={modelCard.unresolved.join("\n")}>
+          <small
+            title={modelCard.unresolved.join("\n")}
+            style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
+          >
             {t.unresolvedModelParts(modelCard.unresolved.length)}
           </small>
         )}

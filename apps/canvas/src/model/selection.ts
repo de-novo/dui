@@ -19,9 +19,19 @@ export type ViewerSelection = {
 };
 
 export function archiveWidths(archive: ScreenMap): number[] {
-  return [...new Set(archive.screens.flatMap((s) => s.cells.map((c) => c.width)))].sort(
-    (a, b) => b - a,
-  );
+  const captured = new Set(archive.screens.flatMap((s) => s.cells.map((c) => c.width)));
+  if (archive.sourceModel) {
+    captured.add(1440);
+    captured.add(390);
+  }
+  return [...captured].sort((a, b) => b - a);
+}
+
+/** Reference viewport height for source-model pixel comparison at a logical width. */
+export function defaultModelViewportHeight(width: number, fallback: number): number {
+  if (width === 390) return 844;
+  if (width === 1440) return 920;
+  return fallback;
 }
 
 export function archiveLocales(archive: ScreenMap): string[] {

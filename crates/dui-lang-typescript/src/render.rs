@@ -1,6 +1,8 @@
 //! Lower syntax into the model's node tree without running expressions or handlers.
 use crate::{
-    Files, literal, style, symbol,
+    Files, literal,
+    registry_package::{ClassHelperRule, RegistryPackages},
+    style, symbol,
     syntax::{File, children, field, first, unwrap_expr},
     unknown,
 };
@@ -8,9 +10,22 @@ use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
+const BASE_UI_DIALOG_RULE: &str = "base-ui-dialog-1.9";
+const BASE_UI_DIALOG_CONTEXT: &str = "@base-ui/react/dialog.Root.open";
+
+fn base_ui_dialog_part<'a>(module: &str, export: &'a str) -> Option<&'a str> {
+    if module != "@base-ui/react/dialog" {
+        return None;
+    }
+    let part = export.strip_prefix("Dialog.").unwrap_or(export);
+    matches!(part, "Root" | "Portal" | "Backdrop" | "Popup").then_some(part)
+}
+
 pub struct Context<'a> {
     pub file: &'a File,
+    pub component: Option<Ast<'a>>,
     pub catalog_preview: Option<&'a crate::catalog_preview::Preview>,
+    pub message_catalog: Option<&'a crate::message_namespace::Catalog>,
     pub files: &'a Files,
     pub slots: &'a [m::Slot],
     pub props_object: Option<&'a str>,
@@ -20,11 +35,16 @@ pub struct Context<'a> {
     pub tailwind: bool,
     pub built: Option<&'a style::built::Sheet<'a>>,
     pub sources: &'a [style::built::Sheet<'a>],
-    pub items: Vec<(String, String)>,
+    pub items: Vec<(String, String, Vec<String>)>,
+    pub item_types: BTreeMap<String, m::TypeRef>,
     pub table_template: bool,
     pub bindings: Vec<std::collections::BTreeSet<String>>,
     pub constants: BTreeMap<String, serde_json::Value>,
+    /// JSX const initializers currently being lowered, so a missed cycle cannot recurse.
+    pub jsx_const_uses: Vec<usize>,
     pub model: &'a mut m::SourceModel,
+    pub registry: Option<&'a RegistryPackages>,
+    pub use_render_rule: Option<String>,
 }
 /// Follow module-scope constants only. A module element records the external boundary
 /// and authored children without attributing React context semantics to an opaque export.
@@ -92,6 +112,24 @@ fn external_wrapper(
     }
     Some((module, export))
 }
+
+fn object_property<'a>(file: &File, object: Ast<'a>, wanted: &str) -> Option<Ast<'a>> {
+    for child in children(object) {
+        match child.kind() {
+            "pair" => {
+                if object_key(file, field(child, "key")?).as_deref() == Some(wanted)
+                    && let Some(value) = field(child, "value")
+                {
+                    return Some(value);
+                }
+            }
+            "shorthand_property_identifier" if file.text(child) == wanted => return Some(child),
+            _ => {}
+        }
+    }
+    None
+}
+
 fn attr<'a>(f: &File, tag: Ast<'a>, key: &str) -> Option<Ast<'a>> {
     children(tag)
         .into_iter()
@@ -101,6 +139,27 @@ fn attr<'a>(f: &File, tag: Ast<'a>, key: &str) -> Option<Ast<'a>> {
 }
 fn tag(n: Ast<'_>) -> Ast<'_> {
     field(n, "open_tag").unwrap_or(n)
+}
+
+fn mentions_identifier(file: &File, node: Ast<'_>, name: &str) -> bool {
+    if matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+        && file.text(node) == name
+    {
+        return true;
+    }
+    children(node)
+        .into_iter()
+        .any(|child| mentions_identifier(file, child, name))
+}
+
+fn pattern_binds_name(file: &File, node: Ast<'_>, name: &str) -> bool {
+    match node.kind() {
+        "identifier" | "shorthand_property_identifier_pattern" => file.text(node) == name,
+        "member_expression" | "subscript_expression" | "property_identifier" => false,
+        _ => children(node)
+            .into_iter()
+            .any(|child| pattern_binds_name(file, child, name)),
+    }
 }
 
 pub(crate) fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
@@ -452,6 +511,331 @@ fn find_declarator<'a>(file: &File, root: Ast<'a>, name: &str) -> Option<Ast<'a>
     None
 }
 
+#[derive(Clone, Debug)]
+struct ProjectClassMerge {
+    rule: String,
+    package: String,
+    theme: Option<BTreeMap<String, Vec<String>>>,
+}
+
+#[derive(Clone, Debug)]
+struct ProjectClassHelper {
+    clsx_rule: String,
+    clsx_package: String,
+    merge: Option<ProjectClassMerge>,
+}
+
+/// A simple positional parameter. Destructured parameters are rejected because substituting
+/// them would require aliasing object and array patterns through control flow.
+fn parameter_binding(file: &File, node: Ast<'_>) -> Option<(String, bool, bool)> {
+    if node.kind() == "identifier" {
+        return Some((file.text(node).to_owned(), false, false));
+    }
+    if !matches!(
+        node.kind(),
+        "required_parameter" | "optional_parameter" | "rest_parameter"
+    ) {
+        return None;
+    }
+    let pattern = field(node, "pattern").or_else(|| {
+        children(node).into_iter().find(|child| {
+            matches!(
+                child.kind(),
+                "identifier" | "object_pattern" | "array_pattern"
+            )
+        })
+    })?;
+    if field(node, "value").is_some() {
+        return None;
+    }
+    let rest = node.kind() == "rest_parameter" || pattern.kind() == "rest_pattern";
+    let name = if pattern.kind() == "rest_pattern" {
+        first(pattern).filter(|inner| inner.kind() == "identifier")?
+    } else {
+        pattern
+    };
+    (name.kind() == "identifier").then(|| {
+        (
+            file.text(name).to_owned(),
+            rest,
+            node.kind() == "optional_parameter",
+        )
+    })
+}
+
+/// The body of a single-expression project function. A statement body must contain exactly
+/// one return statement; this is a substitution boundary, not general control-flow evaluation.
+fn project_function_parts<'a>(
+    file: &'a File,
+    name: &str,
+) -> Option<(Vec<(String, bool, bool)>, Ast<'a>)> {
+    let function = file.declarations().into_iter().find_map(|declaration| {
+        if file.name(declaration, "name") != Some(name) {
+            return None;
+        }
+        match declaration.kind() {
+            "function_declaration" | "function_expression" | "arrow_function" => Some(declaration),
+            "variable_declarator" => {
+                let value = unwrap_expr(field(declaration, "value")?);
+                matches!(value.kind(), "arrow_function" | "function_expression").then_some(value)
+            }
+            _ => None,
+        }
+    })?;
+    let parameters = children(field(function, "parameters")?)
+        .into_iter()
+        .map(|parameter| parameter_binding(file, parameter))
+        .collect::<Option<Vec<_>>>()?;
+    let body = field(function, "body")?;
+    let expression = if body.kind() == "statement_block" {
+        let statements = children(body);
+        let [statement] = statements.as_slice() else {
+            return None;
+        };
+        (statement.kind() == "return_statement").then(|| first(*statement))??
+    } else {
+        body
+    };
+    Some((parameters, unwrap_expr(expression)))
+}
+
+struct SwitchFunctionParts<'a> {
+    parameters: Vec<(String, bool, bool)>,
+    discriminant: Ast<'a>,
+    cases: Vec<(serde_json::Value, Ast<'a>)>,
+    default: Option<Ast<'a>>,
+}
+
+fn single_return_expression(statement: Ast<'_>) -> Option<Ast<'_>> {
+    if statement.kind() == "return_statement" {
+        return first(statement).map(unwrap_expr);
+    }
+    if statement.kind() == "statement_block" {
+        let statements = children(statement);
+        let [statement] = statements.as_slice() else {
+            return None;
+        };
+        return single_return_expression(*statement);
+    }
+    None
+}
+
+/// A function whose whole body is one exhaustive-by-source switch of single-return
+/// cases. This is still a substitution boundary: no loops, mutation, or fallthrough.
+fn project_switch_function_parts<'a>(
+    file: &'a File,
+    name: &str,
+) -> Option<SwitchFunctionParts<'a>> {
+    let function = file.declarations().into_iter().find_map(|declaration| {
+        if file.name(declaration, "name") != Some(name) {
+            return None;
+        }
+        match declaration.kind() {
+            "function_declaration" | "function_expression" | "arrow_function" => Some(declaration),
+            "variable_declarator" => {
+                let value = unwrap_expr(field(declaration, "value")?);
+                matches!(value.kind(), "arrow_function" | "function_expression").then_some(value)
+            }
+            _ => None,
+        }
+    })?;
+    let parameters = children(field(function, "parameters")?)
+        .into_iter()
+        .map(|parameter| parameter_binding(file, parameter))
+        .collect::<Option<Vec<_>>>()?;
+    let body = children(field(function, "body")?);
+    let [statement] = body.as_slice() else {
+        return None;
+    };
+    if statement.kind() != "switch_statement" {
+        return None;
+    }
+    let discriminant = field(*statement, "value").map(unwrap_expr)?;
+    let mut cases = Vec::new();
+    let mut default = None;
+    for clause in children(field(*statement, "body")?) {
+        match clause.kind() {
+            "switch_case" => {
+                let value = literal(file, field(clause, "value")?)?;
+                let returned = single_return_expression(field(clause, "body")?)?;
+                cases.push((value, returned));
+            }
+            "switch_default" => {
+                if default.is_some() {
+                    return None;
+                }
+                default = Some(single_return_expression(field(clause, "body")?)?);
+            }
+            _ => return None,
+        }
+    }
+    if cases.is_empty() {
+        return None;
+    }
+    Some(SwitchFunctionParts {
+        parameters,
+        discriminant,
+        cases,
+        default,
+    })
+}
+
+fn is_rest_input_reference(file: &File, node: Ast<'_>, input: &str) -> bool {
+    let node = unwrap_expr(node);
+    if matches!(node.kind(), "identifier" | "shorthand_property_identifier") {
+        return file.text(node) == input;
+    }
+    node.kind() == "spread_element"
+        && first(node).is_some_and(|inner| {
+            let inner = unwrap_expr(inner);
+            matches!(inner.kind(), "identifier" | "shorthand_property_identifier")
+                && file.text(inner) == input
+        })
+}
+
+fn registry_import(
+    files: &Files,
+    registry: &RegistryPackages,
+    file: &File,
+    node: Ast<'_>,
+) -> Option<(ClassHelperRule, String)> {
+    if node.kind() != "identifier" {
+        return None;
+    }
+    let (module, export) = file.bindings.get(file.text(node))?;
+    let (module, export) = registry_export_target(files, module, export, 0)?;
+    let (rule, package) = registry.class_helper_rule(&file.path, &module, &export)?;
+    Some((rule.clone(), package))
+}
+
+/// Static `extendTailwindMerge({ extend: { theme } })` configuration. Other extension
+/// knobs are deliberately unsupported here: treating them as absent would be unsound.
+fn extended_tailwind_merge(
+    files: &Files,
+    registry: &RegistryPackages,
+    file: &File,
+    local: &str,
+) -> Option<(ClassHelperRule, String, BTreeMap<String, Vec<String>>)> {
+    if file.bindings.get(local).is_some() {
+        return None;
+    }
+    let factory = find_declarator(file, file.tree.root_node(), local)
+        .and_then(|node| field(node, "value"))
+        .map(unwrap_expr)
+        .filter(|value| value.kind() == "call_expression")?;
+    let callee = field(factory, "function")?;
+    let (rule, package) = registry_import(files, registry, file, callee)?;
+    if rule.helper != "tailwindMergeFactory" {
+        return None;
+    }
+    let arguments = children(field(factory, "arguments")?);
+    let [config_node] = arguments.as_slice() else {
+        return None;
+    };
+    let config = eval_static(files, file, *config_node, 0)?;
+    let config = config.as_object()?;
+    if config.keys().any(|key| key != "extend") {
+        return None;
+    }
+    let mut theme = BTreeMap::new();
+    if let Some(extend) = config.get("extend") {
+        let extend = extend.as_object()?;
+        if extend.keys().any(|key| key != "theme") {
+            return None;
+        }
+        if let Some(theme_value) = extend.get("theme") {
+            for (scale, values) in theme_value.as_object()? {
+                let values = values
+                    .as_array()?
+                    .iter()
+                    .map(|value| value.as_str().map(str::to_owned))
+                    .collect::<Option<Vec<_>>>()?;
+                theme.insert(scale.clone(), values);
+            }
+        }
+    }
+    Some((rule, package, theme))
+}
+
+/// Recognise the documented project-local composition `cn(...inputs)` whose body is
+/// exactly `clsx(inputs)` or `twMerge(clsx(inputs))`. The project function itself is
+/// not executed; the emitted expression is the versioned composition of the installed
+/// registry helpers it forwards to.
+fn project_class_helper(
+    files: &Files,
+    registry: &RegistryPackages,
+    file: &File,
+    name: &str,
+) -> Option<ProjectClassHelper> {
+    let (target, export) = symbol(files, file, name)?;
+    let (parameters, body) = project_function_parts(target, export)?;
+    let [(input, rest, _)] = parameters.as_slice() else {
+        return None;
+    };
+    if !rest || body.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(body, "function")?;
+    let arguments = children(field(body, "arguments")?);
+    if let Some((clsx_rule, clsx_package)) = registry_import(files, registry, target, function)
+        && clsx_rule.helper == "clsx"
+        && arguments.len() == 1
+        && is_rest_input_reference(target, arguments[0], input)
+    {
+        return Some(ProjectClassHelper {
+            clsx_rule: clsx_rule.id,
+            clsx_package,
+            merge: None,
+        });
+    }
+
+    let [inner] = arguments.as_slice() else {
+        return None;
+    };
+    let inner = unwrap_expr(*inner);
+    if inner.kind() != "call_expression" {
+        return None;
+    }
+    let inner_function = field(inner, "function")?;
+    let inner_arguments = children(field(inner, "arguments")?);
+    let (clsx_rule, clsx_package) = registry_import(files, registry, target, inner_function)?;
+    if clsx_rule.helper != "clsx"
+        || inner_arguments.len() != 1
+        || !is_rest_input_reference(target, inner_arguments[0], input)
+    {
+        return None;
+    }
+    if function.kind() != "identifier" {
+        return None;
+    }
+    let local = target.text(function);
+    let merge = if let Some((merge_rule, merge_package)) =
+        registry_import(files, registry, target, function)
+    {
+        if merge_rule.helper != "tailwindMerge" {
+            return None;
+        }
+        ProjectClassMerge {
+            rule: merge_rule.id,
+            package: merge_package,
+            theme: None,
+        }
+    } else {
+        let (merge_rule, merge_package, theme) =
+            extended_tailwind_merge(files, registry, target, local)?;
+        ProjectClassMerge {
+            rule: merge_rule.id,
+            package: merge_package,
+            theme: Some(theme),
+        }
+    };
+    Some(ProjectClassHelper {
+        clsx_rule: clsx_rule.id,
+        clsx_package,
+        merge: Some(merge),
+    })
+}
+
 type VariantConfig = (
     String,
     Vec<(String, Vec<(String, String)>)>,
@@ -583,29 +967,539 @@ struct VariantClasses {
     cases: Vec<(String, String)>,
 }
 
-fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
+#[derive(Default)]
+struct UseRenderProps<'tree> {
+    values: BTreeMap<String, m::Expr>,
+    class_name: Option<(Ast<'tree>, m::Expr)>,
+    style: Option<(Ast<'tree>, m::Expr)>,
+    children: Option<m::Expr>,
+    open_class: bool,
+}
+
+fn object_merge_expr(base: &m::Expr, overlay: &m::Expr) -> m::Expr {
+    match (base, overlay) {
+        (
+            m::Expr::Object {
+                properties: base_properties,
+            },
+            m::Expr::Object {
+                properties: overlay_properties,
+            },
+        ) => {
+            let mut properties = base_properties.clone();
+            properties.extend(overlay_properties.clone());
+            m::Expr::Object { properties }
+        }
+        _ => {
+            let mut reads = Vec::new();
+            push_direct_reads(base, &mut reads);
+            push_direct_reads(overlay, &mut reads);
+            m::Expr::Opaque {
+                text: "useRender merged style".into(),
+                reads,
+            }
+        }
+    }
+}
+
+fn event_merge_expr(render: &m::Expr, internal: &m::Expr) -> m::Expr {
+    let mut reads = Vec::new();
+    push_direct_reads(render, &mut reads);
+    push_direct_reads(internal, &mut reads);
+    m::Expr::Opaque {
+        text: "useRender merged event handler".into(),
+        reads,
+    }
+}
+
+fn joined_class_expr(render: Option<m::Expr>, internal: Option<m::Expr>) -> Option<m::Expr> {
+    match (render, internal) {
+        (Some(render), Some(internal)) => Some(m::Expr::Array {
+            items: vec![render, internal],
+        }),
+        (Some(render), None) => Some(render),
+        (None, Some(internal)) => Some(internal),
+        (None, None) => None,
+    }
+}
+
+fn static_class_text(expr: &m::Expr) -> Option<String> {
     match expr {
-        m::Expr::Slot { .. } | m::Expr::Item { .. } | m::Expr::Binding { .. } => {
+        m::Expr::Literal { value } => value.as_str().map(str::to_owned),
+        m::Expr::Array { items } => {
+            let mut out = Vec::new();
+            for item in items {
+                match item {
+                    m::Expr::Literal { value }
+                        if value.is_null() || value.as_bool() == Some(false) => {}
+                    m::Expr::Literal { value } => {
+                        out.push(value.as_str()?.to_owned());
+                    }
+                    m::Expr::Undefined => {}
+                    m::Expr::Array { .. } => out.push(static_class_text(item)?),
+                    _ => return None,
+                }
+            }
+            Some(out.join(" "))
+        }
+        _ => None,
+    }
+}
+
+/// Copying a delegated children template into another branch arm must copy its identifier
+/// namespace too. Node values are templates rather than shared model nodes, and the validator
+/// requires every materialized node id to be unique even when branch arms are exclusive.
+fn reidentify_id(id: &mut String, old_prefix: &str, new_prefix: &str) {
+    let matches_prefix = id == old_prefix
+        || id
+            .strip_prefix(old_prefix)
+            .is_some_and(|rest| rest.starts_with('.'));
+    if matches_prefix {
+        let suffix = id[old_prefix.len()..].to_owned();
+        *id = format!("{new_prefix}{suffix}");
+    }
+}
+
+fn reidentify_expr(expr: &mut m::Expr, old_prefix: &str, new_prefix: &str) {
+    match expr {
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                reidentify_expr(base, old_prefix, new_prefix);
+            }
+            for value in fields.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Item { list, .. } => reidentify_id(list, old_prefix, new_prefix),
+        m::Expr::Array { items } => {
+            for item in items {
+                reidentify_expr(item, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Project { source, body, .. } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+            reidentify_expr(body, old_prefix, new_prefix);
+        }
+        m::Expr::SelectRows { source, equals, .. } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+            reidentify_expr(equals, old_prefix, new_prefix);
+        }
+        m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
+            reidentify_expr(source, old_prefix, new_prefix);
+        }
+        m::Expr::Function { body, .. } => reidentify_expr(body, old_prefix, new_prefix),
+        m::Expr::Program { statements } => {
+            reidentify_program(statements, old_prefix, new_prefix);
+        }
+        m::Expr::Call { callee, arguments } => {
+            reidentify_expr(callee, old_prefix, new_prefix);
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Template { node } | m::Expr::NodeValue { node } => {
+            reidentify_node(node, old_prefix, new_prefix);
+        }
+        m::Expr::Object { properties } => {
+            for value in properties.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            reidentify_expr(object, old_prefix, new_prefix);
+            reidentify_expr(key, old_prefix, new_prefix);
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            reidentify_expr(condition, old_prefix, new_prefix);
+            reidentify_expr(consequent, old_prefix, new_prefix);
+            reidentify_expr(alternate, old_prefix, new_prefix);
+        }
+        m::Expr::Unary { value, .. } => reidentify_expr(value, old_prefix, new_prefix),
+        m::Expr::Binary { left, right, .. } => {
+            reidentify_expr(left, old_prefix, new_prefix);
+            reidentify_expr(right, old_prefix, new_prefix);
+        }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &mut registry_class.arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Opaque { reads, .. } => {
+            for read in reads {
+                reidentify_expr(read, old_prefix, new_prefix);
+            }
+        }
+        m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
+        | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
+        | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
+        | m::Expr::Slot { .. }
+        | m::Expr::Binding { .. }
+        | m::Expr::Undefined => {}
+    }
+}
+
+fn reidentify_program(statements: &mut [m::ProgramStatement], old_prefix: &str, new_prefix: &str) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                reidentify_expr(value, old_prefix, new_prefix)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                reidentify_expr(expression, old_prefix, new_prefix)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                reidentify_expr(condition, old_prefix, new_prefix);
+                reidentify_program(consequent, old_prefix, new_prefix);
+                reidentify_program(alternate, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                reidentify_expr(source, old_prefix, new_prefix);
+                reidentify_program(body, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                reidentify_program(init, old_prefix, new_prefix);
+                if let Some(condition) = condition {
+                    reidentify_expr(condition, old_prefix, new_prefix);
+                }
+                reidentify_program(update, old_prefix, new_prefix);
+                reidentify_program(body, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                for value in values {
+                    reidentify_expr(value, old_prefix, new_prefix);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                reidentify_expr(target, old_prefix, new_prefix);
+                reidentify_expr(key, old_prefix, new_prefix);
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+        }
+    }
+}
+
+fn reidentify_node(node: &mut m::Node, old_prefix: &str, new_prefix: &str) {
+    match node {
+        m::Node::Fragment(fragment) => {
+            reidentify_id(&mut fragment.id, old_prefix, new_prefix);
+            if let Some(provides) = &mut fragment.provides {
+                reidentify_expr(&mut provides.value, old_prefix, new_prefix);
+            }
+            for child in &mut fragment.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Element(element) => {
+            reidentify_id(&mut element.id, old_prefix, new_prefix);
+            for source in &mut element.prop_sources {
+                reidentify_expr(source, old_prefix, new_prefix);
+            }
+            for value in element.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut element.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Layer(layer) => {
+            reidentify_id(&mut layer.id, old_prefix, new_prefix);
+            for child in &mut layer.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Instance(instance) => {
+            reidentify_id(&mut instance.id, old_prefix, new_prefix);
+            for source in &mut instance.prop_sources {
+                reidentify_expr(source, old_prefix, new_prefix);
+            }
+            for value in instance.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut instance.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Text(text) => {
+            reidentify_id(&mut text.id, old_prefix, new_prefix);
+            for part in &mut text.parts {
+                reidentify_expr(part, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Branch(branch) => {
+            reidentify_id(&mut branch.id, old_prefix, new_prefix);
+            reidentify_expr(&mut branch.on, old_prefix, new_prefix);
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    reidentify_node(child, old_prefix, new_prefix);
+                }
+            }
+        }
+        m::Node::List(list) => {
+            reidentify_id(&mut list.id, old_prefix, new_prefix);
+            reidentify_expr(&mut list.source, old_prefix, new_prefix);
+            if let Some(key) = &mut list.key {
+                reidentify_expr(key, old_prefix, new_prefix);
+            }
+            for child in &mut list.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Outlet(outlet) => reidentify_id(&mut outlet.id, old_prefix, new_prefix),
+        m::Node::RenderFunction(function) => {
+            reidentify_id(&mut function.id, old_prefix, new_prefix);
+            for child in &mut function.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Invoke(invoke) => {
+            reidentify_id(&mut invoke.id, old_prefix, new_prefix);
+            reidentify_expr(&mut invoke.callee, old_prefix, new_prefix);
+            for argument in &mut invoke.arguments {
+                reidentify_expr(argument, old_prefix, new_prefix);
+            }
+        }
+        m::Node::CreateElement(create) => {
+            reidentify_id(&mut create.id, old_prefix, new_prefix);
+            reidentify_expr(&mut create.tag, old_prefix, new_prefix);
+            for value in create.props.values_mut() {
+                reidentify_expr(value, old_prefix, new_prefix);
+            }
+            for child in &mut create.children {
+                reidentify_node(child, old_prefix, new_prefix);
+            }
+        }
+        m::Node::Placeholder(placeholder) => {
+            reidentify_id(&mut placeholder.id, old_prefix, new_prefix);
+        }
+    }
+}
+
+fn reidentify_values(values: &mut BTreeMap<String, m::Expr>, old_prefix: &str, new_prefix: &str) {
+    for value in values.values_mut() {
+        reidentify_expr(value, old_prefix, new_prefix);
+    }
+}
+
+pub(crate) fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
+    let bound = std::collections::BTreeSet::new();
+    push_direct_reads_in_scope(expr, &bound, reads);
+}
+
+fn push_binding_pattern_names(
+    pattern: &m::BindingPattern,
+    bound: &mut std::collections::BTreeSet<String>,
+) {
+    match pattern {
+        m::BindingPattern::Identifier { name } => {
+            bound.insert(name.clone());
+        }
+        m::BindingPattern::Rest { name } => {
+            bound.insert(name.clone());
+        }
+        m::BindingPattern::Object { properties, .. } => {
+            bound.extend(properties.values().cloned());
+        }
+        m::BindingPattern::Array { items, rest } => {
+            bound.extend(items.iter().cloned());
+            bound.extend(rest.iter().cloned());
+        }
+        m::BindingPattern::Default { pattern, .. } => {
+            push_binding_pattern_names(pattern, bound);
+        }
+    }
+}
+
+fn push_program_direct_reads(
+    statements: &[m::ProgramStatement],
+    bound: &std::collections::BTreeSet<String>,
+    reads: &mut Vec<m::Expr>,
+) {
+    let mut scope = bound.clone();
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { pattern, value, .. } => {
+                if let Some(value) = value {
+                    push_direct_reads_in_scope(value, &scope, reads);
+                }
+                push_binding_pattern_names(pattern, &mut scope);
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                push_direct_reads_in_scope(value, &scope, reads)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                push_direct_reads_in_scope(expression, &scope, reads)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                push_direct_reads_in_scope(condition, &scope, reads);
+                push_program_direct_reads(consequent, &scope, reads);
+                push_program_direct_reads(alternate, &scope, reads);
+            }
+            m::ProgramStatement::ForOf {
+                pattern,
+                source,
+                body,
+            } => {
+                push_direct_reads_in_scope(source, &scope, reads);
+                let mut inner = scope.clone();
+                push_binding_pattern_names(pattern, &mut inner);
+                push_program_direct_reads(body, &inner, reads);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                let mut inner = scope.clone();
+                push_program_direct_reads(init, &inner, reads);
+                for statement in init {
+                    if let m::ProgramStatement::Declare { pattern, .. } = statement {
+                        push_binding_pattern_names(pattern, &mut inner);
+                    }
+                }
+                if let Some(condition) = condition {
+                    push_direct_reads_in_scope(condition, &inner, reads);
+                }
+                push_program_direct_reads(update, &inner, reads);
+                push_program_direct_reads(body, &inner, reads);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    push_direct_reads_in_scope(value, &scope, reads);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                push_direct_reads_in_scope(target, &scope, reads);
+                for value in values {
+                    push_direct_reads_in_scope(value, &scope, reads);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                push_direct_reads_in_scope(target, &scope, reads);
+                push_direct_reads_in_scope(key, &scope, reads);
+                push_direct_reads_in_scope(value, &scope, reads);
+            }
+        }
+    }
+}
+
+/// Collect reads visible in the enclosing render scope. Parameters of a pure callback are
+/// lexical inputs to that callback, not reads at the place where the callback value is used.
+fn push_direct_reads_in_scope(
+    expr: &m::Expr,
+    bound: &std::collections::BTreeSet<String>,
+    reads: &mut Vec<m::Expr>,
+) {
+    match expr {
+        m::Expr::Slot { .. } | m::Expr::Item { .. } => {
             if !reads.contains(expr) {
                 reads.push(expr.clone());
             }
         }
-        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
-            push_direct_reads(object, reads);
-            push_direct_reads(key, reads);
+        m::Expr::Binding { name, .. } => {
+            if !bound.contains(name) && !reads.contains(expr) {
+                reads.push(expr.clone());
+            }
         }
-        m::Expr::Project { source, .. } | m::Expr::Entries { source } => {
-            push_direct_reads(source, reads)
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            push_direct_reads_in_scope(object, bound, reads);
+            push_direct_reads_in_scope(key, bound, reads);
+        }
+        m::Expr::Project {
+            source,
+            parameter,
+            body,
+        } => {
+            push_direct_reads_in_scope(source, bound, reads);
+            let mut inner = bound.clone();
+            inner.insert(parameter.clone());
+            push_direct_reads_in_scope(body, &inner, reads);
+        }
+        m::Expr::Entries { source } | m::Expr::MapPairs { source } => {
+            push_direct_reads_in_scope(source, bound, reads);
+        }
+        m::Expr::Function { parameters, body } => {
+            let mut inner = bound.clone();
+            for parameter in parameters {
+                push_binding_pattern_names(parameter, &mut inner);
+            }
+            push_direct_reads_in_scope(body, &inner, reads);
+        }
+        m::Expr::Program { statements } => {
+            push_program_direct_reads(statements, bound, reads);
+        }
+        m::Expr::Call { callee, arguments } => {
+            push_direct_reads_in_scope(callee, bound, reads);
+            for argument in arguments {
+                push_direct_reads_in_scope(argument, bound, reads);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                push_direct_reads_in_scope(argument, bound, reads);
+            }
+        }
+        m::Expr::SelectRows { source, equals, .. } => {
+            push_direct_reads_in_scope(source, bound, reads);
+            push_direct_reads_in_scope(equals, bound, reads);
         }
         m::Expr::Array { items } => {
             for item in items {
-                push_direct_reads(item, reads);
+                push_direct_reads_in_scope(item, bound, reads);
             }
         }
-        m::Expr::Template { .. } => {}
+        m::Expr::Template { .. } | m::Expr::NodeValue { .. } => {}
         m::Expr::Object { properties } => {
             for value in properties.values() {
-                push_direct_reads(value, reads);
+                push_direct_reads_in_scope(value, bound, reads);
             }
         }
         m::Expr::Conditional {
@@ -613,27 +1507,44 @@ fn push_direct_reads(expr: &m::Expr, reads: &mut Vec<m::Expr>) {
             consequent,
             alternate,
         } => {
-            push_direct_reads(condition, reads);
-            push_direct_reads(consequent, reads);
-            push_direct_reads(alternate, reads);
+            push_direct_reads_in_scope(condition, bound, reads);
+            push_direct_reads_in_scope(consequent, bound, reads);
+            push_direct_reads_in_scope(alternate, bound, reads);
         }
-        m::Expr::Unary { value, .. } => push_direct_reads(value, reads),
+        m::Expr::Unary { value, .. } => push_direct_reads_in_scope(value, bound, reads),
         m::Expr::Binary { left, right, .. } => {
-            push_direct_reads(left, reads);
-            push_direct_reads(right, reads);
+            push_direct_reads_in_scope(left, bound, reads);
+            push_direct_reads_in_scope(right, bound, reads);
         }
         m::Expr::Record { base, fields } => {
             if let Some(base) = base {
-                push_direct_reads(base, reads);
+                push_direct_reads_in_scope(base, bound, reads);
             }
             for value in fields.values() {
-                push_direct_reads(value, reads);
+                push_direct_reads_in_scope(value, bound, reads);
+            }
+        }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &registry_class.arguments {
+                push_direct_reads_in_scope(argument, bound, reads);
+            }
+        }
+        m::Expr::Opaque {
+            reads: recorded, ..
+        } => {
+            for read in recorded {
+                push_direct_reads_in_scope(read, bound, reads);
             }
         }
         m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
         | m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
         | m::Expr::Literal { .. }
-        | m::Expr::Opaque { .. } => {}
+        | m::Expr::StaticAsset { .. }
+        | m::Expr::Undefined => {}
     }
 }
 
@@ -652,27 +1563,660 @@ fn expr_has_bounded_object(expr: &m::Expr) -> bool {
 #[path = "render_callbacks.rs"]
 mod callbacks;
 
+/// Resolve a re-export chain to the registry module that supplies a class helper.
+/// Only static `export { x } from "module"` re-exports are followed; local function
+/// implementations are not treated as registry re-exports.
+fn registry_export_target(
+    files: &Files,
+    module: &str,
+    name: &str,
+    depth: usize,
+) -> Option<(String, String)> {
+    if depth > 8 {
+        return None;
+    }
+    if !files.contains_key(module) {
+        return Some((module.to_owned(), name.to_owned()));
+    }
+    let file = files.get(module)?;
+    for statement in children(file.tree.root_node()) {
+        if statement.kind() != "export_statement" {
+            continue;
+        }
+        let Some(source) = field(statement, "source") else {
+            continue;
+        };
+        let target = crate::export_text(file.text(source));
+        let next = file.reexports.get(target).map_or(target, String::as_str);
+        let Some(clause) = children(statement)
+            .into_iter()
+            .find(|n| n.kind() == "export_clause")
+        else {
+            continue;
+        };
+        for part in children(clause) {
+            let Some(local) = file.name(part, "name") else {
+                continue;
+            };
+            if file.name(part, "alias").unwrap_or(local) == name
+                && let Some(target) = registry_export_target(files, next, local, depth + 1)
+            {
+                return Some(target);
+            }
+        }
+    }
+    None
+}
+
+fn registry_helper_kind(helper: &str) -> Option<m::RegistryClassHelper> {
+    match helper {
+        "clsx" => Some(m::RegistryClassHelper::Clsx),
+        "cva" => Some(m::RegistryClassHelper::Cva),
+        "tailwindMerge" => Some(m::RegistryClassHelper::TailwindMerge),
+        "cn" => Some(m::RegistryClassHelper::Cn),
+        _ => None,
+    }
+}
+
+fn class_value_text(value: &serde_json::Value) -> Option<String> {
+    let mut parts = Vec::new();
+    fn append(value: &serde_json::Value, parts: &mut Vec<String>) -> Option<()> {
+        match value {
+            serde_json::Value::String(text) => parts.push(text.clone()),
+            serde_json::Value::Number(number) => parts.push(number.to_string()),
+            serde_json::Value::Array(items) => {
+                for item in items {
+                    append(item, parts)?;
+                }
+            }
+            serde_json::Value::Object(entries) => {
+                for (key, enabled) in entries {
+                    if truthy_json(enabled) {
+                        parts.push(key.clone());
+                    }
+                }
+            }
+            serde_json::Value::Null | serde_json::Value::Bool(_) => {}
+        }
+        Some(())
+    }
+    append(value, &mut parts)?;
+    Some(join_classes(parts))
+}
+
+fn scalar_choice(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Bool(value) => Some(value.to_string()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        _ => None,
+    }
+}
+
+fn registry_cva_config(
+    files: &Files,
+    file: &File,
+    local: &str,
+) -> Option<(m::RegistryClassConfig, String, String)> {
+    if file.bindings.get(local).is_some() {
+        return None;
+    }
+    let factory = find_declarator(file, file.tree.root_node(), local)
+        .and_then(|node| field(node, "value"))
+        .map(unwrap_expr)
+        .filter(|value| value.kind() == "call_expression")?;
+    let callee = field(factory, "function").filter(|node| node.kind() == "identifier")?;
+    let (module, export) = file.bindings.get(file.text(callee))?;
+    let (module, export) = registry_export_target(files, module, export, 0)?;
+    if module != "class-variance-authority" || export != "cva" {
+        return None;
+    }
+    let arguments = field(factory, "arguments")?;
+    let base = match first(arguments) {
+        Some(value) => Some(class_value_text(&static_literal(file, value)?)?),
+        None => None,
+    };
+    let config_node = children(arguments).get(1).copied();
+    if config_node.is_some_and(|node| node.kind() != "object") {
+        return None;
+    }
+    let mut variants = BTreeMap::new();
+    let mut default_variants = BTreeMap::new();
+    let mut compound_variants = Vec::new();
+    if let Some(config_node) = config_node.filter(|node| node.kind() == "object") {
+        if object_pair(file, config_node, "variants").is_some_and(|node| node.kind() != "object")
+            || object_pair(file, config_node, "defaultVariants")
+                .is_some_and(|node| node.kind() != "object")
+            || object_pair(file, config_node, "compoundVariants")
+                .is_some_and(|node| node.kind() != "array")
+        {
+            return None;
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "variants").filter(|v| v.kind() == "object")
+        {
+            for (group, choices_node) in pair_entries(file, node) {
+                if choices_node.kind() != "object" {
+                    return None;
+                }
+                let mut choices = BTreeMap::new();
+                for (choice, value_node) in pair_entries(file, choices_node) {
+                    let value = static_literal(file, value_node)?;
+                    choices.insert(choice, class_value_text(&value)?);
+                }
+                variants.insert(group, choices);
+            }
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "defaultVariants").filter(|v| v.kind() == "object")
+        {
+            for (group, value_node) in pair_entries(file, node) {
+                let value = static_literal(file, value_node)?;
+                default_variants.insert(group, scalar_choice(&value)?);
+            }
+        }
+        if let Some(node) =
+            object_pair(file, config_node, "compoundVariants").filter(|v| v.kind() == "array")
+        {
+            for entry in children(node) {
+                if entry.kind() != "object" {
+                    return None;
+                }
+                let mut when = BTreeMap::new();
+                let mut classes = Vec::new();
+                for (key, value_node) in pair_entries(file, entry) {
+                    let value = static_literal(file, value_node)?;
+                    if key == "class" || key == "className" {
+                        classes.push(class_value_text(&value)?);
+                        continue;
+                    }
+                    let values = match &value {
+                        serde_json::Value::Array(items) => items
+                            .iter()
+                            .map(scalar_choice)
+                            .collect::<Option<Vec<_>>>()?,
+                        _ => vec![scalar_choice(&value)?],
+                    };
+                    when.insert(key, values);
+                }
+                compound_variants.push(m::RegistryCvaCompoundVariant {
+                    variants: when,
+                    classes,
+                });
+            }
+        }
+    }
+    Some((
+        m::RegistryClassConfig::Cva {
+            base,
+            variants,
+            default_variants,
+            compound_variants,
+        },
+        module,
+        export,
+    ))
+}
+
+fn opaque_local_parameters(
+    file: &File,
+    node: Ast<'_>,
+    out: &mut std::collections::BTreeSet<String>,
+) {
+    if matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "function_declaration"
+    ) {
+        if let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter")) {
+            let nodes = if parameters.kind() == "formal_parameters" {
+                children(parameters)
+            } else {
+                vec![parameters]
+            };
+            for parameter in nodes {
+                if let Some((name, _, _)) = parameter_binding(file, parameter) {
+                    out.insert(name);
+                }
+            }
+        }
+    }
+    for child in children(node) {
+        opaque_local_parameters(file, child, out);
+    }
+}
+
 impl Context<'_> {
     fn component(&self, name: &str) -> Option<String> {
-        let (file, export) = symbol(self.files, self.file, name)?;
+        if let Some((file, export)) = symbol(self.files, self.file, name) {
+            let id = format!("{}#{export}", file.path);
+            if self.signatures.contains_key(&id) {
+                return Some(id);
+            }
+        }
+        let dynamic = super::query_views::dynamic_bindings(self.file);
+        let (module, export) = dynamic.get(name)?;
+        let file = self.files.get(module)?;
         let id = format!("{}#{export}", file.path);
         self.signatures.contains_key(&id).then_some(id)
     }
     fn class_input(&self, node: Ast<'_>) -> m::Expr {
         let node = unwrap_expr(node);
-        if node.kind() == "call_expression"
-            && let Some(function) = field(node, "function")
-            && function.kind() == "identifier"
-            && let Some((module, export)) = self.file.bindings.get(self.file.text(function))
-            && super::compiled_display::class_join(self.files, module, export, 0)
-            && let Some(args) = field(node, "arguments")
+        self.class_call(node, None, 0)
+            .unwrap_or_else(|| self.expr(node))
+    }
+
+    fn class_input_substituted(
+        &self,
+        node: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> m::Expr {
+        let node = unwrap_expr(node);
+        if matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+            && let Some(expr) = substitutions.get(self.file.text(node))
         {
-            return m::Expr::Array {
-                items: children(args).into_iter().map(|n| self.expr(n)).collect(),
+            return expr.clone();
+        }
+        self.class_call(node, Some(substitutions), depth)
+            .unwrap_or_else(|| self.expr_substituted(node, substitutions, depth))
+    }
+
+    fn substituted_reads(
+        &self,
+        node: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+    ) -> Vec<m::Expr> {
+        fn uses_name(file: &File, node: Ast<'_>, name: &str) -> bool {
+            if matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+                && file.text(node) == name
+            {
+                return true;
+            }
+            children(node)
+                .into_iter()
+                .any(|child| uses_name(file, child, name))
+        }
+        let mut reads = Vec::new();
+        for (_, expr) in substitutions
+            .iter()
+            .filter(|(name, _)| uses_name(self.file, node, name))
+        {
+            push_direct_reads(expr, &mut reads);
+        }
+        reads
+    }
+
+    /// Lower a bounded expression inside a single-return project function after replacing
+    /// its simple parameters with the caller's already modeled expressions. Unsupported
+    /// syntax stays opaque, but retains the substituted inputs it reads.
+    fn expr_substituted(
+        &self,
+        node: Ast<'_>,
+        substitutions: &BTreeMap<String, m::Expr>,
+        depth: usize,
+    ) -> m::Expr {
+        let node = unwrap_expr(node);
+        if matches!(node.kind(), "identifier" | "shorthand_property_identifier")
+            && let Some(expr) = substitutions.get(self.file.text(node))
+        {
+            return expr.clone();
+        }
+        if depth >= 8 {
+            return m::Expr::Opaque {
+                text: self.file.text(node).into(),
+                reads: self.substituted_reads(node, substitutions),
             };
         }
-        self.expr(node)
+        if self.substituted_reads(node, substitutions).is_empty() {
+            return self.expr(node);
+        }
+        let opaque = |context: &Self| m::Expr::Opaque {
+            text: context.file.text(node).into(),
+            reads: context.substituted_reads(node, substitutions),
+        };
+        match node.kind() {
+            "ternary_expression" => m::Expr::Conditional {
+                condition: Box::new(self.expr_substituted(
+                    field(node, "condition").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+                consequent: Box::new(self.expr_substituted(
+                    field(node, "consequence").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+                alternate: Box::new(self.expr_substituted(
+                    field(node, "alternative").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+            },
+            "binary_expression" => m::Expr::Binary {
+                operator: self.file.name(node, "operator").unwrap_or("?").into(),
+                left: Box::new(self.expr_substituted(
+                    field(node, "left").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+                right: Box::new(self.expr_substituted(
+                    field(node, "right").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+            },
+            "unary_expression" => m::Expr::Unary {
+                operator: self.file.name(node, "operator").unwrap_or("?").into(),
+                value: Box::new(self.expr_substituted(
+                    field(node, "argument").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+            },
+            "subscript_expression" => m::Expr::Index {
+                object: Box::new(self.expr_substituted(
+                    field(node, "object").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+                key: Box::new(self.expr_substituted(
+                    field(node, "index").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                )),
+            },
+            "member_expression" => {
+                let object = self.expr_substituted(
+                    field(node, "object").unwrap_or(node),
+                    substitutions,
+                    depth + 1,
+                );
+                self.file
+                    .name(node, "property")
+                    .map(|property| Self::append_static_key(object, property.into()))
+                    .unwrap_or_else(|| opaque(self))
+            }
+            "array" => m::Expr::Array {
+                items: children(node)
+                    .into_iter()
+                    .map(|child| self.expr_substituted(child, substitutions, depth + 1))
+                    .collect(),
+            },
+            "object" => {
+                let mut properties = BTreeMap::new();
+                let mut supported = true;
+                for child in children(node) {
+                    if child.kind() == "pair" {
+                        let Some(key) =
+                            field(child, "key").and_then(|key| object_key(self.file, key))
+                        else {
+                            supported = false;
+                            break;
+                        };
+                        let Some(value) = field(child, "value") else {
+                            supported = false;
+                            break;
+                        };
+                        properties
+                            .insert(key, self.expr_substituted(value, substitutions, depth + 1));
+                    } else if child.kind() == "shorthand_property_identifier" {
+                        let key = self.file.text(child).to_owned();
+                        let value = self.expr_substituted(child, substitutions, depth + 1);
+                        properties.insert(key, value);
+                    } else {
+                        supported = false;
+                        break;
+                    }
+                }
+                if supported {
+                    m::Expr::Object { properties }
+                } else {
+                    opaque(self)
+                }
+            }
+            "template_string" => {
+                let parts = children(node);
+                if parts.len() <= 32
+                    && parts.iter().all(|part| {
+                        matches!(part.kind(), "string_fragment" | "template_substitution")
+                    })
+                {
+                    let mut text = m::Expr::Literal { value: "".into() };
+                    for part in parts {
+                        let piece = if part.kind() == "string_fragment" {
+                            m::Expr::Literal {
+                                value: self.file.text(part).into(),
+                            }
+                        } else if let Some(value) = first(part) {
+                            self.expr_substituted(value, substitutions, depth + 1)
+                        } else {
+                            continue;
+                        };
+                        text = m::Expr::Binary {
+                            operator: "+".into(),
+                            left: Box::new(text),
+                            right: Box::new(piece),
+                        };
+                    }
+                    text
+                } else {
+                    opaque(self)
+                }
+            }
+            _ => opaque(self),
+        }
     }
+
+    fn project_switch_call(&self, node: Ast<'_>, depth: usize) -> Option<m::Expr> {
+        if depth >= 5 || node.kind() != "call_expression" {
+            return None;
+        }
+        let function = field(node, "function")?;
+        if function.kind() != "identifier"
+            || self.file.bindings.get(self.file.text(function)).is_some()
+        {
+            return None;
+        }
+        let parts = project_switch_function_parts(self.file, self.file.text(function))?;
+        if parts.parameters.iter().any(|(_, rest, _)| *rest) {
+            return None;
+        }
+        let supplied = children(field(node, "arguments")?);
+        if supplied.len() > parts.parameters.len()
+            || parts
+                .parameters
+                .iter()
+                .skip(supplied.len())
+                .any(|(_, _, optional)| !optional)
+        {
+            return None;
+        }
+        let mut substitutions = BTreeMap::new();
+        for (index, (name, _, _)) in parts.parameters.iter().enumerate() {
+            let value = supplied
+                .get(index)
+                .map_or(m::Expr::Undefined, |argument| self.expr(*argument));
+            substitutions.insert(name.clone(), value);
+        }
+        let discriminant = self.expr_substituted(parts.discriminant, &substitutions, depth + 1);
+        let mut out = parts.default.map_or(m::Expr::Undefined, |default| {
+            self.expr_substituted(default, &substitutions, depth + 1)
+        });
+        for (case, returned) in parts.cases.iter().rev() {
+            out = m::Expr::Conditional {
+                condition: Box::new(m::Expr::Binary {
+                    operator: "===".into(),
+                    left: Box::new(discriminant.clone()),
+                    right: Box::new(m::Expr::Literal {
+                        value: case.clone(),
+                    }),
+                }),
+                consequent: Box::new(self.expr_substituted(*returned, &substitutions, depth + 1)),
+                alternate: Box::new(out),
+            };
+        }
+        Some(out)
+    }
+
+    fn argument_class_expr(
+        &self,
+        node: Ast<'_>,
+        substitutions: Option<&BTreeMap<String, m::Expr>>,
+        depth: usize,
+    ) -> m::Expr {
+        if let Some(substitutions) = substitutions {
+            self.class_input_substituted(node, substitutions, depth)
+        } else {
+            self.class_input(node)
+        }
+    }
+
+    /// Substitute a same-file, single-expression function called in class position.
+    /// The body must be expression-pure by construction: no statements, assignments,
+    /// loops, or nested control flow can occur inside the single returned expression.
+    fn project_function_class_call(
+        &self,
+        local: &str,
+        arguments: Ast<'_>,
+        substitutions: Option<&BTreeMap<String, m::Expr>>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 5 || self.file.bindings.get(local).is_some() {
+            return None;
+        }
+        let (parameters, body) = project_function_parts(self.file, local)?;
+        if parameters.iter().any(|(_, rest, _)| *rest) {
+            return None;
+        }
+        let supplied = children(arguments);
+        if supplied.len() > parameters.len()
+            || parameters
+                .iter()
+                .skip(supplied.len())
+                .any(|(_, _, optional)| !optional)
+        {
+            return None;
+        }
+        let mut substituted = BTreeMap::new();
+        for (index, (name, _, _)) in parameters.iter().enumerate() {
+            let value = supplied.get(index).map_or(m::Expr::Undefined, |node| {
+                self.argument_class_expr(*node, substitutions, depth + 1)
+            });
+            substituted.insert(name.clone(), value);
+        }
+        Some(self.class_input_substituted(body, &substituted, depth + 1))
+    }
+
+    fn class_call(
+        &self,
+        node: Ast<'_>,
+        substitutions: Option<&BTreeMap<String, m::Expr>>,
+        depth: usize,
+    ) -> Option<m::Expr> {
+        if depth >= 6 || node.kind() != "call_expression" {
+            return None;
+        }
+        let function = field(node, "function")?;
+        if function.kind() != "identifier" {
+            return None;
+        }
+        let args = field(node, "arguments")?;
+        let local = self.file.text(function);
+        if let Some((module, export)) = self.file.bindings.get(local)
+            && let Some((module, export)) = registry_export_target(self.files, module, export, 0)
+            && let Some(registry) = self.registry
+            && let Some((rule, package)) =
+                registry.class_helper_rule(&self.file.path, &module, &export)
+            && let Some(helper) = registry_helper_kind(&rule.helper)
+            && !matches!(helper, m::RegistryClassHelper::Cva)
+        {
+            return Some(m::Expr::RegistryClass {
+                registry_class: Box::new(m::RegistryClass {
+                    rule: rule.id.clone(),
+                    package,
+                    helper,
+                    arguments: children(args)
+                        .into_iter()
+                        .map(|n| self.argument_class_expr(n, substitutions, depth))
+                        .collect(),
+                    config: None,
+                }),
+            });
+        }
+        if self.file.bindings.get(local).is_none()
+            && let Some((config, module, export)) =
+                registry_cva_config(self.files, self.file, local)
+            && let Some(registry) = self.registry
+            && let Some((rule, package)) =
+                registry.class_helper_rule(&self.file.path, &module, &export)
+        {
+            return Some(m::Expr::RegistryClass {
+                registry_class: Box::new(m::RegistryClass {
+                    rule: rule.id.clone(),
+                    package,
+                    helper: m::RegistryClassHelper::Cva,
+                    arguments: children(args)
+                        .into_iter()
+                        .map(|n| self.argument_class_expr(n, substitutions, depth))
+                        .collect(),
+                    config: Some(config),
+                }),
+            });
+        }
+        if let Some(registry) = self.registry
+            && let Some(project) = project_class_helper(self.files, registry, self.file, local)
+        {
+            let arguments = children(args)
+                .into_iter()
+                .map(|n| self.argument_class_expr(n, substitutions, depth))
+                .collect::<Vec<_>>();
+            let clsx = m::Expr::RegistryClass {
+                registry_class: Box::new(m::RegistryClass {
+                    rule: project.clsx_rule,
+                    package: project.clsx_package,
+                    helper: m::RegistryClassHelper::Clsx,
+                    arguments,
+                    config: None,
+                }),
+            };
+            return Some(if let Some(merge) = project.merge {
+                m::Expr::RegistryClass {
+                    registry_class: Box::new(m::RegistryClass {
+                        rule: merge.rule,
+                        package: merge.package,
+                        helper: m::RegistryClassHelper::TailwindMerge,
+                        arguments: vec![clsx],
+                        config: merge
+                            .theme
+                            .map(|theme| m::RegistryClassConfig::TailwindMerge { theme }),
+                    }),
+                }
+            } else {
+                clsx
+            });
+        }
+        if let Some(expr) = self.project_function_class_call(local, args, substitutions, depth) {
+            return Some(expr);
+        }
+        if let Some((module, export)) = self.file.bindings.get(local)
+            && super::compiled_display::class_join(self.files, module, export, 0)
+        {
+            return Some(m::Expr::Array {
+                items: children(args)
+                    .into_iter()
+                    .map(|n| {
+                        if let Some(substitutions) = substitutions {
+                            self.expr_substituted(n, substitutions, depth)
+                        } else {
+                            self.expr(n)
+                        }
+                    })
+                    .collect(),
+            });
+        }
+        None
+    }
+
     fn variant_classes(&self, node: Ast<'_>) -> Option<VariantClasses> {
         let mut pending = vec![unwrap_expr(node)];
         let mut invocation = None;
@@ -758,6 +2302,129 @@ impl Context<'_> {
         })
     }
 
+    fn type_object<'a>(
+        files: &'a Files,
+        file: &'a File,
+        node: Ast<'a>,
+        depth: usize,
+    ) -> Option<(&'a File, Ast<'a>)> {
+        if depth >= 12 {
+            return None;
+        }
+        let node = unwrap_expr(node);
+        if node.kind() == "object_type" {
+            return Some((file, node));
+        }
+        if matches!(node.kind(), "intersection_type" | "parenthesized_type") {
+            return children(node)
+                .into_iter()
+                .find_map(|part| Self::type_object(files, file, part, depth + 1));
+        }
+        if node.kind() == "type_identifier" {
+            let (target, name) = symbol(files, file, file.text(node))?;
+            for declaration in target.declarations() {
+                if target.name(declaration, "name") != Some(name) {
+                    continue;
+                }
+                if declaration.kind() == "interface_declaration"
+                    && let Some(body) = field(declaration, "body")
+                {
+                    return Some((target, body));
+                }
+                if declaration.kind() == "type_alias_declaration"
+                    && let Some(value) = field(declaration, "value")
+                    && unwrap_expr(value).kind() == "object_type"
+                {
+                    return Some((target, unwrap_expr(value)));
+                }
+            }
+        }
+        None
+    }
+
+    fn schema_object<'a>(files: &'a Files, schema: &str) -> Option<(&'a File, Ast<'a>)> {
+        let (path, name) = schema.split_once('#')?;
+        let file = files.get(path)?;
+        for declaration in file.declarations() {
+            if file.name(declaration, "name") != Some(name) {
+                continue;
+            }
+            if declaration.kind() == "interface_declaration"
+                && let Some(body) = field(declaration, "body")
+            {
+                return Some((file, body));
+            }
+            if declaration.kind() == "type_alias_declaration"
+                && let Some(value) = field(declaration, "value")
+                && unwrap_expr(value).kind() == "object_type"
+            {
+                return Some((file, unwrap_expr(value)));
+            }
+        }
+        None
+    }
+
+    /// Statically declared keys of an object-typed member chain. This is syntax evidence only:
+    /// it never evaluates the object and it is used solely to flatten a spread into the keys
+    /// the declared type proves may be present.
+    fn typed_spread_fields(&self, usage: Ast<'_>) -> Option<Vec<(String, m::Expr)>> {
+        let base = self.expr(usage);
+        let (schema, mut path) = match &base {
+            m::Expr::Item { list, path } => {
+                let schema = match self.item_types.get(list)? {
+                    m::TypeRef::Object { schema } => schema.clone(),
+                    _ => return None,
+                };
+                (schema, path.clone())
+            }
+            m::Expr::Slot { slot, path } => {
+                let schema = match self
+                    .slots
+                    .iter()
+                    .find(|candidate| &candidate.id == slot)?
+                    .ty
+                {
+                    m::TypeRef::Object { ref schema } => schema.clone(),
+                    _ => return None,
+                };
+                (schema, path.clone())
+            }
+            _ => return None,
+        };
+        if path.is_empty() {
+            return None;
+        }
+        let (mut type_file, mut object) = Self::schema_object(self.files, &schema)?;
+        let final_type = loop {
+            let segment = path.remove(0);
+            let property = children(object).into_iter().find(|child| {
+                child.kind() == "property_signature"
+                    && type_file.name(*child, "name") == Some(segment.as_str())
+            })?;
+            let ty = field(property, "type").map(unwrap_expr)?;
+            if path.is_empty() {
+                break ty;
+            }
+            let resolved = Self::type_object(self.files, type_file, ty, 0)?;
+            type_file = resolved.0;
+            object = resolved.1;
+        };
+        let (_, record) = Self::type_object(self.files, type_file, final_type, 0)?;
+        let keys = children(record)
+            .into_iter()
+            .filter(|child| child.kind() == "property_signature")
+            .filter_map(|child| type_file.name(child, "name").map(str::to_owned))
+            .collect::<Vec<_>>();
+        if keys.is_empty() {
+            return None;
+        }
+        Some(
+            keys.into_iter()
+                .map(|key| (key.clone(), Self::append_static_key(base.clone(), key)))
+                .collect(),
+        )
+    }
+
     fn append_static_key(expr: m::Expr, key: String) -> m::Expr {
         match expr {
             m::Expr::Slot { slot, mut path } => {
@@ -781,6 +2448,188 @@ impl Context<'_> {
 
     fn binding(&self, n: Ast<'_>) -> Option<m::Expr> {
         self.binding_at(n, 0)
+    }
+
+    /// An initializer may be inlined only when every free slot, item, or render-function
+    /// binding in the lowered expression is still in scope at the use site. Callback-local
+    /// parameters are not free reads; `push_direct_reads` keeps them inside their function.
+    fn inlined_reads_in_scope(&self, expr: &m::Expr) -> bool {
+        let mut reads = Vec::new();
+        push_direct_reads(expr, &mut reads);
+        reads.iter().all(|read| {
+            if matches!(read, m::Expr::Slot { .. }) {
+                return true;
+            }
+            if let m::Expr::Item { list, .. } = read {
+                return self.items.iter().any(|(_, item_list, _)| item_list == list);
+            }
+            if let m::Expr::Binding { name, .. } = read {
+                return self.bindings.iter().rev().any(|scope| scope.contains(name));
+            }
+            false
+        })
+    }
+
+    /// Resolve a constant object destructuring visible at an identifier, such as
+    /// `const { error } = bag`. The outer `Option` records whether the identifier is
+    /// locally bound; the inner one is `None` when that binding is not source-proven.
+    /// This distinction prevents an unresolved local from falling through to an outer prop.
+    fn destructured_local_read(&self, usage: Ast<'_>, name: &str) -> Option<Option<m::Expr>> {
+        let mut blocks = Vec::new();
+        let mut cursor = usage;
+        while let Some(parent) = cursor.parent() {
+            if parent.kind() == "statement_block" {
+                blocks.push(parent);
+            }
+            if matches!(
+                parent.kind(),
+                "arrow_function"
+                    | "function_expression"
+                    | "function_declaration"
+                    | "generator_function"
+                    | "generator_function_declaration"
+                    | "method_definition"
+            ) {
+                let parameters = field(parent, "parameters").or_else(|| field(parent, "parameter"));
+                if parameters.is_some_and(|params| pattern_binds_name(self.file, params, name)) {
+                    break;
+                }
+            }
+            cursor = parent;
+        }
+        for block in blocks {
+            for statement in children(block) {
+                if !matches!(
+                    statement.kind(),
+                    "lexical_declaration" | "variable_declaration"
+                ) {
+                    continue;
+                }
+                for declarator in children(statement) {
+                    if declarator.kind() != "variable_declarator" {
+                        continue;
+                    }
+                    let Some(pattern) = field(declarator, "name") else {
+                        continue;
+                    };
+                    if !pattern_binds_name(self.file, pattern, name) {
+                        continue;
+                    }
+                    let slot_origin = |node: Ast<'_>| {
+                        self.slots.iter().any(|slot| {
+                            slot.name == name
+                                && slot.location.file == self.file.path
+                                && slot.location.start as usize == node.start_byte()
+                        })
+                    };
+                    // Plain declarations can shadow a runtime input. Array destructuring is
+                    // the hook slot's own binding shape (`const [narrow] = useState(...)`),
+                    // so it is not a destructive object-property read and must fall through
+                    // to ordinary slot resolution.
+                    if pattern.kind() == "identifier" {
+                        // A prior immutable local shadows a prop or external input of the same
+                        // name. When its initializer is inside the structured or bounded-pure
+                        // subset, inline that exact value instead of falling back to the
+                        // shadowed slot. Mutable or unsupported bindings stay opaque, except
+                        // hook-owned slots which keep their ordinary slot meaning.
+                        if statement
+                            .child(0)
+                            .is_some_and(|token| token.kind() == "const")
+                            && statement.end_byte() <= usage.start_byte()
+                            && let Some(value) = field(declarator, "value").map(unwrap_expr)
+                            && !mentions_identifier(self.file, value, name)
+                            && let Some(expr) = self
+                                .structured_operand_at(value, 0)
+                                .or_else(|| {
+                                    let locals = self.const_local_expressions(
+                                        block,
+                                        declarator.start_byte(),
+                                        0,
+                                    );
+                                    self.pure_expression_with_locals(value, &locals)
+                                })
+                                .filter(|expr| self.inlined_reads_in_scope(expr))
+                        {
+                            return Some(Some(expr));
+                        }
+                        if slot_origin(pattern) {
+                            continue;
+                        }
+                        return Some(None);
+                    }
+                    if pattern.kind() != "object_pattern" {
+                        continue;
+                    }
+                    if !statement
+                        .child(0)
+                        .is_some_and(|token| token.kind() == "const")
+                        || statement.end_byte() > usage.start_byte()
+                    {
+                        return Some(None);
+                    }
+                    let mut key = None;
+                    let mut binding_node = None;
+                    let mut unsupported = false;
+                    for binding in children(pattern) {
+                        match binding.kind() {
+                            "shorthand_property_identifier_pattern"
+                                if self.file.text(binding) == name =>
+                            {
+                                key = Some(name.to_owned());
+                                binding_node = Some(binding);
+                            }
+                            "pair_pattern" => {
+                                let value = field(binding, "value").unwrap_or(binding);
+                                if matches!(
+                                    value.kind(),
+                                    "identifier" | "shorthand_property_identifier_pattern"
+                                ) && self.file.text(value) == name
+                                {
+                                    key = field(binding, "key")
+                                        .and_then(|key| object_key(self.file, key));
+                                    binding_node = Some(value);
+                                }
+                            }
+                            "object_assignment_pattern" | "assignment_pattern"
+                                if pattern_binds_name(self.file, binding, name) =>
+                            {
+                                unsupported = true;
+                            }
+                            _ if pattern_binds_name(self.file, binding, name) => {
+                                unsupported = true;
+                            }
+                            _ => {}
+                        }
+                    }
+                    if let Some(binding_node) = binding_node
+                        && let Some(slot) = self.slots.iter().find(|slot| {
+                            slot.name == name
+                                && slot.location.file == self.file.path
+                                && slot.location.start as usize == binding_node.start_byte()
+                        })
+                        && !matches!(slot.initial, Some(m::Expr::Slot { .. }))
+                    {
+                        continue;
+                    }
+                    if unsupported {
+                        return Some(None);
+                    }
+                    let Some(key) = key else {
+                        return Some(None);
+                    };
+                    let Some(value) = field(declarator, "value") else {
+                        return Some(None);
+                    };
+                    let base = self.binding(value).or_else(|| {
+                        self.structured_operand_at(unwrap_expr(value), 0)
+                            .or_else(|| self.pure_expression(unwrap_expr(value)))
+                            .filter(|expr| self.inlined_reads_in_scope(expr))
+                    });
+                    return Some(base.map(|base| Self::append_static_key(base, key)));
+                }
+            }
+        }
+        None
     }
 
     /// Lower a bounded member/subscript chain. Static properties remain field paths on direct
@@ -823,17 +2672,48 @@ impl Context<'_> {
         }
         segments.reverse();
         let mut expr = if self.class_render && n.kind() == "this" {
-            if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props") {
-                return None;
-            }
-            let Some(Segment::Static(name, _)) = segments.get(1) else {
-                return None;
-            };
-            let slot = self.slots.iter().find(|s| &s.name == name)?;
-            segments.drain(..2);
-            m::Expr::Slot {
-                slot: slot.id.clone(),
-                path: vec![],
+            if matches!(segments.first(), Some(Segment::Static(name, _)) if name == "state") {
+                let Some(slot) = self
+                    .slots
+                    .iter()
+                    .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)
+                else {
+                    return None;
+                };
+                let Some(m::Expr::Literal { value }) = slot.initial.as_ref() else {
+                    return None;
+                };
+                if matches!(segments.first(), Some(Segment::Static(_, true))) {
+                    return None;
+                }
+                let mut keys = Vec::new();
+                for segment in segments.iter().skip(1) {
+                    match segment {
+                        Segment::Static(key, false) => keys.push(key.as_str()),
+                        _ => return None,
+                    }
+                }
+                let path = crate::class_initial_state::field_path(value, &keys)?;
+                let slot_id = slot.id.clone();
+                segments.clear();
+                m::Expr::Slot {
+                    slot: slot_id,
+                    path,
+                }
+            } else {
+                if !matches!(segments.first(), Some(Segment::Static(props, _)) if props == "props")
+                {
+                    return None;
+                }
+                let Some(Segment::Static(name, _)) = segments.get(1) else {
+                    return None;
+                };
+                let slot = self.slots.iter().find(|s| &s.name == name)?;
+                segments.drain(..2);
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                }
             }
         } else if matches!(n.kind(), "identifier" | "shorthand_property_identifier") {
             let name = self.file.text(n);
@@ -852,13 +2732,17 @@ impl Context<'_> {
                     name: name.into(),
                     path: vec![],
                 }
-            } else if let Some((_, list)) = self.items.iter().rev().find(|(item, _)| item == name) {
+            } else if let Some((_, list, path)) =
+                self.items.iter().rev().find(|(item, ..)| item == name)
+            {
                 m::Expr::Item {
                     list: list.clone(),
-                    path: vec![],
+                    path: path.clone(),
                 }
             } else if self.class_render {
                 return None;
+            } else if let Some(destructured) = self.destructured_local_read(n, name) {
+                destructured?
             } else {
                 let slot = if let Some(slot) = self.slots.iter().find(|s| s.name == name) {
                     slot
@@ -1112,14 +2996,31 @@ impl Context<'_> {
         if let Some(value) = literal(self.file, n) {
             return Some(m::Expr::Literal { value });
         }
+        if let Some(catalog) = self.message_catalog
+            && let Some(expr) = crate::message_namespace::resolve_message_parent(
+                catalog, self.files, self.file, n, self.slots,
+            )
+        {
+            return Some(expr);
+        }
         if let Some(read) = self.table_chain(n) {
             return Some(read);
         }
         if let Some(read) = self.binding_at(n, depth) {
             return Some(read);
         }
+        if let Some(expr) = self.project_switch_call(n, depth) {
+            return Some(expr);
+        }
         if let Some(value) = self.static_value(n) {
             return Some(m::Expr::Literal { value });
+        }
+        // Tree-sitter records the `undefined` keyword as its own node. A slot or
+        // lexical binding named `undefined` has already won above; otherwise the
+        // identifier is the language's known undefined value.
+        if n.kind() == "undefined" || (n.kind() == "identifier" && self.file.text(n) == "undefined")
+        {
+            return Some(m::Expr::Undefined);
         }
         self.structured_expr_at(n, depth)
     }
@@ -1133,18 +3034,42 @@ impl Context<'_> {
         let n = unwrap_expr(node);
         if n.kind() == "ternary_expression" {
             let arm = |node| {
-                self.structured_operand_at(node, depth + 1).or_else(|| {
-                    (self.file.text(node) == "undefined").then(|| m::Expr::Opaque {
-                        text: "undefined".into(),
-                        reads: vec![],
-                    })
-                })
+                self.structured_operand_at(node, depth + 1)
+                    .or_else(|| (self.file.text(node) == "undefined").then_some(m::Expr::Undefined))
             };
             return Some(m::Expr::Conditional {
                 condition: Box::new(self.structured_operand_at(field(n, "condition")?, depth + 1)?),
                 consequent: Box::new(arm(field(n, "consequence")?)?),
                 alternate: Box::new(arm(field(n, "alternative")?)?),
             });
+        }
+        if n.kind() == "template_string" {
+            let parts = children(n);
+            if parts.len() > 32
+                || !parts
+                    .iter()
+                    .all(|p| matches!(p.kind(), "string_fragment" | "template_substitution"))
+            {
+                return None;
+            }
+            let mut text = m::Expr::Literal { value: "".into() };
+            for part in parts {
+                let piece = if part.kind() == "string_fragment" {
+                    m::Expr::Literal {
+                        value: self.file.text(part).into(),
+                    }
+                } else if let Some(value) = first(part) {
+                    self.structured_operand_at(value, depth + 1)?
+                } else {
+                    continue;
+                };
+                text = m::Expr::Binary {
+                    operator: "+".into(),
+                    left: Box::new(text),
+                    right: Box::new(piece),
+                };
+            }
+            return Some(text);
         }
         if n.kind() == "object" {
             let mut properties = BTreeMap::new();
@@ -1176,7 +3101,18 @@ impl Context<'_> {
             let operator = self.file.name(n, "operator")?;
             if matches!(
                 operator,
-                "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                "+" | "&&"
+                    | "||"
+                    | "??"
+                    | "in"
+                    | "==="
+                    | "!=="
+                    | "=="
+                    | "!="
+                    | ">"
+                    | ">="
+                    | "<"
+                    | "<="
             ) {
                 return Some(m::Expr::Binary {
                     operator: operator.into(),
@@ -1290,10 +3226,12 @@ impl Context<'_> {
                 name: name.into(),
                 path: vec![],
             })
-        } else if let Some((_, list)) = self.items.iter().rev().find(|(item, _)| item == name) {
+        } else if let Some((_, list, path)) =
+            self.items.iter().rev().find(|(item, ..)| item == name)
+        {
             Some(m::Expr::Item {
                 list: list.clone(),
-                path: vec![],
+                path: path.clone(),
             })
         } else {
             let slot = self.slots.iter().find(|slot| slot.name == name)?;
@@ -1416,11 +3354,165 @@ impl Context<'_> {
         }
         None
     }
+    pub(crate) fn pure_host_scope(&self) -> crate::pure::HostScope {
+        let mut names = BTreeMap::new();
+        for (name, value) in &self.constants {
+            names.insert(
+                name.clone(),
+                m::Expr::Literal {
+                    value: value.clone(),
+                },
+            );
+        }
+        for slot in self.slots {
+            names.insert(
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            );
+        }
+        for (name, list, path) in &self.items {
+            names.insert(
+                name.clone(),
+                m::Expr::Item {
+                    list: list.clone(),
+                    path: path.clone(),
+                },
+            );
+        }
+        for scope in &self.bindings {
+            for name in scope {
+                names.insert(
+                    name.clone(),
+                    m::Expr::Binding {
+                        name: name.clone(),
+                        path: vec![],
+                    },
+                );
+            }
+        }
+        crate::pure::HostScope {
+            path: self.file.path.clone(),
+            names,
+        }
+    }
+
+    fn pure_expression(&self, n: Ast<'_>) -> Option<m::Expr> {
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()));
+        if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler.compile_render_expression(self.file, n)
+        }
+    }
+
+    fn pure_expression_lazy(&self, n: Ast<'_>) -> Option<m::Expr> {
+        crate::pure::Compiler::new(self.files, Some(self.pure_host_scope()))
+            .compile_render_expression_lazy(self.file, n)
+    }
+
+    fn pure_expression_with_locals(
+        &self,
+        n: Ast<'_>,
+        locals: &BTreeMap<String, m::Expr>,
+    ) -> Option<m::Expr> {
+        if locals.is_empty() {
+            return self.pure_expression(n);
+        }
+        let mut host = self.pure_host_scope();
+        for (name, expr) in locals {
+            host.names.insert(name.clone(), expr.clone());
+        }
+        let mut compiler = crate::pure::Compiler::new(self.files, Some(host.clone()));
+        if n.kind() == "call_expression" {
+            compiler.compile_render_call(self.file, n)
+        } else {
+            compiler
+                .compile_render_expression(self.file, n)
+                .or_else(|| {
+                    let mut lazy = crate::pure::Compiler::new(self.files, Some(host.clone()));
+                    lazy.compile_render_expression_lazy(self.file, n)
+                })
+        }
+    }
+
+    /// Immutable values declared earlier in one statement block are local evidence, not
+    /// runtime inputs. Compile them in source order so a later initializer can use the same
+    /// bounded pure mechanism as a direct expression; unsupported initializers simply have
+    /// no entry and therefore keep every dependent use opaque.
+    fn const_local_expressions(
+        &self,
+        block: Ast<'_>,
+        before: usize,
+        depth: usize,
+    ) -> BTreeMap<String, m::Expr> {
+        let mut out = BTreeMap::new();
+        if depth >= 8 {
+            return out;
+        }
+        let mut declarators = Vec::new();
+        for statement in children(block) {
+            if statement.start_byte() >= before {
+                break;
+            }
+            if !matches!(
+                statement.kind(),
+                "lexical_declaration" | "variable_declaration"
+            ) || !statement
+                .child(0)
+                .is_some_and(|token| token.kind() == "const")
+            {
+                continue;
+            }
+            for declarator in children(statement) {
+                if declarator.kind() == "variable_declarator" && declarator.start_byte() < before {
+                    declarators.push(declarator);
+                }
+            }
+        }
+        declarators.sort_by_key(|declarator| declarator.start_byte());
+        for declarator in declarators {
+            let Some(pattern) = field(declarator, "name") else {
+                continue;
+            };
+            if pattern.kind() != "identifier" {
+                continue;
+            }
+            let name = self.file.text(pattern).to_owned();
+            let Some(value) = field(declarator, "value").map(unwrap_expr) else {
+                out.remove(&name);
+                continue;
+            };
+            if mentions_identifier(self.file, value, &name) {
+                out.remove(&name);
+                continue;
+            }
+            if let Some(expr) = self
+                .pure_expression_with_locals(value, &out)
+                .filter(|expr| self.inlined_reads_in_scope(expr))
+            {
+                out.insert(name, expr);
+            } else {
+                out.remove(&name);
+            }
+        }
+        out
+    }
+
     pub(crate) fn expr(&self, node: Ast<'_>) -> m::Expr {
         let n = unwrap_expr(node);
         if let Some(expr) = self
             .catalog_preview
             .and_then(|p| p.expr(self.file, n, self.slots))
+        {
+            return expr;
+        }
+        if let Some(catalog) = self.message_catalog
+            && let Some(expr) = crate::message_namespace::resolve_message_parent(
+                catalog, self.files, self.file, n, self.slots,
+            )
         {
             return expr;
         }
@@ -1454,17 +3546,83 @@ impl Context<'_> {
         if let Some(chain) = self.table_chain(n) {
             return chain;
         }
+        if let Some(slot) = crate::module_state::call_slot(self.slots, self.file, n) {
+            return m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            };
+        }
         if let Some(value) = literal(self.file, n) {
             return m::Expr::Literal { value };
         }
+        if let Some(component) = self.component
+            && let Some(host) = crate::initial_media_query::host_expr(self.file, component, n)
+        {
+            return host;
+        }
         if let Some(read) = self.binding(n) {
             return read;
+        }
+        if n.kind() == "object" {
+            let parts = children(n);
+            let mut base = None;
+            let mut start = 0;
+            if let Some(first_part) = parts.first()
+                && first_part.kind() == "spread_element"
+                && let Some(value) = first(*first_part)
+            {
+                base = Some(Box::new(self.expr(value)));
+                start = 1;
+            }
+            let mut properties = BTreeMap::new();
+            let mut supported = true;
+            for child in parts.iter().skip(start) {
+                match child.kind() {
+                    "pair" => {
+                        let Some(key) =
+                            field(*child, "key").and_then(|key| object_key(self.file, key))
+                        else {
+                            supported = false;
+                            break;
+                        };
+                        let Some(value) = field(*child, "value") else {
+                            supported = false;
+                            break;
+                        };
+                        properties.insert(key, self.expr(value));
+                    }
+                    "shorthand_property_identifier" => {
+                        let key = self.file.text(*child).to_owned();
+                        properties.insert(key, self.expr(*child));
+                    }
+                    _ => {
+                        supported = false;
+                        break;
+                    }
+                }
+            }
+            if supported {
+                return if let Some(base) = base {
+                    m::Expr::Record {
+                        base: Some(base),
+                        fields: properties,
+                    }
+                } else {
+                    m::Expr::Object { properties }
+                };
+            }
         }
         if let Some(value) = self.static_value(n) {
             return m::Expr::Literal { value };
         }
         if let Some(config) = super::provider::config(self.files, self.file, n) {
             return config;
+        }
+        if let Some(expr) = self.project_switch_call(n, 0) {
+            return expr;
+        }
+        if let Some(expr) = self.pure_expression(n) {
+            return expr;
         }
         if let Some(structured) = self.structured_expr(n) {
             return structured;
@@ -1478,6 +3636,13 @@ impl Context<'_> {
             } else if !matches!(c.kind(), "arrow_function" | "function_expression") {
                 pending.extend(children(c).into_iter().rev())
             }
+        }
+        let mut local_parameters = std::collections::BTreeSet::new();
+        opaque_local_parameters(self.file, n, &mut local_parameters);
+        if !local_parameters.is_empty() {
+            reads.retain(|read| {
+                !matches!(read, m::Expr::Binding { name, .. } if local_parameters.contains(name))
+            });
         }
         m::Expr::Opaque {
             text: self.file.text(n).into(),
@@ -1713,10 +3878,479 @@ impl Context<'_> {
             other => Ok(other),
         }
     }
+
+    fn use_render_props<'tree>(
+        &mut self,
+        input: Option<Ast<'tree>>,
+        id: &str,
+    ) -> Result<UseRenderProps<'tree>, ()> {
+        let mut out = UseRenderProps::default();
+        let Some(input) = input else {
+            return Ok(out);
+        };
+        if input.kind() != "object" {
+            return Err(());
+        }
+        let mut spreads = 0usize;
+        for member in children(input) {
+            match member.kind() {
+                "pair" => {
+                    let Some(key) = field(member, "key").and_then(|key| object_key(self.file, key))
+                    else {
+                        return Err(());
+                    };
+                    let Some(value) = field(member, "value") else {
+                        return Err(());
+                    };
+                    let value = unwrap_expr(value);
+                    let expr = if key == "children" {
+                        self.jsx_prop_template(value, format!("{id}.prop.children"))
+                            .unwrap_or_else(|| self.expr(value))
+                    } else if key == "className" {
+                        self.class_input(value)
+                    } else {
+                        self.expr(value)
+                    };
+                    if key == "className" {
+                        out.class_name = Some((value, expr.clone()));
+                    } else if key == "style" {
+                        out.style = Some((value, expr.clone()));
+                    } else if key == "children" {
+                        out.children = Some(expr.clone());
+                    }
+                    out.values.insert(key, expr);
+                }
+                "shorthand_property_identifier" => {
+                    let key = self.file.text(member).to_owned();
+                    let expr = if key == "className" {
+                        self.class_input(member)
+                    } else {
+                        self.expr(member)
+                    };
+                    if key == "className" {
+                        out.class_name = Some((member, expr.clone()));
+                    } else if key == "style" {
+                        out.style = Some((member, expr.clone()));
+                    } else if key == "children" {
+                        out.children = Some(expr.clone());
+                    }
+                    out.values.insert(key, expr);
+                }
+                "spread_element" => {
+                    out.open_class = true;
+                    if let Some(value) = first(member) {
+                        out.values.insert(format!("...{spreads}"), self.expr(value));
+                        spreads += 1;
+                    }
+                }
+                _ => return Err(()),
+            }
+        }
+        Ok(out)
+    }
+
+    fn apply_sheet_classes(&mut self, open: Ast<'_>, el: &mut m::Element, classes: Option<&str>) {
+        let sheets: Vec<&style::built::Sheet<'_>> = if let Some(sheet) = self.built {
+            vec![sheet]
+        } else {
+            self.sources.iter().collect()
+        };
+        for sheet in sheets {
+            sheet.apply_classes(
+                self.file,
+                open,
+                el,
+                classes,
+                self.model.built_css_cascade.as_mut(),
+            );
+        }
+    }
+
+    fn ensure_unresolved_class(&self, el: &mut m::Element, text: &str, location: m::Location) {
+        if el
+            .unresolved_style
+            .iter()
+            .any(|item| item.syntax == m::StyleSyntax::Class)
+        {
+            return;
+        }
+        el.unresolved_style.push(m::UnresolvedStyle {
+            syntax: m::StyleSyntax::Class,
+            text: text.into(),
+            reason: "Unsupported style syntax".into(),
+            location,
+        });
+    }
+
+    fn default_render_element(
+        &mut self,
+        open: Ast<'_>,
+        id: String,
+        tag: String,
+        values: BTreeMap<String, m::Expr>,
+        hook: &UseRenderProps<'_>,
+        location: &m::Location,
+    ) -> m::Node {
+        let mut el = m::Element {
+            prop_sources: vec![],
+            id,
+            tag,
+            role: None,
+            module: None,
+            package: None,
+            class_evidence: None,
+            props: values,
+            style: vec![],
+            unresolved_style: vec![],
+            children: vec![],
+            location: location.clone(),
+        };
+        if let Some((value, _)) = &hook.style {
+            style::value_attribute(
+                self.file,
+                false,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        if let Some((value, _)) = &hook.class_name {
+            style::value_attribute(
+                self.file,
+                true,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        let class_text = if hook.open_class {
+            None
+        } else {
+            match &hook.class_name {
+                None => Some(String::new()),
+                Some((_, expr)) => static_class_text(expr),
+            }
+        };
+        if class_text.is_none() {
+            let (text, location) = hook.class_name.as_ref().map_or_else(
+                || ("useRender props className".to_owned(), location.clone()),
+                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
+            );
+            self.ensure_unresolved_class(&mut el, &text, location);
+        }
+        self.apply_sheet_classes(open, &mut el, class_text.as_deref());
+        if class_text.is_some() {
+            el.unresolved_style
+                .retain(|item| item.syntax != m::StyleSyntax::Class);
+        }
+        el.style
+            .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
+        m::Node::Element(el)
+    }
+
+    fn reapply_intrinsic_merge_styles(
+        &mut self,
+        source: Ast<'_>,
+        mut el: &mut m::Element,
+        hook: &UseRenderProps<'_>,
+    ) {
+        el.style.clear();
+        el.unresolved_style.clear();
+        let open = tag(source);
+        if let Some((value, _)) = &hook.style {
+            style::value_attribute(
+                self.file,
+                false,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+            if attribute.kind() != "jsx_attribute" {
+                continue;
+            }
+            let Some(key) = first(attribute).map(|key| self.file.text(key)) else {
+                continue;
+            };
+            if key == "style" || key == "className" {
+                style::attribute(self.file, attribute, &self.model.tokens, self.tailwind, el);
+            }
+        }
+        if let Some((value, _)) = &hook.class_name {
+            style::value_attribute(
+                self.file,
+                true,
+                Some(*value),
+                self.file.text(*value),
+                self.file.loc(*value),
+                &self.model.tokens,
+                self.tailwind,
+                &mut el,
+            );
+        }
+        let class_text = if hook.open_class {
+            None
+        } else {
+            match el.props.get("className") {
+                None => Some(String::new()),
+                Some(expr) => static_class_text(expr),
+            }
+        };
+        if class_text.is_none() {
+            let (text, location) = hook.class_name.as_ref().map_or_else(
+                || ("useRender merged className".to_owned(), el.location.clone()),
+                |(value, _)| (self.file.text(*value).to_owned(), self.file.loc(*value)),
+            );
+            self.ensure_unresolved_class(&mut el, &text, location);
+        }
+        self.apply_sheet_classes(open, el, class_text.as_deref());
+        if class_text.is_some() {
+            el.unresolved_style
+                .retain(|item| item.syntax != m::StyleSyntax::Class);
+        }
+        el.style
+            .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
+    }
+
+    fn merge_rendered_node(
+        &mut self,
+        source: Ast<'_>,
+        node: m::Node,
+        hook: &UseRenderProps<'_>,
+    ) -> m::Node {
+        match node {
+            m::Node::Element(mut el) => {
+                let render_class = el.props.get("className").cloned();
+                let render_style = el.props.get("style").cloned();
+                let render_has_children =
+                    !el.children.is_empty() || el.props.contains_key("children");
+                for (key, value) in &hook.values {
+                    if key == "className" {
+                        continue;
+                    }
+                    if key == "style" {
+                        continue;
+                    }
+                    if key == "children" {
+                        if !render_has_children {
+                            el.props.entry(key.clone()).or_insert_with(|| value.clone());
+                        }
+                        continue;
+                    }
+                    if key == "ref" {
+                        let mut reads = Vec::new();
+                        push_direct_reads(value, &mut reads);
+                        let merged = m::Expr::Opaque {
+                            text: "useRender ref merging is unresolved".into(),
+                            reads,
+                        };
+                        el.props.insert(key.clone(), merged);
+                        continue;
+                    }
+                    if key.starts_with("on")
+                        && key.chars().nth(2).is_some_and(|c| c.is_uppercase())
+                        && el.props.contains_key(key)
+                    {
+                        let render = el.props.get(key).cloned().unwrap_or_else(|| value.clone());
+                        el.props
+                            .insert(key.clone(), event_merge_expr(&render, value));
+                        continue;
+                    }
+                    el.props.entry(key.clone()).or_insert_with(|| value.clone());
+                }
+                if let Some(class_name) =
+                    joined_class_expr(render_class, hook.values.get("className").cloned())
+                {
+                    el.props.insert("className".into(), class_name);
+                }
+                match (hook.values.get("style"), render_style) {
+                    (Some(internal), Some(render)) => {
+                        el.props
+                            .insert("style".into(), object_merge_expr(internal, &render));
+                    }
+                    (Some(internal), None) => {
+                        el.props.insert("style".into(), internal.clone());
+                    }
+                    _ => {}
+                }
+                if el.module.is_none() && el.tag.starts_with(char::is_lowercase) {
+                    self.reapply_intrinsic_merge_styles(source, &mut el, hook);
+                }
+                m::Node::Element(el)
+            }
+            m::Node::Instance(mut instance) => {
+                let render_has_children =
+                    !instance.children.is_empty() || instance.props.contains_key("children");
+                for (key, value) in &hook.values {
+                    if key == "children" {
+                        if !render_has_children {
+                            instance
+                                .props
+                                .entry(key.clone())
+                                .or_insert_with(|| value.clone());
+                        }
+                    } else if key == "className" {
+                        let render = instance.props.get(key).cloned();
+                        if let Some(class_name) = joined_class_expr(render, Some(value.clone())) {
+                            instance.props.insert(key.clone(), class_name);
+                        }
+                    } else if key == "style" {
+                        if let Some(render) = instance.props.get(key).cloned() {
+                            instance
+                                .props
+                                .insert(key.clone(), object_merge_expr(value, &render));
+                        } else {
+                            instance.props.insert(key.clone(), value.clone());
+                        }
+                    } else {
+                        instance
+                            .props
+                            .entry(key.clone())
+                            .or_insert_with(|| value.clone());
+                    }
+                }
+                m::Node::Instance(instance)
+            }
+            other => other,
+        }
+    }
+
+    /// Lower the documented Base UI render-delegation hook without running it. The rule
+    /// covers element selection and the element-prop merge fixed by the public documentation:
+    /// <https://base-ui.com/react/utils/use-render> and
+    /// <https://base-ui.com/react/handbook/composition>. Callback renders, ref merging and
+    /// conversion of state to data attributes stay outside this syntax-only rule.
+    fn use_render(&mut self, n: Ast<'_>, id: String) -> Option<m::Node> {
+        self.use_render_rule.as_ref()?;
+        let function = field(n, "function")?;
+        if function.kind() != "identifier" {
+            return None;
+        }
+        let (module, symbol) = self.file.bindings.get(self.file.text(function))?;
+        if module != "@base-ui/react/use-render" || symbol != "useRender" {
+            return None;
+        }
+        let arguments = field(n, "arguments")?;
+        let config = first(arguments).map(unwrap_expr)?;
+        if config.kind() != "object" {
+            return None;
+        }
+        let location = self.file.loc(n);
+        if object_property(self.file, config, "enabled")
+            .and_then(|value| literal(self.file, value))
+            .is_some_and(|value| value == false)
+        {
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: None,
+                id,
+                children: vec![],
+                location,
+            }));
+        }
+        let hook = match self.use_render_props(object_property(self.file, config, "props"), &id) {
+            Ok(props) => props,
+            Err(()) => {
+                return Some(self.placeholder(n, id, "useRender props are unresolved"));
+            }
+        };
+        let render_value = object_property(self.file, config, "render");
+        let on = render_value
+            .map(|value| self.expr(value))
+            .unwrap_or(m::Expr::Undefined);
+        let default_tag = object_property(self.file, config, "defaultTagName")
+            .and_then(|value| literal(self.file, value))
+            .and_then(|value| value.as_str().map(str::to_owned));
+        let mut default_values = hook.values.clone();
+        reidentify_values(
+            &mut default_values,
+            &format!("{id}.prop.children"),
+            &format!("{id}.default.prop.children"),
+        );
+        let default_element = if let Some(default_tag) = default_tag {
+            self.default_render_element(
+                n,
+                format!("{id}.default"),
+                default_tag,
+                default_values,
+                &hook,
+                &location,
+            )
+        } else {
+            m::Node::CreateElement(m::CreateElement {
+                id: format!("{id}.default"),
+                render_delegate: false,
+                tag: object_property(self.file, config, "defaultTagName")
+                    .map(|value| self.expr(value))
+                    .unwrap_or(m::Expr::Undefined),
+                props: default_values,
+                children: vec![],
+                location: location.clone(),
+            })
+        };
+        let rendered = match render_value.map(unwrap_expr) {
+            Some(value) if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") => {
+                let lowered = self.node(value, format!("{id}.rendered"));
+                self.merge_rendered_node(value, lowered, &hook)
+            }
+            Some(value) => {
+                let expr = self.expr(value);
+                if let m::Expr::Slot { path, .. } = &expr
+                    && path.is_empty()
+                {
+                    m::Node::CreateElement(m::CreateElement {
+                        id: format!("{id}.rendered"),
+                        render_delegate: true,
+                        tag: expr,
+                        props: hook.values.clone(),
+                        children: vec![],
+                        location: location.clone(),
+                    })
+                } else {
+                    self.placeholder(
+                        value,
+                        format!("{id}.rendered"),
+                        "useRender render value is unresolved",
+                    )
+                }
+            }
+            None => self.placeholder(
+                n,
+                format!("{id}.rendered"),
+                "useRender render value is unresolved",
+            ),
+        };
+        Some(m::Node::Branch(m::Branch {
+            id,
+            on,
+            arms: vec![
+                m::Arm {
+                    when: m::Match::Truthy(true),
+                    children: vec![rendered],
+                },
+                m::Arm {
+                    when: m::Match::Otherwise,
+                    children: vec![default_element],
+                },
+            ],
+            location,
+        }))
+    }
+
     fn placeholder(&self, n: Ast<'_>, id: String, reason: &str) -> m::Node {
         m::Node::Placeholder(m::Placeholder {
             id,
             reason: reason.into(),
+            subject: None,
             location: self.file.loc(n),
         })
     }
@@ -1759,12 +4393,50 @@ impl Context<'_> {
                 location: loc,
             });
         }
-        if node.kind() == "jsx_expression"
-            && n.kind() == "identifier"
-            && let Some(value) = enclosing_const(self.file, n, self.file.text(n))
-            && matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
+        if n.kind() == "identifier"
+            && let Some((condition, consequent, alternate)) =
+                crate::jsx_locals::proven_conditional_jsx_at_use(self.file, n)
         {
-            return self.node(value, id);
+            let on = self.expr(condition);
+            let arm_children = |renderer: &mut Self, node: Option<Ast<'_>>, suffix: &str| {
+                node.map(|node| renderer.node(node, format!("{id}.{suffix}")))
+                    .into_iter()
+                    .collect()
+            };
+            return m::Node::Branch(m::Branch {
+                on,
+                arms: vec![
+                    m::Arm {
+                        when: m::Match::Truthy(true),
+                        children: arm_children(self, consequent, "0.0"),
+                    },
+                    m::Arm {
+                        when: m::Match::Otherwise,
+                        children: arm_children(self, alternate, "1.0"),
+                    },
+                ],
+                id,
+                location: loc,
+            });
+        }
+        if n.kind() == "identifier"
+            && let Some(value) = crate::jsx_locals::proven_jsx_at_use(self.file, n)
+        {
+            let key = value.id();
+            if !self.jsx_const_uses.contains(&key) {
+                self.jsx_const_uses.push(key);
+                let lowered = self.node(value, id);
+                self.jsx_const_uses.pop();
+                return lowered;
+            }
+        }
+        if n.kind() == "identifier"
+            && let Some(initial) = Self::unique_declarator(self.file, self.file.text(n))
+                .and_then(|declarator| field(declarator, "value"))
+                .filter(|value| value.id() != n.id())
+            && let Some(lowered) = self.use_render(unwrap_expr(initial), id.clone())
+        {
+            return lowered;
         }
         if let m::Expr::Slot { slot, path } = self.expr(n)
             && path.is_empty()
@@ -1778,6 +4450,11 @@ impl Context<'_> {
                 slot: slot.id.clone(),
                 location: loc,
             });
+        }
+        if n.kind() == "call_expression"
+            && let Some(rendered) = self.use_render(n, id.clone())
+        {
+            return rendered;
         }
         if n.kind() == "call_expression"
             && let Some(invoke) = self.flex_render(n, &id)
@@ -1885,23 +4562,36 @@ impl Context<'_> {
             {
                 self.list(n, id)
             }
-            "call_expression"
-                if self.table_chain(n).is_none()
+            "call_expression" => {
+                if let Some(expr) = self.pure_expression(n) {
+                    m::Node::Text(m::Text {
+                        id,
+                        parts: vec![expr],
+                        location: loc,
+                    })
+                } else if self.table_chain(n).is_none()
                     && let Some(function) = field(n, "function")
                     && function.kind() == "member_expression"
-                    && let Some(callee) = self.binding(function) =>
-            {
-                m::Node::Invoke(m::Invoke {
-                    id,
-                    callee,
-                    arguments: field(n, "arguments")
-                        .map(children)
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|argument| self.expr(argument))
-                        .collect(),
-                    location: loc,
-                })
+                    && let Some(callee) = self.binding(function)
+                {
+                    m::Node::Invoke(m::Invoke {
+                        id,
+                        callee,
+                        arguments: field(n, "arguments")
+                            .map(children)
+                            .unwrap_or_default()
+                            .into_iter()
+                            .map(|argument| self.expr(argument))
+                            .collect(),
+                        location: loc,
+                    })
+                } else {
+                    m::Node::Text(m::Text {
+                        id,
+                        parts: vec![self.expr(n)],
+                        location: loc,
+                    })
+                }
             }
             "jsx_text" => m::Node::Text(m::Text {
                 id,
@@ -1926,18 +4616,14 @@ impl Context<'_> {
         else {
             return self.placeholder(n, id, "Unsupported map callback");
         };
-        let param = field(callback, "parameter").or_else(|| {
+        let first_parameter = field(callback, "parameter").or_else(|| {
             field(callback, "parameters")
                 .and_then(first)
-                .and_then(|p| field(p, "pattern"))
+                .map(|p| self.pattern_node(p))
         });
-        let Some((param, body)) = param
-            .zip(crate::returned(callback))
-            .filter(|(p, _)| p.kind() == "identifier")
-        else {
+        let Some((param, body)) = first_parameter.zip(crate::returned(callback)) else {
             return self.placeholder(n, id, "Unsupported map template");
         };
-        let item = self.file.text(param).to_owned();
         let source = self.expr(source);
         let ty = if let m::Expr::Slot { slot, path } = &source
             && path.is_empty()
@@ -1948,10 +4634,20 @@ impl Context<'_> {
         } else {
             unknown()
         };
-        self.items.push((item.clone(), id.clone()));
+        let (item, bound) = self.bind_list_parameter(param, &id);
+        if bound.is_empty() {
+            return self.placeholder(n, id, "Unsupported map template");
+        }
+        for (name, path) in &bound {
+            self.items.push((name.clone(), id.clone(), path.clone()));
+        }
+        self.item_types.insert(id.clone(), ty.clone());
         let key = attr(self.file, tag(body), "key").map(|n| self.expr(n));
         let child = self.node(body, format!("{id}.0"));
-        self.items.pop();
+        for _ in &bound {
+            self.items.pop();
+        }
+        self.item_types.remove(&id);
         m::Node::List(m::List {
             id,
             source,
@@ -1961,6 +4657,71 @@ impl Context<'_> {
             children: vec![child],
             location: self.file.loc(n),
         })
+    }
+    /// Bind one map item parameter. Additional positional parameters (commonly the index)
+    /// are outside the schema's list item binding; their uses simply remain unresolved.
+    fn bind_list_parameter(
+        &self,
+        pattern: Ast<'_>,
+        _list: &str,
+    ) -> (String, Vec<(String, Vec<String>)>) {
+        let mut bound = Vec::new();
+        match pattern.kind() {
+            "identifier" => {
+                let name = self.file.text(pattern).to_owned();
+                bound.push((name.clone(), Vec::new()));
+                (name, bound)
+            }
+            "object_pattern" => {
+                for child in children(pattern) {
+                    match child.kind() {
+                        "shorthand_property_identifier_pattern" => {
+                            let name = self.file.text(child).to_owned();
+                            bound.push((name.clone(), vec![name]));
+                        }
+                        "pair_pattern" => {
+                            let Some(key) =
+                                field(child, "key").and_then(|key| object_key(self.file, key))
+                            else {
+                                continue;
+                            };
+                            let value = field(child, "value").unwrap_or(child);
+                            let value = if value.kind() == "assignment_pattern" {
+                                field(value, "left").unwrap_or(value)
+                            } else {
+                                value
+                            };
+                            if matches!(
+                                value.kind(),
+                                "identifier" | "shorthand_property_identifier_pattern"
+                            ) {
+                                bound.push((self.file.text(value).to_owned(), vec![key]));
+                            }
+                        }
+                        // Default initializers change the value when the item field is absent.
+                        // They need a real fallback expression rather than a plain item path.
+                        "object_assignment_pattern" => {}
+                        _ => {}
+                    }
+                }
+                ("item".into(), bound)
+            }
+            "array_pattern" => {
+                for (index, child) in children(pattern).into_iter().enumerate() {
+                    if child.kind() == "assignment_pattern" {
+                        continue;
+                    }
+                    if matches!(
+                        child.kind(),
+                        "identifier" | "shorthand_property_identifier_pattern"
+                    ) {
+                        bound.push((self.file.text(child).to_owned(), vec![index.to_string()]));
+                    }
+                }
+                ("item".into(), bound)
+            }
+            _ => ("item".into(), bound),
+        }
     }
     fn parameter_nodes<'a>(&self, f: Ast<'a>) -> Vec<Ast<'a>> {
         if let Some(parameter) = field(f, "parameter") {
@@ -2021,7 +4782,12 @@ impl Context<'_> {
                 _ => return None,
             }
         }
-        (!properties.is_empty()).then_some(m::BindingPattern::Object { properties })
+        (!properties.is_empty()).then_some(m::BindingPattern::Object {
+            properties,
+            rest: None,
+            defaults: BTreeMap::new(),
+            unsupported_defaults: Default::default(),
+        })
     }
     pub(crate) fn render_function(&mut self, n: Ast<'_>, id: String) -> m::Node {
         let parameters = self.parameter_nodes(n);
@@ -2036,7 +4802,18 @@ impl Context<'_> {
             .iter()
             .flat_map(|pattern| match pattern {
                 m::BindingPattern::Identifier { name } => vec![name.clone()],
-                m::BindingPattern::Object { properties } => properties.values().cloned().collect(),
+                m::BindingPattern::Rest { name } => vec![name.clone()],
+                m::BindingPattern::Object { properties, .. } => {
+                    properties.values().cloned().collect()
+                }
+                m::BindingPattern::Array { items, rest } => {
+                    items.iter().cloned().chain(rest.iter().cloned()).collect()
+                }
+                m::BindingPattern::Default { pattern, .. } => {
+                    let mut names = std::collections::BTreeSet::new();
+                    push_binding_pattern_names(pattern, &mut names);
+                    names.into_iter().collect()
+                }
             })
             .collect::<std::collections::BTreeSet<_>>();
         let Some(body) = crate::returned(n) else {
@@ -2053,11 +4830,26 @@ impl Context<'_> {
         })
     }
     fn is_react_create_element(&self, n: Ast<'_>) -> bool {
-        field(n, "function").is_some_and(|function| {
-            function.kind() == "member_expression"
-                && self.file.name(function, "property") == Some("createElement")
-                && field(function, "object").is_some_and(|object| self.file.text(object) == "React")
-        })
+        let Some(function) = field(n, "function") else {
+            return false;
+        };
+        if function.kind() == "identifier" {
+            return self
+                .file
+                .bindings
+                .get(self.file.text(function))
+                .is_some_and(|(module, export)| module == "react" && export == "createElement");
+        }
+        function.kind() == "member_expression"
+            && self.file.name(function, "property") == Some("createElement")
+            && field(function, "object").is_some_and(|object| {
+                object.kind() == "identifier"
+                    && self.file.bindings.get(self.file.text(object)).is_some_and(
+                        |(module, export)| {
+                            module == "react" && matches!(export.as_str(), "default" | "*")
+                        },
+                    )
+            })
     }
     fn unique_declarator<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
         let mut pending = vec![file.tree.root_node()];
@@ -2111,6 +4903,7 @@ impl Context<'_> {
             .collect();
         m::Node::CreateElement(m::CreateElement {
             id,
+            render_delegate: false,
             tag: self.expr(*tag),
             props,
             children,
@@ -2171,8 +4964,227 @@ impl Context<'_> {
                 location: self.file.loc(n),
             });
         }
+        // A local choice among imported components is likewise a branch, not a placeholder.
+        // Only closed literal arms are expanded; an open expression remains unresolved.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+        {
+            let component_name = |node: Ast<'_>| {
+                let node = unwrap_expr(node);
+                (node.kind() == "identifier")
+                    .then(|| self.file.text(node).to_owned())
+                    .filter(|candidate| {
+                        candidate.starts_with(char::is_uppercase)
+                            && (self.file.bindings.contains_key(candidate)
+                                || self.component(candidate).is_some())
+                    })
+            };
+            if choice.kind() == "ternary_expression"
+                && let (Some(condition), Some(yes), Some(no)) = (
+                    field(choice, "condition"),
+                    field(choice, "consequence"),
+                    field(choice, "alternative"),
+                )
+                && let (Some(yes), Some(no)) = (component_name(yes), component_name(no))
+            {
+                return m::Node::Branch(m::Branch {
+                    on: self.expr(condition),
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![self.named_element(n, format!("{id}.0.0"), &yes)],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![self.named_element(n, format!("{id}.1.0"), &no)],
+                        },
+                    ],
+                    id,
+                    location: self.file.loc(n),
+                });
+            }
+            if choice.kind() == "subscript_expression"
+                && let (Some(object), Some(index)) = (
+                    field(choice, "object").map(unwrap_expr),
+                    field(choice, "index"),
+                )
+                && object.kind() == "object"
+            {
+                let mut arms = Vec::new();
+                for pair in children(object) {
+                    if pair.kind() != "pair" {
+                        arms.clear();
+                        break;
+                    }
+                    let Some(key) = field(pair, "key").and_then(|key| object_key(self.file, key))
+                    else {
+                        arms.clear();
+                        break;
+                    };
+                    let Some(target) = field(pair, "value").and_then(component_name) else {
+                        arms.clear();
+                        break;
+                    };
+                    arms.push((key, target));
+                }
+                if !arms.is_empty() {
+                    let on = self.expr(index);
+                    return m::Node::Branch(m::Branch {
+                        on,
+                        arms: arms
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, (key, target))| m::Arm {
+                                when: m::Match::Equals(key.into()),
+                                children: vec![self.named_element(
+                                    n,
+                                    format!("{id}.{index}.0"),
+                                    &target,
+                                )],
+                            })
+                            .chain(std::iter::once(m::Arm {
+                                when: m::Match::Otherwise,
+                                children: Vec::new(),
+                            }))
+                            .collect(),
+                        id,
+                        location: self.file.loc(n),
+                    });
+                }
+            }
+        }
         self.named_element(n, id, name)
     }
+    fn dialog_prop_expr(&self, open: Ast<'_>, key: &str) -> m::Expr {
+        let mut value = m::Expr::Undefined;
+        for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+            if attribute.kind() == "jsx_attribute" {
+                if first(attribute).is_some_and(|name| self.file.text(name) == key) {
+                    value = children(attribute)
+                        .get(1)
+                        .map(|node| self.expr(*node))
+                        .unwrap_or(m::Expr::Literal { value: true.into() });
+                }
+                continue;
+            }
+            let Some(object_node) = first(attribute)
+                .filter(|node| node.kind() == "spread_element")
+                .and_then(first)
+            else {
+                continue;
+            };
+            let object = if matches!(
+                object_node.kind(),
+                "identifier" | "shorthand_property_identifier"
+            ) && let Some(slot) = self.slots.iter().find(|slot| {
+                slot.kind == m::SlotKind::Prop
+                    && slot.name.strip_prefix("...") == Some(self.file.text(object_node))
+            }) {
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                }
+            } else {
+                self.expr(object_node)
+            };
+            let key_expr = m::Expr::Literal { value: key.into() };
+            let contains = m::Expr::Binary {
+                operator: "in".into(),
+                left: Box::new(key_expr.clone()),
+                right: Box::new(object.clone()),
+            };
+            let selected = m::Expr::Index {
+                object: Box::new(object),
+                key: Box::new(key_expr),
+            };
+            value = m::Expr::Conditional {
+                condition: Box::new(contains),
+                consequent: Box::new(selected),
+                alternate: Box::new(value),
+            };
+        }
+        value
+    }
+
+    fn dialog_open_expr(&self, open: Ast<'_>) -> m::Expr {
+        let controlled = self.dialog_prop_expr(open, "open");
+        let initial = self.dialog_prop_expr(open, "defaultOpen");
+        m::Expr::Conditional {
+            condition: Box::new(m::Expr::Binary {
+                operator: "===".into(),
+                left: Box::new(controlled.clone()),
+                right: Box::new(m::Expr::Undefined),
+            }),
+            consequent: Box::new(initial),
+            alternate: Box::new(controlled),
+        }
+    }
+
+    fn transparent_children(&self, el: &m::Element) -> Vec<m::Node> {
+        if !el.children.is_empty() {
+            return el.children.clone();
+        }
+        match el.props.get("children") {
+            None | Some(m::Expr::Undefined) => vec![],
+            Some(m::Expr::Slot { slot, path }) if path.is_empty() => {
+                vec![m::Node::Outlet(m::Outlet {
+                    id: format!("{}.children", el.id),
+                    slot: slot.clone(),
+                    location: el.location.clone(),
+                })]
+            }
+            _ => vec![m::Node::Element(el.clone())],
+        }
+    }
+
+    fn base_ui_dialog_node(&self, open: Ast<'_>, el: &m::Element) -> Option<m::Node> {
+        let module = el.module.as_deref()?;
+        let part = base_ui_dialog_part(module, &el.tag)?;
+        if !self.registry.is_some_and(|registry| {
+            registry.component_state_rule(&self.file.path, module, BASE_UI_DIALOG_RULE)
+        }) {
+            return None;
+        }
+        match part {
+            "Root" => Some(m::Node::Fragment(m::Fragment {
+                provides: Some(m::ProvidedValue {
+                    context: BASE_UI_DIALOG_CONTEXT.into(),
+                    value: self.dialog_open_expr(open),
+                }),
+                id: format!("{}.open-state", el.id),
+                children: self.transparent_children(el),
+                location: first(open)
+                    .map(|name| self.file.loc(name))
+                    .unwrap_or_else(|| self.file.loc(open)),
+            })),
+            "Portal" | "Backdrop" | "Popup" => {
+                let location = first(open)
+                    .map(|name| self.file.loc(name))
+                    .unwrap_or_else(|| self.file.loc(open));
+                Some(m::Node::Branch(m::Branch {
+                    id: format!("{}.open", el.id),
+                    on: m::Expr::Context {
+                        context: BASE_UI_DIALOG_CONTEXT.into(),
+                        path: vec![],
+                        default: None,
+                    },
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![m::Node::Element(el.clone())],
+                        },
+                        m::Arm {
+                            when: m::Match::Truthy(false),
+                            children: vec![],
+                        },
+                    ],
+                    location,
+                }))
+            }
+            _ => None,
+        }
+    }
+
     fn named_element(&mut self, n: Ast<'_>, id: String, name: &str) -> m::Node {
         let open = tag(n);
         let resolved_name =
@@ -2436,11 +5448,38 @@ impl Context<'_> {
         } else {
             None
         };
+        if component.is_none()
+            && binding.is_some_and(|(module, _)| module == "@xyflow/react")
+            && self
+                .registry
+                .is_some_and(|registry| registry.installed(&self.file.path, "@xyflow/react"))
+        {
+            let location = location.clone();
+            let placeholder = self.placeholder(
+                n,
+                format!("{id}.xyflow"),
+                "@xyflow/react layout is decided at runtime",
+            );
+            let children = self.child_nodes(n, &id);
+            if children.is_empty() {
+                return placeholder;
+            }
+            let mut content = vec![placeholder];
+            content.extend(children);
+            return m::Node::Fragment(m::Fragment {
+                provides: None,
+                children: content,
+                id,
+                location,
+            });
+        }
         let mut el = m::Element {
+            prop_sources: vec![],
             id: id.clone(),
             tag: alias
                 .as_ref()
                 .map_or_else(|| name.into(), |(_, export)| export.clone()),
+            role: None,
             module: alias.map(|(module, _)| module).or_else(|| {
                 binding
                     .filter(|(module, _)| {
@@ -2448,13 +5487,34 @@ impl Context<'_> {
                     })
                     .map(|(module, _)| module.clone())
             }),
+            package: None,
             props: BTreeMap::new(),
+            class_evidence: None,
             style: vec![],
             unresolved_style: vec![],
             children: vec![],
             location: location.clone(),
         };
-        if name.starts_with(char::is_uppercase) && component.is_none() && el.module.is_none() {
+        let package_callee =
+            if name.starts_with(char::is_uppercase) && component.is_none() && !name.contains('.') {
+                field(open, "name")
+                    .filter(|name_node| name_node.kind() == "identifier")
+                    .and_then(|name_node| {
+                        symbol(self.files, self.file, name).and_then(|(target, _)| {
+                            (target.path.contains("node_modules/")
+                                && matches!(target.path.rsplit('.').next(), Some("mjs" | "js")))
+                            .then(|| self.pure_expression_lazy(name_node))
+                            .flatten()
+                        })
+                    })
+            } else {
+                None
+            };
+        if name.starts_with(char::is_uppercase)
+            && component.is_none()
+            && el.module.is_none()
+            && package_callee.is_none()
+        {
             return self.placeholder(n, id, "Unresolved component");
         }
         let mut prop_sources = Vec::new();
@@ -2613,6 +5673,27 @@ impl Context<'_> {
                     });
                     continue;
                 }
+                if component.is_none()
+                    && let Some(usage) = spread.and_then(first)
+                    && let Some(expr) = self.conditional_spread_expr(usage)
+                {
+                    if !el.props.is_empty() {
+                        prop_sources.push(m::Expr::Object {
+                            properties: std::mem::take(&mut el.props),
+                        });
+                    }
+                    prop_sources.push(expr);
+                    continue;
+                }
+                if component.is_none()
+                    && let Some(usage) = spread.and_then(first)
+                    && let Some(fields) = self.typed_spread_fields(usage)
+                {
+                    for (key, value) in fields {
+                        el.props.insert(key, value);
+                    }
+                    continue;
+                }
                 return self.placeholder(n, id, "Unsupported spread attributes");
             }
             let parts = children(attribute);
@@ -2647,6 +5728,11 @@ impl Context<'_> {
                 {
                     continue;
                 }
+                if key == "style"
+                    && let Some(value) = parts.get(1)
+                {
+                    el.props.insert(key.into(), self.expr(unwrap_expr(*value)));
+                }
                 style::attribute(
                     self.file,
                     attribute,
@@ -2661,6 +5747,11 @@ impl Context<'_> {
                 .map(|value| {
                     let value = unwrap_expr(*value);
                     if component.is_some() && !key.starts_with("on") {
+                        if let Some(input) =
+                            self.jsx_prop_template(value, format!("{id}.prop.{key}"))
+                        {
+                            return input;
+                        }
                         if let Some(input) = self.callback_input(value, &format!("{id}.prop.{key}"))
                         {
                             return input;
@@ -2691,7 +5782,13 @@ impl Context<'_> {
                 self.sources.iter().collect()
             };
             for sheet in &sheets {
-                sheet.apply_classes(self.file, open, &mut el, class_text.as_deref());
+                sheet.apply_classes(
+                    self.file,
+                    open,
+                    &mut el,
+                    class_text.as_deref(),
+                    self.model.built_css_cascade.as_mut(),
+                );
             }
             if let Some(variant) = variant_classes {
                 for (choice, classes) in variant.cases {
@@ -2700,7 +5797,13 @@ impl Context<'_> {
                         .unresolved_style
                         .retain(|item| item.syntax == m::StyleSyntax::Inline);
                     for sheet in &sheets {
-                        sheet.apply_classes(self.file, open, &mut conditional, Some(&classes));
+                        sheet.apply_classes(
+                            self.file,
+                            open,
+                            &mut conditional,
+                            Some(&classes),
+                            self.model.built_css_cascade.as_mut(),
+                        );
                     }
                     for mut declaration in conditional.style {
                         if el.style.iter().any(|existing| *existing == declaration) {
@@ -2729,7 +5832,39 @@ impl Context<'_> {
         // Inline declarations have higher precedence regardless of JSX attribute order.
         el.style
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);
-        el.children = self.child_nodes(n, &id);
+        let authored_children = self.child_nodes(n, &id);
+        el.children = authored_children;
+        if let Some(callee) = package_callee {
+            if !prop_sources.is_empty() {
+                return self.placeholder(n, id, "Unsupported package component prop spread");
+            }
+            let mut properties = el.props;
+            let children = el.children;
+            if !children.is_empty() {
+                let value = if children.len() == 1 {
+                    let mut children = children;
+                    m::Expr::NodeValue {
+                        node: Box::new(children.remove(0)),
+                    }
+                } else {
+                    m::Expr::Array {
+                        items: children
+                            .into_iter()
+                            .map(|child| m::Expr::NodeValue {
+                                node: Box::new(child),
+                            })
+                            .collect(),
+                    }
+                };
+                properties.insert("children".into(), value);
+            }
+            return m::Node::Invoke(m::Invoke {
+                id,
+                callee,
+                arguments: vec![m::Expr::Object { properties }],
+                location,
+            });
+        }
         if let Some(component) = component {
             m::Node::Instance(m::Instance {
                 prop_sources,
@@ -2740,7 +5875,9 @@ impl Context<'_> {
                 location,
             })
         } else {
-            m::Node::Element(el)
+            el.prop_sources = prop_sources;
+            self.base_ui_dialog_node(open, &el)
+                .unwrap_or_else(|| m::Node::Element(el))
         }
     }
 }

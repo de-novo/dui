@@ -1,0 +1,77 @@
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+{
+  "ok": true,
+  "passed": 17,
+  "total": 17,
+  "results": [
+    {
+      "name": "maxwidth-control",
+      "ok": true
+    },
+    {
+      "name": "wrapping",
+      "ok": true
+    },
+    {
+      "name": "rtl-logical-edges",
+      "ok": true
+    },
+    {
+      "name": "unresolved-policy",
+      "ok": true
+    },
+    {
+      "name": "color-scheme-resolution",
+      "ok": true
+    },
+    {
+      "name": "placeholder-unrenderable",
+      "ok": true
+    },
+    {
+      "name": "content-height-includes-last-child",
+      "ok": true
+    },
+    {
+      "name": "inherited-unresolved-color-fallback",
+      "ok": true
+    },
+    {
+      "name": "expanded-root-font-size",
+      "ok": true
+    },
+    {
+      "name": "badges-avoid-text-and-keep-geometry",
+      "ok": true
+    },
+    {
+      "name": "secondary-alignment-contract",
+      "ok": true
+    },
+    {
+      "name": "svg-icon-strokes",
+      "ok": true
+    },
+    {
+      "name": "fill-layers-painter-order-and-fallback",
+      "ok": true
+    },
+    {
+      "name": "placeholder-subject-scheme-and-geometry",
+      "ok": true
+    },
+    {
+      "name": "control-appearance-and-text-box-policy",
+      "ok": true
+    },
+    {
+      "name": "css-font-fallback-semantics",
+      "ok": true
+    },
+    {
+      "name": "cjk-emoji-glyph-fallback-measurer-and-painter",
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "cell": "style.alignItems=start",
+  "mapping": "GTK 4 native layout: Gtk.Widget.halign/valign maps the cross-axis alignment and Gtk.Box allocates the child.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 30,
+          "y": 30,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

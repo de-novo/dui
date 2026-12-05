@@ -1,0 +1,1674 @@
+#!/usr/bin/env node
+// Sandboxed browserless execution worker. Generic: project-specific bootstrap data is an explicit input.
+import { JSDOM } from 'jsdom';
+import vm from 'node:vm';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+
+function opt(name) {
+  const i = process.argv.indexOf(name);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+function num(name, fallback) {
+  const n = Number(opt(name));
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+const htmlPath = opt('--html');
+const root = path.resolve(opt('--root') ?? (htmlPath ? path.dirname(htmlPath) : process.cwd()));
+const out = path.resolve(opt('--out') ?? 'browserless-dom.json');
+const baseUrl = opt('--base-url') ?? 'https://dui.local/';
+const width = num('--width', 1440);
+const height = num('--height', 920);
+const fixedNow = Number(opt('--fixed-now') ?? 1735689600000); // 2025-01-01T00:00:00Z
+const seed = Number(opt('--seed') ?? 0x762762);
+const statePath = opt('--state-json');
+const entryOverride = opt('--module');
+const bootstrapPath = opt('--bootstrap-js');
+const measurementsPath = opt('--measurements');
+const documentScriptsMode = process.argv.includes('--document-scripts');
+const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
+if (!htmlPath) {
+  console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
+  process.exit(2);
+}
+const started = performance.now();
+const html = readFileSync(htmlPath, 'utf8');
+const state = statePath ? JSON.parse(readFileSync(statePath, 'utf8')) : {};
+const rootReal = realpathSync(root);
+
+function insideRoot(file, base = rootReal) {
+  let real;
+  try {
+    real = realpathSync(file);
+  } catch {
+    real = path.normalize(file);
+  }
+  return real === base || real.startsWith(base + path.sep);
+}
+
+const dom = new JSDOM(html, {
+  url: baseUrl,
+  runScripts: 'outside-only',
+  pretendToBeVisual: true,
+  resources: undefined,
+});
+const { window } = dom;
+const context = dom.getInternalVMContext();
+const missingBrowserApis = [];
+const network = { answered: [], pending: [], failed: [] };
+
+function define(name, value) {
+  try {
+    Object.defineProperty(window, name, { value, configurable: true, writable: true });
+  } catch {
+    try { window[name] = value; } catch { missingBrowserApis.push(name); }
+  }
+}
+
+// Deterministic clock and randomness inside the vm context.
+const RealDate = window.Date;
+class FixedDate extends RealDate {
+  constructor(...args) {
+    super(...(args.length === 0 ? [fixedNow] : args));
+  }
+  static now() { return fixedNow; }
+}
+FixedDate.UTC = RealDate.UTC;
+FixedDate.parse = RealDate.parse;
+define('Date', FixedDate);
+let randomState = seed >>> 0;
+function seededRandom() {
+  randomState = (randomState + 0x6D2B79F5) >>> 0;
+  let z = randomState;
+  z = Math.imul(z ^ (z >>> 15), z | 1);
+  z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+  return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+}
+const deterministicMath = Object.create(Math);
+deterministicMath.random = seededRandom;
+define('Math', deterministicMath);
+
+// Virtual timers inside the application context. The host event loop stays real;
+// application-visible callbacks are queued and drained in increasing virtual time.
+let nextTimerId = 1;
+let virtualNow = 0;
+const virtualTimers = new Map();
+function scheduleVirtual(callback, delay, args, repeat) {
+  if (typeof callback !== 'function') return 0;
+  const id = nextTimerId++;
+  const ms = Math.max(0, Number(delay) || 0);
+  virtualTimers.set(id, { callback, args, time: virtualNow + ms, repeat, interval: ms });
+  return id;
+}
+define('setTimeout', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, false));
+define('setInterval', (callback, delay, ...args) => scheduleVirtual(callback, delay, args, true));
+define('clearTimeout', (id) => virtualTimers.delete(id));
+define('clearInterval', (id) => virtualTimers.delete(id));
+define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [virtualNow], false));
+define('cancelAnimationFrame', (id) => virtualTimers.delete(id));
+async function drainVirtualTimers(maxCallbacks = 512) {
+  let fired = 0;
+  while (virtualTimers.size && fired < maxCallbacks) {
+    let chosen = null;
+    for (const [id, timer] of virtualTimers) {
+      if (!chosen || timer.time < chosen.timer.time || (timer.time === chosen.timer.time && id < chosen.id)) chosen = { id, timer };
+    }
+    if (!chosen) break;
+    virtualTimers.delete(chosen.id);
+    virtualNow = Math.max(virtualNow, chosen.timer.time);
+    if (chosen.timer.repeat) {
+      chosen.timer.time = virtualNow + chosen.timer.interval;
+      virtualTimers.set(chosen.id, chosen.timer);
+    }
+    fired += 1;
+    try { chosen.timer.callback(...chosen.timer.args); } catch (error) {
+      errors.push({ type: 'timer-error', message: error instanceof Error ? error.message : String(error) });
+    }
+    await new Promise((resolve) => queueMicrotask(resolve));
+  }
+  return { fired, remaining: virtualTimers.size, virtualNow };
+}
+
+// Local script/stylesheet resource loads are answered from files. Unknown resources
+// never complete. The load event is asynchronous, as in a browser, so listeners
+// attached immediately after append still observe it.
+const resourceObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node?.nodeType !== 1 || node.localName !== "link") continue;
+      const rel = node.getAttribute("rel") ?? "";
+      if (!["stylesheet", "modulepreload", "preload"].includes(rel)) continue;
+      const href = node.getAttribute("href");
+      const file = href ? resolveLocal(href) : null;
+      if (!file) continue;
+      setTimeout(() => node.dispatchEvent(new window.Event("load")), 0);
+    }
+  }
+});
+resourceObserver.observe(window.document, { childList: true, subtree: true });
+
+// Standard web platform objects present in Node but absent from jsdom's window.
+for (const name of [
+  "ByteLengthQueuingStrategy",
+  "CountQueuingStrategy",
+  "ReadableStream",
+  "WritableStream",
+  "TransformStream",
+  "CompressionStream",
+  "DecompressionStream",
+  "TextEncoder",
+  "TextDecoder",
+  "structuredClone",
+  "queueMicrotask",
+  "AbortController",
+  "AbortSignal",
+  "EventTarget",
+  "crypto",
+  "performance",
+]) {
+  if (typeof window[name] === "undefined" && typeof globalThis[name] !== "undefined") define(name, globalThis[name]);
+}
+
+// Browser APIs jsdom deliberately does not implement. These are stubs, not answers:
+// observers never fire unless application code explicitly invokes its own callback.
+define('innerWidth', width);
+define('innerHeight', height);
+if (!window.matchMedia) {
+  define('matchMedia', (query) => {
+    const q = String(query).toLowerCase();
+    const max = /max-width\s*:\s*([0-9.]+)px/.exec(q);
+    const min = /min-width\s*:\s*([0-9.]+)px/.exec(q);
+    const dark = /prefers-color-scheme\s*:\s*dark/.test(q);
+    const light = /prefers-color-scheme\s*:\s*light/.test(q);
+    let matches = true;
+    if (max) matches &&= width <= Number(max[1]);
+    if (min) matches &&= width >= Number(min[1]);
+    if (dark) matches &&= false;
+    if (light) matches &&= true;
+    return {
+      media: query, matches, onchange: null,
+      addEventListener() {}, removeEventListener() {},
+      addListener() {}, removeListener() {}, dispatchEvent() { return false; },
+    };
+  });
+}
+const layoutMeasurements = (() => {
+  if (!measurementsPath) return { round: 0, boxes: {} };
+  try {
+    const value = JSON.parse(readFileSync(measurementsPath, 'utf8'));
+    return {
+      round: Number.isFinite(value.round) ? value.round : 0,
+      boxes: value.boxes && typeof value.boxes === 'object' ? value.boxes : {},
+    };
+  } catch {
+    return { round: 0, boxes: {} };
+  }
+})();
+const measurementReads = [];
+let measurementReadCount = 0;
+let measurementReadsTruncated = 0;
+const unresolvedMeasurementElements = new WeakMap();
+function finiteMeasurement(box) {
+  return box && ['x', 'y', 'width', 'height'].every((key) => Number.isFinite(box[key]));
+}
+function measurementBoxFor(element) {
+  const key = xpath(element);
+  const box = layoutMeasurements.boxes[key];
+  return finiteMeasurement(box) ? { key, box } : { key, box: null };
+}
+function roundedMeasurement(value) {
+  return Number.isFinite(value) ? Math.round(value * 1000) / 1000 : undefined;
+}
+function rectMeasurementAnswer(rect) {
+  const answer = {};
+  for (const key of ['x', 'y', 'width', 'height', 'top', 'right', 'bottom', 'left']) {
+    const value = roundedMeasurement(rect?.[key]);
+    if (value !== undefined) answer[key] = value;
+  }
+  return Object.keys(answer).length ? answer : undefined;
+}
+function recordMeasurementRead(element, api, found, answer) {
+  measurementReadCount += 1;
+  if (!found.box) {
+    const prior = unresolvedMeasurementElements.get(element) ?? [];
+    if (!prior.includes(api)) prior.push(api);
+    unresolvedMeasurementElements.set(element, prior);
+  }
+  if (measurementReads.length < 1024) {
+    measurementReads.push({ api, xpath: found.key, status: found.box ? 'known' : 'unknown', answer });
+  } else {
+    measurementReadsTruncated += 1;
+  }
+}
+function rectObject(x, y, widthValue, heightValue) {
+  return {
+    x,
+    y,
+    width: widthValue,
+    height: heightValue,
+    top: y,
+    right: x + widthValue,
+    bottom: y + heightValue,
+    left: x,
+    toJSON() {
+      return {
+        x: this.x,
+        y: this.y,
+        width: this.width,
+        height: this.height,
+        top: this.top,
+        right: this.right,
+        bottom: this.bottom,
+        left: this.left,
+      };
+    },
+  };
+}
+function unknownRect() {
+  return rectObject(NaN, NaN, NaN, NaN);
+}
+function transformNeedsVisualRect(element) {
+  for (let current = element; current; current = current.parentElement) {
+    const transform = `${current.style?.getPropertyValue?.('transform') ?? ''} ${current.getAttribute?.('transform') ?? ''}`.toLowerCase();
+    if (/matrix\([^)]*\)/.test(transform)) {
+      const values = /matrix\(([^)]*)\)/.exec(transform)?.[1].split(',').map((part) => Number(part.trim())) ?? [];
+      if (values.length >= 4 && (Math.abs(values[0] - 1) > 1e-9 || Math.abs(values[1]) > 1e-9 || Math.abs(values[2]) > 1e-9 || Math.abs(values[3] - 1) > 1e-9)) return true;
+    }
+    if (/(scale|rotate|skew|matrix3d|perspective)\(/.test(transform)) return true;
+  }
+  return false;
+}
+function measuredRect(element, api) {
+  const found = measurementBoxFor(element);
+  const useVisual = found.box && transformNeedsVisualRect(element);
+  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  if (!box) {
+    recordMeasurementRead(element, api, { ...found, box });
+    return unknownRect();
+  }
+  const visual = useVisual && box.visualStatus !== 'unresolved';
+  const rect = rectObject(
+    visual ? (box.visualX ?? box.x) : box.x,
+    visual ? (box.visualY ?? box.y) : box.y,
+    visual ? (box.visualWidth ?? box.width) : box.width,
+    visual ? (box.visualHeight ?? box.height) : box.height,
+  );
+  recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
+  return rect;
+}
+function measuredNumber(element, api, pick) {
+  const found = measurementBoxFor(element);
+  const value = found.box ? pick(found.box) : NaN;
+  recordMeasurementRead(element, api, found, roundedMeasurement(value));
+  return value;
+}
+function installMeasurementBridge() {
+  const prototypes = [
+    window.Element?.prototype,
+    window.HTMLElement?.prototype,
+    window.SVGElement?.prototype,
+  ].filter((prototype, index, all) => prototype && all.indexOf(prototype) === index);
+  if (!prototypes.length) return;
+  for (const prototype of prototypes) {
+    Object.defineProperty(prototype, 'getBoundingClientRect', {
+      configurable: true,
+      writable: true,
+      value() { return measuredRect(this, 'getBoundingClientRect'); },
+    });
+    Object.defineProperty(prototype, 'getClientRects', {
+      configurable: true,
+      writable: true,
+      value() { return [measuredRect(this, 'getClientRects')]; },
+    });
+  }
+  const numberProperties = {
+    clientWidth: (box) => box.clientWidth ?? box.width,
+    clientHeight: (box) => box.clientHeight ?? box.height,
+    clientLeft: (box) => box.border?.left ?? 0,
+    clientTop: (box) => box.border?.top ?? 0,
+    offsetWidth: (box) => box.width,
+    offsetHeight: (box) => box.height,
+  };
+  for (const prototype of prototypes) {
+    for (const [name, pick] of Object.entries(numberProperties)) {
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get() { return measuredNumber(this, name, pick); },
+      });
+    }
+    for (const name of ['offsetLeft', 'offsetTop', 'scrollWidth', 'scrollHeight']) {
+      Object.defineProperty(prototype, name, {
+        configurable: true,
+        get() {
+          const found = measurementBoxFor(this);
+          recordMeasurementRead(this, name, { ...found, box: null });
+          return NaN;
+        },
+      });
+    }
+  }
+  class LayoutResizeObserver {
+    constructor(callback) {
+      this.callback = callback;
+      this.observed = new Set();
+    }
+    observe(element) {
+      if (!element || this.observed.has(element)) return;
+      this.observed.add(element);
+      queueMicrotask(() => this.deliver(element));
+    }
+    unobserve(element) {
+      this.observed.delete(element);
+    }
+    disconnect() {
+      this.observed.clear();
+    }
+    takeRecords() { return []; }
+    deliver(element) {
+      if (!this.observed.has(element)) return;
+      const found = measurementBoxFor(element);
+      const box = found.box;
+      const contentRect = box
+        ? rectObject(
+            box.contentX ?? box.x,
+            box.contentY ?? box.y,
+            box.contentWidth ?? box.width,
+            box.contentHeight ?? box.height,
+          )
+        : unknownRect();
+      recordMeasurementRead(element, 'ResizeObserver', found, rectMeasurementAnswer(contentRect));
+      const borderBoxSize = [{ inlineSize: box?.width ?? NaN, blockSize: box?.height ?? NaN }];
+      const contentBoxSize = [{ inlineSize: contentRect.width, blockSize: contentRect.height }];
+      try {
+        this.callback([{
+          target: element,
+          contentRect,
+          borderBoxSize,
+          contentBoxSize,
+          devicePixelContentBoxSize: contentBoxSize,
+        }], this);
+      } catch (error) {
+        errors.push({ type: 'resize-observer-error', message: error instanceof Error ? error.message : String(error) });
+      }
+    }
+  }
+  define('ResizeObserver', LayoutResizeObserver);
+}
+installMeasurementBridge();
+
+function intersectionRectFor(element, api) {
+  const found = measurementBoxFor(element);
+  const useVisual = found.box && transformNeedsVisualRect(element);
+  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  if (!box) {
+    recordMeasurementRead(element, api, { ...found, box });
+    return null;
+  }
+  const visual = useVisual && box.visualStatus !== 'unresolved';
+  const rect = rectObject(
+    visual ? (box.visualX ?? box.x) : box.x,
+    visual ? (box.visualY ?? box.y) : box.y,
+    visual ? (box.visualWidth ?? box.width) : box.width,
+    visual ? (box.visualHeight ?? box.height) : box.height,
+  );
+  recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
+  return rect;
+}
+function parseIntersectionMargin(text, rootRect) {
+  const raw = String(text ?? '0px').trim() || '0px';
+  const parts = raw.split(/\s+/);
+  if (parts.length < 1 || parts.length > 4) return null;
+  const values = [];
+  for (const part of parts) {
+    const match = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|%)$/.exec(part);
+    if (!match) return null;
+    values.push({ value: Number(match[1]), unit: match[2] });
+  }
+  const expanded = [
+    values[0],
+    values[1] ?? values[0],
+    values[2] ?? values[0],
+    values[3] ?? values[1] ?? values[0],
+  ];
+  const resolved = expanded.map((entry, index) => {
+    if (entry.unit === 'px') return entry.value;
+    const basis = index % 2 === 0 ? rootRect.height : rootRect.width;
+    return (entry.value / 100) * basis;
+  });
+  return { top: resolved[0], right: resolved[1], bottom: resolved[2], left: resolved[3] };
+}
+function rectangleIntersection(target, root) {
+  const left = Math.max(target.left, root.left);
+  const top = Math.max(target.top, root.top);
+  const right = Math.min(target.right, root.right);
+  const bottom = Math.min(target.bottom, root.bottom);
+  const widthValue = right - left;
+  const heightValue = bottom - top;
+  if (widthValue < 0 || heightValue < 0) return rectObject(0, 0, 0, 0);
+  return rectObject(left, top, Math.max(0, widthValue), Math.max(0, heightValue));
+}
+function computeIntersection(element, root, rootMargin, api) {
+  const targetRect = intersectionRectFor(element, api);
+  if (!targetRect) return { status: 'unknown' };
+  let rootRect;
+  if (root && root.nodeType === 1 && root !== window.document.documentElement) {
+    rootRect = intersectionRectFor(root, `${api}:root`);
+  } else {
+    rootRect = rectObject(0, 0, width, height);
+  }
+  if (!rootRect) return { status: 'unknown' };
+  const margin = parseIntersectionMargin(rootMargin, rootRect);
+  if (!margin) return { status: 'unknown' };
+  const expandedRoot = rectObject(
+    rootRect.x - margin.left,
+    rootRect.y - margin.top,
+    rootRect.width + margin.left + margin.right,
+    rootRect.height + margin.top + margin.bottom,
+  );
+  const intersectionRect = rectangleIntersection(targetRect, expandedRoot);
+  const targetArea = targetRect.width * targetRect.height;
+  const intersectionArea = intersectionRect.width * intersectionRect.height;
+  const edgeIntersecting = intersectionRect.width >= 0 && intersectionRect.height >= 0
+    && targetRect.left <= expandedRoot.right && targetRect.right >= expandedRoot.left
+    && targetRect.top <= expandedRoot.bottom && targetRect.bottom >= expandedRoot.top;
+  const intersectionRatio = targetArea > 0 ? Math.min(1, intersectionArea / targetArea) : 0;
+  return {
+    status: edgeIntersecting ? 'intersecting' : 'not-intersecting',
+    targetRect,
+    rootRect: expandedRoot,
+    intersectionRect,
+    intersectionRatio,
+    isIntersecting: edgeIntersecting,
+  };
+}
+class LayoutIntersectionObserver {
+  constructor(callback, options = {}) {
+    this.callback = callback;
+    this.root = options?.root ?? null;
+    this.rootMargin = options?.rootMargin ?? '0px';
+    this.thresholds = Array.isArray(options?.threshold)
+      ? options.threshold.map(Number).filter(Number.isFinite)
+      : [Number(options?.threshold ?? 0)].filter(Number.isFinite);
+    if (!this.thresholds.length) this.thresholds = [0];
+    this.observed = new Set();
+  }
+  observe(element) {
+    if (!element || this.observed.has(element)) return;
+    this.observed.add(element);
+    queueMicrotask(() => this.deliver(element));
+  }
+  unobserve(element) {
+    this.observed.delete(element);
+  }
+  disconnect() {
+    this.observed.clear();
+  }
+  takeRecords() { return []; }
+  deliver(element) {
+    if (!this.observed.has(element)) return;
+    const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
+    if (result.status === 'unknown') return;
+    const isIntersecting = result.isIntersecting;
+    const entry = {
+      time: 0,
+      target: element,
+      boundingClientRect: result.targetRect,
+      rootBounds: result.rootRect,
+      intersectionRect: result.intersectionRect,
+      intersectionRatio: result.intersectionRatio,
+      isIntersecting,
+    };
+    try {
+      this.callback([entry], this);
+    } catch (error) {
+      errors.push({ type: 'intersection-observer-error', message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+}
+define('IntersectionObserver', LayoutIntersectionObserver);
+if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
+
+const imageStates = new WeakMap();
+const imageNetworkLedger = new Set();
+function imageEvidenceState(element) {
+  return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
+}
+function serializedImageEvidence(element) {
+  const state = imageEvidenceState(element);
+  return {
+    src: state.src,
+    srcset: state.srcset,
+    loading: state.loading,
+    status: state.status,
+    intersection: state.intersection,
+    reason: state.reason,
+    naturalWidth: state.status === 'loaded' ? state.width : 0,
+    naturalHeight: state.status === 'loaded' ? state.height : 0,
+  };
+}
+function noteImageNetwork(status, url, extra = {}) {
+  const key = `${status}\0${url}\0${extra.source ?? ''}`;
+  if (imageNetworkLedger.has(key)) return;
+  imageNetworkLedger.add(key);
+  network[status].push({ url, type: 'image', ...extra });
+}
+function pngImageDimensions(bytes) {
+  if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+function gifImageDimensions(bytes) {
+  if (bytes.length < 10 || bytes.toString('ascii', 0, 3) !== 'GIF') return null;
+  return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
+}
+function jpegImageDimensions(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = bytes[offset + 1];
+    const length = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: bytes.readUInt16BE(offset + 7), height: bytes.readUInt16BE(offset + 5) };
+    }
+    offset += 2 + Math.max(2, length);
+  }
+  return null;
+}
+function svgImageDimensions(bytes) {
+  const text = bytes.toString('utf8', 0, Math.min(bytes.length, 65536));
+  const tag = /<svg\b([^>]*)>/i.exec(text)?.[1];
+  if (!tag) return null;
+  const attr = (name) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(tag)?.[1];
+  const length = (value) => {
+    const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(?:px)?\s*$/i.exec(String(value ?? ''));
+    return match ? Number(match[1]) : null;
+  };
+  const width = length(attr('width'));
+  const height = length(attr('height'));
+  if (width && height) return { width, height };
+  const viewBox = attr('viewBox')?.trim().split(/[\s,]+/).map(Number);
+  if (viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0) {
+    return { width: viewBox[2], height: viewBox[3] };
+  }
+  return null;
+}
+function imageDimensions(bytes, type) {
+  if (!bytes?.length) return null;
+  if (type?.includes('png')) return pngImageDimensions(bytes);
+  if (type?.includes('gif')) return gifImageDimensions(bytes);
+  if (type?.includes('jpeg') || type?.includes('jpg')) return jpegImageDimensions(bytes);
+  if (type?.includes('svg')) return svgImageDimensions(bytes);
+  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes);
+}
+function imageBytesFromDataUrl(src) {
+  if (!src.startsWith('data:image/')) return null;
+  const comma = src.indexOf(',');
+  if (comma < 0) return null;
+  const metadata = src.slice(5, comma);
+  const body = src.slice(comma + 1);
+  try {
+    return {
+      bytes: metadata.includes(';base64') ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), 'utf8'),
+      contentType: metadata.split(';')[0] || 'application/octet-stream',
+    };
+  } catch {
+    return null;
+  }
+}
+function settleImage(element, token, outcome) {
+  const state = imageStates.get(element);
+  if (!state || state.token !== token) return;
+  if (outcome.loaded) {
+    state.status = 'loaded';
+    state.width = outcome.dimensions?.width ?? 0;
+    state.height = outcome.dimensions?.height ?? 0;
+    state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
+    element.dispatchEvent(new window.Event('load'));
+  } else if (outcome.failed) {
+    state.status = 'failed';
+    state.reason = outcome.reason ?? 'failed';
+    element.dispatchEvent(new window.Event('error'));
+  }
+}
+function requestImage(element, src, token) {
+  const declaredExact = resourceEntry(src);
+  const declared = answerDeclaredResource(src);
+  const local = resolveLocal(src);
+  const data = imageBytesFromDataUrl(src);
+  let outcome = null;
+  if (declared.failed) {
+    noteImageNetwork('failed', src, { source: 'declared' });
+    outcome = { failed: true, reason: 'declared-failure' };
+  } else if (data) {
+    noteImageNetwork('answered', src.slice(0, 128), { source: 'data-url' });
+    outcome = { loaded: true, dimensions: imageDimensions(data.bytes, data.contentType) };
+  } else if (declared.response) {
+    noteImageNetwork('answered', src, { source: 'declared' });
+    outcome = { loaded: true, dimensions: null };
+  } else if (local) {
+    try {
+      const bytes = readFileSync(local);
+      noteImageNetwork('answered', src, { source: 'local-file', file: local });
+      outcome = { loaded: true, dimensions: imageDimensions(bytes, contentType(local)) };
+    } catch {
+      outcome = { failed: true, reason: 'local-file-unreadable' };
+    }
+  } else if (declaredExact === 'loaded') {
+    noteImageNetwork('answered', src, { source: 'declared' });
+    outcome = { loaded: true, dimensions: null };
+  } else {
+    noteImageNetwork('pending', src, { source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable' });
+    return;
+  }
+  scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
+}
+function processImage(element) {
+  if (!element || element.localName !== 'img') return;
+  const src = element.getAttribute('src') ?? '';
+  const srcset = element.getAttribute('srcset') ?? '';
+  const loading = (element.getAttribute('loading') ?? '').toLowerCase();
+  const prior = imageStates.get(element);
+  if (prior?.src === src && prior?.srcset === srcset && prior?.loading === loading) return;
+  const token = (prior?.token ?? 0) + 1;
+  const state = {
+    token,
+    src,
+    srcset,
+    loading,
+    status: 'pending',
+    intersection: loading === 'lazy' ? 'unknown' : 'not-applicable',
+    reason: src ? 'pending' : 'no-src',
+    width: 0,
+    height: 0,
+  };
+  imageStates.set(element, state);
+  if (!src && !srcset) return;
+  if (srcset) {
+    state.reason = 'srcset-selection-unknown';
+    return;
+  }
+  if (loading === 'lazy') {
+    const intersection = computeIntersection(element, null, '0px', 'lazy-image');
+    state.intersection = intersection.status;
+    if (intersection.status !== 'intersecting') {
+      state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
+      return;
+    }
+  }
+  requestImage(element, src, token);
+}
+if (window.HTMLImageElement) {
+  for (const [name, pick] of Object.entries({
+    complete(element, state) { return !state.src || state.status === 'loaded' || state.status === 'failed'; },
+    naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
+    naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
+    currentSrc(element, state) { return state.src ? new URL(state.src, baseUrl).href : ''; },
+  })) {
+    Object.defineProperty(window.HTMLImageElement.prototype, name, {
+      configurable: true,
+      get() { return pick(this, imageEvidenceState(this)); },
+    });
+  }
+  const imageObserver = new window.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
+      for (const node of record.addedNodes ?? []) {
+        if (node?.nodeType !== 1) continue;
+        if (node.localName === 'img') processImage(node);
+        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processImage(image);
+      }
+    }
+  });
+  imageObserver.observe(window.document, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src', 'srcset', 'loading'],
+  });
+  for (const image of window.document.querySelectorAll('img')) processImage(image);
+}
+// jsdom has no raster canvas. The execution spike needs the DOM tree, not pixels;
+// a bounded no-op context lets canvas libraries finish their initial commit without
+// pretending that any pixel or measurement evidence exists.
+function canvasContextStub(canvas) {
+  const base = {
+    canvas,
+    measureText: () => ({ width: 0 }),
+    createImageData: (w = 0, h = 0) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(0, w * h * 4)) }),
+    getImageData: (x, y, w = 0, h = 0) => ({ width: w, height: h, data: new Uint8ClampedArray(Math.max(0, w * h * 4)) }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    createPattern: () => null,
+    getLineDash: () => [],
+  };
+  return new Proxy(base, {
+    get(target, prop) {
+      if (prop in target) return target[prop];
+      if (prop === Symbol.toPrimitive) return () => 0;
+      const value = () => undefined;
+      target[prop] = value;
+      return value;
+    },
+    set(target, prop, value) { target[prop] = value; return true; },
+  });
+}
+if (window.HTMLCanvasElement) {
+  Object.defineProperty(window.HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value(kind) { return kind === "2d" ? canvasContextStub(this) : null; },
+  });
+}
+if (!window.OffscreenCanvas) {
+  define('OffscreenCanvas', class OffscreenCanvas {
+    constructor(width, height) { this.width = width; this.height = height; }
+    getContext(kind) { return kind === "2d" ? canvasContextStub(this) : null; }
+  });
+}
+define('scrollTo', () => {});
+if (!window.getComputedStyle) missingBrowserApis.push('getComputedStyle');
+
+function storageValues() {
+  return state.environment?.storage ?? state.storage ?? {};
+}
+for (const [key, value] of Object.entries(storageValues())) {
+  window.localStorage.setItem(key, String(value));
+}
+if (typeof state.environment?.navigatorOnLine === "boolean") {
+  Object.defineProperty(window.navigator, "onLine", { value: state.environment.navigatorOnLine, configurable: true });
+}
+if (state.environment?.language) {
+  Object.defineProperty(window.navigator, 'language', { value: state.environment.language, configurable: true });
+  Object.defineProperty(window.navigator, 'languages', { value: [state.environment.language], configurable: true });
+}
+
+
+// Runtime provenance evidence. Creation stacks are captured without changing the DOM;
+// source maps and explicit component markers are evidence inputs, never value fills.
+const elementProvenance = new WeakMap();
+const shellElements = new WeakSet();
+for (const element of window.document.querySelectorAll('*')) shellElements.add(element);
+function captureStack() {
+  return new Error().stack ?? '';
+}
+for (const name of ['createElement', 'createElementNS']) {
+  const original = window.document[name].bind(window.document);
+  window.document[name] = function createWithProvenance(...args) {
+    const element = original(...args);
+    elementProvenance.set(element, { mechanism: name, stack: captureStack() });
+    return element;
+  };
+}
+if (window.Node?.prototype?.cloneNode) {
+  const originalClone = window.Node.prototype.cloneNode;
+  Object.defineProperty(window.Node.prototype, 'cloneNode', {
+    configurable: true,
+    writable: true,
+    value(deep = false) {
+      const clone = originalClone.call(this, deep);
+      if (clone?.nodeType === 1) {
+        elementProvenance.set(clone, {
+          mechanism: 'cloneNode',
+          inheritedFrom: xpath(this),
+          stack: captureStack(),
+        });
+      }
+      return clone;
+    },
+  });
+}
+
+const sourceMapCache = new Map();
+const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const VLQ_SHIFTS = BASE64_CHARS.split('').reduce((out, char, index) => {
+  out.set(char, index);
+  return out;
+}, new Map());
+function decodeVlq(text, position) {
+  let result = 0;
+  let shift = 0;
+  let continuation = true;
+  while (continuation && position.index < text.length) {
+    const digit = VLQ_SHIFTS.get(text[position.index++]);
+    if (digit === undefined) throw new Error('invalid source-map VLQ digit');
+    continuation = Boolean(digit & 32);
+    result += (digit & 31) << shift;
+    shift += 5;
+  }
+  const negative = result & 1;
+  result >>= 1;
+  return negative ? -result : result;
+}
+function decodeMappings(mappings) {
+  const lines = [];
+  let source = 0;
+  let originalLine = 0;
+  let originalColumn = 0;
+  for (const lineText of mappings.split(';')) {
+    let generatedColumn = 0;
+    const line = [];
+    if (lineText) {
+      for (const segmentText of lineText.split(',')) {
+        const position = { index: 0 };
+        generatedColumn += decodeVlq(segmentText, position);
+        const segment = [generatedColumn];
+        if (position.index < segmentText.length) {
+          source += decodeVlq(segmentText, position);
+          originalLine += decodeVlq(segmentText, position);
+          originalColumn += decodeVlq(segmentText, position);
+          segment.push(source, originalLine, originalColumn);
+        }
+        line.push(segment);
+      }
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function normalizeMappedSource(sourceRoot, source, mapFile) {
+  let text = String(source ?? '');
+  const rootText = String(sourceRoot ?? '');
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text)) {
+    try {
+      const url = new URL(text);
+      if (url.protocol === 'file:') return fileURLToPath(url);
+      text = decodeURIComponent(url.pathname || text);
+    } catch {
+      text = text.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '');
+    }
+  }
+  if (rootText && !rootText.endsWith('/') && /^[^/]/.test(text) && !rootText.endsWith(':')) {
+    text = `/${text}`;
+  }
+  const combined = rootText && !/^[a-z][a-z0-9+.-]*:/i.test(text)
+    ? `${rootText}${text}`
+    : text;
+  const cleaned = combined
+    .replace(/^webpack:\/\/\/(?:\.\/)?/, '')
+    .replace(/^webpack:\/\/(?:\.\/)?/, '')
+    .replace(/^vite:\/\/(?:\.\/)?/, '')
+    .replace(/^\.\//, '');
+  const candidates = [];
+  if (cleaned.startsWith('/')) candidates.push(path.normalize(cleaned));
+  candidates.push(path.resolve(path.dirname(mapFile), cleaned));
+  if (projectRoot) {
+    candidates.push(path.resolve(projectRoot, cleaned.replace(/^\/+/, '')));
+    const sourceIndex = cleaned.indexOf('/src/');
+    if (sourceIndex >= 0) candidates.push(path.resolve(projectRoot, cleaned.slice(sourceIndex + 1)));
+  }
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) return path.normalize(candidate);
+  }
+  return path.normalize(candidates[0] ?? cleaned);
+}
+function loadSourceMap(file) {
+  const key = path.normalize(file);
+  if (sourceMapCache.has(key)) return sourceMapCache.get(key);
+  let decoded = null;
+  try {
+    const source = readFileSync(key, 'utf8');
+    const match = /\/\/# sourceMappingURL=([^\s]+)\s*$/.exec(source) ?? /\/\*# sourceMappingURL=([^*]+)\*\/\s*$/.exec(source);
+    let mapFile = `${key}.map`;
+    let mapText = null;
+    if (match) {
+      const target = match[1];
+      if (target.startsWith('data:')) {
+        const comma = target.indexOf(',');
+        const metadata = target.slice(0, comma);
+        const body = target.slice(comma + 1);
+        mapText = metadata.includes(';base64') ? Buffer.from(body, 'base64').toString('utf8') : decodeURIComponent(body);
+      } else {
+        const resolved = path.resolve(path.dirname(key), decodeURIComponent(target));
+        if (insideRoot(resolved) && existsSync(resolved)) {
+          mapFile = resolved;
+          mapText = readFileSync(resolved, 'utf8');
+        }
+      }
+    } else if (insideRoot(mapFile) && existsSync(mapFile)) {
+      mapText = readFileSync(mapFile, 'utf8');
+    }
+    if (mapText) {
+      const map = JSON.parse(mapText);
+      if (typeof map.mappings === 'string' && Array.isArray(map.sources)) {
+        decoded = {
+          lines: decodeMappings(map.mappings),
+          sources: map.sources.map((sourceName) => normalizeMappedSource(map.sourceRoot ?? '', sourceName, mapFile)),
+        };
+      }
+    }
+  } catch {
+    decoded = null;
+  }
+  sourceMapCache.set(key, decoded);
+  return decoded;
+}
+function lookupOriginal(file, line, column) {
+  const map = loadSourceMap(file);
+  const row = map?.lines?.[Math.max(0, line - 1)];
+  if (!row?.length) return null;
+  const generatedColumn = Math.max(0, column - 1);
+  let low = 0;
+  let high = row.length - 1;
+  let answer = -1;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    if (row[middle][0] <= generatedColumn) {
+      answer = middle;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  const segment = answer >= 0 ? row[answer] : row[0];
+  if (!segment || segment.length < 4) return null;
+  return {
+    file: map.sources[segment[1]],
+    line: segment[2] + 1,
+    column: segment[3] + 1,
+  };
+}
+function firstArtifactFrame(stack) {
+  for (const line of String(stack ?? '').split('\n')) {
+    const match = /(file:\/\/[^\s)]+):(\d+):(\d+)/.exec(line);
+    if (!match) continue;
+    let file;
+    try {
+      file = fileURLToPath(match[1]);
+    } catch {
+      continue;
+    }
+    if (!insideRoot(file)) continue;
+    return { file, line: Number(match[2]), column: Number(match[3]) };
+  }
+  return null;
+}
+function markerEvidence(element) {
+  for (const name of ['data-dui-component', 'data-component', 'data-source']) {
+    if (element.hasAttribute?.(name)) {
+      return { attribute: name, value: element.getAttribute(name), distance: 0 };
+    }
+  }
+  let depth = 0;
+  let current = element.parentElement;
+  while (current && depth < 8) {
+    depth += 1;
+    for (const name of ['data-dui-component', 'data-component', 'data-source']) {
+      if (current.hasAttribute?.(name)) {
+        return { attribute: name, value: current.getAttribute(name), distance: depth };
+      }
+    }
+    current = current.parentElement;
+  }
+  return null;
+}
+function provenanceFor(element) {
+  const marker = markerEvidence(element);
+  const created = elementProvenance.get(element);
+  const generated = created ? firstArtifactFrame(created.stack) : null;
+  const original = generated ? lookupOriginal(generated.file, generated.line, generated.column) : null;
+  if (shellElements.has(element)) {
+    if (marker) {
+      return {
+        label: 'component-marker',
+        confidence: marker.distance === 0 ? 'high' : 'medium',
+        marker,
+        detail: path.resolve(htmlPath),
+      };
+    }
+    return {
+      label: documentScriptsMode ? 'static-html-document' : 'html-shell',
+      confidence: 'high',
+      detail: path.resolve(htmlPath),
+    };
+  }
+  if (original && marker) {
+    return {
+      label: 'source-map+component-marker',
+      confidence: 'high',
+      generated,
+      original,
+      marker,
+    };
+  }
+  if (original) {
+    return { label: 'source-map', confidence: 'high', generated, original };
+  }
+  if (marker) {
+    return {
+      label: 'component-marker',
+      confidence: marker.distance === 0 ? 'high' : 'medium',
+      marker,
+      ...(generated ? { generated } : {}),
+    };
+  }
+  if (generated) {
+    return { label: 'generated-module', confidence: 'medium', generated };
+  }
+  if (created) return { label: 'runtime-created', confidence: 'low', mechanism: created.mechanism };
+  return { label: 'unmapped-runtime', confidence: 'none' };
+}
+
+function contentType(file) {
+  if (file.endsWith('.json')) return 'application/json';
+  if (file.endsWith('.js') || file.endsWith('.mjs')) return 'text/javascript';
+  if (file.endsWith('.css')) return 'text/css';
+  if (file.endsWith('.png')) return 'image/png';
+  if (file.endsWith('.svg')) return 'image/svg+xml';
+  if (file.endsWith('.wasm')) return 'application/wasm';
+  return 'application/octet-stream';
+}
+function resolveLocal(urlText) {
+  let url;
+  try { url = new URL(urlText, baseUrl); } catch { return null; }
+  if (url.protocol === "file:") {
+    try {
+      const direct = fileURLToPath(url);
+      if (insideRoot(direct) && existsSync(direct)) return realpathSync(direct);
+    } catch { return null; }
+    return null;
+  }
+  if (url.origin !== new URL(baseUrl).origin) return null;
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { return null; }
+  if (pathname.includes('\0')) return null;
+  const relative = pathname.replace(/^\/+/, '');
+  const candidates = [
+    path.join(root, relative),
+    path.join(root, 'dist', relative),
+  ];
+  for (const candidate of candidates) {
+    const normalized = path.normalize(candidate);
+    if (!insideRoot(normalized)) continue;
+    if (existsSync(normalized) && !normalized.endsWith(path.sep)) return realpathSync(normalized);
+  }
+  return null;
+}
+function responseFor(file) {
+  const bytes = readFileSync(file);
+  return {
+    ok: true,
+    status: 200,
+    headers: new window.Headers({ 'content-type': contentType(file) }),
+    url: pathToFileURL(file).href,
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    text: async () => bytes.toString('utf8'),
+    json: async () => JSON.parse(bytes.toString('utf8')),
+    clone() { return responseFor(file); },
+  };
+}
+function resourceEntry(urlText) {
+  const resources = state.environment?.resources ?? state.resources ?? {};
+  let absolute;
+  let pathname = null;
+  try {
+    absolute = new URL(urlText, baseUrl).href;
+    pathname = new URL(absolute).pathname;
+  } catch {
+    absolute = String(urlText);
+  }
+  for (const key of [absolute, pathname, String(urlText)]) {
+    if (key && Object.prototype.hasOwnProperty.call(resources, key)) return resources[key];
+  }
+  return undefined;
+}
+function declaredResponse(exact, urlText) {
+  return {
+    ok: true,
+    status: 200,
+    headers: new window.Headers({ 'content-type': exact.contentType ?? 'application/json' }),
+    url: urlText,
+    text: async () => typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body),
+    json: async () => typeof exact.body === 'string' ? JSON.parse(exact.body) : exact.body,
+    arrayBuffer: async () => new TextEncoder().encode(typeof exact.body === 'string' ? exact.body : JSON.stringify(exact.body)).buffer,
+    clone() { return declaredResponse(exact, urlText); },
+  };
+}
+function answerDeclaredResource(urlText) {
+  const exact = resourceEntry(urlText);
+  if (exact === 'failed') return { failed: true };
+  if (exact === 'unknown') return { unknown: true };
+  if (exact && typeof exact === 'object' && 'body' in exact) {
+    return { response: declaredResponse(exact, urlText) };
+  }
+  return {};
+}
+async function controlledFetch(input, init = {}) {
+  const urlText = typeof input === 'string' ? input : input?.url ?? String(input);
+  const declared = answerDeclaredResource(new URL(urlText, baseUrl).href) ;
+  const local = resolveLocal(urlText);
+  if (declared.response) {
+    network.answered.push({ url: urlText, source: 'declared' });
+    return declared.response;
+  }
+  if (local) {
+    network.answered.push({ url: urlText, source: 'local-file', file: local });
+    return responseFor(local);
+  }
+  if (declared.failed) {
+    network.failed.push({ url: urlText, source: 'declared' });
+    throw new TypeError('fetch failed (declared resource failure)');
+  }
+  network.pending.push({ url: urlText, init: { method: init.method ?? 'GET' } });
+  return new Promise(() => {});
+}
+define('fetch', controlledFetch);
+if (typeof window.Request === 'undefined') define('Request', class Request { constructor(url, init = {}) { this.url = String(url); Object.assign(this, init); } });
+if (typeof window.EventTarget !== 'undefined') {
+  class ControlledXHR extends window.EventTarget {
+    constructor() {
+      super();
+      this.readyState = 0;
+      this.status = 0;
+      this.statusText = '';
+      this.response = null;
+      this.responseText = '';
+      this.responseType = '';
+      this.timeout = 0;
+      this.withCredentials = false;
+      this.onload = null;
+      this.onerror = null;
+      this.onreadystatechange = null;
+      this.upload = new window.EventTarget();
+    }
+    open(method, url) {
+      this.__duiMethod = String(method ?? 'GET');
+      this.__duiUrl = String(url);
+      this.readyState = 1;
+    }
+    setRequestHeader() {}
+    getAllResponseHeaders() { return this.__duiContentType ? `content-type: ${this.__duiContentType}\r\n` : ''; }
+    getResponseHeader(name) { return String(name).toLowerCase() === 'content-type' ? (this.__duiContentType ?? null) : null; }
+    __dispatch(type) {
+      const event = new window.Event(type);
+      this.dispatchEvent(event);
+      const handler = this[`on${type}`];
+      if (typeof handler === 'function') handler.call(this, event);
+    }
+    __complete(status, text, contentType) {
+      this.readyState = 4;
+      this.status = status;
+      this.responseText = text;
+      this.response = this.responseType === 'json' && text ? JSON.parse(text) : text;
+      this.__duiContentType = contentType;
+      this.__dispatch('readystatechange');
+      this.__dispatch('load');
+    }
+    send() {
+      const urlText = this.__duiUrl ?? '';
+      const absolute = new URL(urlText, baseUrl).href;
+      const declared = answerDeclaredResource(absolute);
+      const local = resolveLocal(urlText);
+      if (declared.response) {
+        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared' });
+        queueMicrotask(async () => this.__complete(200, await declared.response.text(), declared.response.headers.get('content-type')));
+        return;
+      }
+      if (local) {
+        network.answered.push({ url: urlText, type: 'XMLHttpRequest', source: 'local-file', file: local });
+        queueMicrotask(() => this.__complete(200, readFileSync(local).toString('utf8'), contentType(local)));
+        return;
+      }
+      if (declared.failed) {
+        network.failed.push({ url: urlText, type: 'XMLHttpRequest', source: 'declared' });
+        queueMicrotask(() => this.__dispatch('error'));
+        return;
+      }
+      network.pending.push({ url: urlText, type: 'XMLHttpRequest', method: this.__duiMethod ?? 'GET' });
+      // Unknown resources stay pending: no ready state or event is invented.
+    }
+    abort() {}
+  }
+  define('XMLHttpRequest', ControlledXHR);
+}
+
+class PendingWebSocket extends window.EventTarget {
+  constructor(url) {
+    super();
+    this.url = String(url);
+    this.readyState = 0;
+    network.pending.push({ url: this.url, type: 'WebSocket' });
+  }
+  send() {}
+  close() { this.readyState = 3; }
+}
+PendingWebSocket.CONNECTING = 0;
+PendingWebSocket.OPEN = 1;
+PendingWebSocket.CLOSING = 2;
+PendingWebSocket.CLOSED = 3;
+define('WebSocket', PendingWebSocket);
+class PendingEventSource extends window.EventTarget {
+  constructor(url) {
+    super();
+    this.url = String(url);
+    this.readyState = 0;
+    network.pending.push({ url: this.url, type: 'EventSource' });
+  }
+  close() { this.readyState = 2; }
+}
+define('EventSource', PendingEventSource);
+if (!window.Worker) {
+  define('Worker', class InertWorker {
+    constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }
+    postMessage() {}
+    terminate() {}
+    addEventListener() {}
+    removeEventListener() {}
+  });
+}
+try {
+  Object.defineProperty(window.navigator, 'sendBeacon', {
+    configurable: true,
+    value(url) {
+      network.pending.push({ url: String(url), type: 'sendBeacon' });
+      return false;
+    },
+  });
+} catch { /* navigator remains unknown rather than fabricated */ }
+function nodeText(element) {
+  let text = '';
+  for (const child of element.childNodes) {
+    if (child.nodeType === 3) text += child.nodeValue;
+  }
+  return text.trim().replace(/\s+/g, ' ');
+}
+function xpath(element) {
+  const parts = [];
+  let current = element;
+  while (current && current.nodeType === 1) {
+    let index = 1;
+    let sibling = current.previousElementSibling;
+    while (sibling) {
+      if (sibling.localName === current.localName) index += 1;
+      sibling = sibling.previousElementSibling;
+    }
+    parts.unshift(`${current.localName}[${index}]`);
+    current = current.parentElement;
+  }
+  return `/${parts.join('/')}`;
+}
+function serializeElements() {
+  const result = [];
+  const visit = (element, depth) => {
+    const attrs = {};
+    for (const attr of element.attributes) attrs[attr.name] = attr.value;
+    result.push({
+      index: result.length,
+      tag: element.localName,
+      id: element.id || undefined,
+      classes: (element.getAttribute('class') ?? '').split(/\s+/).filter(Boolean),
+      attributes: attrs,
+      text: nodeText(element),
+      xpath: xpath(element),
+      image: element.localName === 'img' ? serializedImageEvidence(element) : undefined,
+      provenance: provenanceFor(element),
+      depth,
+    });
+    for (const child of element.children) visit(child, depth + 1);
+  };
+  for (const child of window.document.documentElement.children) visit(child, 0);
+  return result;
+}
+
+function serializeNode(node) {
+  if (node.nodeType === 3) {
+    return { kind: 'text', value: node.nodeValue ?? '' };
+  }
+  if (node.nodeType !== 1) return null;
+  const attrs = {};
+  for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  const measurementReadsForNode = unresolvedMeasurementElements.get(node);
+  return {
+    kind: 'element',
+    tag: node.localName,
+    attributes: attrs,
+    xpath: xpath(node),
+    measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
+    provenance: provenanceFor(node),
+    children: [...node.childNodes].map(serializeNode).filter(Boolean),
+  };
+}
+function serializeDocumentTree() {
+  return serializeNode(window.document.documentElement);
+}
+
+const moduleCache = new Map();
+function asFileUrl(file) {
+  return pathToFileURL(file).href;
+}
+function resolveSpecifier(specifier, referrerFile) {
+  if (/^(node:|https?:|data:|blob:)/.test(specifier)) return specifier;
+  if (specifier.startsWith('/')) return path.join(root, specifier);
+  const base = referrerFile ? path.dirname(referrerFile) : root;
+  return path.resolve(base, specifier);
+}
+async function instantiateModule(specifier, referrerFile = null) {
+  const resolved = resolveSpecifier(specifier, referrerFile);
+  if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
+  const file = path.normalize(resolved);
+  if (moduleCache.has(file)) return moduleCache.get(file);
+  if (!insideRoot(file)) throw new Error(`module escapes the artifact root: ${file}`);
+  if (!existsSync(file)) throw new Error(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
+  if (/\.css($|\?)/.test(file)) {
+    const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
+    moduleCache.set(file, mod);
+    return mod;
+  }
+  const source = readFileSync(file, 'utf8');
+  const mod = new vm.SourceTextModule(source, {
+    context,
+    identifier: asFileUrl(file),
+    initializeImportMeta(meta) {
+      meta.url = asFileUrl(file);
+      meta.resolve = (spec) => {
+        const r = resolveSpecifier(spec, file);
+        return /^[a-z]+:/.test(r) ? r : asFileUrl(r);
+      };
+    },
+    importModuleDynamically: async (spec, _referencingModule) => {
+      const dynamic = await instantiateModule(spec, file);
+      // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
+      // exports if the callback only links the module. Evaluate explicitly; repeated
+      // evaluation is a no-op and circular graphs are owned by the vm.
+      if (dynamic.status === "linked") await dynamic.evaluate();
+      return dynamic;
+    },
+  });
+  moduleCache.set(file, mod);
+  await mod.link(async (spec) => instantiateModule(spec, file));
+  return mod;
+}
+
+const executedScripts = new WeakSet();
+const documentScriptFailures = [];
+const documentScriptCounts = { inline: 0, external: 0 };
+function executeInlineScript(script) {
+  if (executedScripts.has(script)) return;
+  if (!executableClassicScript(script)) return;
+  executedScripts.add(script);
+  try {
+    vm.runInContext(script.textContent ?? '', context, { filename: path.resolve(htmlPath) });
+    if (documentScriptsMode) documentScriptCounts.inline += 1;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    errors.push({ type: 'script-error', message });
+    if (documentScriptsMode) documentScriptFailures.push({ type: 'inline-script-error', message });
+  }
+}
+function executeExternalClassicScript(script) {
+  const src = script.getAttribute('src') ?? '';
+  let url = null;
+  try { url = new URL(src, baseUrl); } catch { /* recorded below */ }
+  if (!url || url.origin !== new URL(baseUrl).origin) {
+    network.pending.push({ url: src, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
+    return;
+  }
+  const file = resolveLocal(src);
+  if (!file) {
+    network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
+    return;
+  }
+  try {
+    vm.runInContext(readFileSync(file, 'utf8'), context, { filename: file });
+    documentScriptCounts.external += 1;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    errors.push({ type: 'script-error', message, src });
+    documentScriptFailures.push({ type: 'external-script-error', src, message });
+  }
+}
+function executableClassicScript(script) {
+  if (script.hasAttribute('nomodule')) return false;
+  const type = (script.getAttribute('type') ?? '').split(';')[0].trim().toLowerCase();
+  return !type || [
+    'application/ecmascript',
+    'application/javascript',
+    'application/x-ecmascript',
+    'application/x-javascript',
+    'text/ecmascript',
+    'text/javascript',
+    'text/javascript1.0',
+    'text/javascript1.1',
+    'text/javascript1.2',
+    'text/javascript1.3',
+    'text/javascript1.4',
+    'text/javascript1.5',
+    'text/jscript',
+    'text/livescript',
+    'text/x-ecmascript',
+    'text/x-javascript',
+  ].includes(type);
+}
+function executeInitialClassicScripts() {
+  for (const script of window.document.querySelectorAll('script')) {
+    if (!executableClassicScript(script)) continue;
+    if (script.hasAttribute('src')) {
+      if (documentScriptsMode) executeExternalClassicScript(script);
+    } else {
+      executeInlineScript(script);
+    }
+  }
+}
+const scriptObserver = new window.MutationObserver((records) => {
+  const added = [];
+  for (const record of records) {
+    for (const node of record.addedNodes) {
+      if (node?.nodeType !== 1) continue;
+      if (node.localName === 'script') added.push(node);
+      if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
+    }
+  }
+  for (const script of added) {
+    if (script.src) network.pending.push({ url: script.src, type: 'script' });
+    else executeInlineScript(script);
+  }
+});
+scriptObserver.observe(window.document, { childList: true, subtree: true });
+
+const errors = [];
+window.addEventListener('error', (event) => errors.push({ type: 'error', message: event.message }));
+window.addEventListener('unhandledrejection', (event) => errors.push({ type: 'unhandledrejection', message: String(event.reason) }));
+
+const initialContentEmpty = new WeakMap();
+for (const element of window.document.querySelectorAll('*')) {
+  initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
+}
+function bodyElementCount() {
+  return window.document.body?.querySelectorAll('*').length ?? 0;
+}
+function meaningfulBodyElementCount() {
+  if (!window.document.body) return 0;
+  return [...window.document.body.querySelectorAll('*')].filter(
+    (element) => !['script', 'style', 'template', 'link', 'meta'].includes(element.localName),
+  ).length;
+}
+function shellHasServerMarkup() {
+  if (!window.document.body) return false;
+  for (const element of window.document.body.children) {
+    if (['script', 'style', 'template', 'link', 'meta'].includes(element.localName)) continue;
+    if (element.children.length > 0 || (element.textContent ?? '').trim() !== '') return true;
+  }
+  return false;
+}
+function executableDataScript(script) {
+  return !script.src && executableClassicScript(script);
+}
+function inlineScriptData(script) {
+  return !script.src && (script.textContent ?? '').trim() !== '';
+}
+const initialBodyElements = bodyElementCount();
+const initialMeaningfulBodyElements = meaningfulBodyElementCount();
+const shellServerMarkup = shellHasServerMarkup();
+const shellExecutableInlineScripts = [...window.document.querySelectorAll('script')].filter(executableDataScript).length;
+const shellInlineScriptData = [...window.document.querySelectorAll('script')].filter(inlineScriptData).length;
+const shellModuleScripts = window.document.querySelectorAll('script[type="module"][src]').length;
+const addedBodyElements = [];
+let addedBodyElementCount = 0;
+let bodyCharacterDataMutations = 0;
+const documentScriptMutations = {
+  addedElementCount: 0,
+  removedElementCount: 0,
+  attributeMutationCount: 0,
+  characterDataMutationCount: 0,
+  nonShellMutationCount: 0,
+};
+function mutationTargetIsShell(target) {
+  const element = target?.nodeType === 1 ? target : target?.parentElement;
+  return element ? shellElements.has(element) : false;
+}
+function countElements(node) {
+  if (node?.nodeType !== 1) return 0;
+  return 1 + node.querySelectorAll('*').length;
+}
+const documentScriptObserver = documentScriptsMode
+  ? new window.MutationObserver((records) => {
+      for (const record of records) {
+        if (!mutationTargetIsShell(record.target)) documentScriptMutations.nonShellMutationCount += 1;
+        if (record.type === 'attributes') {
+          documentScriptMutations.attributeMutationCount += 1;
+        } else if (record.type === 'characterData') {
+          documentScriptMutations.characterDataMutationCount += 1;
+        } else if (record.type === 'childList') {
+          for (const node of record.addedNodes) documentScriptMutations.addedElementCount += countElements(node);
+          for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
+        }
+      }
+    })
+  : null;
+if (documentScriptObserver) {
+  documentScriptObserver.observe(window.document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+  });
+}
+const mountObserver = new window.MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === 'characterData') {
+      if (window.document.body?.contains(record.target)) bodyCharacterDataMutations += 1;
+      continue;
+    }
+    if (record.type !== 'childList') continue;
+    for (const node of record.addedNodes) {
+      if (node?.nodeType !== 1 || !window.document.body?.contains(node)) continue;
+      addedBodyElementCount += 1;
+      if (addedBodyElements.length < 128) {
+        const parent = node.parentElement;
+        addedBodyElements.push({
+          node,
+          tag: node.localName,
+          xpath: xpath(node),
+          parentXpath: parent ? xpath(parent) : null,
+          parentWasShell: parent ? shellElements.has(parent) : false,
+          parentInitiallyEmpty: parent ? initialContentEmpty.get(parent) === true : false,
+          provenance: provenanceFor(node),
+        });
+      }
+    }
+  }
+});
+function mountEvidence() {
+  return {
+    initialBodyElementCount: initialBodyElements,
+    initialMeaningfulBodyElementCount: initialMeaningfulBodyElements,
+    finalBodyElementCount: bodyElementCount(),
+    shellHasServerMarkup: shellServerMarkup,
+    executableInlineScriptCount: shellExecutableInlineScripts,
+    inlineScriptDataCount: shellInlineScriptData,
+    moduleScriptCount: shellModuleScripts,
+    addedBodyElementCount,
+    bodyCharacterDataMutations,
+    clientMounted: addedBodyElementCount > 0 || bodyCharacterDataMutations > 0,
+    addedElements: addedBodyElements.map((entry) => {
+      const { node, ...publicEntry } = entry;
+      return { ...publicEntry, presentAtSettle: window.document.documentElement.contains(node) };
+    }),
+  };
+}
+
+let moduleError = null;
+try {
+  // A bootstrap is explicit input, not a framework special case. Build tools that
+  // emit hydration data can supply it here without changing the executor.
+  if (bootstrapPath) {
+    define('__browserlessState', state);
+    window.eval(readFileSync(path.resolve(bootstrapPath), 'utf8'));
+  }
+  // Execute classic document scripts in document order. External same-origin files are
+  // part of the explicit static-document contract; module graphs stay on the explicit loader.
+  executeInitialClassicScripts();
+  let entry = entryOverride;
+  if (!entry) {
+    const script = window.document.querySelector('script[type="module"][src]');
+    if (!script && !documentScriptsMode) throw new Error('no module script entry in HTML');
+    if (script) entry = new URL(script.getAttribute('src'), baseUrl).pathname;
+  }
+  mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
+  if (entry) {
+    const mod = await instantiateModule(entry);
+    await mod.evaluate();
+  }
+} catch (error) {
+  moduleError = error instanceof Error ? { message: error.message, stack: error.stack } : { message: String(error) };
+}
+
+// React uses microtasks plus MessageChannel/macrotask scheduler work. Alternate a
+// host task yield with virtual-timer draining. A continuous interval reaches the
+// explicit callback bound instead of hanging the process.
+let timerDrain = { fired: 0, remaining: 0, virtualNow: 0 };
+for (let round = 0; round < 4; round += 1) {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  timerDrain = await drainVirtualTimers(512);
+  await new Promise((resolve) => queueMicrotask(resolve));
+}
+
+documentScriptObserver?.disconnect();
+const elements = serializeElements();
+const images = elements
+  .filter((element) => element.tag === 'img' && element.image)
+  .map((element) => ({ xpath: element.xpath, ...element.image }));
+const result = {
+  input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
+  settled: moduleError === null,
+  moduleError,
+  errors,
+  missingBrowserApis,
+  network,
+  debugY: window.__debugY,
+  modules: [...moduleCache.keys()],
+  mount: mountEvidence(),
+  html: window.document.documentElement.outerHTML,
+  elements,
+  images,
+  tree: serializeDocumentTree(),
+  measurementReads: {
+    round: layoutMeasurements.round,
+    count: measurementReadCount,
+    truncated: measurementReadsTruncated,
+    reads: measurementReads,
+  },
+  timerDrain,
+  documentScripts: documentScriptsMode
+    ? {
+        ...documentScriptMutations,
+        executedInlineScriptCount: documentScriptCounts.inline,
+        executedExternalScriptCount: documentScriptCounts.external,
+        failures: documentScriptFailures,
+      }
+    : undefined,
+  metrics: {
+    wallMs: Math.round((performance.now() - started) * 100) / 100,
+    rssBytes: process.memoryUsage().rss,
+    maxRssBytes: process.resourceUsage().maxRSS * 1024,
+    elementCount: elements.length,
+  },
+};
+mkdirSync(path.dirname(out), { recursive: true });
+writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
+window.close();
+console.log(JSON.stringify({ out, settled: result.settled, elements: elements.length, wallMs: result.metrics.wallMs, maxRssBytes: result.metrics.maxRssBytes, moduleError: moduleError?.message, pendingNetwork: network.pending.length }));

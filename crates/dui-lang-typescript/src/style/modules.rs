@@ -1,7 +1,7 @@
 //! A bounded cascade for statically referenced CSS Modules. Parse each module once.
 //! If its selector or at-rule structure exceeds the supported subset, keep the JSX
 //! reference unresolved instead of claiming an incomplete cascade.
-use super::{P, V, color, length, spacing, spacing_value};
+use super::{V, length};
 use crate::{
     Files,
     syntax::{File, children, field, unwrap_expr},
@@ -9,6 +9,8 @@ use crate::{
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
+
+pub(super) use dui_css::declaration;
 
 struct Rule {
     tag: Option<String>,
@@ -158,6 +160,9 @@ fn rules(
                 };
                 if let Some(sides) = parts.first().and_then(|name| {
                     let value = f.text(decl).split_once(':')?.1.trim_end_matches(';').trim();
+                    if let Some(sides) = super::alignment_shorthand(f.text(*name), value) {
+                        return Some(sides);
+                    }
                     if let Some(sides) = super::shorthand(f.text(*name), value) {
                         return Some(sides);
                     }
@@ -173,6 +178,8 @@ fn rules(
                             property,
                             value: super::export_value(value, &from.text),
                             when: when.cloned(),
+                            provenance: None,
+                            cascade: None,
                             from: from.clone(),
                         });
                     }
@@ -223,68 +230,4 @@ fn media(f: &File, query: Ast<'_>) -> Option<m::Condition> {
         expr: None,
         equals: None,
     })
-}
-pub(super) fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
-    if let Some(mapped) = super::flex_keyword(name, Some(raw), raw) {
-        return Some(mapped);
-    }
-    let (props, value) = if let Some(prop) = super::size_property(name) {
-        (vec![prop], super::size_value(prop, raw))
-    } else if let Some(props) = spacing(name) {
-        (props.to_vec(), spacing_value(name, raw))
-    } else {
-        match name {
-            "font-weight" => (
-                vec![P::FontWeight],
-                raw.parse::<f64>()
-                    .ok()
-                    .filter(|v| (1.0..=1000.0).contains(v))
-                    .map(|value| V::Number { value }),
-            ),
-            "order" => (
-                vec![P::Order],
-                raw.trim().parse::<i32>().ok().map(|n| V::Number {
-                    value: f64::from(n),
-                }),
-            ),
-            "letter-spacing" => (vec![P::LetterSpacing], super::letter_spacing(raw)),
-            "line-height" => (vec![P::LineHeight], super::line_height(raw)),
-            "gap" => (vec![P::Gap], super::uniform_gap(raw)),
-            "color" => (vec![P::Color], color(raw)),
-            "background-color" => (vec![P::Background], color(raw)),
-            "border-color" => (vec![P::BorderColor], color(raw)),
-            "flex-grow" => (vec![P::Grow], super::grow_factor(raw)),
-            "opacity" => (
-                vec![P::Opacity],
-                raw.parse::<f64>()
-                    .ok()
-                    .filter(|v| v.is_finite())
-                    .map(|value| V::Number { value }),
-            ),
-            _ => {
-                let props = match name {
-                    "font-size" => vec![P::FontSize],
-                    "border-radius" => vec![P::BorderRadius],
-                    _ => return None,
-                };
-                let value = if raw == "0" {
-                    Some(V::Length {
-                        value: 0.,
-                        unit: m::LengthUnit::Px,
-                    })
-                } else {
-                    length(raw)
-                };
-                (props, value)
-            }
-        }
-    };
-    Some((
-        props,
-        value.unwrap_or_else(|| V::Unresolved {
-            text: raw.into(),
-            reason: "Unsupported CSS value".into(),
-            refinement: None,
-        }),
-    ))
 }

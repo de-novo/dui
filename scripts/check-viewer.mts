@@ -139,7 +139,7 @@ try {
     const diff = (await diffRes.json()) as { summary: { totalChanged: number } };
     assert.equal(diff.summary.totalChanged, 0);
 
-    // Render the embedded viewer in headless Chrome to verify the React + React Flow bundle mounts.
+    // Render the embedded viewer in headless Chrome to verify the React + @de-novo/canvas bundle mounts.
     const chrome = findChrome();
     const dom = execFileSync(
       chrome,

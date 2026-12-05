@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 interface CargoDep {
   name: string;
@@ -23,15 +25,22 @@ const workspaceNames = new Set(metadata.packages.map((p) => p.name));
 
 // Architecture §6.1 allowed workspace dependency edges:
 // - dui-core: zero workspace deps
+// - dui-css: only dui-core, plus pure parsing/hashing library dependencies
 // - dui-ports: only dui-core
 // - dui-app: only dui-core, dui-ports (zero concrete adapters!)
-// - concrete adapters (dui-storage, dui-lang-*, dui-host-*, dui-render-*): only dui-core, dui-ports
+// - dui-expand: only dui-core and the pure dui-css shorthand evaluator
+// - dui-layout: only dui-core (renderer-independent layout pass)
+// - dui-storage, dui-host-*, dui-render-*: only dui-core, dui-ports
+// - language adapters (dui-lang-*): only dui-core, dui-ports, dui-css
 // - dui (composition root): allowed to wire everything
 const allowedWorkspaceDeps: Record<string, Set<string>> = {
   "dui-core": new Set(),
+  "dui-css": new Set(["dui-core"]),
   "dui-ports": new Set(["dui-core"]),
   "dui-app": new Set(["dui-core", "dui-ports"]),
   "dui-storage": new Set(["dui-core", "dui-ports"]),
+  "dui-expand": new Set(["dui-core", "dui-css"]),
+  "dui-layout": new Set(["dui-core"]),
 };
 
 for (const pkg of metadata.packages) {
@@ -43,17 +52,69 @@ for (const pkg of metadata.packages) {
 
   const allowed =
     allowedWorkspaceDeps[pkg.name] ??
-    (pkg.name.startsWith("dui-lang-") ||
-    pkg.name.startsWith("dui-host-") ||
-    pkg.name.startsWith("dui-render-")
-      ? new Set(["dui-core", "dui-ports"])
-      : null);
+    (pkg.name.startsWith("dui-lang-")
+      ? new Set(["dui-core", "dui-ports", "dui-css"])
+      : pkg.name.startsWith("dui-host-") || pkg.name.startsWith("dui-render-")
+        ? new Set(["dui-core", "dui-ports"])
+        : null);
 
   assert.ok(allowed, `unexpected workspace crate '${pkg.name}' missing from dependency policy`);
   for (const dep of wsDeps) {
     assert.ok(
       allowed.has(dep),
       `architecture violation: crate '${pkg.name}' may not depend on workspace crate '${dep}' (allowed: ${[...allowed].join(", ") || "none"})`,
+    );
+  }
+}
+
+// Purity boundaries for the core-level libraries. The lists are direct normal/build dependency
+// allowlists; development-only test dependencies are not linked into production library code.
+const pureDirectDeps: Record<string, Set<string>> = {
+  "dui-core": new Set(["csv", "serde", "serde_json", "sha2"]),
+  "dui-css": new Set(["dui-core", "sha2", "tree-sitter", "tree-sitter-css"]),
+  "dui-layout": new Set(["dui-core", "serde", "serde_json", "taffy", "unicode-linebreak"]),
+};
+
+for (const [pkgName, allowed] of Object.entries(pureDirectDeps)) {
+  const pkg = metadata.packages.find((candidate) => candidate.name === pkgName);
+  assert.ok(pkg, `missing purity-policy crate '${pkgName}'`);
+  for (const dep of pkg.dependencies.filter((d) => d.kind !== "dev")) {
+    assert.ok(
+      allowed.has(dep.name),
+      `purity violation: crate '${pkgName}' may not directly depend on '${dep.name}' (allowed: ${[...allowed].join(", ")})`,
+    );
+  }
+}
+
+// dui-css must stay input-independent: adapters pass bytes and facts in. Keep the forbidden
+// effect constructors out of its production and unit-test sources so a future convenience helper
+// cannot reintroduce hidden filesystem, environment, clock, process, network, or random input.
+const forbiddenEffects = [
+  "std::fs",
+  "std::env",
+  "std::net",
+  "std::process",
+  "std::io",
+  "SystemTime",
+  "Instant::now",
+  "thread_rng",
+  "rand::",
+];
+function rustSources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? rustSources(path) : entry.name.endsWith(".rs") ? [path] : [];
+  });
+}
+for (const file of [
+  ...rustSources(join("crates", "dui-css", "src")),
+  ...rustSources(join("crates", "dui-layout", "src")),
+]) {
+  const source = readFileSync(file, "utf8");
+  for (const effect of forbiddenEffects) {
+    assert.ok(
+      !source.includes(effect),
+      `purity violation: ${file} uses forbidden effect ${effect}`,
     );
   }
 }

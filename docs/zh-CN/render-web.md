@@ -1,0 +1,35 @@
+[English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
+
+# Web 渲染适配器（dui 0.4）
+
+`adapters/render-web` 是 `web` 平台的 dui 0.4 G3 适配器。它读取 schema-v1 源模型并把模型绘制成 DOM 和 CSS。它不从 Web 源代码提取模型，也不使用 v0.3 近似渲染器、`--built-css`、`apps/canvas` 或 #502 测量路径。
+
+当模型没有已证明的父级颜色时，`color: inherit` 会保留为真实的 CSS 继承声明。因此被渲染的子元素使用父元素实际采用的回退颜色，而不是链接或按钮颜色等 UA 覆盖；由于缺失的父级声明仍然未知，子元素仍标记为 unresolved。已证明的文档 `color` 声明会初始化这条继承链。
+
+## 渲染器
+
+此平台列的官方渲染器是 Google Chrome。检查装置会在 `rules/render/web.json` 中记录准确的 Chrome 版本和机器环境。夹具在设备缩放因子 1 的无头 390×844 和 1440×920 视口中捕获。这里使用 Chrome 是因为它是 Web 平台渲染器；此路径与 #502 比较路径分离。
+
+## 证明方式
+
+每个生成的夹具都通过 `adapters/render-web/model-validator` 中的小型 Rust 验证器接受 `dui-core` 验证。随后 `src/browser.ts` 中的 DOM 渲染器在 Chrome 中绘制模型。装置在每个视口通过 Chrome DevTools Protocol 捕获 PNG，并把适配器输出与独立的静态 HTML 参考区域比较。颜色比较允许 RGB 通道最大差异为 2；几何在捕获比例下精确比较。条件、role、layer、motion、token、继承、unresolved placeholder、长度单位、网格轨道和 transform 夹具会添加该单元所需的交互或环境输入。
+
+仅有 PNG 文件不是证明。检查命令才是证明入口，并逐单元记录在 `rules/render/web.json` 中。
+
+## 命令
+
+```sh
+npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check
+npm --prefix adapters/render-web run check:cell -- style.width=length:px
+```
+
+`generate` 从 `schemas/source-model.v1.schema.json` 和 `src/cells.ts` 中的接受规则镜像推导完整单元列表，在 `adapters/render-web/fixtures` 下写入夹具，并重新生成 `rules/render/web.json`。`check` 验证所有夹具，根据 `rules/render/schema.json` 验证列文件，确认每个单元恰好出现一次，在 Chrome 中渲染受支持单元，并评估其像素断言。
+
+验证器 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
+
+## 范围说明
+
+在 Web 没有单一原生 API 的地方，适配器自行实现平台语义：中立 flex/grid 映射、点图案、五部分阴影字段、使用夹具字体缩放的 `sp` 长度、有序 transform 操作、`lineSpacing`、layer 顺序、role、条件声明以及 motion 触发器/easing。unresolved 值绘制成带标签的 placeholder。它们作为 placeholder 得到证明，而不是算作原生属性支持。
+
+图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 0.4 单元列表中。

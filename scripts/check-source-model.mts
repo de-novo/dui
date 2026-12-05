@@ -97,6 +97,176 @@ evolved.components[0].root.style = [
 ];
 assert.equal(validate(evolved), true, JSON.stringify(validate.errors));
 
+// The additive v1 gap shapes: all fifteen new properties, `sp`, ordered tracks and
+// transforms, layer, element roles, and the four motion triggers/easing values.
+const additive = reference();
+const at = additive.components[0].root.location;
+const target = additive.components[0].root.id;
+const source = { syntax: "modifier", text: "additive fixture", location: at };
+const declaration = (property: string, value: unknown) => ({ property, value, from: source });
+const length = (value: number, unit: string) => ({ kind: "length", value, unit });
+additive.components[0].root.role = "container";
+additive.components[0].root.style.push(
+  declaration("overflowY", { kind: "keyword", value: "scroll" }),
+  declaration("writingDirection", { kind: "keyword", value: "rtl" }),
+  declaration("boxSizing", { kind: "keyword", value: "border-box" }),
+  declaration("gridTemplateColumns", {
+    kind: "tracks",
+    tracks: [
+      { value: 120, unit: "px" },
+      { fr: 1 },
+      "auto",
+      "min-content",
+      "max-content",
+      { min: { value: 10, unit: "sp" }, max: { fr: 2 } },
+    ],
+  }),
+  declaration("gridTemplateRows", { kind: "tracks", tracks: [{ min: "auto", max: { fr: 1 } }] }),
+  declaration("gridColumnStart", { kind: "number", value: 1 }),
+  declaration("gridColumnSpan", { kind: "number", value: 2 }),
+  declaration("gridRowStart", { kind: "keyword", value: "auto" }),
+  declaration("gridRowSpan", { kind: "number", value: 1 }),
+  declaration("transform", {
+    kind: "transforms",
+    operations: [
+      { translate: { x: { value: 2, unit: "sp" }, y: { value: 4, unit: "px" } } },
+      { scale: { x: 1, y: 1.5 } },
+      { rotate: { degrees: 15 } },
+    ],
+  }),
+  declaration("transformOriginX", length(50, "percent")),
+  declaration("transformOriginY", length(8, "sp")),
+  declaration("isolation", { kind: "keyword", value: "isolate" }),
+  declaration("fontOpticalSize", { kind: "keyword", value: "auto" }),
+  declaration("lineSpacing", length(1.5, "sp")),
+  declaration("justifyItems", { kind: "keyword", value: "center" }),
+  declaration("justifySelf", { kind: "keyword", value: "auto" }),
+  declaration("alignSelf", { kind: "keyword", value: "end" }),
+  declaration("alignContent", { kind: "keyword", value: "spaceBetween" }),
+);
+additive.components[0].root.children.push({
+  kind: "layer",
+  id: `${target}/layer`,
+  style: [declaration("isolation", { kind: "keyword", value: "isolate" })],
+  from: { syntax: "modifier", text: "padding(8)", location: at },
+  children: [
+    { kind: "element", id: `${target}/layer/box`, tag: "div", role: "button", location: at },
+  ],
+  location: at,
+});
+const motion = (id: string, trigger: unknown, easing: unknown) => ({
+  id,
+  target,
+  property: "width",
+  trigger,
+  from: length(10, "px"),
+  to: length(20, "sp"),
+  durationMs: 300,
+  delayMs: 25,
+  easing,
+  iterations: 2,
+  reducedMotion: { kind: "replacement", value: length(20, "px") },
+  location: at,
+});
+const state = additive.components[0].root.children.find((node: Json) => node.kind === "branch").on;
+additive.motion = [
+  motion("motion-01-gesture", { kind: "gesture" }, { kind: "linear" }),
+  motion("motion-02-presence", { kind: "presence", phase: "enter" }, { kind: "ease" }),
+  motion("motion-03-scroll", { kind: "scroll" }, { kind: "ease-in" }),
+  motion("motion-04-state", { kind: "state", condition: { expr: state } }, { kind: "ease-out" }),
+  motion("motion-05-curve", { kind: "presence", phase: "exit" }, { kind: "ease-in-out" }),
+  motion("motion-06-bezier", { kind: "gesture" }, { kind: "cubicBezier", points: [0.2, 0, 0, 1] }),
+];
+assert.equal(validate(additive), true, JSON.stringify(validate.errors));
+
+for (const role of [
+  "container",
+  "text",
+  "image",
+  "button",
+  "textField",
+  "list",
+  "listItem",
+  "scroll",
+  "link",
+]) {
+  const model = reference();
+  model.components[0].root.role = role;
+  assert.equal(validate(model), true, `schema rejected role ${role}`);
+}
+
+const additiveRejected: [string, (model: Json) => void][] = [
+  ["unknown role", (m) => (m.components[0].root.role = "field")],
+  [
+    "layer with two children",
+    (m) => {
+      m.components[0].root.children.push({
+        kind: "layer",
+        id: "x#layer",
+        from: { syntax: "modifier", text: "x", location: at },
+        children: [
+          { kind: "placeholder", id: "x#a", reason: "x", location: at },
+          { kind: "placeholder", id: "x#b", reason: "x", location: at },
+        ],
+        location: at,
+      });
+    },
+  ],
+  [
+    "unknown trigger",
+    (m) => {
+      m.motion = [{ ...structuredClone(additive.motion[0]), trigger: { kind: "hover" } }];
+    },
+  ],
+  [
+    "unknown easing",
+    (m) => {
+      m.motion = [{ ...structuredClone(additive.motion[0]), easing: { kind: "spring" } }];
+    },
+  ],
+  [
+    "empty tracks",
+    (m) => {
+      m.components[0].root.style[0] = declaration("gridTemplateColumns", {
+        kind: "tracks",
+        tracks: [],
+      });
+    },
+  ],
+  [
+    "unknown track keyword",
+    (m) => {
+      m.components[0].root.style[0] = declaration("gridTemplateColumns", {
+        kind: "tracks",
+        tracks: ["fit-content"],
+      });
+    },
+  ],
+  [
+    "unknown transform operation",
+    (m) => {
+      m.components[0].root.style[0] = declaration("transform", {
+        kind: "transforms",
+        operations: [{ skew: { x: 1, y: 2 } }],
+      });
+    },
+  ],
+  [
+    "empty transforms",
+    (m) => {
+      m.components[0].root.style[0] = declaration("transform", {
+        kind: "transforms",
+        operations: [],
+      });
+    },
+  ],
+];
+for (const [name, mutate] of additiveRejected) {
+  const model = reference();
+  mutate(model);
+  assert.equal(validate(model), false, `schema accepted ${name}`);
+}
+
 execFileSync("cargo", ["test", "--locked", "--quiet", "-p", "dui-core", "source_model"], {
   cwd: root,
   stdio: ["ignore", "inherit", "inherit"],
@@ -106,6 +276,7 @@ console.log(
   JSON.stringify({
     ok: true,
     schemaRejects: rejected.length,
+    additiveRejects: additiveRejected.length,
     readerOnly: readerOnly.length,
   }),
 );

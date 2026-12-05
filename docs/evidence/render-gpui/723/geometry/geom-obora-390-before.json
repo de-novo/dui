@@ -1,0 +1,2206 @@
+{
+  "model": "/Users/denovo/.t3/scratch/gpui718/models/exp-obora-390.json",
+  "chrome": "/Users/denovo/.t3/scratch/dui-gaps/rendered/obora-390.json",
+  "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "boxes": "/Users/denovo/.t3/scratch/gpui718/evidence/gpui-bounds-obora-390-before.json",
+  "alignment": {
+    "mode": "identity",
+    "modelElements": 27,
+    "chromeElements": 28,
+    "paired": 27,
+    "unpairedModel": 0,
+    "unpairedChrome": 1,
+    "tagMismatches": 0,
+    "lowConfidence": 3,
+    "meanConfidence": 0.7261904761904759
+  },
+  "summary": {
+    "visibleOracleElements": 25,
+    "compared": 22,
+    "rendererMissing": 3,
+    "within2px": {
+      "x": {
+        "count": 1,
+        "share": 0.045454545454545456
+      },
+      "y": {
+        "count": 1,
+        "share": 0.045454545454545456
+      },
+      "width": {
+        "count": 21,
+        "share": 0.9545454545454546
+      },
+      "height": {
+        "count": 19,
+        "share": 0.8636363636363636
+      },
+      "all": {
+        "count": 1,
+        "share": 0.045454545454545456
+      }
+    },
+    "within4px": {
+      "x": {
+        "count": 1,
+        "share": 0.045454545454545456
+      },
+      "y": {
+        "count": 1,
+        "share": 0.045454545454545456
+      },
+      "width": {
+        "count": 22,
+        "share": 1
+      },
+      "height": {
+        "count": 20,
+        "share": 0.9090909090909091
+      },
+      "all": {
+        "count": 1,
+        "share": 0.045454545454545456
+      }
+    },
+    "rootCauseCount": 1,
+    "inheritedDriftCount": 20,
+    "unclassifiedCount": 0
+  },
+  "topRootCauses": [
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "tag": "form",
+      "textSnippet": "오보라 G Google로 계속하기 또는 이메일 보안 확인을 불러올 수 없어 로그인할 수 없습니다. 인증 코드 보내기 이용약관 · 개인정보처리방침 로그인에 필요한 쿠키만 씁니다. 한국어 영어",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 33.75
+      },
+      "maxAbsDelta": 33.75,
+      "localMaxAbsDelta": 33.75,
+      "relativeToParentDeltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 33.75
+      }
+    }
+  ],
+  "worst": [
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "tag": "p",
+      "maxAbsDelta": 34.25,
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 34.25
+      },
+      "renderer": {
+        "x": 39,
+        "y": 504,
+        "width": 260,
+        "height": 50.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 520.625,
+        "width": 260,
+        "height": 16.25,
+        "top": 520.625,
+        "right": 325,
+        "bottom": 536.875,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "tag": "form",
+      "maxAbsDelta": 33.75,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 33.75
+      },
+      "renderer": {
+        "x": 13,
+        "y": 171.5,
+        "width": 312,
+        "height": 501
+      },
+      "oracle": {
+        "x": 39,
+        "y": 188.375,
+        "width": 312,
+        "height": 467.25,
+        "top": 188.375,
+        "right": 351,
+        "bottom": 655.625,
+        "left": 39
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+      "tag": "circle",
+      "maxAbsDelta": 27.208341752929698,
+      "deltas": {
+        "x": -27.208341752929698,
+        "y": -18.020841752929698,
+        "width": 2.2916775058593757,
+        "height": 2.2916775058593757
+      },
+      "renderer": {
+        "x": 139.83333,
+        "y": 199.33333,
+        "width": 18.333334,
+        "height": 18.333334
+      },
+      "oracle": {
+        "x": 167.0416717529297,
+        "y": 217.3541717529297,
+        "width": 16.041656494140625,
+        "height": 16.041656494140625,
+        "top": 217.3541717529297,
+        "right": 183.0833282470703,
+        "bottom": 233.3958282470703,
+        "left": 167.0416717529297
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+      "tag": "path",
+      "maxAbsDelta": 26.34897000000001,
+      "deltas": {
+        "x": -26.34897000000001,
+        "y": 22.90106000000003,
+        "width": 0.9479175,
+        "height": 0.9479156
+      },
+      "renderer": {
+        "x": 280.77603,
+        "y": 628.90106,
+        "width": 7.4479175,
+        "height": 4.1979156
+      },
+      "oracle": {
+        "x": 307.125,
+        "y": 606,
+        "width": 6.5,
+        "height": 3.25,
+        "top": 606,
+        "right": 313.625,
+        "bottom": 609.25,
+        "left": 307.125
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+      "tag": "svg",
+      "maxAbsDelta": 26.0625,
+      "deltas": {
+        "x": -26.0625,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 138,
+        "y": 197.5,
+        "width": 22,
+        "height": 22
+      },
+      "oracle": {
+        "x": 164.0625,
+        "y": 214.375,
+        "width": 22,
+        "height": 22,
+        "top": 214.375,
+        "right": 186.0625,
+        "bottom": 236.375,
+        "left": 164.0625
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+      "tag": "p",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 197.5,
+        "width": 260,
+        "height": 22
+      },
+      "oracle": {
+        "x": 65,
+        "y": 214.375,
+        "width": 260,
+        "height": 22,
+        "top": 214.375,
+        "right": 325,
+        "bottom": 236.375,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+      "tag": "button",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 236,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 252.625,
+        "width": 260,
+        "height": 44,
+        "top": 252.625,
+        "right": 325,
+        "bottom": 296.625,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "tag": "p",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": -0.25
+      },
+      "renderer": {
+        "x": 39,
+        "y": 296,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 312.875,
+        "width": 260,
+        "height": 16.25,
+        "top": 312.875,
+        "right": 325,
+        "bottom": 329.125,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+      "tag": "span",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -17,
+        "width": 0.09375,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 303.5,
+        "width": 110.5,
+        "height": 1
+      },
+      "oracle": {
+        "x": 65,
+        "y": 320.5,
+        "width": 110.40625,
+        "height": 1,
+        "top": 320.5,
+        "right": 175.40625,
+        "bottom": 321.5,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "tag": "div",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 328.5,
+        "width": 260,
+        "height": 66.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 66.5,
+        "top": 345.375,
+        "right": 325,
+        "bottom": 411.875,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+      "tag": "label",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 328.5,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 16,
+        "top": 345.375,
+        "right": 325,
+        "bottom": 361.375,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+      "tag": "input",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 351,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 367.875,
+        "width": 260,
+        "height": 44,
+        "top": 367.875,
+        "right": 325,
+        "bottom": 411.875,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+      "tag": "span",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 411.5,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 428.125,
+        "width": 260,
+        "height": 16,
+        "top": 428.125,
+        "right": 325,
+        "bottom": 444.125,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+      "tag": "span",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.6875,
+        "width": 0.125,
+        "height": 0.125
+      },
+      "renderer": {
+        "x": 39,
+        "y": 417,
+        "width": 5,
+        "height": 5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 433.6875,
+        "width": 4.875,
+        "height": 4.875,
+        "top": 433.6875,
+        "right": 69.875,
+        "bottom": 438.5625,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "tag": "button",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 443.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 460.375,
+        "width": 260,
+        "height": 44,
+        "top": 460.375,
+        "right": 325,
+        "bottom": 504.375,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+      "tag": "p",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0.25
+      },
+      "renderer": {
+        "x": 39,
+        "y": 570,
+        "width": 260,
+        "height": 16.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 553.125,
+        "width": 260,
+        "height": 16.25,
+        "top": 553.125,
+        "right": 325,
+        "bottom": 569.375,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+      "tag": "span",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 602.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44,
+        "top": 585.625,
+        "right": 325,
+        "bottom": 629.625,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+      "tag": "select",
+      "maxAbsDelta": 26,
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 39,
+        "y": 602.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44,
+        "top": 585.625,
+        "right": 325,
+        "bottom": 629.625,
+        "left": 65
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+      "tag": "svg",
+      "maxAbsDelta": 25.875,
+      "deltas": {
+        "x": -25.875,
+        "y": 23.375,
+        "width": 0,
+        "height": 0
+      },
+      "renderer": {
+        "x": 278,
+        "y": 624.5,
+        "width": 13,
+        "height": 13
+      },
+      "oracle": {
+        "x": 303.875,
+        "y": 601.125,
+        "width": 13,
+        "height": 13,
+        "top": 601.125,
+        "right": 316.875,
+        "bottom": 614.125,
+        "left": 303.875
+      }
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+      "tag": "span",
+      "maxAbsDelta": 25.578125,
+      "deltas": {
+        "x": -25.578125,
+        "y": -17,
+        "width": -0.421875,
+        "height": 0
+      },
+      "renderer": {
+        "x": 189,
+        "y": 303.5,
+        "width": 110,
+        "height": 1
+      },
+      "oracle": {
+        "x": 214.578125,
+        "y": 320.5,
+        "width": 110.421875,
+        "height": 1,
+        "top": 320.5,
+        "right": 325,
+        "bottom": 321.5,
+        "left": 214.578125
+      }
+    }
+  ],
+  "rows": [
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+      "tag": "main",
+      "modelIndex": 0,
+      "chromeIndex": 10,
+      "textSnippet": "오보라 G Google로 계속하기 또는 이메일 보안 확인을 불러올 수 없어 로그인할 수 없습니다. 인증 코드 보내기 이용약관 · 개인정보처리방침 로그인에 필요한 쿠키만 씁니다. 한국어 영어",
+      "deltas": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 0,
+      "within2px": true,
+      "within4px": true,
+      "renderer": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844
+      },
+      "oracle": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "within-threshold",
+      "localMaxAbsDelta": 0,
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "tag": "form",
+      "modelIndex": 1,
+      "chromeIndex": 11,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/0",
+      "textSnippet": "오보라 G Google로 계속하기 또는 이메일 보안 확인을 불러올 수 없어 로그인할 수 없습니다. 인증 코드 보내기 이용약관 · 개인정보처리방침 로그인에 필요한 쿠키만 씁니다. 한국어 영어",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 33.75
+      },
+      "maxAbsDelta": 33.75,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 13,
+        "y": 171.5,
+        "width": 312,
+        "height": 501
+      },
+      "oracle": {
+        "x": 39,
+        "y": 188.375,
+        "width": 312,
+        "height": 467.25,
+        "top": 188.375,
+        "right": 351,
+        "bottom": 655.625,
+        "left": 39
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "root-cause",
+      "localMaxAbsDelta": 33.75,
+      "relativeToParent": {
+        "actual": {
+          "x": 13,
+          "y": 171.5,
+          "width": 312,
+          "height": 501
+        },
+        "expected": {
+          "x": 39,
+          "y": 188.375,
+          "width": 312,
+          "height": 467.25
+        },
+        "deltas": {
+          "x": -26,
+          "y": -16.875,
+          "width": 0,
+          "height": 33.75
+        },
+        "maxAbsDelta": 33.75
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+      "tag": "p",
+      "modelIndex": 2,
+      "chromeIndex": 12,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "textSnippet": "오보라",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 197.5,
+        "width": 260,
+        "height": 22
+      },
+      "oracle": {
+        "x": 65,
+        "y": 214.375,
+        "width": 260,
+        "height": 22,
+        "top": 214.375,
+        "right": 325,
+        "bottom": 236.375,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 26,
+          "width": 260,
+          "height": 22
+        },
+        "expected": {
+          "x": 26,
+          "y": 26,
+          "width": 260,
+          "height": 22
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+      "tag": "svg",
+      "modelIndex": 3,
+      "chromeIndex": 13,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+      "textSnippet": "",
+      "deltas": {
+        "x": -26.0625,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26.0625,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 138,
+        "y": 197.5,
+        "width": 22,
+        "height": 22
+      },
+      "oracle": {
+        "x": 164.0625,
+        "y": 214.375,
+        "width": 22,
+        "height": 22,
+        "top": 214.375,
+        "right": 186.0625,
+        "bottom": 236.375,
+        "left": 164.0625
+      },
+      "alignmentConfidence": 0.34285714285714286,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.0625,
+      "relativeToParent": {
+        "actual": {
+          "x": 99,
+          "y": 0,
+          "width": 22,
+          "height": 22
+        },
+        "expected": {
+          "x": 99.0625,
+          "y": 0,
+          "width": 22,
+          "height": 22
+        },
+        "deltas": {
+          "x": -0.0625,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0.0625
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/4",
+      "tag": "circle",
+      "modelIndex": 4,
+      "chromeIndex": 14,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/3",
+      "textSnippet": "",
+      "deltas": {
+        "x": -27.208341752929698,
+        "y": -18.020841752929698,
+        "width": 2.2916775058593757,
+        "height": 2.2916775058593757
+      },
+      "maxAbsDelta": 27.208341752929698,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 139.83333,
+        "y": 199.33333,
+        "width": 18.333334,
+        "height": 18.333334
+      },
+      "oracle": {
+        "x": 167.0416717529297,
+        "y": 217.3541717529297,
+        "width": 16.041656494140625,
+        "height": 16.041656494140625,
+        "top": 217.3541717529297,
+        "right": 183.0833282470703,
+        "bottom": 233.3958282470703,
+        "left": 167.0416717529297
+      },
+      "alignmentConfidence": 0.17857142857142858,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 2.2916775058593757,
+      "relativeToParent": {
+        "actual": {
+          "x": 1.8333299999999895,
+          "y": 1.8333299999999895,
+          "width": 18.333334,
+          "height": 18.333334
+        },
+        "expected": {
+          "x": 2.9791717529296875,
+          "y": 2.9791717529296875,
+          "width": 16.041656494140625,
+          "height": 16.041656494140625
+        },
+        "deltas": {
+          "x": -1.145841752929698,
+          "y": -1.145841752929698,
+          "width": 2.2916775058593757,
+          "height": 2.2916775058593757
+        },
+        "maxAbsDelta": 2.2916775058593757
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true,
+      "independentParentFrame": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+      "tag": "button",
+      "modelIndex": 5,
+      "chromeIndex": 15,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/2",
+      "textSnippet": "Google로 계속하기",
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 236,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 252.625,
+        "width": 260,
+        "height": 44,
+        "top": 252.625,
+        "right": 325,
+        "bottom": 296.625,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 64.5,
+          "width": 260,
+          "height": 44
+        },
+        "expected": {
+          "x": 26,
+          "y": 64.25,
+          "width": 260,
+          "height": 44
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0.25
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 38.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 38.25,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "xFromRight": 0,
+          "yFromBottom": 0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7",
+      "tag": "span",
+      "modelIndex": 6,
+      "chromeIndex": 16,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+      "textSnippet": "G",
+      "deltas": {
+        "x": -25.4375,
+        "y": -16.625,
+        "width": 0.625,
+        "height": 0
+      },
+      "maxAbsDelta": 25.4375,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 105.5,
+        "y": 248,
+        "width": 11,
+        "height": 20
+      },
+      "oracle": {
+        "x": 130.9375,
+        "y": 264.625,
+        "width": 10.375,
+        "height": 20,
+        "top": 264.625,
+        "right": 141.3125,
+        "bottom": 284.625,
+        "left": 130.9375
+      },
+      "alignmentConfidence": 0.32142857142857145,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.625,
+      "relativeToParent": {
+        "actual": {
+          "x": 66.5,
+          "y": 12,
+          "width": 11,
+          "height": 20
+        },
+        "expected": {
+          "x": 65.9375,
+          "y": 12,
+          "width": 10.375,
+          "height": 20
+        },
+        "deltas": {
+          "x": 0.5625,
+          "y": 0,
+          "width": 0.625,
+          "height": 0
+        },
+        "maxAbsDelta": 0.625
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "tag": "p",
+      "modelIndex": 7,
+      "chromeIndex": 17,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6",
+      "textSnippet": "또는",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": -0.25
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 296,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 312.875,
+        "width": 260,
+        "height": 16.25,
+        "top": 312.875,
+        "right": 325,
+        "bottom": 329.125,
+        "left": 65
+      },
+      "alignmentConfidence": 0.75,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.25,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 124.5,
+          "width": 260,
+          "height": 16
+        },
+        "expected": {
+          "x": 26,
+          "y": 124.5,
+          "width": 260,
+          "height": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": -0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 60,
+          "xFromRight": -260,
+          "yFromBottom": 16
+        },
+        "expected": {
+          "x": 0,
+          "y": 60.25,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": -0.25,
+          "xFromRight": 0,
+          "yFromBottom": -0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+      "tag": "span",
+      "modelIndex": 8,
+      "chromeIndex": 18,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "textSnippet": "",
+      "deltas": {
+        "x": -26,
+        "y": -17,
+        "width": 0.09375,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 303.5,
+        "width": 110.5,
+        "height": 1
+      },
+      "oracle": {
+        "x": 65,
+        "y": 320.5,
+        "width": 110.40625,
+        "height": 1,
+        "top": 320.5,
+        "right": 175.40625,
+        "bottom": 321.5,
+        "left": 65
+      },
+      "alignmentConfidence": 0.6071428571428571,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.125,
+      "relativeToParent": {
+        "actual": {
+          "x": 0,
+          "y": 7.5,
+          "width": 110.5,
+          "height": 1
+        },
+        "expected": {
+          "x": 0,
+          "y": 7.625,
+          "width": 110.40625,
+          "height": 1
+        },
+        "deltas": {
+          "x": 0,
+          "y": -0.125,
+          "width": 0.09375,
+          "height": 0
+        },
+        "maxAbsDelta": 0.125
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13",
+      "tag": "span",
+      "modelIndex": 9,
+      "chromeIndex": 19,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11",
+      "textSnippet": "",
+      "deltas": {
+        "x": -25.578125,
+        "y": -17,
+        "width": -0.421875,
+        "height": 0
+      },
+      "maxAbsDelta": 25.578125,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 189,
+        "y": 303.5,
+        "width": 110,
+        "height": 1
+      },
+      "oracle": {
+        "x": 214.578125,
+        "y": 320.5,
+        "width": 110.421875,
+        "height": 1,
+        "top": 320.5,
+        "right": 325,
+        "bottom": 321.5,
+        "left": 214.578125
+      },
+      "alignmentConfidence": 0.6071428571428571,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.421875,
+      "relativeToParent": {
+        "actual": {
+          "x": 150,
+          "y": 7.5,
+          "width": 110,
+          "height": 1
+        },
+        "expected": {
+          "x": 149.578125,
+          "y": 7.625,
+          "width": 110.421875,
+          "height": 1
+        },
+        "deltas": {
+          "x": 0.421875,
+          "y": -0.125,
+          "width": -0.421875,
+          "height": 0
+        },
+        "maxAbsDelta": 0.421875
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 150,
+          "y": 0,
+          "xFromRight": 39.5,
+          "yFromBottom": -1
+        },
+        "expected": {
+          "x": 149.578125,
+          "y": 0,
+          "xFromRight": 39.171875,
+          "yFromBottom": -1
+        },
+        "deltas": {
+          "x": 0.421875,
+          "y": 0,
+          "xFromRight": 0.328125,
+          "yFromBottom": 0
+        },
+        "maxAbsDelta": 0.421875
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "tag": "div",
+      "modelIndex": 10,
+      "chromeIndex": 20,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10",
+      "textSnippet": "이메일",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 328.5,
+        "width": 260,
+        "height": 66.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 66.5,
+        "top": 345.375,
+        "right": 325,
+        "bottom": 411.875,
+        "left": 65
+      },
+      "alignmentConfidence": 0.8285714285714285,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 157,
+          "width": 260,
+          "height": 66.5
+        },
+        "expected": {
+          "x": 26,
+          "y": 157,
+          "width": 260,
+          "height": 66.5
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 32.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 32.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "xFromRight": 0,
+          "yFromBottom": 0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+      "tag": "label",
+      "modelIndex": 11,
+      "chromeIndex": 21,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "textSnippet": "이메일",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 328.5,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 345.375,
+        "width": 260,
+        "height": 16,
+        "top": 345.375,
+        "right": 325,
+        "bottom": 361.375,
+        "left": 65
+      },
+      "alignmentConfidence": 0.9357142857142857,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 16
+        },
+        "expected": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 16
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17",
+      "tag": "input",
+      "modelIndex": 12,
+      "chromeIndex": 22,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/15",
+      "textSnippet": "",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 351,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 367.875,
+        "width": 260,
+        "height": 44,
+        "top": 367.875,
+        "right": 325,
+        "bottom": 411.875,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 0,
+          "y": 22.5,
+          "width": 260,
+          "height": 44
+        },
+        "expected": {
+          "x": 0,
+          "y": 22.5,
+          "width": 260,
+          "height": 44
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 22.5,
+          "xFromRight": -260,
+          "yFromBottom": 6.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 22.5,
+          "xFromRight": -260,
+          "yFromBottom": 6.5
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "xFromRight": 0,
+          "yFromBottom": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+      "tag": "span",
+      "modelIndex": 13,
+      "chromeIndex": 23,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/14",
+      "textSnippet": "보안 확인을 불러올 수 없어 로그인할 수 없습니다.",
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 411.5,
+        "width": 260,
+        "height": 16
+      },
+      "oracle": {
+        "x": 65,
+        "y": 428.125,
+        "width": 260,
+        "height": 16,
+        "top": 428.125,
+        "right": 325,
+        "bottom": 444.125,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 240,
+          "width": 260,
+          "height": 16
+        },
+        "expected": {
+          "x": 26,
+          "y": 239.75,
+          "width": 260,
+          "height": 16
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0.25
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 83,
+          "xFromRight": -260,
+          "yFromBottom": 16.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 82.75,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "xFromRight": 0,
+          "yFromBottom": 0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/19",
+      "tag": "span",
+      "modelIndex": 14,
+      "chromeIndex": 24,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+      "textSnippet": "",
+      "deltas": {
+        "x": -26,
+        "y": -16.6875,
+        "width": 0.125,
+        "height": 0.125
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 417,
+        "width": 5,
+        "height": 5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 433.6875,
+        "width": 4.875,
+        "height": 4.875,
+        "top": 433.6875,
+        "right": 69.875,
+        "bottom": 438.5625,
+        "left": 65
+      },
+      "alignmentConfidence": 0.6071428571428571,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.125,
+      "relativeToParent": {
+        "actual": {
+          "x": 0,
+          "y": 5.5,
+          "width": 5,
+          "height": 5
+        },
+        "expected": {
+          "x": 0,
+          "y": 5.5625,
+          "width": 4.875,
+          "height": 4.875
+        },
+        "deltas": {
+          "x": 0,
+          "y": -0.0625,
+          "width": 0.125,
+          "height": 0.125
+        },
+        "maxAbsDelta": 0.125
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "tag": "button",
+      "modelIndex": 15,
+      "chromeIndex": 25,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/18",
+      "textSnippet": "인증 코드 보내기",
+      "deltas": {
+        "x": -26,
+        "y": -16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 443.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 460.375,
+        "width": 260,
+        "height": 44,
+        "top": 460.375,
+        "right": 325,
+        "bottom": 504.375,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 272,
+          "width": 260,
+          "height": 44
+        },
+        "expected": {
+          "x": 26,
+          "y": 272,
+          "width": 260,
+          "height": 44
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 32,
+          "xFromRight": -260,
+          "yFromBottom": 16
+        },
+        "expected": {
+          "x": 0,
+          "y": 32.25,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": -0.25,
+          "xFromRight": 0,
+          "yFromBottom": -0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "tag": "p",
+      "modelIndex": 16,
+      "chromeIndex": 26,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/21",
+      "textSnippet": "이용약관 · 개인정보처리방침",
+      "deltas": {
+        "x": -26,
+        "y": -16.625,
+        "width": 0,
+        "height": 34.25
+      },
+      "maxAbsDelta": 34.25,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 504,
+        "width": 260,
+        "height": 50.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 520.625,
+        "width": 260,
+        "height": 16.25,
+        "top": 520.625,
+        "right": 325,
+        "bottom": 536.875,
+        "left": 65
+      },
+      "alignmentConfidence": 0.7214285714285714,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 34.25,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 332.5,
+          "width": 260,
+          "height": 50.5
+        },
+        "expected": {
+          "x": 26,
+          "y": 332.25,
+          "width": 260,
+          "height": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "width": 0,
+          "height": 34.25
+        },
+        "maxAbsDelta": 34.25
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 60.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 60.25,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0.25,
+          "xFromRight": 0,
+          "yFromBottom": 0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24",
+      "tag": "a",
+      "missingRendererBox": true,
+      "oracle": {
+        "x": 131.03125,
+        "y": 521.625,
+        "width": 39.34375,
+        "height": 13,
+        "top": 521.625,
+        "right": 170.375,
+        "bottom": 534.625,
+        "left": 131.03125
+      },
+      "alignmentConfidence": 1
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26",
+      "tag": "span",
+      "missingRendererBox": true,
+      "oracle": {
+        "x": 170.375,
+        "y": 521.625,
+        "width": 9.90625,
+        "height": 13,
+        "top": 521.625,
+        "right": 180.28125,
+        "bottom": 534.625,
+        "left": 170.375
+      },
+      "alignmentConfidence": 0.32142857142857145
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28",
+      "tag": "a",
+      "missingRendererBox": true,
+      "oracle": {
+        "x": 180.28125,
+        "y": 521.625,
+        "width": 78.6875,
+        "height": 13,
+        "top": 521.625,
+        "right": 258.96875,
+        "bottom": 534.625,
+        "left": 180.28125
+      },
+      "alignmentConfidence": 1
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+      "tag": "p",
+      "modelIndex": 20,
+      "chromeIndex": 30,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/23",
+      "textSnippet": "로그인에 필요한 쿠키만 씁니다.",
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0.25
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 570,
+        "width": 260,
+        "height": 16.5
+      },
+      "oracle": {
+        "x": 65,
+        "y": 553.125,
+        "width": 260,
+        "height": 16.25,
+        "top": 553.125,
+        "right": 325,
+        "bottom": 569.375,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.25,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 398.5,
+          "width": 260,
+          "height": 16.5
+        },
+        "expected": {
+          "x": 26,
+          "y": 364.75,
+          "width": 260,
+          "height": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 33.75,
+          "width": 0,
+          "height": 0.25
+        },
+        "maxAbsDelta": 33.75
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 66,
+          "xFromRight": -260,
+          "yFromBottom": 15.5
+        },
+        "expected": {
+          "x": 0,
+          "y": 32.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 33.5,
+          "xFromRight": 0,
+          "yFromBottom": -0.75
+        },
+        "maxAbsDelta": 33.5
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+      "tag": "span",
+      "modelIndex": 21,
+      "chromeIndex": 31,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/30",
+      "textSnippet": "한국어 영어",
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 602.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44,
+        "top": 585.625,
+        "right": 325,
+        "bottom": 629.625,
+        "left": 65
+      },
+      "alignmentConfidence": 0.8857142857142858,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 26,
+          "y": 431,
+          "width": 260,
+          "height": 44
+        },
+        "expected": {
+          "x": 26,
+          "y": 397.25,
+          "width": 260,
+          "height": 44
+        },
+        "deltas": {
+          "x": 0,
+          "y": 33.75,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 33.75
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 0,
+          "y": 32.5,
+          "xFromRight": -260,
+          "yFromBottom": 16
+        },
+        "expected": {
+          "x": 0,
+          "y": 32.5,
+          "xFromRight": -260,
+          "yFromBottom": 16.25
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "xFromRight": 0,
+          "yFromBottom": -0.25
+        },
+        "maxAbsDelta": 0.25
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+      "tag": "select",
+      "modelIndex": 22,
+      "chromeIndex": 32,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+      "textSnippet": "한국어 영어",
+      "deltas": {
+        "x": -26,
+        "y": 16.875,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 26,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 39,
+        "y": 602.5,
+        "width": 260,
+        "height": 44
+      },
+      "oracle": {
+        "x": 65,
+        "y": 585.625,
+        "width": 260,
+        "height": 44,
+        "top": 585.625,
+        "right": 325,
+        "bottom": 629.625,
+        "left": 65
+      },
+      "alignmentConfidence": 1,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0,
+      "relativeToParent": {
+        "actual": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 44
+        },
+        "expected": {
+          "x": 0,
+          "y": 0,
+          "width": 260,
+          "height": 44
+        },
+        "deltas": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 0
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": true
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+      "tag": "svg",
+      "modelIndex": 25,
+      "chromeIndex": 35,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/32",
+      "previousSiblingNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/33",
+      "textSnippet": "",
+      "deltas": {
+        "x": -25.875,
+        "y": 23.375,
+        "width": 0,
+        "height": 0
+      },
+      "maxAbsDelta": 25.875,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 278,
+        "y": 624.5,
+        "width": 13,
+        "height": 13
+      },
+      "oracle": {
+        "x": 303.875,
+        "y": 601.125,
+        "width": 13,
+        "height": 13,
+        "top": 601.125,
+        "right": 316.875,
+        "bottom": 614.125,
+        "left": 303.875
+      },
+      "alignmentConfidence": 0.17857142857142858,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 6.5,
+      "relativeToParent": {
+        "actual": {
+          "x": 239,
+          "y": 22,
+          "width": 13,
+          "height": 13
+        },
+        "expected": {
+          "x": 238.875,
+          "y": 15.5,
+          "width": 13,
+          "height": 13
+        },
+        "deltas": {
+          "x": 0.125,
+          "y": 6.5,
+          "width": 0,
+          "height": 0
+        },
+        "maxAbsDelta": 6.5
+      },
+      "previousSiblingOffset": {
+        "actual": {
+          "x": 239,
+          "y": 22,
+          "xFromRight": -21,
+          "yFromBottom": -22
+        },
+        "expected": {
+          "x": 238.875,
+          "y": 15.5,
+          "xFromRight": -21.125,
+          "yFromBottom": -28.5
+        },
+        "deltas": {
+          "x": 0.125,
+          "y": 6.5,
+          "xFromRight": 0.125,
+          "yFromBottom": 6.5
+        },
+        "maxAbsDelta": 6.5
+      },
+      "parentWithinThreshold": true,
+      "previousSiblingWithinThreshold": false
+    },
+    {
+      "nodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/39",
+      "tag": "path",
+      "modelIndex": 26,
+      "chromeIndex": 36,
+      "parentNodeId": "dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/38",
+      "textSnippet": "",
+      "deltas": {
+        "x": -26.34897000000001,
+        "y": 22.90106000000003,
+        "width": 0.9479175,
+        "height": 0.9479156
+      },
+      "maxAbsDelta": 26.34897000000001,
+      "within2px": false,
+      "within4px": false,
+      "renderer": {
+        "x": 280.77603,
+        "y": 628.90106,
+        "width": 7.4479175,
+        "height": 4.1979156
+      },
+      "oracle": {
+        "x": 307.125,
+        "y": 606,
+        "width": 6.5,
+        "height": 3.25,
+        "top": 606,
+        "right": 313.625,
+        "bottom": 609.25,
+        "left": 307.125
+      },
+      "alignmentConfidence": 0.17857142857142858,
+      "geometryClassification": "inherited-drift",
+      "localMaxAbsDelta": 0.9479175,
+      "relativeToParent": {
+        "actual": {
+          "x": 2.7760299999999916,
+          "y": 4.4010600000000295,
+          "width": 7.4479175,
+          "height": 4.1979156
+        },
+        "expected": {
+          "x": 3.25,
+          "y": 4.875,
+          "width": 6.5,
+          "height": 3.25
+        },
+        "deltas": {
+          "x": -0.47397000000000844,
+          "y": -0.4739399999999705,
+          "width": 0.9479175,
+          "height": 0.9479156
+        },
+        "maxAbsDelta": 0.9479175
+      },
+      "parentWithinThreshold": false,
+      "previousSiblingWithinThreshold": true,
+      "independentParentFrame": true
+    }
+  ]
+}

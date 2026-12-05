@@ -8,7 +8,10 @@ import { createAstParser } from "./parser.mjs";
 
 const [root, builtin] = process.argv.slice(2);
 const configPath = join(root, "dui.json");
-const profile = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+const rawProfile = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+if (!rawProfile || typeof rawProfile !== "object" || Array.isArray(rawProfile))
+  throw Error("dui.json must be an object");
+const profile = rawProfile;
 const app = resolve(root, profile.appRoot ?? ".");
 const packs = [
   JSON.parse(builtin),
@@ -448,6 +451,7 @@ const defaultReady = "main *, [role=main] *, h1, nav a[href], form input, canvas
 function screen(path: string) {
   const override = profile.routeOptions?.[path];
   return {
+    ...(override && typeof override === "object" ? override : {}),
     path,
     cookies: override?.cookies ?? profile.cookies ?? {},
     readySelector: override?.readySelector ?? profile.readySelector ?? defaultReady,
@@ -461,18 +465,28 @@ const discoverySources: Record<string, unknown> = paths.length
   : { [entry]: { kind: "entry" } };
 if (Array.isArray(profile.scenarios)) {
   for (const extra of profile.scenarios) {
-    if (!extra || typeof extra !== "object" || typeof extra.path !== "string") continue;
-    const p = extra.path;
-    if (!isLocalPath(p.split(/[?#]/)[0]) || discoveredPaths.has(p)) continue;
+    if (!extra || typeof extra !== "object") continue;
+    const p = typeof extra.path === "string" ? extra.path : entry;
+    if (!isLocalPath(p.split(/[?#]/)[0])) continue;
+    const hasScenarioOverride =
+      typeof extra.name === "string" ||
+      extra.mockResponses !== undefined ||
+      extra.cookies !== undefined ||
+      extra.requiredRequests !== undefined ||
+      extra.responseChecks !== undefined ||
+      extra.expectedApiErrors !== undefined ||
+      extra.apiMode !== undefined;
+    if (discoveredPaths.has(p) && !hasScenarioOverride) continue;
     discoveredPaths.add(p);
     extraScenarios.push({
       ...screen(p),
       ...extra,
+      path: p,
       hasScreenAssertion: Boolean(
         extra.readySelector || profile.routeOptions?.[p]?.readySelector || profile.readySelector,
       ),
     });
-    discoverySources[p] = "dui.json";
+    if (!(p in discoverySources)) discoverySources[p] = "dui.json";
   }
 }
 // Dev-server behaviour that a production build served by dui's static host does not have:
@@ -517,9 +531,6 @@ const config = {
       root,
       join(app, existsSync(join(app, "tsconfig.app.json")) ? "tsconfig.app.json" : "tsconfig.json"),
     ),
-  sources: [],
-  sourceDirs: [],
-  additionalScopes: [],
   ...screen(entry),
   scenarios: [...paths.slice(1).map(screen), ...extraScenarios],
   screenDiscovery: {
@@ -544,6 +555,7 @@ if (profile.routeSelector !== false) {
     cookies: profile.cookies ?? {},
     readySelector: profile.readySelector ?? defaultReady,
     hasScreenAssertion: Boolean(profile.readySelector),
+    ...(profile.mockResponses !== undefined ? { mockResponses: profile.mockResponses } : {}),
   };
   config.routeSelector =
     typeof profile.routeSelector === "string"
@@ -554,5 +566,7 @@ if (profile.discoverOverlays !== false) {
   config.discoverOverlays = true;
 }
 if (config.mockPreload) config.mockPreload = resolve(root, config.mockPreload);
+if (config.storageState) config.storageState = resolve(root, config.storageState);
+if (config.localesDir) config.localesDir = resolve(root, config.localesDir);
 if (config.rulePacks) config.rulePacks = config.rulePacks.map((p: string) => resolve(root, p));
 console.log(JSON.stringify(config));

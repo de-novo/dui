@@ -3,8 +3,10 @@
 //! aliases do not loop.
 
 use super::{
-    Component, Condition, Edge, EdgeTarget, Expr, FontSource, Location, Match, Node,
-    SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue, TypeRef,
+    Component, Condition, Edge, EdgeTarget, Expr, FontSource, GridTrack, Location, Match, Motion,
+    MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature, ReducedMotion,
+    SCHEMA_VERSION, Slot, SourceModel, StyleDeclaration, StyleProperty, StyleValue,
+    TransformOperation, TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -143,6 +145,7 @@ impl<'a> Check<'a> {
         self.sorted("/itemSchemas", &model.item_schemas, |schema| &schema.id);
         self.sorted("/tokens", &model.tokens, |token| &token.id);
         self.sorted("/edges", &model.edges, |edge| &edge.id);
+        self.sorted("/motion", &model.motion, |motion| &motion.id);
 
         for (index, file) in model.files.iter().enumerate() {
             let pointer = format!("/files/{index}");
@@ -205,12 +208,19 @@ impl<'a> Check<'a> {
             self.component(&format!("/components/{index}"), component);
         }
 
+        for (index, motion) in model.motion.iter().enumerate() {
+            self.motion(&format!("/motion/{index}"), motion);
+        }
+
         if let Some(document) = &model.document_style {
             if document.root.is_none()
                 && document.body.is_none()
+                && document.root_font_size.is_none()
+                && document.color_scheme.is_none()
                 && document.external_stylesheets.is_empty()
                 && document.font_faces.is_empty()
                 && document.display_classes.is_empty()
+                && document.mount_ancestors.is_empty()
             {
                 self.error(
                     "/documentStyle",
@@ -238,6 +248,32 @@ impl<'a> Check<'a> {
                         self.document_declaration(
                             &format!("/documentStyle/{name}/style/{index}"),
                             declaration,
+                        );
+                    }
+                }
+            }
+            for (index, element) in document.mount_ancestors.iter().enumerate() {
+                let pointer = format!("/documentStyle/mountAncestors/{index}");
+                self.non_empty(format!("{pointer}/tag"), &element.tag);
+                self.location(&format!("{pointer}/location"), &element.location);
+                let mut sorted = element.classes.clone();
+                sorted.sort();
+                if sorted != element.classes
+                    || element
+                        .classes
+                        .iter()
+                        .any(|class| class.is_empty() || class.contains(char::is_whitespace))
+                {
+                    self.error(
+                        format!("{pointer}/classes"),
+                        "expected sorted non-empty class names",
+                    );
+                }
+                for name in element.attributes.keys() {
+                    if name.is_empty() || name.contains(char::is_whitespace) {
+                        self.error(
+                            format!("{pointer}/attributes"),
+                            "expected non-empty attribute names",
                         );
                     }
                 }
@@ -434,6 +470,10 @@ impl<'a> Check<'a> {
             self.location(&format!("{pointer}/location"), &screen.location);
         }
 
+        if let Some(cascade) = &model.built_css_cascade {
+            self.built_css_cascade(cascade);
+        }
+
         for (index, edge) in model.edges.iter().enumerate() {
             self.edge(&format!("/edges/{index}"), edge);
         }
@@ -540,6 +580,30 @@ impl<'a> Check<'a> {
                 }
             }
             StyleValue::Keyword { value } => self.non_empty(format!("{pointer}/value"), value),
+            StyleValue::Tracks { tracks } => {
+                if tracks.is_empty() {
+                    self.error(format!("{pointer}/tracks"), "must list at least one track");
+                }
+                for (index, track) in tracks.iter().enumerate() {
+                    self.grid_track(&format!("{pointer}/tracks/{index}"), track);
+                }
+            }
+            StyleValue::Transforms { operations } => {
+                if operations.is_empty() {
+                    self.error(
+                        format!("{pointer}/operations"),
+                        "must list at least one operation",
+                    );
+                }
+                for (index, operation) in operations.iter().enumerate() {
+                    self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
+            StyleValue::FillLayers { layers } => {
+                for (index, layer) in layers.iter().enumerate() {
+                    self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
+                }
+            }
             StyleValue::Token { resolved, .. } => {
                 if let Some(resolved) = resolved {
                     if let StyleValue::Token { .. } = resolved.as_ref() {
@@ -568,6 +632,398 @@ impl<'a> Check<'a> {
                         self.style_value(&format!("{pointer}/refinement"), refinement);
                     }
                 }
+            }
+        }
+    }
+
+    fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
+        use super::{FillImageReference, FillPaint, FillSize};
+        let paint_pointer = format!("{pointer}/paint");
+        let validate_stops = |check: &mut Self, pointer: String, stops: &[super::FillColorStop]| {
+            if stops.len() < 2 {
+                check.error(
+                    format!("{pointer}/stops"),
+                    "must list at least two colour stops",
+                );
+            }
+            for (index, stop) in stops.iter().enumerate() {
+                let stop_pointer = format!("{pointer}/stops/{index}");
+                if !is_hex_color(&stop.color) {
+                    check.error(
+                        format!("{stop_pointer}/color"),
+                        "must be #rrggbb or #rrggbbaa",
+                    );
+                }
+                for (name, length) in [("start", &stop.start), ("end", &stop.end)] {
+                    if let Some(length) = length
+                        && !length.value.is_finite()
+                    {
+                        check.error(
+                            format!("{stop_pointer}/{name}/value"),
+                            "must be a finite number",
+                        );
+                    }
+                }
+            }
+        };
+        match &layer.paint {
+            FillPaint::Solid { color } => {
+                if !is_hex_color(color) {
+                    self.error(
+                        format!("{paint_pointer}/color"),
+                        "must be #rrggbb or #rrggbbaa",
+                    );
+                }
+            }
+            FillPaint::LinearGradient { angle, stops, .. } => {
+                if !angle.is_finite() {
+                    self.error(format!("{paint_pointer}/angle"), "must be a finite number");
+                }
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::RadialGradient { center, stops, .. } => {
+                self.fill_position(&format!("{paint_pointer}/center"), center);
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::ConicGradient {
+                from_angle,
+                center,
+                stops,
+                ..
+            } => {
+                if !from_angle.is_finite() {
+                    self.error(
+                        format!("{paint_pointer}/fromAngle"),
+                        "must be a finite number",
+                    );
+                }
+                self.fill_position(&format!("{paint_pointer}/center"), center);
+                validate_stops(self, paint_pointer, stops);
+            }
+            FillPaint::Image { reference } => match reference {
+                FillImageReference::Project { path } => {
+                    if !is_relative_path(path) {
+                        self.error(
+                            format!("{paint_pointer}/reference/path"),
+                            "must be a project-relative path",
+                        );
+                    }
+                }
+                FillImageReference::Asset {
+                    asset,
+                    sha256,
+                    bytes,
+                } => {
+                    if !is_sha256(sha256) {
+                        self.error(
+                            format!("{paint_pointer}/reference/sha256"),
+                            "must be lowercase hex SHA-256",
+                        );
+                    }
+                    let expected = format!("asset-{sha256}");
+                    if !asset.starts_with(&expected) || *bytes == 0 || *bytes > 8 * 1024 * 1024 {
+                        self.error(
+                            format!("{paint_pointer}/reference/asset"),
+                            "must be the bounded content-addressed image asset",
+                        );
+                    }
+                }
+                FillImageReference::External { url } => {
+                    if !(url.starts_with("https://") || url.starts_with("http://")) {
+                        self.error(
+                            format!("{paint_pointer}/reference/url"),
+                            "must be an HTTP URL",
+                        );
+                    }
+                }
+            },
+        }
+        if let Some(size) = &layer.size
+            && let FillSize::Explicit { width, height } = size
+        {
+            if width.is_none() && height.is_none() {
+                self.error(
+                    format!("{pointer}/size"),
+                    "explicit size needs at least one axis",
+                );
+            }
+            for (name, length) in [("width", width), ("height", height)] {
+                if let Some(length) = length
+                    && (!length.value.is_finite() || length.value < 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/size/{name}/value"),
+                        "must be a finite non-negative number",
+                    );
+                }
+            }
+        }
+        if let Some(position) = &layer.position {
+            self.fill_position(&format!("{pointer}/position"), position);
+        }
+    }
+
+    fn fill_position(&mut self, pointer: &str, position: &super::FillPosition) {
+        for (axis, value) in [("x", &position.x), ("y", &position.y)] {
+            if !value.alignment.is_finite() {
+                self.error(
+                    format!("{pointer}/{axis}/alignment"),
+                    "must be a finite number",
+                );
+            }
+            if let Some(offset) = &value.offset
+                && !offset.value.is_finite()
+            {
+                self.error(
+                    format!("{pointer}/{axis}/offset/value"),
+                    "must be a finite number",
+                );
+            }
+        }
+    }
+
+    fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
+        match track {
+            GridTrack::Length(length) => {
+                if !length.value.is_finite() {
+                    self.error(format!("{pointer}/value"), "must be a finite number");
+                }
+            }
+            GridTrack::Fraction(fraction) => {
+                if !fraction.fr.is_finite() {
+                    self.error(format!("{pointer}/fr"), "must be a finite number");
+                }
+            }
+            GridTrack::Keyword(_) => {}
+            GridTrack::MinMax(minmax) => {
+                self.grid_track(&format!("{pointer}/min"), &minmax.min);
+                self.grid_track(&format!("{pointer}/max"), &minmax.max);
+            }
+        }
+    }
+
+    fn transform_operation(&mut self, pointer: &str, operation: &TransformOperation) {
+        match operation {
+            TransformOperation::Translate(translate) => {
+                for (axis, length) in [("x", &translate.translate.x), ("y", &translate.translate.y)]
+                {
+                    if !length.value.is_finite() {
+                        self.error(
+                            format!("{pointer}/translate/{axis}/value"),
+                            "must be a finite number",
+                        );
+                    }
+                }
+            }
+            TransformOperation::Scale(scale) => {
+                for (axis, value) in [("x", scale.scale.x), ("y", scale.scale.y)] {
+                    if !value.is_finite() {
+                        self.error(format!("{pointer}/scale/{axis}"), "must be a finite number");
+                    }
+                }
+            }
+            TransformOperation::Rotate(rotate) => {
+                if !rotate.rotate.degrees.is_finite() {
+                    self.error(
+                        format!("{pointer}/rotate/degrees"),
+                        "must be a finite number",
+                    );
+                }
+            }
+        }
+    }
+
+    fn built_css_cascade(&mut self, cascade: &super::BuiltCssCascade) {
+        if let Some(baseline) = &cascade.support_baseline {
+            self.non_empty(
+                "/builtCssCascade/supportBaseline/dataVersion",
+                &baseline.data_version,
+            );
+        }
+        if cascade.version != 1 {
+            self.error(
+                "/builtCssCascade/version",
+                format!("unsupported built-CSS cascade version {}", cascade.version),
+            );
+        }
+        self.sorted("/builtCssCascade/rules", &cascade.rules, |rule| &rule.id);
+        self.sorted(
+            "/builtCssCascade/candidateSets",
+            &cascade.candidate_sets,
+            |set| &set.id,
+        );
+        let mut layer_names = BTreeSet::new();
+        for (index, layer) in cascade.layers.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/layers/{index}");
+            self.non_empty(format!("{pointer}/name"), &layer.name);
+            if !layer_names.insert(layer.name.as_str()) {
+                self.error(format!("{pointer}/name"), "duplicate cascade layer");
+            }
+        }
+        let mut all_limits = BTreeSet::new();
+        let mut rule_ids = BTreeSet::new();
+        for (index, rule) in cascade.rules.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/rules/{index}");
+            self.non_empty(format!("{pointer}/id"), &rule.id);
+            rule_ids.insert(rule.id.as_str());
+            self.non_empty(format!("{pointer}/selector"), &rule.selector);
+            if rule.selector_ast.compounds.is_empty() && !rule.selector_ast.parse_error {
+                self.error(
+                    format!("{pointer}/selectorAst/compounds"),
+                    "must contain at least one compound",
+                );
+            }
+            if !rule.selector_ast.compounds.is_empty()
+                && rule.selector_ast.combinators.len() + 1 != rule.selector_ast.compounds.len()
+            {
+                self.error(
+                    format!("{pointer}/selectorAst/combinators"),
+                    "must connect every pair of compounds",
+                );
+            }
+            if let Some(layer) = &rule.layer
+                && !layer_names.contains(layer.as_str())
+            {
+                self.error(
+                    format!("{pointer}/layer"),
+                    format!("unknown cascade layer {layer:?}"),
+                );
+            }
+            for (at, when) in rule.when.iter().enumerate() {
+                let when_pointer = format!("{pointer}/when/{at}");
+                self.non_empty(format!("{when_pointer}/query"), &when.query);
+                for (name, length) in [("minWidth", &when.min_width), ("maxWidth", &when.max_width)]
+                {
+                    if let Some(length) = length
+                        && (!length.value.is_finite() || length.value < 0.)
+                    {
+                        self.error(
+                            format!("{when_pointer}/{name}/value"),
+                            "must be a finite nonnegative number",
+                        );
+                    }
+                }
+                for (limit_at, limit) in when.unsupported.iter().enumerate() {
+                    self.non_empty(format!("{when_pointer}/unsupported/{limit_at}"), limit);
+                }
+            }
+            for (at, limit) in rule.match_limits.iter().enumerate() {
+                self.non_empty(format!("{pointer}/matchLimits/{at}"), limit);
+                all_limits.insert(limit.as_str());
+            }
+            if rule.declarations.is_empty() {
+                self.error(format!("{pointer}/declarations"), "must not be empty");
+            }
+            for (at, declaration) in rule.declarations.iter().enumerate() {
+                let declaration_pointer = format!("{pointer}/declarations/{at}");
+                self.non_empty(
+                    format!("{declaration_pointer}/cssProperty"),
+                    &declaration.css_property,
+                );
+                if declaration.important != rule.important {
+                    self.error(
+                        format!("{declaration_pointer}/important"),
+                        "must match the logical rule importance",
+                    );
+                }
+                if declaration.longhands.is_empty() {
+                    self.error(
+                        format!("{declaration_pointer}/longhands"),
+                        "must not be empty",
+                    );
+                }
+                for (kind, values) in [
+                    ("longhands", &declaration.longhands),
+                    (
+                        "omittedLonghandResets",
+                        &declaration.omitted_longhand_resets,
+                    ),
+                ] {
+                    for (longhand_at, longhand) in values.iter().enumerate() {
+                        let longhand_pointer =
+                            format!("{declaration_pointer}/{kind}/{longhand_at}");
+                        self.non_empty(
+                            format!("{longhand_pointer}/cssProperty"),
+                            &longhand.css_property,
+                        );
+                        self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
+                    }
+                }
+                self.non_empty(
+                    format!("{declaration_pointer}/from/text"),
+                    &declaration.from.text,
+                );
+                self.location(
+                    &format!("{declaration_pointer}/from/location"),
+                    &declaration.from.location,
+                );
+            }
+        }
+        for (index, registration) in cascade.registered_properties.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/registeredProperties/{index}");
+            if !registration.name.starts_with("--") || registration.name.len() <= 2 {
+                self.error(
+                    format!("{pointer}/name"),
+                    "must be a non-empty CSS custom property name",
+                );
+            }
+            self.non_empty(format!("{pointer}/syntax"), &registration.syntax);
+            self.location(&format!("{pointer}/location"), &registration.location);
+            if registration.syntax != "*"
+                && registration
+                    .initial_value
+                    .as_deref()
+                    .is_none_or(str::is_empty)
+            {
+                self.error(
+                    format!("{pointer}/initialValue"),
+                    "non-universal registrations require an initial value",
+                );
+            }
+        }
+        let mut set_contents = BTreeSet::new();
+        for (index, set) in cascade.candidate_sets.iter().enumerate() {
+            let pointer = format!("/builtCssCascade/candidateSets/{index}");
+            self.non_empty(format!("{pointer}/id"), &set.id);
+            if set.rule_ids.is_empty() {
+                self.error(
+                    format!("{pointer}/ruleIds"),
+                    "must list at least one candidate rule",
+                );
+            }
+            let content: Vec<&str> = set.rule_ids.iter().map(String::as_str).collect();
+            if !set_contents.insert(content) {
+                self.error(
+                    format!("{pointer}/ruleIds"),
+                    "duplicate interned candidate set",
+                );
+            }
+            let mut within = BTreeSet::new();
+            for (at, id) in set.rule_ids.iter().enumerate() {
+                let id_pointer = format!("{pointer}/ruleIds/{at}");
+                self.non_empty(&id_pointer, id);
+                if !within.insert(id.as_str()) {
+                    self.error(&id_pointer, format!("duplicate candidate rule {id:?}"));
+                }
+                if !rule_ids.contains(id.as_str()) {
+                    self.error(
+                        &id_pointer,
+                        format!("unknown built-CSS cascade rule {id:?}"),
+                    );
+                }
+            }
+        }
+        let listed: BTreeSet<_> = cascade
+            .match_limits
+            .iter()
+            .map(|limit| limit.as_str())
+            .collect();
+        for limit in all_limits {
+            if !listed.contains(limit) {
+                self.error(
+                    "/builtCssCascade/matchLimits",
+                    format!("missing rule match limit {limit:?}"),
+                );
             }
         }
     }
@@ -607,6 +1063,38 @@ impl<'a> Check<'a> {
             if let Some(initial) = &slot.initial {
                 self.expr(&format!("{pointer}/slots/{index}/initial"), initial, &scope);
             }
+            if let Some(first_visit) = &slot.first_visit {
+                self.expr(
+                    &format!("{pointer}/slots/{index}/firstVisit"),
+                    first_visit,
+                    &scope,
+                );
+            }
+            if let Some(measurement) = &slot.measurement {
+                let measurement_pointer = format!("{pointer}/slots/{index}/measurement");
+                let mut dependencies = BTreeSet::new();
+                for dependency in &measurement.depends_on {
+                    if !scope.slots.contains_key(dependency.as_str()) {
+                        self.error(
+                            format!("{measurement_pointer}/dependsOn"),
+                            format!("missing measured dependency slot {dependency:?}"),
+                        );
+                    }
+                    if !dependencies.insert(dependency.as_str()) {
+                        self.error(
+                            format!("{measurement_pointer}/dependsOn"),
+                            format!("duplicate measured dependency slot {dependency:?}"),
+                        );
+                    }
+                }
+                if let Some(first_render) = &measurement.first_render {
+                    self.expr(
+                        &format!("{measurement_pointer}/firstRender"),
+                        first_render,
+                        &scope,
+                    );
+                }
+            }
         }
         self.node(&format!("{pointer}/root"), &component.root, &scope);
     }
@@ -629,6 +1117,9 @@ impl<'a> Check<'a> {
         match node {
             Node::Element(element) => {
                 self.non_empty(format!("{pointer}/tag"), &element.tag);
+                for (index, source) in element.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source, scope);
+                }
                 for (name, value) in &element.props {
                     self.expr(&format!("{pointer}/props/{name}"), value, scope);
                 }
@@ -642,6 +1133,20 @@ impl<'a> Check<'a> {
                     self.location(&format!("{style_pointer}/location"), &style.location);
                 }
                 self.children(&format!("{pointer}/children"), &element.children, scope);
+            }
+            Node::Layer(layer) => {
+                for (index, declaration) in layer.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration, scope);
+                }
+                self.non_empty(format!("{pointer}/from/text"), &layer.from.text);
+                self.location(&format!("{pointer}/from/location"), &layer.from.location);
+                if layer.children.len() != 1 {
+                    self.error(
+                        format!("{pointer}/children"),
+                        "layer must wrap exactly one child",
+                    );
+                }
+                self.children(&format!("{pointer}/children"), &layer.children, scope);
             }
             Node::Instance(instance) => {
                 match self.components.get(instance.component.as_str()) {
@@ -750,7 +1255,34 @@ impl<'a> Check<'a> {
                             }
                             inner.bindings.insert(name.as_str());
                         }
-                        super::BindingPattern::Object { properties } => {
+                        super::BindingPattern::Rest { name } => {
+                            self.non_empty(format!("{parameter_pointer}/name"), name);
+                            if index + 1 != function.parameters.len() {
+                                self.error(
+                                    format!("{parameter_pointer}/name"),
+                                    "rest parameter must be final",
+                                );
+                            }
+                            if !bound.insert(name.as_str()) {
+                                self.error(
+                                    format!("{parameter_pointer}/name"),
+                                    format!("duplicate binding {name:?}"),
+                                );
+                            }
+                            inner.bindings.insert(name.as_str());
+                        }
+                        super::BindingPattern::Default { pattern, .. } => {
+                            for name in binding_names(pattern) {
+                                if !bound.insert(name) {
+                                    self.error(
+                                        parameter_pointer.clone(),
+                                        format!("duplicate binding {name:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(name);
+                            }
+                        }
+                        super::BindingPattern::Object { properties, .. } => {
                             if properties.is_empty() {
                                 self.error(
                                     format!("{parameter_pointer}/properties"),
@@ -770,6 +1302,37 @@ impl<'a> Check<'a> {
                                     );
                                 }
                                 inner.bindings.insert(name.as_str());
+                            }
+                        }
+                        super::BindingPattern::Array { items, rest } => {
+                            if items.is_empty() && rest.is_none() {
+                                self.error(
+                                    format!("{parameter_pointer}/items"),
+                                    "array pattern must bind at least one name",
+                                );
+                            }
+                            for (item_index, name) in items.iter().enumerate() {
+                                self.non_empty(
+                                    format!("{parameter_pointer}/items/{item_index}"),
+                                    name,
+                                );
+                                if !bound.insert(name.as_str()) {
+                                    self.error(
+                                        format!("{parameter_pointer}/items/{item_index}"),
+                                        format!("duplicate binding {name:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(name.as_str());
+                            }
+                            if let Some(rest) = rest {
+                                self.non_empty(format!("{parameter_pointer}/rest"), rest);
+                                if !bound.insert(rest.as_str()) {
+                                    self.error(
+                                        format!("{parameter_pointer}/rest"),
+                                        format!("duplicate binding {rest:?}"),
+                                    );
+                                }
+                                inner.bindings.insert(rest.as_str());
                             }
                         }
                     }
@@ -794,6 +1357,9 @@ impl<'a> Check<'a> {
             }
             Node::Placeholder(placeholder) => {
                 self.non_empty(format!("{pointer}/reason"), &placeholder.reason);
+                if let Some(subject) = &placeholder.subject {
+                    self.non_empty(format!("{pointer}/subject"), subject);
+                }
             }
         }
     }
@@ -806,6 +1372,22 @@ impl<'a> Check<'a> {
 
     fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
+            Expr::Environment { fact, resource } => match fact {
+                super::EnvironmentFact::ResourceAvailability => {
+                    self.non_empty(
+                        format!("{pointer}/resource"),
+                        resource.as_deref().unwrap_or(""),
+                    );
+                }
+                super::EnvironmentFact::Language | super::EnvironmentFact::Languages => {
+                    if resource.is_some() {
+                        self.error(
+                            format!("{pointer}/resource"),
+                            "is only valid for resourceAvailability",
+                        );
+                    }
+                }
+            },
             Expr::ViewportMatches {
                 min_width,
                 max_width,
@@ -822,10 +1404,40 @@ impl<'a> Check<'a> {
                     self.error(pointer, "expected a finite viewport width bound");
                 }
             }
-            Expr::Literal { .. } => {}
-            Expr::Context { context, path } => {
+            Expr::ViewportMedia { query } => {
+                self.non_empty(format!("{pointer}/query"), query);
+            }
+            Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
+            Expr::StaticAsset { path, sha256 } => {
+                self.non_empty(format!("{pointer}/path"), path);
+                if path.starts_with('/')
+                    || path.contains('\\')
+                    || path
+                        .split('/')
+                        .any(|part| part.is_empty() || part == "." || part == "..")
+                {
+                    self.error(
+                        format!("{pointer}/path"),
+                        "expected a project-relative asset path",
+                    );
+                }
+                if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+                    self.error(
+                        format!("{pointer}/sha256"),
+                        "expected a lowercase sha256 hex digest",
+                    );
+                }
+            }
+            Expr::Context {
+                context,
+                path,
+                default,
+            } => {
                 self.non_empty(format!("{pointer}/context"), context);
                 self.field_path(pointer, path);
+                if let Some(default) = default {
+                    self.expr(&format!("{pointer}/default"), default, scope);
+                }
             }
             Expr::Record { base, fields } => {
                 if let Some(base) = base {
@@ -867,7 +1479,143 @@ impl<'a> Check<'a> {
                     self.expr(&format!("{pointer}/items/{i}"), item, scope);
                 }
             }
-            Expr::Entries { source } => self.expr(&format!("{pointer}/source"), source, scope),
+            Expr::SelectRows {
+                source,
+                field,
+                equals,
+                ..
+            } => {
+                self.non_empty(format!("{pointer}/field"), field);
+                self.expr(&format!("{pointer}/source"), source, scope);
+                self.expr(&format!("{pointer}/equals"), equals, scope);
+            }
+            Expr::MapPairs { source } | Expr::Entries { source } => {
+                self.expr(&format!("{pointer}/source"), source, scope)
+            }
+            Expr::Function { parameters, body } => {
+                let mut inner = scope.clone();
+                let mut parameter_names = std::collections::BTreeSet::new();
+                for (parameter_index, parameter) in parameters.iter().enumerate() {
+                    let parameter_pointer = format!("{pointer}/parameters/{parameter_index}");
+                    let names: Vec<&str> = match parameter {
+                        super::BindingPattern::Identifier { name } => vec![name.as_str()],
+                        super::BindingPattern::Rest { name } => vec![name.as_str()],
+                        super::BindingPattern::Object {
+                            properties, rest, ..
+                        } => {
+                            for key in properties.keys() {
+                                self.non_empty(&parameter_pointer, key);
+                            }
+                            properties
+                                .values()
+                                .map(String::as_str)
+                                .chain(rest.iter().map(String::as_str))
+                                .collect()
+                        }
+                        super::BindingPattern::Array { items, rest } => items
+                            .iter()
+                            .map(String::as_str)
+                            .chain(rest.iter().map(String::as_str))
+                            .collect(),
+                        super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
+                    };
+                    if matches!(parameter, super::BindingPattern::Rest { .. })
+                        && parameter_index + 1 != parameters.len()
+                    {
+                        self.error(&parameter_pointer, "rest parameter must be final");
+                    }
+                    for name in names {
+                        self.non_empty(&parameter_pointer, name);
+                        if !parameter_names.insert(name.to_owned()) {
+                            self.error(
+                                &parameter_pointer,
+                                format!("duplicate parameter binding {name:?}"),
+                            );
+                        }
+                        inner.bindings.insert(name);
+                    }
+                }
+                self.expr(&format!("{pointer}/body"), body, &inner);
+            }
+            Expr::Call { callee, arguments } => {
+                self.expr(&format!("{pointer}/callee"), callee, scope);
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+            }
+            Expr::Builtin { name, arguments } => {
+                if !matches!(
+                    name.as_str(),
+                    "encodeURIComponent"
+                        | "replace"
+                        | "regexTest"
+                        | "trim"
+                        | "toLowerCase"
+                        | "toUpperCase"
+                        | "startsWith"
+                        | "endsWith"
+                        | "slice"
+                        | "find"
+                        | "findIndex"
+                        | "map"
+                        | "filter"
+                        | "some"
+                        | "every"
+                        | "flatMap"
+                        | "reduce"
+                        | "toSorted"
+                        | "sort"
+                        | "array"
+                        | "spread"
+                        | "object"
+                        | "objectHas"
+                        | "objectEntry"
+                        | "objectSet"
+                        | "react.createElement"
+                        | "react.jsx"
+                        | "set"
+                        | "setAdd"
+                        | "setHas"
+                        | "map.create"
+                        | "url.create"
+                        | "get"
+                        | "urlSearchParams"
+                        | "urlSearchParams.get"
+                        | "nan"
+                        | "infinity"
+                        | "number"
+                        | "number.isInteger"
+                        | "number.toFixed"
+                        | "number.isFinite"
+                        | "array.isArray"
+                        | "includes"
+                        | "indexOf"
+                        | "split"
+                        | "at"
+                        | "join"
+                        | "json.stringify"
+                        | "reverse"
+                        | "match"
+                        | "keys"
+                        | "size"
+                        | "math.round"
+                        | "round"
+                        | "math.abs"
+                        | "math.ceil"
+                        | "math.floor"
+                        | "math.sqrt"
+                        | "math.min"
+                        | "math.max"
+                        | "math.hypot"
+                        | "boolean"
+                        | "string"
+                ) {
+                    self.error(format!("{pointer}/name"), "unsupported pure built-in");
+                }
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+            }
             Expr::Project {
                 source,
                 parameter,
@@ -882,6 +1630,15 @@ impl<'a> Check<'a> {
             Expr::Template { node } => {
                 if !matches!(node.as_ref(), Node::RenderFunction(_)) {
                     self.error(format!("{pointer}/node"), "must be a render function");
+                }
+                self.node(&format!("{pointer}/node"), node, scope);
+            }
+            Expr::NodeValue { node } => {
+                if matches!(node.as_ref(), Node::RenderFunction(_)) {
+                    self.error(
+                        format!("{pointer}/node"),
+                        "a render function is a template, not a node value",
+                    );
                 }
                 self.node(&format!("{pointer}/node"), node, scope);
             }
@@ -905,7 +1662,7 @@ impl<'a> Check<'a> {
                 self.expr(&format!("{pointer}/alternate"), alternate, scope);
             }
             Expr::Unary { operator, value } => {
-                if operator != "!" {
+                if !matches!(operator.as_str(), "!" | "-" | "typeof") {
                     self.error(format!("{pointer}/operator"), "unsupported unary operator");
                 }
                 self.expr(&format!("{pointer}/value"), value, scope);
@@ -917,13 +1674,55 @@ impl<'a> Check<'a> {
             } => {
                 if !matches!(
                     operator.as_str(),
-                    "+" | "&&" | "||" | "??" | "===" | "!==" | ">" | ">=" | "<" | "<="
+                    "+" | "-"
+                        | "*"
+                        | "/"
+                        | "%"
+                        | "&&"
+                        | "||"
+                        | "??"
+                        | "in"
+                        | "==="
+                        | "!=="
+                        | "=="
+                        | "!="
+                        | ">"
+                        | ">="
+                        | "<"
+                        | "<="
                 ) {
                     self.error(format!("{pointer}/operator"), "unsupported binary operator");
                 }
                 self.expr(&format!("{pointer}/left"), left, scope);
                 self.expr(&format!("{pointer}/right"), right, scope);
             }
+            Expr::RegistryClass { registry_class } => {
+                self.non_empty(format!("{pointer}/rule"), &registry_class.rule);
+                self.non_empty(format!("{pointer}/package"), &registry_class.package);
+                for (index, argument) in registry_class.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+                }
+                match (&registry_class.helper, &registry_class.config) {
+                    (
+                        super::RegistryClassHelper::Cva,
+                        Some(super::RegistryClassConfig::Cva { .. }),
+                    )
+                    | (super::RegistryClassHelper::Cva, None)
+                    | (
+                        super::RegistryClassHelper::TailwindMerge | super::RegistryClassHelper::Cn,
+                        Some(super::RegistryClassConfig::TailwindMerge { .. }) | None,
+                    )
+                    | (super::RegistryClassHelper::Clsx, None) => {}
+                    _ => self.error(
+                        format!("{pointer}/config"),
+                        "does not match the registry class helper",
+                    ),
+                }
+            }
+            Expr::Program { statements } => {
+                self.program_statements(&format!("{pointer}/statements"), statements, scope);
+            }
+            Expr::Undefined => {}
             Expr::Opaque { text, reads } => {
                 self.non_empty(format!("{pointer}/text"), text);
                 for (index, read) in reads.iter().enumerate() {
@@ -933,11 +1732,19 @@ impl<'a> Check<'a> {
                             self.expr(&read_pointer, read, scope);
                         }
                         Expr::Literal { .. }
+                        | Expr::Environment { .. }
+                        | Expr::StaticAsset { .. }
                         | Expr::ViewportMatches { .. }
+                        | Expr::ViewportMedia { .. }
+                        | Expr::ViewportWidth
+                        | Expr::ViewportHeight
                         | Expr::Project { .. }
                         | Expr::Entries { .. }
+                        | Expr::MapPairs { .. }
+                        | Expr::SelectRows { .. }
                         | Expr::Array { .. }
                         | Expr::Template { .. }
+                        | Expr::NodeValue { .. }
                         | Expr::Object { .. }
                         | Expr::Index { .. }
                         | Expr::OptionalIndex { .. }
@@ -946,10 +1753,153 @@ impl<'a> Check<'a> {
                         | Expr::Record { .. }
                         | Expr::Conditional { .. }
                         | Expr::Unary { .. }
-                        | Expr::Binary { .. } => {
+                        | Expr::Binary { .. }
+                        | Expr::RegistryClass { .. }
+                        | Expr::Function { .. }
+                        | Expr::Call { .. }
+                        | Expr::Program { .. }
+                        | Expr::Builtin { .. }
+                        | Expr::Undefined => {
                             self.error(read_pointer, "must be a slot or item read");
                         }
                     }
+                }
+            }
+        }
+    }
+
+    fn program_statements(
+        &mut self,
+        pointer: &str,
+        statements: &'a [super::ProgramStatement],
+        scope: &Scope<'a>,
+    ) {
+        let mut inner = scope.clone();
+        for (index, statement) in statements.iter().enumerate() {
+            let statement_pointer = format!("{pointer}/{index}");
+            match statement {
+                super::ProgramStatement::Declare {
+                    pattern,
+                    value,
+                    mutable: _,
+                } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                    }
+                    for name in binding_names(pattern) {
+                        self.non_empty(&statement_pointer, name);
+                        inner.bindings.insert(name);
+                    }
+                }
+                super::ProgramStatement::Assign { name, value } => {
+                    self.non_empty(format!("{statement_pointer}/name"), name);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                }
+                super::ProgramStatement::Evaluate { expression } => {
+                    self.expr(
+                        &format!("{statement_pointer}/expression"),
+                        expression,
+                        &inner,
+                    );
+                }
+                super::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    self.expr(&format!("{statement_pointer}/condition"), condition, &inner);
+                    self.program_statements(
+                        &format!("{statement_pointer}/consequent"),
+                        consequent,
+                        &inner,
+                    );
+                    self.program_statements(
+                        &format!("{statement_pointer}/alternate"),
+                        alternate,
+                        &inner,
+                    );
+                }
+                super::ProgramStatement::ForOf {
+                    pattern,
+                    source,
+                    body,
+                } => {
+                    self.expr(&format!("{statement_pointer}/source"), source, &inner);
+                    let mut loop_scope = inner.clone();
+                    for name in binding_names(pattern) {
+                        self.non_empty(&statement_pointer, name);
+                        loop_scope.bindings.insert(name);
+                    }
+                    self.program_statements(
+                        &format!("{statement_pointer}/body"),
+                        body,
+                        &loop_scope,
+                    );
+                }
+                super::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    let mut loop_scope = inner.clone();
+                    self.program_statements(
+                        &format!("{statement_pointer}/init"),
+                        init,
+                        &loop_scope,
+                    );
+                    // The scoped validator above cannot report back the names introduced by
+                    // a classic loop initializer. Re-read the declarative shapes here so the
+                    // condition, update, and body resolve the same lexical loop variables.
+                    for statement in init {
+                        if let super::ProgramStatement::Declare { pattern, .. } = statement {
+                            for name in binding_names(pattern) {
+                                loop_scope.bindings.insert(name);
+                            }
+                        }
+                    }
+                    if let Some(condition) = condition {
+                        self.expr(
+                            &format!("{statement_pointer}/condition"),
+                            condition,
+                            &loop_scope,
+                        );
+                    }
+                    self.program_statements(
+                        &format!("{statement_pointer}/update"),
+                        update,
+                        &loop_scope,
+                    );
+                    self.program_statements(
+                        &format!("{statement_pointer}/body"),
+                        body,
+                        &loop_scope,
+                    );
+                }
+                super::ProgramStatement::Continue | super::ProgramStatement::Break => {}
+                super::ProgramStatement::Return { value } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                    }
+                }
+                super::ProgramStatement::Push { target, values } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    for (value_index, value) in values.iter().enumerate() {
+                        self.expr(
+                            &format!("{statement_pointer}/values/{value_index}"),
+                            value,
+                            &inner,
+                        );
+                    }
+                }
+                super::ProgramStatement::SetAdd { target, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
+                }
+                super::ProgramStatement::MapSet { target, key, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target, &inner);
+                    self.expr(&format!("{statement_pointer}/key"), key, &inner);
+                    self.expr(&format!("{statement_pointer}/value"), value, &inner);
                 }
             }
         }
@@ -981,6 +1931,9 @@ impl<'a> Check<'a> {
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1004,6 +1957,45 @@ impl<'a> Check<'a> {
         }
         if let Some(condition) = &declaration.when {
             self.condition(&format!("{pointer}/when"), condition, scope);
+        }
+        if let Some(cascade) = &declaration.cascade {
+            let cascade_pointer = format!("{pointer}/cascade");
+            self.non_empty(
+                format!("{cascade_pointer}/cssProperty"),
+                &cascade.css_property,
+            );
+            self.non_empty(
+                format!("{cascade_pointer}/candidateSetId"),
+                &cascade.candidate_set_id,
+            );
+            let candidate_sets = self
+                .model
+                .built_css_cascade
+                .as_ref()
+                .map(|table| {
+                    table
+                        .candidate_sets
+                        .iter()
+                        .map(|set| set.id.as_str())
+                        .collect::<BTreeSet<_>>()
+                })
+                .unwrap_or_default();
+            if !candidate_sets.contains(cascade.candidate_set_id.as_str()) {
+                self.error(
+                    format!("{cascade_pointer}/candidateSetId"),
+                    format!(
+                        "unknown built-CSS cascade candidate set {:?}",
+                        cascade.candidate_set_id
+                    ),
+                );
+            }
+            if !matches!(&declaration.value, StyleValue::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade")
+            {
+                self.error(
+                    &cascade_pointer,
+                    "is only valid on the incomplete winning built-CSS cascade proof",
+                );
+            }
         }
         self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
         self.location(
@@ -1032,6 +2024,9 @@ impl<'a> Check<'a> {
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
             | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
         if let Some((pointer, value)) = checked
@@ -1111,6 +2106,116 @@ impl<'a> Check<'a> {
         }
     }
 
+    fn motion_style_value(&mut self, pointer: &str, property: StyleProperty, value: &StyleValue) {
+        self.style_value(pointer, value);
+        let checked = match value {
+            StyleValue::Token { token, resolved } => {
+                if !self.tokens.contains_key(token.as_str()) {
+                    self.error(
+                        format!("{pointer}/token"),
+                        format!("unknown token {token:?}"),
+                    );
+                }
+                resolved
+                    .as_deref()
+                    .map(|resolved| (format!("{pointer}/resolved"), resolved))
+            }
+            other @ (StyleValue::Length { .. }
+            | StyleValue::Clamp { .. }
+            | StyleValue::Color { .. }
+            | StyleValue::Number { .. }
+            | StyleValue::Keyword { .. }
+            | StyleValue::Tracks { .. }
+            | StyleValue::Transforms { .. }
+            | StyleValue::FillLayers { .. }
+            | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
+        };
+        if let Some((pointer, value)) = checked
+            && !accepts(property, value)
+        {
+            self.error(pointer, format!("not a value for {:?}", property));
+        }
+        if let StyleValue::Unresolved {
+            refinement: Some(refinement),
+            ..
+        } = value
+            && !accepts(property, refinement)
+        {
+            self.error(
+                format!("{pointer}/refinement"),
+                format!("not a value for {:?}", property),
+            );
+        }
+    }
+
+    fn motion(&mut self, pointer: &str, motion: &'a Motion) {
+        self.non_empty(format!("{pointer}/id"), &motion.id);
+        self.location(&format!("{pointer}/location"), &motion.location);
+        let scope = self.nodes.get(motion.target.as_str()).map(|node| Scope {
+            component: node.component,
+            slots: node
+                .component
+                .slots
+                .iter()
+                .map(|slot| (slot.id.as_str(), slot))
+                .collect(),
+            lists: node.lists.clone(),
+            bindings: node.bindings.clone(),
+        });
+        if scope.is_none() {
+            self.error(
+                format!("{pointer}/target"),
+                format!("unknown node {:?}", motion.target),
+            );
+        }
+        self.motion_style_value(&format!("{pointer}/from"), motion.property, &motion.from);
+        self.motion_style_value(&format!("{pointer}/to"), motion.property, &motion.to);
+        if !motion.duration_ms.is_finite() || motion.duration_ms < 0.0 {
+            self.error(
+                format!("{pointer}/durationMs"),
+                "must be a finite non-negative number",
+            );
+        }
+        if let Some(delay) = motion.delay_ms
+            && !delay.is_finite()
+        {
+            self.error(format!("{pointer}/delayMs"), "must be a finite number");
+        }
+        if let Some(iterations) = motion.iterations
+            && (!iterations.is_finite() || iterations <= 0.0)
+        {
+            self.error(
+                format!("{pointer}/iterations"),
+                "must be a finite positive number",
+            );
+        }
+        if let MotionEasing::CubicBezier { points } = &motion.easing {
+            for (index, point) in points.iter().enumerate() {
+                if !point.is_finite() {
+                    self.error(
+                        format!("{pointer}/easing/points/{index}"),
+                        "must be a finite number",
+                    );
+                }
+            }
+        }
+        if let Some(reduced) = &motion.reduced_motion {
+            match reduced {
+                ReducedMotion::None => {}
+                ReducedMotion::Replacement { value } => self.motion_style_value(
+                    &format!("{pointer}/reducedMotion/value"),
+                    motion.property,
+                    value,
+                ),
+            }
+        }
+        if let MotionTrigger::State { condition } = &motion.trigger
+            && let Some(scope) = scope
+        {
+            self.condition(&format!("{pointer}/trigger/condition"), condition, &scope);
+        }
+    }
+
     fn edge(&mut self, pointer: &str, edge: &'a Edge) {
         self.non_empty(format!("{pointer}/id"), &edge.id);
         self.location(&format!("{pointer}/location"), &edge.location);
@@ -1154,10 +2259,598 @@ impl<'a> Check<'a> {
     }
 }
 
+/// Additive features used by a model, with the first JSON pointer where each appears.
+pub fn required_features(model: &SourceModel) -> BTreeSet<ReaderFeature> {
+    let mut scan = FeatureScan::default();
+    scan.model(model);
+    scan.uses.keys().copied().collect()
+}
+
+/// Rejects additive v1 features a reader did not declare. This is a negotiation error,
+/// separate from schema and semantic validation.
+pub fn validate_reader_capabilities(
+    model: &SourceModel,
+    capabilities: &ReaderCapabilities,
+) -> Result<(), Vec<ModelError>> {
+    let mut scan = FeatureScan::default();
+    scan.model(model);
+    let errors: Vec<ModelError> = scan
+        .uses
+        .iter()
+        .filter(|(feature, _)| !capabilities.supports(**feature))
+        .map(|(feature, pointer)| ModelError {
+            pointer: pointer.clone(),
+            message: format!("unsupported additive feature {feature:?} for this reader"),
+        })
+        .collect();
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors)
+    }
+}
+
+#[derive(Default)]
+struct FeatureScan {
+    uses: BTreeMap<ReaderFeature, String>,
+}
+
+impl FeatureScan {
+    fn mark(&mut self, feature: ReaderFeature, pointer: &str) {
+        self.uses
+            .entry(feature)
+            .or_insert_with(|| pointer.to_owned());
+    }
+
+    fn property(&mut self, property: StyleProperty, pointer: &str) {
+        use StyleProperty as P;
+        if matches!(
+            property,
+            P::OverflowY
+                | P::WritingDirection
+                | P::BoxSizing
+                | P::GridTemplateColumns
+                | P::GridTemplateRows
+                | P::GridColumnStart
+                | P::GridColumnEnd
+                | P::GridColumnSpan
+                | P::GridRowStart
+                | P::GridRowEnd
+                | P::GridRowSpan
+                | P::Transform
+                | P::TransformOriginX
+                | P::TransformOriginY
+                | P::Isolation
+                | P::FontOpticalSize
+                | P::LineSpacing
+                | P::ColorScheme
+                | P::JustifyItems
+                | P::JustifySelf
+                | P::AlignSelf
+                | P::AlignContent
+        ) {
+            self.mark(ReaderFeature::StyleProperty(property), pointer);
+        }
+    }
+
+    fn length(&mut self, pointer: &str, length: &super::Length) {
+        if length.unit == super::LengthUnit::Sp {
+            self.mark(ReaderFeature::SpLength, pointer);
+        }
+        if matches!(
+            length.unit,
+            super::LengthUnit::Ch
+                | super::LengthUnit::Ex
+                | super::LengthUnit::Cap
+                | super::LengthUnit::Ic
+                | super::LengthUnit::Lh
+                | super::LengthUnit::Rlh
+        ) {
+            self.mark(ReaderFeature::FontRelativeLength, pointer);
+        }
+    }
+
+    fn model(&mut self, model: &SourceModel) {
+        if model.built_css_cascade.is_some() {
+            self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
+        }
+        for (index, component) in model.components.iter().enumerate() {
+            let pointer = format!("/components/{index}");
+            for (slot_index, slot) in component.slots.iter().enumerate() {
+                if let Some(initial) = &slot.initial {
+                    self.expr(&format!("{pointer}/slots/{slot_index}/initial"), initial);
+                }
+                if let Some(first_visit) = &slot.first_visit {
+                    self.expr(
+                        &format!("{pointer}/slots/{slot_index}/firstVisit"),
+                        first_visit,
+                    );
+                }
+            }
+            self.node(&format!("{pointer}/root"), &component.root);
+        }
+        if let Some(document) = &model.document_style {
+            for (component, classes) in &document.display_classes {
+                for (index, class) in classes.iter().enumerate() {
+                    self.declaration(
+                        &format!("/documentStyle/displayClasses/{component}/{index}/declaration"),
+                        &class.declaration,
+                    );
+                }
+            }
+            for (name, part) in [("root", &document.root), ("body", &document.body)] {
+                if let Some(part) = part {
+                    for (index, declaration) in part.style.iter().enumerate() {
+                        self.declaration(
+                            &format!("/documentStyle/{name}/style/{index}"),
+                            declaration,
+                        );
+                    }
+                }
+            }
+        }
+        for (index, token) in model.tokens.iter().enumerate() {
+            self.style_value(&format!("/tokens/{index}/value"), &token.value);
+            for (mode, value) in &token.modes {
+                self.style_value(&format!("/tokens/{index}/modes/{mode}"), value);
+            }
+        }
+        for (index, edge) in model.edges.iter().enumerate() {
+            if let EdgeTarget::Opaque { expr } = &edge.to {
+                self.expr(&format!("/edges/{index}/to/expr"), expr);
+            }
+        }
+        for (index, motion) in model.motion.iter().enumerate() {
+            self.motion(&format!("/motion/{index}"), motion);
+        }
+    }
+
+    fn declaration(&mut self, pointer: &str, declaration: &StyleDeclaration) {
+        if declaration.cascade.is_some() {
+            self.mark(
+                ReaderFeature::BuiltCssCascade,
+                &format!("{pointer}/cascade"),
+            );
+        }
+        self.property(declaration.property, &format!("{pointer}/property"));
+        self.style_value(&format!("{pointer}/value"), &declaration.value);
+        if let Some(condition) = &declaration.when {
+            self.condition(&format!("{pointer}/when"), condition);
+        }
+    }
+
+    fn style_value(&mut self, pointer: &str, value: &StyleValue) {
+        match value {
+            StyleValue::Length { value, unit } => {
+                self.length(
+                    pointer,
+                    &super::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                );
+            }
+            StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                self.length(&format!("{pointer}/min"), min);
+                self.length(&format!("{pointer}/preferred"), preferred);
+                self.length(&format!("{pointer}/max"), max);
+            }
+            StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
+            StyleValue::Tracks { tracks } => {
+                self.mark(ReaderFeature::TracksValue, pointer);
+                for (index, track) in tracks.iter().enumerate() {
+                    self.grid_track(&format!("{pointer}/tracks/{index}"), track);
+                }
+            }
+            StyleValue::Transforms { operations } => {
+                self.mark(ReaderFeature::TransformsValue, pointer);
+                for (index, operation) in operations.iter().enumerate() {
+                    self.transform_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
+            StyleValue::FillLayers { .. } => {}
+            StyleValue::Token { resolved, .. } => {
+                if let Some(resolved) = resolved {
+                    self.style_value(&format!("{pointer}/resolved"), resolved);
+                }
+            }
+            StyleValue::Unresolved { refinement, .. } => {
+                if let Some(refinement) = refinement {
+                    self.style_value(&format!("{pointer}/refinement"), refinement);
+                }
+            }
+        }
+    }
+
+    fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
+        match track {
+            GridTrack::Length(length) => self.length(pointer, length),
+            GridTrack::Fraction(_) | GridTrack::Keyword(_) => {}
+            GridTrack::MinMax(minmax) => {
+                self.grid_track(&format!("{pointer}/min"), &minmax.min);
+                self.grid_track(&format!("{pointer}/max"), &minmax.max);
+            }
+        }
+    }
+
+    fn transform_operation(&mut self, pointer: &str, operation: &TransformOperation) {
+        if let TransformOperation::Translate(translate) = operation {
+            self.length(&format!("{pointer}/translate/x"), &translate.translate.x);
+            self.length(&format!("{pointer}/translate/y"), &translate.translate.y);
+        }
+    }
+
+    fn condition(&mut self, pointer: &str, condition: &Condition) {
+        for (name, length) in [
+            ("minWidth", &condition.min_width),
+            ("maxWidth", &condition.max_width),
+        ] {
+            if let Some(length) = length {
+                self.length(&format!("{pointer}/{name}"), length);
+            }
+        }
+        if let Some(expr) = &condition.expr {
+            self.expr(&format!("{pointer}/expr"), expr);
+        }
+    }
+
+    fn node(&mut self, pointer: &str, node: &Node) {
+        match node {
+            Node::Fragment(fragment) => {
+                if let Some(provides) = &fragment.provides {
+                    self.expr(&format!("{pointer}/provides/value"), &provides.value);
+                }
+                self.nodes(&format!("{pointer}/children"), &fragment.children);
+            }
+            Node::Element(element) => {
+                if element.role.is_some() {
+                    self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
+                }
+                if !element.prop_sources.is_empty() {
+                    self.mark(
+                        ReaderFeature::ElementPropSources,
+                        &format!("{pointer}/propSources"),
+                    );
+                }
+                for (index, source) in element.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source);
+                }
+                for (name, value) in &element.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                for (index, declaration) in element.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                self.nodes(&format!("{pointer}/children"), &element.children);
+            }
+            Node::Layer(layer) => {
+                self.mark(ReaderFeature::LayerNode, pointer);
+                for (index, declaration) in layer.style.iter().enumerate() {
+                    self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                self.nodes(&format!("{pointer}/children"), &layer.children);
+            }
+            Node::Instance(instance) => {
+                for (index, source) in instance.prop_sources.iter().enumerate() {
+                    self.expr(&format!("{pointer}/propSources/{index}"), source);
+                }
+                for (name, value) in &instance.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                self.nodes(&format!("{pointer}/children"), &instance.children);
+            }
+            Node::Text(text) => {
+                for (index, part) in text.parts.iter().enumerate() {
+                    self.expr(&format!("{pointer}/parts/{index}"), part);
+                }
+            }
+            Node::Branch(branch) => {
+                self.expr(&format!("{pointer}/on"), &branch.on);
+                for (index, arm) in branch.arms.iter().enumerate() {
+                    self.nodes(&format!("{pointer}/arms/{index}/children"), &arm.children);
+                }
+            }
+            Node::List(list) => {
+                self.expr(&format!("{pointer}/source"), &list.source);
+                if let Some(key) = &list.key {
+                    self.expr(&format!("{pointer}/key"), key);
+                }
+                self.nodes(&format!("{pointer}/children"), &list.children);
+            }
+            Node::Outlet(_) => {}
+            Node::Placeholder(placeholder) => {
+                if placeholder.subject.is_some() {
+                    self.mark(
+                        ReaderFeature::PlaceholderSubject,
+                        &format!("{pointer}/subject"),
+                    );
+                }
+            }
+            Node::RenderFunction(function) => {
+                self.nodes(&format!("{pointer}/children"), &function.children);
+            }
+            Node::Invoke(invoke) => {
+                self.expr(&format!("{pointer}/callee"), &invoke.callee);
+                for (index, argument) in invoke.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Node::CreateElement(create) => {
+                self.expr(&format!("{pointer}/tag"), &create.tag);
+                for (name, value) in &create.props {
+                    self.expr(&format!("{pointer}/props/{name}"), value);
+                }
+                self.nodes(&format!("{pointer}/children"), &create.children);
+            }
+        }
+    }
+
+    fn nodes(&mut self, pointer: &str, nodes: &[Node]) {
+        for (index, node) in nodes.iter().enumerate() {
+            self.node(&format!("{pointer}/{index}"), node);
+        }
+    }
+
+    fn expr(&mut self, pointer: &str, expr: &Expr) {
+        match expr {
+            Expr::ViewportMatches {
+                min_width,
+                max_width,
+            } => {
+                for (name, length) in [("minWidth", min_width), ("maxWidth", max_width)] {
+                    if let Some(length) = length {
+                        self.length(&format!("{pointer}/{name}"), length);
+                    }
+                }
+            }
+            Expr::ViewportMedia { .. }
+            | Expr::Environment { .. }
+            | Expr::ViewportWidth
+            | Expr::ViewportHeight
+            | Expr::Context { .. }
+            | Expr::Literal { .. }
+            | Expr::StaticAsset { .. }
+            | Expr::Slot { .. }
+            | Expr::Item { .. }
+            | Expr::Binding { .. }
+            | Expr::Undefined => {}
+            Expr::Record { base, fields } => {
+                if let Some(base) = base {
+                    self.expr(&format!("{pointer}/base"), base);
+                }
+                for (key, value) in fields {
+                    self.expr(&format!("{pointer}/fields/{key}"), value);
+                }
+            }
+            Expr::Array { items } => {
+                for (index, item) in items.iter().enumerate() {
+                    self.expr(&format!("{pointer}/items/{index}"), item);
+                }
+            }
+            Expr::Project { source, body, .. } => {
+                self.expr(&format!("{pointer}/source"), source);
+                self.expr(&format!("{pointer}/body"), body);
+            }
+            Expr::SelectRows { source, equals, .. } => {
+                self.expr(&format!("{pointer}/source"), source);
+                self.expr(&format!("{pointer}/equals"), equals);
+            }
+            Expr::MapPairs { source } | Expr::Entries { source } => {
+                self.expr(&format!("{pointer}/source"), source)
+            }
+            Expr::Function { body, .. } => {
+                self.expr(&format!("{pointer}/body"), body);
+            }
+            Expr::Call { callee, arguments } => {
+                self.expr(&format!("{pointer}/callee"), callee);
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Expr::Program { statements } => {
+                self.program(&format!("{pointer}/statements"), statements);
+            }
+            Expr::Builtin { arguments, .. } => {
+                for (index, argument) in arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Expr::Template { node } | Expr::NodeValue { node } => {
+                self.node(&format!("{pointer}/node"), node);
+            }
+            Expr::Object { properties } => {
+                for (key, value) in properties {
+                    self.expr(&format!("{pointer}/properties/{key}"), value);
+                }
+            }
+            Expr::Index { object, key } | Expr::OptionalIndex { object, key } => {
+                self.expr(&format!("{pointer}/object"), object);
+                self.expr(&format!("{pointer}/key"), key);
+            }
+            Expr::Conditional {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                self.expr(&format!("{pointer}/condition"), condition);
+                self.expr(&format!("{pointer}/consequent"), consequent);
+                self.expr(&format!("{pointer}/alternate"), alternate);
+            }
+            Expr::Unary { value, .. } => self.expr(&format!("{pointer}/value"), value),
+            Expr::Binary { left, right, .. } => {
+                self.expr(&format!("{pointer}/left"), left);
+                self.expr(&format!("{pointer}/right"), right);
+            }
+            Expr::RegistryClass { registry_class } => {
+                for (index, argument) in registry_class.arguments.iter().enumerate() {
+                    self.expr(&format!("{pointer}/arguments/{index}"), argument);
+                }
+            }
+            Expr::Opaque { reads, .. } => {
+                for (index, read) in reads.iter().enumerate() {
+                    self.expr(&format!("{pointer}/reads/{index}"), read);
+                }
+            }
+        }
+    }
+
+    fn program(&mut self, pointer: &str, statements: &[super::ProgramStatement]) {
+        for (index, statement) in statements.iter().enumerate() {
+            let statement_pointer = format!("{pointer}/{index}");
+            match statement {
+                super::ProgramStatement::Declare { value, .. } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value);
+                    }
+                }
+                super::ProgramStatement::Assign { value, .. } => {
+                    self.expr(&format!("{statement_pointer}/value"), value)
+                }
+                super::ProgramStatement::Evaluate { expression } => {
+                    self.expr(&format!("{statement_pointer}/expression"), expression)
+                }
+                super::ProgramStatement::If {
+                    condition,
+                    consequent,
+                    alternate,
+                } => {
+                    self.expr(&format!("{statement_pointer}/condition"), condition);
+                    self.program(&format!("{statement_pointer}/consequent"), consequent);
+                    self.program(&format!("{statement_pointer}/alternate"), alternate);
+                }
+                super::ProgramStatement::ForOf { source, body, .. } => {
+                    self.expr(&format!("{statement_pointer}/source"), source);
+                    self.program(&format!("{statement_pointer}/body"), body);
+                }
+                super::ProgramStatement::For {
+                    init,
+                    condition,
+                    update,
+                    body,
+                } => {
+                    self.program(&format!("{statement_pointer}/init"), init);
+                    if let Some(condition) = condition {
+                        self.expr(&format!("{statement_pointer}/condition"), condition);
+                    }
+                    self.program(&format!("{statement_pointer}/update"), update);
+                    self.program(&format!("{statement_pointer}/body"), body);
+                }
+                super::ProgramStatement::Continue | super::ProgramStatement::Break => {}
+                super::ProgramStatement::Return { value } => {
+                    if let Some(value) = value {
+                        self.expr(&format!("{statement_pointer}/value"), value);
+                    }
+                }
+                super::ProgramStatement::Push { target, values } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    for (value_index, value) in values.iter().enumerate() {
+                        self.expr(&format!("{statement_pointer}/values/{value_index}"), value);
+                    }
+                }
+                super::ProgramStatement::SetAdd { target, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    self.expr(&format!("{statement_pointer}/value"), value);
+                }
+                super::ProgramStatement::MapSet { target, key, value } => {
+                    self.expr(&format!("{statement_pointer}/target"), target);
+                    self.expr(&format!("{statement_pointer}/key"), key);
+                    self.expr(&format!("{statement_pointer}/value"), value);
+                }
+            }
+        }
+    }
+
+    fn motion(&mut self, pointer: &str, motion: &Motion) {
+        self.mark(ReaderFeature::Motion, pointer);
+        self.property(motion.property, &format!("{pointer}/property"));
+        self.style_value(&format!("{pointer}/from"), &motion.from);
+        self.style_value(&format!("{pointer}/to"), &motion.to);
+        if let Some(ReducedMotion::Replacement { value }) = &motion.reduced_motion {
+            self.style_value(&format!("{pointer}/reducedMotion/value"), value);
+        }
+        if let MotionTrigger::State { condition } = &motion.trigger {
+            self.condition(&format!("{pointer}/trigger/condition"), condition);
+        }
+    }
+}
+
 /// Which values a property takes. Unresolved values are accepted everywhere.
-fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
+pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     use StyleProperty as P;
     const SIZE: &[&str] = &["auto", "fill", "fit"];
+    match property {
+        P::GridTemplateColumns | P::GridTemplateRows => {
+            return matches!(
+                value,
+                StyleValue::Tracks { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::Transform => {
+            return matches!(
+                value,
+                StyleValue::Transforms { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::FillLayers => {
+            return matches!(
+                value,
+                StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
+            );
+        }
+        P::GridColumnStart | P::GridRowStart => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value >= 1.0
+                }
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
+        P::GridColumnEnd | P::GridRowEnd => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value != 0.0
+                }
+                StyleValue::Keyword { value } => value == "auto" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
+        P::GridColumnSpan | P::GridRowSpan => {
+            return match value {
+                StyleValue::Number { value } => {
+                    value.is_finite() && value.fract() == 0.0 && *value >= 1.0
+                }
+                StyleValue::Keyword { value } => value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                StyleValue::Length { .. }
+                | StyleValue::Clamp { .. }
+                | StyleValue::Color { .. }
+                | StyleValue::Tracks { .. }
+                | StyleValue::Transforms { .. }
+                | StyleValue::FillLayers { .. }
+                | StyleValue::Token { .. } => false,
+            };
+        }
+        _ => {}
+    }
     let (length, number, color, keywords): (bool, bool, bool, Option<&[&str]>) = match property {
         P::Display => (
             false,
@@ -1175,15 +2868,25 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "table",
                 "table-cell",
                 "table-row",
+                "table-row-group",
+                "table-header-group",
+                "table-footer-group",
+                "table-caption",
                 "list-item",
                 "none",
             ]),
         ),
-        P::OverflowX => (
+        P::OverflowX | P::OverflowY => (
             false,
             false,
             false,
             Some(&["auto", "scroll", "hidden", "clip", "visible"]),
+        ),
+        P::Appearance => (
+            false,
+            false,
+            false,
+            Some(&["none", "auto", "textfield", "menulist", "button"]),
         ),
         P::GridColumnMinimum => (true, false, false, Some(&["single"])),
         P::Position => (
@@ -1227,6 +2930,33 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "spaceEvenly",
             ]),
         ),
+        P::JustifyItems => (
+            false,
+            false,
+            false,
+            Some(&["start", "center", "end", "stretch", "baseline"]),
+        ),
+        P::JustifySelf | P::AlignSelf => (
+            false,
+            false,
+            false,
+            Some(&["auto", "start", "center", "end", "stretch", "baseline"]),
+        ),
+        P::AlignContent => (
+            false,
+            false,
+            false,
+            Some(&[
+                "start",
+                "center",
+                "end",
+                "stretch",
+                "baseline",
+                "spaceBetween",
+                "spaceAround",
+                "spaceEvenly",
+            ]),
+        ),
         P::Wrap => (false, false, false, Some(&["wrap", "nowrap"])),
         P::Shrink | P::Order | P::Grow | P::Opacity | P::FontWeight => {
             (false, true, false, Some(&[]))
@@ -1251,19 +2981,23 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::PaddingStart
         | P::PaddingEnd
         | P::FontSize
-        | P::LetterSpacing
         | P::BorderRadius
-        | P::BorderWidth => (true, false, false, Some(&[])),
+        | P::BorderWidth
+        | P::TransformOriginX
+        | P::TransformOriginY
+        | P::LineSpacing => (true, false, false, Some(&[])),
+        P::LetterSpacing => (true, false, false, Some(&["normal"])),
         P::MarginTop | P::MarginBottom | P::MarginStart | P::MarginEnd => {
             (true, false, false, Some(&["auto"]))
         }
         P::Width | P::Height | P::MinWidth | P::MaxWidth | P::MinHeight | P::MaxHeight => {
             (true, false, false, Some(SIZE))
         }
+        P::AspectRatio => (false, true, false, Some(&["auto"])),
         P::Color | P::Background | P::BorderColor => (false, false, true, Some(&[])),
         P::FontFamily => (false, false, false, None),
         P::FontStyle => (false, false, false, Some(&["normal", "italic"])),
-        P::LineHeight => (true, true, false, Some(&[])),
+        P::LineHeight => (true, true, false, Some(&["normal"])),
         P::TextDecorationLine => (
             false,
             false,
@@ -1332,18 +3066,40 @@ fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             Some(&["start", "center", "end", "justify", "left", "right"]),
         ),
+        P::WritingDirection => (false, false, false, Some(&["ltr", "rtl"])),
+        P::ColorScheme => (false, false, false, Some(&["normal", "light", "dark"])),
+        P::BoxSizing => (false, false, false, Some(&["content-box", "border-box"])),
+        P::Isolation => (false, false, false, Some(&["auto", "isolate"])),
+        P::FontOpticalSize => (true, false, false, Some(&["auto"])),
+        P::GridTemplateColumns
+        | P::GridTemplateRows
+        | P::GridColumnStart
+        | P::GridColumnEnd
+        | P::GridColumnSpan
+        | P::GridRowStart
+        | P::GridRowEnd
+        | P::GridRowSpan
+        | P::Transform
+        | P::FillLayers => {
+            unreachable!("grid, transform and fill values return before the scalar table")
+        }
     };
     match value {
         StyleValue::Length { .. } | StyleValue::Clamp { .. } => length,
         StyleValue::Number { value } => {
-            number && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
+            number
+                && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)
+                && (!matches!(property, P::AspectRatio) || (value.is_finite() && *value > 0.0))
         }
         StyleValue::Color { .. } => color,
         StyleValue::Keyword { value } => {
             value == "inherit" || keywords.is_none_or(|allowed| allowed.contains(&value.as_str()))
         }
         StyleValue::Unresolved { .. } => true,
-        StyleValue::Token { .. } => false,
+        StyleValue::Tracks { .. }
+        | StyleValue::Transforms { .. }
+        | StyleValue::FillLayers { .. }
+        | StyleValue::Token { .. } => false,
     }
 }
 
@@ -1370,4 +3126,24 @@ fn is_hex_color(value: &str) -> bool {
                 .bytes()
                 .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
     })
+}
+
+fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
+    match pattern {
+        super::BindingPattern::Identifier { name } => vec![name.as_str()],
+        super::BindingPattern::Rest { name } => vec![name.as_str()],
+        super::BindingPattern::Object {
+            properties, rest, ..
+        } => properties
+            .values()
+            .map(String::as_str)
+            .chain(rest.iter().map(String::as_str))
+            .collect(),
+        super::BindingPattern::Array { items, rest } => items
+            .iter()
+            .map(String::as_str)
+            .chain(rest.iter().map(String::as_str))
+            .collect(),
+        super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
+    }
 }

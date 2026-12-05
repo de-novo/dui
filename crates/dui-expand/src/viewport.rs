@@ -1,0 +1,565 @@
+//! Exact evaluation of viewport-dependent CSS lengths at the expansion viewport.
+
+use crate::Viewport;
+use dui_core::source_model as sm;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Number {
+    Number(f64),
+    Length { px: f64, viewport: bool },
+}
+
+#[derive(Clone, Debug)]
+enum Token {
+    Number(Number),
+    Plus { spaced: bool },
+    Minus { spaced: bool },
+    Star,
+    Slash,
+    LeftParen,
+    RightParen,
+    Comma,
+    Function(String),
+}
+
+fn unit_scale(unit: &str, viewport: Viewport) -> Option<(f64, bool)> {
+    let width = viewport.width;
+    let height = viewport.height;
+    let root = viewport.initial_font_size;
+    Some(match unit {
+        "px" => (1.0, false),
+        "rem" => (root, false),
+        "vw" | "svw" | "lvw" | "dvw" => (width / 100.0, true),
+        "vh" | "svh" | "lvh" | "dvh" => (height? / 100.0, true),
+        "vmin" => (width.min(height?) / 100.0, true),
+        "vmax" => (width.max(height?) / 100.0, true),
+        _ => return None,
+    })
+}
+
+fn tokenize(input: &str, viewport: Viewport) -> Option<Vec<Token>> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while at < bytes.len() {
+        let before_space = at > 0 && bytes[at - 1].is_ascii_whitespace();
+        if bytes[at].is_ascii_whitespace() {
+            at += 1;
+            continue;
+        }
+        let c = bytes[at] as char;
+        match c {
+            '+' | '-' | '*' | '/' | '(' | ')' | ',' => {
+                let token = match c {
+                    '+' => Token::Plus {
+                        spaced: before_space
+                            && at + 1 < bytes.len()
+                            && bytes[at + 1].is_ascii_whitespace(),
+                    },
+                    '-' => Token::Minus {
+                        spaced: before_space
+                            && at + 1 < bytes.len()
+                            && bytes[at + 1].is_ascii_whitespace(),
+                    },
+                    '*' => Token::Star,
+                    '/' => Token::Slash,
+                    '(' => Token::LeftParen,
+                    ')' => Token::RightParen,
+                    _ => Token::Comma,
+                };
+                out.push(token);
+                at += 1;
+            }
+            '0'..='9' | '.' => {
+                let start = at;
+                while at < bytes.len() && (bytes[at].is_ascii_digit() || bytes[at] == b'.') {
+                    at += 1;
+                }
+                let number: f64 = input[start..at].parse().ok()?;
+                if !number.is_finite() {
+                    return None;
+                }
+                let unit_start = at;
+                while at < bytes.len() && (bytes[at].is_ascii_alphabetic() || bytes[at] == b'%') {
+                    at += 1;
+                }
+                let unit = &input[unit_start..at];
+                let value = if unit.is_empty() {
+                    Number::Number(number)
+                } else if unit == "%" {
+                    return None;
+                } else {
+                    let (scale, viewport_unit) = unit_scale(&unit.to_ascii_lowercase(), viewport)?;
+                    Number::Length {
+                        px: number * scale,
+                        viewport: viewport_unit,
+                    }
+                };
+                out.push(Token::Number(value));
+            }
+            'a'..='z' | 'A'..='Z' | '_' => {
+                let start = at;
+                while at < bytes.len()
+                    && (bytes[at].is_ascii_alphanumeric() || matches!(bytes[at], b'-' | b'_'))
+                {
+                    at += 1;
+                }
+                if bytes.get(at) != Some(&b'(') {
+                    return None;
+                }
+                out.push(Token::Function(input[start..at].to_ascii_lowercase()));
+            }
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+struct Parser<'a> {
+    tokens: &'a [Token],
+    at: usize,
+}
+
+impl<'a> Parser<'a> {
+    fn peek(&self) -> Option<&'a Token> {
+        self.tokens.get(self.at)
+    }
+    fn take(&mut self) -> Option<&'a Token> {
+        let token = self.peek()?;
+        self.at += 1;
+        Some(token)
+    }
+    fn expression(&mut self) -> Option<Number> {
+        let mut value = self.term()?;
+        loop {
+            let (add, spaced) = match self.peek() {
+                Some(Token::Plus { spaced }) => (true, *spaced),
+                Some(Token::Minus { spaced }) => (false, *spaced),
+                _ => break,
+            };
+            if !spaced {
+                return None;
+            }
+            self.take()?;
+            let right = self.term()?;
+            value = math_value(value, right, if add { '+' } else { '-' })?;
+        }
+        Some(value)
+    }
+    fn term(&mut self) -> Option<Number> {
+        let mut value = self.factor()?;
+        loop {
+            let multiply = match self.peek() {
+                Some(Token::Star) => true,
+                Some(Token::Slash) => false,
+                _ => break,
+            };
+            self.take()?;
+            let right = self.factor()?;
+            value = math_value(value, right, if multiply { '*' } else { '/' })?;
+        }
+        Some(value)
+    }
+    fn factor(&mut self) -> Option<Number> {
+        match self.take()? {
+            Token::Number(value) => Some(*value),
+            Token::Plus { .. } => self.factor(),
+            Token::Minus { .. } => {
+                let value = self.factor()?;
+                negate(value)
+            }
+            Token::LeftParen => {
+                let value = self.expression()?;
+                matches!(self.take(), Some(Token::RightParen)).then_some(value)
+            }
+            Token::Function(name) => {
+                let name = name.clone();
+                let value = self.function(&name)?;
+                Some(value)
+            }
+            _ => None,
+        }
+    }
+    fn arguments(&mut self) -> Option<Vec<Number>> {
+        let mut args = Vec::new();
+        loop {
+            args.push(self.expression()?);
+            match self.take() {
+                Some(Token::Comma) => {}
+                Some(Token::RightParen) => return Some(args),
+                _ => return None,
+            }
+        }
+    }
+    fn function(&mut self, name: &str) -> Option<Number> {
+        if !matches!(self.take(), Some(Token::LeftParen)) {
+            return None;
+        }
+        match name {
+            "calc" => {
+                let value = self.expression()?;
+                matches!(self.take(), Some(Token::RightParen)).then_some(value)
+            }
+            "min" | "max" | "clamp" => {
+                let args = self.arguments()?;
+                let lengths: Option<Vec<(f64, bool)>> = args
+                    .iter()
+                    .map(|value| match value {
+                        Number::Length { px, viewport } => Some((*px, *viewport)),
+                        Number::Number(_) => None,
+                    })
+                    .collect();
+                let lengths = lengths?;
+                let viewport = lengths.iter().any(|(_, viewport)| *viewport);
+                let values = lengths.iter().map(|(px, _)| *px).collect::<Vec<_>>();
+                let value = match (name, values.as_slice()) {
+                    ("min", [first, rest @ ..]) if !rest.is_empty() => {
+                        rest.iter().fold(*first, |a, b| a.min(*b))
+                    }
+                    ("max", [first, rest @ ..]) if !rest.is_empty() => {
+                        rest.iter().fold(*first, |a, b| a.max(*b))
+                    }
+                    ("clamp", [min, preferred, max]) => preferred.clamp(*min, *max),
+                    _ => return None,
+                };
+                Some(Number::Length {
+                    px: value,
+                    viewport,
+                })
+            }
+            _ => None,
+        }
+    }
+}
+
+fn negate(value: Number) -> Option<Number> {
+    Some(match value {
+        Number::Number(value) => Number::Number(-value),
+        Number::Length { px, viewport } => Number::Length { px: -px, viewport },
+    })
+}
+
+fn math_value(left: Number, right: Number, operator: char) -> Option<Number> {
+    use Number as N;
+    match (left, right, operator) {
+        (N::Number(a), N::Number(b), '+') => Some(N::Number(a + b)),
+        (N::Number(a), N::Number(b), '-') => Some(N::Number(a - b)),
+        (N::Number(a), N::Number(b), '*') => Some(N::Number(a * b)),
+        (N::Number(a), N::Number(b), '/') if b != 0.0 => Some(N::Number(a / b)),
+        (
+            N::Length {
+                px: a,
+                viewport: av,
+            },
+            N::Length {
+                px: b,
+                viewport: bv,
+            },
+            '+',
+        ) => Some(N::Length {
+            px: a + b,
+            viewport: av || bv,
+        }),
+        (
+            N::Length {
+                px: a,
+                viewport: av,
+            },
+            N::Length {
+                px: b,
+                viewport: bv,
+            },
+            '-',
+        ) => Some(N::Length {
+            px: a - b,
+            viewport: av || bv,
+        }),
+        (N::Length { px, viewport }, N::Number(factor), '*')
+        | (N::Number(factor), N::Length { px, viewport }, '*') => Some(N::Length {
+            px: px * factor,
+            viewport,
+        }),
+        (N::Length { px, viewport }, N::Number(divisor), '/') if divisor != 0.0 => {
+            Some(N::Length {
+                px: px / divisor,
+                viewport,
+            })
+        }
+        _ => None,
+    }
+}
+
+fn canonical_px(value: f64) -> f64 {
+    let integer = value.round();
+    if (value - integer).abs() < 1e-9 {
+        integer
+    } else {
+        (value * 1e9).round() / 1e9
+    }
+}
+
+fn declaration_value_text(text: &str) -> &str {
+    let mut value = text.trim().trim_end_matches(';').trim();
+    if let Some((property, rest)) = value.split_once(':')
+        && !property.trim().is_empty()
+        && property
+            .trim()
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    {
+        value = rest.trim();
+    }
+    value
+        .strip_suffix("!important")
+        .map(str::trim)
+        .unwrap_or(value)
+}
+
+fn parse_math_length(text: &str, viewport: Viewport) -> Option<(f64, bool)> {
+    let tokens = tokenize(declaration_value_text(text), viewport)?;
+    let mut parser = Parser {
+        tokens: &tokens,
+        at: 0,
+    };
+    let value = parser.expression()?;
+    if parser.at != tokens.len() {
+        return None;
+    }
+    match value {
+        Number::Length { px, viewport } if px.is_finite() => Some((canonical_px(px), viewport)),
+        _ => None,
+    }
+}
+
+fn length_px(length: &sm::Length, viewport: Viewport) -> Option<(f64, bool)> {
+    let (scale, viewport_unit) = unit_scale(
+        match length.unit {
+            sm::LengthUnit::Px => "px",
+            sm::LengthUnit::Rem => "rem",
+            sm::LengthUnit::Vw => "vw",
+            sm::LengthUnit::Vh => "vh",
+            sm::LengthUnit::Svw => "svw",
+            sm::LengthUnit::Svh => "svh",
+            sm::LengthUnit::Lvw => "lvw",
+            sm::LengthUnit::Lvh => "lvh",
+            sm::LengthUnit::Dvw => "dvw",
+            sm::LengthUnit::Dvh => "dvh",
+            sm::LengthUnit::Vmin => "vmin",
+            sm::LengthUnit::Vmax => "vmax",
+            _ => return None,
+        },
+        viewport,
+    )?;
+    Some((canonical_px(length.value * scale), viewport_unit))
+}
+
+fn typed_length_px(value: &sm::StyleValue, viewport: Viewport) -> Option<(f64, bool)> {
+    match value {
+        sm::StyleValue::Length { value, unit } => length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            viewport,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let (min, min_viewport) = length_px(min, viewport)?;
+            let (preferred, preferred_viewport) = length_px(preferred, viewport)?;
+            let (max, max_viewport) = length_px(max, viewport)?;
+            Some((
+                preferred.clamp(min, max),
+                min_viewport || preferred_viewport || max_viewport,
+            ))
+        }
+        _ => None,
+    }
+}
+
+fn resolve_declaration(declaration: &mut sm::StyleDeclaration, viewport: Viewport) -> bool {
+    let resolved = match &declaration.value {
+        sm::StyleValue::Length { .. } | sm::StyleValue::Clamp { .. } => {
+            typed_length_px(&declaration.value, viewport)
+        }
+        sm::StyleValue::Unresolved {
+            text, refinement, ..
+        } => refinement
+            .as_deref()
+            .and_then(|value| typed_length_px(value, viewport))
+            .or_else(|| parse_math_length(text, viewport))
+            .or_else(|| parse_math_length(&declaration.from.text, viewport)),
+        _ => None,
+    };
+    let Some((px, viewport_dependent)) = resolved else {
+        return false;
+    };
+    if !viewport_dependent {
+        return false;
+    }
+    let replacement = sm::StyleValue::Length {
+        value: px,
+        unit: sm::LengthUnit::Px,
+    };
+    if !sm::accepts_style_value(declaration.property, &replacement) {
+        return false;
+    }
+    declaration.value = replacement;
+    declaration.provenance = Some(sm::StyleDeclarationProvenance::Viewport);
+    declaration.cascade = None;
+    true
+}
+
+fn resolve_declarations(declarations: &mut [sm::StyleDeclaration], viewport: Viewport) -> u64 {
+    let mut count = 0;
+    for declaration in declarations {
+        if resolve_declaration(declaration, viewport) {
+            count += 1;
+        }
+    }
+    count
+}
+
+fn resolve_node(node: &mut sm::Node, viewport: Viewport) -> u64 {
+    match node {
+        sm::Node::Element(element) => {
+            let mut count = resolve_declarations(&mut element.style, viewport);
+            for child in &mut element.children {
+                count += resolve_node(child, viewport);
+            }
+            count
+        }
+        sm::Node::Layer(layer) => {
+            let mut count = resolve_declarations(&mut layer.style, viewport);
+            for child in &mut layer.children {
+                count += resolve_node(child, viewport);
+            }
+            count
+        }
+        sm::Node::Fragment(fragment) => fragment
+            .children
+            .iter_mut()
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::Instance(instance) => instance
+            .children
+            .iter_mut()
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::Branch(branch) => branch
+            .arms
+            .iter_mut()
+            .flat_map(|arm| arm.children.iter_mut())
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::List(list) => list
+            .children
+            .iter_mut()
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::RenderFunction(function) => function
+            .children
+            .iter_mut()
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::CreateElement(create) => create
+            .children
+            .iter_mut()
+            .map(|child| resolve_node(child, viewport))
+            .sum(),
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => 0,
+    }
+}
+
+/// Resolve viewport-dependent length values in the expanded artifact. Values that do not
+/// use a viewport unit keep their source form; without a viewport nothing is changed.
+pub(crate) fn resolve_viewport_lengths(
+    model: &mut sm::SourceModel,
+    viewport: Option<Viewport>,
+) -> u64 {
+    let Some(viewport) = viewport else {
+        return 0;
+    };
+    let mut count = 0;
+    for component in &mut model.components {
+        count += resolve_node(&mut component.root, viewport);
+    }
+    if let Some(document) = &mut model.document_style {
+        if let Some(root) = &mut document.root {
+            count += resolve_declarations(&mut root.style, viewport);
+        }
+        if let Some(body) = &mut document.body {
+            count += resolve_declarations(&mut body.style, viewport);
+        }
+        for classes in document.display_classes.values_mut() {
+            for class in classes {
+                count +=
+                    resolve_declarations(std::slice::from_mut(&mut class.declaration), viewport);
+            }
+        }
+    }
+    count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const VIEWPORT: Viewport = Viewport {
+        width: 1440.0,
+        height: Some(920.0),
+        initial_font_size: 13.0,
+        color_scheme: None,
+        media: crate::MediaEnvironment {
+            hover: dui_core::source_model::MediaHover::Hover,
+            pointer: dui_core::source_model::MediaPointer::Fine,
+            prefers_reduced_motion: dui_core::source_model::MediaReducedMotion::NoPreference,
+        },
+    };
+
+    fn px(text: &str) -> Option<f64> {
+        parse_math_length(text, VIEWPORT).map(|(px, _)| px)
+    }
+
+    #[test]
+    fn parses_viewport_units_and_math() {
+        assert_eq!(px("100vh"), Some(920.0));
+        assert_eq!(px("100svh"), Some(920.0));
+        assert_eq!(px("100lvh"), Some(920.0));
+        assert_eq!(px("100dvh"), Some(920.0));
+        assert_eq!(px("50vw"), Some(720.0));
+        assert_eq!(px("50svw"), Some(720.0));
+        assert_eq!(px("50lvw"), Some(720.0));
+        assert_eq!(px("50dvw"), Some(720.0));
+        assert_eq!(px("100vmin"), Some(920.0));
+        assert_eq!(px("100vmax"), Some(1440.0));
+        assert_eq!(px("2rem"), Some(26.0));
+        assert_eq!(px("min(60dvh, 520px)"), Some(520.0));
+        assert_eq!(px("max(60dvh, 520px)"), Some(552.0));
+        assert_eq!(px("clamp(60px, 12vw, 150px)"), Some(150.0));
+        assert_eq!(px("calc(100dvh - 2rem)"), Some(894.0));
+        assert_eq!(px("calc((50vw + 10px) * 2)"), Some(1460.0));
+        assert_eq!(px("height:min(60dvh,520px);"), Some(520.0));
+        assert_eq!(px("calc(100dvh-10px)"), None);
+        assert_eq!(px("calc(100% - 16px)"), None);
+    }
+
+    #[test]
+    fn missing_height_keeps_height_units_unresolved() {
+        let viewport = Viewport {
+            height: None,
+            ..VIEWPORT
+        };
+        assert_eq!(parse_math_length("100vh", viewport), None);
+        assert_eq!(
+            parse_math_length("50vw", viewport).map(|(px, _)| px),
+            Some(720.0)
+        );
+        assert_eq!(parse_math_length("10vmin", viewport), None);
+    }
+}

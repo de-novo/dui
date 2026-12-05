@@ -1,0 +1,151 @@
+{
+  "referenceRenderer": "Google Chrome 158.0.8127.89 headless, device scale factor 1, explicit opt-in verification",
+  "borderBox": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:180px;height:120px;background:#fff\"><div style=\"box-sizing:border-box;width:100px;height:60px;padding-left:20px;border:10px solid #0000ff;background:#ff0000\"></div></div>",
+    "screenshot": "border-box-chrome158-reference.png",
+    "screenshotSha256": "a8ef95a4c0733ea2fc17f90c8ac5328ac80ec5dc7ca610c3d60ef8a9d716146e",
+    "samples": {
+      "45,115": "#0000ff",
+      "100,125": "#ff0000",
+      "119,115": "#0000ff",
+      "145,115": "#ffffff",
+      "135,125": "#0000ff",
+      "100,115": "#0000ff"
+    },
+    "conclusion": "The pre-existing white expectation at (119,115) is impossible for this fixture because that point is inside the 10px top border; the border box spans x=40..140."
+  },
+  "link": {
+    "html": "<a href=\"https://example.invalid/\" style=\"display:block;width:120px;height:50px;background:#eeeeee;border:2px solid #0000ff;text-decoration:none;font-size:16px\">link</a>",
+    "screenshot": "link-chrome158-reference.png",
+    "screenshotSha256": "dc0eb2107cfe586463e8674d59eeab1762944ba546d12e6110999fe904d9034b",
+    "samples": {
+      "exact #0000ee pixels in text scan": 23,
+      "exact #000000 pixels in text scan": 0
+    },
+    "conclusion": "The neutral link role maps to an HTML anchor; Chromium realizes light-scheme LinkText as #0000ee."
+  },
+  "marginTopClamp": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:160px;height:120px;background:#fff\"><div style=\"width:100px;height:80px;background:#ff0000;margin-top:clamp(20px,40px,60px)\"></div></div>",
+    "screenshot": "margin-top-clamp-chrome158-reference.png",
+    "screenshotSha256": "1c3a5ff5d4fcdbad30d5cebfd17945598f88dc552490b1ac3de9ab577cf75255",
+    "samples": {
+      "45,115": "#ffffff",
+      "45,149": "#ffffff",
+      "45,155": "#ff0000",
+      "100,160": "#ff0000",
+      "45,231": "#ffffff"
+    },
+    "conclusion": "margin-top clamp(20px,40px,60px) resolves to 40px, so the target starts at y=150 rather than y=110."
+  },
+  "marginStartClamp": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:160px;height:120px;background:#fff\"><div style=\"width:100px;height:80px;background:#ff0000;margin-left:clamp(20px,40px,60px)\"></div></div>",
+    "screenshot": "margin-start-clamp-chrome158-reference.png",
+    "screenshotSha256": "76003194226caa1e42abffd4f60efa12bb09a979c10d1daf8cbd123f5443a678",
+    "samples": {
+      "45,115": "#ffffff",
+      "79,115": "#ffffff",
+      "85,115": "#ff0000",
+      "100,150": "#ff0000",
+      "181,115": "#ffffff"
+    },
+    "conclusion": "In the LTR fixture, margin-start clamp(20px,40px,60px) resolves to a 40px left margin, so the target starts at x=80 rather than x=40."
+  },
+  "widthFit": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:fit-content;height:60px;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "width-fit-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "width fit-content on an empty target has zero used width; the prior red-pixel assertion was impossible."
+  },
+  "heightAuto": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:80px;height:auto;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "height-auto-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "height auto on an empty target has zero used height; the prior red-pixel assertion was impossible."
+  },
+  "heightFit": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;width:140px;height:110px;background:#fff\"><div style=\"width:80px;height:fit-content;background:#ff0000\"></div></div></body></html>",
+    "screenshot": "height-fit-chrome158-reference.png",
+    "screenshotSha256": "fb32313e11bc8ffbd5310a1660e630b64cedb4622f8462a5eae2d5464ac8279e",
+    "samples": {
+      "45,115": "#ffffff",
+      "red pixels in case": "0"
+    },
+    "conclusion": "height fit-content on an empty target has zero used height; the prior red-pixel assertion was impossible."
+  },
+  "borderRadius": {
+    "html": "<div style=\"position:absolute;left:40px;top:110px;width:100px;height:80px;background:#ff0000;border-radius:40px\"></div>",
+    "screenshot": "border-radius-chrome158-reference.png",
+    "screenshotSha256": "97ccb1e40e8fa7cad76aa0076f1f9009d06e074954a0b5528b5e1c4fe13cdb1b",
+    "samples": {
+      "45,115": "#ffffff",
+      "50,150": "#ff0000",
+      "90,115": "#ff0000",
+      "90,150": "#ff0000"
+    },
+    "conclusion": "A 40px border radius clips the exact corner pixel; radius assertions must probe the affected corner as white and the interior as red."
+  },
+  "borderWidthClamp": {
+    "html": "<!doctype html><html><body style=\"margin:0;background:#fff\"><div style=\"position:absolute;left:40px;top:110px;box-sizing:border-box;width:100px;height:80px;background:#00ff00;border-left-style:solid;border-left-width:clamp(20px,40px,60px);border-left-color:#ff0000\"></div></body></html>\n",
+    "screenshot": "border-width-clamp-chrome158-reference.png",
+    "screenshotSha256": "e599c6d82b5a9bd4855889d0f6ed35ab22cfbfbafe41ed99e0ef1062c3e720ac",
+    "samples": {
+      "60,120": "#ff0000",
+      "85,120": "#00ff00"
+    },
+    "conclusion": "border-left-width clamp(20px,40px,60px) resolves to a 40px red border when border-style is solid; probes must account for the border box."
+  },
+  "gridTracks": {
+    "reference": "Explicit Chrome 158.0.8127.89 probes for a two-item grid with empty stretch-sized items, width 160px and height 50px.",
+    "screenshots": {
+      "columns.length": "grid-columns-length-chrome158-reference.png",
+      "columns.fr": "grid-columns-fr-chrome158-reference.png",
+      "columns.auto": "grid-columns-auto-chrome158-reference.png",
+      "columns.min-content": "grid-columns-min-content-chrome158-reference.png",
+      "columns.max-content": "grid-columns-max-content-chrome158-reference.png",
+      "columns.minmax": "grid-columns-minmax-chrome158-reference.png",
+      "rows.length": "grid-rows-length-chrome158-reference.png",
+      "rows.fr": "grid-rows-fr-chrome158-reference.png",
+      "rows.auto": "grid-rows-auto-chrome158-reference.png",
+      "rows.min-content": "grid-rows-min-content-chrome158-reference.png",
+      "rows.max-content": "grid-rows-max-content-chrome158-reference.png",
+      "rows.minmax": "grid-rows-minmax-chrome158-reference.png"
+    },
+    "screenshotSha256": {
+      "columns.length": "811b1a97db80ea1add0808907bf4e0ca9818b7e81a993f1c842ef43d2052c9d9",
+      "columns.fr": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "columns.auto": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "columns.min-content": "31c3d50f6ef59790a315627a4d8e4916aba708c36ba7910601082d986af011e1",
+      "columns.max-content": "31c3d50f6ef59790a315627a4d8e4916aba708c36ba7910601082d986af011e1",
+      "columns.minmax": "e2a8b8816eba411c805f5723106cd34c2cd532791d83cbe88d9ce1bf0bfb6b9f",
+      "rows.length": "6cded3d9bc31d0fae28dddb622d30f6faefd26f28126bfccb89dc81b809a14c8",
+      "rows.fr": "c02e693e5eaa06881a9b0af0b21dfdc4294cacd84bba52cafdc9cfd166d6d5d0",
+      "rows.auto": "c02e693e5eaa06881a9b0af0b21dfdc4294cacd84bba52cafdc9cfd166d6d5d0",
+      "rows.min-content": "36040c93c682540912d170072498005f0156a684677eadcd1c896dd7019c86f6",
+      "rows.max-content": "36040c93c682540912d170072498005f0156a684677eadcd1c896dd7019c86f6",
+      "rows.minmax": "f9c4ab80b405486ef9d178c4cb5ff978312173f8788e1ba3ca10ec9cb8960ac3"
+    },
+    "measurements": {
+      "columns.length": "red x40..99, blue x100..139",
+      "columns.fr": "red x40..159, blue x160..199",
+      "columns.auto": "red x40..159, blue x160..199",
+      "columns.min-content": "red zero-width, blue x40..79",
+      "columns.max-content": "red zero-width, blue x40..79",
+      "columns.minmax": "red x40..159, blue x160..199",
+      "rows.length": "red y110..169, blue y170..209",
+      "rows.fr": "red y110..119, blue y120..159",
+      "rows.auto": "red y110..119, blue y120..159",
+      "rows.min-content": "red zero-height, blue y110..149",
+      "rows.max-content": "red zero-height, blue y110..149",
+      "rows.minmax": "red y110..149, blue y150..189"
+    },
+    "conclusion": "The generator now uses the measured track placement instead of assuming every first track is 60px. The iOS renderer implements the same simple explicit-track auto-flow geometry."
+  }
+}

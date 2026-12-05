@@ -1,0 +1,82 @@
+[
+  {
+    "fixture": "layered-fills-1440",
+    "pass": true,
+    "matched": 1,
+    "total": 1,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "layered-fills-390",
+    "pass": true,
+    "matched": 1,
+    "total": 1,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "long-text-wrap-390",
+    "pass": true,
+    "matched": 1,
+    "total": 1,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "maxwidth-form-controls-390",
+    "pass": true,
+    "matched": 5,
+    "total": 5,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "placeholder-dark-390",
+    "pass": true,
+    "matched": 2,
+    "total": 2,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "placeholder-light-390",
+    "pass": true,
+    "matched": 2,
+    "total": 2,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "secondary-alignment-390",
+    "pass": true,
+    "matched": 7,
+    "total": 7,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "svg-elements-1440",
+    "pass": true,
+    "matched": 5,
+    "total": 5,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "svg-elements-390",
+    "pass": true,
+    "matched": 5,
+    "total": 5,
+    "webOnly": [],
+    "gtkOnly": []
+  },
+  {
+    "fixture": "unresolved-cascade-marker-390",
+    "pass": true,
+    "matched": 3,
+    "total": 3,
+    "webOnly": [],
+    "gtkOnly": []
+  }
+]

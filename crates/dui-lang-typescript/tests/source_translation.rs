@@ -1,5 +1,5 @@
 use dui_core::source_model as m;
-use dui_lang_typescript::{extract, extract_in_context};
+use dui_lang_typescript::{extract, extract_in_context, extract_with_css};
 use std::fs;
 use std::path::Path;
 
@@ -881,6 +881,7 @@ export default function App() {
                 m::Node::CreateElement(_) => "createElement",
                 m::Node::Fragment(_) => "fragment",
                 m::Node::Element(_) => "element",
+                m::Node::Layer(_) => "layer",
                 m::Node::Instance(_) => "instance",
                 m::Node::Text(_) => "text",
                 m::Node::Branch(_) => "branch",
@@ -919,7 +920,7 @@ export default function App() {
             found = function.parameters.iter().any(|parameter| {
                 matches!(
                     parameter,
-                    m::BindingPattern::Object { properties } if properties.get("filter").is_some()
+                    m::BindingPattern::Object { properties, .. } if properties.get("filter").is_some()
                 )
             });
         }
@@ -2169,4 +2170,471 @@ fn source_color_alpha_reads_local_package_stylesheet() {
     .expect("manifest");
     let next = extract(root, Path::new("App.tsx")).expect("extract without public CSS");
     assert!(!next.files.iter().any(|f| f.path.ends_with("/source.css")));
+}
+
+fn component_named<'a>(model: &'a m::SourceModel, name: &str) -> &'a m::Component {
+    model
+        .components
+        .iter()
+        .find(|component| component.name == name)
+        .unwrap_or_else(|| panic!("missing {name}"))
+}
+
+fn walk_nodes(node: &m::Node, visit: &mut impl FnMut(&m::Node)) {
+    visit(node);
+    for child in node.children() {
+        walk_nodes(child, visit);
+    }
+}
+
+fn tags_under(node: &m::Node, tag: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    walk_nodes(node, &mut |current| {
+        if let m::Node::Element(element) = current
+            && element.tag == tag
+        {
+            ids.push(element.id.clone());
+        }
+    });
+    ids
+}
+
+const SUBMIT_CONTROL: &str = r#"function SubmitControl({
+  children,
+  stacked = false,
+}: {
+  children?: React.ReactNode;
+  stacked?: boolean;
+}) {
+  const mark = (
+    <>
+      {children}
+      <small>!</small>
+    </>
+  );
+  const echo = <>{mark}</>;
+  return (
+    <button type="submit">
+      {stacked ? (
+        <strong>
+          {mark}
+          {echo}
+        </strong>
+      ) : (
+        mark
+      )}
+    </button>
+  );
+}
+export default function NoticePage() {
+  return (
+    <section>
+      <SubmitControl>Send notice</SubmitControl>
+      <SubmitControl stacked>Send notice</SubmitControl>
+    </section>
+  );
+}
+"#;
+
+#[test]
+fn immutable_jsx_consts_keep_outlets_in_both_conditional_arms() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(dir.path().join("App.tsx"), SUBMIT_CONTROL).expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let control = component_named(&model, "SubmitControl");
+    assert!(
+        control
+            .slots
+            .iter()
+            .all(|slot| slot.name != "mark" && slot.name != "echo"),
+        "proven JSX consts stay out of the external slot list: {:?}",
+        control.slots
+    );
+    let children_slot = control
+        .slots
+        .iter()
+        .find(|slot| slot.name == "children")
+        .expect("children prop");
+    assert_eq!(children_slot.ty, m::TypeRef::Node);
+    let m::Node::Element(button) = &control.root else {
+        panic!("button root: {:?}", control.root);
+    };
+    assert_eq!(button.tag, "button");
+    let m::Node::Branch(branch) = &button.children[0] else {
+        panic!("conditional child: {:?}", button.children);
+    };
+    let true_small = tags_under(&branch.arms[0].children[0], "small");
+    let false_small = tags_under(&branch.arms[1].children[0], "small");
+    assert_eq!(
+        true_small.len(),
+        2,
+        "mark and echo both render on the true arm"
+    );
+    assert_eq!(false_small.len(), 1, "the false arm renders mark");
+    assert!(
+        tags_under(&branch.arms[0].children[0], "strong").len() == 1
+            && tags_under(&branch.arms[1].children[0], "strong").is_empty()
+    );
+    let mut outlets = Vec::new();
+    let mut ids = Vec::new();
+    let mut small_at = Vec::new();
+    walk_nodes(&control.root, &mut |node| {
+        ids.push(node.id().to_owned());
+        if let m::Node::Outlet(outlet) = node {
+            outlets.push(outlet.slot.clone());
+        }
+        if let m::Node::Element(element) = node
+            && element.tag == "small"
+        {
+            small_at.push(element.location.start);
+        }
+    });
+    assert_eq!(outlets.len(), 3);
+    assert!(outlets.iter().all(|slot| slot == &children_slot.id));
+    let mut unique = ids.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), ids.len(), "each use has its own node id");
+    assert!(small_at.iter().all(|start| *start < button.location.start));
+    assert!(small_at.windows(2).all(|pair| pair[0] == pair[1]));
+}
+
+#[test]
+fn unresolved_jsx_locals_are_not_treated_as_children() {
+    let cases = [
+        (
+            "mutable",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  let mark = <>{children}<small>!</small></>;
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "before declaration",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  return <button>{mark}</button>;
+  const mark = <>{children}<small>!</small></>;
+}"#,
+        ),
+        (
+            "shadowed",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  if (children) {
+    let mark = <em>shadow</em>;
+    return <button>{mark}</button>;
+  }
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "later let",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  if (children) {
+    return <button>{mark}</button>;
+    let mark = <em>later</em>;
+  }
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "destructured",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  if (children) {
+    const { mark } = { mark: <em>inner</em> };
+    return <button>{mark}</button>;
+  }
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "cyclic",
+            r#"export default function Page() {
+  const mark = <>{echo}</>;
+  const echo = <>{mark}<small>!</small></>;
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "assigned",
+            r#"export default function Page({ children }: { children?: React.ReactNode }) {
+  const mark = <>{children}<small>!</small></>;
+  mark = <em>changed</em>;
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "function value",
+            r#"export default function Page() {
+  const mark = () => <small>nope</small>;
+  return <button>{mark}</button>;
+}"#,
+        ),
+        (
+            "uninvoked call",
+            r#"export default function Page({ stacked = false }: { stacked?: boolean }) {
+  const mark = () => <small>nope</small>;
+  return <button>{stacked ? mark() : mark}</button>;
+}"#,
+        ),
+        (
+            "module const",
+            r#"const mark = <small>nope</small>;
+export default function Page() {
+  return <button>{mark}</button>;
+}"#,
+        ),
+    ];
+    for (name, source) in cases {
+        let dir = tempfile::tempdir().expect("temp project");
+        fs::write(dir.path().join("App.tsx"), source).expect("entry");
+        let model = extract(dir.path(), Path::new("App.tsx")).expect(name);
+        m::validate(&model).expect(name);
+        let page = component_named(&model, "Page");
+        let root_tags = tags_under(&page.root, "small");
+        if matches!(name, "shadowed" | "later let" | "destructured") {
+            let m::Node::Branch(branch) = &page.root else {
+                panic!("{name}: {:?}", page.root);
+            };
+            assert!(
+                tags_under(&branch.arms[0].children[0], "small").is_empty(),
+                "{name} inner let must hide the const"
+            );
+            assert!(
+                tags_under(&branch.arms[0].children[0], "em").is_empty(),
+                "{name} must not execute the shadowed initializer"
+            );
+            assert_eq!(tags_under(&branch.arms[1].children[0], "small").len(), 1);
+        } else {
+            assert!(
+                root_tags.is_empty(),
+                "{name} lowered a JSX const that is not proven: {:?}",
+                page.root
+            );
+        }
+        assert!(
+            !matches!(page.root, m::Node::RenderFunction(_)),
+            "{name} treated a function as a child"
+        );
+    }
+}
+
+#[test]
+fn built_css_recovers_standard_css_constructs_and_applies_following_rules() {
+    let cases = [
+        (
+            "named container query",
+            "@container status (width>=88px){.note{display:block}}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "unquoted url declarations",
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}.icon{background-image:url(../media/icon-a.svg);color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "attribute case-sensitivity flags",
+            ".prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}ol[type=\"a\" i]{color:#445566}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "escaped space in :not attribute selector",
+            ".box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.icon{color:#112233}.card{color:#123456;padding:12px}",
+        ),
+        (
+            "all four constructs combined",
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}@container status (width>=88px){.note{display:block}}.prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}.box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.icon{background-image:url(../media/icon-a.svg);color:#112233}.card{color:#123456;padding:12px}",
+        ),
+    ];
+    for (name, css) in cases {
+        let dir = tempfile::tempdir().expect("temp project");
+        fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+        fs::write(dir.path().join("dist/assets/bundle.css"), css).expect("built css");
+        fs::write(
+            dir.path().join("App.tsx"),
+            "export default function App() { return <section className=\"card\"><span className=\"icon\">Hi</span></section>; }\n",
+        )
+        .expect("entry");
+        let model = extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        )
+        .unwrap_or_else(|err| panic!("{name}: expected recovery, got: {err}"));
+        m::validate(&model).expect(name);
+        assert!(
+            model
+                .diagnostics
+                .iter()
+                .all(|d| d.code != "unsupported-stylesheet"),
+            "{name}: unexpected unsupported-stylesheet diagnostic: {:#?}",
+            model.diagnostics
+        );
+        let app = component_named(&model, "App");
+        let m::Node::Element(card) = &app.root else {
+            panic!("{name}: App root must remain an element");
+        };
+        assert!(
+            card.style.iter().any(|d| {
+                d.property == m::StyleProperty::Color
+                    && d.value
+                        == m::StyleValue::Color {
+                            value: "#123456".into(),
+                        }
+            }),
+            "{name}: missing .card color: {:#?}",
+            card.style
+        );
+        assert!(
+            card.style.iter().any(|d| {
+                d.property == m::StyleProperty::PaddingTop
+                    && d.value
+                        == m::StyleValue::Length {
+                            value: 12.,
+                            unit: m::LengthUnit::Px,
+                        }
+            }),
+            "{name}: missing .card padding: {:#?}",
+            card.style
+        );
+        let m::Node::Element(icon) = &card.children[0] else {
+            panic!("{name}: expected .icon child element");
+        };
+        assert!(
+            icon.style.iter().any(|d| {
+                d.property == m::StyleProperty::Color
+                    && d.value
+                        == m::StyleValue::Color {
+                            value: "#112233".into(),
+                        }
+            }),
+            "{name}: missing .icon color: {:#?}",
+            icon.style
+        );
+    }
+}
+
+#[test]
+fn built_css_skips_remote_imports_and_records_a_diagnostic() {
+    for (import, url, column) in [
+        (
+            r#"@import "https://localhost/font.css";"#,
+            "https://localhost/font.css",
+            10,
+        ),
+        (
+            r#"@import url(http://localhost/font.css);"#,
+            "http://localhost/font.css",
+            13,
+        ),
+    ] {
+        let dir = tempfile::tempdir().expect("temp project");
+        fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+        fs::write(
+            dir.path().join("App.tsx"),
+            "export default function App() { return <section className=\"card\">Hi</section>; }\n",
+        )
+        .expect("entry");
+        fs::write(
+            dir.path().join("dist/assets/bundle.css"),
+            format!("{import}\n.card{{color:#123456}}"),
+        )
+        .expect("built css");
+        let model = extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        )
+        .expect("remote import must not abort extraction");
+        m::validate(&model).expect("valid model");
+        let found: Vec<_> = model
+            .diagnostics
+            .iter()
+            .filter(|diagnostic| diagnostic.code == "remote-stylesheet-import")
+            .collect();
+        assert_eq!(found.len(), 1, "{:#?}", model.diagnostics);
+        assert_eq!(found[0].message, url);
+        let location = found[0].location.as_ref().expect("import location");
+        assert_eq!(location.file, "dist/assets/bundle.css");
+        assert_eq!(location.line, 1);
+        assert_eq!(location.column, column);
+        let app = component_named(&model, "App");
+        let m::Node::Element(card) = &app.root else {
+            panic!("App root must remain an element");
+        };
+        assert!(
+            card.style.iter().any(|declaration| {
+                declaration.property == m::StyleProperty::Color
+                    && declaration.value
+                        == (m::StyleValue::Color {
+                            value: "#123456".into(),
+                        })
+            }),
+            "rules after the remote import must still apply: {:#?}",
+            card.style
+        );
+    }
+}
+
+#[test]
+fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::create_dir_all(dir.path().join("dist/assets")).expect("assets");
+    fs::write(
+        dir.path().join("App.tsx"),
+        "export default function App() { return <section className=\"card\">Hi</section>; }\n",
+    )
+    .expect("entry");
+    let css_path = dir.path().join("dist/assets/bundle.css");
+
+    fs::write(
+        &css_path,
+        "@import \"./missing.css\";\n@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+    )
+    .expect("unbundled local css");
+    assert_eq!(
+        extract_with_css(
+            dir.path(),
+            Path::new("App.tsx"),
+            Some(Path::new("dist/assets/bundle.css")),
+        ),
+        Err("Built CSS must include its imports in one bundle".into())
+    );
+
+    fs::write(
+        &css_path,
+        "@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+    )
+    .expect("bundled css");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("dist/assets/bundle.css")),
+    )
+    .expect("removing the leading local @import should recover");
+    m::validate(&model).expect("valid model");
+
+    for bad_css in [
+        ".card{color:#123456",
+        ".card{color:}",
+        "@container status (width>=88px){.note{color:}}",
+        "@container none (width>=88px){.note{display:block}}",
+        "@container 123 (width>=88px){.note{display:block}}",
+        ".icon{background-image:url(../media/icon-a.svg}",
+        "@font-face{src:url(../media/font.woff2)format(\"woff2\"}",
+        "ol[type=A bogus]{color:#112233}",
+        ".a]){color:#112233}",
+        ".a:not([class*=\\ h-){height:10px}",
+    ] {
+        fs::write(&css_path, bad_css).expect("bad css");
+        assert_eq!(
+            extract_with_css(
+                dir.path(),
+                Path::new("App.tsx"),
+                Some(Path::new("dist/assets/bundle.css")),
+            ),
+            Err("Cannot parse built CSS: dist/assets/bundle.css".into()),
+            "expected parse rejection for: {bad_css}"
+        );
+    }
 }

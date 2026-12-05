@@ -1,0 +1,19 @@
+name: macOS renderer and Core Text measurer
+on:
+  pull_request:
+    paths:
+      - "adapters/render-macos/**"
+      - ".github/workflows/render-macos.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  swift:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and test the Swift package (renderers, render host, dui-coretext-measurer)
+        run: swift test --package-path adapters/render-macos

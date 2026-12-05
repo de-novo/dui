@@ -1,0 +1,6358 @@
+use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
+use crate::style::{
+    ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
+    value_length_px,
+};
+use dui_core::source_model as sm;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use taffy::prelude::*;
+use taffy::style_helpers::{flex, line, minmax, repeat, span};
+use taffy::{
+    AvailableSpace, Direction, GridPlacement, LayoutInput as TaffyInput, MaxTrackSizingFunction,
+    MinTrackSizingFunction, NodeId, Overflow, RepetitionCount, TrackSizingFunction,
+    compute_leaf_layout,
+};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LayoutInput {
+    pub component: String,
+    pub width: f64,
+    pub height: f64,
+    pub root_font_size: Option<f64>,
+    pub font_scale: Option<f64>,
+    pub color_scheme: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextLineFragment {
+    pub line: usize,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub baseline: f64,
+    pub style: TextStyle,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EdgeSizes {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoxNode {
+    pub id: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    #[serde(default)]
+    pub border: EdgeSizes,
+    #[serde(default)]
+    pub padding: EdgeSizes,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unresolved: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub text_lines: Vec<TextLineFragment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<BoxNode>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoxTree {
+    pub component: String,
+    pub viewport: Size2,
+    pub root: BoxNode,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Size2 {
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LayoutError(pub String);
+
+impl std::fmt::Display for LayoutError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for LayoutError {}
+
+pub trait LayoutMeasurer: TextMeasurer {}
+impl<T: TextMeasurer> LayoutMeasurer for T {}
+
+#[derive(Clone, Debug)]
+struct LeafContext {
+    text: String,
+    style: TextStyle,
+    intrinsic: Option<(f64, f64)>,
+    no_wrap: bool,
+    measure_insets: Size<f64>,
+    inline_tokens: Vec<InlineToken>,
+}
+
+#[derive(Clone, Debug)]
+struct InlineItem {
+    id: String,
+    tag: Option<String>,
+    unresolved: Vec<String>,
+    atomic: bool,
+    horizontal_start: f64,
+    horizontal_end: f64,
+    vertical_start: f64,
+    vertical_end: f64,
+    vertical_extras: f64,
+    intrinsic: Option<(f64, f64)>,
+    style: TextStyle,
+}
+
+#[derive(Clone, Debug)]
+struct InlineChar {
+    ch: char,
+    item: Option<usize>,
+    node_id: Option<String>,
+    style: TextStyle,
+}
+
+#[derive(Clone, Debug)]
+struct InlineSegment {
+    item: Option<usize>,
+    node_id: Option<String>,
+    text: String,
+    width: f64,
+    height: f64,
+    ascent: f64,
+    layout_ascent: f64,
+    layout_descent: f64,
+    style: TextStyle,
+}
+
+#[derive(Clone, Debug)]
+struct InlineToken {
+    segments: Vec<InlineSegment>,
+    width: f64,
+    line_height: f64,
+    space: bool,
+    preserved_space: bool,
+    hard_break: bool,
+}
+
+#[derive(Clone, Debug)]
+struct Record {
+    model_id: String,
+    kind: String,
+    tag: Option<String>,
+    taffy: NodeId,
+    parent: Option<NodeId>,
+    unresolved: Vec<String>,
+    inline_items: Vec<InlineItem>,
+    inline_tokens: Vec<InlineToken>,
+    inline_align: Option<String>,
+    inline_vertical_align: Option<String>,
+    inline_no_wrap: bool,
+    translate_x: Option<sm::Length>,
+    translate_y: Option<sm::Length>,
+    order: i64,
+    unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    font_size: f64,
+    font: FontUnitMetrics,
+    positioned: bool,
+    position: Option<String>,
+    transformed: bool,
+}
+
+struct Builder<'a> {
+    env: LayoutEnvironment,
+    tree: TaffyTree<LeafContext>,
+    records: Vec<Record>,
+    measurer: &'a mut dyn TextMeasurer,
+    table_columns: Option<TableBuildContext>,
+    tables: Vec<TableLayoutPlan>,
+    table_row_column: Option<usize>,
+    table_roles: BTreeMap<u64, TableRole>,
+    child_item_context: Vec<bool>,
+    root_line_height: Option<f64>,
+    root_element_seen: bool,
+}
+
+fn keyword(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    property: sm::StyleProperty,
+) -> Option<&str> {
+    match values.get(&property) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.as_str()),
+        _ => None,
+    }
+}
+
+fn number(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    property: sm::StyleProperty,
+) -> Option<f64> {
+    match values.get(&property) {
+        Some(sm::StyleValue::Number { value }) => Some(*value),
+        _ => None,
+    }
+}
+
+#[derive(Clone, Debug)]
+enum CalcExpr {
+    Value(CalcNumeric),
+    Add(Box<CalcExpr>, Box<CalcExpr>),
+    Sub(Box<CalcExpr>, Box<CalcExpr>),
+    Mul(Box<CalcExpr>, Box<CalcExpr>),
+    Div(Box<CalcExpr>, Box<CalcExpr>),
+    Min(Vec<CalcExpr>),
+    Max(Vec<CalcExpr>),
+    Clamp(Box<CalcExpr>, Box<CalcExpr>, Box<CalcExpr>),
+}
+
+#[derive(Clone, Copy, Debug)]
+enum CalcNumeric {
+    Length { px: f64, percent: f64 },
+    Number(f64),
+}
+
+impl CalcNumeric {
+    fn length(self) -> Option<(f64, f64)> {
+        match self {
+            Self::Length { px, percent } => Some((px, percent)),
+            Self::Number(_) => None,
+        }
+    }
+}
+
+struct CalcParser<'a> {
+    text: &'a str,
+    bytes: &'a [u8],
+    pos: usize,
+    env: LayoutEnvironment,
+    font_size: f64,
+}
+
+impl<'a> CalcParser<'a> {
+    fn new(text: &'a str, env: LayoutEnvironment, font_size: f64) -> Self {
+        Self {
+            text,
+            bytes: text.as_bytes(),
+            pos: 0,
+            env,
+            font_size,
+        }
+    }
+
+    fn skip_ws(&mut self) {
+        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<u8> {
+        self.skip_ws();
+        self.bytes.get(self.pos).copied()
+    }
+
+    fn take(&mut self, byte: u8) -> bool {
+        if self.peek() == Some(byte) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn parse_sum(&mut self) -> Option<CalcExpr> {
+        let mut left = self.parse_product()?;
+        loop {
+            let save = self.pos;
+            let Some(op) = self.peek() else { break };
+            if op != b'+' && op != b'-' {
+                break;
+            }
+            self.pos += 1;
+            let Some(right) = self.parse_product() else {
+                self.pos = save;
+                break;
+            };
+            left = if op == b'+' {
+                CalcExpr::Add(Box::new(left), Box::new(right))
+            } else {
+                CalcExpr::Sub(Box::new(left), Box::new(right))
+            };
+        }
+        Some(left)
+    }
+
+    fn parse_product(&mut self) -> Option<CalcExpr> {
+        let mut left = self.parse_primary()?;
+        loop {
+            let save = self.pos;
+            let Some(op) = self.peek() else { break };
+            if op != b'*' && op != b'/' {
+                break;
+            }
+            self.pos += 1;
+            let Some(right) = self.parse_primary() else {
+                self.pos = save;
+                break;
+            };
+            left = if op == b'*' {
+                CalcExpr::Mul(Box::new(left), Box::new(right))
+            } else {
+                CalcExpr::Div(Box::new(left), Box::new(right))
+            };
+        }
+        Some(left)
+    }
+
+    fn parse_primary(&mut self) -> Option<CalcExpr> {
+        self.skip_ws();
+        if self.take(b'(') {
+            let inner = self.parse_sum()?;
+            if !self.take(b')') {
+                return None;
+            }
+            return Some(inner);
+        }
+        if matches!(self.peek(), Some(b'+') | Some(b'-')) {
+            let negative = self.peek() == Some(b'-');
+            self.pos += 1;
+            let inner = self.parse_primary()?;
+            return Some(if negative {
+                CalcExpr::Mul(
+                    Box::new(CalcExpr::Value(CalcNumeric::Number(-1.0))),
+                    Box::new(inner),
+                )
+            } else {
+                inner
+            });
+        }
+        if self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_alphabetic())
+        {
+            let start = self.pos;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_alphabetic())
+            {
+                self.pos += 1;
+            }
+            let name = self.text[start..self.pos].to_ascii_lowercase();
+            if !self.take(b'(') {
+                return None;
+            }
+            let mut args = Vec::new();
+            loop {
+                args.push(self.parse_sum()?);
+                self.skip_ws();
+                if self.take(b')') {
+                    break;
+                }
+                if !self.take(b',') {
+                    return None;
+                }
+            }
+            return match name.as_str() {
+                "calc" if args.len() == 1 => args.into_iter().next(),
+                "min" if !args.is_empty() => Some(CalcExpr::Min(args)),
+                "max" if !args.is_empty() => Some(CalcExpr::Max(args)),
+                "clamp" if args.len() == 3 => {
+                    let mut args = args.into_iter();
+                    Some(CalcExpr::Clamp(
+                        Box::new(args.next()?),
+                        Box::new(args.next()?),
+                        Box::new(args.next()?),
+                    ))
+                }
+                _ => None,
+            };
+        }
+        self.parse_number()
+    }
+
+    fn parse_number(&mut self) -> Option<CalcExpr> {
+        self.skip_ws();
+        let start = self.pos;
+        if matches!(self.bytes.get(self.pos), Some(b'+') | Some(b'-')) {
+            self.pos += 1;
+        }
+        let mut digits = false;
+        while self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_digit())
+        {
+            digits = true;
+            self.pos += 1;
+        }
+        if self.bytes.get(self.pos) == Some(&b'.') {
+            self.pos += 1;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_digit())
+            {
+                digits = true;
+                self.pos += 1;
+            }
+        }
+        if !digits {
+            self.pos = start;
+            return None;
+        }
+        if matches!(self.bytes.get(self.pos), Some(b'e') | Some(b'E')) {
+            let exponent = self.pos;
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+') | Some(b'-')) {
+                self.pos += 1;
+            }
+            let exponent_digits = self.pos;
+            while self
+                .bytes
+                .get(self.pos)
+                .is_some_and(|byte| byte.is_ascii_digit())
+            {
+                self.pos += 1;
+            }
+            if self.pos == exponent_digits {
+                self.pos = exponent;
+            }
+        }
+        let number: f64 = self.text[start..self.pos].parse().ok()?;
+        let unit_start = self.pos;
+        while self
+            .bytes
+            .get(self.pos)
+            .is_some_and(|byte| byte.is_ascii_alphabetic())
+        {
+            self.pos += 1;
+        }
+        let mut unit = self.text[unit_start..self.pos].to_ascii_lowercase();
+        if self.bytes.get(self.pos) == Some(&b'%') {
+            self.pos += 1;
+            unit.push('%');
+        }
+        let numeric = if unit.is_empty() {
+            CalcNumeric::Number(number)
+        } else if unit == "%" {
+            CalcNumeric::Length {
+                px: 0.0,
+                percent: number,
+            }
+        } else {
+            let length_unit = match unit.as_str() {
+                "px" => Some(sm::LengthUnit::Px),
+                "dp" => Some(sm::LengthUnit::Dp),
+                "sp" => Some(sm::LengthUnit::Sp),
+                "rem" => Some(sm::LengthUnit::Rem),
+                "em" => Some(sm::LengthUnit::Em),
+                "rlh" => Some(sm::LengthUnit::Rlh),
+                "cap" => Some(sm::LengthUnit::Cap),
+                "ch" => Some(sm::LengthUnit::Ch),
+                "ex" => Some(sm::LengthUnit::Ex),
+                "ic" => Some(sm::LengthUnit::Ic),
+                "lh" => Some(sm::LengthUnit::Lh),
+                "pt" => Some(sm::LengthUnit::Pt),
+                "vw" => Some(sm::LengthUnit::Vw),
+                "svw" => Some(sm::LengthUnit::Svw),
+                "lvw" => Some(sm::LengthUnit::Lvw),
+                "dvw" => Some(sm::LengthUnit::Dvw),
+                "vh" => Some(sm::LengthUnit::Vh),
+                "svh" => Some(sm::LengthUnit::Svh),
+                "lvh" => Some(sm::LengthUnit::Lvh),
+                "dvh" => Some(sm::LengthUnit::Dvh),
+                "vmin" => Some(sm::LengthUnit::Vmin),
+                "vmax" => Some(sm::LengthUnit::Vmax),
+                _ => None,
+            }?;
+            let length = sm::Length {
+                value: number,
+                unit: length_unit,
+            };
+            CalcNumeric::Length {
+                px: value_length_px(
+                    &sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    },
+                    self.env,
+                    self.font_size,
+                    0.0,
+                )?,
+                percent: 0.0,
+            }
+        };
+        Some(CalcExpr::Value(numeric))
+    }
+
+    fn finish(mut self) -> Option<CalcExpr> {
+        let expr = self.parse_sum()?;
+        self.skip_ws();
+        (self.pos == self.bytes.len()).then_some(expr)
+    }
+}
+
+fn eval_calc(expr: &CalcExpr, percent_basis: f64) -> Option<CalcNumeric> {
+    match expr {
+        CalcExpr::Value(value) => Some(*value),
+        CalcExpr::Add(left, right) | CalcExpr::Sub(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let right = eval_calc(right, percent_basis)?;
+            let sign = if matches!(expr, CalcExpr::Add(..)) {
+                1.0
+            } else {
+                -1.0
+            };
+            match (left, right) {
+                (
+                    CalcNumeric::Length {
+                        px: left_px,
+                        percent: left_percent,
+                    },
+                    CalcNumeric::Length {
+                        px: right_px,
+                        percent: right_percent,
+                    },
+                ) => Some(CalcNumeric::Length {
+                    px: left_px + sign * right_px,
+                    percent: left_percent + sign * right_percent,
+                }),
+                (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
+                    Some(CalcNumeric::Number(left + sign * right))
+                }
+                _ => None,
+            }
+        }
+        CalcExpr::Mul(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let right = eval_calc(right, percent_basis)?;
+            match (left, right) {
+                (CalcNumeric::Length { px, percent }, CalcNumeric::Number(factor))
+                | (CalcNumeric::Number(factor), CalcNumeric::Length { px, percent }) => {
+                    Some(CalcNumeric::Length {
+                        px: px * factor,
+                        percent: percent * factor,
+                    })
+                }
+                (CalcNumeric::Number(left), CalcNumeric::Number(right)) => {
+                    Some(CalcNumeric::Number(left * right))
+                }
+                _ => None,
+            }
+        }
+        CalcExpr::Div(left, right) => {
+            let left = eval_calc(left, percent_basis)?;
+            let CalcNumeric::Number(divisor) = eval_calc(right, percent_basis)? else {
+                return None;
+            };
+            if divisor == 0.0 {
+                return None;
+            }
+            match left {
+                CalcNumeric::Length { px, percent } => Some(CalcNumeric::Length {
+                    px: px / divisor,
+                    percent: percent / divisor,
+                }),
+                CalcNumeric::Number(value) => Some(CalcNumeric::Number(value / divisor)),
+            }
+        }
+        CalcExpr::Min(args) | CalcExpr::Max(args) => {
+            let mut best: Option<(CalcNumeric, f64)> = None;
+            for arg in args {
+                let value = eval_calc(arg, percent_basis)?;
+                let (px, percent) = value.length()?;
+                let total = px + percent * percent_basis / 100.0;
+                best = Some(match best {
+                    None => (value, total),
+                    Some((best_value, best_total)) => {
+                        let replace = if matches!(expr, CalcExpr::Min(_)) {
+                            total < best_total
+                        } else {
+                            total > best_total
+                        };
+                        if replace {
+                            (value, total)
+                        } else {
+                            (best_value, best_total)
+                        }
+                    }
+                });
+            }
+            best.map(|(value, _)| value)
+        }
+        CalcExpr::Clamp(min, preferred, max) => {
+            let min = eval_calc(min, percent_basis)?;
+            let preferred = eval_calc(preferred, percent_basis)?;
+            let max = eval_calc(max, percent_basis)?;
+            let (min_px, min_percent) = min.length()?;
+            let (preferred_px, preferred_percent) = preferred.length()?;
+            let (max_px, max_percent) = max.length()?;
+            let min_total = min_px + min_percent * percent_basis / 100.0;
+            let preferred_total = preferred_px + preferred_percent * percent_basis / 100.0;
+            let max_total = max_px + max_percent * percent_basis / 100.0;
+            if preferred_total <= min_total {
+                Some(min)
+            } else if preferred_total >= max_total {
+                Some(max)
+            } else {
+                Some(preferred)
+            }
+        }
+    }
+}
+
+fn calc_operators_have_required_whitespace(text: &str) -> bool {
+    let bytes = text.as_bytes();
+    for (index, byte) in bytes.iter().enumerate() {
+        if *byte != b'+' && *byte != b'-' {
+            continue;
+        }
+        let previous = bytes[..index]
+            .iter()
+            .rev()
+            .copied()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let next = bytes[index + 1..]
+            .iter()
+            .copied()
+            .find(|byte| !byte.is_ascii_whitespace());
+        let exponent_sign = index > 0 && matches!(bytes[index - 1], b'e' | b'E');
+        let unary = exponent_sign
+            || matches!(
+                previous,
+                None | Some(b'(') | Some(b',') | Some(b'+') | Some(b'-') | Some(b'*') | Some(b'/')
+            );
+        if !unary
+            && previous
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'%' || byte == b')')
+            && !(index > 0 && bytes[index - 1].is_ascii_whitespace())
+        {
+            return false;
+        }
+        if !unary
+            && previous
+                .is_some_and(|byte| byte.is_ascii_alphanumeric() || byte == b'%' || byte == b')')
+            && !next
+                .is_some_and(|_| index + 1 < bytes.len() && bytes[index + 1].is_ascii_whitespace())
+        {
+            return false;
+        }
+    }
+    true
+}
+
+fn parse_calc_length_parts(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<(f64, f64)> {
+    let trimmed = text.trim();
+    if !calc_operators_have_required_whitespace(trimmed) {
+        return None;
+    }
+    if trimmed.len() < 6
+        || !trimmed
+            .get(..5)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc("))
+    {
+        return None;
+    }
+    if !trimmed.ends_with(')') {
+        return None;
+    }
+    let inner = &trimmed[5..trimmed.len() - 1];
+    let expr = CalcParser::new(inner, env, font_size).finish()?;
+    let value = eval_calc(&expr, percent_basis)?;
+    let (px, percent) = value.length()?;
+    (px.is_finite() && percent.is_finite()).then_some((px, percent))
+}
+
+#[cfg(test)]
+fn parse_calc_length(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<f64> {
+    let (px, percent) = parse_calc_length_parts(text, env, font_size, percent_basis)?;
+    let resolved = px + percent * percent_basis / 100.0;
+    resolved.is_finite().then_some(resolved)
+}
+
+fn unresolved_calc_text(value: &sm::StyleValue) -> Option<&str> {
+    match value {
+        sm::StyleValue::Unresolved { text, .. } if text.trim_start().len() >= 6 => {
+            (text.trim().len() >= 5
+                && text
+                    .trim()
+                    .get(..5)
+                    .is_some_and(|prefix| prefix.eq_ignore_ascii_case("calc(")))
+            .then_some(text.as_str())
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().and_then(unresolved_calc_text)
+        }
+        _ => None,
+    }
+}
+
+fn length(
+    env: LayoutEnvironment,
+    font_size: f64,
+    value: Option<&sm::StyleValue>,
+) -> Option<LengthPercentage> {
+    match value {
+        Some(sm::StyleValue::Length { value, unit }) => {
+            if *unit == sm::LengthUnit::Percent {
+                Some(LengthPercentage::percent((*value / 100.0) as f32))
+            } else {
+                let px = value_length_px(
+                    &sm::StyleValue::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    0.0,
+                )?;
+                Some(LengthPercentage::length(px as f32))
+            }
+        }
+        Some(sm::StyleValue::Clamp { .. }) => value_length_px(value?, env, font_size, 0.0)
+            .map(|px| LengthPercentage::length(px as f32)),
+        Some(sm::StyleValue::Token { resolved, .. }) => resolved
+            .as_deref()
+            .and_then(|v| length(env, font_size, Some(v))),
+        _ => None,
+    }
+}
+
+fn length_auto(
+    env: LayoutEnvironment,
+    font_size: f64,
+    value: Option<&sm::StyleValue>,
+) -> Option<LengthPercentageAuto> {
+    if matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "auto") {
+        return Some(LengthPercentageAuto::auto());
+    }
+    match value {
+        Some(sm::StyleValue::Length { value, unit }) => {
+            if *unit == sm::LengthUnit::Percent {
+                Some(LengthPercentageAuto::percent((*value / 100.0) as f32))
+            } else {
+                let px = value_length_px(
+                    &sm::StyleValue::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    0.0,
+                )?;
+                Some(LengthPercentageAuto::length(px as f32))
+            }
+        }
+        Some(sm::StyleValue::Clamp { .. }) => value_length_px(value?, env, font_size, 0.0)
+            .map(|px| LengthPercentageAuto::length(px as f32)),
+        Some(sm::StyleValue::Token { resolved, .. }) => resolved
+            .as_deref()
+            .and_then(|v| length_auto(env, font_size, Some(v))),
+        _ => None,
+    }
+}
+
+fn dimension(
+    env: LayoutEnvironment,
+    font_size: f64,
+    value: Option<&sm::StyleValue>,
+) -> Option<Dimension> {
+    match value {
+        Some(sm::StyleValue::Keyword { value }) if value == "auto" => Some(Dimension::auto()),
+        Some(sm::StyleValue::Keyword { value }) if value == "fill" => Some(Dimension::percent(1.0)),
+        Some(sm::StyleValue::Keyword { value }) if value == "fit" => Some(Dimension::fit_content()),
+        Some(sm::StyleValue::Length { value, unit }) => {
+            if *unit == sm::LengthUnit::Percent {
+                Some(Dimension::percent((*value / 100.0) as f32))
+            } else {
+                let px = value_length_px(
+                    &sm::StyleValue::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    0.0,
+                )?;
+                Some(Dimension::length(px as f32))
+            }
+        }
+        Some(sm::StyleValue::Clamp { .. }) => {
+            value_length_px(value?, env, font_size, 0.0).map(|px| Dimension::length(px as f32))
+        }
+        Some(sm::StyleValue::Token { resolved, .. }) => resolved
+            .as_deref()
+            .and_then(|v| dimension(env, font_size, Some(v))),
+        _ => None,
+    }
+}
+
+fn align_items(value: Option<&str>) -> Option<AlignItems> {
+    Some(match value? {
+        "start" => AlignItems::START,
+        "center" => AlignItems::CENTER,
+        "end" => AlignItems::END,
+        "stretch" => AlignItems::STRETCH,
+        "baseline" => AlignItems::BASELINE,
+        _ => return None,
+    })
+}
+fn align_self_value(value: Option<&str>) -> Option<AlignSelf> {
+    align_items(value)
+}
+fn align_content_value(value: Option<&str>) -> Option<AlignContent> {
+    Some(match value? {
+        "start" => AlignContent::START,
+        "center" => AlignContent::CENTER,
+        "end" => AlignContent::END,
+        "stretch" => AlignContent::STRETCH,
+        "baseline" => AlignContent::START,
+        "spaceBetween" => AlignContent::SPACE_BETWEEN,
+        "spaceAround" => AlignContent::SPACE_AROUND,
+        "spaceEvenly" => AlignContent::SPACE_EVENLY,
+        _ => return None,
+    })
+}
+fn justify_content_value(value: Option<&str>) -> Option<JustifyContent> {
+    align_content_value(value)
+}
+
+fn font_size_of(style: &ComputedStyle, env: LayoutEnvironment, inherited_size: f64) -> f64 {
+    style
+        .values
+        .get(&sm::StyleProperty::FontSize)
+        .and_then(|value| value_length_px(value, env, inherited_size, 0.0))
+        .unwrap_or(inherited_size)
+        .max(0.1)
+}
+
+fn collapse_white_space(text: &str, white_space: &str) -> String {
+    match white_space {
+        "pre" | "pre-wrap" => text.to_owned(),
+        "pre-line" => {
+            let mut out = String::new();
+            let mut pending_space = false;
+            for ch in text.chars() {
+                if ch == '\n' || ch == '\r' {
+                    out.push(ch);
+                    pending_space = false;
+                } else if ch.is_whitespace() {
+                    pending_space = !out.is_empty();
+                } else {
+                    if pending_space {
+                        out.push(' ');
+                        pending_space = false;
+                    }
+                    out.push(ch);
+                }
+            }
+            out
+        }
+        _ => text.split_whitespace().collect::<Vec<_>>().join(" "),
+    }
+}
+
+fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: bool) -> String {
+    let collapsed = collapse_white_space(text, white_space);
+    if !preserve_boundary || matches!(white_space, "pre" | "pre-wrap" | "pre-line") {
+        return collapsed;
+    }
+    let mut out = collapsed;
+    let literal_space_boundaries = !text.chars().any(|ch| matches!(ch, '\n' | '\r' | '\t'));
+    if literal_space_boundaries && text.starts_with(' ') && !out.starts_with(' ') {
+        out.insert(0, ' ');
+    }
+    if literal_space_boundaries && text.ends_with(' ') && !out.ends_with(' ') {
+        out.push(' ');
+    }
+    out
+}
+
+fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
+    let inherited = env.root_font_size;
+    let size = font_size_of(style, env, inherited);
+    let line_height = match style.values.get(&sm::StyleProperty::LineHeight) {
+        Some(sm::StyleValue::Number { value }) => Some(value * size),
+        other => other.and_then(|value| value_length_px(value, env, size, 0.0)),
+    };
+    let family = match style.values.get(&sm::StyleProperty::FontFamily) {
+        Some(sm::StyleValue::Keyword { value }) => value.clone(),
+        _ => "sans-serif".to_owned(),
+    };
+    let weight = number(&style.values, sm::StyleProperty::FontWeight).unwrap_or(400.0);
+    let italic = keyword(&style.values, sm::StyleProperty::FontStyle) == Some("italic");
+    let letter_spacing = style
+        .values
+        .get(&sm::StyleProperty::LetterSpacing)
+        .and_then(|value| value_length_px(value, env, size, 0.0))
+        .unwrap_or(0.0);
+    let white_space = keyword(&style.values, sm::StyleProperty::WhiteSpace)
+        .unwrap_or("normal")
+        .to_owned();
+    TextStyle {
+        font: TextFont {
+            family,
+            size,
+            weight,
+            italic,
+            letter_spacing,
+        },
+        line_height,
+        white_space,
+    }
+}
+
+fn font_environment(
+    style: &mut ComputedStyle,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+    root_line_height: Option<f64>,
+    is_root: bool,
+) -> (LayoutEnvironment, Option<f64>) {
+    // Font-relative units in `font-size` are relative to the parent's font. The
+    // inherited computed style carries the parent's font family/weight/size inputs.
+    let parent_text = text_style(inherited, env);
+    let parent_metrics = measurer.font_metrics(&parent_text);
+    let parent_line_height = parent_text
+        .line_height
+        .or(parent_metrics.normal_line_height);
+    let mut parent_env = env;
+    parent_env.font =
+        FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
+
+    if let Some(value) = style.values.get(&sm::StyleProperty::FontSize).cloned()
+        && let Some(px) = value_length_px(
+            &value,
+            parent_env,
+            parent_text.font.size,
+            parent_text.font.size,
+        )
+    {
+        // Computed font sizes are absolute lengths. Freezing the winning value here both
+        // prevents font-relative units from being reinterpreted against the element's own
+        // metrics later and keeps inheritance from applying `em` a second time.
+        style.values.insert(
+            sm::StyleProperty::FontSize,
+            sm::StyleValue::Length {
+                value: px,
+                unit: sm::LengthUnit::Px,
+            },
+        );
+    }
+    let size_probe = text_style(style, parent_env);
+    let mut metrics_style = size_probe.clone();
+    metrics_style.line_height = None;
+    let own_metrics = measurer.font_metrics(&metrics_style);
+
+    // Resolve line-height against the element's own font. `lh` itself is circular in
+    // the line-height property, so it stays unknown in this probe.
+    let mut line_env = env;
+    line_env.font = FontUnitMetrics::from_font_metrics(own_metrics, None, root_line_height);
+    if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
+        && !matches!(value, sm::StyleValue::Number { .. })
+        && !matches!(value, sm::StyleValue::Keyword { .. })
+        && let Some(px) =
+            value_length_px(&value, line_env, size_probe.font.size, size_probe.font.size)
+    {
+        // Length line-heights compute to absolute lengths; number line-heights stay
+        // numbers so descendants inherit the factor rather than the parent's pixels.
+        style.values.insert(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Length {
+                value: px,
+                unit: sm::LengthUnit::Px,
+            },
+        );
+    }
+    let line_probe = text_style(style, line_env);
+    let line_height = line_probe.line_height.or(own_metrics.normal_line_height);
+    let resolved_root_line_height = if is_root {
+        line_height.or(root_line_height)
+    } else {
+        root_line_height
+    };
+
+    let mut out = env;
+    out.font =
+        FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    (out, line_height)
+}
+
+fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
+    if !font_relative_unit(length.unit) {
+        return false;
+    }
+    match length.unit {
+        sm::LengthUnit::Ch => font.ch.is_none(),
+        sm::LengthUnit::Ex => font.ex.is_none(),
+        sm::LengthUnit::Cap => font.cap.is_none(),
+        sm::LengthUnit::Ic => font.ic.is_none(),
+        sm::LengthUnit::Lh => font.lh.is_none(),
+        sm::LengthUnit::Rlh => font.rlh.is_none(),
+        sm::LengthUnit::Vw
+        | sm::LengthUnit::Vh
+        | sm::LengthUnit::Svw
+        | sm::LengthUnit::Svh
+        | sm::LengthUnit::Lvw
+        | sm::LengthUnit::Lvh
+        | sm::LengthUnit::Dvw
+        | sm::LengthUnit::Dvh
+        | sm::LengthUnit::Vmin
+        | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Px
+        | sm::LengthUnit::Rem
+        | sm::LengthUnit::Em
+        | sm::LengthUnit::Percent
+        | sm::LengthUnit::Pt
+        | sm::LengthUnit::Dp
+        | sm::LengthUnit::Sp => false,
+    }
+}
+
+fn track_has_unknown_font_metric(track: &sm::GridTrack, font: FontUnitMetrics) -> bool {
+    match track {
+        sm::GridTrack::Length(length) => length_metric_unknown(length, font),
+        sm::GridTrack::Fraction(_) | sm::GridTrack::Keyword(_) => false,
+        sm::GridTrack::MinMax(track) => {
+            track_has_unknown_font_metric(&track.min, font)
+                || track_has_unknown_font_metric(&track.max, font)
+        }
+    }
+}
+
+fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) -> bool {
+    match value {
+        sm::StyleValue::Length { value, unit } => length_metric_unknown(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            font,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            length_metric_unknown(min, font)
+                || length_metric_unknown(preferred, font)
+                || length_metric_unknown(max, font)
+        }
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(|value| value_has_unknown_font_metric(value, font)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .is_some_and(|value| value_has_unknown_font_metric(value, font)),
+        sm::StyleValue::Tracks { tracks } => tracks
+            .iter()
+            .any(|track| track_has_unknown_font_metric(track, font)),
+        sm::StyleValue::Transforms { operations } => {
+            operations.iter().any(|operation| match operation {
+                sm::TransformOperation::Translate(translate) => {
+                    length_metric_unknown(&translate.translate.x, font)
+                        || length_metric_unknown(&translate.translate.y, font)
+                }
+                sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
+            })
+        }
+        sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Number { .. } => false,
+    }
+}
+
+fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'static str> {
+    fn length_unit(length: &sm::Length, font: FontUnitMetrics) -> Option<&'static str> {
+        if !length_metric_unknown(length, font) {
+            return None;
+        }
+        Some(match length.unit {
+            sm::LengthUnit::Ch => "ch",
+            sm::LengthUnit::Ex => "ex",
+            sm::LengthUnit::Cap => "cap",
+            sm::LengthUnit::Ic => "ic",
+            sm::LengthUnit::Lh => "lh",
+            sm::LengthUnit::Rlh => "rlh",
+            sm::LengthUnit::Vw
+            | sm::LengthUnit::Vh
+            | sm::LengthUnit::Svw
+            | sm::LengthUnit::Svh
+            | sm::LengthUnit::Lvw
+            | sm::LengthUnit::Lvh
+            | sm::LengthUnit::Dvw
+            | sm::LengthUnit::Dvh
+            | sm::LengthUnit::Vmin
+            | sm::LengthUnit::Vmax
+            | sm::LengthUnit::Px
+            | sm::LengthUnit::Rem
+            | sm::LengthUnit::Em
+            | sm::LengthUnit::Percent
+            | sm::LengthUnit::Pt
+            | sm::LengthUnit::Dp
+            | sm::LengthUnit::Sp => return None,
+        })
+    }
+    match value {
+        sm::StyleValue::Length { value, unit } => length_unit(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            font,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => length_unit(min, font)
+            .or_else(|| length_unit(preferred, font))
+            .or_else(|| length_unit(max, font)),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|value| unknown_unit_name(value, font)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .and_then(|value| unknown_unit_name(value, font)),
+        sm::StyleValue::Tracks { .. } | sm::StyleValue::Transforms { .. } => {
+            // Compound values are rejected as a whole; the exact unit is useful but not
+            // essential evidence, so use the generic font-relative label here.
+            value_has_unknown_font_metric(value, font).then_some("font-relative")
+        }
+        sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Number { .. } => None,
+    }
+}
+
+fn mark_unknown_font_metrics(style: &mut ComputedStyle, font: FontUnitMetrics) {
+    let unknown = style
+        .values
+        .iter()
+        .filter(|(_, value)| value_has_unknown_font_metric(value, font))
+        .map(|(property, _)| *property)
+        .collect::<Vec<_>>();
+    for property in unknown {
+        let Some(value) = style.values.remove(&property) else {
+            continue;
+        };
+        let name = serde_json::to_string(&property)
+            .unwrap_or_else(|_| "style".to_owned())
+            .trim_matches('"')
+            .to_owned();
+        let unit = unknown_unit_name(&value, font).unwrap_or("font-relative");
+        style.unresolved_values.insert(property, value);
+        let message = format!("{name}: font metric {unit} is unknown");
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
+    }
+}
+
+fn effective_line_height(style: &TextStyle) -> f64 {
+    style
+        .line_height
+        .unwrap_or(style.font.size * 1.2)
+        .max(style.font.size)
+}
+
+fn inherited_only(style: &ComputedStyle) -> ComputedStyle {
+    ComputedStyle {
+        values: style
+            .values
+            .iter()
+            .filter(|(property, _)| {
+                crate::style::inherited(**property) || **property == sm::StyleProperty::Display
+            })
+            .map(|(property, value)| (*property, value.clone()))
+            .collect(),
+        unresolved: style.unresolved.clone(),
+        unresolved_values: BTreeMap::new(),
+    }
+}
+
+fn literal_expr(expr: &sm::Expr) -> Option<String> {
+    if let sm::Expr::Literal { value } = expr {
+        match value {
+            serde_json::Value::String(text) => Some(text.clone()),
+            serde_json::Value::Number(number) => Some(number.to_string()),
+            serde_json::Value::Bool(value) => Some(value.to_string()),
+            _ => None,
+        }
+    } else {
+        None
+    }
+}
+
+fn node_text(node: &sm::Node) -> String {
+    let mut out = String::new();
+    if let sm::Node::Text(text) = node {
+        for part in &text.parts {
+            if let Some(part) = literal_expr(part) {
+                out.push_str(&part);
+            }
+        }
+    }
+    out
+}
+
+fn subtree_text(nodes: &[sm::Node]) -> String {
+    let mut out = String::new();
+    for node in nodes {
+        match node {
+            sm::Node::Text(_) => out.push_str(&node_text(node)),
+            sm::Node::Element(element) => out.push_str(&subtree_text(&element.children)),
+            sm::Node::Fragment(fragment) => out.push_str(&subtree_text(&fragment.children)),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn select_options<'n>(nodes: &'n [sm::Node], out: &mut Vec<&'n sm::Element>) {
+    for node in nodes {
+        match node {
+            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("option") => {
+                out.push(element);
+            }
+            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("optgroup") => {
+                select_options(&element.children, out);
+            }
+            sm::Node::Fragment(fragment) => select_options(&fragment.children, out),
+            _ => {}
+        }
+    }
+}
+
+fn select_measure_text(
+    element: &sm::Element,
+    style: &TextStyle,
+    measurer: &mut dyn TextMeasurer,
+) -> String {
+    let mut options = Vec::new();
+    select_options(&element.children, &mut options);
+    let mut widest = String::new();
+    let mut widest_width = 0.0;
+    for option in options {
+        let text = subtree_text(&option.children);
+        let width = measurer.measure(&text, style, None).width;
+        if width >= widest_width {
+            widest_width = width;
+            widest = text;
+        }
+    }
+    widest
+}
+
+fn is_inline_tag(tag: &str) -> bool {
+    matches!(
+        tag,
+        "a" | "abbr"
+            | "b"
+            | "bdi"
+            | "bdo"
+            | "br"
+            | "cite"
+            | "code"
+            | "data"
+            | "dfn"
+            | "em"
+            | "i"
+            | "kbd"
+            | "mark"
+            | "q"
+            | "rp"
+            | "rt"
+            | "ruby"
+            | "s"
+            | "samp"
+            | "small"
+            | "span"
+            | "strong"
+            | "sub"
+            | "sup"
+            | "time"
+            | "u"
+            | "var"
+            | "wbr"
+    )
+}
+
+fn default_display(tag: &str) -> &'static str {
+    if is_inline_tag(tag) || matches!(tag, "circle" | "path" | "text") {
+        "inline"
+    } else if matches!(
+        tag,
+        "input" | "select" | "textarea" | "button" | "img" | "svg"
+    ) {
+        "inline-block"
+    } else {
+        "block"
+    }
+}
+
+fn number_prop(element: &sm::Element, name: &str) -> Option<f64> {
+    element
+        .props
+        .get(name)
+        .and_then(literal_expr)
+        .and_then(|value| value.parse::<f64>().ok())
+}
+
+fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
+    match element.tag.as_str() {
+        "input" | "select" | "textarea" => Some((0.0, 0.0)),
+        "video" | "canvas" => Some((0.0, 0.0)),
+        "img" => {
+            let width =
+                number_prop(element, "width").or_else(|| number_prop(element, "intrinsicWidth"));
+            let height =
+                number_prop(element, "height").or_else(|| number_prop(element, "intrinsicHeight"));
+            match (width, height) {
+                (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some((width, height)),
+                _ => None,
+            }
+        }
+        "svg" => {
+            let width = number_prop(element, "width");
+            let height = number_prop(element, "height");
+            if let (Some(width), Some(height)) = (width, height) {
+                return Some((width, height));
+            }
+            let view_box = element.props.get("viewBox").and_then(literal_expr)?;
+            let parts: Vec<f64> = view_box
+                .split_whitespace()
+                .filter_map(|part| part.parse().ok())
+                .collect();
+            if parts.len() == 4 && parts[2] > 0.0 && parts[3] > 0.0 {
+                Some((parts[2], parts[3]))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn grid_track_length(
+    length: &sm::Length,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<LengthPercentage> {
+    if length.unit == sm::LengthUnit::Percent {
+        Some(LengthPercentage::percent((length.value / 100.0) as f32))
+    } else {
+        value_length_px(
+            &sm::StyleValue::Length {
+                value: length.value,
+                unit: length.unit,
+            },
+            env,
+            font_size,
+            0.0,
+        )
+        .map(|px| LengthPercentage::length(px as f32))
+    }
+}
+
+fn min_grid_track(
+    track: &sm::GridTrack,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<MinTrackSizingFunction> {
+    Some(match track {
+        sm::GridTrack::Length(length) => grid_track_length(length, env, font_size)?.into(),
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto) => MinTrackSizingFunction::AUTO,
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MinContent) => {
+            MinTrackSizingFunction::MIN_CONTENT
+        }
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MaxContent) => {
+            MinTrackSizingFunction::MAX_CONTENT
+        }
+        sm::GridTrack::Fraction(_) | sm::GridTrack::MinMax(_) => return None,
+    })
+}
+
+fn max_grid_track(
+    track: &sm::GridTrack,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<MaxTrackSizingFunction> {
+    Some(match track {
+        sm::GridTrack::Length(length) => grid_track_length(length, env, font_size)?.into(),
+        sm::GridTrack::Fraction(fraction) => MaxTrackSizingFunction::from_fr(fraction.fr),
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto) => MaxTrackSizingFunction::AUTO,
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MinContent) => {
+            MaxTrackSizingFunction::MIN_CONTENT
+        }
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MaxContent) => {
+            MaxTrackSizingFunction::MAX_CONTENT
+        }
+        sm::GridTrack::MinMax(_) => return None,
+    })
+}
+
+fn grid_track(
+    track: &sm::GridTrack,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<TrackSizingFunction> {
+    Some(match track {
+        sm::GridTrack::MinMax(minmax_track) => minmax(
+            min_grid_track(&minmax_track.min, env, font_size)?,
+            max_grid_track(&minmax_track.max, env, font_size)?,
+        ),
+        sm::GridTrack::Fraction(fraction) => flex(fraction.fr),
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto) => TrackSizingFunction::AUTO,
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MinContent) => {
+            TrackSizingFunction::MIN_CONTENT
+        }
+        sm::GridTrack::Keyword(sm::GridTrackKeyword::MaxContent) => {
+            TrackSizingFunction::MAX_CONTENT
+        }
+        sm::GridTrack::Length(length) => grid_track_length(length, env, font_size)?.into(),
+    })
+}
+
+fn explicit_grid_tracks(
+    value: Option<&sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
+    let sm::StyleValue::Tracks { tracks } = value? else {
+        return None;
+    };
+    tracks
+        .iter()
+        .map(|track| grid_track(track, env, font_size).map(taffy::GridTemplateComponent::Single))
+        .collect()
+}
+
+fn auto_fit_grid_tracks(
+    value: Option<&sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
+    match value? {
+        sm::StyleValue::Keyword { value } if value == "single" => Some(vec![flex(1.0)]),
+        sm::StyleValue::Length { value, unit } => {
+            let minimum = if *unit == sm::LengthUnit::Percent {
+                LengthPercentage::percent((*value / 100.0) as f32)
+            } else {
+                LengthPercentage::length(value_length_px(
+                    &sm::StyleValue::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    0.0,
+                )? as f32)
+            };
+            Some(vec![repeat(
+                RepetitionCount::AutoFit,
+                vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
+            )])
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            auto_fit_grid_tracks(resolved.as_deref(), env, font_size)
+        }
+        _ => None,
+    }
+}
+
+fn grid_placement_value(value: Option<f64>) -> GridPlacement {
+    value
+        .filter(|line_number| *line_number != 0.0 && line_number.is_finite())
+        .map(|line_number| line(line_number.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16))
+        .unwrap_or(GridPlacement::Auto)
+}
+
+fn grid_item_placement(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    start: sm::StyleProperty,
+    end: sm::StyleProperty,
+    span_property: sm::StyleProperty,
+) -> Line<GridPlacement> {
+    let span_value = number(values, span_property)
+        .filter(|span| *span > 0.0 && span.is_finite())
+        .map(|span| span.round().clamp(1.0, u16::MAX as f64) as u16);
+    Line {
+        start: grid_placement_value(number(values, start)),
+        end: if let Some(span_count) = span_value {
+            span(span_count)
+        } else {
+            grid_placement_value(number(values, end))
+        },
+    }
+}
+
+fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: bool) -> Style {
+    let mut out = Style {
+        box_sizing: if keyword(&style.values, sm::StyleProperty::BoxSizing) == Some("border-box") {
+            BoxSizing::BorderBox
+        } else {
+            BoxSizing::ContentBox
+        },
+        direction: if keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl") {
+            Direction::Rtl
+        } else {
+            Direction::Ltr
+        },
+        ..Default::default()
+    };
+    let font_size = text_style(style, env).font.size;
+    let display =
+        keyword(&style.values, sm::StyleProperty::Display).unwrap_or_else(|| default_display(tag));
+    let direction = keyword(&style.values, sm::StyleProperty::Direction);
+    if direction == Some("overlay") {
+        out.display = Display::Grid;
+    } else if direction == Some("row") || direction == Some("column") {
+        out.display = Display::Flex;
+        out.flex_direction = if direction == Some("column") {
+            FlexDirection::Column
+        } else {
+            FlexDirection::Row
+        };
+    } else {
+        out.display = match display {
+            "none" | "contents" | "table-column" | "table-column-group" => Display::None,
+            "flex" | "inline-flex" => Display::Flex,
+            "grid" | "inline-grid" | "table-row" => Display::Grid,
+            _ => Display::Block,
+        };
+    }
+    if out.display == Display::Flex
+        && keyword(&style.values, sm::StyleProperty::Direction).is_none()
+    {
+        out.flex_direction = FlexDirection::Row;
+    }
+    if out.display == Display::Grid {
+        if let Some(columns) = explicit_grid_tracks(
+            style.values.get(&sm::StyleProperty::GridTemplateColumns),
+            env,
+            font_size,
+        )
+        .or_else(|| {
+            auto_fit_grid_tracks(
+                style.values.get(&sm::StyleProperty::GridColumnMinimum),
+                env,
+                font_size,
+            )
+        }) {
+            out.grid_template_columns = columns;
+        } else if out.grid_template_columns.is_empty() {
+            out.grid_template_columns = vec![flex(1.0)];
+        }
+        if let Some(rows) = explicit_grid_tracks(
+            style.values.get(&sm::StyleProperty::GridTemplateRows),
+            env,
+            font_size,
+        ) {
+            out.grid_template_rows = rows;
+        }
+    }
+    out.flex_wrap = match keyword(&style.values, sm::StyleProperty::Wrap) {
+        Some("wrap") => FlexWrap::Wrap,
+        Some("wrap-reverse") => FlexWrap::WrapReverse,
+        _ => FlexWrap::NoWrap,
+    };
+    if let Some(value) = align_items(keyword(&style.values, sm::StyleProperty::AlignItems)) {
+        out.align_items = value;
+    }
+    if let Some(value) = align_self_value(keyword(&style.values, sm::StyleProperty::AlignSelf)) {
+        out.align_self = Some(value);
+    }
+    if let Some(value) = align_items(keyword(&style.values, sm::StyleProperty::JustifyItems)) {
+        out.justify_items = value;
+    }
+    if let Some(value) = align_self_value(keyword(&style.values, sm::StyleProperty::JustifySelf)) {
+        out.justify_self = Some(value);
+    }
+    if let Some(value) =
+        align_content_value(keyword(&style.values, sm::StyleProperty::AlignContent))
+    {
+        out.align_content = value;
+    }
+    if let Some(value) =
+        justify_content_value(keyword(&style.values, sm::StyleProperty::JustifyContent))
+    {
+        out.justify_content = value;
+    }
+    if let Some(value) = number(&style.values, sm::StyleProperty::Grow) {
+        out.flex_grow = value as f32;
+    }
+    if let Some(value) = number(&style.values, sm::StyleProperty::Shrink) {
+        out.flex_shrink = value as f32;
+    }
+    if let Some(value) = dimension(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::FlexBasis),
+    ) {
+        out.flex_basis = value;
+    }
+    out.grid_column = grid_item_placement(
+        &style.values,
+        sm::StyleProperty::GridColumnStart,
+        sm::StyleProperty::GridColumnEnd,
+        sm::StyleProperty::GridColumnSpan,
+    );
+    out.grid_row = grid_item_placement(
+        &style.values,
+        sm::StyleProperty::GridRowStart,
+        sm::StyleProperty::GridRowEnd,
+        sm::StyleProperty::GridRowSpan,
+    );
+
+    let gap = length(env, font_size, style.values.get(&sm::StyleProperty::Gap));
+    let row_gap = length(env, font_size, style.values.get(&sm::StyleProperty::RowGap)).or(gap);
+    let column_gap = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::ColumnGap),
+    )
+    .or(gap);
+    if let Some(value) = row_gap {
+        out.gap.height = value;
+    }
+    if let Some(value) = column_gap {
+        out.gap.width = value;
+    }
+
+    let padding_start = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::PaddingStart),
+    );
+    let padding_end = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::PaddingEnd),
+    );
+    if let Some(value) = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::PaddingTop),
+    ) {
+        out.padding.top = value;
+    }
+    if let Some(value) = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::PaddingBottom),
+    ) {
+        out.padding.bottom = value;
+    }
+    if let Some(value) = if out.direction == Direction::Rtl {
+        padding_end
+    } else {
+        padding_start
+    } {
+        out.padding.left = value;
+    }
+    if let Some(value) = if out.direction == Direction::Rtl {
+        padding_start
+    } else {
+        padding_end
+    } {
+        out.padding.right = value;
+    }
+
+    let margin_start = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MarginStart),
+    );
+    let margin_end = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MarginEnd),
+    );
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MarginTop),
+    ) {
+        out.margin.top = value;
+    }
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MarginBottom),
+    ) {
+        out.margin.bottom = value;
+    }
+    if let Some(value) = if out.direction == Direction::Rtl {
+        margin_end
+    } else {
+        margin_start
+    } {
+        out.margin.left = value;
+    }
+    if let Some(value) = if out.direction == Direction::Rtl {
+        margin_start
+    } else {
+        margin_end
+    } {
+        out.margin.right = value;
+    }
+
+    if matches!(
+        table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag),
+        Some(
+            TableRole::HeaderGroup
+                | TableRole::RowGroup
+                | TableRole::FooterGroup
+                | TableRole::Row
+                | TableRole::Cell
+        )
+    ) {
+        out.margin = Rect::zero();
+    }
+
+    for (property, apply) in [
+        (sm::StyleProperty::BorderTopWidth, 0usize),
+        (sm::StyleProperty::BorderRightWidth, 1usize),
+        (sm::StyleProperty::BorderBottomWidth, 2usize),
+        (sm::StyleProperty::BorderLeftWidth, 3usize),
+    ] {
+        if let Some(value) = length(env, font_size, style.values.get(&property)) {
+            match apply {
+                0 => out.border.top = value,
+                1 => out.border.right = value,
+                2 => out.border.bottom = value,
+                _ => out.border.left = value,
+            }
+        }
+    }
+    if let Some(value) = length(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::BorderWidth),
+    ) {
+        out.border = Rect {
+            left: value,
+            right: value,
+            top: value,
+            bottom: value,
+        };
+        for property in [
+            sm::StyleProperty::BorderTopWidth,
+            sm::StyleProperty::BorderRightWidth,
+            sm::StyleProperty::BorderBottomWidth,
+            sm::StyleProperty::BorderLeftWidth,
+        ] {
+            if let Some(specific) = length(env, font_size, style.values.get(&property)) {
+                if property == sm::StyleProperty::BorderTopWidth {
+                    out.border.top = specific;
+                }
+                if property == sm::StyleProperty::BorderRightWidth {
+                    out.border.right = specific;
+                }
+                if property == sm::StyleProperty::BorderBottomWidth {
+                    out.border.bottom = specific;
+                }
+                if property == sm::StyleProperty::BorderLeftWidth {
+                    out.border.left = specific;
+                }
+            }
+        }
+    }
+
+    if let Some(value) = dimension(env, font_size, style.values.get(&sm::StyleProperty::Width)) {
+        out.size.width = value;
+    }
+    if let Some(value) = dimension(env, font_size, style.values.get(&sm::StyleProperty::Height)) {
+        out.size.height = value;
+    }
+    if let Some(value) = number(&style.values, sm::StyleProperty::AspectRatio)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+    {
+        out.aspect_ratio = Some(value as f32);
+    }
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MinWidth),
+    ) {
+        out.min_size.width = value;
+    }
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MinHeight),
+    ) {
+        out.min_size.height = value;
+    }
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MaxWidth),
+    ) {
+        out.max_size.width = value;
+    }
+    if let Some(value) = length_auto(
+        env,
+        font_size,
+        style.values.get(&sm::StyleProperty::MaxHeight),
+    ) {
+        out.max_size.height = value;
+    }
+
+    out.position = match keyword(&style.values, sm::StyleProperty::Position) {
+        Some("relative") => Position::Relative,
+        Some("absolute") => Position::Absolute,
+        Some("fixed") => Position::Fixed,
+        Some("sticky") => Position::Sticky,
+        _ => Position::Static,
+    };
+    if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Top)) {
+        out.inset.top = value;
+    }
+    if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Right)) {
+        out.inset.right = value;
+    }
+    if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Bottom)) {
+        out.inset.bottom = value;
+    }
+    if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
+        out.inset.left = value;
+    }
+
+    out.overflow.x = match keyword(&style.values, sm::StyleProperty::OverflowX) {
+        Some("hidden") => Overflow::Hidden,
+        Some("scroll") | Some("auto") => Overflow::Scroll,
+        Some("clip") => Overflow::Clip,
+        _ => Overflow::Visible,
+    };
+    out.overflow.y = match keyword(&style.values, sm::StyleProperty::OverflowY) {
+        Some("hidden") => Overflow::Hidden,
+        Some("scroll") | Some("auto") => Overflow::Scroll,
+        Some("clip") => Overflow::Clip,
+        _ => Overflow::Visible,
+    };
+    if matches!(
+        tag,
+        "input" | "select" | "textarea" | "img" | "video" | "canvas"
+    ) {
+        out.item_is_compressible_replaced = true;
+        out.item_is_replaced = matches!(tag, "img" | "video" | "canvas");
+    }
+    if tag == "table" || matches!(display, "table" | "inline-table") {
+        out.item_is_table = true;
+    }
+    if leaf
+        && matches!(
+            display,
+            "inline" | "inline-block" | "inline-flex" | "inline-grid"
+        )
+    {
+        out.item_is_table = true;
+    }
+    out
+}
+
+fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironment) -> bool {
+    match node {
+        sm::Node::Text(_) => true,
+        sm::Node::Element(element) => {
+            if matches!(
+                element.tag.as_str(),
+                "circle" | "ellipse" | "line" | "path" | "polygon" | "polyline" | "rect" | "use"
+            ) {
+                return false;
+            }
+            let style = compute_style(&element.style, inherited, env);
+            let display = keyword(&style.values, sm::StyleProperty::Display)
+                .unwrap_or_else(|| default_display(&element.tag));
+            matches!(
+                display,
+                "inline" | "inline-block" | "inline-flex" | "inline-grid"
+            )
+        }
+        sm::Node::Fragment(fragment) => fragment
+            .children
+            .iter()
+            .all(|child| inline_level(child, inherited, env)),
+        _ => false,
+    }
+}
+
+fn cjk_line_break_char(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{1100}'..='\u{11ff}'
+            | '\u{2e80}'..='\u{9fff}'
+            | '\u{ac00}'..='\u{d7af}'
+            | '\u{f900}'..='\u{faff}'
+            | '\u{20000}'..='\u{2a6df}'
+    )
+}
+
+fn inline_content_for(
+    nodes: &[sm::Node],
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> (Vec<InlineItem>, Vec<InlineToken>) {
+    fn append_chars(
+        nodes: &[sm::Node],
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+        items: &mut Vec<InlineItem>,
+        chars: &mut Vec<InlineChar>,
+        containing_item: Option<usize>,
+        measurer: &mut dyn TextMeasurer,
+    ) {
+        for node in nodes {
+            match node {
+                sm::Node::Text(text) => {
+                    let style = text_style(inherited, env);
+                    let content = text
+                        .parts
+                        .iter()
+                        .filter_map(literal_expr)
+                        .collect::<String>();
+                    let content = match keyword(&inherited.values, sm::StyleProperty::TextTransform)
+                    {
+                        Some("uppercase") => content.to_uppercase(),
+                        Some("lowercase") => content.to_lowercase(),
+                        Some("capitalize") => {
+                            let mut output = String::with_capacity(content.len());
+                            let mut boundary = true;
+                            for ch in content.chars() {
+                                if boundary {
+                                    output.extend(ch.to_uppercase());
+                                } else {
+                                    output.push(ch);
+                                }
+                                boundary = ch.is_whitespace();
+                            }
+                            output
+                        }
+                        _ => content,
+                    };
+                    for ch in content.chars() {
+                        chars.push(InlineChar {
+                            ch,
+                            item: containing_item,
+                            node_id: Some(text.id.clone()),
+                            style: style.clone(),
+                        });
+                    }
+                }
+                sm::Node::Element(element) => {
+                    let style = compute_style(&element.style, inherited, env);
+                    let item = containing_item.or_else(|| {
+                        let display = keyword(&style.values, sm::StyleProperty::Display)
+                            .unwrap_or_else(|| default_display(&element.tag));
+                        let item_text_style = text_style(&style, env);
+                        let font_size = item_text_style.font.size;
+                        let horizontal_start: f64 = [
+                            sm::StyleProperty::PaddingStart,
+                            sm::StyleProperty::BorderLeftWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let horizontal_end: f64 = [
+                            sm::StyleProperty::PaddingEnd,
+                            sm::StyleProperty::BorderRightWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let vertical_start: f64 = [
+                            sm::StyleProperty::PaddingTop,
+                            sm::StyleProperty::BorderTopWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let vertical_end: f64 = [
+                            sm::StyleProperty::PaddingBottom,
+                            sm::StyleProperty::BorderBottomWidth,
+                        ]
+                        .iter()
+                        .map(|property| {
+                            horizontal_style_px(&style.values, *property, env, font_size)
+                        })
+                        .sum();
+                        let vertical_extras = vertical_start + vertical_end;
+                        let intrinsic = if element.tag.eq_ignore_ascii_case("select") {
+                            let text = select_measure_text(element, &item_text_style, measurer);
+                            let measured = measurer.measure(&text, &item_text_style, None);
+                            let width = style
+                                .values
+                                .get(&sm::StyleProperty::Width)
+                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
+                            let height = style
+                                .values
+                                .get(&sm::StyleProperty::Height)
+                                .and_then(|value| value_length_px(value, env, font_size, 0.0));
+                            let border_box = keyword(&style.values, sm::StyleProperty::BoxSizing)
+                                != Some("content-box");
+                            let content_width = width
+                                .map(|value| {
+                                    if border_box {
+                                        (value - horizontal_start - horizontal_end).max(0.0)
+                                    } else {
+                                        value
+                                    }
+                                })
+                                .unwrap_or(measured.width + 17.0);
+                            let content_height = height
+                                .map(|value| {
+                                    if border_box {
+                                        (value - vertical_extras).max(0.0)
+                                    } else {
+                                        value
+                                    }
+                                })
+                                .unwrap_or(measured.height + 2.0);
+                            Some((content_width, content_height))
+                        } else {
+                            None
+                        };
+                        let atomic =
+                            matches!(display, "inline-block" | "inline-flex" | "inline-grid")
+                                || element.tag.eq_ignore_ascii_case("select");
+                        items.push(InlineItem {
+                            id: element.id.clone(),
+                            tag: Some(element.tag.clone()),
+                            unresolved: style.unresolved.clone(),
+                            atomic,
+                            horizontal_start,
+                            horizontal_end,
+                            vertical_start,
+                            vertical_end,
+                            vertical_extras,
+                            intrinsic,
+                            style: item_text_style.clone(),
+                        });
+                        Some(items.len() - 1)
+                    });
+                    if element.tag.eq_ignore_ascii_case("select") {
+                        if let Some(item) = item.filter(|item| items[*item].atomic) {
+                            chars.push(InlineChar {
+                                ch: '\u{feff}',
+                                item: Some(item),
+                                node_id: None,
+                                style: items[item].style.clone(),
+                            });
+                        }
+                    } else {
+                        append_chars(&element.children, &style, env, items, chars, item, measurer);
+                    }
+                }
+                sm::Node::Fragment(fragment) => append_chars(
+                    &fragment.children,
+                    inherited,
+                    env,
+                    items,
+                    chars,
+                    containing_item,
+                    measurer,
+                ),
+                _ => {}
+            }
+        }
+    }
+
+    fn measured_token(
+        chars: &[InlineChar],
+        measurer: &mut dyn TextMeasurer,
+        space: bool,
+    ) -> InlineToken {
+        let mut segments = Vec::new();
+        let mut measured_normal_line_height: f64 = 0.0;
+        let mut start = 0usize;
+        while start < chars.len() {
+            let mut end = start + 1;
+            while end < chars.len()
+                && chars[end].item == chars[start].item
+                && chars[end].node_id == chars[start].node_id
+                && chars[end].style == chars[start].style
+            {
+                end += 1;
+            }
+            let text: String = chars[start..end].iter().map(|part| part.ch).collect();
+            let style = &chars[start].style;
+            let whitespace_style;
+            let measure_style = if space {
+                whitespace_style = TextStyle {
+                    white_space: "pre".to_owned(),
+                    ..style.clone()
+                };
+                &whitespace_style
+            } else {
+                style
+            };
+            let measured = measurer.measure(&text, measure_style, None);
+            if style.line_height.is_none() {
+                measured_normal_line_height = measured_normal_line_height.max(measured.height);
+            }
+            let (natural_height, natural_ascent) = if style.line_height.is_some() {
+                let natural_style = TextStyle {
+                    line_height: None,
+                    ..style.clone()
+                };
+                let natural = measurer.measure(&text, &natural_style, None);
+                (natural.height, natural.ascent)
+            } else {
+                (measured.height, measured.ascent)
+            };
+            let shaped_metrics = measurer
+                .shaped_font_metrics(&text, style)
+                .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
+            let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
+                let (natural_ascent, natural_descent) = measurer
+                    .first_available_font_metrics(style)
+                    .unwrap_or(shaped_metrics);
+                // Blink uses integral font ascent/descent metrics when
+                // distributing half-leading. The rounding is observable with
+                // mixed proportional and monospace runs: fractional raw metrics
+                // would either erase or exaggerate the line-box expansion.
+                let natural_ascent = natural_ascent.round();
+                let natural_descent = natural_descent.round();
+                let line_height = line_height.max(style.font.size);
+                let half_leading = (line_height - natural_ascent - natural_descent) / 2.0;
+                (
+                    natural_ascent + half_leading,
+                    natural_descent + half_leading,
+                )
+            } else {
+                shaped_metrics
+            };
+            segments.push(InlineSegment {
+                item: chars[start].item,
+                node_id: chars[start].node_id.clone(),
+                text,
+                width: measured.width,
+                height: if style.line_height.is_none() {
+                    measured.height
+                } else {
+                    style.font.size * 1.2
+                },
+                ascent: measured.ascent,
+                layout_ascent,
+                layout_descent,
+                style: style.clone(),
+            });
+            start = end;
+        }
+        InlineToken {
+            width: segments.iter().map(|segment| segment.width).sum(),
+            line_height: chars
+                .iter()
+                .filter(|part| part.style.line_height.is_some())
+                .map(|part| effective_line_height(&part.style))
+                .fold(measured_normal_line_height, f64::max),
+            hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
+            preserved_space: chars.iter().any(|part| {
+                part.ch.is_whitespace()
+                    && part.ch != '\n'
+                    && part.ch != '\r'
+                    && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
+            }),
+            segments,
+            space,
+        }
+    }
+
+    let mut items = Vec::new();
+    let mut chars = Vec::new();
+    append_chars(
+        nodes, inherited, env, &mut items, &mut chars, None, measurer,
+    );
+
+    let mut normalized: Vec<InlineChar> = Vec::new();
+    let mut pending_space: Option<InlineChar> = None;
+    for mut part in chars {
+        let preserve_spaces = matches!(part.style.white_space.as_str(), "pre" | "pre-wrap");
+        let preserve_newlines = preserve_spaces || part.style.white_space == "pre-line";
+        if matches!(part.ch, '\n' | '\r') {
+            if preserve_newlines {
+                if let Some(space) = pending_space.take() {
+                    normalized.push(space);
+                }
+                normalized.push(part);
+            } else if !normalized.is_empty() && pending_space.is_none() {
+                part.ch = ' ';
+                pending_space = Some(part);
+            }
+            continue;
+        }
+        if part.ch.is_whitespace() {
+            if preserve_spaces {
+                if let Some(space) = pending_space.take() {
+                    normalized.push(space);
+                }
+                normalized.push(part);
+            } else if !normalized.is_empty() && pending_space.is_none() {
+                part.ch = ' ';
+                pending_space = Some(part);
+            }
+            continue;
+        }
+        if let Some(space) = pending_space.take() {
+            normalized.push(space);
+        }
+        normalized.push(part);
+    }
+
+    let normalized_text: String = normalized.iter().map(|part| part.ch).collect();
+    let mut byte_positions = Vec::new();
+    let mut byte_offset = 0usize;
+    for (index, part) in normalized.iter().enumerate() {
+        byte_positions.push((byte_offset, index));
+        byte_offset += part.ch.len_utf8();
+    }
+    byte_positions.push((byte_offset, normalized.len()));
+    let mut break_before = std::collections::BTreeSet::new();
+    for (offset, _break_type) in unicode_linebreak::linebreaks(&normalized_text) {
+        if offset == 0 || offset == byte_offset {
+            continue;
+        }
+        let before = normalized_text[..offset].chars().next_back();
+        let after = normalized_text[offset..].chars().next();
+        let cjk_break =
+            before.is_some_and(cjk_line_break_char) || after.is_some_and(cjk_line_break_char);
+        if !cjk_break {
+            continue;
+        }
+        if let Some((_, index)) = byte_positions
+            .iter()
+            .find(|(position, _)| *position == offset)
+        {
+            break_before.insert(*index);
+        }
+    }
+
+    let mut tokens = Vec::new();
+    let mut word: Vec<InlineChar> = Vec::new();
+    let mut index = 0usize;
+    while index < normalized.len() {
+        if let Some(item_index) = normalized[index]
+            .item
+            .filter(|item_index| items[*item_index].atomic)
+        {
+            if !word.is_empty() {
+                tokens.push(measured_token(&word, measurer, false));
+                word.clear();
+            }
+            let mut end = index + 1;
+            while end < normalized.len() && normalized[end].item == Some(item_index) {
+                end += 1;
+            }
+            let mut token = measured_token(&normalized[index..end], measurer, false);
+            let item = &items[item_index];
+            let outer_height = item
+                .intrinsic
+                .map(|(_, height)| height + item.vertical_extras)
+                .unwrap_or(token.line_height + item.vertical_extras);
+            let (atomic_layout_ascent, atomic_layout_descent) = if item.intrinsic.is_some() {
+                (outer_height, 0.0)
+            } else {
+                let content_ascent = token
+                    .segments
+                    .iter()
+                    .filter(|segment| segment.item == Some(item_index))
+                    .map(|segment| segment.layout_ascent)
+                    .fold(0.0f64, f64::max);
+                let content_descent = token
+                    .segments
+                    .iter()
+                    .filter(|segment| segment.item == Some(item_index))
+                    .map(|segment| segment.layout_descent)
+                    .fold(0.0f64, f64::max);
+                (
+                    item.vertical_start + content_ascent,
+                    item.vertical_end + content_descent,
+                )
+            };
+            for segment in &mut token.segments {
+                if segment.item == Some(item_index) {
+                    segment.layout_ascent = atomic_layout_ascent;
+                    segment.layout_descent = atomic_layout_descent;
+                }
+            }
+            let item_style = item.style.clone();
+            if let Some((width, _)) = item.intrinsic {
+                token.segments.clear();
+                token.segments.push(InlineSegment {
+                    item: Some(item_index),
+                    node_id: None,
+                    text: String::new(),
+                    width: width + item.horizontal_start + item.horizontal_end,
+                    height: outer_height,
+                    ascent: 0.0,
+                    layout_ascent: atomic_layout_ascent,
+                    layout_descent: atomic_layout_descent,
+                    style: item_style.clone(),
+                });
+                token.width = width + item.horizontal_start + item.horizontal_end;
+                token.line_height = outer_height;
+                tokens.push(token);
+                index = end;
+                continue;
+            }
+            for segment in &mut token.segments {
+                if segment.item == Some(item_index) {
+                    segment.height = outer_height;
+                }
+            }
+            if item.horizontal_start > 0.0 {
+                token.segments.insert(
+                    0,
+                    InlineSegment {
+                        item: Some(item_index),
+                        node_id: None,
+                        text: String::new(),
+                        width: item.horizontal_start,
+                        height: outer_height,
+                        ascent: 0.0,
+                        layout_ascent: atomic_layout_ascent,
+                        layout_descent: atomic_layout_descent,
+                        style: item_style.clone(),
+                    },
+                );
+            }
+            if item.horizontal_end > 0.0 {
+                token.segments.push(InlineSegment {
+                    item: Some(item_index),
+                    node_id: None,
+                    text: String::new(),
+                    width: item.horizontal_end,
+                    height: outer_height,
+                    ascent: 0.0,
+                    layout_ascent: atomic_layout_ascent,
+                    layout_descent: atomic_layout_descent,
+                    style: item_style,
+                });
+            }
+            token.width = token.segments.iter().map(|segment| segment.width).sum();
+            token.line_height = token.line_height.max(outer_height);
+            tokens.push(token);
+            index = end;
+            continue;
+        }
+        let part = normalized[index].clone();
+        if part.ch.is_whitespace() {
+            if !word.is_empty() {
+                tokens.push(measured_token(&word, measurer, false));
+                word.clear();
+            }
+            tokens.push(measured_token(&[part], measurer, true));
+        } else {
+            if break_before.contains(&index) && !word.is_empty() {
+                let same_atomic_item = part
+                    .item
+                    .filter(|item_index| items[*item_index].atomic)
+                    .is_some_and(|item_index| {
+                        word.last().and_then(|last| last.item) == Some(item_index)
+                    });
+                if !same_atomic_item {
+                    tokens.push(measured_token(&word, measurer, false));
+                    word.clear();
+                }
+            }
+            let break_after = part.ch == '-';
+            word.push(part);
+            if break_after {
+                tokens.push(measured_token(&word, measurer, false));
+                word.clear();
+            }
+        }
+        index += 1;
+    }
+    if !word.is_empty() {
+        tokens.push(measured_token(&word, measurer, false));
+    }
+    (items, tokens)
+}
+
+fn horizontal_style_px(
+    values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    property: sm::StyleProperty,
+    env: LayoutEnvironment,
+    font_size: f64,
+) -> f64 {
+    match values.get(&property) {
+        Some(value @ sm::StyleValue::Length { unit, .. }) if *unit != sm::LengthUnit::Percent => {
+            value_length_px(value, env, font_size, 0.0).unwrap_or(0.0)
+        }
+        Some(value @ sm::StyleValue::Clamp { .. }) => {
+            value_length_px(value, env, font_size, 0.0).unwrap_or(0.0)
+        }
+        Some(sm::StyleValue::Token { resolved, .. }) => resolved
+            .as_deref()
+            .map(|resolved| {
+                horizontal_style_px(
+                    &BTreeMap::from([(property, resolved.clone())]),
+                    property,
+                    env,
+                    font_size,
+                )
+            })
+            .unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 {
+    let font_size = text_style(style, env).font.size;
+    [
+        sm::StyleProperty::PaddingStart,
+        sm::StyleProperty::PaddingEnd,
+        sm::StyleProperty::BorderLeftWidth,
+        sm::StyleProperty::BorderRightWidth,
+    ]
+    .iter()
+    .map(|property| horizontal_style_px(&style.values, *property, env, font_size))
+    .sum()
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TableRole {
+    Table,
+    HeaderGroup,
+    RowGroup,
+    FooterGroup,
+    Row,
+    Cell,
+    Caption,
+    Column,
+}
+
+fn table_role_from_display(display: Option<&str>, tag: &str) -> Option<TableRole> {
+    if let Some(display) = display {
+        return match display {
+            "table" | "inline-table" => Some(TableRole::Table),
+            "table-header-group" => Some(TableRole::HeaderGroup),
+            "table-row-group" => Some(TableRole::RowGroup),
+            "table-footer-group" => Some(TableRole::FooterGroup),
+            "table-row" => Some(TableRole::Row),
+            "table-cell" => Some(TableRole::Cell),
+            "table-caption" => Some(TableRole::Caption),
+            "table-column" | "table-column-group" => Some(TableRole::Column),
+            _ => None,
+        };
+    }
+    match tag {
+        "table" => Some(TableRole::Table),
+        "thead" => Some(TableRole::HeaderGroup),
+        "tbody" => Some(TableRole::RowGroup),
+        "tfoot" => Some(TableRole::FooterGroup),
+        "tr" => Some(TableRole::Row),
+        "td" | "th" => Some(TableRole::Cell),
+        "caption" => Some(TableRole::Caption),
+        "col" | "colgroup" => Some(TableRole::Column),
+        _ => None,
+    }
+}
+
+fn table_role(element: &sm::Element, style: &ComputedStyle) -> Option<TableRole> {
+    table_role_from_display(
+        keyword(&style.values, sm::StyleProperty::Display),
+        &element.tag,
+    )
+}
+
+fn node_table_role(
+    node: &sm::Node,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> Option<TableRole> {
+    let sm::Node::Element(element) = node else {
+        return None;
+    };
+    let style = compute_style(&element.style, inherited, env);
+    table_role(element, &style)
+}
+
+fn whitespace_only_text(node: &sm::Node) -> bool {
+    let sm::Node::Text(text) = node else {
+        return false;
+    };
+    text.parts
+        .iter()
+        .filter_map(literal_expr)
+        .collect::<String>()
+        .trim()
+        .is_empty()
+}
+
+#[derive(Clone, Copy, Debug)]
+struct TableColumnMeasure {
+    min_content: f64,
+    max_content: f64,
+}
+
+#[derive(Clone, Debug)]
+struct TableBuildContext {
+    columns: Vec<TableColumnMeasure>,
+    rows: Vec<NodeId>,
+}
+
+#[derive(Clone, Debug)]
+struct TableLayoutPlan {
+    table: NodeId,
+    rows: Vec<NodeId>,
+    columns: Vec<TableColumnMeasure>,
+}
+
+fn table_column_grid_track(column: &TableColumnMeasure) -> sm::GridTrack {
+    sm::GridTrack::MinMax(sm::MinMaxTrack {
+        min: Box::new(sm::GridTrack::Length(sm::Length {
+            value: column.min_content,
+            unit: sm::LengthUnit::Px,
+        })),
+        max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack {
+            fr: column.max_content,
+        })),
+    })
+}
+
+fn table_column_template_value(columns: &[TableColumnMeasure]) -> sm::StyleValue {
+    sm::StyleValue::Tracks {
+        tracks: columns.iter().map(table_column_grid_track).collect(),
+    }
+}
+
+fn measure_table_cell_column(
+    cell: &sm::Element,
+    cell_style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> TableColumnMeasure {
+    let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
+    let extras = cell_horizontal_extras(cell_style, env);
+    let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
+    let min_content = tokens
+        .iter()
+        .filter(|token| !token.space)
+        .map(|token| token.width)
+        .fold(0.0f64, f64::max)
+        + extras;
+    TableColumnMeasure {
+        min_content: min_content.max(1.0),
+        max_content: max_content.max(1.0),
+    }
+}
+
+fn measure_table_columns(
+    table: &sm::Element,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> Vec<TableColumnMeasure> {
+    struct MeasuredRow<'n> {
+        cells: Vec<(&'n sm::Element, ComputedStyle)>,
+    }
+
+    fn row_cells<'n>(
+        row: &'n sm::Element,
+        row_style: &ComputedStyle,
+        env: LayoutEnvironment,
+    ) -> MeasuredRow<'n> {
+        let mut cells = Vec::new();
+        for child in &row.children {
+            let sm::Node::Element(cell) = child else {
+                continue;
+            };
+            let cell_style = compute_style(&cell.style, row_style, env);
+            if table_role(cell, &cell_style) == Some(TableRole::Cell) {
+                cells.push((cell, cell_style));
+            }
+        }
+        MeasuredRow { cells }
+    }
+
+    fn collect_rows<'n>(
+        element: &'n sm::Element,
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+        rows: &mut Vec<MeasuredRow<'n>>,
+    ) {
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if whitespace_only_text(child) {
+                index += 1;
+                continue;
+            }
+            let sm::Node::Element(child) = child else {
+                index += 1;
+                continue;
+            };
+            let child_style = compute_style(&child.style, inherited, env);
+            match table_role(child, &child_style) {
+                Some(TableRole::Row) => {
+                    rows.push(row_cells(child, &child_style, env));
+                    index += 1;
+                }
+                Some(TableRole::HeaderGroup | TableRole::RowGroup | TableRole::FooterGroup) => {
+                    collect_rows(child, &child_style, env, rows);
+                    index += 1;
+                }
+                Some(TableRole::Cell) => {
+                    let mut cells = vec![(child, child_style)];
+                    let mut next = index + 1;
+                    while next < element.children.len() {
+                        let sibling = &element.children[next];
+                        if whitespace_only_text(sibling) {
+                            next += 1;
+                            continue;
+                        }
+                        let sm::Node::Element(sibling) = sibling else {
+                            break;
+                        };
+                        let sibling_style = compute_style(&sibling.style, inherited, env);
+                        if table_role(sibling, &sibling_style) != Some(TableRole::Cell) {
+                            break;
+                        }
+                        cells.push((sibling, sibling_style));
+                        next += 1;
+                    }
+                    rows.push(MeasuredRow { cells });
+                    index = next;
+                }
+                _ => index += 1,
+            }
+        }
+    }
+
+    let table_style = compute_style(&table.style, inherited, env);
+    let mut rows = Vec::new();
+    collect_rows(table, &table_style, env, &mut rows);
+    let mut widths = Vec::<TableColumnMeasure>::new();
+    for row in rows {
+        for (column, (cell, cell_style)) in row.cells.into_iter().enumerate() {
+            let measured = measure_table_cell_column(cell, &cell_style, env, measurer);
+            if widths.len() <= column {
+                widths.resize(
+                    column + 1,
+                    TableColumnMeasure {
+                        min_content: 0.0,
+                        max_content: 0.0,
+                    },
+                );
+            }
+            widths[column].min_content = widths[column].min_content.max(measured.min_content);
+            widths[column].max_content = widths[column].max_content.max(measured.max_content);
+        }
+    }
+    widths
+}
+
+fn translation_lengths(style: &ComputedStyle) -> (Option<sm::Length>, Option<sm::Length>) {
+    let Some(sm::StyleValue::Transforms { operations }) =
+        style.values.get(&sm::StyleProperty::Transform)
+    else {
+        return (None, None);
+    };
+    let mut x = None;
+    let mut y = None;
+    for operation in operations {
+        if let sm::TransformOperation::Translate(translate) = operation {
+            x = Some(translate.translate.x.clone());
+            y = Some(translate.translate.y.clone());
+        }
+    }
+    (x, y)
+}
+
+impl<'a> Builder<'a> {
+    fn leaf(
+        &mut self,
+        id: String,
+        kind: String,
+        tag: Option<String>,
+        style: &ComputedStyle,
+        text: String,
+        text_style: TextStyle,
+        intrinsic: Option<(f64, f64)>,
+        inline_items: Vec<InlineItem>,
+        inline_tokens: Vec<InlineToken>,
+        inline_align: Option<String>,
+        parent: Option<NodeId>,
+    ) -> NodeId {
+        self.leaf_with_measure_insets(
+            id,
+            kind,
+            tag,
+            style,
+            text,
+            text_style,
+            intrinsic,
+            inline_items,
+            inline_tokens,
+            inline_align,
+            parent,
+            Size {
+                width: 0.0,
+                height: 0.0,
+            },
+        )
+    }
+
+    fn leaf_with_measure_insets(
+        &mut self,
+        id: String,
+        kind: String,
+        tag: Option<String>,
+        style: &ComputedStyle,
+        text: String,
+        text_style: TextStyle,
+        intrinsic: Option<(f64, f64)>,
+        inline_items: Vec<InlineItem>,
+        inline_tokens: Vec<InlineToken>,
+        inline_align: Option<String>,
+        parent: Option<NodeId>,
+        measure_insets: Size<f64>,
+    ) -> NodeId {
+        let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        if taffy_style.aspect_ratio.is_none()
+            && let Some((natural_width, natural_height)) = intrinsic
+            && natural_width > 0.0
+            && natural_height > 0.0
+        {
+            taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+        }
+        let display = keyword(&style.values, sm::StyleProperty::Display)
+            .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("div")));
+        let no_wrap = matches!(display, "inline-flex")
+            || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
+        let preserve_boundary_space = self.child_item_context.last().copied().unwrap_or(false)
+            && matches!(display, "inline" | "inline-block" | "inline-flex");
+        let text =
+            collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
+        if display == "block"
+            && !self.child_item_context.last().copied().unwrap_or(false)
+            && !style.values.contains_key(&sm::StyleProperty::Width)
+        {
+            taffy_style.size.width = Dimension::percent(1.0);
+        }
+        let flex_text_item = matches!(display, "flex" | "inline-flex");
+        let flex_row = !matches!(
+            keyword(&style.values, sm::StyleProperty::Direction),
+            Some("column" | "column-reverse")
+        );
+        let flex_horizontal_align = if flex_text_item {
+            let property = if flex_row {
+                sm::StyleProperty::JustifyContent
+            } else {
+                sm::StyleProperty::AlignItems
+            };
+            keyword(&style.values, property).and_then(|value| match value {
+                "center" => Some("center".to_owned()),
+                "end" | "flex-end" => Some("right".to_owned()),
+                _ => None,
+            })
+        } else {
+            None
+        };
+        let inline_vertical_align = if flex_text_item {
+            let property = if flex_row {
+                sm::StyleProperty::AlignItems
+            } else {
+                sm::StyleProperty::JustifyContent
+            };
+            keyword(&style.values, property).map(str::to_owned)
+        } else {
+            None
+        };
+        let inline_align = flex_horizontal_align.or(inline_align);
+        let font_size = text_style.font.size;
+        let context = LeafContext {
+            text,
+            style: text_style,
+            intrinsic,
+            no_wrap,
+            measure_insets,
+            inline_tokens: inline_tokens.clone(),
+        };
+        let node = self
+            .tree
+            .new_leaf_with_context(taffy_style, context)
+            .expect("allocate leaf");
+        if let Some(tag) = tag.as_deref()
+            && let Some(role) =
+                table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
+        {
+            self.table_roles.insert(u64::from(node), role);
+        }
+        self.records.push(Record {
+            model_id: id,
+            kind,
+            tag,
+            taffy: node,
+            parent,
+            unresolved: style.unresolved.clone(),
+            inline_items,
+            inline_tokens,
+            inline_align,
+            inline_vertical_align,
+            inline_no_wrap: no_wrap,
+            translate_x: translation_lengths(style).0,
+            translate_y: translation_lengths(style).1,
+            order: number(&style.values, sm::StyleProperty::Order)
+                .unwrap_or(0.0)
+                .round() as i64,
+            unresolved_values: style.unresolved_values.clone(),
+            font_size,
+            font: self.env.font,
+            positioned: !matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                None | Some("static")
+            ),
+            position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
+        });
+        node
+    }
+
+    fn build_node(
+        &mut self,
+        node: &sm::Node,
+        inherited: &ComputedStyle,
+        parent: Option<NodeId>,
+    ) -> Vec<NodeId> {
+        match node {
+            sm::Node::Text(text) => {
+                let style = inherited_only(inherited);
+                let content = text
+                    .parts
+                    .iter()
+                    .filter_map(literal_expr)
+                    .collect::<String>();
+                if content.trim().is_empty()
+                    && !matches!(
+                        keyword(&style.values, sm::StyleProperty::WhiteSpace),
+                        Some("pre") | Some("pre-wrap")
+                    )
+                {
+                    return Vec::new();
+                }
+                let (items, inline_tokens) =
+                    inline_content_for(std::slice::from_ref(node), &style, self.env, self.measurer);
+                let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+                vec![self.leaf(
+                    text.id.clone(),
+                    "text".to_owned(),
+                    None,
+                    &style,
+                    content,
+                    text_style(&style, self.env),
+                    None,
+                    items,
+                    inline_tokens,
+                    align,
+                    parent,
+                )]
+            }
+            sm::Node::Placeholder(placeholder) => {
+                let style = inherited_only(inherited);
+                let mut measure_style = text_style(&style, self.env);
+                measure_style.font.family = "ui-monospace, monospace".to_owned();
+                measure_style.font.size = 11.0;
+                measure_style.font.weight = 400.0;
+                measure_style.font.italic = false;
+                measure_style.font.letter_spacing = 0.0;
+                // The canonical placeholder strip is height-fixed: renderers paint its
+                // subject text in an absolutely positioned overlay, so the strip is one
+                // 16px line box (12 + 4 insets) no matter how long the reason is, and the
+                // text never wraps.
+                measure_style.line_height = Some(12.0);
+                measure_style.white_space = "nowrap".to_owned();
+                vec![self.leaf_with_measure_insets(
+                    placeholder.id.clone(),
+                    "placeholder".to_owned(),
+                    Some("div".to_owned()),
+                    &style,
+                    placeholder.reason.clone(),
+                    measure_style,
+                    None,
+                    Vec::new(),
+                    Vec::new(),
+                    None,
+                    parent,
+                    Size {
+                        width: 10.0,
+                        height: 4.0,
+                    },
+                )]
+            }
+            sm::Node::Fragment(fragment) => fragment
+                .children
+                .iter()
+                .flat_map(|child| self.build_node(child, inherited, parent))
+                .collect(),
+            sm::Node::Element(element) => self.build_element(element, inherited, parent),
+            sm::Node::Layer(layer) => {
+                let element = sm::Element {
+                    prop_sources: Vec::new(),
+                    id: layer.id.clone(),
+                    tag: "div".to_owned(),
+                    role: None,
+                    module: None,
+                    package: None,
+                    props: BTreeMap::new(),
+                    class_evidence: None,
+                    style: layer.style.clone(),
+                    unresolved_style: Vec::new(),
+                    children: layer.children.clone(),
+                    location: layer.location.clone(),
+                };
+                self.build_element(&element, inherited, parent)
+            }
+            sm::Node::Instance(_)
+            | sm::Node::Branch(_)
+            | sm::Node::List(_)
+            | sm::Node::Outlet(_)
+            | sm::Node::RenderFunction(_)
+            | sm::Node::Invoke(_)
+            | sm::Node::CreateElement(_) => Vec::new(),
+        }
+    }
+
+    fn measure_anonymous_row_columns(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+    ) -> Vec<TableColumnMeasure> {
+        let mut columns = Vec::new();
+        for node in row_nodes {
+            let sm::Node::Element(cell) = node else {
+                continue;
+            };
+            let cell_style = compute_style(&cell.style, inherited, self.env);
+            if table_role(cell, &cell_style) != Some(TableRole::Cell) {
+                continue;
+            }
+            columns.push(measure_table_cell_column(
+                cell,
+                &cell_style,
+                self.env,
+                self.measurer,
+            ));
+        }
+        columns
+    }
+
+    fn build_anonymous_table_row(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+        column_template: Option<sm::StyleValue>,
+        use_outer_table: bool,
+    ) -> NodeId {
+        let mut values = BTreeMap::new();
+        values.insert(
+            sm::StyleProperty::Display,
+            sm::StyleValue::Keyword {
+                value: "grid".to_owned(),
+            },
+        );
+        if let Some(columns) = column_template {
+            values.insert(sm::StyleProperty::GridTemplateColumns, columns);
+        }
+        let anonymous_style = ComputedStyle {
+            values,
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
+        let previous_row_column = self.table_row_column.replace(0);
+        let mut children = Vec::new();
+        for child in row_nodes {
+            children.extend(self.build_node(child, inherited, None));
+        }
+        self.table_row_column = previous_row_column;
+        let node = self
+            .tree
+            .new_with_children(taffy_style, &children)
+            .expect("allocate anonymous table row");
+        for child in &children {
+            if let Some(record) = self
+                .records
+                .iter_mut()
+                .find(|record| record.taffy == *child && record.parent.is_none())
+            {
+                record.parent = Some(node);
+            }
+        }
+        self.table_roles.insert(u64::from(node), TableRole::Row);
+        self.records.push(Record {
+            model_id: format!("anonymous-table-row/{}", u64::from(node)),
+            kind: "anonymous-table-row".to_owned(),
+            tag: None,
+            taffy: node,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            inline_align: None,
+            inline_vertical_align: None,
+            inline_no_wrap: false,
+            translate_x: None,
+            translate_y: None,
+            order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size: 16.0,
+            font: self.env.font,
+            positioned: false,
+            position: None,
+            transformed: false,
+        });
+        if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
+            table_context.rows.push(node);
+        }
+        node
+    }
+
+    fn build_misparented_anonymous_table(
+        &mut self,
+        row_nodes: &[&sm::Node],
+        inherited: &ComputedStyle,
+    ) -> NodeId {
+        let columns = self.measure_anonymous_row_columns(row_nodes, inherited);
+        let column_template = if columns.is_empty() {
+            None
+        } else {
+            Some(table_column_template_value(&columns))
+        };
+        let row = self.build_anonymous_table_row(row_nodes, inherited, column_template, false);
+        let minimum_width: f64 = columns.iter().map(|column| column.min_content).sum();
+        let mut table_style = Style {
+            display: Display::Block,
+            item_is_table: true,
+            ..Default::default()
+        };
+        if minimum_width > 0.0 {
+            table_style.min_size.width = LengthPercentageAuto::length(minimum_width as f32);
+        }
+        let table = self
+            .tree
+            .new_with_children(table_style, &[row])
+            .expect("allocate anonymous table");
+        if let Some(record) = self
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == row && record.parent.is_none())
+        {
+            record.parent = Some(table);
+        }
+        self.table_roles.insert(u64::from(table), TableRole::Table);
+        self.records.push(Record {
+            model_id: format!("anonymous-table/{}", u64::from(table)),
+            kind: "anonymous-table".to_owned(),
+            tag: None,
+            taffy: table,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            inline_align: None,
+            inline_vertical_align: None,
+            inline_no_wrap: false,
+            translate_x: None,
+            translate_y: None,
+            order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size: 16.0,
+            font: self.env.font,
+            positioned: false,
+            position: None,
+            transformed: false,
+        });
+        self.tables.push(TableLayoutPlan {
+            table,
+            rows: vec![row],
+            columns,
+        });
+        table
+    }
+
+    fn consecutive_cell_row<'n>(
+        children: &'n [sm::Node],
+        start: usize,
+        inherited: &ComputedStyle,
+        env: LayoutEnvironment,
+    ) -> Option<(Vec<&'n sm::Node>, usize)> {
+        let child = children.get(start)?;
+        if node_table_role(child, inherited, env) != Some(TableRole::Cell) {
+            return None;
+        }
+        let mut row_nodes = vec![child];
+        let mut next = start + 1;
+        while next < children.len() {
+            let sibling = &children[next];
+            if whitespace_only_text(sibling) {
+                next += 1;
+                continue;
+            }
+            if node_table_role(sibling, inherited, env) != Some(TableRole::Cell) {
+                break;
+            }
+            row_nodes.push(sibling);
+            next += 1;
+        }
+        Some((row_nodes, next))
+    }
+
+    fn build_table_children(
+        &mut self,
+        element: &sm::Element,
+        inherited: &ComputedStyle,
+    ) -> Vec<NodeId> {
+        let mut children = Vec::new();
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if whitespace_only_text(child) {
+                index += 1;
+                continue;
+            }
+            if let Some((row_nodes, next)) =
+                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+            {
+                let column_template = self
+                    .table_columns
+                    .as_ref()
+                    .map(|context| table_column_template_value(&context.columns));
+                children.push(self.build_anonymous_table_row(
+                    &row_nodes,
+                    inherited,
+                    column_template,
+                    true,
+                ));
+                index = next;
+            } else {
+                children.extend(self.build_node(child, inherited, None));
+                index += 1;
+            }
+        }
+        children
+    }
+
+    fn build_children_with_anonymous_tables(
+        &mut self,
+        element: &sm::Element,
+        inherited: &ComputedStyle,
+    ) -> Vec<NodeId> {
+        let mut children = Vec::new();
+        let mut index = 0usize;
+        while index < element.children.len() {
+            let child = &element.children[index];
+            if let Some((row_nodes, next)) =
+                Self::consecutive_cell_row(&element.children, index, inherited, self.env)
+            {
+                children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
+                index = next;
+            } else {
+                children.extend(self.build_node(child, inherited, None));
+                index += 1;
+            }
+        }
+        children
+    }
+
+    fn build_element(
+        &mut self,
+        element: &sm::Element,
+        inherited: &ComputedStyle,
+        parent: Option<NodeId>,
+    ) -> Vec<NodeId> {
+        let mut style = compute_style(&element.style, inherited, self.env);
+        let parent_env = self.env;
+        let is_root = !self.root_element_seen;
+        self.root_element_seen = true;
+        let (element_env, element_line_height) = font_environment(
+            &mut style,
+            inherited,
+            parent_env,
+            self.measurer,
+            self.root_line_height,
+            is_root,
+        );
+        if is_root && element_line_height.is_some() {
+            self.root_line_height = element_line_height;
+        }
+        self.env = element_env;
+        mark_unknown_font_metrics(&mut style, self.env.font);
+        let role = table_role(element, &style);
+        if element.tag == "option" || role == Some(TableRole::Column) {
+            return Vec::new();
+        }
+        if element.tag.eq_ignore_ascii_case("select") {
+            let text_style = text_style(&style, self.env);
+            let text = select_measure_text(element, &text_style, self.measurer);
+            let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+            let node = self.leaf_with_measure_insets(
+                element.id.clone(),
+                "element".to_owned(),
+                Some(element.tag.clone()),
+                &style,
+                text,
+                text_style,
+                None,
+                Vec::new(),
+                Vec::new(),
+                align,
+                parent,
+                Size {
+                    width: 17.0,
+                    height: 2.0,
+                },
+            );
+            self.env = parent_env;
+            return vec![node];
+        }
+        if role == Some(TableRole::Row)
+            && let Some(table_context) = &self.table_columns
+        {
+            let columns = table_context.columns.clone();
+            style.values.insert(
+                sm::StyleProperty::GridTemplateColumns,
+                table_column_template_value(&columns),
+            );
+        }
+        if role == Some(TableRole::Cell)
+            && let Some(column) = self.table_row_column
+        {
+            self.table_row_column = Some(column + 1);
+        }
+        let display = keyword(&style.values, sm::StyleProperty::Display)
+            .unwrap_or_else(|| default_display(&element.tag));
+        let inline_group = matches!(
+            display,
+            "block" | "inline-block" | "inline" | "table-cell" | "table-caption"
+        ) && !element.children.is_empty()
+            && element
+                .children
+                .iter()
+                .all(|child| inline_level(child, &style, self.env));
+        let all_text = !element.children.is_empty()
+            && element
+                .children
+                .iter()
+                .all(|child| matches!(child, sm::Node::Text(_)));
+        let no_children = element.children.is_empty();
+        let intrinsic = replaced_intrinsic(element);
+        if all_text || no_children || inline_group {
+            let text = subtree_text(&element.children);
+            let text_style = text_style(&style, self.env);
+            let (items, inline_tokens) = if inline_group || all_text {
+                inline_content_for(&element.children, &style, self.env, self.measurer)
+            } else {
+                (Vec::new(), Vec::new())
+            };
+            let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
+            return vec![self.leaf(
+                element.id.clone(),
+                "element".to_owned(),
+                Some(element.tag.clone()),
+                &style,
+                text,
+                text_style,
+                intrinsic,
+                items,
+                inline_tokens,
+                align,
+                parent,
+            )];
+        }
+        let previous_table = if role == Some(TableRole::Table) {
+            let columns = measure_table_columns(element, &style, self.env, self.measurer);
+            let grid_minimum: f64 = columns.iter().map(|column| column.min_content).sum();
+            if grid_minimum > 0.0 {
+                style.values.insert(
+                    sm::StyleProperty::MinWidth,
+                    sm::StyleValue::Length {
+                        value: grid_minimum,
+                        unit: sm::LengthUnit::Px,
+                    },
+                );
+            }
+            Some(self.table_columns.replace(TableBuildContext {
+                columns,
+                rows: Vec::new(),
+            }))
+        } else {
+            None
+        };
+        let previous_row_column = if role == Some(TableRole::Row) {
+            Some(self.table_row_column.replace(0))
+        } else {
+            None
+        };
+        let mut children = Vec::new();
+        let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        if element.tag == "svg"
+            && taffy_style.aspect_ratio.is_none()
+            && let Some((natural_width, natural_height)) = intrinsic
+            && natural_width > 0.0
+            && natural_height > 0.0
+        {
+            taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+            if taffy_style.size.width == Dimension::auto()
+                && taffy_style.size.height == Dimension::auto()
+            {
+                taffy_style.size.width = Dimension::length(natural_width as f32);
+                taffy_style.size.height = Dimension::length(natural_height as f32);
+            }
+        }
+        let child_parent_placeholder = None;
+        self.child_item_context
+            .push(matches!(taffy_style.display, Display::Flex | Display::Grid));
+        if matches!(
+            role,
+            Some(
+                TableRole::Table
+                    | TableRole::HeaderGroup
+                    | TableRole::RowGroup
+                    | TableRole::FooterGroup
+            )
+        ) {
+            children.extend(self.build_table_children(element, &style));
+        } else if role == Some(TableRole::Row) {
+            for child in &element.children {
+                children.extend(self.build_node(child, &style, child_parent_placeholder));
+            }
+        } else {
+            children.extend(self.build_children_with_anonymous_tables(element, &style));
+        }
+        self.child_item_context.pop();
+        if let Some(previous) = previous_row_column {
+            self.table_row_column = previous;
+        }
+        let mut ordered_children = children.clone();
+        ordered_children.sort_by_key(|child| {
+            self.records
+                .iter()
+                .find(|record| record.taffy == *child)
+                .map(|record| record.order)
+                .unwrap_or(0)
+        });
+        if role == Some(TableRole::Table) {
+            let mut captions = Vec::new();
+            let mut headers = Vec::new();
+            let mut rows = Vec::new();
+            let mut footers = Vec::new();
+            let mut seen_header = false;
+            let mut seen_footer = false;
+            for child in ordered_children.drain(..) {
+                match self.table_roles.get(&u64::from(child)).copied() {
+                    Some(TableRole::Caption) => captions.push(child),
+                    Some(TableRole::HeaderGroup) if !seen_header => {
+                        seen_header = true;
+                        headers.push(child);
+                    }
+                    Some(TableRole::FooterGroup) if !seen_footer => {
+                        seen_footer = true;
+                        footers.push(child);
+                    }
+                    _ => rows.push(child),
+                }
+            }
+            ordered_children.extend(
+                captions
+                    .into_iter()
+                    .chain(headers)
+                    .chain(rows)
+                    .chain(footers),
+            );
+        }
+        let node = self
+            .tree
+            .new_with_children(taffy_style, &ordered_children)
+            .expect("allocate element");
+        if let Some(role) = role {
+            self.table_roles.insert(u64::from(node), role);
+        }
+        for child in &children {
+            if let Some(record) = self
+                .records
+                .iter_mut()
+                .find(|record| record.taffy == *child && record.parent.is_none())
+            {
+                record.parent = Some(node);
+            }
+        }
+        self.records.push(Record {
+            model_id: element.id.clone(),
+            kind: "element".to_owned(),
+            tag: Some(element.tag.clone()),
+            taffy: node,
+            parent,
+            unresolved: style.unresolved.clone(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            inline_align: None,
+            inline_vertical_align: None,
+            inline_no_wrap: false,
+            translate_x: translation_lengths(&style).0,
+            translate_y: translation_lengths(&style).1,
+            order: number(&style.values, sm::StyleProperty::Order)
+                .unwrap_or(0.0)
+                .round() as i64,
+            unresolved_values: style.unresolved_values.clone(),
+            font_size: text_style(&style, self.env).font.size,
+            font: self.env.font,
+            positioned: !matches!(
+                keyword(&style.values, sm::StyleProperty::Position),
+                None | Some("static")
+            ),
+            position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
+            transformed: matches!(
+                style.values.get(&sm::StyleProperty::Transform),
+                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
+            ),
+        });
+        if role == Some(TableRole::Row)
+            && let Some(table_context) = self.table_columns.as_mut()
+        {
+            table_context.rows.push(node);
+        }
+        if role == Some(TableRole::Table)
+            && let Some(context) = self.table_columns.take()
+        {
+            self.tables.push(TableLayoutPlan {
+                table: node,
+                rows: context.rows,
+                columns: context.columns,
+            });
+        }
+        if let Some(previous) = previous_table {
+            self.table_columns = previous;
+        }
+        self.env = parent_env;
+        vec![node]
+    }
+}
+
+#[derive(Clone, Debug)]
+struct InlineLineEntry {
+    token: Option<usize>,
+    width: f64,
+}
+
+#[derive(Clone, Debug)]
+struct InlineLine {
+    entries: Vec<InlineLineEntry>,
+    width: f64,
+    line_height: f64,
+}
+
+fn inline_entries_line_height(
+    entries: &[InlineLineEntry],
+    tokens: &[InlineToken],
+    fallback_line_height: f64,
+) -> f64 {
+    let mut ascent = 0.0f64;
+    let mut descent = 0.0f64;
+    let mut has_content = false;
+    for entry in entries {
+        let Some(token_index) = entry.token else {
+            continue;
+        };
+        for segment in &tokens[token_index].segments {
+            ascent = ascent.max(segment.layout_ascent);
+            descent = descent.max(segment.layout_descent);
+            has_content = true;
+        }
+    }
+    if has_content {
+        (ascent + descent).max(fallback_line_height)
+    } else {
+        fallback_line_height
+    }
+}
+
+fn layout_inline_tokens(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    no_wrap: bool,
+    fallback_line_height: f64,
+) -> Vec<InlineLine> {
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let unlimited = no_wrap || width_limit.is_none_or(|width| !width.is_finite());
+    let limit = width_limit.unwrap_or(f64::INFINITY);
+    let mut lines: Vec<InlineLine> = Vec::new();
+    let mut entries: Vec<InlineLineEntry> = Vec::new();
+    let mut line_width = 0.0;
+    let mut line_height = fallback_line_height;
+    let mut pending_space = 0.0;
+    let mut pending_space_token = None::<usize>;
+
+    fn finish_line(
+        lines: &mut Vec<InlineLine>,
+        entries: &mut Vec<InlineLineEntry>,
+        width: &mut f64,
+        line_height: &mut f64,
+        fallback_line_height: f64,
+        tokens: &[InlineToken],
+    ) {
+        if !entries.is_empty() {
+            let metrics_line_height =
+                inline_entries_line_height(entries, tokens, fallback_line_height);
+            lines.push(InlineLine {
+                entries: std::mem::take(entries),
+                width: *width,
+                line_height: (*line_height).max(metrics_line_height),
+            });
+        }
+        *width = 0.0;
+        *line_height = fallback_line_height;
+    }
+
+    for (index, token) in tokens.iter().enumerate() {
+        if token.hard_break {
+            finish_line(
+                &mut lines,
+                &mut entries,
+                &mut line_width,
+                &mut line_height,
+                fallback_line_height,
+                tokens,
+            );
+            pending_space = 0.0;
+            pending_space_token = None;
+            continue;
+        }
+        if unlimited {
+            entries.push(InlineLineEntry {
+                token: Some(index),
+                width: token.width,
+            });
+            line_width += token.width;
+            line_height = line_height.max(token.line_height);
+            continue;
+        }
+        if token.space && !token.preserved_space {
+            if !entries.is_empty() {
+                if pending_space == 0.0 {
+                    pending_space_token = Some(index);
+                }
+                pending_space += token.width;
+            }
+            continue;
+        }
+        let mut space_before = if entries.is_empty() {
+            0.0
+        } else {
+            pending_space
+        };
+        if !entries.is_empty()
+            && limit > 0.0
+            && line_width + space_before + token.width > limit + 0.01
+        {
+            finish_line(
+                &mut lines,
+                &mut entries,
+                &mut line_width,
+                &mut line_height,
+                fallback_line_height,
+                tokens,
+            );
+            pending_space = 0.0;
+            pending_space_token = None;
+            space_before = 0.0;
+        }
+        if space_before > 0.0 {
+            entries.push(InlineLineEntry {
+                token: pending_space_token,
+                width: space_before,
+            });
+            line_width += space_before;
+            pending_space = 0.0;
+            pending_space_token = None;
+        }
+        entries.push(InlineLineEntry {
+            token: Some(index),
+            width: token.width,
+        });
+        line_width += token.width;
+        line_height = line_height.max(token.line_height);
+    }
+    finish_line(
+        &mut lines,
+        &mut entries,
+        &mut line_width,
+        &mut line_height,
+        fallback_line_height,
+        tokens,
+    );
+    lines
+}
+
+fn measure_inline_tokens(
+    tokens: &[InlineToken],
+    width_limit: Option<f64>,
+    min_content: bool,
+    no_wrap: bool,
+    fallback_line_height: f64,
+) -> (f64, f64) {
+    if tokens.is_empty() {
+        return (0.0, 0.0);
+    }
+    if min_content && !no_wrap {
+        let width = tokens
+            .iter()
+            .filter(|token| !token.space || token.preserved_space)
+            .map(|token| token.width)
+            .fold(0.0f64, f64::max);
+        return measure_inline_tokens(tokens, Some(width), false, false, fallback_line_height);
+    }
+    let lines = layout_inline_tokens(tokens, width_limit, no_wrap, fallback_line_height);
+    let width = lines.iter().map(|line| line.width).fold(0.0f64, f64::max);
+    let height = lines.iter().map(|line| line.line_height).sum();
+    (width, height)
+}
+
+fn inline_item_bounds(
+    tokens: &[InlineToken],
+    item_count: usize,
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+) -> Vec<Option<(f64, f64, f64, f64)>> {
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
+    let width_limit = width.max(0.0);
+    let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
+    let mut line_y = 0.0;
+    for line in &lines {
+        let mut cursor = match align {
+            Some("center") => (width_limit - line.width) / 2.0,
+            Some("right") | Some("end") => width_limit - line.width,
+            _ => 0.0,
+        }
+        .max(0.0);
+        for entry in &line.entries {
+            if let Some(token_index) = entry.token {
+                let token = &tokens[token_index];
+                let mut segment_x = cursor;
+                for segment in &token.segments {
+                    if let Some(item) = segment.item {
+                        let segment_y = line_y + (line.line_height - segment.height).max(0.0) / 2.0;
+                        let right = segment_x + segment.width;
+                        let bottom = segment_y + segment.height;
+                        bounds[item] = Some(match bounds[item] {
+                            Some((x, y, old_right, old_bottom)) => (
+                                x.min(segment_x),
+                                y.min(segment_y),
+                                old_right.max(right),
+                                old_bottom.max(bottom),
+                            ),
+                            None => (segment_x, segment_y, right, bottom),
+                        });
+                    }
+                    segment_x += segment.width;
+                }
+            }
+            cursor += entry.width;
+        }
+        line_y += line.line_height;
+    }
+    bounds
+}
+
+fn inline_text_fragments(
+    tokens: &[InlineToken],
+    width: f64,
+    container_line_height: f64,
+    align: Option<&str>,
+    no_wrap: bool,
+) -> Vec<TextLineFragment> {
+    let lines = layout_inline_tokens(tokens, Some(width), no_wrap, container_line_height);
+    let width_limit = width.max(0.0);
+    let mut fragments = Vec::new();
+    let mut line_y = 0.0;
+    for (line_index, line) in lines.iter().enumerate() {
+        let mut cursor = match align {
+            Some("center") => (width_limit - line.width) / 2.0,
+            Some("right") | Some("end") => width_limit - line.width,
+            _ => 0.0,
+        }
+        .max(0.0);
+        let line_fragment_start = fragments.len();
+        for entry in &line.entries {
+            if let Some(token_index) = entry.token {
+                let token = &tokens[token_index];
+                let mut segment_x = cursor;
+                for segment in &token.segments {
+                    if !segment.text.is_empty() {
+                        let segment_top =
+                            line_y + (line.line_height - segment.height).max(0.0) / 2.0;
+                        fragments.push(TextLineFragment {
+                            line: line_index,
+                            text: segment.text.clone(),
+                            node_id: segment.node_id.clone(),
+                            x: segment_x,
+                            y: line_y,
+                            width: segment.width,
+                            height: line.line_height,
+                            baseline: segment_top + segment.ascent,
+                            style: segment.style.clone(),
+                        });
+                    }
+                    segment_x += segment.width;
+                }
+            }
+            cursor += entry.width;
+        }
+        if fragments.len() > line_fragment_start {
+            let baseline = fragments[line_fragment_start..]
+                .iter()
+                .map(|fragment| fragment.baseline)
+                .fold(0.0f64, f64::max);
+            for fragment in &mut fragments[line_fragment_start..] {
+                fragment.baseline = baseline;
+            }
+        }
+        line_y += line.line_height;
+    }
+
+    let mut merged: Vec<TextLineFragment> = Vec::new();
+    for fragment in fragments {
+        if let Some(last) = merged.last_mut() {
+            let adjacent = (last.x + last.width - fragment.x).abs() <= 0.01;
+            let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
+            if last.line == fragment.line
+                && last.node_id == fragment.node_id
+                && last.style == fragment.style
+                && (last.y - fragment.y).abs() <= 0.01
+                && same_baseline
+                && adjacent
+            {
+                let end = (last.x + last.width).max(fragment.x + fragment.width);
+                last.text.push_str(&fragment.text);
+                last.width = end - last.x;
+                last.height = last.height.max(fragment.height);
+                continue;
+            }
+        }
+        merged.push(fragment);
+    }
+    merged
+}
+
+fn append_child_box(
+    records: &BTreeMap<u64, &Record>,
+    tree: &TaffyTree<LeafContext>,
+    child: NodeId,
+    offset_x: f64,
+    offset_y: f64,
+    children: &BTreeMap<u64, Vec<NodeId>>,
+    out: &mut Vec<BoxNode>,
+) {
+    let Some(record) = records.get(&u64::from(child)).copied() else {
+        return;
+    };
+    if record.kind.starts_with("anonymous-table") {
+        let layout = tree
+            .layout(record.taffy)
+            .expect("layout anonymous table row");
+        let x = offset_x + f64::from(layout.location.x);
+        let y = offset_y + f64::from(layout.location.y);
+        if let Some(ids) = children.get(&u64::from(record.taffy)) {
+            for grandchild in ids {
+                append_child_box(records, tree, *grandchild, x, y, children, out);
+            }
+        }
+    } else {
+        out.push(absolute_box(
+            records, tree, record, offset_x, offset_y, children,
+        ));
+    }
+}
+
+fn absolute_box(
+    records: &BTreeMap<u64, &Record>,
+    tree: &TaffyTree<LeafContext>,
+    record: &Record,
+    offset_x: f64,
+    offset_y: f64,
+    children: &BTreeMap<u64, Vec<NodeId>>,
+) -> BoxNode {
+    let layout = tree.layout(record.taffy).expect("layout recorded node");
+    let width = f64::from(layout.size.width);
+    let height = f64::from(layout.size.height);
+    let mut x = offset_x + f64::from(layout.location.x);
+    let mut y = offset_y + f64::from(layout.location.y);
+    if let Some(length) = &record.translate_x {
+        if let Some(px) = crate::style::length_px_public(length, 16.0, width) {
+            x += px;
+        }
+    }
+    if let Some(length) = &record.translate_y {
+        if let Some(px) = crate::style::length_px_public(length, 16.0, height) {
+            y += px;
+        }
+    }
+    let mut out = BoxNode {
+        id: record.model_id.clone(),
+        kind: record.kind.clone(),
+        tag: record.tag.clone(),
+        x,
+        y,
+        width,
+        height,
+        border: EdgeSizes {
+            left: f64::from(layout.border.left),
+            top: f64::from(layout.border.top),
+            right: f64::from(layout.border.right),
+            bottom: f64::from(layout.border.bottom),
+        },
+        padding: EdgeSizes {
+            left: f64::from(layout.padding.left),
+            top: f64::from(layout.padding.top),
+            right: f64::from(layout.padding.right),
+            bottom: f64::from(layout.padding.bottom),
+        },
+        unresolved: record.unresolved.clone(),
+        text_lines: Vec::new(),
+        children: Vec::new(),
+    };
+    if let Some(ids) = children.get(&u64::from(record.taffy)) {
+        for child in ids {
+            append_child_box(records, tree, *child, x, y, children, &mut out.children);
+        }
+    }
+    if !record.inline_tokens.is_empty() {
+        let border_left = f64::from(layout.border.left);
+        let border_top = f64::from(layout.border.top);
+        let padding_left = f64::from(layout.padding.left);
+        let padding_top = f64::from(layout.padding.top);
+        let content_x = x + border_left + padding_left;
+        let content_y = y + border_top + padding_top;
+        let content_width = (out.width
+            - border_left
+            - f64::from(layout.border.right)
+            - padding_left
+            - f64::from(layout.padding.right))
+        .max(0.0);
+        let container_line_height = record
+            .inline_tokens
+            .iter()
+            .map(|token| token.line_height)
+            .fold(0.0f64, f64::max);
+        let content_height = (out.height
+            - border_top
+            - f64::from(layout.border.bottom)
+            - padding_top
+            - f64::from(layout.padding.bottom))
+        .max(0.0);
+        let fragment_x = border_left + padding_left;
+        let fragment_y = border_top + padding_top;
+        let text_lines = inline_text_fragments(
+            &record.inline_tokens,
+            content_width,
+            container_line_height,
+            record.inline_align.as_deref(),
+            record.inline_no_wrap,
+        );
+        let text_height = text_lines
+            .iter()
+            .map(|fragment| fragment.y + fragment.height)
+            .fold(0.0f64, f64::max);
+        let free_height = (content_height - text_height).max(0.0);
+        let vertical_shift = match record.inline_vertical_align.as_deref() {
+            Some("center") => free_height / 2.0,
+            Some("end") | Some("flex-end") => free_height,
+            _ => 0.0,
+        };
+        out.text_lines = text_lines
+            .into_iter()
+            .map(|mut fragment| {
+                fragment.x += fragment_x;
+                fragment.y += fragment_y + vertical_shift;
+                fragment.baseline += fragment_y + vertical_shift;
+                fragment
+            })
+            .collect();
+        if !record.inline_items.is_empty() {
+            let bounds = inline_item_bounds(
+                &record.inline_tokens,
+                record.inline_items.len(),
+                content_width,
+                container_line_height,
+                record.inline_align.as_deref(),
+                record.inline_no_wrap,
+            );
+            for (index, item) in record.inline_items.iter().enumerate() {
+                if let Some((left, top, right, bottom)) = bounds.get(index).copied().flatten() {
+                    out.children.push(BoxNode {
+                        id: item.id.clone(),
+                        kind: "element".to_owned(),
+                        tag: item.tag.clone(),
+                        x: content_x + left,
+                        y: content_y + top,
+                        width: right - left,
+                        height: bottom - top,
+                        border: EdgeSizes::default(),
+                        padding: EdgeSizes::default(),
+                        unresolved: item.unresolved.clone(),
+                        text_lines: Vec::new(),
+                        children: Vec::new(),
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+fn automatic_table_column_widths(
+    columns: &[TableColumnMeasure],
+    assignable_width: f64,
+) -> Vec<f64> {
+    let minimum_sum: f64 = columns.iter().map(|column| column.min_content).sum();
+    let maximum_sum: f64 = columns.iter().map(|column| column.max_content).sum();
+    if assignable_width <= minimum_sum || maximum_sum <= minimum_sum {
+        return columns.iter().map(|column| column.min_content).collect();
+    }
+    if assignable_width < maximum_sum {
+        let interpolate = (assignable_width - minimum_sum) / (maximum_sum - minimum_sum);
+        return columns
+            .iter()
+            .map(|column| {
+                column.min_content + (column.max_content - column.min_content) * interpolate
+            })
+            .collect();
+    }
+    let excess = assignable_width - maximum_sum;
+    columns
+        .iter()
+        .map(|column| column.max_content + excess * column.max_content / maximum_sum.max(1.0))
+        .collect()
+}
+
+fn apply_automatic_table_widths(
+    tree: &mut TaffyTree<LeafContext>,
+    plans: &[TableLayoutPlan],
+) -> Result<(), LayoutError> {
+    for plan in plans {
+        let table_layout = tree
+            .layout(plan.table)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        let assignable_width = (f64::from(table_layout.size.width)
+            - f64::from(table_layout.border.left)
+            - f64::from(table_layout.border.right)
+            - f64::from(table_layout.padding.left)
+            - f64::from(table_layout.padding.right))
+        .max(0.0);
+        let widths = automatic_table_column_widths(&plan.columns, assignable_width);
+        for row in &plan.rows {
+            let mut style = tree
+                .style(*row)
+                .cloned()
+                .map_err(|error| LayoutError(error.to_string()))?;
+            style.grid_template_columns = widths
+                .iter()
+                .map(|width| {
+                    taffy::GridTemplateComponent::Single(taffy::style_helpers::length(*width))
+                })
+                .collect();
+            tree.set_style(*row, style)
+                .map_err(|error| LayoutError(error.to_string()))?;
+        }
+    }
+    Ok(())
+}
+
+fn compute_tree_layout(
+    tree: &mut TaffyTree<LeafContext>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(), LayoutError> {
+    tree.compute_layout_with_measure(
+        root,
+        available,
+        |inputs: TaffyInput, _node, context, style| {
+            compute_leaf_layout(
+                inputs,
+                style,
+                |_, _| 0.0,
+                |known_dimensions, available_space| {
+                    let Some(context) = context else {
+                        return Size::zero();
+                    };
+                    if let Some((natural_width, natural_height)) = context.intrinsic {
+                        let ratio = if natural_width > 0.0 && natural_height > 0.0 {
+                            natural_height / natural_width
+                        } else {
+                            1.0
+                        };
+                        return match (known_dimensions.width, known_dimensions.height) {
+                            (Some(width), Some(height)) => Size { width, height },
+                            (Some(width), None) => Size {
+                                width,
+                                height: width * ratio as f32,
+                            },
+                            (None, Some(height)) => Size {
+                                width: height / ratio as f32,
+                                height,
+                            },
+                            (None, None) => Size {
+                                width: natural_width as f32,
+                                height: natural_height as f32,
+                            },
+                        };
+                    }
+                    let min_content = !context.no_wrap
+                        && matches!(available_space.width, AvailableSpace::MinContent);
+                    let width_limit = if context.no_wrap {
+                        None
+                    } else if min_content {
+                        Some(0.0)
+                    } else {
+                        available_space.width.into_option().map(f64::from)
+                    };
+                    let width_limit =
+                        width_limit.map(|width| (width - context.measure_insets.width).max(0.0));
+                    let fallback_line_height = effective_line_height(&context.style);
+                    let mut measured = if context.inline_tokens.is_empty() {
+                        measurer.measure(&context.text, &context.style, width_limit)
+                    } else {
+                        let (width, height) = measure_inline_tokens(
+                            &context.inline_tokens,
+                            width_limit,
+                            min_content,
+                            context.no_wrap,
+                            fallback_line_height,
+                        );
+                        TextMeasure {
+                            width,
+                            height,
+                            ascent: fallback_line_height * 0.8,
+                        }
+                    };
+                    if min_content && measured.width > 0.0 {
+                        measured =
+                            measurer.measure(&context.text, &context.style, Some(measured.width));
+                    }
+                    Size {
+                        width: known_dimensions
+                            .width
+                            .unwrap_or((measured.width + context.measure_insets.width) as f32),
+                        height: known_dimensions
+                            .height
+                            .unwrap_or((measured.height + context.measure_insets.height) as f32),
+                    }
+                },
+            )
+        },
+    )
+    .map_err(|error| LayoutError(error.to_string()))
+}
+
+#[derive(Clone, Copy)]
+struct SvgTransform {
+    scale: f64,
+    tx: f64,
+    ty: f64,
+}
+
+fn svg_points(text: &str) -> Vec<(f64, f64)> {
+    let numbers: Vec<f64> = text
+        .split(|ch: char| ch.is_whitespace() || ch == ',')
+        .filter_map(|part| part.parse::<f64>().ok())
+        .collect();
+    numbers
+        .chunks_exact(2)
+        .map(|pair| (pair[0], pair[1]))
+        .collect()
+}
+
+fn svg_path_bounds(data: &str) -> Option<(f64, f64, f64, f64)> {
+    #[derive(Clone, Copy)]
+    enum Token {
+        Command(char),
+        Number(f64),
+    }
+    let mut tokens = Vec::new();
+    let mut chars = data.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch.is_whitespace() || ch == ',' {
+            continue;
+        }
+        if ch.is_ascii_alphabetic() {
+            tokens.push(Token::Command(ch));
+            continue;
+        }
+        if ch.is_ascii_digit() || ch == '-' || ch == '+' || ch == '.' {
+            let mut text = String::from(ch);
+            while let Some(&next) = chars.peek() {
+                if next.is_ascii_digit()
+                    || next == '.'
+                    || ((next == '-' || next == '+')
+                        && matches!(text.chars().last(), Some('e' | 'E')))
+                    || ((next == 'e' || next == 'E') && !text.contains(['e', 'E']))
+                {
+                    text.push(next);
+                    chars.next();
+                } else {
+                    break;
+                }
+            }
+            if let Ok(number) = text.parse::<f64>() {
+                tokens.push(Token::Number(number));
+            }
+        }
+    }
+    fn number(tokens: &[Token], index: &mut usize) -> Option<f64> {
+        match tokens.get(*index) {
+            Some(Token::Number(value)) => {
+                *index += 1;
+                Some(*value)
+            }
+            _ => None,
+        }
+    }
+    let mut points: Vec<(f64, f64)> = Vec::new();
+    let mut index = 0usize;
+    let mut command: Option<char> = None;
+    let mut x = 0.0;
+    let mut y = 0.0;
+    let mut start_x = 0.0;
+    let mut start_y = 0.0;
+    while index < tokens.len() {
+        if let Some(Token::Command(next)) = tokens.get(index) {
+            command = Some(*next);
+            index += 1;
+        }
+        let Some(cmd) = command else { break };
+        let relative = cmd.is_ascii_lowercase();
+        let upper = cmd.to_ascii_uppercase();
+        if upper == 'Z' {
+            x = start_x;
+            y = start_y;
+            command = None;
+            continue;
+        }
+        let arity = match upper {
+            'M' | 'L' | 'T' => 2,
+            'H' | 'V' => 1,
+            'S' | 'Q' => 4,
+            'C' => 6,
+            'A' => 7,
+            _ => break,
+        };
+        if index + arity > tokens.len() {
+            break;
+        }
+        match upper {
+            'M' | 'L' | 'T' => {
+                let dx = number(&tokens, &mut index)?;
+                let dy = number(&tokens, &mut index)?;
+                let nx = if relative { x + dx } else { dx };
+                let ny = if relative { y + dy } else { dy };
+                points.push((nx, ny));
+                x = nx;
+                y = ny;
+                if upper == 'M' {
+                    start_x = x;
+                    start_y = y;
+                    command = Some(if relative { 'l' } else { 'L' });
+                } else {
+                    command = Some(cmd);
+                }
+            }
+            'H' => {
+                let dx = number(&tokens, &mut index)?;
+                x = if relative { x + dx } else { dx };
+                points.push((x, y));
+                command = Some(cmd);
+            }
+            'V' => {
+                let dy = number(&tokens, &mut index)?;
+                y = if relative { y + dy } else { dy };
+                points.push((x, y));
+                command = Some(cmd);
+            }
+            'S' | 'Q' | 'C' | 'A' => {
+                let values: Option<Vec<f64>> = (0..arity).try_fold(Vec::new(), |mut values, _| {
+                    number(&tokens, &mut index).map(|value| {
+                        values.push(value);
+                        values
+                    })
+                });
+                let values = values?;
+                if upper == 'A' {
+                    let nx = if relative { x + values[5] } else { values[5] };
+                    let ny = if relative { y + values[6] } else { values[6] };
+                    points.push((nx, ny));
+                    x = nx;
+                    y = ny;
+                } else {
+                    let pair_count = if upper == 'C' { 3 } else { 2 };
+                    for pair in 0..pair_count {
+                        let dx = values[pair * 2];
+                        let dy = values[pair * 2 + 1];
+                        let nx = if relative { x + dx } else { dx };
+                        let ny = if relative { y + dy } else { dy };
+                        points.push((nx, ny));
+                        if pair + 1 == pair_count {
+                            x = nx;
+                            y = ny;
+                        }
+                    }
+                }
+                command = Some(cmd);
+            }
+            _ => break,
+        }
+    }
+    let min_x = points.iter().map(|point| point.0).reduce(f64::min)?;
+    let max_x = points.iter().map(|point| point.0).reduce(f64::max)?;
+    let min_y = points.iter().map(|point| point.1).reduce(f64::min)?;
+    let max_y = points.iter().map(|point| point.1).reduce(f64::max)?;
+    Some((min_x, min_y, max_x - min_x, max_y - min_y))
+}
+
+fn svg_shape_local_bounds(element: &sm::Element) -> Option<(f64, f64, f64, f64)> {
+    fn prop(element: &sm::Element, name: &str, fallback: f64) -> f64 {
+        number_prop(element, name)
+            .or_else(|| number_prop(element, &name.replace('_', "-")))
+            .unwrap_or(fallback)
+    }
+    match element.tag.as_str() {
+        "rect" => Some((
+            prop(element, "x", 0.0),
+            prop(element, "y", 0.0),
+            prop(element, "width", 0.0),
+            prop(element, "height", 0.0),
+        )),
+        "circle" => {
+            let radius = prop(element, "r", 0.0);
+            Some((
+                prop(element, "cx", 0.0) - radius,
+                prop(element, "cy", 0.0) - radius,
+                radius * 2.0,
+                radius * 2.0,
+            ))
+        }
+        "ellipse" => {
+            let rx = prop(element, "rx", 0.0);
+            let ry = prop(element, "ry", 0.0);
+            Some((
+                prop(element, "cx", 0.0) - rx,
+                prop(element, "cy", 0.0) - ry,
+                rx * 2.0,
+                ry * 2.0,
+            ))
+        }
+        "line" => {
+            let x1 = prop(element, "x1", 0.0);
+            let y1 = prop(element, "y1", 0.0);
+            let x2 = prop(element, "x2", 0.0);
+            let y2 = prop(element, "y2", 0.0);
+            Some((x1.min(x2), y1.min(y2), (x2 - x1).abs(), (y2 - y1).abs()))
+        }
+        "polygon" | "polyline" => {
+            let text = element.props.get("points").and_then(literal_expr)?;
+            let points = svg_points(&text);
+            let min_x = points.iter().map(|point| point.0).reduce(f64::min)?;
+            let max_x = points.iter().map(|point| point.0).reduce(f64::max)?;
+            let min_y = points.iter().map(|point| point.1).reduce(f64::min)?;
+            let max_y = points.iter().map(|point| point.1).reduce(f64::max)?;
+            Some((min_x, min_y, max_x - min_x, max_y - min_y))
+        }
+        "path" => svg_path_bounds(&element.props.get("d").and_then(literal_expr)?),
+        _ => None,
+    }
+}
+
+fn svg_transform(element: &sm::Element, width: f64, height: f64) -> SvgTransform {
+    let fallback_width = number_prop(element, "width").unwrap_or(width.max(1.0));
+    let fallback_height = number_prop(element, "height").unwrap_or(height.max(1.0));
+    let view_box = element
+        .props
+        .get("viewBox")
+        .and_then(literal_expr)
+        .and_then(|text| {
+            let parts: Vec<f64> = text
+                .split_whitespace()
+                .filter_map(|part| part.parse().ok())
+                .collect();
+            (parts.len() == 4).then(|| (parts[0], parts[1], parts[2], parts[3]))
+        })
+        .unwrap_or((0.0, 0.0, fallback_width, fallback_height));
+    let scale = (width / view_box.2.max(0.0001)).min(height / view_box.3.max(0.0001));
+    SvgTransform {
+        scale,
+        tx: (width - view_box.2 * scale) / 2.0 - view_box.0 * scale,
+        ty: (height - view_box.3 * scale) / 2.0 - view_box.1 * scale,
+    }
+}
+
+fn apply_svg_child_geometry(
+    element: &sm::Element,
+    box_node: &mut BoxNode,
+    svg_x: f64,
+    svg_y: f64,
+    transform: SvgTransform,
+) {
+    if let Some((x, y, width, height)) = svg_shape_local_bounds(element) {
+        box_node.x = svg_x + x * transform.scale + transform.tx;
+        box_node.y = svg_y + y * transform.scale + transform.ty;
+        box_node.width = width * transform.scale;
+        box_node.height = height * transform.scale;
+    }
+    for child_box in &mut box_node.children {
+        if let Some(child_element) = element.children.iter().find_map(|child| {
+            if let sm::Node::Element(candidate) = child
+                && candidate.id == child_box.id
+            {
+                Some(candidate)
+            } else {
+                None
+            }
+        }) {
+            apply_svg_child_geometry(child_element, child_box, svg_x, svg_y, transform);
+        }
+    }
+}
+
+fn apply_svg_geometry(box_node: &mut BoxNode, node: &sm::Node) {
+    if let sm::Node::Element(element) = node
+        && element.id == box_node.id
+    {
+        if element.tag == "svg" {
+            let transform = svg_transform(element, box_node.width, box_node.height);
+            for child_box in &mut box_node.children {
+                if let Some(child_element) = element.children.iter().find_map(|child| {
+                    if let sm::Node::Element(candidate) = child
+                        && candidate.id == child_box.id
+                    {
+                        Some(candidate)
+                    } else {
+                        None
+                    }
+                }) {
+                    apply_svg_child_geometry(
+                        child_element,
+                        child_box,
+                        box_node.x,
+                        box_node.y,
+                        transform,
+                    );
+                }
+            }
+        }
+        for child_box in &mut box_node.children {
+            if let Some(child_node) = element.children.iter().find(|child| match child {
+                sm::Node::Element(element) => element.id == child_box.id,
+                sm::Node::Text(text) => text.id == child_box.id,
+                sm::Node::Fragment(fragment) => fragment.id == child_box.id,
+                sm::Node::Placeholder(placeholder) => placeholder.id == child_box.id,
+                sm::Node::Layer(layer) => layer.id == child_box.id,
+                _ => false,
+            }) {
+                apply_svg_geometry(child_box, child_node);
+            }
+        }
+    }
+}
+
+fn calc_length_property_name(property: sm::StyleProperty) -> Option<&'static str> {
+    Some(match property {
+        sm::StyleProperty::Width => "width",
+        sm::StyleProperty::Height => "height",
+        sm::StyleProperty::MinWidth => "minWidth",
+        sm::StyleProperty::MaxWidth => "maxWidth",
+        sm::StyleProperty::MinHeight => "minHeight",
+        sm::StyleProperty::MaxHeight => "maxHeight",
+        sm::StyleProperty::Top => "top",
+        sm::StyleProperty::Right => "right",
+        sm::StyleProperty::Bottom => "bottom",
+        sm::StyleProperty::Left => "left",
+        _ => return None,
+    })
+}
+
+fn horizontal_calc_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::Width
+            | sm::StyleProperty::MinWidth
+            | sm::StyleProperty::MaxWidth
+            | sm::StyleProperty::Left
+            | sm::StyleProperty::Right
+    )
+}
+
+fn vertical_calc_property(property: sm::StyleProperty) -> bool {
+    matches!(
+        property,
+        sm::StyleProperty::Height
+            | sm::StyleProperty::MinHeight
+            | sm::StyleProperty::MaxHeight
+            | sm::StyleProperty::Top
+            | sm::StyleProperty::Bottom
+    )
+}
+
+fn set_resolved_calc_length(taffy_style: &mut taffy::Style, property: sm::StyleProperty, px: f64) {
+    let size_px = px.max(0.0) as f32;
+    match property {
+        sm::StyleProperty::Width => taffy_style.size.width = Dimension::length(size_px),
+        sm::StyleProperty::Height => taffy_style.size.height = Dimension::length(size_px),
+        sm::StyleProperty::MinWidth => {
+            taffy_style.min_size.width = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MinHeight => {
+            taffy_style.min_size.height = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MaxWidth => {
+            taffy_style.max_size.width = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::MaxHeight => {
+            taffy_style.max_size.height = LengthPercentageAuto::length(size_px)
+        }
+        sm::StyleProperty::Top => taffy_style.inset.top = LengthPercentageAuto::length(px as f32),
+        sm::StyleProperty::Right => {
+            taffy_style.inset.right = LengthPercentageAuto::length(px as f32)
+        }
+        sm::StyleProperty::Bottom => {
+            taffy_style.inset.bottom = LengthPercentageAuto::length(px as f32)
+        }
+        sm::StyleProperty::Left => taffy_style.inset.left = LengthPercentageAuto::length(px as f32),
+        _ => {}
+    }
+}
+
+fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
+    let mut parent = records[index].parent;
+    while let Some(taffy) = parent {
+        let parent_index = records.iter().position(|record| record.taffy == taffy)?;
+        let candidate = &records[parent_index];
+        if candidate.positioned || candidate.transformed {
+            return Some(parent_index);
+        }
+        parent = candidate.parent;
+    }
+    None
+}
+
+fn dimension_resolution_is_proven(record: &Record, horizontal: bool) -> bool {
+    let prefixes: &[&str] = if horizontal {
+        &["width:", "minWidth:", "maxWidth:"]
+    } else {
+        &["height:", "minHeight:", "maxHeight:"]
+    };
+    !record
+        .unresolved
+        .iter()
+        .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+}
+
+// CSS Values 4 resolves a length-percentage calc once its percentage basis is definite:
+// <https://www.w3.org/TR/css-values-4/#calc-computed-value>. For absolutely positioned boxes the
+// containing block is the padding box of the nearest positioned ancestor (CSS Sizing 3 §2.1,
+// <https://www.w3.org/TR/css-sizing-3/#containing-block>). That box is independent of the
+// out-of-flow child, so a first layout pass proves the basis without turning unknown into zero.
+fn resolve_absolute_percentage_calcs(
+    builder: &mut Builder<'_>,
+    viewport: Size2,
+) -> Result<bool, LayoutError> {
+    let mut updates = Vec::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        let absolute = record.position.as_deref() == Some("absolute");
+        if record.unresolved_values.is_empty() {
+            continue;
+        }
+        let (basis_width, basis_height) = if !absolute {
+            (Some(0.0), Some(0.0))
+        } else if let Some(parent_index) = absolute_containing_block_index(&builder.records, index)
+        {
+            let parent = &builder.records[parent_index];
+            let layout = builder
+                .tree
+                .layout(parent.taffy)
+                .map_err(|error| LayoutError(error.to_string()))?;
+            let width = f64::from(layout.size.width)
+                - f64::from(layout.border.left)
+                - f64::from(layout.border.right);
+            let height = f64::from(layout.size.height)
+                - f64::from(layout.border.top)
+                - f64::from(layout.border.bottom);
+            (
+                (width >= 0.0 && dimension_resolution_is_proven(parent, true)).then_some(width),
+                (height >= 0.0 && dimension_resolution_is_proven(parent, false)).then_some(height),
+            )
+        } else {
+            (Some(viewport.width), Some(viewport.height))
+        };
+        for (property, value) in &record.unresolved_values {
+            let horizontal = horizontal_calc_property(*property);
+            let vertical = vertical_calc_property(*property);
+            if !horizontal && !vertical {
+                continue;
+            }
+            let Some(text) = unresolved_calc_text(value) else {
+                continue;
+            };
+            let basis = if horizontal {
+                basis_width
+            } else {
+                basis_height
+            };
+            let Some(basis) = basis.filter(|basis| basis.is_finite()) else {
+                continue;
+            };
+            let mut record_env = builder.env;
+            record_env.font = record.font;
+            let Some((px, percent)) =
+                parse_calc_length_parts(text, record_env, record.font_size, basis)
+            else {
+                continue;
+            };
+            if !absolute && percent != 0.0 {
+                continue;
+            }
+            let resolved = px + percent * basis / 100.0;
+            if !resolved.is_finite() {
+                continue;
+            }
+            updates.push((record.taffy, *property, resolved));
+        }
+    }
+    if updates.is_empty() {
+        return Ok(false);
+    }
+    let mut changed = Vec::new();
+    for (taffy, property, px) in updates {
+        let mut taffy_style = builder
+            .tree
+            .style(taffy)
+            .cloned()
+            .map_err(|error| LayoutError(error.to_string()))?;
+        set_resolved_calc_length(&mut taffy_style, property, px);
+        builder
+            .tree
+            .set_style(taffy, taffy_style)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        changed.push((taffy, property));
+    }
+    for (taffy, property) in changed {
+        if let Some(record) = builder
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == taffy)
+        {
+            record.unresolved_values.remove(&property);
+            if let Some(name) = calc_length_property_name(property) {
+                let prefix = format!("{name}:");
+                record
+                    .unresolved
+                    .retain(|entry| !entry.starts_with(&prefix));
+            }
+        }
+    }
+    Ok(true)
+}
+
+pub fn layout_model(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<BoxTree, LayoutError> {
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.id == input.component)
+        .ok_or_else(|| LayoutError(format!("component not found: {}", input.component)))?;
+    let root_font_size = input
+        .root_font_size
+        .or_else(|| {
+            model.document_style.as_ref().and_then(|style| {
+                style.root_font_size.as_ref().and_then(|length| {
+                    if length.unit == sm::LengthUnit::Px {
+                        Some(length.value)
+                    } else {
+                        None
+                    }
+                })
+            })
+        })
+        .unwrap_or(16.0);
+    let dark = input
+        .color_scheme
+        .as_deref()
+        .map(|scheme| scheme == "dark")
+        .or_else(|| {
+            model.document_style.as_ref().and_then(|style| {
+                style
+                    .color_scheme
+                    .map(|scheme| matches!(scheme, sm::ColorScheme::Dark))
+            })
+        })
+        .unwrap_or(false);
+    let env = LayoutEnvironment {
+        width: input.width,
+        height: input.height,
+        root_font_size,
+        font_scale: input.font_scale.unwrap_or(1.0),
+        dark,
+        font: FontUnitMetrics::default(),
+    };
+    let mut document_values = ComputedStyle::default();
+    if let Some(document) = &model.document_style {
+        if let Some(root) = &document.root {
+            document_values = compute_style(&root.style, &document_values, env);
+        }
+        if let Some(body) = &document.body {
+            document_values = compute_style(&body.style, &document_values, env);
+        }
+    }
+    let mut builder = Builder {
+        env,
+        tree: TaffyTree::new(),
+        records: Vec::new(),
+        measurer,
+        table_columns: None,
+        tables: Vec::new(),
+        table_row_column: None,
+        table_roles: BTreeMap::new(),
+        child_item_context: Vec::new(),
+        root_line_height: None,
+        root_element_seen: false,
+    };
+    builder.tree.disable_rounding();
+    let roots = builder.build_node(&component.root, &document_values, None);
+    let Some(root) = roots.first().copied() else {
+        return Err(LayoutError(
+            "component expands to no layout nodes".to_owned(),
+        ));
+    };
+    let mut root_style = builder
+        .tree
+        .style(root)
+        .cloned()
+        .map_err(|error| LayoutError(error.to_string()))?;
+    if root_style.size.width == Dimension::auto() {
+        root_style.size.width = Dimension::length(input.width as f32);
+    }
+    builder
+        .tree
+        .set_style(root, root_style)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let available = Size {
+        width: AvailableSpace::Definite(input.width as f32),
+        height: AvailableSpace::Definite(input.height as f32),
+    };
+    compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    if !builder.tables.is_empty() {
+        let plans = builder.tables.clone();
+        apply_automatic_table_widths(&mut builder.tree, &plans)?;
+        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    }
+    if resolve_absolute_percentage_calcs(
+        &mut builder,
+        Size2 {
+            width: input.width,
+            height: input.height,
+        },
+    )? {
+        compute_tree_layout(&mut builder.tree, root, available, builder.measurer)?;
+    }
+    let mut by_id = BTreeMap::new();
+    let mut children: BTreeMap<u64, Vec<NodeId>> = BTreeMap::new();
+    for record in &builder.records {
+        by_id.insert(u64::from(record.taffy), record);
+        if let Some(parent) = record.parent {
+            children
+                .entry(u64::from(parent))
+                .or_default()
+                .push(record.taffy);
+        }
+    }
+    let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
+        return Err(LayoutError("root layout record missing".to_owned()));
+    };
+    let mut root_box = absolute_box(&by_id, &builder.tree, root_record, 0.0, 0.0, &children);
+    apply_svg_geometry(&mut root_box, &component.root);
+    Ok(BoxTree {
+        component: input.component.clone(),
+        viewport: Size2 {
+            width: input.width,
+            height: input.height,
+        },
+        root: root_box,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::measure::DeterministicTextMeasurer;
+
+    fn test_text_style() -> TextStyle {
+        TextStyle {
+            font: TextFont {
+                family: "test".to_owned(),
+                size: 10.0,
+                weight: 400.0,
+                italic: false,
+                letter_spacing: 0.0,
+            },
+            line_height: Some(12.0),
+            white_space: "normal".to_owned(),
+        }
+    }
+
+    fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
+        InlineToken {
+            segments: vec![InlineSegment {
+                item,
+                node_id: None,
+                text: "x".to_owned(),
+                width,
+                height: 10.0,
+                ascent: 8.0,
+                layout_ascent: 8.0,
+                layout_descent: 2.0,
+                style: test_text_style(),
+            }],
+            width,
+            line_height: 12.0,
+            space,
+            preserved_space: false,
+            hard_break: false,
+        }
+    }
+
+    fn location() -> sm::Location {
+        sm::Location {
+            file: "test.html".to_owned(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 0,
+        }
+    }
+
+    fn element(id: &str, tag: &str, children: Vec<sm::Node>) -> sm::Element {
+        sm::Element {
+            prop_sources: Vec::new(),
+            id: id.to_owned(),
+            tag: tag.to_owned(),
+            role: None,
+            module: None,
+            package: None,
+            props: BTreeMap::new(),
+            class_evidence: None,
+            style: Vec::new(),
+            unresolved_style: Vec::new(),
+            children,
+            location: location(),
+        }
+    }
+
+    fn text(id: &str, value: &str) -> sm::Node {
+        sm::Node::Text(sm::Text {
+            id: id.to_owned(),
+            parts: vec![sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }],
+            location: location(),
+        })
+    }
+
+    fn declaration(property: sm::StyleProperty, value: sm::StyleValue) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            property,
+            value,
+            when: None,
+            provenance: None,
+            cascade: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: String::new(),
+                location: location(),
+            },
+        }
+    }
+
+    fn keyword(value: &str) -> sm::StyleValue {
+        sm::StyleValue::Keyword {
+            value: value.to_owned(),
+        }
+    }
+
+    fn px(value: f64) -> sm::StyleValue {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }
+    }
+
+    fn length(value: f64, unit: sm::LengthUnit) -> sm::StyleValue {
+        sm::StyleValue::Length { value, unit }
+    }
+
+    fn displayed(mut element: sm::Element, display: &str) -> sm::Element {
+        element
+            .style
+            .push(declaration(sm::StyleProperty::Display, keyword(display)));
+        element
+    }
+
+    fn table_cell(id: &str, tag: &str, value: &str) -> sm::Element {
+        displayed(
+            element(id, tag, vec![text(&format!("{id}-text"), value)]),
+            "table-cell",
+        )
+    }
+
+    fn table_row(id: &str, cells: Vec<sm::Element>) -> sm::Element {
+        displayed(
+            element(id, "tr", cells.into_iter().map(sm::Node::Element).collect()),
+            "table-row",
+        )
+    }
+
+    fn table_group(id: &str, tag: &str, display: &str, rows: Vec<sm::Element>) -> sm::Element {
+        displayed(
+            element(id, tag, rows.into_iter().map(sm::Node::Element).collect()),
+            display,
+        )
+    }
+
+    fn test_model(root: sm::Element) -> sm::SourceModel {
+        sm::SourceModel {
+            schema_version: sm::SCHEMA_VERSION,
+            extractor: sm::Extractor {
+                name: "layout-test".to_owned(),
+                version: "0".to_owned(),
+            },
+            files: Vec::new(),
+            screens: Vec::new(),
+            components: vec![sm::Component {
+                id: "component".to_owned(),
+                name: "Component".to_owned(),
+                location: location(),
+                slots: Vec::new(),
+                root: sm::Node::Element(root),
+            }],
+            document_style: None,
+            built_css_cascade: None,
+            motion: Vec::new(),
+            item_schemas: Vec::new(),
+            tokens: Vec::new(),
+            edges: Vec::new(),
+            diagnostics: Vec::new(),
+            mock_values: Vec::new(),
+            viewport_values: Vec::new(),
+            environment: None,
+        }
+    }
+
+    fn layout_test_tree(root: sm::Element) -> BoxTree {
+        let model = test_model(root);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            color_scheme: None,
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        layout_model(&model, &input, &mut measurer).expect("layout test model")
+    }
+
+    fn flatten_boxes<'n>(node: &'n BoxNode, out: &mut Vec<&'n BoxNode>) {
+        out.push(node);
+        for child in &node.children {
+            flatten_boxes(child, out);
+        }
+    }
+
+    fn box_by_id<'n>(tree: &'n BoxTree, id: &str) -> &'n BoxNode {
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        boxes
+            .into_iter()
+            .find(|node| node.id == id)
+            .unwrap_or_else(|| panic!("missing box {id}"))
+    }
+
+    fn select_fixture(id: &str) -> sm::Element {
+        element(
+            id,
+            "select",
+            vec![
+                sm::Node::Element(element(
+                    "short-option",
+                    "option",
+                    vec![text("short-text", "A")],
+                )),
+                sm::Node::Element(element(
+                    "long-option",
+                    "option",
+                    vec![text("long-text", "Long language")],
+                )),
+            ],
+        )
+    }
+
+    #[test]
+    fn font_relative_lengths_resolve_from_measurer_metrics() {
+        let mut wide = element("ch-width", "div", Vec::new());
+        wide.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(10.0, sm::LengthUnit::Ch),
+        ));
+        wide.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(2.0, sm::LengthUnit::Lh),
+        ));
+        let mut water = element("ic-width", "div", Vec::new());
+        water.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(3.0, sm::LengthUnit::Ic),
+        ));
+        water
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(wide), sm::Node::Element(water)],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let ch = box_by_id(&tree, "ch-width");
+        assert!((ch.width - 52.0).abs() < 0.001, "{ch:?}");
+        assert!((ch.height - 24.0).abs() < 0.001, "{ch:?}");
+        let ic = box_by_id(&tree, "ic-width");
+        assert!((ic.width - 30.0).abs() < 0.001, "{ic:?}");
+    }
+
+    #[test]
+    fn root_line_height_unit_uses_the_root_computed_line_height() {
+        let mut child = element("rlh-width", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(2.0, sm::LengthUnit::Rlh),
+        ));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(15.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "rlh-width");
+        assert!((child.width - 30.0).abs() < 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn percentless_font_calc_resolves_after_layout() {
+        let mut child = element("calc-ch", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(2ch + 4px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-ch");
+        assert!((child.width - 14.4).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn percent_font_calc_stays_unresolved_for_normal_flow() {
+        let mut child = element("calc-percent", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 2ch)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-percent");
+        assert!(!child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn unknown_font_metrics_stay_unknown() {
+        let mut child = element("unknown-ex", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(4.0, sm::LengthUnit::Ex),
+        ));
+        child.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(4.0, sm::LengthUnit::Cap),
+        ));
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "unknown-ex");
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "width: font metric ex is unknown"),
+            "{child:?}"
+        );
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "height: font metric cap is unknown"),
+            "{child:?}"
+        );
+    }
+
+    #[test]
+    fn font_size_ch_uses_parent_metrics_and_computes_to_absolute_length() {
+        let mut grandchild = element("grandchild", "div", vec![text("grandchild-text", "x")]);
+        grandchild
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, keyword("inherit")));
+        let mut child = element("child", "div", vec![sm::Node::Element(grandchild)]);
+        child.style.push(declaration(
+            sm::StyleProperty::FontSize,
+            length(2.0, sm::LengthUnit::Ch),
+        ));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let grandchild = box_by_id(&tree, "grandchild");
+        let size = grandchild.text_lines[0].style.font.size;
+        assert!((size - 10.4).abs() < 0.001, "{grandchild:?}");
+    }
+
+    #[test]
+    fn calc_parser_resolves_font_relative_units_with_element_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics {
+                ch: Some(5.2),
+                ex: None,
+                cap: None,
+                ic: Some(10.0),
+                lh: Some(12.0),
+                rlh: Some(15.0),
+            },
+        };
+        let px = parse_calc_length("calc(10ch + 2px)", env, 10.0, 0.0).expect("calc");
+        assert!((px - 54.0).abs() < 0.001);
+        assert_eq!(parse_calc_length("calc(1ex + 2px)", env, 10.0, 0.0), None);
+    }
+
+    #[test]
+    fn closed_select_is_a_leaf_without_option_boxes() {
+        let mut select = select_fixture("language-select");
+        select
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(select)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Direction, keyword("row")));
+        let tree = layout_test_tree(root);
+        let select_box = box_by_id(&tree, "language-select");
+        assert!(select_box.children.is_empty(), "{select_box:?}");
+        assert!(select_box.width > 60.0, "{select_box:?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.tag.as_deref() == Some("option"))
+        );
+    }
+
+    #[test]
+    fn inline_closed_select_is_atomic_and_hides_option_text() {
+        let mut select = select_fixture("language-select");
+        select
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let mut root = element(
+            "root",
+            "div",
+            vec![
+                text("before", "before "),
+                sm::Node::Element(select),
+                text("after", " after"),
+            ],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let select_box = box_by_id(&tree, "language-select");
+        assert!(select_box.children.is_empty(), "{select_box:?}");
+        assert!(select_box.width > 60.0, "{select_box:?}");
+        let root_box = box_by_id(&tree, "root");
+        let painted = root_box
+            .text_lines
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect::<String>();
+        assert!(!painted.contains('\u{feff}'), "{painted:?}");
+        assert!(!painted.contains("Long language"), "{painted:?}");
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.tag.as_deref() == Some("option"))
+        );
+    }
+
+    #[test]
+    fn normal_white_space_collapses_markup_formatting() {
+        assert_eq!(
+            collapse_white_space("\n            2D Screen Map\n          ", "normal"),
+            "2D Screen Map"
+        );
+        assert_eq!(collapse_white_space("a  b\n c", "normal"), "a b c");
+        assert_eq!(collapse_white_space("a  b\n c", "pre"), "a  b\n c");
+    }
+
+    #[test]
+    fn inline_space_inside_an_inline_element_contributes_to_its_bounds() {
+        let tokens = vec![
+            token(Some(1), 10.0, false),
+            token(Some(0), 4.0, true),
+            token(Some(0), 5.0, false),
+            token(Some(0), 4.0, true),
+            token(Some(2), 10.0, false),
+        ];
+        let bounds = inline_item_bounds(&tokens, 3, 200.0, 12.0, None, false);
+        let (x, _, right, _) = bounds[0].expect("separator bounds");
+        assert_eq!(right - x, 13.0);
+    }
+
+    #[test]
+    fn inline_leaf_measurement_preserves_boundary_spaces() {
+        assert_eq!(collapse_leaf_white_space(" · ", "normal", true), " · ");
+        assert_eq!(
+            collapse_leaf_white_space("  a  b  ", "normal", true),
+            " a b "
+        );
+        assert_eq!(collapse_leaf_white_space(" · ", "normal", false), "·");
+        assert_eq!(collapse_leaf_white_space("\n  a  \n", "normal", true), "a");
+    }
+
+    #[test]
+    fn mixed_inline_tokens_wrap_at_soft_spaces() {
+        let tokens = vec![
+            token(None, 30.0, false),
+            token(None, 5.0, true),
+            token(Some(0), 30.0, false),
+        ];
+        let (width, height) = measure_inline_tokens(&tokens, Some(35.0), false, false, 12.0);
+        assert_eq!(width, 30.0);
+        assert_eq!(height, 24.0);
+    }
+
+    fn sized_text_root(id: &str, value: &str, width: f64) -> sm::Element {
+        let mut root = element(id, "div", vec![text("copy", value)]);
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(width)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        root
+    }
+
+    #[test]
+    fn text_transform_uppercase_changes_measured_and_rendered_text() {
+        let mut root = sized_text_root("root", "aa bb", 100.0);
+        root.style.push(declaration(
+            sm::StyleProperty::TextTransform,
+            keyword("uppercase"),
+        ));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "AA BB");
+    }
+
+    #[test]
+    fn text_line_fragments_wrap_at_soft_spaces() {
+        let tree = layout_test_tree(sized_text_root("root", "aa bb cc", 20.0));
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["aa", "bb", "cc"]
+        );
+        assert_eq!(
+            lines.iter().map(|line| line.line).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
+    }
+
+    #[test]
+    fn text_line_fragments_apply_center_alignment() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style
+            .push(declaration(sm::StyleProperty::TextAlign, keyword("center")));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 44.8).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_use_flex_item_alignment_for_direct_text() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style.push(declaration(
+            sm::StyleProperty::Display,
+            keyword("inline-flex"),
+        ));
+        root.style.push(declaration(
+            sm::StyleProperty::JustifyContent,
+            keyword("center"),
+        ));
+        root.style.push(declaration(
+            sm::StyleProperty::AlignItems,
+            keyword("center"),
+        ));
+        root.style
+            .push(declaration(sm::StyleProperty::Height, px(40.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(20.0)));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 44.8).abs() < 0.01, "{:?}", lines[0]);
+        assert!((lines[0].y - 10.0).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_apply_right_alignment() {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style
+            .push(declaration(sm::StyleProperty::TextAlign, keyword("right")));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].x - 89.6).abs() < 0.01, "{:?}", lines[0]);
+    }
+
+    #[test]
+    fn text_line_fragments_preserve_pre_lines_and_nowrap_stays_one_line() {
+        let mut pre = sized_text_root("pre-root", "a\nb", 30.0);
+        pre.style
+            .push(declaration(sm::StyleProperty::WhiteSpace, keyword("pre")));
+        let tree = layout_test_tree(pre);
+        let pre_lines = &box_by_id(&tree, "pre-root").text_lines;
+        assert_eq!(
+            pre_lines
+                .iter()
+                .map(|line| (line.line, line.text.as_str()))
+                .collect::<Vec<_>>(),
+            vec![(0, "a"), (1, "b")]
+        );
+
+        let mut nowrap = sized_text_root("nowrap-root", "aa bb cc", 20.0);
+        nowrap.style.push(declaration(
+            sm::StyleProperty::WhiteSpace,
+            keyword("nowrap"),
+        ));
+        let tree = layout_test_tree(nowrap);
+        let nowrap_lines = &box_by_id(&tree, "nowrap-root").text_lines;
+        assert_eq!(nowrap_lines.len(), 1);
+        assert_eq!(nowrap_lines[0].text, "aa bb cc");
+    }
+
+    #[test]
+    fn text_line_fragments_keep_mixed_inline_runs_on_one_line() {
+        let mut strong = element("strong", "strong", vec![text("strong-text", "bold")]);
+        strong.style.push(declaration(
+            sm::StyleProperty::FontWeight,
+            sm::StyleValue::Number { value: 700.0 },
+        ));
+        let mut root = element(
+            "root",
+            "div",
+            vec![
+                text("plain-before", "hello "),
+                sm::Node::Element(strong),
+                text("plain-after", " tail"),
+            ],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::Width, px(300.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert!(lines.len() >= 3, "{lines:?}");
+        assert!(lines.iter().all(|line| line.line == 0));
+        assert!(
+            lines
+                .windows(2)
+                .all(|pair| (pair[0].baseline - pair[1].baseline).abs() <= 0.01)
+        );
+        assert_eq!(lines[0].text, "hello ");
+        assert_eq!(
+            lines
+                .iter()
+                .map(|line| line.text.as_str())
+                .collect::<String>(),
+            "hello bold tail"
+        );
+        assert!(lines.iter().any(|line| line.text == "bold"
+            && line.style.font.weight == 700.0
+            && line.x > lines[0].x));
+    }
+
+    #[test]
+    fn text_line_fragments_wrap_cjk_text_at_unicode_opportunities() {
+        let tree = layout_test_tree(sized_text_root("root", "漢字漢字", 35.0));
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert_eq!(lines.len(), 2, "{lines:?}");
+        assert_eq!(lines[0].text.chars().count(), 3);
+        assert_eq!(lines[1].text.chars().count(), 1);
+    }
+
+    #[test]
+    fn button_content_is_not_treated_as_intrinsically_replaced() {
+        let button = element("button", "button", vec![text("text", "Open")]);
+        assert_eq!(replaced_intrinsic(&button), None);
+    }
+
+    struct NormalMetricsMeasurer;
+
+    impl TextMeasurer for NormalMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            TextMeasure {
+                width: text.chars().count() as f64 * style.font.size * 0.5,
+                height: 17.0,
+                ascent: 13.0,
+            }
+        }
+    }
+
+    #[test]
+    fn inline_normal_line_height_comes_from_the_measurer() {
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut measurer = NormalMetricsMeasurer;
+        let (_, tokens) =
+            inline_content_for(&[text("t1", "normal")], &inherited, env, &mut measurer);
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(tokens[0].line_height, 17.0);
+        assert_eq!(tokens[0].segments[0].height, 17.0);
+    }
+
+    #[test]
+    fn hyphenated_words_expose_soft_wrap_opportunities() {
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (items, tokens) =
+            inline_content_for(&[text("t1", "dui-core")], &inherited, env, &mut measurer);
+        assert!(items.is_empty());
+        assert_eq!(tokens.len(), 2);
+        assert!(!tokens[0].space);
+        assert!(!tokens[1].space);
+        assert!(tokens[0].width < tokens[0].width + tokens[1].width);
+    }
+
+    #[test]
+    fn atomic_inline_blocks_keep_spaces_together_and_include_box_extras() {
+        let mut span = element("badge", "span", vec![text("badge-text", "None (0)")]);
+        span.style = vec![
+            declaration(
+                sm::StyleProperty::Display,
+                sm::StyleValue::Keyword {
+                    value: "inline-block".to_owned(),
+                },
+            ),
+            declaration(sm::StyleProperty::PaddingStart, px(8.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(8.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(2.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(2.0)),
+            declaration(sm::StyleProperty::BorderLeftWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderRightWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderTopWidth, px(1.0)),
+            declaration(sm::StyleProperty::BorderBottomWidth, px(1.0)),
+        ];
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let (items, tokens) =
+            inline_content_for(&[sm::Node::Element(span)], &inherited, env, &mut measurer);
+        assert_eq!(items.len(), 1);
+        assert!(items[0].atomic);
+        assert_eq!(tokens.len(), 1);
+        assert_eq!(
+            tokens[0].segments.first().map(|segment| segment.width),
+            Some(9.0)
+        );
+        assert_eq!(
+            tokens[0].segments.last().map(|segment| segment.width),
+            Some(9.0)
+        );
+        assert!((tokens[0].line_height - 25.2).abs() < 0.001);
+        let layout_height = tokens[0]
+            .segments
+            .iter()
+            .map(|segment| segment.layout_ascent + segment.layout_descent)
+            .fold(0.0f64, f64::max);
+        assert!((layout_height - 25.2).abs() < 0.001);
+    }
+
+    struct BrowserRoundedMetricsMeasurer;
+
+    impl TextMeasurer for BrowserRoundedMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let height = style.line_height.unwrap_or(16.0);
+            TextMeasure {
+                width: text.chars().count() as f64 * 5.0,
+                height,
+                ascent: height * 0.75,
+            }
+        }
+
+        fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+            if style.font.family == "mono" {
+                Some((12.6, 3.3))
+            } else {
+                Some((13.4, 2.6))
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_line_height_uses_integral_font_metrics_for_half_leading() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(13.5)),
+                declaration(sm::StyleProperty::LineHeight, px(20.925)),
+                declaration(sm::StyleProperty::FontFamily, keyword("sans")),
+            ],
+            &empty,
+            env,
+        );
+        let mut mono = element("mono", "code", vec![text("mono-text", "code")]);
+        mono.style
+            .push(declaration(sm::StyleProperty::FontFamily, keyword("mono")));
+        let nodes = vec![text("plain", "plain"), sm::Node::Element(mono)];
+        let mut measurer = BrowserRoundedMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 20.925);
+        assert!(
+            (height - 20.925).abs() < 0.001,
+            "raw fractional metrics would expand this mixed-font line to 21.275px; got {height}"
+        );
+    }
+
+    struct FallbackAwareMetricsMeasurer;
+
+    impl FallbackAwareMetricsMeasurer {
+        const PRIMARY_ASCENT: f64 = 10.997314453125;
+        const PRIMARY_DESCENT: f64 = 2.3994140625;
+        const FALLBACK_ASCENT: f64 = 10.23752074688673;
+        const FALLBACK_DESCENT: f64 = 3.41250691562891;
+
+        fn uses_fallback(text: &str) -> bool {
+            text.chars().any(|ch| !ch.is_ascii())
+        }
+
+        fn shaped_metrics(text: &str) -> (f64, f64) {
+            if Self::uses_fallback(text) {
+                (Self::FALLBACK_ASCENT, Self::FALLBACK_DESCENT)
+            } else {
+                (Self::PRIMARY_ASCENT, Self::PRIMARY_DESCENT)
+            }
+        }
+    }
+
+    impl TextMeasurer for FallbackAwareMetricsMeasurer {
+        fn measure(
+            &mut self,
+            text: &str,
+            style: &TextStyle,
+            _available_width: Option<f64>,
+        ) -> TextMeasure {
+            let (ascent, descent) = Self::shaped_metrics(text);
+            TextMeasure {
+                width: text.chars().count() as f64 * 5.0,
+                height: style.line_height.unwrap_or(ascent + descent),
+                ascent,
+            }
+        }
+
+        fn shaped_font_metrics(&mut self, text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+            Some(Self::shaped_metrics(text))
+        }
+
+        fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
+            Some((Self::PRIMARY_ASCENT, Self::PRIMARY_DESCENT))
+        }
+    }
+
+    #[test]
+    fn explicit_line_height_ignores_glyph_fallback_font_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(11.375)),
+                declaration(sm::StyleProperty::LineHeight, px(16.25)),
+                declaration(sm::StyleProperty::FontFamily, keyword("primary")),
+            ],
+            &empty,
+            env,
+        );
+        let nodes = vec![text("cjk", "한"), text("latin", ".")];
+        let mut measurer = FallbackAwareMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, 16.25);
+        assert!(
+            (height - 16.25).abs() < 0.001,
+            "mixing first-font ascent with fallback descent would expand the line to 17.25px; got {height}"
+        );
+    }
+
+    #[test]
+    fn normal_line_height_keeps_shaped_fallback_font_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let empty = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let inherited = compute_style(
+            &[
+                declaration(sm::StyleProperty::FontSize, px(11.375)),
+                declaration(sm::StyleProperty::FontFamily, keyword("primary")),
+            ],
+            &empty,
+            env,
+        );
+        let nodes = vec![text("cjk", "한"), text("latin", ".")];
+        let mut measurer = FallbackAwareMetricsMeasurer;
+        let (_, tokens) = inline_content_for(&nodes, &inherited, env, &mut measurer);
+        let fallback_line_height = 11.375 * 1.2;
+        let (_, height) = measure_inline_tokens(&tokens, None, false, false, fallback_line_height);
+        let expected = FallbackAwareMetricsMeasurer::PRIMARY_ASCENT
+            + FallbackAwareMetricsMeasurer::FALLBACK_DESCENT;
+        assert!(
+            (height - expected).abs() < 0.001,
+            "line-height: normal must keep shaped fallback metrics; expected {expected}, got {height}"
+        );
+    }
+
+    #[test]
+    fn table_columns_track_min_and_max_content_widths() {
+        let wide = "aaaaaaaaaa bb";
+        let narrow = "cc";
+        let table = element(
+            "table",
+            "table",
+            vec![sm::Node::Element(element(
+                "tbody",
+                "tbody",
+                vec![
+                    sm::Node::Element(element(
+                        "row1",
+                        "tr",
+                        vec![
+                            sm::Node::Element(element("c1", "td", vec![text("t1", wide)])),
+                            sm::Node::Element(element("c2", "td", vec![text("t2", narrow)])),
+                        ],
+                    )),
+                    sm::Node::Element(element(
+                        "row2",
+                        "tr",
+                        vec![
+                            sm::Node::Element(element("c3", "td", vec![text("t3", narrow)])),
+                            sm::Node::Element(element("c4", "td", vec![text("t4", wide)])),
+                        ],
+                    )),
+                ],
+            ))],
+        );
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let mut measurer = DeterministicTextMeasurer::default();
+        let columns = measure_table_columns(&table, &inherited, env, &mut measurer);
+        assert_eq!(columns.len(), 2);
+        assert!(columns[0].min_content < columns[0].max_content);
+        assert!(columns[1].min_content < columns[1].max_content);
+        assert_eq!(columns[0].max_content, columns[1].max_content);
+    }
+
+    #[test]
+    fn explicit_ua_table_display_values_layout_row_groups() {
+        let head = table_group(
+            "head",
+            "thead",
+            "table-header-group",
+            vec![table_row(
+                "head-row",
+                vec![
+                    table_cell("head-c1", "th", "crate"),
+                    table_cell("head-c2", "th", "responsibility"),
+                ],
+            )],
+        );
+        let body = table_group(
+            "body",
+            "tbody",
+            "table-row-group",
+            vec![table_row(
+                "body-row",
+                vec![
+                    table_cell("body-c1", "td", "core"),
+                    table_cell("body-c2", "td", "deterministic model"),
+                ],
+            )],
+        );
+        let foot = table_group(
+            "foot",
+            "tfoot",
+            "table-footer-group",
+            vec![table_row(
+                "foot-row",
+                vec![
+                    table_cell("foot-c1", "td", "end"),
+                    table_cell("foot-c2", "td", "footer"),
+                ],
+            )],
+        );
+        let table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(head),
+                    sm::Node::Element(foot),
+                    sm::Node::Element(body),
+                ],
+            ),
+            "table",
+        );
+
+        let tree = layout_test_tree(table);
+        let head_box = box_by_id(&tree, "head");
+        let body_box = box_by_id(&tree, "body");
+        let foot_box = box_by_id(&tree, "foot");
+        assert!(head_box.height > 0.0);
+        assert!(body_box.height > 0.0);
+        assert!(foot_box.height > 0.0);
+        assert!(head_box.y < body_box.y);
+        assert!(body_box.y < foot_box.y);
+        let head_first = box_by_id(&tree, "head-c1");
+        let body_first = box_by_id(&tree, "body-c1");
+        let foot_first = box_by_id(&tree, "foot-c1");
+        assert!((head_first.x - body_first.x).abs() < 0.01);
+        assert!((head_first.width - body_first.width).abs() < 0.01);
+        assert!((body_first.x - foot_first.x).abs() < 0.01);
+    }
+
+    #[test]
+    fn explicit_table_cells_wrap_text_and_share_row_height() {
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![sm::Node::Element(table_group(
+                    "body",
+                    "tbody",
+                    "table-row-group",
+                    vec![table_row(
+                        "row",
+                        vec![
+                            table_cell(
+                                "long",
+                                "td",
+                                "alpha beta gamma delta epsilon zeta eta theta",
+                            ),
+                            table_cell("short", "td", "short"),
+                        ],
+                    )],
+                ))],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(160.0)));
+
+        let tree = layout_test_tree(table);
+        let long = box_by_id(&tree, "long");
+        let short = box_by_id(&tree, "short");
+        let row = box_by_id(&tree, "row");
+        assert!(long.height > 30.0, "long cell did not wrap: {long:?}");
+        assert!((long.height - short.height).abs() < 0.01);
+        assert!((row.height - long.height).abs() < 0.01);
+    }
+
+    #[test]
+    fn table_caption_is_a_caption_box_and_columns_make_no_box() {
+        let caption_text = element(
+            "caption-text",
+            "span",
+            vec![text("caption-lit", "Caption text")],
+        );
+        let caption = displayed(
+            element("caption", "caption", vec![sm::Node::Element(caption_text)]),
+            "table-caption",
+        );
+        let column = displayed(element("column", "col", Vec::new()), "table-column");
+        let column_group = displayed(
+            element("columns", "colgroup", vec![sm::Node::Element(column)]),
+            "table-column-group",
+        );
+        let body = table_group(
+            "body",
+            "tbody",
+            "table-row-group",
+            vec![table_row("row", vec![table_cell("cell", "td", "body")])],
+        );
+        let table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(column_group),
+                    sm::Node::Element(body),
+                    sm::Node::Element(caption),
+                ],
+            ),
+            "table",
+        );
+
+        let tree = layout_test_tree(table);
+        let caption_box = box_by_id(&tree, "caption");
+        let body_box = box_by_id(&tree, "body");
+        assert!(caption_box.height > 0.0);
+        assert!(caption_box.y < body_box.y);
+        assert!(
+            caption_box
+                .children
+                .iter()
+                .any(|child| child.id == "caption-text")
+        );
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(!boxes.iter().any(|node| node.id == "column"));
+        assert!(!boxes.iter().any(|node| node.id == "columns"));
+    }
+
+    #[test]
+    fn consecutive_table_cells_without_a_row_get_anonymous_table_objects() {
+        let wrapper = element(
+            "wrapper",
+            "div",
+            vec![
+                sm::Node::Element(table_cell("c1", "div", "first")),
+                text("formatting", " \n  "),
+                sm::Node::Element(table_cell("c2", "div", "second")),
+            ],
+        );
+
+        let tree = layout_test_tree(wrapper);
+        let first = box_by_id(&tree, "c1");
+        let second = box_by_id(&tree, "c2");
+        assert!((first.y - second.y).abs() < 0.01);
+        assert!(second.x >= first.x + first.width - 0.01);
+        assert_eq!(
+            tree.root
+                .children
+                .iter()
+                .map(|child| child.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c1", "c2"]
+        );
+        let mut boxes = Vec::new();
+        flatten_boxes(&tree.root, &mut boxes);
+        assert!(
+            !boxes
+                .iter()
+                .any(|node| node.kind.starts_with("anonymous-table"))
+        );
+
+        let table = displayed(
+            element(
+                "table",
+                "div",
+                vec![
+                    sm::Node::Element(table_cell("direct-c1", "div", "first")),
+                    sm::Node::Element(table_cell("direct-c2", "div", "second")),
+                ],
+            ),
+            "inline-table",
+        );
+        let tree = layout_test_tree(table);
+        assert_eq!(
+            tree.root
+                .children
+                .iter()
+                .map(|child| child.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["direct-c1", "direct-c2"]
+        );
+    }
+
+    #[test]
+    fn svg_graphics_elements_are_not_inline_text_items() {
+        let circle = sm::Node::Element(element("c", "circle", Vec::new()));
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        assert!(!inline_level(&circle, &inherited, env));
+    }
+
+    #[test]
+    fn fixed_width_leaf_text_wraps_at_content_width() {
+        let mut leaf = displayed(
+            element(
+                "leaf",
+                "div",
+                vec![text("leaf-text", "aaaa aaaa aaaa aaaa")],
+            ),
+            "block",
+        );
+        leaf.style.extend([
+            declaration(sm::StyleProperty::BoxSizing, keyword("border-box")),
+            declaration(sm::StyleProperty::Width, px(100.0)),
+            declaration(sm::StyleProperty::PaddingTop, px(10.0)),
+            declaration(sm::StyleProperty::PaddingBottom, px(10.0)),
+            declaration(sm::StyleProperty::PaddingStart, px(10.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(10.0)),
+            declaration(sm::StyleProperty::FontSize, px(10.0)),
+            declaration(sm::StyleProperty::LineHeight, px(12.0)),
+        ]);
+
+        let tree = layout_test_tree(leaf);
+        let leaf_box = box_by_id(&tree, "leaf");
+        assert!(
+            leaf_box.height >= 44.0,
+            "text must wrap at the 80px content width, not the 100px border width: {leaf_box:?}"
+        );
+    }
+
+    #[test]
+    fn inline_flex_leaf_shrinks_to_fit_text() {
+        let link = displayed(
+            element("link", "a", vec![text("link-text", "short")]),
+            "inline-flex",
+        );
+        let tree = layout_test_tree(element("root", "main", vec![sm::Node::Element(link)]));
+        let link_box = box_by_id(&tree, "link");
+        assert!(
+            link_box.width < 100.0,
+            "inline-level flex boxes are shrink-to-fit: {link_box:?}"
+        );
+    }
+
+    #[test]
+    fn inline_flex_elements_are_inline_level_in_mixed_inline_content() {
+        let inner = displayed(
+            element("inner", "span", vec![text("inner-text", "inside")]),
+            "inline-flex",
+        );
+        let inherited = ComputedStyle {
+            values: BTreeMap::new(),
+            unresolved: Vec::new(),
+            unresolved_values: BTreeMap::new(),
+        };
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        assert!(inline_level(&sm::Node::Element(inner), &inherited, env));
+    }
+
+    #[test]
+    fn automatic_table_width_interpolates_between_min_and_max_content() {
+        let columns = vec![
+            TableColumnMeasure {
+                min_content: 50.0,
+                max_content: 100.0,
+            },
+            TableColumnMeasure {
+                min_content: 100.0,
+                max_content: 300.0,
+            },
+        ];
+        let widths = automatic_table_column_widths(&columns, 250.0);
+        assert_eq!(widths, vec![70.0, 180.0]);
+    }
+
+    #[test]
+    fn hard_break_tokens_start_new_inline_lines() {
+        let mut newline = token(None, 0.0, true);
+        newline.hard_break = true;
+        let tokens = vec![
+            token(Some(0), 10.0, false),
+            newline,
+            token(Some(1), 10.0, false),
+        ];
+        let bounds = inline_item_bounds(&tokens, 2, 200.0, 12.0, None, false);
+        let first_y = bounds[0].expect("first").1;
+        let second_y = bounds[1].expect("second").1;
+        assert_eq!(second_y - first_y, 12.0);
+    }
+
+    #[test]
+    fn grid_minmax_tracks_preserve_minimum_and_fraction() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        let track = sm::GridTrack::MinMax(sm::MinMaxTrack {
+            min: Box::new(sm::GridTrack::Length(sm::Length {
+                value: 120.0,
+                unit: sm::LengthUnit::Px,
+            })),
+            max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack { fr: 2.0 })),
+        });
+        let converted = grid_track(&track, env, 16.0).expect("grid track");
+        assert_eq!(
+            converted,
+            minmax(
+                MinTrackSizingFunction::length(120.0),
+                MaxTrackSizingFunction::fr(2.0),
+            )
+        );
+    }
+    #[test]
+    fn svg_child_boxes_use_view_box_scaled_shape_geometry() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut circle = element("circle", "circle", Vec::new());
+        circle.props.insert("cx".to_owned(), literal("12"));
+        circle.props.insert("cy".to_owned(), literal("12"));
+        circle.props.insert("r".to_owned(), literal("8.75"));
+        let mut svg = element("svg", "svg", vec![sm::Node::Element(circle)]);
+        svg.props.insert("viewBox".to_owned(), literal("0 0 24 24"));
+        svg.style
+            .push(declaration(sm::StyleProperty::Display, keyword("block")));
+        svg.style
+            .push(declaration(sm::StyleProperty::Width, px(22.0)));
+        svg.style
+            .push(declaration(sm::StyleProperty::Height, px(22.0)));
+        let root = element("root", "main", vec![sm::Node::Element(svg)]);
+        let tree = layout_test_tree(root);
+        let circle_box = box_by_id(&tree, "circle");
+        let scale = 22.0 / 24.0;
+        assert!((circle_box.x - (12.0 - 8.75) * scale).abs() < 0.001);
+        assert!((circle_box.y - (12.0 - 8.75) * scale).abs() < 0.001);
+        assert!((circle_box.width - 17.5 * scale).abs() < 0.001);
+        assert!((circle_box.height - 17.5 * scale).abs() < 0.001);
+    }
+
+    #[test]
+    fn svg_path_bounds_follow_relative_lucide_commands() {
+        assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
+    }
+    #[test]
+    fn explicit_aspect_ratio_sizes_the_automatic_cross_axis() {
+        let mut frame = element("frame", "div", Vec::new());
+        frame.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(frame);
+        let frame_box = box_by_id(&tree, "frame");
+        assert!((frame_box.width - 200.0).abs() < 0.01, "{frame_box:?}");
+        assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
+    }
+
+    #[test]
+    fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        };
+        assert_eq!(
+            parse_calc_length("calc(100% - 1.5rem)", env, 16.0, 200.0),
+            Some(176.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc((100% - 20px) / 2)", env, 16.0, 200.0),
+            Some(90.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc(min(100%, 150px) - 10px)", env, 16.0, 200.0),
+            Some(140.0)
+        );
+        assert_eq!(
+            parse_calc_length("calc(100%-1.5rem)", env, 16.0, 200.0),
+            None
+        );
+    }
+
+    #[test]
+    fn absolute_child_percentage_calc_resolves_after_containing_block_layout() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!((child_box.width - 376.0).abs() < 0.01, "{child_box:?}");
+        assert!(child_box.unresolved.is_empty(), "{child_box:?}");
+    }
+
+    #[test]
+    fn absolute_percentage_calc_stays_unresolved_when_containing_width_is_unproven() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("relative")),
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved width".to_owned(),
+                    text: "var(--missing-width)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Position, keyword("absolute")),
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!(
+            child_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("maxWidth:")),
+            "{child_box:?}"
+        );
+    }
+
+    #[test]
+    fn in_flow_percentage_calc_stays_unresolved_instead_of_guessing_zero() {
+        let mut parent = element("parent", "div", Vec::new());
+        parent.style.extend([
+            declaration(sm::StyleProperty::Width, px(400.0)),
+            declaration(sm::StyleProperty::Height, px(300.0)),
+        ]);
+        let mut child = element("child", "div", Vec::new());
+        child.style.extend([
+            declaration(sm::StyleProperty::Width, px(500.0)),
+            declaration(
+                sm::StyleProperty::MaxWidth,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 1.5rem)".to_owned(),
+                    refinement: None,
+                },
+            ),
+        ]);
+        parent.children.push(sm::Node::Element(child));
+        let tree = layout_test_tree(parent);
+        let child_box = box_by_id(&tree, "child");
+        assert!(
+            child_box
+                .unresolved
+                .iter()
+                .any(|entry| entry.starts_with("maxWidth:")),
+            "{child_box:?}"
+        );
+        assert_ne!(child_box.width, 0.0, "{child_box:?}");
+    }
+
+    #[test]
+    fn explicit_aspect_ratio_overrides_intrinsic_replaced_ratio() {
+        fn literal(value: &str) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::String(value.to_owned()),
+            }
+        }
+        let mut image = element("image", "img", Vec::new());
+        image.props.insert("width".to_owned(), literal("400"));
+        image.props.insert("height".to_owned(), literal("300"));
+        image.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("block")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(image);
+        let image_box = box_by_id(&tree, "image");
+        assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
+    }
+
+    #[test]
+    // Grid items with percentage sizes and compressible replaced content follow CSS Grid 1
+    // §6.6 (<https://www.w3.org/TR/css-grid-1/#min-size-auto>) and CSS Sizing 3 §5.2
+    // (<https://www.w3.org/TR/css-sizing-3/#replaced-intrinsic>).
+    fn grid_capture_frame_keeps_explicit_ratio_with_percentage_replaced_child() {
+        fn number_literal(value: f64) -> sm::Expr {
+            sm::Expr::Literal {
+                value: serde_json::Value::Number(
+                    serde_json::Number::from_f64(value).expect("finite"),
+                ),
+            }
+        }
+        let mut image = element("image", "img", Vec::new());
+        image
+            .props
+            .insert("intrinsicWidth".to_owned(), number_literal(400.0));
+        image
+            .props
+            .insert("intrinsicHeight".to_owned(), number_literal(200.0));
+        image.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Length {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+            ),
+            declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Length {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+            ),
+        ]);
+        let mut frame = element("frame", "div", vec![sm::Node::Element(image)]);
+        frame.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("grid")),
+            declaration(sm::StyleProperty::Width, px(200.0)),
+            declaration(
+                sm::StyleProperty::AspectRatio,
+                sm::StyleValue::Number { value: 2.0 },
+            ),
+        ]);
+        let tree = layout_test_tree(frame);
+        let frame_box = box_by_id(&tree, "frame");
+        let image_box = box_by_id(&tree, "image");
+        assert!((frame_box.width - 200.0).abs() < 0.01, "{frame_box:?}");
+        assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
+        assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
+        assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
+    }
+}

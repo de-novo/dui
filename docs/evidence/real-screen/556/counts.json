@@ -1,0 +1,201 @@
+{
+  "baselines": {
+    "main": "aa01a895318ec453ba0496b79d0c7ceffd3e768d",
+    "oldPrHead": "490a6d49f2fdf89e28edb837f73195dee60821f9"
+  },
+  "corrected": "working tree measured before commit; same source as the pushed fix commit",
+  "productPath": "dui map . --entry <entry> through ~/.t3/scratch/dui-real-screen/map.sh; metrics use source-model.json",
+  "screens": {
+    "demo-viewer": {
+      "label": "demo `Viewer`",
+      "metrics": {
+        "corrected": {
+          "cascadeUnknown": 3928,
+          "declarations": 11637,
+          "literalTexts": 45,
+          "nodes": {
+            "branch": 130,
+            "element": 321,
+            "fragment": 17,
+            "instance": 58,
+            "invoke": 16,
+            "list": 24,
+            "outlet": 1,
+            "placeholder": 10,
+            "text": 257
+          },
+          "reachableComponents": 29,
+          "unresolved": 6041,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 1759,
+            "Cannot prove the winning built CSS cascade": 3928,
+            "Unsupported CSS value": 39,
+            "Unsupported size value": 5,
+            "Viewport or clamp length is only available as a typed refine": 2,
+            "Viewport width is unknown; media-dependent built CSS cannot ": 308
+          }
+        },
+        "main": {
+          "cascadeUnknown": 4045,
+          "declarations": 11574,
+          "literalTexts": 45,
+          "nodes": {
+            "branch": 130,
+            "element": 321,
+            "fragment": 17,
+            "instance": 58,
+            "invoke": 16,
+            "list": 24,
+            "outlet": 1,
+            "placeholder": 10,
+            "text": 257
+          },
+          "reachableComponents": 29,
+          "unresolved": 6088,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 1689,
+            "Cannot prove the winning built CSS cascade": 4045,
+            "Unsupported CSS value": 39,
+            "Unsupported size value": 5,
+            "Viewport or clamp length is only available as a typed refine": 2,
+            "Viewport width is unknown; media-dependent built CSS cannot ": 308
+          }
+        },
+        "oldPrHead": {
+          "cascadeUnknown": 2958,
+          "declarations": 11183,
+          "literalTexts": 45,
+          "nodes": {
+            "branch": 130,
+            "element": 321,
+            "fragment": 17,
+            "instance": 58,
+            "invoke": 16,
+            "list": 24,
+            "outlet": 1,
+            "placeholder": 10,
+            "text": 257
+          },
+          "reachableComponents": 29,
+          "unresolved": 5282,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 1945,
+            "Cannot prove the winning built CSS cascade": 2958,
+            "Unsupported CSS value": 64,
+            "Unsupported size value": 5,
+            "Viewport or clamp length is only available as a typed refine": 2,
+            "Viewport width is unknown; media-dependent built CSS cannot ": 308
+          }
+        }
+      },
+      "modelDiff": {
+        "mainToCorrected": {
+          "changed": 12,
+          "newlyResolved": 46,
+          "newlyUnresolved": 0,
+          "onlyAfter": 77,
+          "onlyBefore": 14
+        },
+        "oldHeadToCorrected": {
+          "changed": 0,
+          "newlyResolved": 0,
+          "newlyUnresolved": 260,
+          "onlyAfter": 523,
+          "onlyBefore": 69
+        }
+      },
+      "target": "preview.tsx#Viewer"
+    },
+    "obora-login": {
+      "label": "Obora `LoginPage`",
+      "metrics": {
+        "corrected": {
+          "cascadeUnknown": 172,
+          "declarations": 2049,
+          "literalTexts": 2,
+          "nodes": {
+            "branch": 23,
+            "element": 65,
+            "fragment": 7,
+            "instance": 26,
+            "outlet": 4,
+            "placeholder": 1,
+            "text": 44
+          },
+          "reachableComponents": 22,
+          "unresolved": 454,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 274,
+            "Cannot prove the winning built CSS cascade": 172,
+            "Cannot resolve the --spacing scale": 5,
+            "Unsupported CSS value": 1,
+            "Viewport or clamp length is only available as a typed refine": 2
+          }
+        },
+        "main": {
+          "cascadeUnknown": 220,
+          "declarations": 2085,
+          "literalTexts": 2,
+          "nodes": {
+            "branch": 23,
+            "element": 65,
+            "fragment": 7,
+            "instance": 26,
+            "outlet": 4,
+            "placeholder": 1,
+            "text": 44
+          },
+          "reachableComponents": 22,
+          "unresolved": 500,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 272,
+            "Cannot prove the winning built CSS cascade": 220,
+            "Cannot resolve the --spacing scale": 5,
+            "Unsupported CSS value": 1,
+            "Viewport or clamp length is only available as a typed refine": 2
+          }
+        },
+        "oldPrHead": {
+          "cascadeUnknown": 144,
+          "declarations": 2023,
+          "literalTexts": 2,
+          "nodes": {
+            "branch": 23,
+            "element": 65,
+            "fragment": 7,
+            "instance": 26,
+            "outlet": 4,
+            "placeholder": 1,
+            "text": 44
+          },
+          "reachableComponents": 22,
+          "unresolved": 426,
+          "unresolvedByReason": {
+            "Cannot determine style value from built CSS": 274,
+            "Cannot prove the winning built CSS cascade": 144,
+            "Cannot resolve the --spacing scale": 5,
+            "Unsupported CSS value": 1,
+            "Viewport or clamp length is only available as a typed refine": 2
+          }
+        }
+      },
+      "modelDiff": {
+        "mainToCorrected": {
+          "changed": 0,
+          "newlyResolved": 10,
+          "newlyUnresolved": 0,
+          "onlyAfter": 0,
+          "onlyBefore": 36
+        },
+        "oldHeadToCorrected": {
+          "changed": 0,
+          "newlyResolved": 0,
+          "newlyUnresolved": 2,
+          "onlyAfter": 26,
+          "onlyBefore": 0
+        }
+      },
+      "target": "login.tsx#LoginPage"
+    }
+  }
+}

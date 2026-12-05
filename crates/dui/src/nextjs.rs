@@ -45,14 +45,63 @@ fn default_export_name(source: &str) -> Option<String> {
     })
 }
 
-fn layout_chain(project: &Path, page_file: &str) -> Vec<String> {
-    let (base, rest) = if let Some(rest) = page_file.strip_prefix("src/app/") {
+// Source identifiers stay workspace-relative, while routes are relative to the selected app.
+fn app_root(project: &Path) -> Result<PathBuf, String> {
+    let root = project.canonicalize().map_err(|e| e.to_string())?;
+    let path = root.join("dui.json");
+    if !path.is_file() {
+        return Ok(root);
+    }
+    let config: Value = serde_json::from_slice(&fs::read(path).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    let Some(field) = config.get("appRoot") else {
+        return Ok(root);
+    };
+    let relative = Path::new(
+        field
+            .as_str()
+            .ok_or("appRoot must be a relative directory")?,
+    );
+    if relative.components().any(|c| {
+        !matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    }) {
+        return Err("appRoot must be inside the mapped workspace".into());
+    }
+    let selected = root
+        .join(relative)
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !selected.starts_with(&root) || !selected.is_dir() {
+        return Err("appRoot must be a directory inside the mapped workspace".into());
+    }
+    Ok(selected)
+}
+
+fn layout_chain(project: &Path, page_file: &str, app: &Path) -> Vec<String> {
+    let Some(root) = project.canonicalize().ok() else {
+        return Vec::new();
+    };
+    let Some(prefix) = app.strip_prefix(root).ok() else {
+        return Vec::new();
+    };
+    let Some(relative) = Path::new(page_file)
+        .strip_prefix(prefix)
+        .ok()
+        .and_then(Path::to_str)
+    else {
+        return Vec::new();
+    };
+    let (base, rest) = if let Some(rest) = relative.strip_prefix("src/app/") {
         ("src/app", rest)
-    } else if let Some(rest) = page_file.strip_prefix("app/") {
+    } else if let Some(rest) = relative.strip_prefix("app/") {
         ("app", rest)
     } else {
         return Vec::new();
     };
+    let base = prefix.join(base).to_string_lossy().replace('\\', "/");
     let mut dirs = vec![base.to_owned()];
     let mut current = base.to_owned();
     let segments: Vec<&str> = rest.split('/').collect();
@@ -73,11 +122,14 @@ fn route_entries(
 ) -> (Vec<PathBuf>, BTreeMap<String, Vec<String>>) {
     let mut entries = BTreeSet::new();
     let mut chains = BTreeMap::new();
+    let Ok(app) = app_root(project) else {
+        return (Vec::new(), chains);
+    };
     for route in routes {
         if !route.file.ends_with(".tsx") {
             continue;
         }
-        let layouts = layout_chain(project, &route.file);
+        let layouts = layout_chain(project, &route.file, &app);
         for file in layouts.iter().chain(std::iter::once(&route.file)) {
             entries.insert(file.clone());
         }
@@ -210,7 +262,8 @@ pub(crate) fn attach_route_model(
 pub(crate) fn extracted_route_model(
     project: &Path,
 ) -> Result<Option<(sm::SourceModel, Vec<PathBuf>)>, String> {
-    let routes = discover_app_routes(project);
+    let app = app_root(project)?;
+    let routes = discover_in_app(project, &app);
     if routes.is_empty() {
         return Ok(None);
     }
@@ -274,15 +327,12 @@ fn integrate_archive_model(
     model: &sm::SourceModel,
     entries: &[PathBuf],
 ) -> Result<(), String> {
-    fs::write(
-        out.join("source-model.json"),
-        model.to_json().map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| error.to_string())?;
+    crate::analysis::store_serialized(&out.join("source-model.json"), model)
+        .map_err(|(_, error)| error.to_string())?;
     let inputs =
         crate::source_inputs::configured(project, model).map_err(|(_, error)| error.to_string())?;
     if let Some(inputs) = inputs {
-        crate::analysis::store(&out.join(crate::source_inputs::ARCHIVE_FILE), &inputs)
+        crate::source_inputs::store_archive(&out.join(crate::source_inputs::ARCHIVE_FILE), &inputs)
             .map_err(|(_, error)| error.to_string())?;
     }
     crate::tsx_map::copy_font_assets(project, out, model)?;
@@ -351,13 +401,28 @@ fn next_binary(project: &Path) -> Option<PathBuf> {
 }
 
 pub(crate) fn discover_app_routes(project: &Path) -> Vec<NextAppRoute> {
+    app_root(project).map_or_else(|_| Vec::new(), |app| discover_in_app(project, &app))
+}
+
+fn discover_in_app(project: &Path, app: &Path) -> Vec<NextAppRoute> {
     let Ok(project_root) = project.canonicalize() else {
+        return Vec::new();
+    };
+    let Ok(selected) = app.canonicalize() else {
         return Vec::new();
     };
     let mut routes = Vec::new();
     for candidate in ["app", "src/app"] {
-        let dir = project_root.join(candidate);
+        let dir = app.join(candidate);
         if !dir.is_dir() {
+            continue;
+        }
+        // Nested symlinks are skipped below. This initial directory is enqueued
+        // first, so a link that resolves outside the selection must not be walked.
+        let Ok(canonical) = dir.canonicalize() else {
+            continue;
+        };
+        if !canonical.starts_with(&selected) {
             continue;
         }
         let mut stack = vec![dir];
@@ -372,15 +437,20 @@ pub(crate) fn discover_app_routes(project: &Path) -> Vec<NextAppRoute> {
                 if name.starts_with('.') || name == "node_modules" {
                     continue;
                 }
+                if path.is_symlink() {
+                    continue;
+                }
                 if path.is_dir() {
                     stack.push(path);
                 } else if path.is_file()
-                    && let Ok(rel) = path.strip_prefix(&project_root)
+                    && let Ok(rel) = path.strip_prefix(app)
                 {
                     let rel_str = rel.to_string_lossy().replace('\\', "/");
                     if let Ok(source) = fs::read_to_string(&path)
-                        && let Some(route) = build_next_route(&rel_str, &source)
+                        && let Some(mut route) = build_next_route(&rel_str, &source)
+                        && let Ok(workspace_file) = path.strip_prefix(&project_root)
                     {
+                        route.file = workspace_file.to_string_lossy().replace('\\', "/");
                         routes.push(route);
                     }
                 }
@@ -509,6 +579,9 @@ impl SurfaceAdapter for NextJsWebSurface {
     }
 
     fn run(&self, project: &Path, spec: &Path, out: &Path, force: bool) -> Reply {
+        // Discovery turns an invalid appRoot into no routes, so the map would still
+        // publish a successful plan. Fail the command before that plan is written.
+        app_root(project).map_err(|error| failure(2, &error))?;
         let manifest_spec: Value =
             serde_json::from_slice(&fs::read(spec).map_err(|e| failure(2, &e.to_string()))?)
                 .map_err(|e| failure(2, &e.to_string()))?;
@@ -604,5 +677,104 @@ impl SurfaceAdapter for NextJsWebSurface {
         }
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
+    }
+}
+
+#[cfg(test)]
+mod workspace_route_tests {
+    use super::*;
+    #[test]
+    fn selected_workspace_member_keeps_the_complete_route_and_ignores_other_members() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        for member in ["bookshop", "library"] {
+            let app = root.join("products").join(member).join("src/app");
+            fs::create_dir_all(app.join("(store)/orders")).expect("dirs");
+            for file in [
+                "layout.tsx",
+                "(store)/layout.tsx",
+                "(store)/orders/page.tsx",
+            ] {
+                fs::write(
+                    app.join(file),
+                    "export default function Entry({children}) { return <main>{children}</main> }",
+                )
+                .expect("source")
+            }
+        }
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        let routes = discover_app_routes(root);
+        assert_eq!(routes.len(), 1);
+        let page = "products/library/src/app/(store)/orders/page.tsx";
+        assert_eq!(
+            (&routes[0].path, &routes[0].file),
+            (&"/orders".to_owned(), &page.to_owned())
+        );
+        let (_, chains) = route_entries(root, &routes);
+        assert_eq!(
+            chains[page],
+            [
+                "products/library/src/app/layout.tsx",
+                "products/library/src/app/(store)/layout.tsx"
+            ]
+        );
+        let (model, _) = extracted_route_model(root)
+            .expect("extract")
+            .expect("entry model");
+        assert!(model.component("next-app-router:/orders#route").is_some());
+        fs::write(root.join("dui.json"), r#"{"appRoot":"../library"}"#).expect("profile");
+        assert!(extracted_route_model(root).is_err());
+    }
+
+    #[test]
+    fn initial_router_symlink_outside_the_selection_is_not_a_route() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let outside = tempfile::tempdir().expect("outside");
+        let root = tmp.path();
+        let app = root.join("products/library");
+        fs::create_dir_all(app.join("app/tickets")).expect("tickets");
+        fs::write(
+            app.join("app/tickets/page.tsx"),
+            "export default function Tickets() { return <main>Tickets</main> }",
+        )
+        .expect("tickets page");
+        fs::create_dir_all(outside.path().join("orders")).expect("outside orders");
+        fs::write(
+            outside.path().join("orders/page.tsx"),
+            "export default function Outside() { return <main>OUTSIDE-ROUTE</main> }",
+        )
+        .expect("outside page");
+        fs::create_dir_all(app.join("src")).expect("src");
+        std::os::unix::fs::symlink(outside.path(), app.join("src/app")).expect("escape link");
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        let routes = discover_app_routes(root);
+        assert_eq!(
+            routes
+                .iter()
+                .map(|route| route.path.as_str())
+                .collect::<Vec<_>>(),
+            ["/tickets"]
+        );
+        assert_eq!(routes[0].file, "products/library/app/tickets/page.tsx");
+    }
+
+    #[test]
+    fn initial_router_symlink_inside_the_selection_keeps_the_route() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        let app = root.join("products/library");
+        fs::create_dir_all(app.join("real/orders")).expect("real orders");
+        fs::write(
+            app.join("real/orders/page.tsx"),
+            "export default function Orders() { return <main>INSIDE</main> }",
+        )
+        .expect("inside page");
+        fs::create_dir_all(app.join("src")).expect("src");
+        std::os::unix::fs::symlink("../real", app.join("src/app")).expect("inside link");
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        let routes = discover_app_routes(root);
+        assert_eq!(routes.len(), 1);
+        assert_eq!(routes[0].path, "/orders");
+        assert_eq!(routes[0].file, "products/library/src/app/orders/page.tsx");
     }
 }

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "renderDelegationRules": [
+    {
+      "id": "base-ui-use-render-1.9",
+      "package": "@base-ui/react",
+      "module": "@base-ui/react/use-render",
+      "symbol": "useRender",
+      "versions": {
+        "minimum": "1.9.0",
+        "maximumMajor": 2
+      },
+      "documentation": "https://base-ui.com/react/utils/use-render"
+    }
+  ]
+}

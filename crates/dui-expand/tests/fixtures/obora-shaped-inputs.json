@@ -1,0 +1,14 @@
+{
+  "defaultState": "anonymous-offline",
+  "states": {
+    "anonymous-offline": {
+      "slots": {
+        "src/routes/login.tsx#LoginPage.consent": false,
+        "src/routes/login.tsx#LoginPage.siteKey": null
+      }
+    },
+    "default": {
+      "provenance": {}
+    }
+  }
+}

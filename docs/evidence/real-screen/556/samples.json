@@ -1,0 +1,310 @@
+[
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/command.tsx#CommandInput@0.0",
+    "property": "width",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "width:100%",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 1,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 1,
+      "unit": "px"
+    },
+    "source": "width:1px;"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/panel.tsx#Panel@0.0.0.0.0.0.0",
+    "property": "shrink",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "flex-shrink:0",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "number",
+        "value": 1
+      }
+    },
+    "after": {
+      "kind": "number",
+      "value": 1
+    },
+    "source": "flex-shrink:1"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/panel.tsx#Panel@0.0.0.0.2",
+    "property": "shrink",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "flex-shrink:0",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "number",
+        "value": 0
+      }
+    },
+    "after": {
+      "kind": "number",
+      "value": 0
+    },
+    "source": "flex-shrink:0"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/shell.tsx#TabReveal@0.0",
+    "property": "width",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "width:100%",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 2.5,
+        "unit": "rem"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 2.5,
+      "unit": "rem"
+    },
+    "source": "width:calc(var(--spacing) * 10)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/skeleton.tsx#Skeleton@0",
+    "property": "borderBottomLeftRadius",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "border-radius:var(--radius-card)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+    },
+    "source": "border-radius:var(--radius-card)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/skeleton.tsx#Skeleton@0",
+    "property": "borderBottomRightRadius",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "border-radius:var(--radius-card)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+    },
+    "source": "border-radius:var(--radius-card)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/skeleton.tsx#Skeleton@0",
+    "property": "borderRadius",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "border-radius:var(--radius-card)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+    },
+    "source": "border-radius:var(--radius-card)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/skeleton.tsx#Skeleton@0",
+    "property": "borderTopLeftRadius",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "border-radius:var(--radius-card)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+    },
+    "source": "border-radius:var(--radius-card)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "packages/ui/src/skeleton.tsx#Skeleton@0",
+    "property": "borderTopRightRadius",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "border-radius:var(--radius-card)",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 8,
+      "unit": "px"
+    },
+    "source": "border-radius:var(--radius-card)"
+  },
+  {
+    "screen": "Obora `LoginPage`",
+    "node": "src/routes/login.tsx#LoginCard@0.0",
+    "property": "width",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "width:100%",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 100,
+        "unit": "percent"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 100,
+      "unit": "percent"
+    },
+    "source": "width:100%"
+  },
+  {
+    "screen": "demo `Viewer`",
+    "node": "src/components/ui/button.tsx#Button@0.1.0",
+    "property": "opacity",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "opacity:.08!important",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "number",
+        "value": 1
+      }
+    },
+    "after": {
+      "kind": "number",
+      "value": 1
+    },
+    "source": "opacity:1;"
+  },
+  {
+    "screen": "demo `Viewer`",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0",
+    "property": "columnGap",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "gap:4px;",
+      "reason": "Cannot prove the winning built CSS cascade"
+    },
+    "after": {
+      "kind": "length",
+      "value": 4,
+      "unit": "px"
+    },
+    "source": "gap:4px;"
+  },
+  {
+    "screen": "demo `Viewer`",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0",
+    "property": "display",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "display:grid",
+      "reason": "Cannot prove the winning built CSS cascade"
+    },
+    "after": {
+      "kind": "keyword",
+      "value": "grid"
+    },
+    "source": "display:grid"
+  },
+  {
+    "screen": "demo `Viewer`",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0",
+    "property": "gap",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "gap:4px;",
+      "reason": "Cannot prove the winning built CSS cascade"
+    },
+    "after": {
+      "kind": "length",
+      "value": 4,
+      "unit": "px"
+    },
+    "source": "gap:4px;"
+  },
+  {
+    "screen": "demo `Viewer`",
+    "node": "src/features/inspector/ScreenInspector.tsx#ScreenInspector@0.6.0.0.1.0.0.0",
+    "property": "marginBottom",
+    "when": null,
+    "before": {
+      "kind": "unresolved",
+      "text": "margin:0;",
+      "reason": "Cannot prove the winning built CSS cascade",
+      "refinement": {
+        "kind": "length",
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "after": {
+      "kind": "length",
+      "value": 0,
+      "unit": "px"
+    },
+    "source": "margin:0;"
+  }
+]

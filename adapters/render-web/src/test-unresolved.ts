@@ -1,0 +1,1514 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { adapterRoot, type Json } from "./cells.js";
+import { ChromeCdp, type ChromePage } from "./chrome.js";
+import { decodePng, hexColor, sample } from "./png.js";
+import { pageHtml } from "./render-page.js";
+
+const location = { file: "src/Test.tsx", line: 1, column: 1, start: 0, end: 1 };
+const declaration = (property: string, value: Json, when?: Json) => ({
+  property,
+  value,
+  ...(when ? { when } : {}),
+  from: { syntax: "inline", text: `${property}: fixture`, location },
+});
+const text = (id: string, value: string) => ({
+  kind: "text",
+  id,
+  parts: [{ kind: "literal", value }],
+  location,
+});
+
+function fixtureModel(rootBackground: Json[]): Json {
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    documentStyle: {
+      rootFontSize: { value: 13, unit: "px" },
+      body: {
+        style: [
+          declaration("background", {
+            kind: "unresolved",
+            text: "var(--page-background)",
+            reason: "Cannot prove the effective document style from built CSS",
+          }),
+        ],
+      },
+    },
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: {
+          kind: "element",
+          id: "root-node",
+          tag: "main",
+          style: [
+            declaration("width", { kind: "length", value: 120, unit: "px" }),
+            declaration("height", { kind: "length", value: 80, unit: "px" }),
+            declaration("fillLayers", {
+              kind: "fillLayers",
+              layers: [
+                {
+                  paint: {
+                    kind: "radialGradient",
+                    shape: "ellipse",
+                    extent: "farthestCorner",
+                    center: { x: { alignment: 0.5 }, y: { alignment: 0.5 } },
+                    stops: [
+                      { color: "#cecece", start: { value: 0.8, unit: "px" } },
+                      { color: "#00000000", start: { value: 0.8, unit: "px" } },
+                    ],
+                  },
+                  size: {
+                    kind: "explicit",
+                    width: { value: 20, unit: "px" },
+                    height: { value: 20, unit: "px" },
+                  },
+                  position: { x: { alignment: 0 }, y: { alignment: 0 } },
+                  repeat: { x: "repeat", y: "repeat" },
+                },
+              ],
+            }),
+            ...rootBackground,
+          ],
+          children: [
+            {
+              kind: "element",
+              id: "target",
+              tag: "div",
+              style: [
+                declaration("width", {
+                  kind: "unresolved",
+                  text: "var(--width)",
+                  reason: "Cannot prove the winning built CSS cascade",
+                  refinement: { kind: "length", value: 173, unit: "px" },
+                }),
+                declaration("height", {
+                  kind: "unresolved",
+                  text: "var(--height)",
+                  reason: "Unsupported value",
+                }),
+              ],
+              unresolvedStyle: [
+                {
+                  syntax: "stylesheet",
+                  text: "@container (width > 10px)",
+                  reason: "Unsupported at-rule",
+                  location,
+                },
+              ],
+              children: [text("content", "content remains visible")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-contained",
+              tag: "div",
+              style: [
+                declaration("position", { kind: "keyword", value: "absolute" }),
+                declaration("maxWidth", {
+                  kind: "unresolved",
+                  text: "max-width:8px;",
+                  reason: "Cannot prove the winning built CSS cascade",
+                }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [
+                    {
+                      translate: {
+                        x: { value: -50, unit: "percent" },
+                        y: { value: 0, unit: "px" },
+                      },
+                    },
+                  ],
+                }),
+              ],
+              children: [text("transform-contained-text", "contained")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-proven",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [
+                    {
+                      translate: {
+                        x: { value: -50, unit: "percent" },
+                        y: { value: 0, unit: "px" },
+                      },
+                    },
+                  ],
+                }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-origin-proven",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("height", { kind: "length", value: 10, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [{ scale: { x: 2, y: 2 } }],
+                }),
+                declaration("transformOriginX", { kind: "length", value: 0, unit: "percent" }),
+                declaration("transformOriginY", { kind: "length", value: 0, unit: "percent" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "transform-origin-unresolved",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 20, unit: "px" }),
+                declaration("height", { kind: "length", value: 10, unit: "px" }),
+                declaration("transform", {
+                  kind: "transforms",
+                  operations: [{ scale: { x: 2, y: 2 } }],
+                }),
+                declaration("transformOriginX", {
+                  kind: "unresolved",
+                  text: "var(--origin-x)",
+                  reason: "Cannot prove the winning built CSS cascade",
+                }),
+                declaration("transformOriginY", { kind: "length", value: 0, unit: "percent" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "language",
+              tag: "select",
+              props: { value: { kind: "literal", value: "ko" } },
+              style: [
+                declaration("borderTopColor", {
+                  kind: "unresolved",
+                  text: "var(--border)",
+                  reason: "Cannot determine style value from built CSS",
+                }),
+              ],
+              children: [text("language-ko", "한국어"), text("language-en", "English")],
+              location,
+            },
+            {
+              kind: "element",
+              id: "field",
+              tag: "input",
+              props: { value: { kind: "literal", value: "kept" } },
+              style: [
+                declaration("borderColor", {
+                  kind: "unresolved",
+                  text: "var(--border)",
+                  reason: "Cannot determine style value from built CSS",
+                }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "rem-probe",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 2, unit: "rem" }),
+                declaration("height", { kind: "length", value: 1, unit: "px" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "wide",
+              tag: "div",
+              style: [
+                declaration("width", { kind: "length", value: 500, unit: "px" }),
+                declaration("height", { kind: "length", value: 1, unit: "px" }),
+              ],
+              children: [],
+              location,
+            },
+            {
+              kind: "element",
+              id: "svg-probe",
+              tag: "svg",
+              props: {
+                viewBox: { kind: "literal", value: "0 0 24 24" },
+                width: { kind: "literal", value: 22 },
+                height: { kind: "literal", value: 22 },
+              },
+              children: [
+                {
+                  kind: "element",
+                  id: "svg-circle-probe",
+                  tag: "circle",
+                  props: {
+                    cx: { kind: "literal", value: 12 },
+                    cy: { kind: "literal", value: 12 },
+                    r: { kind: "literal", value: 8.75 },
+                    fill: { kind: "literal", value: "none" },
+                    stroke: { kind: "literal", value: "currentColor" },
+                    strokeWidth: { kind: "literal", value: 2.5 },
+                    strokeLinecap: { kind: "literal", value: "round" },
+                    fillOpacity: { kind: "literal", value: 0.5 },
+                  },
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-lowered-probe",
+                  tag: "path",
+                  props: {
+                    d: { kind: "literal", value: "m6 9 6 6 6-6" },
+                    "stroke-width": { kind: "literal", value: 1.75 },
+                  },
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "svg-inline-style-probe",
+                  tag: "path",
+                  props: {
+                    d: { kind: "literal", value: "M2 2h20" },
+                    style: {
+                      kind: "literal",
+                      value: {
+                        opacity: 0.72,
+                        stroke: "rgb(1, 2, 3)",
+                        strokeDasharray: "5 4",
+                        strokeWidth: 4,
+                      },
+                    },
+                  },
+                  children: [],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
+              id: "grid-alignment",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "grid" }),
+                declaration("width", { kind: "length", value: 100, unit: "px" }),
+                declaration("height", { kind: "length", value: 40, unit: "px" }),
+                declaration("justifyItems", { kind: "keyword", value: "center" }),
+                declaration("alignItems", { kind: "keyword", value: "end" }),
+              ],
+              children: [
+                {
+                  kind: "element",
+                  id: "grid-default",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 10, unit: "px" }),
+                    declaration("height", { kind: "length", value: 10, unit: "px" }),
+                  ],
+                  children: [],
+                  location,
+                },
+                {
+                  kind: "element",
+                  id: "grid-self",
+                  tag: "div",
+                  style: [
+                    declaration("width", { kind: "length", value: 10, unit: "px" }),
+                    declaration("height", { kind: "length", value: 10, unit: "px" }),
+                    declaration("justifySelf", { kind: "keyword", value: "end" }),
+                    declaration("alignSelf", { kind: "keyword", value: "start" }),
+                  ],
+                  children: [],
+                  location,
+                },
+              ],
+              location,
+            },
+            {
+              kind: "element",
+              id: "flex-content",
+              tag: "div",
+              style: [
+                declaration("display", { kind: "keyword", value: "flex" }),
+                declaration("direction", { kind: "keyword", value: "row" }),
+                declaration("wrap", { kind: "keyword", value: "wrap" }),
+                declaration("width", { kind: "length", value: 30, unit: "px" }),
+                declaration("height", { kind: "length", value: 60, unit: "px" }),
+                declaration("alignContent", { kind: "keyword", value: "spaceBetween" }),
+              ],
+              children: [0, 1].map((index) => ({
+                kind: "element",
+                id: `flex-line-${index}`,
+                tag: "div",
+                style: [
+                  declaration("width", { kind: "length", value: 20, unit: "px" }),
+                  declaration("height", { kind: "length", value: 10, unit: "px" }),
+                ],
+                children: [],
+                location,
+              })),
+              location,
+            },
+          ],
+          location,
+        },
+      },
+    ],
+  };
+}
+
+const resolvedBackground = [
+  declaration("background", {
+    kind: "unresolved",
+    text: "var(--background)",
+    reason: "Cannot determine style value from built CSS",
+  }),
+  declaration("background", { kind: "color", value: "#171717" }, { colorScheme: "dark" }),
+];
+const unresolvedBackground = [
+  declaration("background", {
+    kind: "unresolved",
+    text: "var(--background)",
+    reason: "Cannot determine style value from built CSS",
+    refinement: { kind: "color", value: "#171717" },
+  }),
+];
+
+function percentHeightChainModel(): Json {
+  const percent = { kind: "length", value: 100, unit: "percent" };
+  const zero = { kind: "length", value: 0, unit: "px" };
+  const element = (id: string, style: Json[], children: Json[] = []) => ({
+    kind: "element",
+    id,
+    tag: "div",
+    style,
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element(
+          "percent-root",
+          [
+            declaration("display", { kind: "keyword", value: "flex" }),
+            declaration("direction", { kind: "keyword", value: "column" }),
+            declaration("width", percent),
+            declaration("height", percent),
+          ],
+          [
+            element(
+              "flex-chain",
+              [
+                declaration("grow", { kind: "number", value: 1 }),
+                declaration("shrink", { kind: "number", value: 1 }),
+                declaration("flexBasis", { kind: "length", value: 0, unit: "percent" }),
+                declaration("minHeight", zero),
+              ],
+              [
+                element(
+                  "flex-percent",
+                  [declaration("height", percent)],
+                  [
+                    element(
+                      "grid-chain",
+                      [
+                        declaration("display", { kind: "keyword", value: "grid" }),
+                        declaration("height", percent),
+                        declaration("gridTemplateRows", {
+                          kind: "tracks",
+                          tracks: [{ fr: 1 }, "auto"],
+                        }),
+                      ],
+                      [
+                        element(
+                          "grid-percent",
+                          [
+                            declaration("height", percent),
+                            declaration("position", { kind: "keyword", value: "relative" }),
+                          ],
+                          [
+                            element("absolute-fill", [
+                              declaration("position", { kind: "keyword", value: "absolute" }),
+                              declaration("top", zero),
+                              declaration("right", zero),
+                              declaration("bottom", zero),
+                              declaration("left", zero),
+                            ]),
+                          ],
+                        ),
+                        element("grid-footer", [
+                          declaration("height", { kind: "length", value: 10, unit: "px" }),
+                        ]),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      },
+    ],
+  };
+}
+
+function unresolvedTextModel(): Json {
+  const opaque = { kind: "opaque", text: "projectLabel()", reads: [] };
+  const diagnostic =
+    "pure function() - unproven: the expression cannot be proven from the extracted facts";
+  const element = (id: string, tag: string, children: Json[], props?: Json) => ({
+    kind: "element",
+    id,
+    tag,
+    ...(props ? { props } : {}),
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element("unresolved-text-root", "main", [
+          element(
+            "unresolved-select",
+            "select",
+            [
+              element("select-alpha", "option", [text("select-alpha-text", "Alpha")], {
+                value: { kind: "literal", value: "alpha" },
+              }),
+              element("select-beta", "option", [text("select-beta-text", "Beta")], {
+                value: { kind: "literal", value: "beta" },
+              }),
+            ],
+            {
+              "aria-label": { kind: "literal", value: "Project" },
+              value: opaque,
+            },
+          ),
+          element("unresolved-option-select", "select", [
+            element(
+              "unresolved-option",
+              "option",
+              [
+                {
+                  kind: "placeholder",
+                  id: "unresolved-option-placeholder",
+                  reason: diagnostic,
+                  subject: "function",
+                  location,
+                },
+              ],
+              { value: { kind: "literal", value: "unknown" } },
+            ),
+          ]),
+          element("attribute-option-select", "select", [
+            element("attribute-option", "option", [], {
+              value: { kind: "literal", value: "attribute" },
+              label: opaque,
+            }),
+          ]),
+          element("unresolved-text-host", "div", [
+            {
+              kind: "text",
+              id: "unresolved-text-part",
+              parts: [
+                { kind: "literal", value: "before " },
+                opaque,
+                { kind: "literal", value: " after" },
+              ],
+              location,
+            },
+          ]),
+          element("unresolved-button", "button", [text("button-text", "Button")], {
+            "aria-label": opaque,
+            value: opaque,
+          }),
+          element("unresolved-input", "input", [], {
+            "aria-label": { kind: "literal", value: "Label" },
+            placeholder: opaque,
+          }),
+          element("unresolved-svg", "svg", [
+            element(
+              "unresolved-svg-text",
+              "text",
+              [
+                {
+                  kind: "text",
+                  id: "unresolved-svg-text-part",
+                  parts: [opaque],
+                  location,
+                },
+              ],
+              {
+                x: { kind: "literal", value: 0 },
+                y: { kind: "literal", value: 10 },
+              },
+            ),
+          ]),
+        ]),
+      },
+    ],
+  };
+}
+
+function geometryScript(): string {
+  return `(() => ({
+    scrollX: window.scrollX,
+    scrollWidth: document.documentElement.scrollWidth,
+    boxes: Array.from(document.querySelectorAll('body *'))
+      .filter((element) => !(element instanceof HTMLElement) ||
+        (!element.classList.contains('dui-unresolved-label') &&
+          !element.classList.contains('dui-unresolved-layer')))
+      .map((element, index) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          index,
+          tag: element.tagName,
+          id: element instanceof HTMLElement ? element.dataset.duiNode ?? element.id : '',
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+        };
+      }),
+  }))()`;
+}
+
+async function openModel(
+  cdp: ChromeCdp,
+  scratch: string,
+  name: string,
+  model: Json,
+  input: Json,
+): Promise<{ page: ChromePage; path: string }> {
+  const browserJs = readFileSync(resolve(adapterRoot, "dist/browser.js"), "utf8");
+  const html = pageHtml(model, input, browserJs, false);
+  const path = join(scratch, `${name}.html`);
+  writeFileSync(path, html);
+  const page = await cdp.page(390, 844);
+  await cdp.navigate(page, pathToFileURL(path).href);
+  assert.equal(await cdp.evaluate(page, "window.__duiRenderReady === true"), true);
+  return { page, path };
+}
+
+async function main(): Promise<void> {
+  const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
+  const cdp = await ChromeCdp.launch();
+  try {
+    const model = fixtureModel(resolvedBackground);
+    const input = { component: "root", colorScheme: "dark", unresolvedLabels: true };
+    const on = await openModel(cdp, scratch, "labels-on", model, input);
+    const diagnostics = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const target = document.querySelector('[data-dui-node="target"]');
+        const select = document.querySelector('[data-dui-node="language"]');
+        const field = document.querySelector('[data-dui-node="field"]');
+        const labels = Array.from(document.querySelectorAll('.dui-unresolved-label'))
+          .filter((label) => label instanceof HTMLElement && !label.hidden);
+        const targetLabel = labels.find((label) =>
+          label instanceof HTMLElement && label.dataset.duiUnresolved?.includes('width'));
+        return {
+          inlineWidth: target instanceof HTMLElement ? target.style.width : 'missing',
+          computedWidth: target instanceof HTMLElement ? getComputedStyle(target).width : 'missing',
+          labelCount: labels.length,
+          labelText: targetLabel?.textContent ?? '',
+          labelTitle: targetLabel?.getAttribute('title') ?? '',
+          labelPosition: targetLabel ? getComputedStyle(targetLabel).position : '',
+          labelInsideElement: target?.contains(targetLabel ?? null) || select?.contains(targetLabel ?? null),
+          selectText: select?.textContent ?? '',
+          fieldValue: field instanceof HTMLInputElement ? field.value : '',
+          fieldText: field?.textContent ?? '',
+          rootBackground: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+          rootFill: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundImage,
+          rootTile: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundSize,
+          remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
+          rootFontMarked: document.documentElement.classList.contains('dui-unresolved'),
+          targetOutlineWidth: target instanceof HTMLElement ? getComputedStyle(target).outlineWidth : 'missing',
+          transformContainedInline: document.querySelector('[data-dui-node="transform-contained"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-contained"]').style.transform
+            : 'missing',
+          transformContainedTitle: Array.from(document.querySelectorAll('.dui-unresolved-label'))
+            .find((label) => label instanceof HTMLElement && label.dataset.duiUnresolved?.includes('transform'))
+            ?.getAttribute('title') ?? '',
+          transformProvenInline: document.querySelector('[data-dui-node="transform-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-proven"]').style.transform
+            : 'missing',
+          transformOriginProven: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transformOrigin
+            : 'missing',
+          transformOriginProvenTransform: document.querySelector('[data-dui-node="transform-origin-proven"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-proven"]').style.transform
+            : 'missing',
+          transformOriginUnresolved: document.querySelector('[data-dui-node="transform-origin-unresolved"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-unresolved"]').style.transformOrigin
+            : 'missing',
+          transformOriginUnresolvedTransform: document.querySelector('[data-dui-node="transform-origin-unresolved"]') instanceof HTMLElement
+            ? document.querySelector('[data-dui-node="transform-origin-unresolved"]').style.transform
+            : 'missing',
+        };
+      })()`,
+    )) as Json;
+    assert.equal(diagnostics.inlineWidth, "", "the width refinement must not be painted inline");
+    assert.equal(
+      diagnostics.transformContainedInline,
+      "",
+      "a percentage transform must not paint when the element size is unresolved",
+    );
+    assert.match(
+      diagnostics.transformContainedTitle,
+      /percentage transform depends on an unresolved element size/,
+    );
+    assert.notEqual(diagnostics.transformProvenInline, "");
+    assert.equal(diagnostics.transformOriginProven, "0% 0%");
+    assert.notEqual(diagnostics.transformOriginProvenTransform, "");
+    assert.equal(
+      diagnostics.transformOriginUnresolved,
+      "",
+      "an unresolved origin axis must not fall back to center",
+    );
+    assert.equal(
+      diagnostics.transformOriginUnresolvedTransform,
+      "",
+      "a transform must not paint around an assumed center when its origin is unresolved",
+    );
+
+    const compactPlaceholderModel = fixtureModel(resolvedBackground);
+    compactPlaceholderModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "compact-control",
+        tag: "label",
+        style: [
+          declaration("display", { kind: "keyword", value: "flex" }),
+          declaration("alignItems", { kind: "keyword", value: "center" }),
+          declaration("width", { kind: "length", value: 36, unit: "px" }),
+          declaration("minHeight", { kind: "length", value: 36, unit: "px" }),
+        ],
+        children: [
+          {
+            kind: "placeholder",
+            id: "compact-placeholder",
+            reason:
+              "a long unresolved explanation that is diagnostic metadata and must never sizing the surrounding control " +
+              "even when it wraps across many lines in a narrow flex item",
+            subject: "state",
+            location,
+          },
+        ],
+        location,
+      },
+    ];
+    const compact = await openModel(
+      cdp,
+      scratch,
+      "compact-placeholder",
+      compactPlaceholderModel,
+      input,
+    );
+    const compactBox = (await cdp.evaluate(
+      compact.page,
+      `(() => {
+        const control = document.querySelector('[data-dui-node="compact-control"]');
+        const placeholder = control?.querySelector('.dui-placeholder');
+        const controlRect = control?.getBoundingClientRect();
+        const placeholderRect = placeholder?.getBoundingClientRect();
+        return { controlHeight: controlRect?.height, placeholderHeight: placeholderRect?.height };
+      })()`,
+    )) as Json;
+    assert.equal(compactBox.controlHeight, 36);
+    assert.ok(
+      Number(compactBox.placeholderHeight) <= 20,
+      `placeholder diagnostics must not inflate the control: ${JSON.stringify(compactBox)}`,
+    );
+    await cdp.closePage(compact.page);
+
+    const focusModel = fixtureModel(resolvedBackground);
+    focusModel.components[0].root.children = [
+      {
+        kind: "element",
+        id: "focus-none",
+        tag: "input",
+        props: { autoFocus: { kind: "literal", value: true } },
+        style: [declaration("outline", { kind: "keyword", value: "none" })],
+        children: [],
+        location,
+      },
+      {
+        kind: "element",
+        id: "focus-unresolved-outline",
+        tag: "input",
+        style: [
+          declaration("outlineStyle", {
+            kind: "unresolved",
+            text: "var(--focus-outline-style)",
+            reason: "Cannot prove the winning built CSS cascade",
+          }),
+        ],
+        children: [],
+        location,
+      },
+      {
+        kind: "element",
+        id: "focus-declared-outline",
+        tag: "input",
+        style: [
+          declaration(
+            "outlineWidth",
+            { kind: "length", value: 3, unit: "px" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineStyle",
+            { kind: "keyword", value: "solid" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineColor",
+            { kind: "color", value: "#ff0000" },
+            { interaction: "focus" },
+          ),
+          declaration(
+            "outlineOffset",
+            { kind: "length", value: 2, unit: "px" },
+            { interaction: "focus" },
+          ),
+        ],
+        children: [],
+        location,
+      },
+    ];
+    const focusPage = await openModel(cdp, scratch, "focus-outline", focusModel, {
+      component: "root",
+      colorScheme: "dark",
+      unresolvedLabels: false,
+    });
+    const focusDiagnostics = (await cdp.evaluate(
+      focusPage.page,
+      `(async () => {
+        const key = (element) => element instanceof HTMLElement ? element.dataset.duiNode ?? element.localName : 'none';
+        const state = () => {
+          const none = document.querySelector('[data-dui-node="focus-none"]');
+          const unresolved = document.querySelector('[data-dui-node="focus-unresolved-outline"]');
+          const declared = document.querySelector('[data-dui-node="focus-declared-outline"]');
+          const noneStyle = none ? getComputedStyle(none) : undefined;
+          const unresolvedStyle = unresolved ? getComputedStyle(unresolved) : undefined;
+          const declaredStyle = declared ? getComputedStyle(declared) : undefined;
+          return {
+            active: key(document.activeElement),
+            noneInline: none instanceof HTMLElement ? none.style.outline : 'missing',
+            noneComputed: noneStyle?.outlineStyle ?? 'missing',
+            unresolvedInline: unresolved instanceof HTMLElement ? unresolved.style.outlineStyle : 'missing',
+            unresolvedComputed: unresolvedStyle?.outlineStyle ?? 'missing',
+            declaredWidth: declaredStyle?.outlineWidth ?? 'missing',
+            declaredStyle: declaredStyle?.outlineStyle ?? 'missing',
+            declaredColor: declaredStyle?.outlineColor ?? 'missing',
+            declaredOffset: declaredStyle?.outlineOffset ?? 'missing',
+          };
+        };
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        const initial = state();
+        document.querySelector('[data-dui-node="focus-none"]')?.focus();
+        await frame();
+        const noneFocused = state();
+        document.querySelector('[data-dui-node="focus-unresolved-outline"]')?.focus();
+        await frame();
+        const unresolvedFocused = state();
+        document.querySelector('[data-dui-node="focus-declared-outline"]')?.focus();
+        await frame();
+        return { initial, noneFocused, unresolvedFocused, declaredFocused: state() };
+      })()`,
+      true,
+    )) as Json;
+    assert.notEqual(
+      focusDiagnostics.initial.active,
+      "focus-none",
+      "autofocus must not be replayed as host browser focus",
+    );
+    assert.equal(focusDiagnostics.initial.noneInline, "none");
+    assert.equal(focusDiagnostics.noneFocused.active, "focus-none");
+    assert.equal(focusDiagnostics.noneFocused.noneComputed, "none");
+    assert.equal(focusDiagnostics.unresolvedFocused.active, "focus-unresolved-outline");
+    assert.equal(focusDiagnostics.unresolvedFocused.unresolvedInline, "");
+    assert.equal(
+      focusDiagnostics.unresolvedFocused.unresolvedComputed,
+      "none",
+      "an unresolved outline must not fall back to the host browser focus ring",
+    );
+    assert.equal(focusDiagnostics.declaredFocused.active, "focus-declared-outline");
+    assert.equal(focusDiagnostics.declaredFocused.declaredWidth, "3px");
+    assert.equal(focusDiagnostics.declaredFocused.declaredStyle, "solid");
+    assert.equal(focusDiagnostics.declaredFocused.declaredColor, "rgb(255, 0, 0)");
+    assert.equal(focusDiagnostics.declaredFocused.declaredOffset, "2px");
+    await cdp.closePage(focusPage.page);
+
+    const customPropertiesModel = fixtureModel(resolvedBackground);
+    customPropertiesModel.builtCssCascade = {
+      version: 1,
+      layers: [],
+      rules: [
+        {
+          id: "r000001",
+          selector: ".vars",
+          selectorAst: { compounds: [{ classes: ["vars"] }] },
+          specificity: [0, 1, 0],
+          sourceOrder: 0,
+          important: false,
+          declarations: [
+            {
+              cssProperty: "--width",
+              important: false,
+              longhands: [
+                {
+                  cssProperty: "--width",
+                  value: { kind: "length", value: 173, unit: "px" },
+                },
+              ],
+              from: { syntax: "stylesheet", text: "--width:173px;", location },
+            },
+          ],
+        },
+      ],
+      registeredProperties: [],
+      candidateSets: [],
+      matchLimits: [],
+    };
+    for (const [selector, value, order] of [
+      [":root", "#cecece", 1],
+      [":root[data-theme=dark]", "#404040", 2],
+    ] as const) {
+      customPropertiesModel.builtCssCascade.rules.push({
+        id: `r00000${order + 1}`,
+        selector,
+        selectorAst: { compounds: [] },
+        specificity: [0, 1, 0],
+        sourceOrder: order,
+        important: false,
+        declarations: [
+          {
+            cssProperty: "--scoped-grid",
+            important: false,
+            longhands: [{ cssProperty: "--scoped-grid", value: { kind: "color", value } }],
+            from: { syntax: "stylesheet", text: `--scoped-grid:${value};`, location },
+          },
+        ],
+      });
+    }
+    customPropertiesModel.components[0].root.props = {
+      "data-theme": { kind: "literal", value: "light" },
+    };
+    const target = customPropertiesModel.components[0].root.children.find(
+      (child: Json) => child.id === "target",
+    );
+    target.props = { className: { kind: "literal", value: "vars" } };
+    const circleProbe = customPropertiesModel.components[0].root.children
+      .find((child: Json) => child.id === "svg-probe")
+      ?.children.find((child: Json) => child.id === "svg-circle-probe");
+    circleProbe.props.fill = { kind: "literal", value: "var(--scoped-grid)" };
+    for (const [name, text] of [
+      ["--space", "--space:12px;"],
+      ["--rail-space", "--rail-space:calc(var(--space) + 8px);"],
+    ]) {
+      customPropertiesModel.builtCssCascade.rules[0].declarations.push({
+        cssProperty: name,
+        important: false,
+        longhands: [
+          {
+            cssProperty: name,
+            value: { kind: "cssText", value: text.split(":")[1].slice(0, -1) },
+          },
+        ],
+        from: { syntax: "stylesheet", text, location },
+      });
+    }
+    for (const property of ["marginStart", "marginEnd"]) {
+      const margin = declaration(property, {
+        kind: "unresolved",
+        text: "calc(var(--rail-space) + var(--space)) var(--space)",
+        reason: "CSS custom property substitution is required before shorthand decomposition",
+      });
+      margin.from.text = "margin-inline:calc(var(--rail-space) + var(--space)) var(--space);";
+      target.style.push(margin);
+    }
+    const marginBottom = declaration("marginBottom", {
+      kind: "unresolved",
+      text: "max(0.75rem, env(safe-area-inset-bottom,0px))",
+      reason: "CSS value after custom-property substitution requires unsupported evaluation",
+    });
+    marginBottom.from.text = "margin-block-end:max(var(--space), env(safe-area-inset-bottom,0px));";
+    target.style.push(marginBottom);
+    const customPropertiesPage = await openModel(
+      cdp,
+      scratch,
+      "custom-properties",
+      customPropertiesModel,
+      input,
+    );
+    const customPropertiesWidth = (await cdp.evaluate(
+      customPropertiesPage.page,
+      `(() => {
+        const element = document.querySelector('[data-dui-node="target"]');
+        return {
+          inline: element instanceof HTMLElement ? element.style.width : 'missing',
+          computed: element ? getComputedStyle(element).width : 'missing',
+          marginInlineStart: element ? getComputedStyle(element).marginInlineStart : 'missing',
+          marginInlineEnd: element ? getComputedStyle(element).marginInlineEnd : 'missing',
+          marginBottom: element ? getComputedStyle(element).marginBottom : 'missing',
+          scopedBefore: getComputedStyle(document.querySelector('[data-dui-node="svg-circle-probe"]')).fill,
+          rootScoped: document.querySelector('[data-dui-node="root-node"]')?.hasAttribute('data-dui-document-root') === true,
+        };
+      })()`,
+    )) as Json;
+    await cdp.evaluate(
+      customPropertiesPage.page,
+      `document.documentElement.setAttribute('data-theme','dark')`,
+    );
+    customPropertiesWidth.scopedAfterHostDark = await cdp.evaluate(
+      customPropertiesPage.page,
+      `getComputedStyle(document.querySelector('[data-dui-node="svg-circle-probe"]')).fill`,
+    );
+    assert.equal(customPropertiesWidth.inline, "var(--width)");
+    assert.equal(
+      customPropertiesWidth.computed,
+      "173px",
+      "built custom-property evidence resolves the modelled var() in the browser",
+    );
+    assert.equal(customPropertiesWidth.marginInlineStart, "32px");
+    assert.equal(customPropertiesWidth.marginInlineEnd, "12px");
+    assert.equal(customPropertiesWidth.marginBottom, "12px");
+    assert.equal(customPropertiesWidth.rootScoped, true);
+    assert.equal(customPropertiesWidth.scopedBefore, "rgb(206, 206, 206)");
+    assert.equal(
+      customPropertiesWidth.scopedAfterHostDark,
+      "rgb(206, 206, 206)",
+      "document-root custom properties follow the rendered model root, not the host root",
+    );
+    await cdp.closePage(customPropertiesPage.page);
+    assert.notEqual(
+      diagnostics.computedWidth,
+      "173px",
+      "the width refinement must not affect layout",
+    );
+    assert.ok(Number(diagnostics.labelCount) >= 3, "unresolved nodes must carry badges");
+    assert.match(String(diagnostics.labelText), /^!\d+$/, "the badge is a small count");
+    assert.match(String(diagnostics.labelTitle), /width/);
+    assert.match(String(diagnostics.labelTitle), /height/);
+    assert.match(String(diagnostics.labelTitle), /unmapped style/);
+    assert.equal(diagnostics.labelPosition, "absolute");
+    assert.equal(diagnostics.labelInsideElement, false, "badges must not be inserted into content");
+    assert.equal(diagnostics.selectText, "한국어English");
+    assert.equal(diagnostics.fieldValue, "kept");
+    assert.equal(diagnostics.fieldText, "");
+    assert.equal(diagnostics.targetOutlineWidth, "1px", "unresolved nodes carry a visible outline");
+    assert.equal(diagnostics.rootBackground, "rgb(23, 23, 23)");
+    assert.match(String(diagnostics.rootFill), /radial-gradient/);
+    assert.equal(diagnostics.rootTile, "20px 20px");
+    assert.equal(diagnostics.remWidth, "26px", "2rem uses the expanded 13px root font size");
+    assert.equal(diagnostics.rootFontMarked, false);
+
+    const svgAttributes = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const svg = document.querySelector('[data-dui-node="svg-probe"]');
+        const circle = document.querySelector('[data-dui-node="svg-circle-probe"]');
+        const lowered = document.querySelector('[data-dui-node="svg-lowered-probe"]');
+        const inline = document.querySelector('[data-dui-node="svg-inline-style-probe"]');
+        const inlineComputed = inline ? getComputedStyle(inline) : undefined;
+        return {
+          viewBox: svg?.getAttribute('viewBox'),
+          strokeWidth: circle?.getAttribute('stroke-width'),
+          camelStrokeWidth: circle?.getAttribute('strokeWidth'),
+          strokeLinecap: circle?.getAttribute('stroke-linecap'),
+          fillOpacity: circle?.getAttribute('fill-opacity'),
+          computedStrokeWidth: circle ? getComputedStyle(circle).strokeWidth : '',
+          loweredStrokeWidth: lowered?.getAttribute('stroke-width'),
+          inlineStroke: inlineComputed?.stroke,
+          inlineStrokeWidth: inlineComputed?.strokeWidth,
+          inlineStrokeDasharray: inlineComputed?.strokeDasharray,
+          inlineOpacity: inlineComputed?.opacity,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(svgAttributes.viewBox, "0 0 24 24");
+    assert.equal(svgAttributes.strokeWidth, "2.5");
+    assert.equal(svgAttributes.camelStrokeWidth, null);
+    assert.equal(svgAttributes.strokeLinecap, "round");
+    assert.equal(svgAttributes.fillOpacity, "0.5");
+    assert.equal(svgAttributes.computedStrokeWidth, "2.5px");
+    assert.equal(svgAttributes.loweredStrokeWidth, "1.75");
+    assert.equal(svgAttributes.inlineStroke, "rgb(1, 2, 3)");
+    assert.equal(svgAttributes.inlineStrokeWidth, "4px");
+    assert.equal(svgAttributes.inlineStrokeDasharray, "5px, 4px");
+    assert.equal(svgAttributes.inlineOpacity, "0.72");
+
+    const alignment = (await cdp.evaluate(
+      on.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        const grid = box('grid-alignment');
+        const gridDefault = box('grid-default');
+        const gridSelf = box('grid-self');
+        const flex = box('flex-content');
+        const first = box('flex-line-0');
+        const second = box('flex-line-1');
+        return {
+          defaultX: gridDefault.x - grid.x,
+          defaultY: gridDefault.y - grid.y,
+          selfX: gridSelf.x - grid.x,
+          selfY: gridSelf.y - grid.y,
+          firstY: first.y - flex.y,
+          secondY: second.y - flex.y,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(alignment.defaultX, 45, "justifyItems centers the default child");
+    assert.equal(alignment.defaultY, 10, "alignItems end places the default child at its row end");
+    assert.equal(alignment.selfX, 90, "justifySelf overrides the container placement");
+    assert.equal(alignment.selfY, 20, "alignSelf overrides the container placement");
+    assert.equal(alignment.firstY, 0);
+    assert.equal(alignment.secondY, 50, "alignContent distributes wrapped flex lines");
+
+    const geometryOn = (await cdp.evaluate(on.page, geometryScript())) as Json;
+    await cdp.closePage(on.page);
+
+    const off = await openModel(cdp, scratch, "labels-off", model, {
+      ...input,
+      unresolvedLabels: false,
+    });
+    const hiddenLabels = (await cdp.evaluate(
+      off.page,
+      `Array.from(document.querySelectorAll('.dui-unresolved-label'))
+        .filter((label) => label instanceof HTMLElement && !label.hidden).length`,
+    )) as number;
+    const markerState = (await cdp.evaluate(
+      off.page,
+      `(() => {
+        const target = document.querySelector('[data-dui-node="target"]');
+        return {
+          marked: target instanceof HTMLElement && target.classList.contains('dui-unresolved'),
+          outlineStyle: target instanceof HTMLElement ? getComputedStyle(target).outlineStyle : 'missing',
+        };
+      })()`,
+    )) as Json;
+    const geometryOff = (await cdp.evaluate(off.page, geometryScript())) as Json;
+    assert.equal(hiddenLabels, 0, "--no-unresolved-labels state must hide every badge");
+    assert.equal(markerState.marked, false, "--no-unresolved-labels state must hide every outline");
+    assert.equal(markerState.outlineStyle, "none");
+    assert.deepEqual(geometryOff, geometryOn, "labels must not change any non-label bounding box");
+
+    const percentChain = await openModel(
+      cdp,
+      scratch,
+      "percent-height-chain",
+      percentHeightChainModel(),
+      { component: "root", unresolvedLabels: false },
+    );
+    const percentChainGeometry = (await cdp.evaluate(
+      percentChain.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        return {
+          target: document.getElementById('dui-target').getBoundingClientRect().height,
+          root: box('percent-root').height,
+          flex: box('flex-chain').height,
+          flexPercent: box('flex-percent').height,
+          grid: box('grid-chain').height,
+          gridPercent: box('grid-percent').height,
+          absolute: box('absolute-fill').height,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(percentChainGeometry.target, 844, "the target uses the expansion viewport height");
+    assert.equal(percentChainGeometry.root, 844, "the root percentage height resolves");
+    assert.equal(percentChainGeometry.flex, 844, "the flex child fills the root");
+    assert.equal(
+      percentChainGeometry.flexPercent,
+      844,
+      "height:100% resolves through the flex chain",
+    );
+    assert.equal(percentChainGeometry.grid, 844, "height:100% enters the grid container");
+    assert.equal(
+      percentChainGeometry.gridPercent,
+      834,
+      "height:100% resolves inside the 1fr grid row",
+    );
+    assert.equal(
+      percentChainGeometry.absolute,
+      834,
+      "an absolute child fills the percentage-height parent",
+    );
+    await cdp.closePage(percentChain.page);
+
+    await cdp.evaluate(
+      off.page,
+      "window.scrollTo(48, 0); new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+      true,
+    );
+    const shot = Buffer.from((await cdp.screenshot(off.page)) as Uint8Array);
+    const image = decodePng(shot);
+    assert.deepEqual(sample(image, 389, 843), hexColor("#171717"));
+    await cdp.closePage(off.page);
+
+    const unproven = await openModel(
+      cdp,
+      scratch,
+      "unproven-background",
+      fixtureModel(unresolvedBackground),
+      input,
+    );
+    await cdp.evaluate(unproven.page, "window.scrollTo(48, 0)", false);
+    const unprovenShot = Buffer.from((await cdp.screenshot(unproven.page)) as Uint8Array);
+    assert.deepEqual(sample(decodePng(unprovenShot), 389, 843), hexColor("#ffffff"));
+    await cdp.closePage(unproven.page);
+
+    const fallbackModel = fixtureModel(resolvedBackground);
+    delete fallbackModel.documentStyle.rootFontSize;
+    const fallback = await openModel(cdp, scratch, "root-font-fallback", fallbackModel, input);
+    const fallbackDiagnostics = (await cdp.evaluate(
+      fallback.page,
+      `(() => ({
+        remWidth: getComputedStyle(document.querySelector('[data-dui-node="rem-probe"]')).width,
+        marked: document.documentElement.classList.contains('dui-unresolved'),
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(fallbackDiagnostics.remWidth, "32px", "unproven root falls back to 16px");
+    assert.equal(
+      fallbackDiagnostics.marked,
+      true,
+      "the fallback root carries the unresolved marker",
+    );
+    assert.match(String(fallbackDiagnostics.marker), /root font size is unproven/);
+    await cdp.closePage(fallback.page);
+
+    const schemeModel = fixtureModel(resolvedBackground);
+    schemeModel.documentStyle.colorScheme = "dark";
+    const provenScheme = await openModel(cdp, scratch, "proven-color-scheme", schemeModel, {
+      component: "root",
+      unresolvedLabels: true,
+    });
+    const schemeDiagnostics = (await cdp.evaluate(
+      provenScheme.page,
+      `(() => ({
+        background: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(
+      schemeDiagnostics.background,
+      "rgb(23, 23, 23)",
+      "proven model scheme selects dark declarations",
+    );
+    assert.equal(schemeDiagnostics.marker, "", "a proven scheme has no fallback marker");
+    await cdp.closePage(provenScheme.page);
+
+    const explicitLight = await openModel(cdp, scratch, "explicit-light-scheme", schemeModel, {
+      component: "root",
+      colorScheme: "light",
+      unresolvedLabels: true,
+    });
+    assert.equal(
+      await cdp.evaluate(
+        explicitLight.page,
+        `getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor`,
+      ),
+      "rgba(0, 0, 0, 0)",
+      "an explicit caller scheme wins over the model",
+    );
+    await cdp.closePage(explicitLight.page);
+
+    const unprovenScheme = await openModel(
+      cdp,
+      scratch,
+      "unproven-color-scheme",
+      fixtureModel(resolvedBackground),
+      {
+        component: "root",
+        unresolvedLabels: true,
+      },
+    );
+    const unprovenSchemeDiagnostics = (await cdp.evaluate(
+      unprovenScheme.page,
+      `(() => ({
+        background: getComputedStyle(document.querySelector('[data-dui-node="root-node"]')).backgroundColor,
+        marked: document.documentElement.classList.contains('dui-unresolved'),
+        marker: document.documentElement.dataset.duiUnresolved ?? '',
+      }))()`,
+    )) as Json;
+    assert.equal(unprovenSchemeDiagnostics.background, "rgba(0, 0, 0, 0)");
+    assert.equal(unprovenSchemeDiagnostics.marked, true);
+    assert.match(String(unprovenSchemeDiagnostics.marker), /color scheme is unproven/);
+    await cdp.closePage(unprovenScheme.page);
+
+    for (const scheme of ["dark", "light"] as const) {
+      const inheritModel = fixtureModel(resolvedBackground);
+      inheritModel.documentStyle.body.style.push(
+        declaration("color", { kind: "color", value: "#eeeef0" }, { colorScheme: "dark" }),
+        declaration("color", { kind: "color", value: "#161618" }, { colorScheme: "light" }),
+      );
+      inheritModel.components[0].root.children.push({
+        kind: "element",
+        id: `inherit-parent-${scheme}`,
+        tag: "p",
+        style: [
+          declaration("color", {
+            kind: "unresolved",
+            text: "var(--foreground)",
+            reason: "Cannot determine style value from built CSS",
+          }),
+        ],
+        children: [
+          {
+            kind: "element",
+            id: `inherit-link-${scheme}`,
+            tag: "a",
+            props: { href: { kind: "literal", value: "#" } },
+            style: [declaration("color", { kind: "keyword", value: "inherit" })],
+            children: [text(`inherit-text-${scheme}`, "inherited")],
+            location,
+          },
+        ],
+        location,
+      });
+      const inheritPage = await openModel(cdp, scratch, `inherit-${scheme}`, inheritModel, {
+        component: "root",
+        colorScheme: scheme,
+        unresolvedLabels: true,
+      });
+      const inherited = (await cdp.evaluate(
+        inheritPage.page,
+        `(() => {
+          const link = document.querySelector('[data-dui-node="inherit-link-${scheme}"]');
+          return {
+            inline: link instanceof HTMLElement ? link.style.color : '',
+            computed: link ? getComputedStyle(link).color : '',
+            marked: link instanceof HTMLElement ? link.dataset.duiUnresolved ?? '' : '',
+          };
+        })()`,
+      )) as Json;
+      assert.notEqual(
+        inherited.inline,
+        "",
+        "color:inherit is not dropped for a missing model parent value",
+      );
+      assert.equal(
+        inherited.computed,
+        scheme === "dark" ? "rgb(238, 238, 240)" : "rgb(22, 22, 24)",
+        "the link uses the document colour inherited through the parent rather than the UA link colour",
+      );
+      assert.match(String(inherited.marked), /color/);
+      await cdp.closePage(inheritPage.page);
+    }
+
+    for (const labels of [true, false] as const) {
+      const textPage = await openModel(
+        cdp,
+        scratch,
+        `unresolved-text-${labels ? "on" : "off"}`,
+        unresolvedTextModel(),
+        { component: "root", unresolvedLabels: labels },
+      );
+      const textDiagnostics = (await cdp.evaluate(
+        textPage.page,
+        `(() => {
+          const select = document.querySelector('[data-dui-node="unresolved-select"]');
+          const selected = select instanceof HTMLSelectElement ? select.selectedOptions[0] : undefined;
+          const option = document.querySelector('[data-dui-node="unresolved-option"]');
+          const attributeOption = document.querySelector('[data-dui-node="attribute-option"]');
+          const host = document.querySelector('[data-dui-node="unresolved-text-host"]');
+          const button = document.querySelector('[data-dui-node="unresolved-button"]');
+          const input = document.querySelector('[data-dui-node="unresolved-input"]');
+          const svgText = document.querySelector('[data-dui-node="unresolved-svg-text"]');
+          return {
+            selectedText: selected?.textContent ?? '',
+            selectedTitle: selected?.getAttribute('title') ?? '',
+            selectedDescription: selected?.getAttribute('aria-description') ?? '',
+            selectedDisabled: selected?.disabled === true,
+            selectValue: select instanceof HTMLSelectElement ? select.value : 'missing',
+            selectData: select instanceof HTMLElement ? select.dataset.duiUnresolved ?? '' : '',
+            selectTitle: select?.getAttribute('title') ?? '',
+            optionText: option?.textContent ?? '',
+            optionTitle: option?.getAttribute('title') ?? '',
+            optionDescription: option?.getAttribute('aria-description') ?? '',
+            attributeText: attributeOption?.textContent ?? '',
+            attributeLabel: attributeOption?.getAttribute('label'),
+            attributeData: attributeOption instanceof HTMLElement ? attributeOption.dataset.duiUnresolved ?? '' : '',
+            attributeTitle: attributeOption?.getAttribute('title') ?? '',
+            hostText: host?.textContent ?? '',
+            hostPlaceholderTitle: host?.querySelector('.dui-placeholder')?.getAttribute('title') ?? '',
+            hostPlaceholderDescription: host?.querySelector('.dui-placeholder')?.getAttribute('aria-description') ?? '',
+            buttonLabel: button?.getAttribute('aria-label'),
+            buttonValue: button?.getAttribute('value'),
+            buttonData: button instanceof HTMLElement ? button.dataset.duiUnresolved ?? '' : '',
+            buttonTitle: button?.getAttribute('title') ?? '',
+            inputPlaceholder: input?.getAttribute('placeholder'),
+            inputData: input instanceof HTMLElement ? input.dataset.duiUnresolved ?? '' : '',
+            inputTitle: input?.getAttribute('title') ?? '',
+            svgTextText: svgText?.textContent ?? '',
+            svgTextTitle: svgText?.getAttribute('title') ?? '',
+            svgTextDescription: svgText?.getAttribute('aria-description') ?? '',
+            bodyText: document.getElementById('dui-target')?.textContent ?? '',
+            visibleLabels: Array.from(document.querySelectorAll('.dui-unresolved-label'))
+              .filter((label) => label instanceof HTMLElement && !label.hidden).length,
+            markedCount: document.querySelectorAll('.dui-unresolved').length,
+          };
+        })()`,
+      )) as Json;
+      assert.equal(textDiagnostics.selectedText, "? expression");
+      assert.equal(textDiagnostics.selectValue, "");
+      assert.equal(textDiagnostics.selectedDisabled, true);
+      assert.match(String(textDiagnostics.selectedTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.selectedTitle), /unproven/);
+      assert.match(String(textDiagnostics.selectedDescription), /unproven/);
+      assert.equal(textDiagnostics.optionText, "? function");
+      assert.match(String(textDiagnostics.optionTitle), /pure function\(\)/);
+      assert.match(String(textDiagnostics.optionDescription), /the expression cannot be proven/);
+      assert.equal(textDiagnostics.attributeText, "");
+      assert.equal(textDiagnostics.attributeLabel, null);
+      assert.equal(textDiagnostics.hostText, "before ?expression after");
+      assert.match(String(textDiagnostics.hostPlaceholderTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.hostPlaceholderDescription), /unproven/);
+      assert.equal(textDiagnostics.buttonLabel, null);
+      assert.equal(textDiagnostics.buttonValue, null);
+      assert.equal(textDiagnostics.inputPlaceholder, null);
+      assert.equal(textDiagnostics.svgTextText, "? expression");
+      assert.match(String(textDiagnostics.svgTextTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.svgTextDescription), /the expression cannot be proven/);
+      assert.match(String(textDiagnostics.selectData), /value/);
+      assert.match(String(textDiagnostics.selectTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.attributeTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.buttonTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.inputTitle), /projectLabel\(\)/);
+      assert.match(String(textDiagnostics.attributeData), /label/);
+      assert.match(String(textDiagnostics.buttonData), /aria-label/);
+      assert.match(String(textDiagnostics.buttonData), /value/);
+      assert.match(String(textDiagnostics.inputData), /placeholder/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /pure function\(\)/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /projectLabel\(\)/);
+      assert.doesNotMatch(String(textDiagnostics.bodyText), /the expression cannot be proven/);
+      assert.equal(
+        Number(textDiagnostics.visibleLabels) > 0,
+        labels,
+        `visible diagnostic badges follow unresolvedLabels: ${JSON.stringify(textDiagnostics)}`,
+      );
+      assert.equal(
+        Number(textDiagnostics.markedCount) > 0,
+        labels,
+        `visible diagnostic outlines follow unresolvedLabels: ${JSON.stringify(textDiagnostics)}`,
+      );
+      await cdp.closePage(textPage.page);
+    }
+
+    const missingAsset = (id: string, width?: number, height?: number) => ({
+      kind: "element",
+      id,
+      tag: "img",
+      props: {
+        assetSrc: {
+          kind: "literal",
+          value: `asset-${"0".repeat(63)}${id.endsWith("known") ? "1" : "2"}.png`,
+        },
+        alt: { kind: "literal", value: "" },
+        ...(width && height
+          ? {
+              intrinsicWidth: { kind: "literal", value: width },
+              intrinsicHeight: { kind: "literal", value: height },
+            }
+          : {}),
+      },
+      children: [],
+      location,
+    });
+    const imageFailureModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "image-root",
+            tag: "main",
+            children: [missingAsset("image-known", 37, 23), missingAsset("image-unknown")],
+            location,
+          },
+        },
+      ],
+    };
+    const imagePage = await openModel(cdp, scratch, "image-failure", imageFailureModel, {
+      component: "root",
+      unresolvedLabels: false,
+      assetBaseUrl: pathToFileURL(`${scratch}/`).href,
+    });
+    await cdp.evaluate(imagePage.page, "window.__duiRenderSettled", true);
+    const imageDiagnostics = (await cdp.evaluate(
+      imagePage.page,
+      `(() => {
+        const known = document.querySelector('[data-dui-node="image-known"]');
+        const unknown = document.querySelector('[data-dui-node="image-unknown"]');
+        return {
+          knownTag: known?.tagName ?? 'missing',
+          knownClass: known instanceof HTMLElement ? known.className : '',
+          knownWidth: known instanceof HTMLElement ? known.style.width : '',
+          knownHeight: known instanceof HTMLElement ? known.style.height : '',
+          knownTitle: known?.getAttribute('title') ?? '',
+          unknownTag: unknown?.tagName ?? 'missing',
+          unknownClass: unknown instanceof HTMLElement ? unknown.className : '',
+          unknownWidth: unknown instanceof HTMLElement ? unknown.style.width : '',
+          unknownHeight: unknown instanceof HTMLElement ? unknown.style.height : '',
+          remainingImages: document.querySelectorAll('img[data-dui-node^="image-"]').length,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(imageDiagnostics.knownTag, "DIV");
+    assert.match(String(imageDiagnostics.knownClass), /dui-placeholder/);
+    assert.equal(imageDiagnostics.knownWidth, "37px");
+    assert.equal(imageDiagnostics.knownHeight, "23px");
+    assert.match(String(imageDiagnostics.knownTitle), /image asset failed to load/);
+    assert.equal(imageDiagnostics.unknownTag, "DIV");
+    assert.match(String(imageDiagnostics.unknownClass), /dui-placeholder/);
+    assert.equal(imageDiagnostics.unknownWidth, "");
+    assert.equal(imageDiagnostics.unknownHeight, "");
+    assert.equal(imageDiagnostics.remainingImages, 0);
+    await cdp.closePage(imagePage.page);
+  } finally {
+    await cdp.close();
+    rmSync(scratch, { recursive: true, force: true });
+  }
+  console.log(JSON.stringify({ ok: true, test: "unresolved placeholders and canvas background" }));
+}
+
+await main();

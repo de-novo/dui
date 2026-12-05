@@ -1,0 +1,16 @@
+matching android/coretext fragments 137 of android 174 coretext 179
+width delta px mean -8.21 median -6.44 mean abs 8.47 max abs 35.59
+largest absolute width deltas (Android-CoreText):
+dui-expand/index.html#document/121 '2D Web Canvas (dui open): Full-page true-aspect' size 13.5 weight 400.0 android 275.57 coretext 311.16 delta -35.59 heightDelta 0.0 baselineDelta -0.05
+dui-expand/index.html#document/59 'Rust 2024 · Fact-only UI verification' size 11.5 weight 600.0 android 183.03 coretext 213.46 delta -30.43 heightDelta 0.0 baselineDelta -0.12
+dui-expand/index.html#document/368 'shadcnstore/shadcn-dashboard-landing-' size 16.0 weight 700.0 android 289.05 coretext 315.54 delta -26.48 heightDelta 0.0 baselineDelta -0.47
+dui-expand/index.html#document/224 'SwiftUI & Compose source map →' size 12.5 weight 600.0 android 182.89 coretext 207.41 delta -24.52 heightDelta 0.0 baselineDelta -0.08
+dui-expand/index.html#document/462 "Inspect every screen's rendered DOM tree, box" size 14.0 weight 400.0 android 281.03 coretext 304.88 delta -23.85 heightDelta 0.0 baselineDelta -0.54
+dui-expand/index.html#document/541 'dui · Apache-2.0 · Built in Rust 2024' size 13.0 weight 400.0 android 197.0 coretext 218.57 delta -21.57 heightDelta 0.0 baselineDelta -0.57
+dui-expand/index.html#document/398 'Whbbit1999/shadcn-vue-admin' size 16.0 weight 700.0 android 223.16 coretext 244.23 delta -21.07 heightDelta 0.0 baselineDelta -0.47
+dui-expand/index.html#document/418 'All 6 showcase repositories above are verified ' size 13.0 weight 400.0 android 260.38 coretext 280.4 delta -20.02 heightDelta 0.0 baselineDelta -0.57
+dui-expand/index.html#document/524 'Pluggable design conformance (v0.3.0)' size 16.0 weight 700.0 android 280.2 coretext 299.28 delta -19.08 heightDelta 0.0 baselineDelta -0.47
+dui-expand/index.html#document/79 'Open Interactive Canvas Demo' size 14.5 weight 600.0 android 195.57 coretext 213.66 delta -18.09 heightDelta 0.0 baselineDelta -1.02
+dui-expand/index.html#document/462 'model (margin, border, padding, gap), computed' size 14.0 weight 400.0 android 296.9 coretext 313.92 delta -17.02 heightDelta 0.0 baselineDelta -0.54
+dui-expand/index.html#document/284 'Multi-page marketing, startup, pricing, and blog' size 14.0 weight 400.0 android 292.21 coretext 308.54 delta -16.33 heightDelta 0.0 baselineDelta -0.54
+nodes with matching fragments 108 nodes max width delta >2 105

@@ -1,0 +1,613 @@
+{
+  "status": "integration experiment",
+  "productSources": [
+    "0ede423",
+    "0b7b9dc"
+  ],
+  "releaseBinarySha256": "1f731441ef64dae13228f457384cd8ef9cbc99277f721611929835dc0cf3f84",
+  "upstream": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+  "states": [
+    {
+      "state": "populated",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 3,
+        "headers": []
+      },
+      "orderedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ]
+    },
+    {
+      "state": "loading",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": []
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "empty",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "error",
+      "width": 1440,
+      "height": 920,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 920,
+        "top": 0,
+        "right": 1440,
+        "bottom": 920,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "populated",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 2,
+        "visibleLists": 3,
+        "headers": []
+      },
+      "orderedTitles": [
+        "Benchmark Deep Dive",
+        "Benchmark Intro"
+      ]
+    },
+    {
+      "state": "loading",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 0,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": []
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "empty",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "top": 0,
+        "right": 390,
+        "bottom": 844,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    },
+    {
+      "state": "error",
+      "width": 390,
+      "height": 844,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 350.8125,
+        "height": 759.1942138671875,
+        "top": 0,
+        "right": 350.8125,
+        "bottom": 759.1942138671875,
+        "left": 0
+      },
+      "unchanged": true,
+      "semantic": {
+        "pulse": 0,
+        "emptyScreen": 1,
+        "listItems": 0,
+        "visibleLists": 0,
+        "headers": [
+          "Create your first event type"
+        ]
+      },
+      "orderedTitles": []
+    }
+  ],
+  "timing": [
+    {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        null,
+        null,
+        null,
+        5415.462065,
+        2794.788382999999,
+        2327.686808000002,
+        2414.955326000003,
+        2551.0618749999994,
+        3051.5205490000008,
+        2460.4531229999993
+      ],
+      "deadline": 5000,
+      "withinDeadline": 6,
+      "within66": 0,
+      "p95AcrossAllTrials": ">5000 ms",
+      "medianOfWithinDeadline": 2505.7574989999994
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        null,
+        null,
+        null,
+        4974.598801,
+        2392.1039299999975,
+        2315.358995999999,
+        2414.7772420000038,
+        2548.3416389999984,
+        2662.4682269999976,
+        2459.646176999995
+      ],
+      "deadline": 5000,
+      "withinDeadline": 7,
+      "within66": 0,
+      "p95AcrossAllTrials": ">5000 ms",
+      "medianOfWithinDeadline": 2459.646176999995
+    }
+  ],
+  "pixels": [
+    {
+      "width": 1440,
+      "nativeRepeat": {
+        "exact": 1324695,
+        "within2": 1324728,
+        "within20": 1324759,
+        "n": 1324800
+      },
+      "nativeOpenVsDismissed": {
+        "exact": 113461,
+        "within2": 116315,
+        "within20": 150315,
+        "n": 1324800
+      },
+      "mountedVsLondon": {
+        "exact": 930674,
+        "within2": 934540,
+        "within20": 1216613,
+        "n": 1324800
+      },
+      "mountedVsOpen": {
+        "exact": 79047,
+        "within2": 80935,
+        "within20": 142473,
+        "n": 1324800
+      },
+      "mountedVsDismissed": {
+        "exact": 930675,
+        "within2": 934539,
+        "within20": 1216623,
+        "n": 1324800
+      }
+    },
+    {
+      "width": 390,
+      "nativeRepeat": {
+        "exact": 329070,
+        "within2": 329079,
+        "within20": 329097,
+        "n": 329160
+      },
+      "nativeOpenVsDismissed": {
+        "exact": 89886,
+        "within2": 91658,
+        "within20": 111011,
+        "n": 329160
+      },
+      "mountedVsLondon": {
+        "exact": 158945,
+        "within2": 160427,
+        "within20": 275481,
+        "n": 329160
+      },
+      "mountedVsOpen": {
+        "exact": 44815,
+        "within2": 45737,
+        "within20": 95965,
+        "n": 329160
+      },
+      "mountedVsDismissed": {
+        "exact": 158945,
+        "within2": 160427,
+        "within20": 275482,
+        "n": 329160
+      }
+    }
+  ],
+  "beforeWorkspaceSelection": [
+    {
+      "width": 1440,
+      "nativeRepeat": {
+        "exact": 1324695,
+        "within2": 1324728,
+        "within20": 1324759,
+        "n": 1324800
+      },
+      "nativeOpenVsDismissed": {
+        "exact": 113461,
+        "within2": 116315,
+        "within20": 150315,
+        "n": 1324800
+      },
+      "mountedVsLondon": {
+        "exact": 1009496,
+        "within2": 1013429,
+        "within20": 1248280,
+        "n": 1324800
+      },
+      "mountedVsOpen": {
+        "exact": 107243,
+        "within2": 108100,
+        "within20": 148010,
+        "n": 1324800
+      },
+      "mountedVsDismissed": {
+        "exact": 1009493,
+        "within2": 1013423,
+        "within20": 1248290,
+        "n": 1324800
+      }
+    },
+    {
+      "width": 390,
+      "nativeRepeat": {
+        "exact": 329070,
+        "within2": 329079,
+        "within20": 329097,
+        "n": 329160
+      },
+      "nativeOpenVsDismissed": {
+        "exact": 89886,
+        "within2": 91658,
+        "within20": 111011,
+        "n": 329160
+      },
+      "mountedVsLondon": {
+        "exact": 230887,
+        "within2": 232369,
+        "within20": 290080,
+        "n": 329160
+      },
+      "mountedVsOpen": {
+        "exact": 76021,
+        "within2": 76480,
+        "within20": 100705,
+        "n": 329160
+      },
+      "mountedVsDismissed": {
+        "exact": 230887,
+        "within2": 232369,
+        "within20": 290083,
+        "n": 329160
+      }
+    }
+  ],
+  "beforeWorkspaceSelectionLabel": {
+    "interpretation": "Older sparse populated frame on the identical London reference. Outside tolerance 2 is 311371 desktop and 96791 mobile, versus 390260 and 168733 for the published full-route mounts. The closer count is not an improvement.",
+    "beforeBinary": "Not retained. No release SHA-256 was stored with the bare500 frames. releaseBinarySha256 1f731441ef64dae13228f457384cd8ef9cbc99277f721611929835dc0cf3f84, productSources 0ede423 and 0b7b9dc, and upstream ae027bb70e694e2d2c44569f398d6cbcee0389b1 identify the integration build that produced the published mounted PNGs. Do not assign that digest to this older frame.",
+    "beforeImages": {
+      "1440": {
+        "file": "before-workspace-selection-1440.png",
+        "sha256": "8850ed8a34a127d8a8be8c4374c937388366023d235d8d9bdc252343aa1a9295",
+        "sourceName": "bare500-populated-1440.png"
+      },
+      "390": {
+        "file": "before-workspace-selection-390.png",
+        "sha256": "144075f685ed3d38bc087a3f9c1af49ee7a9e1440fdcf7d680d839c2f8728369",
+        "sourceName": "bare500-populated-390.png"
+      }
+    },
+    "actualSelectedNode": "No source-model node id was stored. The retained frame is the populated card at the full viewport. Its text dump records listItems 2, visibleLists 3, headers [\"[t]\"], and the titles Benchmark Deep Dive and Benchmark Intro among source tokens. geometry.json *-candidate is the new full-route mount, not this frame. The viewer selection recorded for the published archive is route:/event-types.",
+    "newFullRouteSelectedNode": {
+      "route": "route:/event-types",
+      "timezone": "Europe/London",
+      "lang": "en",
+      "dialog": false,
+      "devPortal": false,
+      "desktop": [
+        "MAIN 1440x530.5625 at y 143.890625, system-ui, rgb(17, 17, 17)",
+        "LI",
+        "SPAN Benchmark Deep Dive",
+        "LI",
+        "SPAN Benchmark Intro"
+      ],
+      "mobile": [
+        "MAIN 350.8125x1048.1506, system-ui, rgb(25, 25, 25)",
+        "LI",
+        "SPAN Benchmark Deep Dive",
+        "LI",
+        "SPAN Benchmark Intro"
+      ]
+    },
+    "primaryControlVisibility": "On the older frame the titles are present as text and the list actions are source tokens ([Button], [t], [CheckIcon], [DropdownMenuSeparator]), not native labeled controls. Large empty regions make that frame sparser. On the new full route both titles are visible SPAN nodes and two LI nodes are present. Native list controls are absent from the candidate element list. Missing controls stay in the pixel denominator. The sparser frame's closer score does not show those controls.",
+    "sampling": "Full-frame RGB on the viewport PNG. exact is max absolute channel difference 0. within2 is difference <= 2. within20 is difference <= 20. outside>2 is n - within2. No resize and no synthetic rehost. Recomputed from the PNGs on 2026-11-29. nativeRepeat and nativeOpenVsDismissed match the pixels block because both cohorts use the same published native files. The London reference is reference-1440.png and reference-390.png.",
+    "londonOutsideTolerance2": {
+      "beforeSparseFrame": {
+        "1440": 311371,
+        "390": 96791
+      },
+      "newFullRoute": {
+        "1440": 390260,
+        "390": 168733
+      },
+      "n": {
+        "1440": 1324800,
+        "390": 329160
+      }
+    }
+  },
+  "viewerChromePolicy": {
+    "appliesTo": [
+      "beforeWorkspaceSelection bare500 frames",
+      "pixels new full-route mounted frames",
+      "the same native London, repeat, open, and dismissed frames"
+    ],
+    "include": "Every pixel of the viewport-sized PNG. Desktop is 1440x920 (n=1324800). Mobile is 390x844 (n=329160). Runtime-only omissions stay in the denominator.",
+    "exclude": "Nothing inside those PNGs is cropped. The dui map rail, inspector, and React Flow controls are not in the bare500 frames or the published mounted frames, so they are outside the score. The Next.js development portal is inside the native frames (geometry devPortal true, London MAIN inset to x=224 on desktop) and is included, not stripped. The same include and exclude rule is used for both mounted controls."
+  },
+  "fullRouteSaveTrials": {
+    "cohort": "pixels timing block for the published full-route mounts. These are not the older sparse frame and not the independent two-app fixture.",
+    "predeclaredEditableSourceText": null,
+    "predeclaredVisibleControl": null,
+    "note": "Issue #502 requires the editable source text and the corresponding visible control to be named before the batch. This artifact did not retain either one for any trial. Trials 1-3 store null, so no visible-change duration was kept. The numeric samples are not a pass at 66 ms.",
+    "widths": [
+      {
+        "width": 1440,
+        "height": 920,
+        "trials": [
+          {
+            "trial": 1,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 2,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 3,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 4,
+            "visibleMs": 5415.462065,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 5,
+            "visibleMs": 2794.788382999999,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 6,
+            "visibleMs": 2327.686808000002,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 7,
+            "visibleMs": 2414.955326000003,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 8,
+            "visibleMs": 2551.0618749999994,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 9,
+            "visibleMs": 3051.5205490000008,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 10,
+            "visibleMs": 2460.4531229999993,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          }
+        ]
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "trials": [
+          {
+            "trial": 1,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 2,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 3,
+            "visibleMs": null,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 4,
+            "visibleMs": 4974.598801,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 5,
+            "visibleMs": 2392.1039299999975,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 6,
+            "visibleMs": 2315.358995999999,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 7,
+            "visibleMs": 2414.7772420000038,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 8,
+            "visibleMs": 2548.3416389999984,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 9,
+            "visibleMs": 2662.4682269999976,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          },
+          {
+            "trial": 10,
+            "visibleMs": 2459.646176999995,
+            "editedControl": "not recorded",
+            "sourceText": "not recorded"
+          }
+        ]
+      }
+    ]
+  },
+  "inputBoundary": "Local authenticated account, query fixture, empty search filter and three explicit no-error component inputs. No translation overrides.",
+  "hashes": {
+    "dismissed-1440.png": "b4c9425a14ca129a1190080debf110702adf86196ec3355929e9feb61ba5b8fb",
+    "dismissed-390.png": "1fa2384cb41d18909e1dff5d2dc1103e9ff030ac437040b279b6b653f125a46e",
+    "mounted-1440.png": "2a56a2c22f6152c80d34a6da55af02bce3fedfaa110e481946eac91e13f63377",
+    "mounted-390.png": "7cd5d0b59d0647577107c1a0d0d424c9237b9ad2bf4ca91053580489e0524427",
+    "open-1440.png": "6e2de8a1b3c80a52efe7d09f55c91d938d278c37698adf067f8e6f3a64e6ae5c",
+    "open-390.png": "3e4b0f4e23ed937b78484320275892abc4b1ad20f453145ca28fc210f2f00f19",
+    "reference-1440.png": "32157c00dc9a0477ec10b147ec888ab4b352b19bcb105e10f2969341ca6afcc7",
+    "reference-390.png": "a701b3dee777ebea9b9f8d211225eb049e096ecc9f2da1fc6e1b44195025dea4",
+    "reference-repeat-1440.png": "f6b6dca4e89ec2a3c07d7d67f4f45d87abb83a1d1c1e6a9155f92665d7919cd1",
+    "reference-repeat-390.png": "041d3bf8fc1d7338a73189d368c9f3da15b29fdd21e0a2fea533f164a71dfdd0"
+  }
+}

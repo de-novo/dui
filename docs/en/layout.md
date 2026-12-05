@@ -1,0 +1,177 @@
+# Shared layout engine
+
+English | [简体中文](../zh-CN/layout.md) | [한국어](../ko/layout.md)
+
+> Status: phase-2 GTK, macOS, and iOS renderer rollouts in review, 2026-12-04 · Issues: [#684](https://github.com/de-novo/dui/issues/684), [#713](https://github.com/de-novo/dui/issues/713), [#717](https://github.com/de-novo/dui/issues/717). Architectural context: [architecture](architecture.md). Input model: [source model](source-model.md).
+
+## 1. Decision context
+
+Native renderers must stop recomputing CSS layout with platform layout systems. One shared engine computes a box for every expanded-model node once; renderers paint at those boxes and supply only platform text measurement.
+
+The phase-1 spike is `crates/dui-layout`. It is a pure Rust library: no file system, network, process, environment, clock, randomness, or async. Its only workspace dependency is `dui-core`. The caller passes the expanded model, component id, viewport, root font size, font scale, color scheme, and a text measurer. The output is a deterministic box tree keyed by the same node ids.
+
+## 2. Crate placement and ports
+
+`dui-layout` sits beside `dui-css` and `dui-expand` as a core-level shared library:
+
+```mermaid
+flowchart BT
+  core[dui-core]
+  css[dui-css] --> core
+  expand[dui-expand] --> core
+  layout[dui-layout] --> core
+  ports[dui-ports] --> core
+  renderers[native and web renderers] --> layout
+```
+
+This does **not** add a fourth port. The three ports remain the outside-world boundaries: `TypeOracle`, `Host`, and `Renderer`. Text measurement is not an independent outside-world operation of the model pipeline; it is a small value-in/value-out capability owned by the renderer that is already calling layout. The interface is therefore a Rust trait parameter:
+
+```rust
+pub trait TextMeasurer {
+    fn measure(&mut self, text: &str, style: &TextStyle, available_width: Option<f64>) -> TextMeasure;
+    fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)>;
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)>;
+}
+```
+
+A renderer implements shaping, font fallback and line breaking with its platform fonts. The layout crate never loads font files itself. Shaped font metrics may include fallback fonts and are used for `line-height: normal`; first-available-font metrics are independent of the shaped text and are the only font metrics used for explicit line-height layout bounds. The spike has three measurers outside the production library path: a deterministic test measurer, a fontdb/rustybuzz measurer used only by the example harness, and a macOS verification measurer in the same harness. The macOS verification harness forwards measurement requests to a small Swift/Core Text helper. The macOS renderer also provides `dui-coretext-measurer`, an explicit capture/verification JSON-lines executable consumed through `dui layout-boxes --measurer`. The verifier and renderer measurer share the same `CoreTextMeasure` implementation for font resolution, shaping, fallback, kerning and normal line height. Neither helper is linked into `dui-layout`, neither is used by the default map/open path, and neither launches or embeds a browser.
+
+`TextStyle::line_height` is optional measurer input. `None` means CSS `line-height: normal` (including an absent line-height declaration, whose initial value is `normal`); `Some` is an explicit length or multiplier already resolved to CSS pixels. Platform measurers may substitute their font-metric normal line box in `TextMeasure::height` for `None`; measurers without platform metrics can keep the deterministic fallback.
+
+## 3. Input and output
+
+Input:
+
+- expanded source model and component id;
+- viewport width and height in CSS pixels;
+- proven document root font size when present, otherwise caller fallback;
+- font scale and color scheme;
+- node style declarations already produced by expansion.
+
+Output:
+
+```text
+BoxTree
+└── BoxNode {
+      id, kind, tag, x, y, width, height, border, padding, unresolved,
+      textLines: [
+        { line, text, nodeId?, x, y, width, height, baseline, style }
+      ],
+      children
+    }
+```
+
+Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. The additive `border` and `padding` edge records expose the widths included in those sizes so shells can derive client-box and content-box measurements without recomputing style. `textLines` is additive output for text leaves: each fragment is one shaped text run on one line after wrapping, white-space handling, inline-item merging, and line alignment. Its `x`, `y`, `width`, `height`, and `baseline` are relative to the containing box's border-box origin, so the renderer can paint the fragment at `box.x + fragment.x` and `box.y + fragment.baseline` without wrapping or aligning it again. `nodeId` identifies the inline source node when a line contains mixed inline runs; adjacent compatible runs from one node may be merged. Consumers that do not paint text fragments can ignore the field.
+
+Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
+
+## 4. Cascade and unresolved values
+
+Layout consumes expanded declarations in order after evaluating viewport media and color-scheme conditions. Inherited text properties inherit through the element tree. The fallback for an unresolved declaration is the renderer-gate rule: cascade as if that declaration did not exist. The declaration is not guessed and the box is marked with the property and reason in `unresolved`.
+
+This fallback is intentionally not pixel-accurate when a winning declaration is layout-critical. For example, if grid tracks are unproven, layout uses the initial automatic grid behavior and marks the box. The spike's static-site result demonstrates that limitation; it is evidence for improving cascade proof, not for inventing values in the layout engine.
+
+## 5. Layout semantics
+
+The engine maps the expanded style data to a Taffy style tree:
+
+- block, flex and grid display;
+- row, column and overlay neutral directions;
+- margin, border, padding and box sizing;
+- width, height, min/max sizes, percentages, viewport units, `rem`, `em`, `pt`, `vw`, `vh`, `vmin` and `vmax`;
+- flex grow, shrink, basis and wrapping;
+- grid and flex alignment keywords;
+- static, relative, absolute, fixed and sticky positioning;
+- overflow insofar as it affects automatic minimum sizes;
+- leaf text wrapping against the content box after border and padding are removed, rather than the border-box width;
+- intrinsic image and SVG aspect ratios when width/height evidence exists;
+- CSS table display types for the table structure represented in the model:
+  - `table` and `inline-table` establish table layout. Row groups, rows, cells and captions are recognized from their display values rather than depending on HTML tag names or on display being absent.
+  - `table-column` and `table-column-group` produce no box. The first header group is ordered before ordinary rows and the first footer group after them; captions use the default top position.
+  - Consecutive `table-cell` boxes without a row parent are wrapped in anonymous row (and, when needed, anonymous table) objects that structure layout but do not appear in the output box tree.
+  - Automatic table columns use min-content and max-content contributions across rows. After an initial Taffy pass establishes the table width, dui-layout distributes that width by interpolating between the min-content and max-content column sizing guesses required for automatic table layout, then performs a second layout pass with the resulting column widths. Percentage-width tables may therefore overflow their containing block exactly as automatic table layout requires.
+  - Table support remains structural rather than complete CSS fragmentation and painting: fixed table layout, column spans, row spans, border-spacing and border conflict resolution, column style propagation, `caption-side`, cell baselines and `vertical-align`, and the outer inline-placement behavior of `inline-table` remain open.
+
+The root component box is a block-level box in the viewport. Whitespace-only text nodes collapsed by CSS do not create boxes. Replaced elements and text leaves participate through measure callbacks.
+
+## 6. Inline formatting and line breaking
+
+Correct inline layout requires an inline formatting context, not a flex or block approximation. The production design is:
+
+1. flatten text and inline elements into inline items while preserving node ids and style boundaries;
+2. shape each item through `TextMeasurer`;
+3. break lines at CSS soft-wrap opportunities with font metrics and white-space rules;
+4. align the line with `text-align` and place inline items with baseline alignment;
+5. keep atomic inline-level boxes as inline items rather than block children.
+
+The engine implements a narrow version of this for block containers whose children are all inline text/elements. Inline content is tokenized at style boundaries and narrow soft-wrap opportunities (spaces, hyphens, and CJK boundaries), measured with mixed inline styles through the caller's `TextMeasurer`, and hard-broken for preserved newlines. `white-space: pre` and `nowrap` suppress the corresponding breaks. `text-transform` is applied before measurement so painted fragments and widths use the same transformed text. Inline-item rectangles include whitespace owned by that item. Atomic inline-level boxes such as `inline-block`, `inline-flex`, and `inline-grid` stay single unbreakable inline items and their padding and border contribute to both the inline item rectangle and the line box. For `line-height: normal`, a measurer-supplied line box replaces the numeric fallback when available; the macOS verification measurer computes it from shaped ascent and descent, including fallback fonts. For explicit line heights, layout bounds are derived solely from the first available font's ascent and descent, ignoring glyphs shaped in fallback fonts as CSS Inline Layout requires. Line-box half-leading uses integral first-font ascent/descent metrics in the same way as the browser engines being verified; different first fonts in mixed inline runs can still expand a line box after baseline alignment, but fallback glyph metrics cannot.
+
+The same inline-line layout that measures the leaf also emits the additive `textLines` fragments described above. Line positions include `text-align`; direct text in a flex or inline-flex leaf also follows the single flex item's main/cross alignment because the engine does not materialize a separate anonymous flex-item box. Fragments on one line share the maximum baseline of their runs so mixed font-weight, font-family, or fallback-font runs do not drift vertically. It is sufficient for the Obora login footer links, simple mixed markup, and compact badge markup, but it is not yet a complete inline formatting context: nested inline markup box tree fidelity, bidi reordering, per-run CSS baseline alignment, floats, inline-block baselines, `vertical-align`, and complex nested atomic inline alignment remain open. These limitations are explicit spike boundaries, not hidden behavior.
+
+## 7. Determinism
+
+For the same model JSON, viewport, environment values, font measurer implementation and dependency versions, layout is deterministic. The crate performs no I/O and uses ordered model data. Taffy rounding is disabled so subpixel geometry survives; paint-time snapping remains a renderer decision.
+
+Font rasterization is not part of layout. Platform measurers must return deterministic values for the same font files and shaping inputs. Cross-platform pixel equality is not guaranteed because font versions and fallback fonts differ.
+
+## 8. Taffy versus a clean-room engine
+
+Evidence considered:
+
+| Option             | Evidence                                                                                                                                                                                                                                                                                                                | Consequence                                                                                                                   |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Taffy 0.16.0 (MIT) | Implements block, flex, grid, absolute positioning, box model, percentages and min/max constraints. Actively shaped as a renderer-independent layout library. The spike reached high fidelity on the Obora screen once whitespace, intrinsic aspect ratios, flex text measurement and translations were represented.    | Recommended for phase 1 behind the `dui-layout` input/output boundary.                                                        |
+| Clean-room engine  | Would avoid dependency risk and allow exact control of missing CSS semantics. However block/flex/grid plus absolute positioning and fragmentation is a large multi-year semantic surface. A partial clean-room implementation would still need correctness tests against browsers and would delay renderer convergence. | Not recommended as the first implementation. Keep the boundary narrow enough that a later clean-room replacement is possible. |
+
+Taffy's MIT licence satisfies the permissive-license rule. Using its public API is not copying browser or project code. No browser code or Taffy implementation code is copied into dui. The semantic mismatch risk is real: Taffy is not a complete CSS inline layout engine, and CSS grid implicit-track/browser details need audit. Those gaps should be handled in dui's mapping layer, upstreamed as reproducible cases where appropriate, or covered by a narrow clean-room inline formatting module. They do not justify replacing the whole constraint solver in phase 1.
+
+## 9. Spike evidence
+
+The harness is `crates/dui-layout/examples/layout_spike.rs`. `scripts/compare-geometry.mts --boxes FILE` compares precomputed boxes through the same identity alignment as render-web. The controlled comparison below uses the same expanded models and engine for both harness measurers. "fontdb" is the original fontdb/rustybuzz harness measurer; "Core Text" is the macOS verification measurer. The text-run oracle itself is explicit verification only: `scripts/extract-text-cases.mts` and `scripts/measure-text-chrome.mts` extract rendered text cases and measure them in Chrome, while the production-candidate measurement path under test is the Swift/Core Text helper.
+
+| Screen                                          | Compared | fontdb within 2px / 4px | Core Text within 2px / 4px |
+| ----------------------------------------------- | -------: | ----------------------: | -------------------------: |
+| Obora login, 1440×920                           |    25/25 |         100.0% / 100.0% |            100.0% / 100.0% |
+| Obora login, 390×844                            |    25/25 |         100.0% / 100.0% |            100.0% / 100.0% |
+| dui site `index.html#document`, 1440×920        |      187 |           32.6% / 36.4% |              55.1% / 89.3% |
+| dui site `index.html#document`, 390×844         |      187 |           29.4% / 32.1% |              34.2% / 34.2% |
+| dui site `examples.html#document`, 1440×920     |       62 |           56.5% / 59.7% |              61.3% / 64.5% |
+| dui site `examples.html#document`, 390×844      |       62 |           19.4% / 56.5% |              25.8% / 62.9% |
+| dui site `architecture.html#document`, 1440×920 |      118 |           14.4% / 17.8% |              17.8% / 18.6% |
+| dui site `architecture.html#document`, 390×844  |      118 |           16.1% / 17.8% |              18.6% / 18.6% |
+| dui site `cli.html#document`, 1440×920          |      110 |           10.9% / 13.6% |              14.5% / 15.5% |
+| dui site `cli.html#document`, 390×844           |      110 |           26.4% / 27.3% |              24.5% / 24.5% |
+
+The Obora comparison is intentionally strict: all four axes must be within the threshold. render-web is about 92% within 2px on Obora at main. The spike exceeds that number on this screen, but this is not yet renderer parity: the result depends on macOS font fallback, several narrow SVG and inline-item calculations in the spike harness, and only one application screen.
+
+The static-site result remains low because many winning declarations are unresolved in the expanded model and because the remaining dominant errors are incomplete inline formatting, automatic table layout, replaced/cascade semantics, and the inline baseline model rather than raw glyph advances. On 296 extracted rendered text runs, the Core Text verification measurer reduced mean absolute width error against Chrome from 5.738px to 0.053px (maximum 74.742px to 0.484px), and all 24 `line-height: normal` cases matched Chrome exactly. In the geometry root-cause heuristic used for this experiment, text-measurement class-C rows fell from 120 to 76 while total site root causes fell from 202 to 153. Unproven built-CSS cascade declarations include layout-critical `max-width` values; UA-sheet-only form-control and `pre` values are also absent from the extracted author cascade. They remain unresolved instead of being invented. Resolving cascade proof, UA-sheet coverage, margin collapsing, complete automatic table width/row-height behavior, baseline alignment, and full inline formatting are the next semantic steps.
+
+## 10. Rollout per renderer
+
+1. **render-web**: use `dui-layout` first as an oracle/debug overlay. Compare its boxes with browser layout in explicit verification runs. Do not make the default map path launch a browser.
+2. **render-gtk**: first implementation in review. `dui layout-boxes` runs `dui-layout` and writes a box tree; a Pango JSON-lines measurer supplies fractional, unhinted text metrics; `gtk_capture.py --layout-tree` paints expanded-model nodes at those boxes instead of asking GTK container layout to choose them. The legacy GTK constraint path remains for callers that do not supply a box tree.
+3. **render-macos**: shared-mode implementation in review. `dui-coretext-measurer` supplies Core Text metrics through the JSON-lines measurer protocol. A capture job with `layoutTree` paints the supplied boxes and `textLines` fragments exactly, using the same Core Text font-resolution and fallback implementation as measurement. CSS-styled controls remain CSS-painted boxes; native chrome is limited to proven unstyled `appearance: auto` controls. Capture jobs without `layoutTree` keep the legacy SwiftUI/AppKit native-layout fallback used by the existing cell fixtures.
+4. **render-android**: shared-mode implementation in review. `tools/android_measurer.py` bridges the JSON-lines measurer protocol through adb to a loopback server in the emulator app, so measurement and fragment painting both use Android's `android.text`/`Paint` font fallback and line metrics. A capture job with `layoutTree` paints boxes and `textLines` fragments at their supplied coordinates without Compose re-layout, re-wrapping or re-alignment. CSS-styled controls remain CSS-painted boxes; native Android chrome is limited to proven unstyled `appearance: auto` controls. Capture jobs without `layoutTree` keep the legacy Compose native-layout scaffold used by the existing cell fixtures.
+5. **render-ios / mobile surfaces**: the iOS shared-mode implementation is in review. It uses the same Apple `CoreTextMeasure` source and shared-layout schema as the macOS verification renderer, paints supplied boxes and `textLines` fragments without native re-layout, and applies the same CSS-styled/native-control policy. Other mobile surfaces supply platform text measurement (Core Text or the platform equivalent), paint boxes directly, and keep platform scrolling/input hit-testing synchronized with the box tree.
+6. **render-gpui**: shared-mode implementation in review. The standalone crate depends on `dui-layout` directly and measures text with GPUI's own text system (`WindowTextSystem`), so measuring and painting fonts agree by construction. The capture binary computes the box tree when its window is created, writes bounds directly from the tree, and paints every box and `textLines` fragment at its exact viewport coordinates in one canvas pass: no re-layout, re-wrapping or re-alignment. CSS-styled controls paint as CSS boxes; native-looking chrome is limited to controls with no author box styling and a non-`none` appearance. A glyph-coverage check counts missing (`.notdef`) glyphs across fixed Hangul, CJK and emoji probes plus every measured and painted run, reported in the readiness line. `--layout-mode legacy` keeps the previous GPUI Taffy path as an explicit fallback, and the renderer falls back to it with a stderr warning if shared layout fails. Placeholder strips are renderer artifacts and export no geometry box, matching the web oracle.
+7. **all renderers**: treat unresolved boxes as renderer evidence. They may paint the fallback box but must expose the unresolved marker; they must not silently invent a winning declaration.
+8. **production gate**: before replacing a platform layout path, require geometry regression fixtures for block, flex, grid, absolute positioning, intrinsic media, wrapped text and mixed inline content on at least one narrow and one desktop viewport.
+
+The first GTK evidence is in `../evidence/render-gtk/689/`. On Obora login, the shared-mode GTK boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements). The synthetic expanded-model fixtures continue to match render-web within 2px. The static-site comparison remains low and is honest evidence for the open inline-formatting, UA-control, and cascade/grid gaps below rather than a pass gate for this rollout.
+
+
+The first GPUI shared-mode evidence is in `../evidence/render-gpui/718/`. On Obora login, the shared boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements in each viewport, worst axis delta 0.65px), up from 1/22 within 2px in the legacy path. The captures keep the Korean labels visible, on one line, and centered like Chrome, and the schema-catchup synthetic fixtures stay green.
+
+The first macOS shared-mode evidence is in `../evidence/render-macos/714/`. On Obora login, the shared boxes are 100% within 2px of the Chrome reference at both 390×844 and 1440×920 (25/25 elements in each viewport). The captures keep the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
+
+The first iOS shared-mode evidence is in `../evidence/render-ios/719/`. On Obora login at 390×844, the shared boxes are 100% within 2px of the Chrome reference (25/25 elements). The simulator capture keeps the Korean labels visible, on one line, and centered like Chrome. The static-site capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
+
+The first Android shared-mode evidence is in `../evidence/render-android/725/`. On Obora login at 390×844, the Android-measured shared boxes are 100% within 2px of the Chrome reference (25/25 elements), with a maximum absolute box delta of 1.3125px. The emulator capture keeps the Korean labels visible, on one line, and centered like Chrome. The dui site index capture is evidence rather than a gate because the open cascade and inline-formatting gaps remain.
+
+## 11. Open phase-2 questions
+
+- Complete inline formatting and line breaking, including bidi and baselines.
+- Audit Taffy's implicit grid track behavior against browsers and map explicit `tracks` values.
+- Decide whether SVG interior geometry belongs in layout or a renderer-specific paint tree; the spike only proves the login shapes.
+- Complete baseline alignment and inline-box metrics now that measurers can report platform `line-height: normal` metrics.
+- Expand cascade proof so static HTML does not lose layout-critical grid/template declarations.

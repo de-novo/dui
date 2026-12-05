@@ -1,0 +1,522 @@
+{
+  "ok": true,
+  "fixture": "fixtures/field-shape",
+  "chrome": "Google Chrome 151.0.7922.108 stable",
+  "platform": "linux",
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "native": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          }
+        ],
+        "text": ""
+      },
+      "mounted": {
+        "placeholders": 9,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "[resolvedTitle]",
+            "detail": "[resolvedDetail]",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 3
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          }
+        ],
+        "text": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px}.dui-document-body{}element[shown][resolvedTitle][shown][resolvedTitle][resolvedDetail][shown][resolvedTitle][resolvedTitle][shown]"
+      },
+      "hot": {
+        "placeholders": 9,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element 09"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "[resolvedTitle]",
+            "detail": "[resolvedDetail]",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 3
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          }
+        ],
+        "text": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px}.dui-document-body{}element 09[shown][resolvedTitle][shown][resolvedTitle][resolvedDetail][shown][resolvedTitle][resolvedTitle][shown]"
+      },
+      "saves": {
+        "count": 10,
+        "within66Ms": 0,
+        "medianMs": 99.7,
+        "p95Ms": 157.6,
+        "samplesMs": [
+          157.6,
+          104.5,
+          99.7,
+          87,
+          98.3,
+          114.6,
+          116.8,
+          99.8,
+          67.2,
+          86
+        ]
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "native": {
+        "placeholders": 0,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 0
+          }
+        ],
+        "text": ""
+      },
+      "mounted": {
+        "placeholders": 9,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "[resolvedTitle]",
+            "detail": "[resolvedDetail]",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 3
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          }
+        ],
+        "text": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px}.dui-document-body{}element[shown][resolvedTitle][shown][resolvedTitle][resolvedDetail][shown][resolvedTitle][resolvedTitle][shown]"
+      },
+      "hot": {
+        "placeholders": 9,
+        "sections": [
+          {
+            "caseId": "element",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "element 09"
+              }
+            ],
+            "placeholders": 0
+          },
+          {
+            "caseId": "callable",
+            "title": "",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "plain-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          },
+          {
+            "caseId": "plain-noted",
+            "title": "[resolvedTitle]",
+            "detail": "[resolvedDetail]",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 3
+          },
+          {
+            "caseId": "plain-empty",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": ""
+              }
+            ],
+            "placeholders": 1
+          },
+          {
+            "caseId": "typed-failed",
+            "title": "[resolvedTitle]",
+            "detail": "",
+            "buttons": [
+              {
+                "type": "button",
+                "text": "[shown]"
+              }
+            ],
+            "placeholders": 2
+          }
+        ],
+        "text": ":host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px} :host{font-family:system-ui,sans-serif;font-size:16px}.dui-document-body{}element 09[shown][resolvedTitle][shown][resolvedTitle][resolvedDetail][shown][resolvedTitle][resolvedTitle][shown]"
+      },
+      "saves": {
+        "count": 10,
+        "within66Ms": 1,
+        "medianMs": 81.4,
+        "p95Ms": 128.6,
+        "samplesMs": [
+          128.6,
+          82.9,
+          68.1,
+          115.4,
+          83.2,
+          70.4,
+          79.9,
+          65.1,
+          73,
+          112.1
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "fixture": "select-radii-model.json",
+  "comparison": "render-web exported geometry vs dui layout-boxes geometry",
+  "thresholdPx": 2,
+  "pass": true,
+  "rows": [
+    {
+      "id": "radius-box",
+      "web": {
+        "x": 0,
+        "y": 0,
+        "width": 122,
+        "height": 72
+      },
+      "duiLayout": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 122.0,
+        "height": 72.0
+      },
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "within2px": true
+    },
+    {
+      "id": "native-select",
+      "web": {
+        "x": 0,
+        "y": 82,
+        "width": 200,
+        "height": 19
+      },
+      "duiLayout": {
+        "x": 0.0,
+        "y": 82.0,
+        "width": 199.8524169921875,
+        "height": 19.0
+      },
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": -0.148,
+        "height": 0.0
+      },
+      "within2px": true
+    },
+    {
+      "id": "styled-select",
+      "web": {
+        "x": 0,
+        "y": 111,
+        "width": 170,
+        "height": 36
+      },
+      "duiLayout": {
+        "x": 0.0,
+        "y": 111.0,
+        "width": 170.0,
+        "height": 36.0
+      },
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "within2px": true
+    }
+  ],
+  "duiLayoutOptionBoxes": []
+}

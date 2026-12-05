@@ -11,6 +11,12 @@ void expect(bool pass, String message) {
 List<Map<String, Object>> screens(Map<String, Object> result) =>
     result['screens'] as List<Map<String, Object>>;
 
+List<Map<String, Object>> edges(Map<String, Object> result) =>
+    result['edges'] as List<Map<String, Object>>;
+
+List<Map<String, Object>> unresolvedEdges(Map<String, Object> result) =>
+    result['unresolvedEdges'] as List<Map<String, Object>>;
+
 Future<void> main(List<String> args) async {
   final root = await Directory.systemTemp.createTemp('dui-flutter-routes-');
   try {
@@ -103,6 +109,128 @@ final other = MaterialApp(routes: {'/unrelated': 0});
     print(
       'PASS Flutter app route maps, conditional entries, nested shells, cross-file source evidence and unresolved routes.',
     );
+
+    // Positive, conditional, helper-resolved, named, Navigator.pushNamed, and ambiguous/unresolved edges.
+    final navRoot = await Directory.systemTemp.createTemp('dui-flutter-edges-');
+    try {
+      await File(p.join(navRoot.path, 'pubspec.yaml')).writeAsString('''
+name: nav_sample
+dependencies:
+  flutter:
+    sdk: flutter
+  go_router: any
+''');
+      final navLib = await Directory(p.join(navRoot.path, 'lib')).create();
+      await File(p.join(navLib.path, 'routes.dart')).writeAsString('''
+abstract final class Routes {
+  static const home = '/';
+  static const detail = '/items';
+  static String itemById(int id) => '\$detail/\$id';
+}
+''');
+      await File(p.join(navLib.path, 'shared_button.dart')).writeAsString('''
+import 'package:go_router/go_router.dart';
+import 'package:nav_sample/routes.dart';
+
+class BackHomeButton {
+  void tap(dynamic context) {
+    context.go(Routes.home);
+  }
+}
+''');
+      await File(p.join(navLib.path, 'screens.dart')).writeAsString('''
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nav_sample/routes.dart';
+import 'package:nav_sample/shared_button.dart';
+
+class HomePage {
+  void open(dynamic context, int id, String runtimeTarget, bool ok) {
+    final list = <String>[];
+    list.add('/items');
+    context.go(Routes.itemById(id));
+    context.goNamed('settings');
+    context.go(ok ? '/settings' : '/missing');
+    context.push('/dup');
+    context.go(runtimeTarget);
+    Navigator.pushNamed(context, '/legacy');
+    context.pop();
+  }
+}
+
+class DetailPage {
+  Object build(dynamic context) => BackHomeButton();
+}
+
+class SettingsPage {
+  void back(dynamic context) => Navigator.of(context).pushNamed('/legacy');
+}
+
+class LegacyPage {}
+class DupPageA {}
+class DupPageB {}
+''');
+      await File(p.join(navLib.path, 'main.dart')).writeAsString('''
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:nav_sample/routes.dart';
+import 'package:nav_sample/screens.dart';
+
+final router = GoRouter(routes: [
+  GoRoute(path: Routes.home, builder: (_, __) => HomePage()),
+  GoRoute(path: '/items/:id', builder: (_, __) => DetailPage()),
+  GoRoute(path: '/settings', name: 'settings', builder: (_, __) => SettingsPage()),
+  if (flag)
+    GoRoute(path: '/dup', builder: (_, __) => DupPageA())
+  else
+    GoRoute(path: '/dup', builder: (_, __) => DupPageB()),
+]);
+
+final legacy = MaterialApp(routes: {
+  '/legacy': (_) => LegacyPage(),
+});
+''');
+      final navResult = await adapter.discover(navRoot.path);
+      final navEdges = edges(navResult);
+      final navUnresolved = unresolvedEdges(navResult);
+      final navPairs = navEdges
+          .map((e) => '${(e['from'] as Map)['path']}->${(e['to'] as Map)['path']}')
+          .toSet()
+          .toList()
+        ..sort();
+      expect(
+        navPairs.join(',') ==
+            '/->/items/:id,/->/legacy,/->/settings,/items/:id->/,/settings->/legacy',
+        'Unexpected Flutter edges: $navPairs ($navEdges)',
+      );
+      final backHome = navEdges.singleWhere(
+        (e) => (e['from'] as Map)['path'] == '/items/:id',
+      );
+      expect(
+        backHome['source'] == 'lib/shared_button.dart' &&
+            (backHome['via'] as List).join('>') == 'DetailPage>BackHomeButton',
+        '$backHome',
+      );
+      final ambig = navUnresolved.singleWhere(
+        (u) => u['reason'] == 'ambiguous-target',
+      );
+      expect(
+        ambig['target'] == '/dup' && (ambig['candidates'] as List).length == 2,
+        '$ambig',
+      );
+      expect(
+        navUnresolved.any((u) => u['reason'] == 'dynamic-target') &&
+            navUnresolved.any(
+              (u) => u['reason'] == 'unknown-target' && u['target'] == '/missing',
+            ),
+        '$navUnresolved',
+      );
+      print(
+        'PASS Flutter navigation edges, helper resolution, shared widgets, and ambiguous/unresolved reasons.',
+      );
+    } finally {
+      await navRoot.delete(recursive: true);
+    }
   } finally {
     await root.delete(recursive: true);
   }
@@ -127,8 +255,26 @@ final other = MaterialApp(routes: {'/unrelated': 0});
       list.singleWhere((s) => s['path'] == '/booking/:id')['dynamic'] == true,
       '$real',
     );
+    final compassEdges = edges(real);
+    final compassPairs = compassEdges
+        .map((e) => '${(e['from'] as Map)['path']}->${(e['to'] as Map)['path']}')
+        .toSet()
+        .toList()
+      ..sort();
+    expect(
+      compassPairs.length >= 13 &&
+          compassPairs.contains('/->/search') &&
+          compassPairs.contains('/->/booking/:id') &&
+          compassPairs.contains('/login->/') &&
+          compassPairs.contains('/search->/results') &&
+          compassPairs.contains('/results->/activities') &&
+          compassPairs.contains('/activities->/booking') &&
+          compassPairs.contains('/booking->/') &&
+          compassPairs.contains('/booking/:id->/'),
+      'Unexpected Compass edges: $compassPairs',
+    );
     print(
-      'PASS Flutter Compass OSS app: ${list.length} routes with source evidence.',
+      'PASS Flutter Compass OSS app: ${list.length} routes, ${compassPairs.length} directed transitions with source evidence.',
     );
   }
 }

@@ -153,13 +153,13 @@ async function checkMapControls(mobile: boolean) {
     }
     const controls = await waitFor(".react-flow__controls");
     const options = await waitFor(".map-options");
-    const credit = await waitFor(".react-flow__attribution a");
+    const credit = document.querySelector(".react-flow__attribution a");
     const buttons = [...controls.querySelectorAll("button")];
     if (!buttons.length) throw Error("Map navigation is empty");
     checkTargets("map", [
       ...buttons,
       options,
-      credit,
+      ...(credit ? [credit] : []),
       ...document.querySelectorAll(".mobile-map-return button"),
     ]);
     if (mobile) {
@@ -192,7 +192,10 @@ async function checkMapControls(mobile: boolean) {
           [row.top, row.bottom],
       );
     }
-    if (credit.parentElement!.getBoundingClientRect().top < Math.max(nav.bottom, row.bottom)) {
+    if (
+      credit &&
+      credit.parentElement!.getBoundingClientRect().top < Math.max(nav.bottom, row.bottom)
+    ) {
       issues.push(locale + " attribution intersects toolbar row");
     }
     options.focus();

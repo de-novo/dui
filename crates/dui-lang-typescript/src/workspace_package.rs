@@ -7,7 +7,10 @@ use serde_json::Value;
 
 #[derive(Default)]
 pub(super) struct WorkspacePackages {
+    pub(super) member_only: bool,
+    local_owners: BTreeMap<PathBuf, Option<PathBuf>>,
     owners: BTreeMap<PathBuf, Owner>,
+    declared: Option<BTreeMap<String, Option<PathBuf>>>,
     packages: BTreeMap<(PathBuf, String), Option<(PathBuf, Value)>>,
 }
 
@@ -40,7 +43,12 @@ fn manifest(dir: &Path) -> Option<Value> {
     serde_json::from_slice(&fs::read(file).ok()?).ok()
 }
 
-fn linked_package(root: &Path, importer: &Path, name: &str) -> Option<(PathBuf, Value)> {
+fn linked_package(
+    root: &Path,
+    importer: &Path,
+    name: &str,
+    declared: &mut Option<BTreeMap<String, Option<PathBuf>>>,
+) -> Option<(PathBuf, Value)> {
     for dir in importer.ancestors().take_while(|dir| dir.starts_with(root)) {
         let link = dir.join("node_modules").join(name);
         if let Ok(metadata) = fs::symlink_metadata(&link) {
@@ -62,7 +70,10 @@ fn linked_package(root: &Path, importer: &Path, name: &str) -> Option<(PathBuf, 
             return Some((package, manifest.get("exports")?.clone()));
         }
     }
-    None
+    let names = declared.get_or_insert_with(|| super::workspace_scope::declared_packages(root));
+    let package = names.get(name)?.as_ref()?;
+    let exports = manifest(package)?.get("exports")?.clone();
+    Some((package.clone(), exports))
 }
 
 #[derive(Default)]
@@ -156,6 +167,63 @@ fn linked_self_subpath(
 }
 
 impl WorkspacePackages {
+    // A selected app may follow its own relative files and aliases, or a declared
+    // first-party dependency. Explicit whole-workspace mapping retains its broader scope.
+    pub(super) fn allows_local(&mut self, root: &Path, from: &str, to: &Path) -> bool {
+        if !self.member_only {
+            return true;
+        }
+        let owner_dir = |start: &Path| {
+            start
+                .ancestors()
+                .take_while(|dir| dir.starts_with(root))
+                .find(|dir| dir.join("package.json").is_file())
+                .map(Path::to_owned)
+        };
+        let Some(from_dir) = root.join(from).parent().map(Path::to_owned) else {
+            return false;
+        };
+        let Some(to_dir) = to.parent() else {
+            return false;
+        };
+        let Some(from_owner) = self
+            .local_owners
+            .entry(from_dir.clone())
+            .or_insert_with(|| owner_dir(&from_dir))
+            .clone()
+        else {
+            return false;
+        };
+        let Some(to_owner) = self
+            .local_owners
+            .entry(to_dir.to_owned())
+            .or_insert_with(|| owner_dir(to_dir))
+            .clone()
+        else {
+            return false;
+        };
+        if from_owner == to_owner {
+            return true;
+        }
+        let Some(pkg) = manifest(&to_owner) else {
+            return false;
+        };
+        let Some(name) = pkg["name"].as_str() else {
+            return false;
+        };
+        self.owners
+            .entry(from_dir.clone())
+            .or_insert_with(|| owner(root, &from_dir))
+            .workspace_dependencies
+            .contains(name)
+            && self
+                .declared
+                .get_or_insert_with(|| super::workspace_scope::declared_packages(root))
+                .get(name)
+                .and_then(Option::as_deref)
+                == Some(to_owner.as_path())
+    }
+
     pub(super) fn resolve(&mut self, root: &Path, from: &str, request: &str) -> Option<String> {
         let (name, subpath) = package_request(request)?;
         let dir = root.join(from).parent()?.to_owned();
@@ -175,7 +243,7 @@ impl WorkspacePackages {
         let (package, exports) = self
             .packages
             .entry((dir.clone(), name.to_owned()))
-            .or_insert_with(|| linked_package(root, &dir, name))
+            .or_insert_with(|| linked_package(root, &dir, name, &mut self.declared))
             .as_ref()?;
         // Node rejects an exports map that mixes subpaths with top-level conditions.
         if exports.as_object().is_some_and(|entries| {

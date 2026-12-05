@@ -9,11 +9,17 @@ import {
   type ScreenCanvasDiff,
 } from "../../model/canvasDiff";
 import { captureBadgeCounts, routeName } from "./CaptureCard";
-import { ApproximateModelFrame, useApproximateModelRender } from "../model/ApproximateModelFrame";
+import {
+  ApproximateModelFrame,
+  HideUnresolvedMarkersContext,
+  useApproximateModelRender,
+} from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
-import type { SourceInputRenderContext } from "../model/sourceInputs";
+import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { SourceStatePicker } from "../model/StatePicker";
 import { liveCell, useLiveFrame } from "./liveFrames";
-import { memo, useState } from "react";
+import { defaultModelViewportHeight } from "../../model/selection";
+import { memo, useContext, useState } from "react";
 
 /** A deck card without a capture, rendered from source when asked: rendering holds a browser. */
 function LiveDeckFrame({
@@ -72,6 +78,7 @@ const MobileApproximateCard = memo(
     input?: SourceInputRenderContext;
   }) {
     const { t } = useI18n();
+    const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
     const render = useApproximateModelRender(
       renderer,
       model,
@@ -91,7 +98,11 @@ const MobileApproximateCard = memo(
           <ApproximateModelFrame render={render} showUnresolved={false} />
         </div>
         {render.unresolved.length > 0 && (
-          <div className="mobile-model-unresolved" title={render.unresolved.join("\n")}>
+          <div
+            className="mobile-model-unresolved"
+            title={render.unresolved.join("\n")}
+            style={{ visibility: hideUnresolvedMarkers ? "hidden" : undefined }}
+          >
             {t.unresolvedModelParts(render.unresolved.length)}
           </div>
         )}
@@ -137,6 +148,9 @@ export function MobileScreenDeck({
   sourceModel,
   modelRenderer,
   modelInput,
+  sourceInputs,
+  requestedState,
+  onSelectSourceState,
   viewportHeight,
 }: {
   /** Render cards without a capture from source (the run's project can run). */
@@ -145,6 +159,10 @@ export function MobileScreenDeck({
   modelRenderer?: SourceModelRenderer;
   /** Explicit archived fixture values for the selected source-input state. */
   modelInput?: SourceInputRenderContext;
+  /** Immutable input states and the URL state, for source-model cards. */
+  sourceInputs?: SourceInputs;
+  requestedState?: string | null;
+  onSelectSourceState?: (state: string) => void;
   /** Explicit logical viewport height for source-model cards. */
   viewportHeight?: number;
   archive: Archive;
@@ -303,8 +321,14 @@ export function MobileScreenDeck({
                     renderer={modelRenderer}
                     model={sourceModel}
                     screen={screen}
-                    width={width && width > 0 ? width : 375}
-                    height={viewportHeight ?? Math.round((width && width > 0 ? width : 375) * 1.6)}
+                    width={width && width > 0 ? width : 390}
+                    height={
+                      viewportHeight ??
+                      defaultModelViewportHeight(
+                        width && width > 0 ? width : 390,
+                        Math.round((width && width > 0 ? width : 390) * 1.6),
+                      )
+                    }
                     imageUrl={imageUrl}
                     input={modelInput}
                   />
@@ -333,6 +357,20 @@ export function MobileScreenDeck({
                   </div>
                 )}
               </button>
+
+              {sourceModel && screen.component && sourceInputs && onSelectSourceState && (
+                <div className="mobile-state-control">
+                  <SourceStatePicker
+                    model={sourceModel}
+                    inputs={sourceInputs}
+                    component={screen.component}
+                    requestedState={requestedState ?? null}
+                    screenName={screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}
+                    onSelect={onSelectSourceState}
+                    fill
+                  />
+                </div>
+              )}
 
               {outgoing.length > 0 && (
                 <div className="mobile-deck-links">

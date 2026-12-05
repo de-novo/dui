@@ -1,0 +1,27 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "children": [
+      {
+        "height": 36.0,
+        "id": "dui-expand/control",
+        "kind": "element",
+        "tag": "select",
+        "width": 160.0,
+        "x": 16.0,
+        "y": 16.0
+      }
+    ],
+    "height": 68.0,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 422.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 844.0,
+    "width": 390.0
+  }
+}

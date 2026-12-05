@@ -1,0 +1,192 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+
+test("audit resolves forced inherit through a proven parent value", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-inherit-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const length0 = { kind: "length", value: 0, unit: "px" };
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                tag: "div",
+                style: [{ property: "borderRadius", value: length0 }],
+                props: {},
+                children: [
+                  {
+                    kind: "element",
+                    tag: "span",
+                    style: [
+                      { property: "borderRadius", value: { kind: "keyword", value: "inherit" } },
+                    ],
+                    props: {},
+                    children: [{ kind: "text", parts: [{ kind: "literal", value: "x" }] }],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "", inner: "x" },
+          computed: { borderRadius: "0px" },
+        },
+        {
+          index: 3,
+          tag: "span",
+          xpath: "/html[1]/body[1]/div[1]/span[1]",
+          rendered: true,
+          text: { own: "x", inner: "x" },
+          computed: { borderRadius: "0px" },
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.counts.wrong, 0);
+    assert.equal(report.counts.match, 2);
+    const inheritedRow = report.rows.find(
+      (row: Record<string, unknown>) => row.tag === "span" && row.property === "borderRadius",
+    );
+    assert.equal(inheritedRow.outcome, "match");
+    assert.equal(inheritedRow.comparedValue, "0px");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});
+
+test("missing audit reports a Chrome background pattern without model fill coverage", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-fill-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                tag: "div",
+                style: [],
+                props: {},
+                children: [{ kind: "text", parts: [{ kind: "literal", value: "x" }] }],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 1440, height: 900 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        {
+          index: 2,
+          tag: "div",
+          xpath: "/html[1]/body[1]/div[1]",
+          rendered: true,
+          text: { own: "x", inner: "x" },
+          computed: {
+            backgroundImage: "linear-gradient(rgb(255, 0, 0) 1px, rgba(0, 0, 0, 0) 1px)",
+            backgroundSize: "20px 20px",
+          },
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    const row = report.rows.find(
+      (row: Record<string, unknown>) => row.tag === "div" && row.property === "fillLayers",
+    );
+    assert.equal(row.outcome, "missing");
+    assert.equal(row.cssProperty, "backgroundImage+backgroundSize");
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

@@ -1,0 +1,1336 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-synthetic-fixture",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "fixture.html",
+      "language": "html",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "components": [
+    {
+      "id": "fixture#root",
+      "name": "fixture",
+      "location": {
+        "file": "fixture.html",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "root",
+        "tag": "main",
+        "props": {},
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 300,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width",
+              "location": {
+                "file": "fixture.html",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "background",
+            "value": {
+              "kind": "color",
+              "value": "#ffffff"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "backgroundColor",
+              "location": {
+                "file": "fixture.html",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "radius-box",
+            "tag": "div",
+            "props": {},
+            "style": [
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 120,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 70,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#3366ff"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "backgroundColor",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderTopLeftRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 0,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderTopLeftRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderTopRightRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 8,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderTopRightRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderBottomRightRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 16,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderBottomRightRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderBottomLeftRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderBottomLeftRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 1,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderWidth",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#111111"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [],
+            "location": {
+              "file": "fixture.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          },
+          {
+            "kind": "element",
+            "id": "gap-one",
+            "tag": "div",
+            "props": {},
+            "style": [
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 10,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [],
+            "location": {
+              "file": "fixture.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          },
+          {
+            "kind": "element",
+            "id": "native-select",
+            "tag": "select",
+            "props": {},
+            "style": [
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inline-block"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "display",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontSize",
+                "value": {
+                  "kind": "length",
+                  "value": 13.3333,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontSize",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontWeight",
+                "value": {
+                  "kind": "number",
+                  "value": 400
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontWeight",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "normal"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontStyle",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "lineHeight",
+                "value": {
+                  "kind": "keyword",
+                  "value": "normal"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "lineHeight",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontFamily",
+                "value": {
+                  "kind": "keyword",
+                  "value": "Arial"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontFamily",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "boxSizing",
+                "value": {
+                  "kind": "keyword",
+                  "value": "border-box"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "boxSizing",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "appearance",
+                "value": {
+                  "kind": "keyword",
+                  "value": "auto"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "appearance",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 1,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "borderWidth",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "borderStyle",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#767676"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "borderColor",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "whiteSpace",
+                "value": {
+                  "kind": "keyword",
+                  "value": "pre"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "whiteSpace",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "native-option-one",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "one"
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "native-option-one-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "One"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              },
+              {
+                "kind": "element",
+                "id": "native-option-selected",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "two"
+                  },
+                  "selected": {
+                    "kind": "literal",
+                    "value": true
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "native-option-selected-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Selected language"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              },
+              {
+                "kind": "element",
+                "id": "native-option-wide",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "three"
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "native-option-wide-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "A much wider language choice"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "fixture.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          },
+          {
+            "kind": "element",
+            "id": "gap-two",
+            "tag": "div",
+            "props": {},
+            "style": [
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 10,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [],
+            "location": {
+              "file": "fixture.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          },
+          {
+            "kind": "element",
+            "id": "styled-select",
+            "tag": "select",
+            "props": {},
+            "style": [
+              {
+                "property": "appearance",
+                "value": {
+                  "kind": "keyword",
+                  "value": "auto"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "appearance",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "display",
+                "value": {
+                  "kind": "keyword",
+                  "value": "inline-block"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "display",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontSize",
+                "value": {
+                  "kind": "length",
+                  "value": 14,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontSize",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "fontFamily",
+                "value": {
+                  "kind": "keyword",
+                  "value": "Arial"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "fontFamily",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "boxSizing",
+                "value": {
+                  "kind": "keyword",
+                  "value": "border-box"
+                },
+                "from": {
+                  "syntax": "userAgent",
+                  "text": "boxSizing",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 170,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 36,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "paddingTop",
+                "value": {
+                  "kind": "length",
+                  "value": 4,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingTop",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "paddingBottom",
+                "value": {
+                  "kind": "length",
+                  "value": 4,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingBottom",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "paddingStart",
+                "value": {
+                  "kind": "length",
+                  "value": 10,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingStart",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "paddingEnd",
+                "value": {
+                  "kind": "length",
+                  "value": 24,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "paddingEnd",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderWidth",
+                "value": {
+                  "kind": "length",
+                  "value": 1,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderWidth",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#555555"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderTopLeftRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 6,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderTopLeftRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderTopRightRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 6,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderTopRightRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderBottomRightRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 6,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderBottomRightRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderBottomLeftRadius",
+                "value": {
+                  "kind": "length",
+                  "value": 6,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderBottomLeftRadius",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "background",
+                "value": {
+                  "kind": "color",
+                  "value": "#eeeeee"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "backgroundColor",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "color",
+                "value": {
+                  "kind": "color",
+                  "value": "#111111"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "color",
+                  "location": {
+                    "file": "fixture.html",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": [
+              {
+                "kind": "element",
+                "id": "styled-option-one",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "one"
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "styled-option-one-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Alpha"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              },
+              {
+                "kind": "element",
+                "id": "styled-option-selected",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "two"
+                  },
+                  "selected": {
+                    "kind": "literal",
+                    "value": true
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "styled-option-selected-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "Beta selected"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              },
+              {
+                "kind": "element",
+                "id": "styled-option-wide",
+                "tag": "option",
+                "props": {
+                  "value": {
+                    "kind": "literal",
+                    "value": "three"
+                  }
+                },
+                "style": [
+                  {
+                    "property": "display",
+                    "value": {
+                      "kind": "keyword",
+                      "value": "block"
+                    },
+                    "from": {
+                      "syntax": "userAgent",
+                      "text": "display",
+                      "location": {
+                        "file": "fixture.html",
+                        "line": 1,
+                        "column": 1,
+                        "start": 0,
+                        "end": 1
+                      }
+                    }
+                  }
+                ],
+                "children": [
+                  {
+                    "kind": "text",
+                    "id": "styled-option-wide-text",
+                    "parts": [
+                      {
+                        "kind": "literal",
+                        "value": "A much wider styled choice"
+                      }
+                    ],
+                    "location": {
+                      "file": "fixture.html",
+                      "line": 1,
+                      "column": 1,
+                      "start": 0,
+                      "end": 1
+                    }
+                  }
+                ],
+                "location": {
+                  "file": "fixture.html",
+                  "line": 1,
+                  "column": 1,
+                  "start": 0,
+                  "end": 1
+                }
+              }
+            ],
+            "location": {
+              "file": "fixture.html",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            }
+          }
+        ],
+        "location": {
+          "file": "fixture.html",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        }
+      }
+    }
+  ],
+  "screens": [],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  }
+}

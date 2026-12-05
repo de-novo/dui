@@ -1,0 +1,107 @@
+//! Embedded HTML user-agent cascade data.
+//!
+//! The table is clean-room data derived from the HTML Standard's Rendering section.
+//! Values the standard leaves to the user agent use the versioned Chromium baseline
+//! recorded beside the stylesheet. This module is data-only and performs no I/O.
+
+use crate::cascade::{CascadeTable, parse_file};
+use crate::source::StylesheetFile;
+use dui_core::source_model as m;
+use sha2::{Digest, Sha256};
+use std::sync::OnceLock;
+
+pub const HTML_USER_AGENT_VERSION: u32 = 1;
+pub const HTML_USER_AGENT_PATH: &str = "dui-css/rules/html-user-agent.v1.css";
+pub const HTML_USER_AGENT_CSS: &str = include_str!("../rules/html-user-agent.v1.css");
+pub const CHROMIUM_UA_BASELINE_PATH: &str = "dui-css/rules/browser-chromium-ua-baseline.v1.json";
+pub const CHROMIUM_UA_BASELINE: &str =
+    include_str!("../rules/browser-chromium-ua-baseline.v1.json");
+
+fn build() -> CascadeTable {
+    let Ok(file) = StylesheetFile::parse(HTML_USER_AGENT_PATH, HTML_USER_AGENT_CSS.to_owned())
+    else {
+        return CascadeTable {
+            model: dui_core::source_model::BuiltCssCascade {
+                version: HTML_USER_AGENT_VERSION,
+                support_baseline: None,
+                layers: Vec::new(),
+                rules: Vec::new(),
+                registered_properties: Vec::new(),
+                candidate_sets: Vec::new(),
+                match_limits: vec!["embedded HTML user-agent stylesheet parse failure".into()],
+            },
+            ids: Default::default(),
+        };
+    };
+    let mut table = parse_file(&file);
+    for rule in &mut table.model.rules {
+        rule.id = format!("ua-{}", rule.id);
+        for declaration in &mut rule.declarations {
+            declaration.from.syntax = m::StyleSyntax::UserAgent;
+        }
+    }
+    for ids in table.ids.values_mut() {
+        for id in ids {
+            *id = format!("ua-{id}");
+        }
+    }
+    table
+}
+
+/// Parsed user-agent cascade table. Rule ids carry a `ua-` prefix so they cannot
+/// collide with ids in a project stylesheet when consumers evaluate them together.
+pub fn html_user_agent_cascade() -> &'static CascadeTable {
+    static TABLE: OnceLock<CascadeTable> = OnceLock::new();
+    TABLE.get_or_init(build)
+}
+
+/// Versioned synthetic source-file fact for the embedded user-agent data. Expansion adds
+/// this entry only to expanded artifacts so UA declaration locations resolve like other facts.
+pub fn html_user_agent_source_file() -> m::SourceFile {
+    m::SourceFile {
+        path: HTML_USER_AGENT_PATH.to_owned(),
+        language: m::Language::Css,
+        sha256: format!("{:x}", Sha256::digest(HTML_USER_AGENT_CSS.as_bytes())),
+        imports: Vec::new(),
+    }
+}
+
+/// Versioned synthetic source-file fact for the measured Chromium UA baseline.
+pub fn chromium_ua_baseline_source_file() -> m::SourceFile {
+    m::SourceFile {
+        path: CHROMIUM_UA_BASELINE_PATH.to_owned(),
+        language: m::Language::Json,
+        sha256: format!("{:x}", Sha256::digest(CHROMIUM_UA_BASELINE.as_bytes())),
+        imports: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embedded_user_agent_table_is_versioned_supported_and_attributed() {
+        let table = html_user_agent_cascade();
+        assert!(!table.model.rules.is_empty());
+        assert!(
+            table.model.match_limits.is_empty(),
+            "{:?}",
+            table.model.match_limits
+        );
+        assert!(
+            table
+                .model
+                .rules
+                .iter()
+                .all(|rule| rule.id.starts_with("ua-r"))
+        );
+        assert!(table.model.rules.iter().all(|rule| {
+            rule.declarations
+                .iter()
+                .all(|declaration| declaration.from.syntax == m::StyleSyntax::UserAgent)
+        }));
+        assert!(CHROMIUM_UA_BASELINE.contains("\"engine\": \"chromium\""));
+        assert!(CHROMIUM_UA_BASELINE.contains("getComputedStyle"));
+    }
+}

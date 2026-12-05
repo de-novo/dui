@@ -140,6 +140,8 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                                     value: value.into(),
                                 },
                                 when: when.clone(),
+                                provenance: None,
+                                cascade: None,
                                 from: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
                                     text: file.text(d).into(),
@@ -207,8 +209,47 @@ fn links(html: &str) -> Vec<&str> {
         .collect()
 }
 
+/// Workspace-relative prefix of the Next app named by `dui.json` `appRoot`.
+/// `None` means the configured directory is missing or escapes the workspace,
+/// so compiled CSS must not fall back to the workspace root.
+fn selected_output_prefix(root: &Path) -> Option<String> {
+    let config_path = root.join("dui.json");
+    if !config_path.is_file() {
+        return Some(String::new());
+    }
+    let config: serde_json::Value = serde_json::from_slice(&fs::read(config_path).ok()?).ok()?;
+    let Some(field) = config.get("appRoot") else {
+        return Some(String::new());
+    };
+    let relative = Path::new(field.as_str()?);
+    if relative
+        .components()
+        .any(|component| !matches!(component, Component::Normal(_) | Component::CurDir))
+    {
+        return None;
+    }
+    let selected = root.join(relative).canonicalize().ok()?;
+    if !selected.starts_with(root) || !selected.is_dir() {
+        return None;
+    }
+    let relative = selected.strip_prefix(root).ok()?;
+    if relative.as_os_str().is_empty() {
+        return Some(String::new());
+    }
+    let mut prefix = relative.to_string_lossy().replace('\\', "/");
+    if !prefix.ends_with('/') {
+        prefix.push('/');
+    }
+    Some(prefix)
+}
+
 pub fn attach(project: &Path, model: &mut m::SourceModel) {
     let Ok(root) = project.canonicalize() else {
+        return;
+    };
+    // The route is selected from appRoot, and its compiled documents live there.
+    // An invalid appRoot reads nothing rather than the workspace `.next` tree.
+    let Some(prefix) = selected_output_prefix(&root) else {
         return;
     };
     let mut sheets = BTreeMap::new();
@@ -219,7 +260,7 @@ pub fn attach(project: &Path, model: &mut m::SourceModel) {
             continue;
         };
         let route = if route.is_empty() { "index" } else { route };
-        let path = format!(".next/server/app/{route}.html");
+        let path = format!("{prefix}.next/server/app/{route}.html");
         let Some(html) = local_asset(&root, Path::new(&path), 4 * 1024 * 1024) else {
             continue;
         };
@@ -234,7 +275,7 @@ pub fn attach(project: &Path, model: &mut m::SourceModel) {
                 rules.clear();
                 break;
             };
-            let path = format!(".next/static/{asset}");
+            let path = format!("{prefix}.next/static/{asset}");
             let Some((file, items)) = sheets
                 .entry(path.clone())
                 .or_insert_with(|| read_rules(&root, &path))
@@ -327,11 +368,9 @@ pub(crate) fn hook(
     let args = children(field(call, "arguments")?);
     let [arg] = args.as_slice() else { return None };
     let value = super::literal(file, *arg)?;
-    let condition = super::style::built::width_condition(value.as_str()?)?;
-    Some(m::Expr::ViewportMatches {
-        min_width: condition.min_width,
-        max_width: condition.max_width,
-    })
+    Some(super::initial_media_query::media_expr_for_query(
+        value.as_str()?,
+    ))
 }
 
 pub(crate) fn class_join(files: &super::Files, module: &str, name: &str, depth: usize) -> bool {
@@ -402,5 +441,119 @@ mod tests {
                 .map(|l| l.value),
             Some(53.)
         );
+    }
+
+    fn orders_model() -> m::SourceModel {
+        serde_json::from_str(
+            r#"{
+            "schemaVersion":1,
+            "extractor":{"name":"fixture","version":"0"},
+            "files":[],
+            "screens":[{
+                "id":"route:/orders",
+                "name":"Orders",
+                "route":"/orders",
+                "component":"next-app-router:/orders#route",
+                "origin":"syntax",
+                "location":{
+                    "file":"products/library/src/app/(store)/orders/page.tsx",
+                    "line":1,"column":1,"start":0,"end":1
+                }
+            }]
+        }"#,
+        )
+        .expect("model")
+    }
+
+    fn write_compiled(root: &Path, app: &str, display: &str) {
+        let base = root.join(app);
+        fs::create_dir_all(base.join(".next/server/app")).expect("html dir");
+        fs::create_dir_all(base.join(".next/static/chunks")).expect("css dir");
+        fs::write(
+            base.join(".next/server/app/orders.html"),
+            r#"<html><head><link rel="stylesheet" href="/_next/static/chunks/orders.css"></head><body></body></html>"#,
+        )
+        .expect("html");
+        fs::write(
+            base.join(".next/static/chunks/orders.css"),
+            format!(".slip{{display:{display}}}"),
+        )
+        .expect("css");
+    }
+
+    fn linked_slip(model: &m::SourceModel) -> (String, String, String) {
+        let rules = model
+            .document_style
+            .as_ref()
+            .and_then(|style| style.display_classes.get("next-app-router:/orders#route"))
+            .expect("selected route display");
+        assert_eq!(rules.len(), 1);
+        let rule = &rules[0];
+        let m::StyleValue::Keyword { value } = &rule.declaration.value else {
+            panic!("display value");
+        };
+        (
+            rule.class_name.clone(),
+            value.clone(),
+            rule.declaration.from.location.file.clone(),
+        )
+    }
+
+    #[test]
+    fn selected_app_linked_css_stays_on_the_warm_read_when_the_root_route_conflicts() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        fs::create_dir_all(root.join("products/library")).expect("app");
+        fs::write(root.join("dui.json"), r#"{"appRoot":"products/library"}"#).expect("profile");
+        write_compiled(root, "", "none");
+        write_compiled(root, "products/library", "flex");
+        let mut cold = orders_model();
+        attach(root, &mut cold);
+        let mut warm = orders_model();
+        attach(root, &mut warm);
+        let expected = (
+            "slip".to_owned(),
+            "flex".to_owned(),
+            "products/library/.next/static/chunks/orders.css".to_owned(),
+        );
+        assert_eq!(linked_slip(&cold), expected);
+        assert_eq!(linked_slip(&warm), expected);
+        let cold_files: Vec<_> = cold.files.iter().map(|file| file.path.as_str()).collect();
+        let warm_files: Vec<_> = warm.files.iter().map(|file| file.path.as_str()).collect();
+        assert_eq!(cold_files, warm_files);
+        assert_eq!(
+            cold_files,
+            ["products/library/.next/static/chunks/orders.css"]
+        );
+    }
+
+    #[test]
+    fn workspace_without_app_root_reads_its_own_next_output() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        write_compiled(root, "", "grid");
+        write_compiled(root, "products/library", "flex");
+        let mut model = orders_model();
+        attach(root, &mut model);
+        assert_eq!(
+            linked_slip(&model),
+            (
+                "slip".to_owned(),
+                "grid".to_owned(),
+                ".next/static/chunks/orders.css".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn escaping_app_root_does_not_take_the_workspace_root_stylesheet() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        fs::write(root.join("dui.json"), r#"{"appRoot":"../outside"}"#).expect("profile");
+        write_compiled(root, "", "none");
+        let mut model = orders_model();
+        attach(root, &mut model);
+        assert!(model.document_style.is_none());
+        assert!(model.files.is_empty());
     }
 }

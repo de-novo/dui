@@ -1,0 +1,282 @@
+{
+  "demo-1440": {
+    "main": {
+      "match": 6645,
+      "wrong": 0,
+      "unresolved": 217,
+      "missing": 571,
+      "compared": 259,
+      "within4pxCount": 46,
+      "within4pxShare": 0.1776061776061776
+    },
+    "branch": {
+      "match": 7182,
+      "wrong": 0,
+      "unresolved": 218,
+      "missing": 618,
+      "compared": 284,
+      "within4pxCount": 46,
+      "within4pxShare": 0.1619718309859155
+    }
+  },
+  "demo-390": {
+    "main": {
+      "match": 10134,
+      "wrong": 1,
+      "unresolved": 955,
+      "missing": 709,
+      "compared": 438,
+      "within4pxCount": 11,
+      "within4pxShare": 0.02511415525114155
+    },
+    "branch": {
+      "match": 11052,
+      "wrong": 1,
+      "unresolved": 956,
+      "missing": 830,
+      "compared": 471,
+      "within4pxCount": 11,
+      "within4pxShare": 0.02335456475583864
+    }
+  },
+  "obora-bag-object-1440": {
+    "main": {
+      "match": 638,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 51,
+      "compared": 25,
+      "within4pxCount": 23,
+      "within4pxShare": 0.92
+    },
+    "branch": {
+      "match": 638,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 51,
+      "compared": 25,
+      "within4pxCount": 23,
+      "within4pxShare": 0.92
+    }
+  },
+  "obora-bag-object-390": {
+    "main": {
+      "match": 638,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 51,
+      "compared": 25,
+      "within4pxCount": 23,
+      "within4pxShare": 0.92
+    },
+    "branch": {
+      "match": 638,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 51,
+      "compared": 25,
+      "within4pxCount": 23,
+      "within4pxShare": 0.92
+    }
+  },
+  "obora-default-1440": {
+    "main": {
+      "match": 590,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 50,
+      "compared": 23,
+      "within4pxCount": 1,
+      "within4pxShare": 0.043478260869565216
+    },
+    "branch": {
+      "match": 590,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 50,
+      "compared": 23,
+      "within4pxCount": 1,
+      "within4pxShare": 0.043478260869565216
+    }
+  },
+  "obora-default-390": {
+    "main": {
+      "match": 590,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 50,
+      "compared": 23,
+      "within4pxCount": 1,
+      "within4pxShare": 0.043478260869565216
+    },
+    "branch": {
+      "match": 590,
+      "wrong": 0,
+      "unresolved": 15,
+      "missing": 50,
+      "compared": 23,
+      "within4pxCount": 1,
+      "within4pxShare": 0.043478260869565216
+    }
+  },
+  "site-architecture-1440": {
+    "main": {
+      "match": 804,
+      "wrong": 0,
+      "unresolved": 17,
+      "missing": 61,
+      "compared": 118,
+      "within4pxCount": 115,
+      "within4pxShare": 0.9745762711864406
+    },
+    "branch": {
+      "match": 804,
+      "wrong": 0,
+      "unresolved": 17,
+      "missing": 61,
+      "compared": 118,
+      "within4pxCount": 115,
+      "within4pxShare": 0.9745762711864406
+    }
+  },
+  "site-architecture-390": {
+    "main": {
+      "match": 815,
+      "wrong": 0,
+      "unresolved": 18,
+      "missing": 60,
+      "compared": 118,
+      "within4pxCount": 117,
+      "within4pxShare": 0.9915254237288136
+    },
+    "branch": {
+      "match": 815,
+      "wrong": 0,
+      "unresolved": 18,
+      "missing": 60,
+      "compared": 118,
+      "within4pxCount": 117,
+      "within4pxShare": 0.9915254237288136
+    }
+  },
+  "site-cli-1440": {
+    "main": {
+      "match": 759,
+      "wrong": 0,
+      "unresolved": 12,
+      "missing": 55,
+      "compared": 110,
+      "within4pxCount": 108,
+      "within4pxShare": 0.9818181818181818
+    },
+    "branch": {
+      "match": 759,
+      "wrong": 0,
+      "unresolved": 12,
+      "missing": 55,
+      "compared": 110,
+      "within4pxCount": 108,
+      "within4pxShare": 0.9818181818181818
+    }
+  },
+  "site-cli-390": {
+    "main": {
+      "match": 770,
+      "wrong": 0,
+      "unresolved": 13,
+      "missing": 54,
+      "compared": 110,
+      "within4pxCount": 109,
+      "within4pxShare": 0.990909090909091
+    },
+    "branch": {
+      "match": 770,
+      "wrong": 0,
+      "unresolved": 13,
+      "missing": 54,
+      "compared": 110,
+      "within4pxCount": 109,
+      "within4pxShare": 0.990909090909091
+    }
+  },
+  "site-examples-1440": {
+    "main": {
+      "match": 705,
+      "wrong": 0,
+      "unresolved": 12,
+      "missing": 51,
+      "compared": 62,
+      "within4pxCount": 59,
+      "within4pxShare": 0.9516129032258065
+    },
+    "branch": {
+      "match": 705,
+      "wrong": 0,
+      "unresolved": 12,
+      "missing": 51,
+      "compared": 62,
+      "within4pxCount": 59,
+      "within4pxShare": 0.9516129032258065
+    }
+  },
+  "site-examples-390": {
+    "main": {
+      "match": 718,
+      "wrong": 0,
+      "unresolved": 13,
+      "missing": 50,
+      "compared": 62,
+      "within4pxCount": 61,
+      "within4pxShare": 0.9838709677419355
+    },
+    "branch": {
+      "match": 718,
+      "wrong": 0,
+      "unresolved": 13,
+      "missing": 50,
+      "compared": 62,
+      "within4pxCount": 61,
+      "within4pxShare": 0.9838709677419355
+    }
+  },
+  "site-index-1440": {
+    "main": {
+      "match": 2049,
+      "wrong": 0,
+      "unresolved": 48,
+      "missing": 146,
+      "compared": 187,
+      "within4pxCount": 185,
+      "within4pxShare": 0.9893048128342246
+    },
+    "branch": {
+      "match": 2049,
+      "wrong": 0,
+      "unresolved": 48,
+      "missing": 146,
+      "compared": 187,
+      "within4pxCount": 185,
+      "within4pxShare": 0.9893048128342246
+    }
+  },
+  "site-index-390": {
+    "main": {
+      "match": 2075,
+      "wrong": 0,
+      "unresolved": 49,
+      "missing": 146,
+      "compared": 187,
+      "within4pxCount": 186,
+      "within4pxShare": 0.9946524064171123
+    },
+    "branch": {
+      "match": 2075,
+      "wrong": 0,
+      "unresolved": 49,
+      "missing": 146,
+      "compared": 187,
+      "within4pxCount": 186,
+      "within4pxShare": 0.9946524064171123
+    }
+  }
+}

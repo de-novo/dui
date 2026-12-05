@@ -1,0 +1,32 @@
+[
+  {
+    "height": 44.80078125,
+    "id": "dui-expand/root",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 260.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 34.80078125,
+    "id": "dui-expand/placeholder",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 260.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 10.0,
+    "id": "dui-expand/after",
+    "tag": "div",
+    "unresolved": [],
+    "visible": true,
+    "width": 20.0,
+    "x": 0.0,
+    "y": 34.80078125
+  }
+]

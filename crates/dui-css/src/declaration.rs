@@ -1,0 +1,269 @@
+//! CSS declaration-to-model mapping shared by stylesheet parsers.
+
+use crate::value::{color, length, spacing, spacing_value};
+use dui_core::source_model::{self as m, StyleProperty as P, StyleValue as V};
+
+fn split_top_level_commas(text: &str) -> Option<Vec<&str>> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut depth = 0usize;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.checked_sub(1)?,
+            ',' if depth == 0 => {
+                out.push(text[start..index].trim());
+                start = index + 1;
+            }
+            _ => {}
+        }
+    }
+    if depth == 0 {
+        out.push(text[start..].trim());
+        Some(out)
+    } else {
+        None
+    }
+}
+
+fn split_track_list(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = None;
+    let mut depth = 0usize;
+    for (index, character) in text.char_indices() {
+        match character {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
+            character if character.is_whitespace() && depth == 0 => {
+                if let Some(from) = start.take() {
+                    out.push(&text[from..index]);
+                }
+            }
+            _ => {}
+        }
+        if !character.is_whitespace() && start.is_none() {
+            start = Some(index);
+        }
+    }
+    if let Some(from) = start {
+        out.push(&text[from..]);
+    }
+    out
+}
+
+fn grid_track(raw: &str) -> Option<m::GridTrack> {
+    let compact: String = raw.split_ascii_whitespace().collect();
+    if let Some(fr) = compact
+        .strip_suffix("fr")
+        .and_then(|v| v.parse::<f64>().ok())
+        && fr.is_finite()
+        && fr >= 0.0
+    {
+        return Some(m::GridTrack::Fraction(m::FractionTrack { fr }));
+    }
+    match compact.as_str() {
+        "auto" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::Auto)),
+        "min-content" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MinContent)),
+        "max-content" => return Some(m::GridTrack::Keyword(m::GridTrackKeyword::MaxContent)),
+        _ => {}
+    }
+    if let Some(inner) = compact
+        .strip_prefix("minmax(")
+        .and_then(|text| text.strip_suffix(')'))
+    {
+        let parts = split_top_level_commas(inner)?;
+        let [min, max] = parts.as_slice() else {
+            return None;
+        };
+        return Some(m::GridTrack::MinMax(m::MinMaxTrack {
+            min: Box::new(grid_track(min)?),
+            max: Box::new(grid_track(max)?),
+        }));
+    }
+    crate::value::numeric_length(&compact).map(m::GridTrack::Length)
+}
+
+fn grid_tracks(raw: &str) -> Option<V> {
+    let mut tracks = Vec::new();
+    for part in split_track_list(raw) {
+        let compact: String = part.split_ascii_whitespace().collect();
+        if let Some(inner) = compact
+            .strip_prefix("repeat(")
+            .and_then(|text| text.strip_suffix(')'))
+        {
+            let parts = split_top_level_commas(inner)?;
+            let [count, track] = parts.as_slice() else {
+                return None;
+            };
+            let count = count.parse::<usize>().ok()?;
+            if count == 0 || count > 64 {
+                return None;
+            }
+            let track = grid_track(track)?;
+            for _ in 0..count {
+                tracks.push(track.clone());
+            }
+        } else {
+            tracks.push(grid_track(&compact)?);
+        }
+    }
+    (!tracks.is_empty()).then_some(V::Tracks { tracks })
+}
+
+fn auto_fit_grid_minimum(raw: &str) -> Option<V> {
+    let compact: String = raw.split_ascii_whitespace().collect();
+    if compact == "minmax(0,1fr)" {
+        return Some(V::Keyword {
+            value: "single".into(),
+        });
+    }
+    let minimum = compact
+        .strip_prefix("repeat(auto-fit,minmax(")?
+        .strip_suffix(",1fr))")?;
+    length(minimum)
+}
+
+fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
+    if let Some(value) = auto_fit_grid_minimum(raw) {
+        return Some((vec![P::GridColumnMinimum], value));
+    }
+    grid_tracks(raw).map(|value| (vec![P::GridTemplateColumns], value))
+}
+
+pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
+    if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
+        return Some(mapped);
+    }
+    let (props, value) = if let Some(prop) = crate::value::size_property(name) {
+        (vec![prop], crate::value::size_value(prop, raw))
+    } else if let Some(props) = spacing(name) {
+        (props.to_vec(), spacing_value(name, raw))
+    } else {
+        match name {
+            "grid-template-columns" => return grid_template_value(raw),
+            "grid-template-rows" => {
+                return grid_tracks(raw).map(|value| (vec![P::GridTemplateRows], value));
+            }
+            "font-weight" => (
+                vec![P::FontWeight],
+                raw.parse::<f64>()
+                    .ok()
+                    .filter(|v| (1.0..=1000.0).contains(v))
+                    .map(|value| V::Number { value }),
+            ),
+            "order" => (
+                vec![P::Order],
+                raw.trim().parse::<i32>().ok().map(|n| V::Number {
+                    value: f64::from(n),
+                }),
+            ),
+            "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
+            "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),
+            "gap" => (vec![P::Gap], crate::value::uniform_gap(raw)),
+            "grid-column-start" => (
+                vec![P::GridColumnStart],
+                crate::value::grid_line_value(raw, false),
+            ),
+            "grid-column-end" => (
+                vec![P::GridColumnEnd],
+                crate::value::grid_line_value(raw, true),
+            ),
+            "grid-row-start" => (
+                vec![P::GridRowStart],
+                crate::value::grid_line_value(raw, false),
+            ),
+            "grid-row-end" => (
+                vec![P::GridRowEnd],
+                crate::value::grid_line_value(raw, true),
+            ),
+            "color" => (vec![P::Color], color(raw)),
+            "background-image" => (
+                vec![P::FillLayers],
+                crate::fill::parse_layers(raw).map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "background" => (
+                vec![P::FillLayers],
+                crate::fill::parse_shorthand(raw)
+                    .map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "background-color" => (vec![P::Background], color(raw)),
+            "border-color" => (vec![P::BorderColor], color(raw)),
+            "flex-grow" => (vec![P::Grow], crate::value::grow_factor(raw)),
+            "flex-shrink" => (vec![P::Shrink], crate::value::grow_factor(raw)),
+            "translate" => (
+                vec![P::Transform],
+                crate::value::translate_value(raw, crate::value::numeric_length),
+            ),
+            "transform" => (
+                vec![P::Transform],
+                crate::value::transform_value(raw, crate::value::numeric_length),
+            ),
+            "aspect-ratio" => (vec![P::AspectRatio], crate::value::aspect_ratio(raw)),
+            "appearance" => (
+                vec![P::Appearance],
+                matches!(raw, "none" | "auto" | "textfield" | "menulist" | "button")
+                    .then(|| V::Keyword { value: raw.into() }),
+            ),
+            "opacity" => (
+                vec![P::Opacity],
+                raw.parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .map(|value| V::Number { value }),
+            ),
+            _ => {
+                let props = match name {
+                    "font-size" => vec![P::FontSize],
+                    "border-radius" => vec![P::BorderRadius],
+                    _ => return None,
+                };
+                let value = if raw == "0" {
+                    Some(V::Length {
+                        value: 0.,
+                        unit: m::LengthUnit::Px,
+                    })
+                } else {
+                    length(raw)
+                };
+                (props, value)
+            }
+        }
+    };
+    Some((
+        props,
+        value.unwrap_or_else(|| V::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported CSS value".into(),
+            refinement: None,
+        }),
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn aspect_ratio_parses_positive_ratio_forms() {
+        for raw in ["1280 / 800", "1.6", "auto 1280/800"] {
+            let Some((props, V::Number { value })) = declaration("aspect-ratio", raw) else {
+                panic!("aspect ratio must parse: {raw}")
+            };
+            assert_eq!(props, vec![P::AspectRatio]);
+            assert!((value - 1.6).abs() < 0.000001);
+        }
+        let Some((_, V::Keyword { value })) = declaration("aspect-ratio", "auto") else {
+            panic!("auto must remain the initial keyword")
+        };
+        assert_eq!(value, "auto");
+        for invalid in ["0", "1 / 0", "auto auto", "1 /"] {
+            let Some((_, value)) = declaration("aspect-ratio", invalid) else {
+                panic!("invalid aspect ratio must keep a declaration: {invalid}")
+            };
+            assert!(
+                matches!(value, V::Unresolved { .. }),
+                "{invalid}: {value:?}"
+            );
+        }
+    }
+}

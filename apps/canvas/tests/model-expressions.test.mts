@@ -102,6 +102,11 @@ test("conditional inputs resolve only the selected arm", () => {
   );
   assert.equal(resolveModelExpression(expr, { slots: { pending: true } }).known, false);
   assert.equal(resolveModelExpression(expr).known, false);
+  assert.deepEqual(resolveModelExpression({ kind: "undefined" }), {
+    known: true,
+    value: undefined,
+  });
+  assert.equal(resolveModelExpression({ kind: "opaque", text: "undefined" }).known, false);
 });
 
 test("pagination and a single cell lookup materialize only the requested row", () => {
@@ -241,4 +246,115 @@ test("optional keyed reads short-circuit known null and preserve unknown receive
   assert.equal(knownNull.value, undefined);
   assert.equal(resolveModelExpression(expr, { slots: {} }).known, false);
   assert.equal(resolveModelExpression(lookup, { slots: { [rowsSlot]: null } }).known, false);
+});
+
+const stateSlot = "src/Gate.tsx#Gate.state";
+const membership: Expr = {
+  kind: "binary",
+  operator: "&&",
+  left: {
+    kind: "binary",
+    operator: "!==",
+    left: { kind: "slot", slot: stateSlot, path: ["fault"] },
+    right: { kind: "literal", value: null },
+  },
+  right: {
+    kind: "binary",
+    operator: "&&",
+    left: {
+      kind: "binary",
+      operator: "in",
+      left: { kind: "literal", value: "code" },
+      right: { kind: "slot", slot: stateSlot, path: ["fault"] },
+    },
+    right: {
+      kind: "binary",
+      operator: "===",
+      left: { kind: "slot", slot: stateSlot, path: ["fault", "code"] },
+      right: { kind: "literal", value: "SKIP" },
+    },
+  },
+};
+
+test("in stays unresolved for null and resolves only a known object", () => {
+  const probe: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "code" },
+    right: { kind: "slot", slot: stateSlot, path: ["fault"] },
+  };
+  const absent = resolveModelExpression(probe, {
+    slots: { [stateSlot]: { fault: null, detail: null } },
+  });
+  assert.equal(absent.known, false);
+  assert.equal(absent.value, undefined);
+  const present = resolveModelExpression(probe, {
+    slots: { [stateSlot]: { fault: { code: "SKIP" }, detail: null } },
+  });
+  assert.deepEqual(present, { known: true, value: true });
+  const partial = resolveModelExpression(probe, {
+    slots: { [stateSlot]: { fault: { other: true }, detail: null } },
+  });
+  assert.equal(partial.known, false);
+  assert.equal(partial.value, undefined);
+  const inherited: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "toString" },
+    right: { kind: "slot", slot: stateSlot, path: ["fault"] },
+  };
+  const inheritedOnPartial = resolveModelExpression(inherited, {
+    slots: { [stateSlot]: { fault: {} } },
+  });
+  assert.equal(inheritedOnPartial.known, false);
+  assert.equal(inheritedOnPartial.value, undefined);
+  const closedAbsent: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "missing" },
+    right: { kind: "object", properties: { other: { kind: "literal", value: true } } },
+  };
+  assert.deepEqual(resolveModelExpression(closedAbsent), { known: true, value: false });
+  const closedInherited: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "toString" },
+    right: { kind: "object", properties: {} },
+  };
+  assert.deepEqual(resolveModelExpression(closedInherited), { known: true, value: false });
+  const nullRecord: Expr = {
+    kind: "binary",
+    operator: "in",
+    left: { kind: "literal", value: "code" },
+    right: { kind: "literal", value: null },
+  };
+  assert.equal(resolveModelExpression(nullRecord).known, false);
+});
+
+test("a closed null record short-circuits membership and an override selects another arm", () => {
+  const initial = resolveModelExpression(membership, {
+    slots: { [stateSlot]: { fault: null, detail: null } },
+  });
+  assert.deepEqual(initial, { known: true, value: false });
+  const selected = resolveModelExpression(membership, {
+    slots: { [stateSlot]: { fault: { code: "SKIP" }, detail: null } },
+  });
+  assert.deepEqual(selected, { known: true, value: true });
+  const other = resolveModelExpression(membership, {
+    slots: { [stateSlot]: { fault: { code: "OTHER" }, detail: { stack: "x" } } },
+  });
+  assert.deepEqual(other, { known: true, value: false });
+  const detail: Expr = { kind: "slot", slot: stateSlot, path: ["detail"] };
+  assert.deepEqual(
+    resolveModelExpression(detail, {
+      slots: { [stateSlot]: { fault: null, detail: null } },
+    }),
+    { known: true, value: null },
+  );
+  assert.equal(
+    resolveModelExpression(detail, {
+      slots: { [stateSlot]: { fault: { code: "OTHER" }, detail: { stack: "x" } } },
+    }).known,
+    true,
+  );
 });

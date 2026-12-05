@@ -118,3 +118,196 @@ export default function App({entry}: {entry: Entry}) {
         matches!(text.parts.as_slice(),[Expr::Binding{name,path}] if name=="entry" && path==&["title"])
     );
 }
+
+#[test]
+fn direct_component_jsx_props_are_node_values_and_navigation_is_not_a_screen_edge() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Inner({label}: {label: string}) { return <strong>{label}</strong> }
+function Host({content}: {content: React.ReactNode}) { return <section>{content}</section> }
+export default function App() {
+  return <Host content={<Inner label="passed" />} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid direct JSX prop");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(host) = &app.root else {
+        panic!("Host instance")
+    };
+    let host_component = model
+        .components
+        .iter()
+        .find(|c| c.name == "Host")
+        .expect("Host component");
+    assert_eq!(
+        host_component
+            .slots
+            .iter()
+            .find(|slot| slot.name == "content")
+            .map(|slot| &slot.ty),
+        Some(&m::TypeRef::Node)
+    );
+    let Expr::NodeValue { node } = &host.props["content"] else {
+        panic!("content node value")
+    };
+    assert!(
+        matches!(node.as_ref(), Node::Instance(instance) if instance.component.ends_with("#Inner"))
+    );
+}
+
+#[test]
+fn conditional_jsx_const_props_are_conditional_node_values() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Host({content}: {content: React.ReactNode}) { return <section>{content}</section> }
+export default function App({bag}: {bag: {siteKey: string | null}}) {
+  const captcha = bag.siteKey ? <strong>enabled</strong> : <em>missing</em>;
+  return <Host content={captcha} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid conditional JSX const prop");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    assert!(app.slots.iter().all(|slot| slot.name != "captcha"));
+    let Node::Instance(host) = &app.root else {
+        panic!("Host instance")
+    };
+    let Expr::Conditional {
+        condition,
+        consequent,
+        alternate,
+    } = &host.props["content"]
+    else {
+        panic!("conditional content prop: {:?}", host.props)
+    };
+    assert!(matches!(
+        condition.as_ref(),
+        Expr::Slot { slot, path } if slot.ends_with(".bag") && path == &["siteKey"]
+    ));
+    for arm in [consequent.as_ref(), alternate.as_ref()] {
+        let Expr::NodeValue { node } = arm else {
+            panic!("node value arm")
+        };
+        assert!(matches!(node.as_ref(), Node::Element(_)));
+    }
+}
+
+#[test]
+fn const_object_destructuring_reads_the_source_object_field() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Notice({error}: {error: string | null}) { return error ? <p>{error}</p> : null }
+export default function App({bag}: {bag: {error: string | null}}) {
+  const { error } = bag;
+  return <Notice error={error} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid destructured prop read");
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(notice) = &app.root else {
+        panic!("Notice instance")
+    };
+    assert!(matches!(
+        &notice.props["error"],
+        Expr::Slot { slot, path } if slot.ends_with(".bag") && path == &["error"]
+    ));
+}
+
+#[test]
+fn const_object_destructuring_inlines_bounded_call_results() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function counts(items: {done: boolean}[]) {
+  return {
+    done: items.filter((item) => item.done).length,
+    total: items.length,
+  };
+}
+export default function App({items}: {items: {done: boolean}[]}) {
+  const { done, total } = counts(items);
+  return <p>{done}/{total}</p>;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid destructured pure call read");
+    let text = serde_json::to_string(&model).expect("model json");
+    assert!(
+        !text.contains("counts(items);\n  return"),
+        "destructured result stayed opaque: {text}"
+    );
+    assert!(text.contains("\"name\":\"filter\""), "{text}");
+    assert!(
+        text.contains("\"key\":{\"kind\":\"literal\",\"value\":\"done\"}"),
+        "{text}"
+    );
+}
+
+#[test]
+fn method_signature_component_props_accept_conditional_jsx_arms() {
+    let fixture = tempfile::tempdir().expect("temporary fixture");
+    std::fs::write(
+        fixture.path().join("App.tsx"),
+        r#"
+function Widget(props: {siteKey: string; onToken(token: string | null): void}) { return <div /> }
+function Missing() { return <em>missing</em> }
+function Host({content}: {content: React.ReactNode}) { return <section>{content}</section> }
+export default function App({bag}: {bag: {siteKey: string | null; setToken(token: string | null): void}}) {
+  const captcha = bag.siteKey ? <Widget siteKey={bag.siteKey} onToken={bag.setToken} /> : <Missing />;
+  return <Host content={captcha} />;
+}"#,
+    )
+    .expect("write fixture");
+    let model =
+        dui_lang_typescript::extract(fixture.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid method signature props");
+    let widget = model
+        .components
+        .iter()
+        .find(|c| c.name == "Widget")
+        .expect("Widget");
+    assert!(
+        widget
+            .slots
+            .iter()
+            .any(|slot| { slot.name == "onToken" && slot.ty == m::TypeRef::Function })
+    );
+    let app = model
+        .components
+        .iter()
+        .find(|c| c.name == "App")
+        .expect("App");
+    let Node::Instance(host) = &app.root else {
+        panic!("Host instance")
+    };
+    assert!(matches!(&host.props["content"], Expr::Conditional { .. }));
+}

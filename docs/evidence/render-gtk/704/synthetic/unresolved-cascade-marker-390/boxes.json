@@ -1,0 +1,36 @@
+[
+  {
+    "height": 46.0,
+    "id": "dui-expand/root",
+    "tag": "main",
+    "unresolved": [],
+    "visible": true,
+    "width": 390.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 16.0,
+    "id": "dui-expand/link",
+    "tag": "a",
+    "unresolved": [
+      "color: fixture unresolved cascade"
+    ],
+    "visible": true,
+    "width": 40.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  {
+    "height": 30.0,
+    "id": "dui-expand/target",
+    "tag": "div",
+    "unresolved": [
+      "color: fixture unresolved cascade"
+    ],
+    "visible": true,
+    "width": 120.0,
+    "x": 0.0,
+    "y": 16.0
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "storeRules": [
+    {
+      "id": "zustand-create-5",
+      "package": "zustand",
+      "module": "zustand",
+      "symbol": "create",
+      "versions": {
+        "minimum": "5.0.0",
+        "maximumMajor": 6
+      },
+      "documentation": "https://zustand.docs.pmnd.rs/reference/apis/create",
+      "persistDocumentation": "https://zustand.docs.pmnd.rs/reference/integrations/persisting-store-data"
+    }
+  ]
+}

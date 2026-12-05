@@ -1,0 +1,8 @@
+
+> format:check
+> oxfmt --check "{adapters,apps,fixtures,packages,scripts}/**/*.{ts,tsx,mts,cts,css}"
+
+Checking formatting...
+
+All matched files use the correct format.
+Finished in 199ms on 224 files using 4 threads.

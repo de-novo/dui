@@ -1,0 +1,727 @@
+{
+  "measuredAt": "2026-11-28T19:43:36.627Z",
+  "host": "bx_uvqn28uh",
+  "product": "f4a8e05fd373f78ff79158076affcabbeaca120b",
+  "binaryVersion": "{\"name\":\"dui\",\"tag\":null,\"version\":\"0.2.0-dev\"}",
+  "mergedMain": "b0c4817e68d9964ebc19e0966b1effeda54b9420",
+  "suites": {
+    "rust": "cargo test -p dui-lang-typescript --offline --test derived_guard: 8 passed",
+    "canvas": "node v24.22.1 --test apps/canvas/tests/model-expressions.test.mts: 10 passed, 0 failed"
+  },
+  "publicFixtureSha256": "3de7019f1b9c8c2c178fd14d5853c5c0b13e0f002a59b04ce76422bb7b94d666",
+  "priorBinary": "e96246b63827bc9a20ba26b9cbb1c2369f4227b1 does not measure this tree",
+  "gateMs": 66,
+  "rule": "Every save attempt is in the median and p95. A sample is reflected only when the mounted card shows that marker.",
+  "model": {
+    "bare": {
+      "screenId": "Access.tsx#Access",
+      "recordId": "Access.tsx#Access.record",
+      "guardId": "Access.tsx#Access.needsPrompt",
+      "guardInitial": {
+        "kind": "binary",
+        "operator": "&&",
+        "left": {
+          "kind": "binary",
+          "operator": "!==",
+          "left": {
+            "kind": "slot",
+            "slot": "Access.tsx#Access.record"
+          },
+          "right": {
+            "kind": "literal",
+            "value": null
+          }
+        },
+        "right": {
+          "kind": "unary",
+          "operator": "!",
+          "value": {
+            "kind": "opaque",
+            "text": "needsReview(record)",
+            "reads": [
+              {
+                "kind": "slot",
+                "slot": "Access.tsx#Access.record"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "configured": {
+      "screenId": "Access.tsx#Access",
+      "recordId": "Access.tsx#Access.record",
+      "guardId": "Access.tsx#Access.needsPrompt",
+      "guardInitial": {
+        "kind": "binary",
+        "operator": "&&",
+        "left": {
+          "kind": "binary",
+          "operator": "!==",
+          "left": {
+            "kind": "slot",
+            "slot": "Access.tsx#Access.record"
+          },
+          "right": {
+            "kind": "literal",
+            "value": null
+          }
+        },
+        "right": {
+          "kind": "unary",
+          "operator": "!",
+          "value": {
+            "kind": "opaque",
+            "text": "needsReview(record)",
+            "reads": [
+              {
+                "kind": "slot",
+                "slot": "Access.tsx#Access.record"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "1440",
+      "width": 1440,
+      "height": 920,
+      "unknown": {
+        "pass": true,
+        "probe": {
+          "text": "[needsPrompt]",
+          "placeholders": [
+            "[needsPrompt]"
+          ],
+          "email": false,
+          "emailType": null,
+          "submit": null,
+          "submitType": null,
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "unknown-1440.png",
+          "bytes": 47571,
+          "sha256": "113831a706df2b8c7dedba0d2c275df39244c3a27bfc791811bb4dd590566ff6"
+        }
+      },
+      "suppliedNull": {
+        "pass": true,
+        "probe": {
+          "text": "Email addressContinue",
+          "placeholders": [],
+          "email": true,
+          "emailType": "email",
+          "submit": "Continue",
+          "submitType": "submit",
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "null-1440.png",
+          "bytes": 47535,
+          "sha256": "f8ff74e92e7ea7e0b43c96f8700e88310313ddcbf002ca0197fb27bedd09eb78"
+        }
+      },
+      "nonNull": {
+        "pass": true,
+        "probe": {
+          "text": "[needsPrompt]",
+          "placeholders": [
+            "[needsPrompt]"
+          ],
+          "email": false,
+          "emailType": null,
+          "submit": null,
+          "submitType": null,
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "present-1440.png",
+          "bytes": 48227,
+          "sha256": "346009495871906b668602c8e76132d05f1688eb0770dac6abaddbee892533ab"
+        },
+        "predicateSupplied": false
+      }
+    },
+    {
+      "name": "390",
+      "width": 390,
+      "height": 844,
+      "unknown": {
+        "pass": true,
+        "probe": {
+          "text": "[needsPrompt]",
+          "placeholders": [
+            "[needsPrompt]"
+          ],
+          "email": false,
+          "emailType": null,
+          "submit": null,
+          "submitType": null,
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "unknown-390.png",
+          "bytes": 26113,
+          "sha256": "8c4395138f870c99ad5bf71711997ebd15975851cfcea5e3ba0ab7b98554ecaa"
+        }
+      },
+      "suppliedNull": {
+        "pass": true,
+        "probe": {
+          "text": "Email addressContinue",
+          "placeholders": [],
+          "email": true,
+          "emailType": "email",
+          "submit": "Continue",
+          "submitType": "submit",
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "null-390.png",
+          "bytes": 27091,
+          "sha256": "c3d798fe2c2d439ff3f19abda6339afe3d196597ea0d672a61695af762a9a4d7"
+        }
+      },
+      "nonNull": {
+        "pass": true,
+        "probe": {
+          "text": "[needsPrompt]",
+          "placeholders": [
+            "[needsPrompt]"
+          ],
+          "email": false,
+          "emailType": null,
+          "submit": null,
+          "submitType": null,
+          "review": false,
+          "cards": 1
+        },
+        "image": {
+          "file": "present-390.png",
+          "bytes": 26591,
+          "sha256": "c80d6b0c44a51a3406ce98f32ac74a8d2d761ef216497aab39551f41ca4dfc71"
+        },
+        "predicateSupplied": false
+      }
+    }
+  ],
+  "saves": [
+    {
+      "name": "1440",
+      "width": 1440,
+      "height": 920,
+      "ready": true,
+      "attempted": 10,
+      "reflected": 10,
+      "missed": 0,
+      "over66": 0,
+      "allAttemptMedianMs": 41,
+      "allAttemptP95Ms": 53.7,
+      "samples": [
+        {
+          "iteration": 1,
+          "marker": "Continue 01",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 47.1,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 01",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 01",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-01.png",
+            "bytes": 47685,
+            "sha256": "6fd124525e226afb25c17fbac77b7e968bf7a3fab393093a660fd10761343618"
+          }
+        },
+        {
+          "iteration": 2,
+          "marker": "Continue 02",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 40,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 02",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 02",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-02.png",
+            "bytes": 47734,
+            "sha256": "5cf1656601a566d719396c1daa67b75d65c1f319cad8607bc345890c5c5e0c2e"
+          }
+        },
+        {
+          "iteration": 3,
+          "marker": "Continue 03",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 41,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 03",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 03",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-03.png",
+            "bytes": 47747,
+            "sha256": "974be456facf541e7496578a96c65419f4039f90b00d24ee606b5d310e21a8ea"
+          }
+        },
+        {
+          "iteration": 4,
+          "marker": "Continue 04",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 43.4,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 04",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 04",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-04.png",
+            "bytes": 47710,
+            "sha256": "92bada8d509470879214dee875d71b30df7824d8f05dd9cdba7ee5122803ce40"
+          }
+        },
+        {
+          "iteration": 5,
+          "marker": "Continue 05",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 34,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 05",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 05",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-05.png",
+            "bytes": 47736,
+            "sha256": "c638918ed529bf762ad6be629b896101c9bea8d2027113756e17033e8a9af4ac"
+          }
+        },
+        {
+          "iteration": 6,
+          "marker": "Continue 06",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 32,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 06",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 06",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-06.png",
+            "bytes": 47756,
+            "sha256": "165e0b786ed75ff5533220c64f4998e30aacdef71a1dc49b8d77f4efec2e7f7b"
+          }
+        },
+        {
+          "iteration": 7,
+          "marker": "Continue 07",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 31.2,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 07",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 07",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-07.png",
+            "bytes": 47708,
+            "sha256": "802cc2d5a36dfe4076005e4a6316de1c72c283fe921f86fffd8dc98dbffa0e3a"
+          }
+        },
+        {
+          "iteration": 8,
+          "marker": "Continue 08",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 43.5,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 08",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 08",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-08.png",
+            "bytes": 47771,
+            "sha256": "9d9745c9ab657b24d0907b496614fa321c42d1f1d181df6d6542413c57a66b65"
+          }
+        },
+        {
+          "iteration": 9,
+          "marker": "Continue 09",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 53.7,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 09",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 09",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-09.png",
+            "bytes": 47763,
+            "sha256": "38cff562b6927a2755ac58daba0d54583405f79d1a87f381defb79f44ecabc5c"
+          }
+        },
+        {
+          "iteration": 10,
+          "marker": "Continue 10",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 48.4,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 10",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 10",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-1440-10.png",
+            "bytes": 47684,
+            "sha256": "408f236f088914e2b47247b6c465ff39075468859eb796b616d1c2c259bdc046"
+          }
+        }
+      ]
+    },
+    {
+      "name": "390",
+      "width": 390,
+      "height": 844,
+      "ready": true,
+      "attempted": 10,
+      "reflected": 10,
+      "missed": 0,
+      "over66": 1,
+      "allAttemptMedianMs": 32.5,
+      "allAttemptP95Ms": 71.7,
+      "samples": [
+        {
+          "iteration": 1,
+          "marker": "Continue 01",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 71.7,
+          "within66": false,
+          "probe": {
+            "text": "Email addressContinue 01",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 01",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-01.png",
+            "bytes": 27247,
+            "sha256": "c32c6d9d3bc4fd771961cc0c0083faf7550d404e4fe54b5b8a0e9ee37c12839f"
+          }
+        },
+        {
+          "iteration": 2,
+          "marker": "Continue 02",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 34.9,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 02",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 02",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-02.png",
+            "bytes": 27297,
+            "sha256": "a686a1e7ae792dd69a6bd1ad78392c21e4c8972a5e6ca2e7031e6fe62dbd5f05"
+          }
+        },
+        {
+          "iteration": 3,
+          "marker": "Continue 03",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 19.6,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 03",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 03",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-03.png",
+            "bytes": 27296,
+            "sha256": "589abbdb0cd03c0b56651e923654419940b5e63d7f315ff5d7c435e3cc3115c6"
+          }
+        },
+        {
+          "iteration": 4,
+          "marker": "Continue 04",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 21.9,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 04",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 04",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-04.png",
+            "bytes": 27261,
+            "sha256": "befef2e3f7a174a684aff1c5ab7097632c3748c909b0ab6cad8b093ff31cbae3"
+          }
+        },
+        {
+          "iteration": 5,
+          "marker": "Continue 05",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 33.3,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 05",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 05",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-05.png",
+            "bytes": 27290,
+            "sha256": "3e7b4b0370777dfb1cd0bca90b2743d7e8b4ca17eac71ce975289eb6ec6d22de"
+          }
+        },
+        {
+          "iteration": 6,
+          "marker": "Continue 06",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 35.3,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 06",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 06",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-06.png",
+            "bytes": 27316,
+            "sha256": "e35430cc128859c5a27b0071b37092770e9a9b6b44e6b6f93bf44f16c4106cae"
+          }
+        },
+        {
+          "iteration": 7,
+          "marker": "Continue 07",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 31.1,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 07",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 07",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-07.png",
+            "bytes": 27262,
+            "sha256": "4ebe572668e7fe3aea9d729af42d527d4f182c793fb8e0ce99c8709b0b2a1912"
+          }
+        },
+        {
+          "iteration": 8,
+          "marker": "Continue 08",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 21.2,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 08",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 08",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-08.png",
+            "bytes": 27313,
+            "sha256": "8102a264f1543ad3b6bd7e69e47d39e7670cda38def7ff3b4df02201cf3951b1"
+          }
+        },
+        {
+          "iteration": 9,
+          "marker": "Continue 09",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 36.3,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 09",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 09",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-09.png",
+            "bytes": 27309,
+            "sha256": "fc9b599ea7f1020eedbca14c6b89a8e56744811f5ab1bf3785917cba5d79adad"
+          }
+        },
+        {
+          "iteration": 10,
+          "marker": "Continue 10",
+          "insideBranch": true,
+          "status": "reflected",
+          "observed": true,
+          "ms": 32.5,
+          "within66": true,
+          "probe": {
+            "text": "Email addressContinue 10",
+            "placeholders": [],
+            "email": true,
+            "emailType": "email",
+            "submit": "Continue 10",
+            "submitType": "submit",
+            "review": false,
+            "cards": 1
+          },
+          "image": {
+            "file": "save-390-10.png",
+            "bytes": 27246,
+            "sha256": "ab84c8642c9c4eb824da259fc398966965ca51cb233fd459cd809122d652a50f"
+          }
+        }
+      ]
+    }
+  ]
+}

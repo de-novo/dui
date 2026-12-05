@@ -1,22 +1,28 @@
+use sha2::Digest;
+
 mod analysis;
 mod android;
 mod archive;
 mod astro_map;
 use archive::Capture;
+mod browserless_expand;
 mod chromium;
 mod coverage;
 mod design_audit;
 mod electron;
+mod expand_image_assets;
 mod gpui;
 mod host;
 mod html_map;
 mod interrupt;
 mod ios;
+mod layout_boxes;
 mod live;
 mod mcp;
 mod native_capture;
 mod native_map;
 mod nextjs;
+mod os_language;
 mod recheck;
 mod reference;
 mod replay;
@@ -269,6 +275,364 @@ fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
     serde_json::from_str(&stdout).map_err(|e| failure(3, &format!("invalid desktop output: {e}")))
 }
 
+fn show_json_file(path: &Path) -> Reply {
+    let bytes = fs::read(path).map_err(|e| failure(3, &e.to_string()))?;
+    let value: Value = serde_json::from_slice(&bytes)
+        .map_err(|e| failure(2, &format!("{} is not valid JSON: {e}", path.display())))?;
+    let mut pretty =
+        serde_json::to_string_pretty(&value).map_err(|e| failure(3, &e.to_string()))?;
+    pretty.push('\n');
+    Ok(json!({ "__rawStdout": pretty }))
+}
+
+fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+    expand_command_with_os_language(tail, os_language::preferred_language)
+}
+
+fn expand_command_with_os_language(
+    tail: &[std::ffi::OsString],
+    os_language: impl FnOnce() -> Option<String>,
+) -> Reply {
+    let mut model_path: Option<&Path> = None;
+    let mut component: Option<String> = None;
+    let mut inputs_path: Option<&Path> = None;
+    let mut state: Option<String> = None;
+    let mut width: Option<f64> = None;
+    let mut height: Option<f64> = None;
+    let mut font_size: Option<f64> = None;
+    let mut out_path: Option<&Path> = None;
+    let mut cascade_report_path: Option<&Path> = None;
+    let mut media = dui_expand::MediaEnvironment::default();
+    let mut cli_language: Option<String> = None;
+    let mut cli_resources: Vec<(String, dui_expand::ResourceAvailability)> = Vec::new();
+    let mut execute = browserless_expand::ExecuteOptions::default();
+    let mut iter = tail.iter();
+    while let Some(arg) = iter.next() {
+        if arg == "--component" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --component"));
+            };
+            component = Some(value.to_owned());
+        } else if arg == "--inputs" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --inputs"));
+            };
+            inputs_path = Some(Path::new(value));
+        } else if arg == "--state" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --state"));
+            };
+            state = Some(value.to_owned());
+        } else if arg == "--width" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --width"));
+            };
+            width = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --width"))?,
+            );
+        } else if arg == "--height" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --height"));
+            };
+            height = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --height"))?,
+            );
+        } else if arg == "--font-size" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --font-size"));
+            };
+            font_size = Some(
+                value
+                    .parse::<f64>()
+                    .map_err(|_| failure(2, "invalid --font-size"))?,
+            );
+        } else if arg == "--out" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --out"));
+            };
+            out_path = Some(Path::new(value));
+        } else if arg == "--cascade-report" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --cascade-report"));
+            };
+            cascade_report_path = Some(Path::new(value));
+        } else if arg == "--execute" {
+            execute.enabled = true;
+        } else if arg == "--execute-root" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-root"));
+            };
+            execute.artifact_root = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-html" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-html"));
+            };
+            execute.html = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-module" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-module"));
+            };
+            execute.module = Some(value.to_owned());
+        } else if arg == "--execute-bootstrap-js" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execute-bootstrap-js"));
+            };
+            execute.bootstrap_js = Some(Path::new(value).to_path_buf());
+        } else if arg == "--execute-base-url" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-base-url"));
+            };
+            execute.base_url = Some(value.to_owned());
+        } else if arg == "--execute-timeout-ms" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-timeout-ms"));
+            };
+            execute.timeout_ms = Some(
+                value
+                    .parse::<u64>()
+                    .map_err(|_| failure(2, "invalid --execute-timeout-ms"))?,
+            );
+        } else if arg == "--execute-memory-mb" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --execute-memory-mb"));
+            };
+            execute.memory_mebibytes = Some(
+                value
+                    .parse::<u64>()
+                    .map_err(|_| failure(2, "invalid --execute-memory-mb"))?,
+            );
+        } else if arg == "--execution-report" {
+            let Some(value) = iter.next() else {
+                return Err(failure(2, "missing value for --execution-report"));
+            };
+            execute.report_path = Some(Path::new(value).to_path_buf());
+        } else if arg == "--language" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --language"));
+            };
+            if !dui_expand::valid_bcp47_language_tag(value) {
+                return Err(failure(2, "--language must be a BCP 47 tag"));
+            }
+            cli_language = Some(value.to_owned());
+            execute.language = Some(value.to_owned());
+        } else if arg == "--resource-availability" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --resource-availability"));
+            };
+            let Some((resource, availability)) = value.rsplit_once('=') else {
+                return Err(failure(
+                    2,
+                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
+                ));
+            };
+            if resource.is_empty() || !matches!(availability, "loaded" | "failed" | "unknown") {
+                return Err(failure(
+                    2,
+                    "expected --resource-availability RESOURCE=loaded|failed|unknown",
+                ));
+            }
+            let availability = match availability {
+                "loaded" => dui_expand::ResourceAvailability::Loaded,
+                "failed" => dui_expand::ResourceAvailability::Failed,
+                "unknown" => dui_expand::ResourceAvailability::Unknown,
+                _ => unreachable!("resource availability was validated above"),
+            };
+            cli_resources.push((resource.to_owned(), availability));
+        } else if arg == "--media-env" {
+            let Some(value) = iter.next().and_then(|v| v.to_str()) else {
+                return Err(failure(2, "missing value for --media-env"));
+            };
+            let Some((name, selected)) = value.split_once('=') else {
+                return Err(failure(2, "expected --media-env NAME=VALUE"));
+            };
+            match (name, selected) {
+                ("hover", "none") => media.hover = dui_core::source_model::MediaHover::None,
+                ("hover", "hover") => media.hover = dui_core::source_model::MediaHover::Hover,
+                ("pointer", "none") => media.pointer = dui_core::source_model::MediaPointer::None,
+                ("pointer", "coarse") => {
+                    media.pointer = dui_core::source_model::MediaPointer::Coarse
+                }
+                ("pointer", "fine") => media.pointer = dui_core::source_model::MediaPointer::Fine,
+                ("prefers-reduced-motion", "no-preference") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::NoPreference
+                }
+                ("prefers-reduced-motion", "reduce") => {
+                    media.prefers_reduced_motion =
+                        dui_core::source_model::MediaReducedMotion::Reduce
+                }
+                _ => {
+                    return Err(failure(
+                        2,
+                        "unsupported --media-env; expected hover=none|hover, pointer=none|coarse|fine, or prefers-reduced-motion=no-preference|reduce",
+                    ));
+                }
+            }
+        } else if model_path.is_none() {
+            model_path = Some(Path::new(arg));
+        } else {
+            return Err(failure(
+                2,
+                "expected expand MODEL --component ID [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE] [--cascade-report FILE] [--execute …]",
+            ));
+        }
+    }
+    let Some(model_path) = model_path else {
+        return Err(failure(2, "expand requires a schema-v1 model path"));
+    };
+    let Some(component) = component else {
+        return Err(failure(2, "expand requires --component ID"));
+    };
+    let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
+    let model: dui_core::source_model::SourceModel =
+        serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
+    let inputs_json = if let Some(inputs_path) = inputs_path {
+        let bytes = fs::read(inputs_path).map_err(|e| failure(2, &e.to_string()))?;
+        let mut inputs: Value =
+            serde_json::from_slice(&bytes).map_err(|e| failure(2, &e.to_string()))?;
+        crate::source_inputs::hydrate_archive_assets(Path::new(inputs_path), &mut inputs)?;
+        Some(inputs)
+    } else {
+        None
+    };
+    let values = if let Some(inputs) = inputs_json.as_ref() {
+        dui_expand::input_values(inputs, state.as_deref())
+            .map_err(|e| failure(2, &e.to_string()))?
+    } else {
+        dui_expand::InputValues::default()
+    };
+    let mut values = values;
+    if let Some(language) = cli_language {
+        values.environment.language = Some(language);
+        values.environment.language_source = dui_core::source_model::LanguageSource::Cli;
+    } else if values.environment.language_source != dui_core::source_model::LanguageSource::State {
+        if let Some(language) = os_language() {
+            values.environment.language = Some(language);
+            values.environment.language_source = dui_core::source_model::LanguageSource::Os;
+        } else {
+            values.environment.language = None;
+            values.environment.language_source = dui_core::source_model::LanguageSource::Unknown;
+        }
+    }
+    execute.language = values.environment.language.clone();
+    for (resource, availability) in cli_resources {
+        values.environment.resources.insert(resource, availability);
+    }
+    let viewport = width.map(|width| dui_expand::Viewport {
+        width,
+        height,
+        initial_font_size: font_size.unwrap_or(16.0),
+        color_scheme: None,
+        media,
+    });
+    let expand_options = dui_expand::ExpandOptions {
+        component: component.clone(),
+        values,
+        viewport,
+        root_font_size: font_size,
+    };
+    let execution_model_sha256 = execute
+        .enabled
+        .then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
+    let mut execution_preparation = browserless_expand::prepare_model(
+        &model,
+        model_path,
+        &component,
+        inputs_json.as_ref(),
+        state.as_deref(),
+        width,
+        height,
+        execution_model_sha256.as_deref(),
+        &execute,
+        execute.enabled.then_some(&expand_options),
+    )?;
+    let prepared_expansion = execution_preparation.expanded.take();
+    let expansion_model = &execution_preparation.model;
+    let (mut expanded_model, expanded_report, typed_expanded) = match prepared_expansion {
+        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
+            let expanded_model =
+                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_report =
+                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
+            (expanded_model, expanded_report, Some(expanded))
+        }
+        Some(browserless_expand::PreparedExpansion::Cached { model, report }) => {
+            (model, report, None)
+        }
+        None => {
+            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
+                .map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_model =
+                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_report =
+                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
+            (expanded_model, expanded_report, Some(expanded))
+        }
+    };
+    if let Some(reason) = execution_preparation.failure.as_deref() {
+        browserless_expand::label_fallback(&mut expanded_model, reason);
+    } else if execute.enabled {
+        browserless_expand::label_success(
+            &mut expanded_model,
+            execution_preparation.evidence.as_ref(),
+        );
+    }
+    if let Some(parent) = out_path
+        .and_then(Path::parent)
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+    }
+    let materialized =
+        expand_image_assets::materialize_expanded_model(&mut expanded_model, model_path, out_path);
+    let model_json =
+        serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
+    if let Some(cascade_report_path) = cascade_report_path {
+        let report_json = if let Some(expanded) = typed_expanded.as_ref() {
+            serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
+                .map_err(|e| failure(3, &e.to_string()))?
+        } else {
+            let typed_report: dui_expand::ExpandReport =
+                serde_json::from_value(expanded_report.clone())
+                    .map_err(|e| failure(3, &e.to_string()))?;
+            serde_json::to_vec_pretty(&typed_report.built_css_cascade)
+                .map_err(|e| failure(3, &e.to_string()))?
+        };
+        if let Some(parent) = cascade_report_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|e| failure(3, &e.to_string()))?;
+        }
+        fs::write(cascade_report_path, report_json).map_err(|e| failure(3, &e.to_string()))?;
+    }
+    if let Some(out_path) = out_path {
+        fs::write(out_path, model_json).map_err(|e| failure(3, &e.to_string()))?;
+        Ok(json!({
+            "status": "ok",
+            "component": component,
+            "output": out_path,
+            "execution": execution_preparation.failure.as_ref().map_or_else(
+                || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
+                |reason| json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"}),
+            ),
+            "report": expanded_report,
+            "materializedImages": {
+                "linked": materialized.linked,
+                "copied": materialized.copied,
+                "bytes": materialized.bytes,
+            },
+        }))
+    } else {
+        Ok(json!({
+            "__rawStdout": String::from_utf8_lossy(&model_json),
+        }))
+    }
+}
+
 fn scan(root: &Path) -> Reply {
     if !root.is_dir() {
         return Err(failure(2, "project directory does not exist"));
@@ -381,6 +745,7 @@ CAPTURE
       --changed-since REF                 Report screens affected since Git ref
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
+  dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
 
@@ -406,7 +771,7 @@ DIFF & QUALITY
 
 TOOLS
   dui history                             List archived runs under ~/.dui/
-  dui prune [--max-bytes BYTES]           Garbage-collect old capture cache entries
+  dui prune [--max-bytes BYTES]           Prune old evidence-free map runs and cache entries
   dui toolchains                          Probe installed official compilers (tsc, rustc, go, swiftc, kotlinc, dart)
   dui update [--check] [--tag TAG]        Check or apply tagged source updates
   dui mcp                                 Start MCP stdio server for AI agents
@@ -703,6 +1068,25 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
     {
         mcp::serve()?;
         return Ok(Value::Null);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "show"
+    {
+        return match tail {
+            [file] => show_json_file(Path::new(file)),
+            [run_dir, file] => show_json_file(&Path::new(run_dir).join(file)),
+            _ => Err(failure(2, "expected show FILE | RUN_DIR FILE")),
+        };
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "expand"
+    {
+        return expand_command(tail);
+    }
+    if let [cmd, tail @ ..] = args.as_slice()
+        && cmd == "layout-boxes"
+    {
+        return layout_boxes::layout_boxes_command(tail);
     }
     if let [cmd, tail @ ..] = args.as_slice()
         && cmd == "audit"
@@ -1061,7 +1445,7 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
                     robj.insert("changedSince".into(), summary);
                     let _ = fs::write(
                         &report_path,
-                        serde_json::to_vec_pretty(&report).unwrap_or_default(),
+                        serde_json::to_vec(&report).unwrap_or_default(),
                     );
                 }
             }
@@ -1155,8 +1539,343 @@ fn main() -> ExitCode {
 }
 
 #[cfg(test)]
+mod expand_command_tests {
+    use super::run_with;
+    use std::path::Path;
+
+    fn write(root: &Path, path: &str, text: &str) {
+        let file = root.join(path);
+        std::fs::create_dir_all(file.parent().expect("parent")).expect("mkdir");
+        std::fs::write(file, text).expect(path);
+    }
+
+    #[test]
+    fn cascade_report_is_opt_in_and_does_not_change_expand_output() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        write(
+            dir.path(),
+            "src/App.tsx",
+            r#"
+export default function Screen({flag}: any) {
+  return <div className={flag ? "fixed" : "fixed tint"}>Copy</div>;
+}
+"#,
+        );
+        write(
+            dir.path(),
+            "built.css",
+            ".fixed { position: fixed; }
+.tint { color: rgb(1, 2, 3); }
+",
+        );
+        let model = dui_lang_typescript::extract_with_css(
+            dir.path(),
+            Path::new("src/App.tsx"),
+            Some(Path::new("built.css")),
+        )
+        .expect("extract");
+        let component = model.components[0].id.clone();
+        let model_path = dir.path().join("model.json");
+        std::fs::write(&model_path, model.to_json().expect("model json")).expect("write model");
+        let out = dir.path().join("expanded.json");
+        let report = dir.path().join("cascade-report.json");
+        let args = |extra: &[&str]| {
+            let mut args = vec![
+                "expand".into(),
+                model_path.clone().into_os_string(),
+                "--component".into(),
+                component.clone().into(),
+                "--width".into(),
+                "1440".into(),
+                "--height".into(),
+                "920".into(),
+                "--out".into(),
+                out.clone().into_os_string(),
+            ];
+            args.extend(extra.iter().map(std::ffi::OsString::from));
+            args
+        };
+        let before = run_with(args(&[])).expect("expand without report");
+        assert!(!report.exists());
+        let after = run_with(args(&[
+            "--cascade-report",
+            report.to_str().expect("report path"),
+        ]))
+        .expect("expand with report");
+        assert_eq!(before, after, "the opt-in report must not change stdout");
+        let report_json: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&report).expect("cascade report"))
+                .expect("report json");
+        let rows = report_json["rows"].as_array().expect("rows");
+        assert!(!rows.is_empty());
+        assert!(rows.iter().all(|row| {
+            row["nodeId"].is_string()
+                && row["property"].is_string()
+                && row["cssProperty"].is_string()
+                && row["outcome"].is_string()
+        }));
+    }
+
+    #[test]
+    fn expansion_cli_copies_archived_assets_and_rejects_digest_mismatch() {
+        use sha2::{Digest, Sha256};
+
+        let location =
+            serde_json::json!({"file":"index.html","line":1,"column":1,"start":0,"end":1});
+        let png = {
+            let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+            bytes.extend_from_slice(&13u32.to_be_bytes());
+            bytes.extend_from_slice(b"IHDR");
+            bytes.extend_from_slice(&29u32.to_be_bytes());
+            bytes.extend_from_slice(&17u32.to_be_bytes());
+            bytes.extend_from_slice(&[8, 6, 0, 0, 0]);
+            bytes.extend_from_slice(&0u32.to_be_bytes());
+            bytes
+        };
+        for valid in [true, false] {
+            let dir = tempfile::tempdir().expect("temporary fixture");
+            let archive = dir.path().join("archive");
+            std::fs::create_dir_all(&archive).expect("archive");
+            let digest = if valid {
+                format!("{:x}", Sha256::digest(&png))
+            } else {
+                "0".repeat(64)
+            };
+            let asset = format!("asset-{digest}.png");
+            std::fs::write(archive.join(&asset), &png).expect("asset");
+            let model = serde_json::json!({
+                "schemaVersion":1,
+                "extractor":{"name":"test","version":"0"},
+                "files":[{"path":"index.html","language":"html","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+                "components":[{
+                    "id":"root",
+                    "name":"root",
+                    "location":location,
+                    "root":{
+                        "kind":"element",
+                        "id":"root@0",
+                        "tag":"img",
+                        "props":{"assetSrc":{"kind":"literal","value":asset}},
+                        "children":[],
+                        "location":location
+                    }
+                }]
+            });
+            let model_path = archive.join("source-model.json");
+            std::fs::write(&model_path, serde_json::to_vec(&model).expect("model"))
+                .expect("write model");
+            let out = dir.path().join("out").join("expanded.json");
+            let reply = run_with(vec![
+                "expand".into(),
+                model_path.into_os_string(),
+                "--component".into(),
+                "root".into(),
+                "--out".into(),
+                out.clone().into_os_string(),
+            ])
+            .expect("expand");
+            let expanded: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&out).expect("expanded")).expect("json");
+            let props = &expanded["components"][0]["root"]["props"];
+            if valid {
+                assert_eq!(props["assetSrc"]["value"], asset);
+                assert_eq!(props["intrinsicWidth"]["value"], 29);
+                assert_eq!(props["intrinsicHeight"]["value"], 17);
+                assert_eq!(
+                    std::fs::read(out.parent().expect("out dir").join(&asset)).expect("copied"),
+                    png
+                );
+                assert_eq!(reply["materializedImages"]["linked"], 1);
+                assert_eq!(reply["materializedImages"]["copied"], 1);
+            } else {
+                assert!(props.get("assetSrc").is_none(), "{expanded}");
+                assert!(!out.parent().expect("out dir").join(&asset).exists());
+                assert_eq!(reply["materializedImages"]["linked"], 0);
+                assert_eq!(reply["materializedImages"]["copied"], 0);
+            }
+        }
+    }
+
+    #[test]
+    fn expansion_cli_selects_language_and_resource_availability() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        let location =
+            serde_json::json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = serde_json::json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{
+                "id":"root",
+                "name":"root",
+                "location":location,
+                "root":{
+                    "kind":"element",
+                    "id":"root@0",
+                    "tag":"div",
+                    "children":[{
+                        "kind":"text",
+                        "id":"root@1",
+                        "parts":[
+                            {"kind":"environment","fact":"language"},
+                            {"kind":"literal","value":"/"},
+                            {"kind":"environment","fact":"resourceAvailability","resource":"https://cdn.example/security.js"}
+                        ],
+                        "location":location
+                    }],
+                    "location":location
+                }
+            }]
+        });
+        let model_path = dir.path().join("model.json");
+        std::fs::write(&model_path, serde_json::to_vec(&model).expect("model")).expect("write");
+        let out = dir.path().join("expanded.json");
+        run_with(vec![
+            "expand".into(),
+            model_path.into_os_string(),
+            "--component".into(),
+            "root".into(),
+            "--language".into(),
+            "ko-KR".into(),
+            "--resource-availability".into(),
+            "https://cdn.example/security.js=failed".into(),
+            "--out".into(),
+            out.clone().into_os_string(),
+        ])
+        .expect("expand");
+        let expanded = std::fs::read_to_string(&out).expect("expanded");
+        assert!(expanded.contains("ko-KR"), "{expanded}");
+        assert!(expanded.contains("failed"), "{expanded}");
+
+        let bad = run_with(vec![
+            "expand".into(),
+            dir.path().join("model.json").into_os_string(),
+            "--component".into(),
+            "root".into(),
+            "--language".into(),
+            "not a tag".into(),
+        ])
+        .expect_err("invalid language");
+        assert_eq!(bad.0, 2);
+    }
+
+    fn write_minimal_language_fixture(dir: &Path) -> (std::path::PathBuf, std::path::PathBuf) {
+        let location =
+            serde_json::json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = serde_json::json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[{"path":"src/test.tsx","language":"typescript","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],
+            "components":[{"id":"root","name":"root","location":location,"root":{"kind":"element","id":"root@0","tag":"div","children":[],"location":location}}]
+        });
+        let model_path = dir.join("model.json");
+        std::fs::write(&model_path, serde_json::to_vec(&model).expect("model")).expect("write");
+        let inputs_path = dir.join("inputs.json");
+        (model_path, inputs_path)
+    }
+
+    fn expand_language_fixture(
+        model_path: &Path,
+        inputs_path: Option<&Path>,
+        language: Option<&str>,
+        os: Option<&str>,
+        out: &Path,
+    ) -> serde_json::Value {
+        let mut args = vec![
+            model_path.as_os_str().to_os_string(),
+            "--component".into(),
+            "root".into(),
+        ];
+        if let Some(inputs) = inputs_path {
+            args.push("--inputs".into());
+            args.push(inputs.as_os_str().to_os_string());
+        }
+        if let Some(language) = language {
+            args.push("--language".into());
+            args.push(language.into());
+        }
+        args.push("--out".into());
+        args.push(out.as_os_str().to_os_string());
+        crate::expand_command_with_os_language(&args, || os.map(str::to_owned)).expect("expansion");
+        serde_json::from_str(&std::fs::read_to_string(out).expect("expanded")).expect("json")
+    }
+
+    #[test]
+    fn language_precedence_and_explicit_output_are_stable() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        let (model, inputs) = write_minimal_language_fixture(dir.path());
+        std::fs::write(
+            &inputs,
+            br#"{"defaultState":"default","states":{"default":{"environment":{"language":"fr-FR"}}}}"#,
+        )
+        .expect("inputs");
+        let out = |name: &str| dir.path().join(name);
+
+        let state =
+            expand_language_fixture(&model, Some(&inputs), None, Some("ko"), &out("state.json"));
+        assert_eq!(state["environment"]["language"], "fr-FR");
+        assert_eq!(state["environment"]["languageSource"], "state");
+
+        let cli_ko_os = expand_language_fixture(
+            &model,
+            Some(&inputs),
+            Some("de-DE"),
+            Some("ko"),
+            &out("cli-a.json"),
+        );
+        let cli_en_os = expand_language_fixture(
+            &model,
+            Some(&inputs),
+            Some("de-DE"),
+            Some("en-US"),
+            &out("cli-b.json"),
+        );
+        assert_eq!(cli_ko_os["environment"]["languageSource"], "cli");
+        assert_eq!(cli_ko_os, cli_en_os);
+
+        let os = expand_language_fixture(&model, None, None, Some("ko"), &out("os.json"));
+        assert_eq!(os["environment"]["language"], "ko");
+        assert_eq!(os["environment"]["languageSource"], "os");
+
+        let unknown = expand_language_fixture(&model, None, None, None, &out("unknown.json"));
+        assert_eq!(unknown["environment"]["language"], serde_json::Value::Null);
+        assert_eq!(unknown["environment"]["languageSource"], "unknown");
+
+        std::fs::write(
+            &inputs,
+            br#"{"defaultState":"default","states":{"default":{"environment":{"language":null}}}}"#,
+        )
+        .expect("null inputs");
+        let null_state =
+            expand_language_fixture(&model, Some(&inputs), None, Some("ko"), &out("null.json"));
+        assert_eq!(
+            null_state["environment"]["language"],
+            serde_json::Value::Null
+        );
+        assert_eq!(null_state["environment"]["languageSource"], "state");
+    }
+}
+
+#[cfg(test)]
 mod view_args_tests {
     use super::run_with;
+
+    #[test]
+    fn show_prints_stored_json_in_human_readable_form() {
+        let dir = tempfile::tempdir().expect("dir");
+        let file = dir.path().join("graph.json");
+        let compact = br#"{"nodes":[{"id":"route:/","kind":"screen"}],"edges":[]}"#;
+        std::fs::write(&file, compact).expect("write");
+        let body = run_with(vec!["show".into(), file.into_os_string()]).expect("show");
+        let text = body["__rawStdout"].as_str().expect("raw stdout");
+        assert!(text.contains("\n  \"nodes\": ["), "{text}");
+        assert!(text.ends_with('\n'), "{text}");
+        let parsed: serde_json::Value = serde_json::from_str(text).expect("valid json");
+        assert_eq!(
+            parsed,
+            serde_json::json!({"nodes":[{"id":"route:/","kind":"screen"}],"edges":[]})
+        );
+    }
 
     #[test]
     fn open_help_and_bad_arguments_never_start_a_viewer() {

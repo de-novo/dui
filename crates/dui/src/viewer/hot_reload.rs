@@ -752,7 +752,7 @@ fn watch_loop(
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
     let mut previous = archive_model;
-    loop {
+    {
         match extract_current(
             &project,
             &entries,
@@ -1001,6 +1001,7 @@ mod tests {
             root: Node::Placeholder(Placeholder {
                 id: format!("{id}@0"),
                 reason: text.into(),
+                subject: None,
                 location: location(file),
             }),
         }
@@ -1017,10 +1018,15 @@ mod tests {
             screens: vec![],
             components,
             document_style: None,
+            built_css_cascade: None,
+            motion: vec![],
             item_schemas: vec![],
             tokens: vec![],
             edges: vec![],
             diagnostics: vec![],
+            mock_values: vec![],
+            viewport_values: vec![],
+            environment: None,
         }
     }
 
@@ -1111,11 +1117,13 @@ mod tests {
         new.components[0].root = Node::Placeholder(Placeholder {
             id: "src/app.tsx#App@0".into(),
             reason: "after app".into(),
+            subject: None,
             location: location("src/app.tsx"),
         });
         new.components[1].root = Node::Placeholder(Placeholder {
             id: "src/child.tsx#Child@0".into(),
             reason: "after child".into(),
+            subject: None,
             location: location("src/child.tsx"),
         });
         let (patch, changed) = diff_model(&old, &new, 0, &["src/child.tsx".into()], &[]);

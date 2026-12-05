@@ -4,6 +4,8 @@
 
 > 이 문서는 [영어 원문](../en/architecture.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.
 
+> **부분적으로 오래됨**: 영어판에 공유 레이아웃 엔진(`dui-layout`) 아키텍처 항목과 TypeScript 컴파일러 의미 정보 덧대기 결정(`TypeOracle`, 2026-12-04), 빌드된 JS를 브라우저 없이 실행하는 결정(2026-12-04, #762)이 추가되었지만 이 번역은 아직 갱신되지 않았다. 영어가 기준이다.
+
 > 상태: 2026-11-20 결정 · 코드 구조의 기준 문서. 설계 배경: [설계 v0](design-v0.md). 도메인 엔티티와 스토리지 포트: [도메인 모델](domain-model.md). 지원 스택: [지원 프레임워크](supported-frameworks.md).
 
 이 문서는 dui Rust 코드의 모양을 정한다: 아키텍처 스타일, 쓰는 패턴과 금지하는 패턴, 모듈·crate 경계, M0와 M1의 완료 조건. [설계 v0](design-v0.md)와 겹치면 코드 구조는 이 문서를 따른다.
@@ -247,6 +249,7 @@ dui/
 │   │       ├── rules/         # RulePack parsing (TryFrom) + symbol matching
 │   │       ├── session/       # Decider: Command, Event, Effect, SessionState, decide, evolve
 │   │       └── hash.rs        # canonical content hashing, ordering helpers
+│   ├── dui-css/               # pure CSS parsing, values and cascade evidence tables
 │   ├── dui-ports/             # TypeOracle, Host, Renderer + typed request / response contracts
 │   ├── dui-app/               # imperative shell: Effect interpreter, content-hash cache, store, shared CLI / MCP use cases
 │   ├── dui-cli/               # the only binary `dui`: composition root, CLI, MCP server, embedded canvas server
@@ -258,7 +261,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + React Flow canvas UI; built assets embedded in `dui`
+│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …
@@ -270,8 +273,10 @@ dui/
 | 단위 | 책임 | 의존해도 되는 것(workspace 안) |
 |---|---|---|
 | `dui-core` | 순수 함수형 코어: `model`, `pipeline`, `rules`, `session`, `hash` | 없음 |
+| `dui-css` | 순수 CSS 스타일시트 파싱, 값 파싱, 캐스케이드 증거 테이블 구성, 다중 파일 결합. I/O, 시계, 무작위성 없음 | `dui-core` |
 | `dui-ports` | 포트 트레이트 3개 + 타입 있는 계약(`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
 | `crates/adapters/*` | 각각 구체 포트 구현 하나 | `dui-ports`, `dui-core`(타입) — **다른 어댑터는 절대 안 됨** |
+| `dui-lang-typescript`, `dui-lang-html` | 브라우저 없는 언어/소스 모델 어댑터. 공유 사실은 `dui-core`, 공유 CSS 증거는 `dui-css`에 두고 다른 언어 어댑터에는 두지 않는다 | `dui-core`, `dui-ports`, `dui-css` — **다른 어댑터는 절대 안 됨** |
 | `dui-app` | Effect 해석기, 캐시, 저장소, CLI와 MCP가 함께 쓰는 유스케이스. 포트 트레이트만 보고 일한다 | `dui-core`, `dui-ports` — **구체 어댑터 없음** |
 | `dui-cli` | 유일한 바이너리 `dui`. 구체 어댑터를 연결(composition root), CLI(JSON 출력, 고정 종료 코드, 질문 없음), MCP 서버, 내장 캔버스 서버 | 위 전부 |
 | `xtask` | `stacks.toml`에서 세 언어 프레임워크 표와 CI 행렬을 생성. 의존 경계와 라이선스 허용 목록을 강제 | `dui`에 링크하지 않음 |
@@ -287,28 +292,36 @@ dui/
 ```mermaid
 flowchart BT
   core[dui-core]
+  css[dui-css] --> core
   ports[dui-ports] --> core
-  lts[dui-lang-ts] --> ports
+  lts[dui-lang-typescript] --> css
+  lts --> core
+  lhtml[dui-lang-html] --> css
+  lhtml --> core
   hv[dui-host-vite] --> ports
   rc[dui-render-chromium] --> ports
   app[dui-app] --> ports
   app --> core
   cli[dui-cli] --> app
   cli --> lts
+  cli --> lhtml
   cli --> hv
   cli --> rc
 ```
 
 화살표는 쓰는 쪽에서 제공하는 쪽으로 간다. 어댑터 사이에는 화살표가 없다. 구체 어댑터를 아는 건 `dui-cli`뿐이다.
 
+유지관리자 결정(2026-12-03): `dui-css`는 어댑터가 아니라 코어 수준 공유 라이브러리다. TypeScript와 정적 HTML 웹 어댑터는 하나의 CSS 파서와 캐스케이드 증거 구현을 써야 한다. 그렇지 않으면 모든 CSS 개선이 웹 입력 사이에서 갈라진다. JSX/TSX 또는 HTML 소스 증거와 파일 읽기는 언어 어댑터에 남기고, 버전 있는 캐스케이드 증거의 평가는 `dui-expand`에 남긴다.
+
 ### 6.2 자동 검사 (위반하면 CI 실패)
 
 1. **workspace lint**: `unwrap_used`, `wildcard_enum_match_arm`은 모든 곳에서 금지, `iter_over_hash_type`은 `dui-core`에서 금지.
 2. **코어 순수성**: `clippy.toml`의 `disallowed-methods` / `disallowed-types`로 `dui-core`에서 `std::fs`, `std::net`, `std::process`, `std::env`, `SystemTime::now`, `Instant::now` 등을 막는다.
-3. **의존 그래프**(`cargo xtask check-deps`, `cargo metadata`를 읽음):
+3. **의존 그래프**(`npm run check:deps`, `cargo metadata`를 읽음):
    - `dui-core`에는 workspace 의존성이 없고 async / I/O crate(비동기 런타임, HTTP, 프로세스, 파일 감시 crate 등)도 없다 — 순수 crate 허용 목록으로 검사;
+   - `dui-css`는 workspace 안에서 `dui-core`에만 의존하고, 순수 파싱/해시 직접 의존성만 쓰며, 파일 시스템·네트워크·프로세스·환경·시계·무작위성 API를 쓰지 않는다;
    - `dui-ports`는 workspace 안에서 `dui-core`에만 의존;
-   - 각 어댑터는 workspace 안에서 `dui-ports` / `dui-core`에만 의존;
+   - 각 어댑터는 workspace 안에서 `dui-ports` / `dui-core`에만 의존; 언어 어댑터는 추가로 `dui-css`에 의존할 수 있다;
    - `dui-app`은 어떤 어댑터에도 의존하지 않음;
    - 바이너리를 만드는 건 `dui-cli`뿐.
 4. **라이선스**(`cargo xtask check-licenses`, Rust는 `cargo-deny`, pnpm workspace는 같은 수준의 검사): 직접·전이 의존성은 MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, Zlib이어야 한다. 빌드 전용 예외로, Vite와 Tailwind가 CSS 처리를 위해 간접 설치하는 원본 `lightningcss`(MPL-2.0)와 공식 플랫폼 바이너리를 허용한다. 빌드 도구가 선택적으로 가져오는 개발 전용 간접 의존성 `tslib`(0BSD)도 원본에 한해 허용한다. 해당 코드와 바이너리는 브라우저 자산, Rust 실행 파일, 릴리스 압축 파일에 포함할 수 없다. 다른 의존성에는 기존 허용 목록을 적용한다.

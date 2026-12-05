@@ -3,10 +3,9 @@
 //! The public entry points extract a schema-v1 source model from ordinary static HTML without
 //! executing scripts, starting a server, or opening a browser. Framework integrations should call
 //! this crate instead of duplicating HTML parsing in Next/Vue/Astro adapters.
-mod css;
 
-use css::{Cascade, ElementFacts};
 use dui_core::source_model as m;
+use dui_css::properties::DIRECT;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -15,6 +14,8 @@ use std::{
     path::{Path, PathBuf},
 };
 use tree_sitter::{Node as Ast, Parser};
+
+mod scripts;
 
 /// A local image or media file materialized for an archive. `path` is project-relative source
 /// evidence; `asset` is the content-addressed archive name.
@@ -42,41 +43,19 @@ pub fn conventional_entry(project: &Path) -> Option<PathBuf> {
 
 #[derive(Clone, Debug)]
 struct DomNode {
-    parent: Option<usize>,
     children: Vec<usize>,
     tag: Option<String>,
     attrs: BTreeMap<String, Value>,
     text: Option<String>,
+    raw_text_range: Option<(usize, usize)>,
     location: m::Location,
 }
 
 struct Dom {
     path: String,
+    site_path: String,
     src: String,
     nodes: Vec<DomNode>,
-}
-
-impl ElementFacts for Dom {
-    fn tag(&self, index: usize) -> &str {
-        self.nodes[index].tag.as_deref().unwrap_or("")
-    }
-    fn attr(&self, index: usize, name: &str) -> Option<&str> {
-        self.nodes[index].attrs.get(name)?.as_str()
-    }
-    fn parent(&self, index: usize) -> Option<usize> {
-        self.nodes[index].parent
-    }
-    fn element_siblings(&self, index: usize) -> Vec<usize> {
-        let Some(parent) = self.nodes[index].parent else {
-            return vec![index];
-        };
-        self.nodes[parent]
-            .children
-            .iter()
-            .copied()
-            .filter(|child| self.nodes[*child].tag.is_some())
-            .collect()
-    }
 }
 
 fn decode_entities(raw: &str) -> String {
@@ -108,11 +87,11 @@ fn add_character_data(dom: &mut Dom, parent: usize, start: usize, end: usize) {
         dom,
         Some(parent),
         DomNode {
-            parent: Some(parent),
             children: vec![],
             tag: None,
             attrs: BTreeMap::new(),
             text: Some(text),
+            raw_text_range: None,
             location,
         },
     );
@@ -232,11 +211,21 @@ fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
                 dom,
                 parent,
                 DomNode {
-                    parent,
                     children: vec![],
                     tag: Some(tag),
                     attrs,
                     text: None,
+                    raw_text_range: children
+                        .iter()
+                        .filter(|child| child.kind() == "raw_text")
+                        .fold(None, |range: Option<(usize, usize)>, child| {
+                            Some(match range {
+                                Some((start, end)) => {
+                                    (start.min(child.start_byte()), end.max(child.end_byte()))
+                                }
+                                None => (child.start_byte(), child.end_byte()),
+                            })
+                        }),
                     location: location(&dom.path, &dom.src, node),
                 },
             );
@@ -264,7 +253,12 @@ fn import_cst(dom: &mut Dom, node: Ast<'_>, parent: Option<usize>) {
     }
 }
 
+#[cfg(test)]
 fn parse_html(path: &str, src: String) -> Result<Dom, String> {
+    parse_html_in_site(path, path, src)
+}
+
+fn parse_html_in_site(path: &str, site_path: &str, src: String) -> Result<Dom, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_html::LANGUAGE.into())
@@ -274,13 +268,14 @@ fn parse_html(path: &str, src: String) -> Result<Dom, String> {
         .ok_or_else(|| format!("Cannot parse HTML: {path}"))?;
     let mut dom = Dom {
         path: path.into(),
+        site_path: site_path.into(),
         src,
         nodes: vec![DomNode {
-            parent: None,
             children: vec![],
             tag: Some("#document".into()),
             attrs: BTreeMap::new(),
             text: None,
+            raw_text_range: None,
             location: m::Location {
                 file: path.into(),
                 line: 1,
@@ -394,19 +389,49 @@ fn image_extension(path: &str) -> Option<&'static str> {
     )
 }
 
+fn project_relative(site_prefix: &str, site_rel: &str) -> String {
+    if site_prefix.is_empty() {
+        site_rel.to_owned()
+    } else {
+        format!("{site_prefix}/{site_rel}")
+    }
+}
+
+fn resolve_html_link(site_root: &Path, base_site_file: &str, href: &str) -> Option<String> {
+    let file = normalize_relative(base_site_file, href)?;
+    if file_for_route(&route_for_file(&file)).is_some() {
+        return Some(file);
+    }
+    let last = file.rsplit('/').next().unwrap_or_default();
+    if !last.contains('.') {
+        for candidate in [
+            format!("{file}/index.html"),
+            format!("{file}.html"),
+            format!("{file}.htm"),
+        ] {
+            if safe_project_path(site_root, &candidate).is_some() {
+                return Some(candidate);
+            }
+        }
+    }
+    None
+}
+
 fn asset_for(
-    project: &Path,
-    html_file: &str,
+    site_root: &Path,
+    site_prefix: &str,
+    html_site_file: &str,
     src: &str,
     assets: &mut BTreeMap<String, MediaAsset>,
     diagnostics: &mut Vec<m::Diagnostic>,
     location: m::Location,
 ) -> Option<String> {
-    let relative = normalize_relative(html_file, src)?;
-    if let Some(asset) = assets.get(&relative) {
+    let relative = normalize_relative(html_site_file, src)?;
+    let project_path = project_relative(site_prefix, &relative);
+    if let Some(asset) = assets.get(&project_path) {
         return Some(asset.asset.clone());
     }
-    let Some(full) = safe_project_path(project, &relative) else {
+    let Some(full) = safe_project_path(site_root, &relative) else {
         diagnostics.push(m::Diagnostic {
             code: "missing-image".into(),
             message: format!("local image `{src}` could not be resolved inside the project"),
@@ -427,9 +452,9 @@ fn asset_for(
     let sha256 = sha256(&bytes);
     let asset = format!("asset-{sha256}.{extension}");
     assets.insert(
-        relative.clone(),
+        project_path.clone(),
         MediaAsset {
-            path: relative,
+            path: project_path,
             asset: asset.clone(),
             sha256,
             bytes: bytes.len() as u64,
@@ -468,49 +493,245 @@ fn slug(raw: &str) -> String {
     out.trim_matches('-').chars().take(48).collect()
 }
 
+fn inline_style_declarations(
+    inline: &str,
+    location: &m::Location,
+) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
+    let mut style = Vec::new();
+    let mut unsupported = Vec::new();
+    for piece in dui_css::split_declarations(inline) {
+        let piece = piece.trim();
+        if piece.is_empty() {
+            continue;
+        }
+        let Some((name, value)) = piece.split_once(':') else {
+            unsupported.push(m::UnresolvedStyle {
+                syntax: m::StyleSyntax::Inline,
+                text: format!("{piece};"),
+                reason: "Malformed inline CSS declaration".into(),
+                location: location.clone(),
+            });
+            continue;
+        };
+        let name = name.trim().to_ascii_lowercase();
+        let mut value = value.trim().to_owned();
+        let lower = value.to_ascii_lowercase();
+        let important = lower.ends_with("!important");
+        if important {
+            value = value[..value.len() - "!important".len()].trim().to_owned();
+        }
+        let from = m::StyleSource {
+            syntax: m::StyleSyntax::Inline,
+            text: format!("{name}: {value};"),
+            location: location.clone(),
+        };
+        let declaration = dui_css::expand_declaration(&name, &value, important, from);
+        let mut emitted = false;
+        for longhand in declaration
+            .longhands
+            .iter()
+            .chain(declaration.omitted_longhand_resets.iter())
+        {
+            for property in model_properties(&longhand.css_property) {
+                emitted = true;
+                style.push(m::StyleDeclaration {
+                    property,
+                    value: longhand.value.clone(),
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    from: declaration.from.clone(),
+                });
+            }
+        }
+        if !emitted {
+            unsupported.push(m::UnresolvedStyle {
+                syntax: m::StyleSyntax::Inline,
+                text: format!("{name}: {value};"),
+                reason: "Unsupported static inline CSS property or value".into(),
+                location: location.clone(),
+            });
+        }
+    }
+    (style, unsupported)
+}
+
+const CASCADE_REASON: &str = "Cannot prove the winning built CSS cascade";
+
+fn longhand_text(value: &m::StyleValue) -> String {
+    match value {
+        m::StyleValue::Unresolved { text, .. } => text.clone(),
+        m::StyleValue::Keyword { value } => value.clone(),
+        m::StyleValue::Color { value } => value.clone(),
+        m::StyleValue::Number { value } => value.to_string(),
+        m::StyleValue::Length { value, unit } => format!("{value}{}", length_unit_text(*unit)),
+        _ => "CSS value".into(),
+    }
+}
+
+fn length_unit_text(unit: m::LengthUnit) -> &'static str {
+    match unit {
+        m::LengthUnit::Px => "px",
+        m::LengthUnit::Dp => "dp",
+        m::LengthUnit::Sp => "sp",
+        m::LengthUnit::Rem => "rem",
+        m::LengthUnit::Em => "em",
+        m::LengthUnit::Ch => "ch",
+        m::LengthUnit::Ex => "ex",
+        m::LengthUnit::Cap => "cap",
+        m::LengthUnit::Ic => "ic",
+        m::LengthUnit::Lh => "lh",
+        m::LengthUnit::Rlh => "rlh",
+        m::LengthUnit::Percent => "%",
+        m::LengthUnit::Vw => "vw",
+        m::LengthUnit::Vh => "vh",
+        m::LengthUnit::Svw => "svw",
+        m::LengthUnit::Svh => "svh",
+        m::LengthUnit::Lvw => "lvw",
+        m::LengthUnit::Lvh => "lvh",
+        m::LengthUnit::Dvw => "dvw",
+        m::LengthUnit::Dvh => "dvh",
+        m::LengthUnit::Vmin => "vmin",
+        m::LengthUnit::Vmax => "vmax",
+        m::LengthUnit::Pt => "pt",
+    }
+}
+
+fn model_properties(css_property: &str) -> Vec<m::StyleProperty> {
+    use m::StyleProperty as P;
+    let mut out: Vec<P> = DIRECT
+        .iter()
+        .filter_map(|(name, property)| (*name == css_property).then_some(*property))
+        .collect();
+    match css_property {
+        "overflow" => out.extend([P::OverflowX, P::OverflowY]),
+        "padding-left" => out.push(P::PaddingStart),
+        "padding-right" => out.push(P::PaddingEnd),
+        "padding-block-start" => out.push(P::PaddingTop),
+        "padding-block-end" => out.push(P::PaddingBottom),
+        "margin-left" => out.push(P::MarginStart),
+        "margin-right" => out.push(P::MarginEnd),
+        "margin-block-start" => out.push(P::MarginTop),
+        "margin-block-end" => out.push(P::MarginBottom),
+        "inline-size" => out.push(P::Width),
+        "block-size" => out.push(P::Height),
+        "min-inline-size" => out.push(P::MinWidth),
+        "min-block-size" => out.push(P::MinHeight),
+        "max-inline-size" => out.push(P::MaxWidth),
+        "max-block-size" => out.push(P::MaxHeight),
+        "overflow-inline" => out.push(P::OverflowX),
+        "overflow-block" => out.push(P::OverflowY),
+        _ => {}
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn subject_could_match(rule: &m::BuiltCssRule, dom: &Dom, index: usize) -> bool {
+    let Some(subject) = rule.selector_ast.compounds.last() else {
+        return true;
+    };
+    let node = &dom.nodes[index];
+    let tag = node.tag.as_deref().unwrap_or_default();
+    if subject
+        .pseudo_classes
+        .iter()
+        .any(|pseudo| pseudo.name == "root")
+        && tag != "html"
+    {
+        return false;
+    }
+    if let Some(selector_tag) = &subject.tag
+        && !selector_tag.eq_ignore_ascii_case(tag)
+    {
+        return false;
+    }
+    let class_text = node
+        .attrs
+        .get("class")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let classes: BTreeSet<&str> = class_text.split_ascii_whitespace().collect();
+    if subject
+        .classes
+        .iter()
+        .any(|class| !classes.contains(class.as_str()))
+    {
+        return false;
+    }
+    let id = node.attrs.get("id").and_then(Value::as_str).unwrap_or("");
+    if subject.ids.iter().any(|wanted| wanted != id) {
+        return false;
+    }
+    true
+}
+
 struct Build<'a> {
-    project: &'a Path,
+    site_root: &'a Path,
+    site_prefix: &'a str,
     dom: &'a Dom,
-    cascade: &'a Cascade,
-    dark: bool,
+    cascade: Option<&'a m::BuiltCssCascade>,
+    candidate_set_id: &'a str,
     assets: &'a mut BTreeMap<String, MediaAsset>,
     diagnostics: &'a mut Vec<m::Diagnostic>,
     edges: Vec<m::Edge>,
     overlay_screens: Vec<(usize, String, String)>,
     skip_dialogs: BTreeSet<usize>,
     overlay_mode: bool,
+    script_facts: scripts::ScriptFacts,
 }
 
 impl Build<'_> {
     fn style(&self, index: usize) -> (Vec<m::StyleDeclaration>, Vec<m::UnresolvedStyle>) {
+        let Some(table) = self.cascade else {
+            return (vec![], vec![]);
+        };
         let mut style = Vec::new();
-        let mut unresolved = Vec::new();
-        for (rule, declaration, _) in self.cascade.winning_declarations(self.dom, index) {
-            let (name, raw, value_location) = declaration;
-            let converted = css::declaration_values(name, raw, self.cascade, self.dark);
-            if converted.is_empty() {
-                unresolved.push(m::UnresolvedStyle {
-                    syntax: m::StyleSyntax::Stylesheet,
-                    text: format!("{name}: {raw};"),
-                    reason: "Unsupported static CSS property or value".into(),
-                    location: value_location.clone(),
-                });
-            } else {
-                for (property, value) in converted {
-                    style.push(m::StyleDeclaration {
-                        property,
-                        value,
-                        when: rule.condition.clone(),
-                        from: m::StyleSource {
-                            syntax: m::StyleSyntax::Stylesheet,
-                            text: format!("{} {{{name}: {raw};}}", rule.selector),
-                            location: value_location.clone(),
-                        },
-                    });
+        let mut seen = BTreeSet::new();
+        for rule in &table.rules {
+            if !subject_could_match(rule, self.dom, index) {
+                continue;
+            }
+            for declaration in &rule.declarations {
+                for longhand in declaration
+                    .longhands
+                    .iter()
+                    .chain(declaration.omitted_longhand_resets.iter())
+                {
+                    let properties = if longhand.css_property == "grid-template-columns"
+                        && matches!(longhand.value, m::StyleValue::Tracks { .. })
+                    {
+                        vec![m::StyleProperty::GridTemplateColumns]
+                    } else {
+                        model_properties(&longhand.css_property)
+                    };
+                    for property in properties {
+                        if !seen.insert((longhand.css_property.clone(), property)) {
+                            continue;
+                        }
+                        style.push(m::StyleDeclaration {
+                            property,
+                            value: m::StyleValue::Unresolved {
+                                text: longhand_text(&longhand.value),
+                                reason: CASCADE_REASON.into(),
+                                refinement: None,
+                            },
+                            when: None,
+                            provenance: None,
+                            cascade: Some(m::BuiltCssCascadeReference {
+                                candidate_set_id: self.candidate_set_id.into(),
+                                css_property: longhand.css_property.clone(),
+                                proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
+                                incompleteness: vec![],
+                            }),
+                            from: declaration.from.clone(),
+                        });
+                    }
                 }
             }
         }
-        (style, unresolved)
+        (style, vec![])
     }
 
     fn convert(&mut self, index: usize) -> Option<m::Node> {
@@ -532,11 +753,33 @@ impl Build<'_> {
         for (name, value) in &node.attrs {
             props.insert(name.clone(), literal(value));
         }
+        if let Some(facts) = self.script_facts.attrs.get(&index) {
+            for (name, fact) in facts {
+                match fact {
+                    scripts::AttrFact::Value(value) => {
+                        props.insert(name.clone(), literal(value));
+                    }
+                    scripts::AttrFact::Unknown(reason) => {
+                        props.insert(
+                            name.clone(),
+                            m::Expr::Opaque {
+                                text: reason.clone(),
+                                reads: vec![],
+                            },
+                        );
+                    }
+                    scripts::AttrFact::Removed => {
+                        props.insert(name.clone(), m::Expr::Undefined);
+                    }
+                }
+            }
+        }
         if tag == "img"
             && let Some(src) = node.attrs.get("src").and_then(Value::as_str)
             && let Some(asset) = asset_for(
-                self.project,
-                &self.dom.path,
+                self.site_root,
+                self.site_prefix,
+                &self.dom.site_path,
                 src,
                 self.assets,
                 self.diagnostics,
@@ -548,23 +791,21 @@ impl Build<'_> {
         if self.overlay_mode && tag == "dialog" {
             props.insert("open".into(), literal(&Value::Bool(true)));
         }
-        if tag == "a" && !self.overlay_mode {
-            if let Some(href) = node.attrs.get("href").and_then(Value::as_str) {
-                let target = normalize_relative(&self.dom.path, href)
-                    .and_then(|file| file_for_route(&route_for_file(&file)).map(|_| file));
-                if let Some(file) = target {
-                    self.edges.push(m::Edge {
-                        id: format!("edge-{}-{}", self.dom.path, node.location.start),
-                        from: format!("{}#e{}", self.dom.path, node.location.start),
-                        kind: m::EdgeKind::Link,
-                        to: m::EdgeTarget::Screen {
-                            screen: format!("route:{}", route_for_file(&file)),
-                        },
-                        origin: m::Origin::Syntax,
-                        location: node.location.clone(),
-                    });
-                }
-            }
+        if tag == "a"
+            && !self.overlay_mode
+            && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
+            && let Some(file) = resolve_html_link(self.site_root, &self.dom.site_path, href)
+        {
+            self.edges.push(m::Edge {
+                id: format!("edge-{}-{}", self.dom.path, node.location.start),
+                from: format!("{}#e{}", self.dom.path, node.location.start),
+                kind: m::EdgeKind::Link,
+                to: m::EdgeTarget::Screen {
+                    screen: format!("route:{}", route_for_file(&file)),
+                },
+                origin: m::Origin::Syntax,
+                location: node.location.clone(),
+            });
         }
         if tag == "dialog" && !self.overlay_mode {
             let id = element_text_attr(self.dom, index, "id")
@@ -574,42 +815,39 @@ impl Build<'_> {
         }
         let (mut style, mut unresolved_style) = self.style(index);
         if let Some(inline) = node.attrs.get("style").and_then(Value::as_str) {
-            for (name, raw, value_location) in
-                css::inline_declarations(&self.dom.path, inline, node.location.clone())
-            {
-                let converted = css::declaration_values(&name, &raw, self.cascade, self.dark);
-                if converted.is_empty() {
-                    unresolved_style.push(m::UnresolvedStyle {
-                        syntax: m::StyleSyntax::Inline,
-                        text: format!("{name}: {raw};"),
-                        reason: "Unsupported static inline CSS property or value".into(),
-                        location: value_location,
-                    });
-                } else {
-                    for (property, value) in converted {
-                        style.push(m::StyleDeclaration {
-                            property,
-                            value,
-                            when: None,
-                            from: m::StyleSource {
-                                syntax: m::StyleSyntax::Inline,
-                                text: format!("{name}: {raw};"),
-                                location: value_location.clone(),
-                            },
-                        });
-                    }
-                }
-            }
+            let (inline_style, inline_unresolved) =
+                inline_style_declarations(inline, &node.location);
+            style.extend(inline_style);
+            unresolved_style.extend(inline_unresolved);
         }
-        let children = element_children(self.dom, index)
-            .into_iter()
-            .filter_map(|child| self.convert(child))
-            .collect();
+        let children = if let Some(fact) = self.script_facts.text.get(&index) {
+            let part = match fact {
+                scripts::TextFact::Value(text) => literal(&Value::String(text.clone())),
+                scripts::TextFact::Unknown(reason) => m::Expr::Opaque {
+                    text: reason.clone(),
+                    reads: vec![],
+                },
+            };
+            vec![m::Node::Text(m::Text {
+                id: format!("{}#e{}/textContent", self.dom.path, node.location.start),
+                parts: vec![part],
+                location: node.location.clone(),
+            })]
+        } else {
+            element_children(self.dom, index)
+                .into_iter()
+                .filter_map(|child| self.convert(child))
+                .collect()
+        };
         Some(m::Node::Element(m::Element {
+            prop_sources: vec![],
             id: format!("{}#e{}", self.dom.path, node.location.start),
             tag,
+            role: None,
             module: None,
+            package: None,
             props,
+            class_evidence: None,
             style,
             unresolved_style,
             children,
@@ -633,21 +871,176 @@ fn document_files(dom: &Dom) -> Vec<String> {
             .split_ascii_whitespace()
             .any(|part| part == "stylesheet")
             && let Some(href) = node.attrs.get("href").and_then(Value::as_str)
-            && let Some(path) = normalize_relative(&dom.path, href)
+            && let Some(path) = normalize_relative(&dom.site_path, href)
+            && !out.contains(&path)
         {
             out.push(path);
         }
     }
-    out.sort();
-    out.dedup();
     out
 }
 
-fn document_dark(dom: &Dom) -> bool {
-    find_first(dom, "html")
-        .and_then(|html| dom.nodes[html].attrs.get("data-theme"))
-        .and_then(Value::as_str)
-        != Some("light")
+#[derive(Clone, Debug)]
+enum OrderedCssInput {
+    Linked {
+        site_path: String,
+        project_path: String,
+    },
+    Inline {
+        html_site_path: String,
+        project_path: String,
+        start: usize,
+        end: usize,
+    },
+}
+
+fn ordered_css_inputs(
+    doms: &BTreeMap<String, Dom>,
+    html_paths: &[String],
+    site_prefix: &str,
+) -> Vec<OrderedCssInput> {
+    let mut out = Vec::new();
+    let mut seen_linked = BTreeSet::new();
+    for html_site_path in html_paths {
+        let dom = &doms[html_site_path];
+        for node in &dom.nodes {
+            match node.tag.as_deref() {
+                Some("link") => {
+                    let rel = node
+                        .attrs
+                        .get("rel")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    if !rel
+                        .split_ascii_whitespace()
+                        .any(|part| part.eq_ignore_ascii_case("stylesheet"))
+                    {
+                        continue;
+                    }
+                    let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let Some(site_path) = normalize_relative(&dom.site_path, href) else {
+                        continue;
+                    };
+                    if seen_linked.insert(site_path.clone()) {
+                        out.push(OrderedCssInput::Linked {
+                            project_path: project_relative(site_prefix, &site_path),
+                            site_path,
+                        });
+                    }
+                }
+                Some("style") => {
+                    if let Some((start, end)) = node.raw_text_range
+                        && end > start
+                    {
+                        out.push(OrderedCssInput::Inline {
+                            html_site_path: html_site_path.clone(),
+                            project_path: dom.path.clone(),
+                            start,
+                            end,
+                        });
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+fn mask_except_range(src: &str, start: usize, end: usize) -> String {
+    let mut bytes = src.as_bytes().to_vec();
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        if !(start..end).contains(&index) && *byte != b'\n' {
+            *byte = b' ';
+        }
+    }
+    String::from_utf8(bytes).unwrap_or_default()
+}
+
+struct SharedCascade {
+    table: m::BuiltCssCascade,
+    candidate_set_id: String,
+}
+
+fn build_shared_cascade(
+    inputs: &[OrderedCssInput],
+    site_root: &Path,
+    doms: &BTreeMap<String, Dom>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+) -> Option<SharedCascade> {
+    struct OwnedSheet {
+        path: String,
+        src: String,
+    }
+    let mut sheets = Vec::new();
+    for input in inputs {
+        match input {
+            OrderedCssInput::Linked {
+                site_path,
+                project_path,
+            } => {
+                let read_result = match safe_project_path(site_root, site_path) {
+                    Some(full) => fs::read_to_string(full).map_err(|error| error.to_string()),
+                    None => Err("stylesheet not found inside HTML root".into()),
+                };
+                match read_result {
+                    Ok(src) => sheets.push(OwnedSheet {
+                        path: project_path.clone(),
+                        src,
+                    }),
+                    Err(error) => diagnostics.push(m::Diagnostic {
+                        code: "missing-stylesheet".into(),
+                        message: format!("{project_path}: {error}"),
+                        location: None,
+                    }),
+                }
+            }
+            OrderedCssInput::Inline {
+                html_site_path,
+                project_path,
+                start,
+                end,
+            } => {
+                let dom = &doms[html_site_path];
+                sheets.push(OwnedSheet {
+                    path: project_path.clone(),
+                    src: mask_except_range(&dom.src, *start, *end),
+                });
+            }
+        }
+    }
+    if sheets.is_empty() {
+        return None;
+    }
+    let sources: Vec<_> = sheets
+        .iter()
+        .enumerate()
+        .map(|(index, sheet)| dui_css::StylesheetSource {
+            path: &sheet.path,
+            src: &sheet.src,
+            order_tied: false,
+            order_group: index as u32,
+        })
+        .collect();
+    let combined = dui_css::combine_sources(&sources).ok()?;
+    let mut parser = Parser::new();
+    let file =
+        dui_css::parse_stylesheet("<dui-static-html-css>.css", combined.src, &mut parser).ok()?;
+    let mut cascade = dui_css::parse_file(&file);
+    dui_css::finish_concatenated_cascade(&mut cascade, &combined.segments, &combined.line_maps);
+    let rule_ids: Vec<String> = cascade
+        .model
+        .rules
+        .iter()
+        .map(|rule| rule.id.clone())
+        .collect();
+    let candidate_set_id = dui_css::intern_candidate_set(&mut cascade.model, rule_ids);
+    Some(SharedCascade {
+        table: cascade.model,
+        candidate_set_id,
+    })
 }
 
 fn document_style(
@@ -668,8 +1061,11 @@ fn document_style(
             display_classes: Default::default(),
             root,
             body,
+            root_font_size: None,
+            color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
+            mount_ancestors: vec![],
         })
     }
 }
@@ -718,9 +1114,11 @@ fn dialog_trigger_edges(
 }
 
 fn extract_document(
-    project: &Path,
+    site_root: &Path,
+    site_prefix: &str,
     dom: &Dom,
-    cascade: &Cascade,
+    cascade: Option<&m::BuiltCssCascade>,
+    candidate_set_id: &str,
     assets: &mut BTreeMap<String, MediaAsset>,
     diagnostics: &mut Vec<m::Diagnostic>,
 ) -> (
@@ -731,7 +1129,7 @@ fn extract_document(
 ) {
     let body = find_first(dom, "body");
     let html = find_first(dom, "html");
-    let route = route_for_file(&dom.path);
+    let route = route_for_file(&dom.site_path);
     let dialogs = collect_dialogs(dom);
     let dialog_meta: Vec<(usize, String, String)> = dialogs
         .iter()
@@ -743,24 +1141,29 @@ fn extract_document(
             (index, id, slugged)
         })
         .collect();
+    let script_facts =
+        scripts::analyze_first_visit_scripts(site_root, site_prefix, dom, diagnostics);
     let mut build = Build {
-        project,
+        site_root,
+        site_prefix,
         dom,
         cascade,
-        dark: document_dark(dom),
+        candidate_set_id,
         assets,
         diagnostics,
         edges: vec![],
         overlay_screens: dialog_meta.clone(),
         skip_dialogs: dialogs.into_iter().collect(),
         overlay_mode: false,
+        script_facts,
     };
     let document = document_style(&build, html, body);
-    let root_index = body.unwrap_or(0);
+    let root_index = html.or(body).unwrap_or(0);
     let root = build.convert(root_index).unwrap_or_else(|| {
         m::Node::Placeholder(m::Placeholder {
             id: format!("{}#missing-body", dom.path),
             reason: "HTML document body unavailable".into(),
+            subject: None,
             location: dom.nodes[root_index].location.clone(),
         })
     });
@@ -824,37 +1227,63 @@ fn extract_document(
     (screens, components, edges, document)
 }
 
-/// Extract a source model and bounded local media assets from a static HTML entry.
+/// Extract a source model and bounded local media assets from a static HTML entry served under
+/// `site_root`, which must be `project` or a directory inside `project`.
 ///
-/// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
-/// breadth-first from literal anchors; scripts never execute. Stylesheet facts come from local
-/// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
-pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
+/// Leading-slash `href` / `src` references and screen routes resolve relative to `site_root`,
+/// while recorded source file paths, locations and media asset paths remain project-relative.
+pub fn extract_with_assets_in_root(
+    project: &Path,
+    site_root: &Path,
+    entry: &Path,
+) -> Result<Extraction, String> {
     let project = project.canonicalize().map_err(|e| e.to_string())?;
-    let entry_full = if entry.is_absolute() {
-        entry.to_owned()
+    let site_full = if site_root.is_absolute() {
+        site_root.to_owned()
     } else {
-        project.join(entry)
+        project.join(site_root)
     };
-    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
-    if !entry_full.starts_with(&project) {
-        return Err("HTML entry must be inside the project".into());
+    let site_root = site_full.canonicalize().map_err(|e| e.to_string())?;
+    if !site_root.starts_with(&project) || !site_root.is_dir() {
+        return Err("HTML root must be a directory inside the project".into());
     }
-    let entry_rel = entry_full
+    let site_prefix = site_root
         .strip_prefix(&project)
         .map_err(|e| e.to_string())?
         .to_string_lossy()
         .replace('\\', "/");
-    let mut html_paths = vec![entry_rel.clone()];
-    let mut seen = BTreeSet::from([entry_rel.clone()]);
+    let entry_full = if entry.is_absolute() {
+        entry.to_owned()
+    } else if site_root.join(entry).is_file() {
+        site_root.join(entry)
+    } else {
+        project.join(entry)
+    };
+    let entry_full = entry_full.canonicalize().map_err(|e| e.to_string())?;
+    if !entry_full.starts_with(&site_root) || !entry_full.is_file() {
+        return Err(if site_prefix.is_empty() {
+            "HTML entry must be inside the project".into()
+        } else {
+            "HTML entry must be inside the HTML root".into()
+        });
+    }
+    let entry_site_rel = entry_full
+        .strip_prefix(&site_root)
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .replace('\\', "/");
+    let mut html_paths = vec![entry_site_rel.clone()];
+    let mut seen = BTreeSet::from([entry_site_rel.clone()]);
     let mut doms = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut cursor = 0usize;
     while cursor < html_paths.len() {
-        let path = html_paths[cursor].clone();
+        let site_path = html_paths[cursor].clone();
         cursor += 1;
-        let src = fs::read_to_string(project.join(&path)).map_err(|e| format!("{path}: {e}"))?;
-        let dom = parse_html(&path, src)?;
+        let project_path = project_relative(&site_prefix, &site_path);
+        let src = fs::read_to_string(site_root.join(&site_path))
+            .map_err(|e| format!("{project_path}: {e}"))?;
+        let dom = parse_html_in_site(&project_path, &site_path, src)?;
         for node in &dom.nodes {
             if node.tag.as_deref() != Some("a") {
                 continue;
@@ -862,51 +1291,55 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
             let Some(href) = node.attrs.get("href").and_then(Value::as_str) else {
                 continue;
             };
-            if let Some(file) = normalize_relative(&path, href)
-                && (file.ends_with(".html") || file.ends_with(".htm"))
-                && project.join(&file).is_file()
+            if let Some(file) = resolve_html_link(&site_root, &site_path, href)
+                && safe_project_path(&site_root, &file).is_some()
                 && seen.insert(file.clone())
             {
                 html_paths.push(file);
             }
         }
-        doms.insert(path, dom);
+        doms.insert(site_path, dom);
     }
 
-    let mut css_paths = BTreeSet::new();
-    for dom in doms.values() {
-        css_paths.extend(document_files(dom));
-    }
+    // Link and style-element order across the breadth-first documents is extraction evidence.
+    // The shared CSS crate parses and records that order; it does not decide the cascade here.
+    let ordered_css = ordered_css_inputs(&doms, &html_paths, &site_prefix);
     let mut css_files = BTreeMap::new();
-    let mut rules = Vec::new();
-    for path in css_paths {
-        match fs::read_to_string(project.join(&path)) {
-            Ok(src) => {
-                rules.extend(css::parse_stylesheet(&path, &src));
-                css_files.insert(path, sha256(src.as_bytes()));
-            }
-            Err(error) => diagnostics.push(m::Diagnostic {
-                code: "missing-stylesheet".into(),
-                message: format!("{path}: {error}"),
-                location: None,
-            }),
+    for input in &ordered_css {
+        if let OrderedCssInput::Linked {
+            site_path,
+            project_path,
+        } = input
+            && let Some(full) = safe_project_path(&site_root, site_path)
+            && let Ok(bytes) = fs::read(full)
+        {
+            css_files.insert(project_path.clone(), sha256(&bytes));
         }
     }
-    let cascade = Cascade::new(rules);
+    let shared_cascade = build_shared_cascade(&ordered_css, &site_root, &doms, &mut diagnostics);
 
     let mut assets = BTreeMap::new();
     let mut screens = Vec::new();
     let mut components = Vec::new();
     let mut edges = Vec::new();
     let mut document_style = None;
-    for path in &html_paths {
-        let dom = &doms[path];
-        let (s, c, e, document) =
-            extract_document(&project, dom, &cascade, &mut assets, &mut diagnostics);
+    for site_path in &html_paths {
+        let dom = &doms[site_path];
+        let (s, c, e, document) = extract_document(
+            &site_root,
+            &site_prefix,
+            dom,
+            shared_cascade.as_ref().map(|shared| &shared.table),
+            shared_cascade
+                .as_ref()
+                .map_or("", |shared| shared.candidate_set_id.as_str()),
+            &mut assets,
+            &mut diagnostics,
+        );
         screens.extend(s);
         components.extend(c);
         edges.extend(e);
-        if path == &entry_rel {
+        if site_path == &entry_site_rel {
             document_style = document;
         }
     }
@@ -926,14 +1359,18 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
 
     let mut files: Vec<m::SourceFile> = html_paths
         .iter()
-        .map(|path| {
-            let dom = &doms[path];
-            let imports = document_files(dom)
+        .map(|site_path| {
+            let dom = &doms[site_path];
+            let mut imports: Vec<String> = document_files(dom)
                 .into_iter()
+                .map(|import| project_relative(&site_prefix, &import))
                 .filter(|import| css_files.contains_key(import))
                 .collect();
+            // The source model stores imports in sorted order. Cascade order is the link order
+            // used while parsing, above.
+            imports.sort();
             m::SourceFile {
-                path: path.clone(),
+                path: dom.path.clone(),
                 language: m::Language::Html,
                 sha256: sha256(dom.src.as_bytes()),
                 imports,
@@ -961,10 +1398,15 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
         screens,
         components,
         document_style,
+        motion: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges,
         diagnostics,
+        built_css_cascade: shared_cascade.map(|shared| shared.table),
+        mock_values: Vec::new(),
+        viewport_values: Vec::new(),
+        environment: None,
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors
@@ -979,6 +1421,16 @@ pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, S
     })
 }
 
+/// Extract a source model and bounded local media assets from a static HTML entry.
+///
+/// `entry` may be project-relative or absolute. Linked same-project `.html` documents are read
+/// breadth-first from literal anchors. Page scripts are analysed with the bounded first-visit
+/// semantics documented for the source model; no browser or page process runs. Stylesheet facts come from local
+/// `<link rel="stylesheet">` files and media conditions remain symbolic model conditions.
+pub fn extract_with_assets(project: &Path, entry: &Path) -> Result<Extraction, String> {
+    extract_with_assets_in_root(project, project, entry)
+}
+
 /// Extract only the schema-v1 model. Use [`extract_with_assets`] when writing an archive.
 pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
     extract_with_assets(project, entry).map(|extraction| extraction.model)
@@ -987,6 +1439,37 @@ pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn font_units_fixture_parses_every_font_relative_unit() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/font-units");
+        let extraction = extract_with_assets(&root, Path::new("index.html")).expect("extract");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("built CSS cascade");
+        let mut seen = Vec::new();
+        for rule in &cascade.rules {
+            for declaration in &rule.declarations {
+                for longhand in &declaration.longhands {
+                    if let m::StyleValue::Length { unit, .. } = longhand.value {
+                        seen.push(unit);
+                    }
+                }
+            }
+        }
+        for unit in [
+            m::LengthUnit::Ch,
+            m::LengthUnit::Ex,
+            m::LengthUnit::Cap,
+            m::LengthUnit::Ic,
+            m::LengthUnit::Lh,
+            m::LengthUnit::Rlh,
+        ] {
+            assert!(seen.contains(&unit), "missing {unit:?} in {seen:?}");
+        }
+    }
 
     #[test]
     fn preserves_entities_and_inline_boundaries() {
@@ -1028,19 +1511,6 @@ mod tests {
             "<!doctype html><title>About</title><body><a href=\"./\">Home</a></body>",
         )
         .expect("about");
-        let css_src = fs::read_to_string(root.join("style.css")).expect("read css");
-        let rules = crate::css::parse_stylesheet("style.css", &css_src);
-        let cascade = crate::css::Cascade::new(rules);
-        assert_eq!(
-            cascade.resolve_vars("var(--bg)", true).as_deref(),
-            Some("#000")
-        );
-        assert_eq!(
-            crate::css::color("#000"),
-            Some(m::StyleValue::Color {
-                value: "#000000".into()
-            })
-        );
         let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
         assert!(
             extraction
@@ -1071,14 +1541,551 @@ mod tests {
                 .any(|e| e.kind == m::EdgeKind::Present)
         );
         assert_eq!(extraction.assets.len(), 1);
-        assert_eq!(
-            crate::css::color("#000"),
-            Some(m::StyleValue::Color {
-                value: "#000000".into()
-            })
-        );
         let json = extraction.model.to_json().expect("json");
         assert!(json.contains("\"table\""));
         assert!(json.contains("assetSrc"));
+    }
+
+    #[test]
+    fn compiles_an_independent_layered_stylesheet() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(
+            root.join("style.css"),
+            r#"@layer base, theme;
+@layer theme {
+  :root { --pad: 0.5rem; --ink: oklch(40% 0.08 250); --canvas: oklch(62% 0.12 150); }
+  .docs-canvas { background-color: var(--canvas); color: var(--ink); min-height: 100dvh; letter-spacing: 9px; }
+  .cluster { place-items: center; }
+}
+@layer base {
+  :root { --pad: 9rem; --ink: #ffffff; --canvas: #ff00aa; }
+  .docs-canvas { background-color: #ffffff; color: #000000; letter-spacing: 3px !important; }
+}
+.docs-canvas { color: #abcdef; letter-spacing: 1px !important; }
+.measure { padding-inline: calc(var(--pad) * 3) 22px; border-style: wavy; }
+.inset-\(--pad\) { min-height: var(--pad); border-top-style: solid; }
+"#,
+        )
+        .expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><main class="docs-canvas cluster"><div class="measure"></div><div class="inset-(--pad)"></div></main></body>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("shared cascade");
+        assert!(
+            cascade
+                .rules
+                .iter()
+                .any(|rule| rule.selector == ".docs-canvas")
+        );
+        assert!(cascade.rules.iter().any(|rule| {
+            rule.declarations
+                .iter()
+                .any(|declaration| declaration.css_property == "--pad")
+        }));
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        for (class, property) in [
+            ("docs-canvas", m::StyleProperty::Background),
+            ("docs-canvas", m::StyleProperty::Color),
+            ("docs-canvas", m::StyleProperty::MinHeight),
+            ("docs-canvas", m::StyleProperty::AlignItems),
+            ("measure", m::StyleProperty::PaddingStart),
+            ("measure", m::StyleProperty::PaddingEnd),
+            ("inset-(--pad)", m::StyleProperty::MinHeight),
+            ("inset-(--pad)", m::StyleProperty::BorderTopStyle),
+        ] {
+            let element = find_class(root_node, class).expect(class);
+            let evidence = cascade_reference(element, property)
+                .unwrap_or_else(|| panic!("missing cascade evidence for {class} {property:?}"));
+            assert!(
+                cascade
+                    .candidate_sets
+                    .iter()
+                    .any(|set| set.id == evidence.candidate_set_id)
+            );
+        }
+        assert!(
+            declaration(
+                find_class(root_node, "docs-canvas").expect("main"),
+                m::StyleProperty::Top
+            )
+            .is_none()
+        );
+        m::validate(&extraction.model).expect("synthetic model");
+    }
+
+    #[test]
+    fn preserves_link_order_across_two_public_stylesheets() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(
+            root.join("z-notes.css"),
+            r#"@layer ink { .note { color: #111111; } }
+@layer tools { .chip { background-color: #111111; } }
+.banner { background-color: #111111; }
+"#,
+        )
+        .expect("first sheet");
+        fs::write(
+            root.join("a-notes.css"),
+            r#"@layer ink { .note { color: #2255aa; } }
+@layer base { .chip { background-color: #2255aa; } }
+.banner { background-color: #2255aa; }
+"#,
+        )
+        .expect("second sheet");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head>
+<link rel="stylesheet" href="./z-notes.css">
+<style>.inline-order { color: #111111; }</style>
+<link rel="stylesheet" href="./a-notes.css">
+<style>.inline-order { color: #2255aa; }</style>
+</head><body><p class="note"></p><p class="chip"></p><p class="banner"></p><p class="inline-order"></p></body>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("shared cascade");
+        let order_of = |selector: &str, raw: &str| {
+            cascade
+                .rules
+                .iter()
+                .filter(|rule| rule.selector == selector)
+                .find(|rule| {
+                    rule.declarations.iter().any(|declaration| {
+                        declaration
+                            .longhands
+                            .iter()
+                            .any(|longhand| longhand_text(&longhand.value) == raw)
+                    })
+                })
+                .map(|rule| rule.source_order)
+                .unwrap_or_else(|| panic!("missing {selector} {raw}"))
+        };
+        assert!(order_of(".note", "#111111") < order_of(".note", "#2255aa"));
+        assert!(order_of(".inline-order", "#111111") < order_of(".inline-order", "#2255aa"));
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        for (class, property) in [
+            ("note", m::StyleProperty::Color),
+            ("chip", m::StyleProperty::Background),
+            ("banner", m::StyleProperty::Background),
+            ("inline-order", m::StyleProperty::Color),
+        ] {
+            assert!(
+                cascade_reference(find_class(root_node, class).expect(class), property).is_some()
+            );
+        }
+        m::validate(&extraction.model).expect("model");
+    }
+
+    #[test]
+    fn records_shared_evidence_for_modern_css_inline_styles_and_images() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::create_dir_all(root.join("assets")).expect("assets");
+        fs::write(
+            root.join("assets/pixel.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .expect("png");
+        fs::write(
+            root.join("style.css"),
+            r#":root { --pad: clamp(8px, 2vw, 24px); --mix: color-mix(in srgb, #ff0000 50%, transparent); }
+.evidence { display: grid; gap: min(8px, 1rem); grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); grid-template-rows: minmax(20px, 1fr); padding-inline-start: var(--pad); margin-block: 4px; background: var(--mix); }
+"#,
+        )
+        .expect("css");
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"><style>.evidence { border-width: calc(1px + 1px); }</style></head><body><main class="evidence" style="width: calc(100% - 2rem); color: var(--mix)"><img src="./assets/pixel.png" alt="Pixel"></main></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let root_node = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let element = find_class(root_node, "evidence").expect("evidence");
+        for property in [
+            m::StyleProperty::Display,
+            m::StyleProperty::RowGap,
+            m::StyleProperty::ColumnGap,
+            m::StyleProperty::GridColumnMinimum,
+            m::StyleProperty::PaddingStart,
+            m::StyleProperty::MarginTop,
+            m::StyleProperty::MarginBottom,
+            m::StyleProperty::BorderTopWidth,
+        ] {
+            assert!(
+                cascade_reference(element, property).is_some(),
+                "missing stylesheet evidence for {property:?}"
+            );
+        }
+        assert!(element.style.iter().any(|declaration| {
+            declaration.property == m::StyleProperty::Width
+                && declaration.from.syntax == m::StyleSyntax::Inline
+        }));
+        assert!(element.style.iter().any(|declaration| {
+            declaration.property == m::StyleProperty::Color
+                && declaration.from.syntax == m::StyleSyntax::Inline
+        }));
+        assert_eq!(extraction.assets.len(), 1);
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("shared cascade");
+        assert!(cascade.rules.iter().any(|rule| {
+            rule.declarations.iter().any(|declaration| {
+                declaration
+                    .longhands
+                    .iter()
+                    .any(|longhand| matches!(longhand.value, m::StyleValue::Tracks { .. }))
+            })
+        }));
+        m::validate(&extraction.model).expect("model");
+    }
+
+    #[test]
+    fn extracts_subdir_site_root_with_reciprocal_leading_slash_links_and_project_relative_paths() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let project = temp.path();
+        let renderer = project.join("out/renderer");
+        fs::create_dir_all(renderer.join("assets")).expect("renderer dirs");
+        fs::write(
+            renderer.join("assets/pixel.png"),
+            b"\x89PNG\r\n\x1a\n0123456789",
+        )
+        .expect("png");
+        fs::write(
+            renderer.join("index.html"),
+            r#"<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Electron Desktop</title></head>
+  <body>
+    <h1>Workspace Studio</h1>
+    <img src="/assets/pixel.png" alt="Logo" />
+    <nav>
+      <a href="/preferences.html">Preferences</a>
+      <a href="/missing.html">Missing</a>
+    </nav>
+    <script>
+      const link = document.createElement("a");
+      link.href = "/script-only.html";
+      document.body.append(link);
+    </script>
+  </body>
+</html>"#,
+        )
+        .expect("index");
+        fs::write(
+            renderer.join("preferences.html"),
+            r#"<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Preferences</title></head>
+  <body>
+    <h1>Desktop Preferences</h1>
+    <a href="/">Back to Workspace</a>
+  </body>
+</html>"#,
+        )
+        .expect("preferences");
+        fs::write(
+            renderer.join("script-only.html"),
+            "<!doctype html><html><body><h1>Runtime Only</h1></body></html>",
+        )
+        .expect("script-only");
+
+        let extraction = extract_with_assets_in_root(
+            project,
+            Path::new("out/renderer"),
+            Path::new("index.html"),
+        )
+        .expect("extract in renderer root");
+        let routes: Vec<Option<&str>> = extraction
+            .model
+            .screens
+            .iter()
+            .map(|screen| screen.route.as_deref())
+            .collect();
+        assert_eq!(routes, vec![Some("/"), Some("/preferences.html")]);
+        let files: Vec<&str> = extraction
+            .model
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .collect();
+        assert_eq!(
+            files,
+            vec!["out/renderer/index.html", "out/renderer/preferences.html"]
+        );
+        assert_eq!(extraction.assets.len(), 1);
+        assert_eq!(extraction.assets[0].path, "out/renderer/assets/pixel.png");
+
+        let by_id: BTreeMap<_, _> = extraction
+            .model
+            .edges
+            .iter()
+            .map(|edge| (edge.id.as_str(), edge))
+            .collect();
+        let mut resolved = Vec::new();
+        let mut unresolved = Vec::new();
+        for relation in extraction.model.screen_edges() {
+            let edge = by_id[relation.edge.as_str()];
+            match &edge.to {
+                m::EdgeTarget::Screen { screen } => {
+                    resolved.push((relation.from, screen.clone()));
+                }
+                m::EdgeTarget::Route { route } => {
+                    unresolved.push((relation.from, route.clone()));
+                }
+                m::EdgeTarget::Opaque { .. } => {}
+            }
+        }
+        resolved.sort();
+        assert_eq!(
+            resolved,
+            vec![
+                ("route:/".into(), "route:/preferences.html".into()),
+                ("route:/preferences.html".into(), "route:/".into()),
+            ]
+        );
+        assert_eq!(unresolved, vec![("route:/".into(), "/missing.html".into())]);
+
+        let outside = tempfile::tempdir().expect("outside");
+        fs::write(outside.path().join("index.html"), "<h1>Outside</h1>").expect("outside index");
+        assert!(
+            extract_with_assets_in_root(project, outside.path(), Path::new("index.html")).is_err()
+        );
+    }
+
+    fn find_element_by_id<'a>(node: &'a m::Node, id: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if element.props.get("id").is_some_and(
+            |expr| matches!(expr, m::Expr::Literal { value } if value.as_str() == Some(id)),
+        ) {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_element_by_id(child, id))
+    }
+
+    fn find_tag<'a>(node: &'a m::Node, tag: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if element.tag == tag {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_tag(child, tag))
+    }
+
+    fn element_text(element: &m::Element) -> String {
+        element
+            .children
+            .iter()
+            .filter_map(|child| match child {
+                m::Node::Text(text) => Some(text),
+                _ => None,
+            })
+            .flat_map(|text| text.parts.iter())
+            .filter_map(|part| match part {
+                m::Expr::Literal { value } => value.as_str().map(str::to_owned),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn script_fixture(script: Option<&str>, script_after_button: bool) -> m::Element {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        let button = r#"<button id="tab" class="tab-btn" aria-selected="false">Original</button>"#;
+        let script_tag = script
+            .map(|_| r#"<script src="./fixture.js"></script>"#)
+            .unwrap_or("");
+        if let Some(source) = script {
+            fs::write(root.join("fixture.js"), source).expect("script");
+        }
+        let (before, after) = if script_after_button {
+            (button, script_tag)
+        } else {
+            (script_tag, button)
+        };
+        fs::write(
+            root.join("index.html"),
+            format!("<!doctype html><html><body>{before}{after}</body></html>"),
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document");
+        find_element_by_id(&component.root, "tab")
+            .or_else(|| find_tag(&component.root, "button"))
+            .expect("tab")
+            .clone()
+    }
+
+    #[test]
+    fn proves_listener_only_script_mutations_are_not_first_visit() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+tab.addEventListener("click", () => {
+  tab.setAttribute("aria-selected", "true");
+  tab.textContent = "Clicked";
+});"##,
+            ),
+            true,
+        );
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("false".into())))
+        );
+        assert_eq!(element_text(&element), "Original");
+    }
+
+    #[test]
+    fn evaluates_bounded_domcontentloaded_mutations() {
+        let element = script_fixture(
+            Some(
+                r##"document.addEventListener("DOMContentLoaded", () => {
+  const tab = document.querySelector("#tab");
+  tab.setAttribute("aria-selected", "true");
+  tab.textContent = "Ready";
+});"##,
+            ),
+            false,
+        );
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("true".into())))
+        );
+        assert_eq!(element_text(&element), "Ready");
+    }
+
+    #[test]
+    fn keeps_unbounded_load_time_mutations_unknown() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+while (true) {
+  tab.setAttribute("aria-selected", "true");
+}"##,
+            ),
+            true,
+        );
+        assert!(matches!(
+            element.props.get("aria-selected"),
+            Some(m::Expr::Opaque { .. })
+        ));
+    }
+
+    #[test]
+    fn keeps_unparsed_scripts_unknown() {
+        let element = script_fixture(
+            Some(
+                r##"const tab = document.querySelector("#tab");
+tab.setAttribute("aria-selected", "true");
+if ({"##,
+            ),
+            true,
+        );
+        assert!(matches!(
+            element.props.get("aria-selected"),
+            Some(m::Expr::Opaque { .. })
+        ));
+    }
+
+    #[test]
+    fn keeps_static_attributes_proven_when_there_is_no_script() {
+        let element = script_fixture(None, true);
+        assert_eq!(
+            element.props.get("aria-selected"),
+            Some(&literal(&Value::String("false".into())))
+        );
+        assert_eq!(element_text(&element), "Original");
+    }
+
+    fn find_class<'a>(node: &'a m::Node, class_name: &str) -> Option<&'a m::Element> {
+        let m::Node::Element(element) = node else {
+            return None;
+        };
+        if class_list(element).iter().any(|class| class == class_name) {
+            return Some(element);
+        }
+        element
+            .children
+            .iter()
+            .find_map(|child| find_class(child, class_name))
+    }
+
+    fn class_list(element: &m::Element) -> Vec<String> {
+        let Some(m::Expr::Literal { value }) = element.props.get("class") else {
+            return Vec::new();
+        };
+        value
+            .as_str()
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect()
+    }
+
+    fn cascade_reference<'a>(
+        element: &'a m::Element,
+        property: m::StyleProperty,
+    ) -> Option<&'a m::BuiltCssCascadeReference> {
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == property)
+            .and_then(|declaration| declaration.cascade.as_ref())
+    }
+
+    fn declaration(element: &m::Element, property: m::StyleProperty) -> Option<m::StyleValue> {
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
     }
 }

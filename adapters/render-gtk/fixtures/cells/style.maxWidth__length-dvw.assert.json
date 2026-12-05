@@ -1,0 +1,120 @@
+{
+  "cell": "style.maxWidth=length:dvw",
+  "mapping": "custom adapter layout: max-width constraint, because GTK 4 has no native API for max-width; a documented custom Gtk.LayoutManager caps only that axis while Gtk.Widget and Gtk.Box perform the remaining layout. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 19,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 20,
+          "y": 40,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 175,
+          "y": 40,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 176,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 98,
+          "y": 19,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 98,
+          "y": 20,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 98,
+          "y": 59,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 98,
+          "y": 60,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 19,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 20,
+          "y": 40,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 595,
+          "y": 40,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 596,
+          "y": 40,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 308,
+          "y": 19,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 308,
+          "y": 20,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 308,
+          "y": 59,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 308,
+          "y": 60,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

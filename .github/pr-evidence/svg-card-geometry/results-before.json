@@ -1,0 +1,162 @@
+{
+  "ok": true,
+  "phase": "before",
+  "fixture": "fixtures/vector-icon",
+  "chrome": "Google Chrome 158.0.8127.37",
+  "platform": "darwin",
+  "sourceNodes": {
+    "svg": 1,
+    "g": 1,
+    "circle": 1,
+    "path": 1,
+    "foreignObject": 0
+  },
+  "runs": [
+    {
+      "name": "desktop-1440",
+      "width": 1440,
+      "height": 920,
+      "phase": "before",
+      "sourceNodes": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "foreignObject": 0
+      },
+      "native": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "png": {
+        "native": {
+          "width": 1440,
+          "height": 920
+        },
+        "remountedMarkup": {
+          "width": 1440,
+          "height": 920
+        }
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 84.6,
+        "p95Ms": 125,
+        "maxMs": 125,
+        "samplesMs": [
+          50.1,
+          114.5,
+          103.6,
+          91,
+          125,
+          85.3,
+          81.7,
+          83.9,
+          49,
+          83.5
+        ]
+      },
+      "within66": 2,
+      "viewer": {
+        "svg": 0,
+        "g": 0,
+        "circle": 0,
+        "path": 0,
+        "viewBox": null,
+        "namespace": null
+      },
+      "remountedMarkup": {
+        "width": 1440,
+        "height": 920,
+        "cardWidth": 1440,
+        "cardHeight": 920,
+        "full": {
+          "above2": 3044,
+          "above20": 2571
+        },
+        "icon": {
+          "above2": 1391,
+          "above20": 1047
+        }
+      }
+    },
+    {
+      "name": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "phase": "before",
+      "sourceNodes": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "foreignObject": 0
+      },
+      "native": {
+        "svg": 1,
+        "g": 1,
+        "circle": 1,
+        "path": 1,
+        "viewBox": "0 0 24 24",
+        "namespace": "http://www.w3.org/2000/svg"
+      },
+      "png": {
+        "native": {
+          "width": 390,
+          "height": 844
+        },
+        "remountedMarkup": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "saves": {
+        "count": 10,
+        "medianMs": 67.6,
+        "p95Ms": 103.5,
+        "maxMs": 103.5,
+        "samplesMs": [
+          64.1,
+          103.5,
+          65,
+          70.3,
+          49.1,
+          55.5,
+          94.7,
+          77.3,
+          99.4,
+          56
+        ]
+      },
+      "within66": 5,
+      "viewer": {
+        "svg": 0,
+        "g": 0,
+        "circle": 0,
+        "path": 0,
+        "viewBox": null,
+        "namespace": null
+      },
+      "remountedMarkup": {
+        "width": 390,
+        "height": 844,
+        "cardWidth": 390,
+        "cardHeight": 844,
+        "full": {
+          "above2": 614,
+          "above20": 509
+        },
+        "icon": {
+          "above2": 1,
+          "above20": 0
+        }
+      }
+    }
+  ],
+  "pixelProvenance": "remounted-markup",
+  "productionMountedScore": "Use pull request 521 geometry on the original viewer host. This script does not score that crop."
+}

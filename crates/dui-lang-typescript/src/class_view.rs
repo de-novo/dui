@@ -93,6 +93,8 @@ pub fn props(file: &File, method: Ast<'_>, id: &str) -> Vec<crate::m::Slot> {
                 ty: crate::unknown(),
                 optional: true,
                 initial: None,
+                first_visit: None,
+                measurement: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(key),

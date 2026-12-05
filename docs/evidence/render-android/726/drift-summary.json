@@ -1,0 +1,94 @@
+{
+  "method": "same expanded site model and dui-layout algorithm; only the text measurer changes; Chrome oracle is rendered-site/index/demo-390.json",
+  "endToEndAgainstChrome": {
+    "android": {
+      "compared": 187,
+      "within2pxShare": 0.10160427807486631,
+      "within4pxShare": 0.13368983957219252,
+      "maxAbsDelta": 222.595703125,
+      "meanAbsDelta": 49.41074151839802,
+      "medianAbsDelta": 20.250221252441406,
+      "rootCauseCount": 23,
+      "inheritedDriftCount": 138
+    },
+    "coretext": {
+      "compared": 187,
+      "within2pxShare": 0.8823529411764706,
+      "within4pxShare": 0.983957219251337,
+      "maxAbsDelta": 21.001953125,
+      "meanAbsDelta": 1.2970944317904356,
+      "medianAbsDelta": 0.8372631072998047,
+      "rootCauseCount": 2,
+      "inheritedDriftCount": 1
+    },
+    "deterministic": {
+      "compared": 187,
+      "within2pxShare": 0.0374331550802139,
+      "within4pxShare": 0.0427807486631016,
+      "maxAbsDelta": 280.40625,
+      "meanAbsDelta": 33.37137038592986,
+      "medianAbsDelta": 23.94040298461914,
+      "rootCauseCount": 32,
+      "inheritedDriftCount": 146
+    }
+  },
+  "measurementOnlyGeometryDivergence": {
+    "androidVsCoretext": {
+      "nodes": 192,
+      "within2pxShare": 0.109375,
+      "within4pxShare": 0.140625,
+      "maxAbsDelta": 222.595703125,
+      "meanAbsDelta": 48.857197677005615,
+      "medianAbsDelta": 20.925048828125
+    },
+    "androidVsDeterministic": {
+      "nodes": 192,
+      "within2pxShare": 0.03125,
+      "within4pxShare": 0.041666666666666664,
+      "maxAbsDelta": 260.375,
+      "meanAbsDelta": 78.2144461329778,
+      "medianAbsDelta": 65.875
+    }
+  },
+  "coreTextResidualOutside4px": [
+    {
+      "nodeId": "dui-expand/index.html#document/35",
+      "tag": "div",
+      "maxAbsDelta": 21.001953125,
+      "deltas": {
+        "x": 21.001953125,
+        "y": 0,
+        "width": -21.001953125,
+        "height": 0
+      },
+      "classification": "root-cause",
+      "textSnippet": "EN \ud55c\uad6d\uc5b4 \u7b80\u4f53\u4e2d\u6587 Light"
+    },
+    {
+      "nodeId": "dui-expand/index.html#document/37",
+      "tag": "select",
+      "maxAbsDelta": 21.001953125,
+      "deltas": {
+        "x": 21.001953125,
+        "y": 0,
+        "width": -20.9921875,
+        "height": 0
+      },
+      "classification": "inherited-drift",
+      "textSnippet": "EN \ud55c\uad6d\uc5b4 \u7b80\u4f53\u4e2d\u6587"
+    },
+    {
+      "nodeId": "dui-expand/index.html#document/121",
+      "tag": "p",
+      "maxAbsDelta": 8,
+      "deltas": {
+        "x": 0,
+        "y": 0.6497879028320312,
+        "width": 8,
+        "height": 0.0124969482421875
+      },
+      "classification": "root-cause",
+      "textSnippet": "2D Web Canvas (dui open): Full-page true-aspect screens, auto-discovered modal/drawer child nodes, quick search, minimap"
+    }
+  ]
+}

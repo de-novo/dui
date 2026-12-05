@@ -1,0 +1,272 @@
+{
+  "ok": true,
+  "threshold": 2.0,
+  "matched": 5,
+  "total": 5,
+  "webOnly": [],
+  "gtkOnly": [],
+  "worst": [
+    {
+      "id": "dui-expand/form",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/form",
+        "tag": "form",
+        "x": 16,
+        "y": 0,
+        "width": 448,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/form",
+        "x": 16.0,
+        "y": 0.0,
+        "width": 448.0,
+        "height": 80.0
+      }
+    },
+    {
+      "id": "dui-expand/input",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/input",
+        "tag": "input",
+        "x": 48,
+        "y": 0,
+        "width": 384,
+        "height": 36,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/input",
+        "x": 48.0,
+        "y": 0.0,
+        "width": 384.0,
+        "height": 36.0
+      }
+    },
+    {
+      "id": "dui-expand/option",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/option",
+        "tag": "option",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "visible": false
+      },
+      "gtk": {
+        "id": "dui-expand/option",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 422,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 422.0,
+        "height": 80.0
+      }
+    },
+    {
+      "id": "dui-expand/select",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/select",
+        "tag": "select",
+        "x": 48,
+        "y": 44,
+        "width": 384,
+        "height": 36,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/select",
+        "x": 48.0,
+        "y": 44.0,
+        "width": 384.0,
+        "height": 36.0
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "dui-expand/form",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/form",
+        "tag": "form",
+        "x": 16,
+        "y": 0,
+        "width": 448,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/form",
+        "x": 16.0,
+        "y": 0.0,
+        "width": 448.0,
+        "height": 80.0
+      }
+    },
+    {
+      "id": "dui-expand/input",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/input",
+        "tag": "input",
+        "x": 48,
+        "y": 0,
+        "width": 384,
+        "height": 36,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/input",
+        "x": 48.0,
+        "y": 0.0,
+        "width": 384.0,
+        "height": 36.0
+      }
+    },
+    {
+      "id": "dui-expand/option",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/option",
+        "tag": "option",
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "visible": false
+      },
+      "gtk": {
+        "id": "dui-expand/option",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      }
+    },
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 422,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 422.0,
+        "height": 80.0
+      }
+    },
+    {
+      "id": "dui-expand/select",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/select",
+        "tag": "select",
+        "x": 48,
+        "y": 44,
+        "width": 384,
+        "height": 36,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/select",
+        "x": 48.0,
+        "y": 44.0,
+        "width": 384.0,
+        "height": 36.0
+      }
+    }
+  ]
+}
