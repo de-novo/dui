@@ -663,12 +663,12 @@ fn calc_operators_have_required_whitespace(text: &str) -> bool {
     true
 }
 
-fn parse_calc_length(
+fn parse_calc_length_parts(
     text: &str,
     env: LayoutEnvironment,
     font_size: f64,
     percent_basis: f64,
-) -> Option<f64> {
+) -> Option<(f64, f64)> {
     let trimmed = text.trim();
     if !calc_operators_have_required_whitespace(trimmed) {
         return None;
@@ -687,6 +687,16 @@ fn parse_calc_length(
     let expr = CalcParser::new(inner, env, font_size).finish()?;
     let value = eval_calc(&expr, percent_basis)?;
     let (px, percent) = value.length()?;
+    (px.is_finite() && percent.is_finite()).then_some((px, percent))
+}
+
+fn parse_calc_length(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<f64> {
+    let (px, percent) = parse_calc_length_parts(text, env, font_size, percent_basis)?;
     let resolved = px + percent * percent_basis / 100.0;
     resolved.is_finite().then_some(resolved)
 }
@@ -4499,11 +4509,13 @@ fn resolve_absolute_percentage_calcs(
 ) -> Result<bool, LayoutError> {
     let mut updates = Vec::new();
     for (index, record) in builder.records.iter().enumerate() {
-        if record.position.as_deref() != Some("absolute") || record.unresolved_values.is_empty() {
+        let absolute = record.position.as_deref() == Some("absolute");
+        if record.unresolved_values.is_empty() {
             continue;
         }
-        let (basis_width, basis_height) = if let Some(parent_index) =
-            absolute_containing_block_index(&builder.records, index)
+        let (basis_width, basis_height) = if !absolute {
+            (Some(0.0), Some(0.0))
+        } else if let Some(parent_index) = absolute_containing_block_index(&builder.records, index)
         {
             let parent = &builder.records[parent_index];
             let layout = builder
@@ -4542,10 +4554,19 @@ fn resolve_absolute_percentage_calcs(
             };
             let mut record_env = builder.env;
             record_env.font = record.font;
-            let Some(px) = parse_calc_length(text, record_env, record.font_size, basis) else {
+            let Some((px, percent)) =
+                parse_calc_length_parts(text, record_env, record.font_size, basis)
+            else {
                 continue;
             };
-            updates.push((record.taffy, *property, px));
+            if !absolute && percent != 0.0 {
+                continue;
+            }
+            let resolved = px + percent * basis / 100.0;
+            if !resolved.is_finite() {
+                continue;
+            }
+            updates.push((record.taffy, *property, resolved));
         }
     }
     if updates.is_empty() {
@@ -4979,6 +5000,49 @@ mod tests {
         let tree = layout_test_tree(root);
         let child = box_by_id(&tree, "rlh-width");
         assert!((child.width - 30.0).abs() < 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn percentless_font_calc_resolves_after_layout() {
+        let mut child = element("calc-ch", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(2ch + 4px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-ch");
+        assert!((child.width - 14.4).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn percent_font_calc_stays_unresolved_for_normal_flow() {
+        let mut child = element("calc-percent", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 2ch)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-percent");
+        assert!(!child.unresolved.is_empty(), "{child:?}");
     }
 
     #[test]
