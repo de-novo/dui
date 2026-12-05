@@ -2022,19 +2022,16 @@ fn log_map_timing(value: Value) {
 }
 
 pub(crate) fn query_semantic_overlay_once(
-    project: &Path,
+    service: Option<Box<dyn dui_ports::TypeOracleSession>>,
     source_root: &Path,
     model: &SourceModel,
 ) -> Option<Value> {
     let queries = semantic_queries(model, source_root);
-    let service_started = std::time::Instant::now();
-    let mut service = start_semantic_service(project)?;
-    let service_start_ms = service_started.elapsed().as_secs_f64() * 1000.0;
+    let mut service = service?;
     let query_started = std::time::Instant::now();
     let oracle = query_semantic_service(&mut service, &queries, &[], false);
     log_map_timing(json!({
         "kind":"map-semantic",
-        "serviceStartMs":service_start_ms,
         "queryMs":query_started.elapsed().as_secs_f64()*1000.0,
         "queries":queries.len(),
         "answered":oracle.as_ref().and_then(|value| value.get("inputTypes")).and_then(Value::as_array).map_or(0, Vec::len),
@@ -2051,6 +2048,13 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         .ok_or_else(|| failure(2, "entry outside selected project"))?;
     let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
         .ok_or_else(|| failure(2, "entry outside source root"))?;
+    let semantic_service_started = std::time::Instant::now();
+    let semantic_service = start_semantic_service(&project_dir);
+    log_map_timing(json!({
+        "kind":"map-semantic-start",
+        "serviceStartMs":semantic_service_started.elapsed().as_secs_f64()*1000.0,
+        "started":semantic_service.is_some(),
+    }));
     let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
     let extraction_started = std::time::Instant::now();
     let (model, _) = dui_lang_typescript::extract_incremental_watched(
@@ -2064,7 +2068,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         "kind":"map-extraction",
         "extractionMs":extraction_started.elapsed().as_secs_f64()*1000.0,
     }));
-    let oracle = query_semantic_overlay_once(&project_dir, &source_root, &model);
+    let oracle = query_semantic_overlay_once(semantic_service, &source_root, &model);
     let syntax_model = model.clone();
     let mut model = model;
     let overlay_started = std::time::Instant::now();

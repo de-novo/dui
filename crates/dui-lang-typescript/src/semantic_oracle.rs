@@ -121,7 +121,13 @@ impl TypeScriptSemanticSession {
             _temp: temp,
         };
         match service.receive_startup() {
-            Ok(true) => Ok(Some(service)),
+            Ok(true) => {
+                if service.begin_warmup().is_err() {
+                    service.stop();
+                    return Ok(None);
+                }
+                Ok(Some(service))
+            }
             Ok(false) => {
                 service.stop();
                 Ok(None)
@@ -131,6 +137,26 @@ impl TypeScriptSemanticSession {
                 Ok(None)
             }
         }
+    }
+
+    /// Open the compiler project while callers continue their syntax-path work. The empty
+    /// batch is a valid service query; its response is discarded by the first blocking
+    /// request, which preserves request order without making startup wait for project open.
+    fn begin_warmup(&mut self) -> Result<(), String> {
+        self.next_id += 1;
+        let mut line = serde_json::to_vec(&json!({
+            "op": "query",
+            "id": self.next_id,
+            "queries": [],
+            "fileChanges": [],
+            "invalidateAll": false,
+        }))
+        .map_err(|error| error.to_string())?;
+        line.push(b'\n');
+        self.stdin
+            .write_all(&line)
+            .and_then(|()| self.stdin.flush())
+            .map_err(|error| error.to_string())
     }
 
     fn receive_startup(&mut self) -> Result<bool, String> {
@@ -339,6 +365,41 @@ setInterval(()=>{},1000);
                 .query_types(&[], &[], false)
                 .expect_err("query must time out")
                 .contains("timed out")
+        );
+    }
+
+    #[test]
+    fn warmup_does_not_block_service_startup_and_preserves_query_order() {
+        if !node_available() {
+            return;
+        }
+        let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
+(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
+  const request=JSON.parse(line);
+  const send=()=>console.log(JSON.stringify({id:request.id,status:"ok",inputTypes:[],memoryBytes:1}));
+  if(request.id===1) setTimeout(send,150);
+  else setTimeout(send,150);
+});
+"#;
+        let (project, _) = fixture(script);
+        let started = Instant::now();
+        let mut service =
+            start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
+                .expect("ready fake service");
+        assert!(
+            started.elapsed() < Duration::from_millis(100),
+            "warmup must not block startup: {:?}",
+            started.elapsed()
+        );
+        let query_started = Instant::now();
+        let result = service
+            .query_types(&[], &[], false)
+            .expect("ordered warm and caller query responses");
+        assert_eq!(result["inputTypes"], json!([]));
+        assert!(
+            query_started.elapsed() >= Duration::from_millis(100),
+            "caller query must preserve the warm project's response order: {:?}",
+            query_started.elapsed()
         );
     }
 
