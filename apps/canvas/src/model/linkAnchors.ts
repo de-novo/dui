@@ -107,6 +107,10 @@ function visiblyRendered(element: Element): boolean {
   }
 }
 
+function cssString(value: string): string {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
 export function measureModelAnchorCandidates(
   root: ParentNode,
   frame: Element,
@@ -114,7 +118,11 @@ export function measureModelAnchorCandidates(
 ): ModelAnchorCandidate[] {
   const frameRect = frame.getBoundingClientRect();
   const candidates: ModelAnchorCandidate[] = [];
-  for (const element of root.querySelectorAll("a[href], [data-model-node]")) {
+  const modelNodeSelectors = [...navigationNodeIds].map(
+    (id) => `[data-model-node=${cssString(id)}]`,
+  );
+  const selector = ["a[href]", ...modelNodeSelectors].join(",");
+  for (const element of root.querySelectorAll(selector)) {
     const nodeId = element.getAttribute("data-model-node") ?? undefined;
     const href =
       element.tagName.toLowerCase() === "a"
