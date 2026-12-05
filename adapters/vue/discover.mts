@@ -52,6 +52,36 @@ function isConcrete(path: string): boolean {
   return !path.includes("[") && !path.includes(":") && !path.includes("*");
 }
 
+type RouteFileFacts = {
+  requiresAuthentication: boolean;
+  layoutOnly: boolean;
+  redirectTo?: string;
+};
+
+// Read only static facts from the page file. A dynamic guard or navigation call stays unknown.
+function routeFileFacts(file: string | undefined): RouteFileFacts {
+  const empty = { requiresAuthentication: false, layoutOnly: false };
+  if (!file) return empty;
+  const absolute = join(app, file);
+  if (!existsSync(absolute)) return empty;
+  const source = readFileSync(absolute, "utf8");
+  const routeBlock = source.match(/<route(?:\s+[^>]*)?>([\s\S]*?)<\/route>/)?.[1] ?? "";
+  const metaBlock = routeBlock.match(/(?:^|\n)\s*meta\s*:\s*\n([\s\S]*?)(?=\n\S|$)/)?.[1] ?? "";
+  const requiresAuthentication = /^\s*auth\s*:\s*true\s*$/m.test(metaBlock);
+  const template = source.match(/<template(?:\s+[^>]*)?>([\s\S]*?)<\/template>/)?.[1] ?? "";
+  const templateFacts = template
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\s+/g, "")
+    .toLowerCase();
+  const layoutOnly = /^<router-view(?:\s[^>]*)?\/?><\/router-view>$|^<router-view(?:\s[^>]*)?\/?>$/.test(
+    templateFacts,
+  );
+  const redirectTo = source.match(
+    /(?:router|\$router)\.(?:replace|push)\(\s*(['"])(\/[^'"]*)\1\s*\)/,
+  )?.[2];
+  return { requiresAuthentication, layoutOnly, redirectTo };
+}
+
 function generatedRoutes(): RouteFact[] {
   const candidates = ["src/types/route-map.d.ts", "src/route-map.d.ts", "route-map.d.ts"];
   const file = candidates.find((candidate) => existsSync(join(app, candidate)));
@@ -116,6 +146,7 @@ if (typeof entry !== "string" || !entry.startsWith("/")) {
   throw Error("entry path must be a same-origin absolute path");
 }
 const defaultReady = "main *, [role=main] *, h1, nav a[href], form input, canvas, article, table";
+const routeFacts = new Map<string, RouteFileFacts>();
 function screen(path: string) {
   const override = profile.routeOptions?.[path];
   return {
@@ -124,20 +155,36 @@ function screen(path: string) {
     cookies: override?.cookies ?? profile.cookies ?? {},
     readySelector: override?.readySelector ?? profile.readySelector ?? defaultReady,
     hasScreenAssertion: Boolean(override?.readySelector || profile.readySelector),
+    ...(routeFacts.get(path)?.requiresAuthentication ? { requiresAuthentication: true } : {}),
   };
 }
 const routeFiles: Record<string, string> = {};
 const routeModel = [];
+const layouts: Record<string, unknown> = {};
+const redirects: Record<string, unknown> = {};
 for (const path of paths) {
   const fact = byPath.get(path)!;
   if (fact.file && existsSync(join(app, fact.file))) {
     routeFiles[path] = fact.file;
-    routeModel.push({ path, file: fact.file, name: fact.name });
+    const fileFacts = routeFileFacts(fact.file);
+    routeFacts.set(path, fileFacts);
+    routeModel.push({
+      path,
+      file: fact.file,
+      name: fact.name,
+      ...(fileFacts.requiresAuthentication ? { requiresAuthentication: true } : {}),
+      ...(fileFacts.layoutOnly ? { layout: true } : {}),
+      ...(fileFacts.redirectTo ? { redirectTo: fileFacts.redirectTo } : {}),
+    });
+    if (fileFacts.layoutOnly) layouts[path] = { source: fact.file };
+    if (fileFacts.redirectTo) redirects[path] = { to: fileFacts.redirectTo, source: fact.file };
   } else {
     unresolved.add(`${path} (missing ${fact.file ?? "page file"})`);
   }
 }
-const discoveredPaths = new Set([entry, ...paths]);
+// Router-only layouts and static redirects are navigation nodes, not screens to capture.
+const screenPaths = paths.filter((path) => !layouts[path] && !redirects[path]);
+const discoveredPaths = new Set([entry, ...screenPaths]);
 const extraScenarios: Record<string, unknown>[] = [];
 const discoverySources: Record<string, unknown> = Object.fromEntries(
   paths.map((path) => [path, routeFiles[path] ?? { kind: "router" }]),
@@ -179,7 +226,7 @@ const config = {
       join(app, existsSync(join(app, "tsconfig.app.json")) ? "tsconfig.app.json" : "tsconfig.json"),
     ),
   ...screen(entry),
-  scenarios: [...paths.filter((path) => path !== entry).map(screen), ...extraScenarios],
+  scenarios: [...screenPaths.filter((path) => path !== entry).map(screen), ...extraScenarios],
   screenDiscovery: {
     sources: discoverySources,
     unresolved: [...unresolved].sort(),
@@ -187,6 +234,8 @@ const config = {
     mode: paths.length ? "router" : "links",
     router: "vue-router",
     ...(routeModel.length ? { routeModel } : {}),
+    ...(Object.keys(layouts).length ? { layouts } : {}),
+    ...(Object.keys(redirects).length ? { redirects } : {}),
   },
 };
 if (profile.routeSelector !== false) {

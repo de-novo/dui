@@ -1067,7 +1067,53 @@ declare var __duiProbe: {
     return true;
   }
 
-  async function observe(selector: string, delayed: boolean) {
+  function normalizedAssertionText(text: string) {
+    return text.replace(/\s+/g, " ").trim();
+  }
+  function visiblyRendered(el: Element) {
+    return (
+      el instanceof HTMLElement &&
+      el.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+      Array.from(el.getClientRects()).some((rect) => rect.width > 0 && rect.height > 0)
+    );
+  }
+  function screenAssertionEvidence(assertion: unknown) {
+    if (!assertion || typeof assertion !== "object") return undefined;
+    const fact = (assertion as { fact?: unknown }).fact;
+    if (!fact || typeof fact !== "object") return undefined;
+    const kind = (fact as { kind?: unknown }).kind;
+    let matched = false;
+    let visible = false;
+    if (kind === "text") {
+      const wanted = normalizedAssertionText(
+        String((fact as { text?: unknown }).text ?? ""),
+      );
+      if (wanted) {
+        for (const el of Array.from(document.body?.querySelectorAll("*") ?? [])) {
+          const text = normalizedAssertionText(
+            (el instanceof HTMLElement ? el.innerText : el.textContent) ?? "",
+          );
+          if (text === wanted) {
+            matched = true;
+            if (visiblyRendered(el)) visible = true;
+          }
+        }
+      }
+    } else if (kind === "attribute") {
+      const name = String((fact as { name?: unknown }).name ?? "");
+      const value = String((fact as { value?: unknown }).value ?? "");
+      if (name && value) {
+        for (const el of Array.from(document.body?.querySelectorAll(`[${name}]`) ?? [])) {
+          if (el.getAttribute(name) === value) {
+            matched = true;
+            if (visiblyRendered(el)) visible = true;
+          }
+        }
+      }
+    }
+    return { ...(assertion as Record<string, unknown>), matched, visible };
+  }
+  async function observe(selector: string, delayed: boolean, assertion?: unknown) {
     const p = globalThis.__duiProbe;
     if (delayed) await (p?.waitForSample() ?? new Promise((resolve) => setTimeout(resolve, 40)));
     if (!p) return null;
@@ -1120,8 +1166,9 @@ declare var __duiProbe: {
         ? canonical.pathname + canonical.search + canonical.hash
         : null;
     const matches = document.querySelectorAll(selector);
+    const screenAssertion = screenAssertionEvidence(assertion);
     return {
-      ready: matches.length > 0,
+      ready: matches.length > 0 && screenAssertion?.visible !== false,
       selectorVisible: Array.from(matches).some(
         (node) =>
           node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
@@ -1129,6 +1176,7 @@ declare var __duiProbe: {
       ),
       documentStatus: navigation?.responseStatus || null,
       canonicalPath,
+      ...(screenAssertion ? { screenAssertion } : {}),
       ...(root &&
       !root.firstElementChild &&
       !root.textContent?.trim() &&

@@ -1778,12 +1778,17 @@ impl Browser {
             .as_str()
             .ok_or("missing DOM assertion")?;
         let selector = serde_json::to_string(selector)?;
-        let expr = format!("globalThis.__duiRuntime?.observe({selector},false)");
+        let assertion = if spec["screenAssertion"].is_object() {
+            serde_json::to_string(&spec["screenAssertion"])?
+        } else {
+            "null".to_owned()
+        };
+        let expr = format!("globalThis.__duiRuntime?.observe({selector},false,{assertion})");
         let mut v;
         let mut settled = false;
         let mut settle = dui_core::settle::Settle::default();
         // Wait between samples in the page so the CDP loop keeps serving intercepted requests.
-        let delayed = format!("globalThis.__duiRuntime?.observe({selector},true)");
+        let delayed = format!("globalThis.__duiRuntime?.observe({selector},true,{assertion})");
         let mut empty_since = None;
         let budget = Duration::from_millis(
             spec["settleTimeoutMs"]

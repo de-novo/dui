@@ -2,6 +2,19 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ScreenAssertionRequirement {
+    /// The capture is not part of router/screen discovery, so no screen assertion is required.
+    NotRequired,
+    /// The project supplied its own ready selector.
+    ConfiguredSelector,
+    /// The verifier expects runtime evidence for a source-model-derived assertion.
+    Derived,
+    /// Screen discovery requires an assertion, but none was configured or derivable.
+    Missing,
+}
+
 pub struct Intent<'a> {
     pub path: &'a str,
     pub width: u32,
@@ -13,6 +26,7 @@ pub struct Intent<'a> {
     pub expected_api_errors: &'a [Value],
     pub analyzed: bool,
     pub expects_probe: bool,
+    pub screen_assertion: ScreenAssertionRequirement,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -20,6 +34,8 @@ pub struct Intent<'a> {
 pub enum Failure {
     MissingStateAssertion,
     MissingScreenAssertion,
+    /// Runtime evidence did not contain the source-proven screen fact.
+    ScreenAssertionFailed,
     HttpError,
     ApiError,
     /// The page ended on another route than the one requested.
@@ -165,6 +181,12 @@ fn route_reached(requested: &str, observed: &Value) -> bool {
 pub fn screen_evidence(spec: &Value, observed: &Value) -> Value {
     let requested = spec["path"].as_str().unwrap_or("/");
     let configured = spec["hasScreenAssertion"] != false && spec["readySelector"].is_string();
+    let derived = spec["screenAssertion"].is_object();
+    let assertion_ready = if derived {
+        observed["screenAssertion"]["visible"] == true
+    } else {
+        observed["selectorVisible"] == true
+    };
     let heading = observed["renderTree"].as_array().and_then(|tree| {
         tree.iter().find_map(|node| {
             (node["tag"] == "h1" || node["role"] == "heading")
@@ -181,8 +203,8 @@ pub fn screen_evidence(spec: &Value, observed: &Value) -> Value {
                     .is_some_and(|(_, got)| got == fragment)
             })
     });
-    let verified = configured
-        && observed["selectorVisible"] == true
+    let verified = (configured || derived)
+        && assertion_ready
         && observed["ready"] == true
         && observed["settled"] == true
         && observed["documentStatus"]
@@ -199,7 +221,8 @@ pub fn screen_evidence(spec: &Value, observed: &Value) -> Value {
         "routeMatches": route_matches,
         "documentStatus": observed["documentStatus"], "heading": heading, "settled": observed["settled"],
         "selector": spec["readySelector"], "selectorMatched": observed["ready"], "selectorVisible": observed["selectorVisible"],
-        "selectorSource": if configured { "project" } else { "default" },
+        "selectorSource": if derived { "source-model" } else if configured { "project" } else { "default" },
+        "screenAssertion": observed["screenAssertion"],
     })
 }
 
@@ -236,6 +259,11 @@ impl Intent<'_> {
         if !route_reached(self.path, observed) {
             return Some(Failure::Redirected);
         }
+        if self.screen_assertion == ScreenAssertionRequirement::Derived
+            && observed["screenAssertion"]["visible"] != true
+        {
+            return Some(Failure::ScreenAssertionFailed);
+        }
         if observed["ready"] != true {
             return Some(Failure::NotReady);
         }
@@ -251,8 +279,11 @@ impl Intent<'_> {
         if !self.analyzed {
             return Some(Failure::NotAnalyzed);
         }
-        self.unobserved_state(observed)
-            .map(|_| Failure::AssertFailed)
+        if self.unobserved_state(observed).is_some() {
+            return Some(Failure::AssertFailed);
+        }
+        (self.screen_assertion == ScreenAssertionRequirement::Missing)
+            .then_some(Failure::MissingScreenAssertion)
     }
 
     /// The first required request or response check that did not succeed, described.
@@ -348,9 +379,23 @@ impl Intent<'_> {
             Failure::RequestFailed => self.failed_request(observed),
             Failure::NotAnalyzed => Some("compiler diagnostics".to_owned()),
             Failure::AssertFailed => self.unobserved_state(observed),
-            Failure::MissingStateAssertion
-            | Failure::MissingScreenAssertion
-            | Failure::HttpError => None,
+            Failure::ScreenAssertionFailed => {
+                let evidence = &observed["screenAssertion"];
+                let fact = if evidence["fact"]["kind"] == "text" {
+                    format!("text {:?} not visible", evidence["fact"]["text"])
+                } else {
+                    format!(
+                        "attribute {}={:?} not visible",
+                        evidence["fact"]["name"].as_str().unwrap_or("?"),
+                        evidence["fact"]["value"].as_str().unwrap_or("")
+                    )
+                };
+                Some(fact)
+            }
+            Failure::MissingScreenAssertion => {
+                Some("no configured or derivable source-model assertion".to_owned())
+            }
+            Failure::MissingStateAssertion | Failure::HttpError => None,
         };
         match detail {
             Some(detail) => format!("{name}: {detail}"),
@@ -429,6 +474,7 @@ mod tests {
             expected_api_errors: &[],
             analyzed: true,
             expects_probe: true,
+            screen_assertion: ScreenAssertionRequirement::NotRequired,
         };
         let baseline = json!({"ready":true,"width":768,"path":"/grid?item=A","assertions":[true],"slots":{"slot":false},"responses":{"/queue":200},"responseChecks":{"/queue":true},"hits":["branch:false"]});
         assert_eq!(intent.failure(&baseline), None);
@@ -512,6 +558,7 @@ mod tests {
             expected_api_errors: &expected,
             analyzed: true,
             expects_probe: false,
+            screen_assertion: ScreenAssertionRequirement::NotRequired,
         };
         let clean = json!({"ready":true,"width":375,"path":"/account","assertions":[],"slots":{},"responseChecks":{},"apiErrors":{}});
         assert_eq!(intent.failure(&clean), None);
@@ -539,6 +586,7 @@ mod tests {
             expected_api_errors: &[],
             analyzed: true,
             expects_probe: false,
+            screen_assertion: ScreenAssertionRequirement::NotRequired,
         };
         let sample = json!({"ready": true, "width": 375, "path": "/dashboard", "redirectedTo": "/dashboard",
             "responses": {"/": 200}, "renderTree": [{"tag":"main"}], "responseChecks": {}, "assertions": []});
@@ -613,6 +661,7 @@ mod tests {
             expected_api_errors: &[],
             analyzed: true,
             expects_probe: false,
+            screen_assertion: ScreenAssertionRequirement::NotRequired,
         };
         let page_404 = serde_json::json!({
             "ready": true,
