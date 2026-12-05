@@ -214,13 +214,6 @@ export type Messages = {
   commentResolved: string;
   noComments: string;
   commentFailed: string;
-  auditCoverageLabel: (verifiedPct: number, goalPct: number, capturedRenderable: number) => string;
-  auditCapturedCellsLabel: (
-    verified: number,
-    capturedRenderable: number,
-    captured: number,
-    planned: number,
-  ) => string;
   auditOpenCommentsLabel: (count: number) => string;
   selectMapScreen: string;
   mapConnections: string;
@@ -464,14 +457,6 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     commentResolved: "Resolved",
     noComments: "No review comments on this screen yet.",
     commentFailed: "Could not save review comments.",
-    auditCoverageLabel: (verifiedPct, goalPct, capturedRenderable) =>
-      capturedRenderable === 0
-        ? `Coverage not measurable / ${goalPct}% goal`
-        : `Coverage ${verifiedPct.toFixed(1)}% / ${goalPct}% goal`,
-    auditCapturedCellsLabel: (verified, capturedRenderable, captured, planned) =>
-      capturedRenderable === 0
-        ? `No captured renderable cells · ${captured}/${planned} captured`
-        : `${verified}/${capturedRenderable} verified captured renderable · ${captured}/${planned} captured`,
     auditOpenCommentsLabel: (count) => `${count} unresolved`,
     selectMapScreen: "Select a screen",
     mapConnections: "Connections",
@@ -715,14 +700,6 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     commentResolved: "已解决",
     noComments: "此界面暂无评审评论。",
     commentFailed: "无法保存评审评论。",
-    auditCoverageLabel: (verifiedPct, goalPct, capturedRenderable) =>
-      capturedRenderable === 0
-        ? `覆盖率无法计量 / 目标 ${goalPct}%`
-        : `覆盖率 ${verifiedPct.toFixed(1)}% / 目标 ${goalPct}%`,
-    auditCapturedCellsLabel: (verified, capturedRenderable, captured, planned) =>
-      capturedRenderable === 0
-        ? `无已捕获可渲染格 · 已捕获 ${captured}/${planned}`
-        : `已捕获可渲染格验证 ${verified}/${capturedRenderable} · 已捕获 ${captured}/${planned}`,
     auditOpenCommentsLabel: (count) => `${count} 条待处理评论`,
     selectMapScreen: "选择屏幕",
     mapConnections: "连接",
@@ -968,14 +945,6 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     commentResolved: "해결됨",
     noComments: "이 화면에 등록된 코멘트가 없습니다.",
     commentFailed: "코멘트를 불러오거나 저장할 수 없습니다.",
-    auditCoverageLabel: (verifiedPct, goalPct, capturedRenderable) =>
-      capturedRenderable === 0
-        ? `커버리지 측정 불가 / 목표 ${goalPct}%`
-        : `커버리지 ${verifiedPct.toFixed(1)}% / 목표 ${goalPct}%`,
-    auditCapturedCellsLabel: (verified, capturedRenderable, captured, planned) =>
-      capturedRenderable === 0
-        ? `캡처된 렌더 가능 칸 없음 · 캡처 ${captured}/${planned}`
-        : `캡처된 렌더 가능 칸 검증 ${verified}/${capturedRenderable} · 캡처 ${captured}/${planned}`,
     auditOpenCommentsLabel: (count) => `미해결 코멘트 ${count}개`,
     selectMapScreen: "화면 선택",
     mapConnections: "연결선",
