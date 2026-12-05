@@ -812,7 +812,6 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
-    preserve_whitespace: bool,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -820,7 +819,7 @@ fn convert_node(
                 .get("value")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if text.trim().is_empty() && !preserve_whitespace {
+            if text.is_empty() {
                 return None;
             }
             *next_id += 1;
@@ -952,16 +951,7 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| {
-                            convert_node(
-                                child,
-                                next_id,
-                                project,
-                                base_url,
-                                images,
-                                preserve_whitespace,
-                            )
-                        })
+                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1611,15 +1601,8 @@ fn model_with_executed_root(
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
-    let mut root = convert_node(
-        tree,
-        &mut next_id,
-        project,
-        base_url,
-        &images,
-        static_document,
-    )
-    .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut root = convert_node(tree, &mut next_id, project, base_url, &images)
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
