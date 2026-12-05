@@ -192,14 +192,6 @@ if (!window.matchMedia) {
     };
   });
 }
-class NeverObserver {
-  constructor(callback) { this.callback = callback; }
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-  takeRecords() { return []; }
-}
-
 const layoutMeasurements = (() => {
   if (!measurementsPath) return { round: 0, boxes: {} };
   try {
@@ -403,8 +395,341 @@ function installMeasurementBridge() {
   define('ResizeObserver', LayoutResizeObserver);
 }
 installMeasurementBridge();
-if (!window.IntersectionObserver) define('IntersectionObserver', NeverObserver);
+
+function intersectionRectFor(element, api) {
+  const found = measurementBoxFor(element);
+  const useVisual = found.box && transformNeedsVisualRect(element);
+  const box = useVisual && found.box.visualStatus === 'unresolved' ? null : found.box;
+  if (!box) {
+    recordMeasurementRead(element, api, { ...found, box });
+    return null;
+  }
+  const visual = useVisual && box.visualStatus !== 'unresolved';
+  const rect = rectObject(
+    visual ? (box.visualX ?? box.x) : box.x,
+    visual ? (box.visualY ?? box.y) : box.y,
+    visual ? (box.visualWidth ?? box.width) : box.width,
+    visual ? (box.visualHeight ?? box.height) : box.height,
+  );
+  recordMeasurementRead(element, api, { ...found, box }, rectMeasurementAnswer(rect));
+  return rect;
+}
+function parseIntersectionMargin(text, rootRect) {
+  const raw = String(text ?? '0px').trim() || '0px';
+  const parts = raw.split(/\s+/);
+  if (parts.length < 1 || parts.length > 4) return null;
+  const values = [];
+  for (const part of parts) {
+    const match = /^(-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))(px|%)$/.exec(part);
+    if (!match) return null;
+    values.push({ value: Number(match[1]), unit: match[2] });
+  }
+  const expanded = [
+    values[0],
+    values[1] ?? values[0],
+    values[2] ?? values[0],
+    values[3] ?? values[1] ?? values[0],
+  ];
+  const resolved = expanded.map((entry, index) => {
+    if (entry.unit === 'px') return entry.value;
+    const basis = index % 2 === 0 ? rootRect.height : rootRect.width;
+    return (entry.value / 100) * basis;
+  });
+  return { top: resolved[0], right: resolved[1], bottom: resolved[2], left: resolved[3] };
+}
+function rectangleIntersection(target, root) {
+  const left = Math.max(target.left, root.left);
+  const top = Math.max(target.top, root.top);
+  const right = Math.min(target.right, root.right);
+  const bottom = Math.min(target.bottom, root.bottom);
+  const widthValue = right - left;
+  const heightValue = bottom - top;
+  if (widthValue < 0 || heightValue < 0) return rectObject(0, 0, 0, 0);
+  return rectObject(left, top, Math.max(0, widthValue), Math.max(0, heightValue));
+}
+function computeIntersection(element, root, rootMargin, api) {
+  const targetRect = intersectionRectFor(element, api);
+  if (!targetRect) return { status: 'unknown' };
+  let rootRect;
+  if (root && root.nodeType === 1 && root !== window.document.documentElement) {
+    rootRect = intersectionRectFor(root, `${api}:root`);
+  } else {
+    rootRect = rectObject(0, 0, width, height);
+  }
+  if (!rootRect) return { status: 'unknown' };
+  const margin = parseIntersectionMargin(rootMargin, rootRect);
+  if (!margin) return { status: 'unknown' };
+  const expandedRoot = rectObject(
+    rootRect.x - margin.left,
+    rootRect.y - margin.top,
+    rootRect.width + margin.left + margin.right,
+    rootRect.height + margin.top + margin.bottom,
+  );
+  const intersectionRect = rectangleIntersection(targetRect, expandedRoot);
+  const targetArea = targetRect.width * targetRect.height;
+  const intersectionArea = intersectionRect.width * intersectionRect.height;
+  const edgeIntersecting = intersectionRect.width >= 0 && intersectionRect.height >= 0
+    && targetRect.left <= expandedRoot.right && targetRect.right >= expandedRoot.left
+    && targetRect.top <= expandedRoot.bottom && targetRect.bottom >= expandedRoot.top;
+  const intersectionRatio = targetArea > 0 ? Math.min(1, intersectionArea / targetArea) : 0;
+  return {
+    status: edgeIntersecting ? 'intersecting' : 'not-intersecting',
+    targetRect,
+    rootRect: expandedRoot,
+    intersectionRect,
+    intersectionRatio,
+    isIntersecting: edgeIntersecting,
+  };
+}
+class LayoutIntersectionObserver {
+  constructor(callback, options = {}) {
+    this.callback = callback;
+    this.root = options?.root ?? null;
+    this.rootMargin = options?.rootMargin ?? '0px';
+    this.thresholds = Array.isArray(options?.threshold)
+      ? options.threshold.map(Number).filter(Number.isFinite)
+      : [Number(options?.threshold ?? 0)].filter(Number.isFinite);
+    if (!this.thresholds.length) this.thresholds = [0];
+    this.observed = new Set();
+  }
+  observe(element) {
+    if (!element || this.observed.has(element)) return;
+    this.observed.add(element);
+    queueMicrotask(() => this.deliver(element));
+  }
+  unobserve(element) {
+    this.observed.delete(element);
+  }
+  disconnect() {
+    this.observed.clear();
+  }
+  takeRecords() { return []; }
+  deliver(element) {
+    if (!this.observed.has(element)) return;
+    const result = computeIntersection(element, this.root, this.rootMargin, 'IntersectionObserver');
+    if (result.status === 'unknown') return;
+    const isIntersecting = result.isIntersecting;
+    const entry = {
+      time: 0,
+      target: element,
+      boundingClientRect: result.targetRect,
+      rootBounds: result.rootRect,
+      intersectionRect: result.intersectionRect,
+      intersectionRatio: result.intersectionRatio,
+      isIntersecting,
+    };
+    try {
+      this.callback([entry], this);
+    } catch (error) {
+      errors.push({ type: 'intersection-observer-error', message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+}
+define('IntersectionObserver', LayoutIntersectionObserver);
 if (!window.MutationObserver) missingBrowserApis.push('MutationObserver');
+
+const imageStates = new WeakMap();
+const imageNetworkLedger = new Set();
+function imageEvidenceState(element) {
+  return imageStates.get(element) ?? { status: 'pending', intersection: 'unknown', reason: 'not-requested' };
+}
+function serializedImageEvidence(element) {
+  const state = imageEvidenceState(element);
+  return {
+    src: state.src,
+    srcset: state.srcset,
+    loading: state.loading,
+    status: state.status,
+    intersection: state.intersection,
+    reason: state.reason,
+    naturalWidth: state.status === 'loaded' ? state.width : 0,
+    naturalHeight: state.status === 'loaded' ? state.height : 0,
+  };
+}
+function noteImageNetwork(status, url, extra = {}) {
+  const key = `${status}\0${url}\0${extra.source ?? ''}`;
+  if (imageNetworkLedger.has(key)) return;
+  imageNetworkLedger.add(key);
+  network[status].push({ url, type: 'image', ...extra });
+}
+function pngImageDimensions(bytes) {
+  if (bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+function gifImageDimensions(bytes) {
+  if (bytes.length < 10 || bytes.toString('ascii', 0, 3) !== 'GIF') return null;
+  return { width: bytes.readUInt16LE(6), height: bytes.readUInt16LE(8) };
+}
+function jpegImageDimensions(bytes) {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = bytes[offset + 1];
+    const length = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return { width: bytes.readUInt16BE(offset + 7), height: bytes.readUInt16BE(offset + 5) };
+    }
+    offset += 2 + Math.max(2, length);
+  }
+  return null;
+}
+function svgImageDimensions(bytes) {
+  const text = bytes.toString('utf8', 0, Math.min(bytes.length, 65536));
+  const tag = /<svg\b([^>]*)>/i.exec(text)?.[1];
+  if (!tag) return null;
+  const attr = (name) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, 'i').exec(tag)?.[1];
+  const length = (value) => {
+    const match = /^\s*([0-9]+(?:\.[0-9]+)?)\s*(?:px)?\s*$/i.exec(String(value ?? ''));
+    return match ? Number(match[1]) : null;
+  };
+  const width = length(attr('width'));
+  const height = length(attr('height'));
+  if (width && height) return { width, height };
+  const viewBox = attr('viewBox')?.trim().split(/[\s,]+/).map(Number);
+  if (viewBox?.length === 4 && viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0) {
+    return { width: viewBox[2], height: viewBox[3] };
+  }
+  return null;
+}
+function imageDimensions(bytes, type) {
+  if (!bytes?.length) return null;
+  if (type?.includes('png')) return pngImageDimensions(bytes);
+  if (type?.includes('gif')) return gifImageDimensions(bytes);
+  if (type?.includes('jpeg') || type?.includes('jpg')) return jpegImageDimensions(bytes);
+  if (type?.includes('svg')) return svgImageDimensions(bytes);
+  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes);
+}
+function imageBytesFromDataUrl(src) {
+  if (!src.startsWith('data:image/')) return null;
+  const comma = src.indexOf(',');
+  if (comma < 0) return null;
+  const metadata = src.slice(5, comma);
+  const body = src.slice(comma + 1);
+  try {
+    return {
+      bytes: metadata.includes(';base64') ? Buffer.from(body, 'base64') : Buffer.from(decodeURIComponent(body), 'utf8'),
+      contentType: metadata.split(';')[0] || 'application/octet-stream',
+    };
+  } catch {
+    return null;
+  }
+}
+function settleImage(element, token, outcome) {
+  const state = imageStates.get(element);
+  if (!state || state.token !== token) return;
+  if (outcome.loaded) {
+    state.status = 'loaded';
+    state.width = outcome.dimensions?.width ?? 0;
+    state.height = outcome.dimensions?.height ?? 0;
+    state.reason = outcome.dimensions ? 'loaded' : 'loaded-dimensions-unknown';
+    element.dispatchEvent(new window.Event('load'));
+  } else if (outcome.failed) {
+    state.status = 'failed';
+    state.reason = outcome.reason ?? 'failed';
+    element.dispatchEvent(new window.Event('error'));
+  }
+}
+function requestImage(element, src, token) {
+  const declaredExact = resourceEntry(src);
+  const declared = answerDeclaredResource(src);
+  const local = resolveLocal(src);
+  const data = imageBytesFromDataUrl(src);
+  let outcome = null;
+  if (declared.failed) {
+    noteImageNetwork('failed', src, { source: 'declared' });
+    outcome = { failed: true, reason: 'declared-failure' };
+  } else if (data) {
+    noteImageNetwork('answered', src.slice(0, 128), { source: 'data-url' });
+    outcome = { loaded: true, dimensions: imageDimensions(data.bytes, data.contentType) };
+  } else if (declared.response) {
+    noteImageNetwork('answered', src, { source: 'declared' });
+    outcome = { loaded: true, dimensions: null };
+  } else if (local) {
+    try {
+      const bytes = readFileSync(local);
+      noteImageNetwork('answered', src, { source: 'local-file', file: local });
+      outcome = { loaded: true, dimensions: imageDimensions(bytes, contentType(local)) };
+    } catch {
+      outcome = { failed: true, reason: 'local-file-unreadable' };
+    }
+  } else if (declaredExact === 'loaded') {
+    noteImageNetwork('answered', src, { source: 'declared' });
+    outcome = { loaded: true, dimensions: null };
+  } else {
+    noteImageNetwork('pending', src, { source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable' });
+    return;
+  }
+  scheduleVirtual(() => settleImage(element, token, outcome), 0, [], false);
+}
+function processImage(element) {
+  if (!element || element.localName !== 'img') return;
+  const src = element.getAttribute('src') ?? '';
+  const srcset = element.getAttribute('srcset') ?? '';
+  const loading = (element.getAttribute('loading') ?? '').toLowerCase();
+  const prior = imageStates.get(element);
+  if (prior?.src === src && prior?.srcset === srcset && prior?.loading === loading) return;
+  const token = (prior?.token ?? 0) + 1;
+  const state = {
+    token,
+    src,
+    srcset,
+    loading,
+    status: 'pending',
+    intersection: loading === 'lazy' ? 'unknown' : 'not-applicable',
+    reason: src ? 'pending' : 'no-src',
+    width: 0,
+    height: 0,
+  };
+  imageStates.set(element, state);
+  if (!src && !srcset) return;
+  if (srcset) {
+    state.reason = 'srcset-selection-unknown';
+    return;
+  }
+  if (loading === 'lazy') {
+    const intersection = computeIntersection(element, null, '0px', 'lazy-image');
+    state.intersection = intersection.status;
+    if (intersection.status !== 'intersecting') {
+      state.reason = intersection.status === 'unknown' ? 'intersection-unknown' : 'outside-viewport';
+      return;
+    }
+  }
+  requestImage(element, src, token);
+}
+if (window.HTMLImageElement) {
+  for (const [name, pick] of Object.entries({
+    complete(element, state) { return !state.src || state.status === 'loaded' || state.status === 'failed'; },
+    naturalWidth(element, state) { return state.status === 'loaded' ? state.width : 0; },
+    naturalHeight(element, state) { return state.status === 'loaded' ? state.height : 0; },
+    currentSrc(element, state) { return state.src ? new URL(state.src, baseUrl).href : ''; },
+  })) {
+    Object.defineProperty(window.HTMLImageElement.prototype, name, {
+      configurable: true,
+      get() { return pick(this, imageEvidenceState(this)); },
+    });
+  }
+  const imageObserver = new window.MutationObserver((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
+      for (const node of record.addedNodes ?? []) {
+        if (node?.nodeType !== 1) continue;
+        if (node.localName === 'img') processImage(node);
+        if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processImage(image);
+      }
+    }
+  });
+  imageObserver.observe(window.document, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src', 'srcset', 'loading'],
+  });
+  for (const image of window.document.querySelectorAll('img')) processImage(image);
+}
 // jsdom has no raster canvas. The execution spike needs the DOM tree, not pixels;
 // a bounded no-op context lets canvas libraries finish their initial commit without
 // pretending that any pixel or measurement evidence exists.
@@ -972,6 +1297,7 @@ function serializeElements() {
       attributes: attrs,
       text: nodeText(element),
       xpath: xpath(element),
+      image: element.localName === 'img' ? serializedImageEvidence(element) : undefined,
       provenance: provenanceFor(element),
       depth,
     });
@@ -1193,6 +1519,9 @@ for (let round = 0; round < 4; round += 1) {
 }
 
 const elements = serializeElements();
+const images = elements
+  .filter((element) => element.tag === 'img' && element.image)
+  .map((element) => ({ xpath: element.xpath, ...element.image }));
 const result = {
   input: { html: path.resolve(htmlPath), root, projectRoot, baseUrl, width, height, fixedNow, seed, measurementRound: layoutMeasurements.round },
   settled: moduleError === null,
@@ -1205,6 +1534,7 @@ const result = {
   mount: mountEvidence(),
   html: window.document.documentElement.outerHTML,
   elements,
+  images,
   tree: serializeDocumentTree(),
   measurementReads: {
     round: layoutMeasurements.round,

@@ -408,6 +408,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 return Err(failure(2, "--language must be a BCP 47 tag"));
             }
             cli_language = Some(value.to_owned());
+            execute.language = Some(value.to_owned());
         } else if arg == "--resource-availability" {
             let Some(value) = iter.next().and_then(|v| v.to_str()) else {
                 return Err(failure(2, "missing value for --resource-availability"));

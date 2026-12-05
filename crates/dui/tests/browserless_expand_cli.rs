@@ -135,7 +135,7 @@ fn execute_is_explicit_deterministic_materializes_images_and_leaves_unknown_pend
         serde_json::from_slice(&fs::read(report).expect("execution report")).expect("report json");
     assert_eq!(
         report["network"]["pending"].as_array().map(Vec::len),
-        Some(1)
+        Some(2)
     );
     assert_eq!(report["settled"], true);
 }
@@ -473,4 +473,42 @@ observer.observe(box);
         text.contains("\"value\":\"100\"") || text.contains("\"value\": \"100\""),
         "{text}"
     );
+}
+
+#[test]
+fn cli_language_reaches_navigator_and_intl_inside_execution() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const text = [
+  navigator.language,
+  navigator.languages.join(','),
+  new Intl.DateTimeFormat().resolvedOptions().locale,
+  new Intl.NumberFormat().resolvedOptions().locale,
+].join('|');
+root.setAttribute('data-language-evidence', text);
+root.textContent = text;
+document.body.appendChild(root);
+"#,
+    );
+    let out = directory.path().join("language-execution.json");
+    let report = directory.path().join("language-execution-report.json");
+    let (response, stderr) = run_expand(
+        directory.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("utf-8 report path"),
+            "--language",
+            "ko-KR",
+        ],
+    );
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("ko-KR|ko-KR|ko-KR|ko-KR"), "{expanded}");
 }

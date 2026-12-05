@@ -27,6 +27,7 @@ pub struct ExecuteOptions {
     pub timeout_ms: Option<u64>,
     pub memory_mebibytes: Option<u64>,
     pub report_path: Option<PathBuf>,
+    pub language: Option<String>,
 }
 
 pub struct ExecutionPreparation {
@@ -561,11 +562,22 @@ fn rewrite_url_value(value: &str, base_url: &str) -> String {
     value.to_owned()
 }
 
+fn execution_image_evidence(execution: &Value) -> std::collections::BTreeMap<String, Value> {
+    execution
+        .get("images")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|image| Some((image.get("xpath")?.as_str()?.to_owned(), image.clone())))
+        .collect()
+}
+
 fn convert_node(
     node: &Value,
     next_id: &mut u64,
     project: Option<&Path>,
     base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -593,6 +605,30 @@ fn convert_node(
                     "data-dui-execution-xpath".into(),
                     literal(Value::String(xpath.to_owned())),
                 );
+                if node.get("tag").and_then(Value::as_str) == Some("img")
+                    && let Some(image) = images.get(xpath).and_then(Value::as_object)
+                {
+                    if let Some(status) = image.get("status").and_then(Value::as_str) {
+                        props.insert(
+                            "data-dui-image-status".into(),
+                            literal(Value::String(status.to_owned())),
+                        );
+                    }
+                    if let Some(intersection) = image.get("intersection").and_then(Value::as_str)
+                        && intersection != "not-applicable"
+                    {
+                        props.insert(
+                            "data-dui-lazy-intersection".into(),
+                            literal(Value::String(intersection.to_owned())),
+                        );
+                    }
+                    if let Some(reason) = image.get("reason").and_then(Value::as_str) {
+                        props.insert(
+                            "data-dui-image-reason".into(),
+                            literal(Value::String(reason.to_owned())),
+                        );
+                    }
+                }
             }
             if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
                 && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
@@ -679,7 +715,7 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url))
+                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1070,7 +1106,8 @@ fn model_with_executed_root(
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let mut next_id = 0u64;
-    let root = convert_node(tree, &mut next_id, project, base_url)
+    let images = execution_image_evidence(execution);
+    let root = convert_node(tree, &mut next_id, project, base_url, &images)
         .ok_or_else(|| "execution output tree is not an element".to_owned())?;
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
@@ -1779,7 +1816,14 @@ pub fn prepare_model(
                 .into(),
         ));
     }
-    let (_state_name, worker_state) = worker_state(inputs, state);
+    let (_state_name, mut worker_state) = worker_state(inputs, state);
+    if let Some(language) = options.language.as_deref()
+        && let Some(environment) = worker_state
+            .get_mut("environment")
+            .and_then(Value::as_object_mut)
+    {
+        environment.insert("language".into(), Value::String(language.to_owned()));
+    }
     let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
     let memory = options
         .memory_mebibytes
