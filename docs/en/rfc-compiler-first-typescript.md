@@ -152,3 +152,16 @@ The maintainer decided on 2026-12-04, answering the questions in §11:
 | Priority | **Built-CSS cascade proofs first.** They are the dominant unresolved family in the measurements in §4–§5. The overlay follows, starting with slot types and object shapes for type-derived input states. A mock-state prioritization rule must land with it so richer shapes cannot crowd out existing review states (the spike dropped Obora `mock:LoginPage.bag-object` under the 512-unit budget). |
 
 Corollary for adapter work: new syntax-shape rules that simulate application behavior are accepted only when a measured screen exercises them. Values that depend on runtime behavior are offered as selectable states (type-derived inputs, project-declared states) rather than simulated. **Amended 2026-12-04 ([#762](https://github.com/de-novo/dui/issues/762)):** on the web, such values are computed by executing the app's built JS under the selected state in dui's browserless runtime. The compiler overlay still supplies types for the state space and for input mocks.
+
+
+## 13. Implementation outcome
+
+Measured on Obora with the production release build at the TypeScript 7.0.2 input (2026-12-05):
+
+- Compiler overlay: 463 compiler-origin slot types and 520-plus compiler-origin item schemas in the stored source model; one measured run produced 580 item schemas after whole-props object properties were resolved correctly. Examples include `LoginPage.bag` as an object schema, `LoginPage.consent` as `false | true`, `LoginCard.step` as `"email" | "otp"`, and `AppShell.session` as the named session property rather than the whole props object.
+- Review states: 710 total states, 668 single-input type-derived states, and the existing `mock:LoginPage.bag-object` state is preserved byte-for-byte against the 2026-12-05 main baseline. The default state is unchanged.
+- Static-site cost: `dui map` on the static HTML dui site remains 0.11 s with a main release binary versus 0.12 s with the overlay build; the TypeScript service does not engage there.
+- Memory: TypeScript project open plus the 1024-position batch peaks at about 892–924 MiB in the service process tree. The production default memory cap is therefore 1024 MiB (`DUI_TS_ORACLE_MEMORY_MB`); exceeding it remains unavailable evidence and falls back to syntax.
+- Service batch shape: the official checker's batched position API answers all 1024 Obora positions in one request. Direct binding positions avoid materializing and traversing AST node objects; whole-props object positions are resolved through checker property symbols.
+
+The full harness v2 before/after matrix and the 10-save Obora hot-reload percentile matrix are still release-measurement inputs to the final merge decision rather than completed evidence at this commit.
