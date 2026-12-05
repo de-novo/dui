@@ -38,6 +38,8 @@ cd adapters/render-macos
 swift build
 ```
 
+Pull requests that touch `adapters/render-macos` run `swift test --package-path adapters/render-macos` on a macOS runner ([workflow](../../.github/workflows/render-macos.yml)). The test run builds every product, including `dui-coretext-measurer`, so a compile error in shared sources fails the check.
+
 Build the standalone source-model validator:
 
 ```sh
