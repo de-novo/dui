@@ -1794,6 +1794,199 @@ fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
 }
 
 #[test]
+fn decomposed_background_shorthand_resets_color_and_tile_scalars() {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("background", "background-color"),
+            declaration("tileWidth", "background-size"),
+            declaration("tileHeight", "background-size"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut background_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    background_rule["declarations"] = json!([{
+        "cssProperty":"background","important":false,
+        "longhands":[{"cssProperty":"background-position","value":{"kind":"unresolved","text":"0 0","reason":"Cannot determine style value locally from built CSS"}}],
+        "omittedLonghandResets":[
+            {"cssProperty":"background-color","value":{"kind":"color","value":"#00000000"}},
+            {"cssProperty":"background-image","value":{"kind":"fillLayers","layers":[]}},
+            {"cssProperty":"background-size","value":{"kind":"keyword","value":"auto"}}
+        ],
+        "from":{"syntax":"stylesheet","text":"background:0 0","location":location()}
+    }]);
+    let expanded = expand(&model(root, vec![background_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(target.style.iter().any(|declaration| {
+        declaration.property == sm::StyleProperty::Background
+            && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#00000000")
+    }), "{target:#?}");
+    assert!(
+        !target.style.iter().any(|declaration| matches!(
+            declaration.property,
+            sm::StyleProperty::TileWidth | sm::StyleProperty::TileHeight
+        )),
+        "background-size:auto has no explicit tile scalar: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_single_shadow_projects_legacy_scalar_parts() {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("boxShadow", "box-shadow"),
+            declaration("shadowX", "box-shadow"),
+            declaration("shadowY", "box-shadow"),
+            declaration("shadowBlur", "box-shadow"),
+            declaration("shadowSpread", "box-shadow"),
+            declaration("shadowColor", "box-shadow"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let shadow_rule = rule(
+        "r-shadow",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "box-shadow",
+        vec![
+            json!({"cssProperty":"box-shadow","value":{"kind":"unresolved","text":"var(--shadow)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let mut source = model(root, vec![shadow_rule], vec![]);
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = vec![registered_property(
+        "--shadow",
+        "*",
+        false,
+        Some("0 18px 48px rgba(0, 0, 0, 0.45)"),
+    )];
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let value_of = |property| {
+        target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| &declaration.value)
+    };
+    for (property, expected) in [
+        (sm::StyleProperty::ShadowX, 0.0),
+        (sm::StyleProperty::ShadowY, 18.0),
+        (sm::StyleProperty::ShadowBlur, 48.0),
+        (sm::StyleProperty::ShadowSpread, 0.0),
+    ] {
+        assert!(
+            matches!(value_of(property), Some(sm::StyleValue::Length { value, .. }) if (*value - expected).abs() < 0.001),
+            "{property:?} did not project: {target:#?}"
+        );
+    }
+    assert!(
+        matches!(
+            value_of(sm::StyleProperty::ShadowColor),
+            Some(sm::StyleValue::Color { .. })
+        ),
+        "shadow color did not project: {target:#?}"
+    );
+}
+
+#[test]
+fn independent_translate_property_is_completed_as_a_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let translate_rule = rule(
+        "r-translate",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "translate",
+        vec![
+            json!({"cssProperty":"translate","value":{"kind":"unresolved","text":"var(--x) var(--y)","reason":"CSS custom property depends on the element cascade environment"}}),
+        ],
+        json!(null),
+    );
+    let mut source = model(root, vec![translate_rule], vec![]);
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("cascade")
+        .registered_properties = vec![
+        registered_property("--x", "*", false, Some("0")),
+        registered_property("--y", "*", false, Some("-50%")),
+    ];
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let transform = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Transform);
+    assert!(
+        matches!(transform.map(|declaration| &declaration.value), Some(sm::StyleValue::Transforms { operations }) if operations.len() == 1),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn winning_transform_none_computes_the_initial_absent_transform() {
+    let target_node = element("target@0", "div", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let lower = rule(
+        "r000001",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "transform",
+        vec![
+            json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"scale":{"x":2.0,"y":2.0}}]}}),
+        ],
+        json!(null),
+    );
+    let none = rule(
+        "r000002",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "transform",
+        vec![
+            json!({"cssProperty":"transform","value":{"kind":"unresolved","text":"none","reason":"Unsupported CSS value"}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![lower, none], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::Transform),
+        "{target:#?}"
+    );
+}
+
+#[test]
 fn invalid_at_computed_value_time_removes_the_declaration() {
     let custom = custom_rule(
         "r1",
@@ -2141,6 +2334,35 @@ fn host_selectors_do_not_match_the_original_document_tree() {
     assert!(
         matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 12.0),
         "{target:#?}"
+    );
+}
+
+#[test]
+fn unfocused_initial_state_rejects_a_focus_challenger() {
+    let base_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let focus_rule = rule(
+        "r2",
+        ".card:focus",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "input", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![base_rule, focus_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the initial unfocused state keeps the normal winner: {target:#?}"
     );
 }
 
@@ -2976,6 +3198,29 @@ fn fill_layers(target: &sm::Element) -> Option<&sm::StyleValue> {
         .iter()
         .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
         .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn built_background_clip_completes_the_background_model_property() {
+    let mut clip_rule = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 0.0);
+    clip_rule["declarations"] = json!([{
+        "cssProperty":"background-clip","important":false,
+        "longhands":[{"cssProperty":"background-clip","value":{"kind":"keyword","value":"padding-box"}}],
+        "omittedLonghandResets":[],
+        "from":{"syntax":"stylesheet","text":"background-clip:padding-box","location":location()}
+    }]);
+    let target_decl = declaration("backgroundClip", "background-clip");
+    let target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![clip_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BackgroundClip
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "padding-box")
+        }),
+        "background-clip must be representable independently of image fill layers: {target:#?}"
+    );
 }
 
 #[test]

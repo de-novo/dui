@@ -393,6 +393,8 @@ pub(crate) fn integrate_extraction(
     let model = &extraction.model;
     analysis::store_serialized(&out.join("source-model.json"), &model)?;
     copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
+    crate::tsx_map::copy_font_assets(project, out, &extraction.model)
+        .map_err(|e| failure(2, &e))?;
 
     let projection = project_model(model);
     let source_entry = project_relative_entry(project, entry);
@@ -527,6 +529,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         fs::create_dir_all(out).map_err(io)?;
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
+        crate::tsx_map::copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
@@ -538,6 +541,46 @@ mod tests {
     use super::*;
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
+
+    #[test]
+    fn local_font_bytes_are_copied_into_an_html_archive() {
+        let project = tempfile::tempdir().expect("project");
+        let out = tempfile::tempdir().expect("out");
+        let mut font = b"wOF2".to_vec();
+        font.extend(std::iter::repeat_n(4u8, 32));
+        fs::write(project.path().join("mark.woff2"), &font).expect("font");
+        fs::write(
+            project.path().join("style.css"),
+            r#"@font-face{font-family:"Archive Sans";src:url("./mark.woff2") format("woff2");font-weight:400}html{color:black}"#,
+        )
+        .expect("css");
+        fs::write(
+            project.path().join("index.html"),
+            r#"<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><p>Mark</p></body></html>"#,
+        )
+        .expect("html");
+        let extraction =
+            dui_lang_html::extract_with_assets(project.path(), Path::new("index.html"))
+                .expect("extract");
+        fs::write(out.path().join("graph.json"), r#"{"nodes":[],"edges":[]}"#).expect("graph");
+        let mut report = json!({});
+        if let Err((_, error)) = integrate_extraction(
+            project.path(),
+            Path::new("index.html"),
+            &extraction,
+            out.path(),
+            &mut report,
+            &[],
+        ) {
+            panic!("integrate failed: {error}");
+        }
+        let document = extraction.model.document_style.expect("document");
+        let asset = match &document.font_faces[0].sources[0] {
+            dui_core::source_model::FontSource::Asset { asset, .. } => asset,
+            other => panic!("external source: {other:?}"),
+        };
+        assert_eq!(fs::read(out.path().join(asset)).expect("asset"), font);
+    }
 
     fn read_request(stream: &TcpStream) {
         stream

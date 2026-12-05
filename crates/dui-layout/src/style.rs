@@ -378,6 +378,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::AlignSelf => "alignSelf",
             sm::StyleProperty::AlignContent => "alignContent",
             sm::StyleProperty::FillLayers => "fillLayers",
+            sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
         }
     }

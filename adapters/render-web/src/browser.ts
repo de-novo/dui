@@ -1296,6 +1296,7 @@ function applyResolvedStyle(
   setLength("outline-offset", "outlineOffset");
 
   if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+  setKeyword("background-clip", "backgroundClip");
 
   const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
   const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };

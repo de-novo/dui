@@ -38,6 +38,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("left", P::Left),
     ("z-index", P::ZIndex),
     ("background-image", P::FillLayers),
+    ("background-clip", P::BackgroundClip),
     ("background-image", P::DotRadius),
     ("background-image", P::DotColor),
     ("background-size", P::TileWidth),
@@ -264,9 +265,10 @@ pub fn affected(name: &str) -> Vec<P> {
         "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
         "background-image" => return vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => return vec![P::FillLayers, P::TileWidth, P::TileHeight],
-        "background-position" | "background-repeat" | "background-origin" | "background-clip" => {
+        "background-position" | "background-repeat" | "background-origin" => {
             return vec![P::FillLayers];
         }
+        "background-clip" => return vec![P::FillLayers, P::BackgroundClip],
         "box-shadow" => {
             return vec![P::BoxShadow];
         }
@@ -304,6 +306,7 @@ pub fn affected(name: &str) -> Vec<P> {
         "background" => vec![
             P::Background,
             P::FillLayers,
+            P::BackgroundClip,
             P::DotRadius,
             P::DotColor,
             P::TileWidth,
