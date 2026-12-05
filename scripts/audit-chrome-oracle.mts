@@ -957,6 +957,49 @@ function main(): void {
     if (!pair.tagMatch) continue;
     const styles = effectiveStyles(element, scheme, chrome.viewport?.width, rootFontSize);
     const activeProperties = new Set<string>(styles.keys());
+    const chromeBackgroundImage = dom.computed?.backgroundImage;
+    const chromeBackgroundSize = dom.computed?.backgroundSize;
+    if (
+      typeof chromeBackgroundImage === "string" &&
+      chromeBackgroundImage !== "" &&
+      chromeBackgroundImage !== "none" &&
+      !activeProperties.has("fillLayers") &&
+      !(activeProperties.has("dotColor") && activeProperties.has("dotRadius"))
+    ) {
+      counts.missing += 1;
+      const droppedRules = [
+        ...droppedRulesFor(
+          model,
+          element,
+          "background-image",
+          scheme,
+          chrome.viewport?.width,
+          rootFontSize,
+        ),
+        ...droppedRulesFor(
+          model,
+          element,
+          "background-size",
+          scheme,
+          chrome.viewport?.width,
+          rootFontSize,
+        ),
+      ];
+      if (droppedRules.length > 0) counts.dropped += 1;
+      rows.push({
+        elementIndex: index,
+        nodeId: element.id,
+        tag: element.tag,
+        property: "fillLayers",
+        cssProperty: "backgroundImage+backgroundSize",
+        chrome: `${chromeBackgroundImage}
+${chromeBackgroundSize ?? "auto"}`,
+        outcome: droppedRules.length > 0 ? "dropped" : "missing",
+        droppedRuleIds: droppedRules.map((rule: Json) => rule.id),
+        initial: "none",
+        alignmentConfidence: pair.confidence,
+      });
+    }
     for (const missingProperty of missingAuditProperties) {
       if (declarationCovers(activeProperties, missingProperty)) continue;
       const chromeValue = dom.computed?.[missingProperty.cssProperty];
