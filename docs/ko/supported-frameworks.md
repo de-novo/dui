@@ -43,7 +43,7 @@
 
 스타일 난이도:
 
-- 쉬움: Tailwind 클래스, SwiftUI modifier, Compose Modifier, 인라인 스타일은 바로 매핑한다.
+- 증명된 소스 사실, 인라인 스타일, 표준 CSS declaration은 바로 매핑한다. 웹에서 CSS 증거는 compiled/built CSS artifact에서만 오며, 어떤 스타일링 라이브러리에도 parser, palette, special case를 두지 않는다.
 - 보통: 테마, 디자인 토큰, CSS 변수는 정의 파일에서 해석한다.
 - 어려움: CSS 파일과 CSS Modules는 캐스케이드, 우선순위, 미디어 쿼리가 필요하다. 브라우저 없는 가벼운 CSS 해석기가 이를 근사한다. 런타임 CSS-in-JS 값은 슬롯처럼 다룬다.
 

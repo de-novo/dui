@@ -25,7 +25,7 @@
 | 参考示例 | [`fixtures/source-model/src/`](../../fixtures/source-model/src/) 中 TSX 源码对应的 [`fixtures/source-model/model.json`](../../fixtures/source-model/model.json) |
 | 检查 | `npm run check:source-model` |
 
-运行 `dui model PROJECT ENTRY.tsx`，从 TSX 入口及其相对导入生成 schema v1 JSON。可用 `dui model fixtures/source-model src/App.tsx` 运行示例。适配器读取具名函数和箭头函数组件、解构的 props、本地状态、已声明的调用返回类型、JSX 分支和列表模板、React Router 路由和链接、内联样式，以及导入 Tailwind CSS 的项目中的常见工具类。CSS Modules、未支持的类和动态表达式保留原文。无需安装项目依赖、类型检查器或浏览器。
+运行 `dui model PROJECT ENTRY.tsx`，从 TSX 入口及其相对导入生成 schema v1 JSON。可用 `dui model fixtures/source-model src/App.tsx` 运行示例。适配器读取具名函数和箭头函数组件、解构的 props、本地状态、已声明的调用返回类型、JSX 分支和列表模板、React Router 路由和链接、内联样式，以及 class 证据。Web 样式值只能由 compiled 或 built CSS 证明，不得把样式库源码当作构建后的样式表解析。运行时 class 列表和其他 runtime-computed 值来自按 #762 执行应用构建后的 client JS。CSS Modules、未支持的类和动态表达式保留原文。无需安装项目依赖、类型检查器或浏览器。
 
 字面量的 URL 查询选择也是源码证据。当严格的 `URLSearchParams` 相等判断控制一个能解析为单个组件的分支时，适配器会记录 `/` 或 `/?name=value` 屏幕。选择这些组件的字面量动态导入也会作为源码读取。`?name=value` 或 `?` 这类仅含查询串的链接，只有在源屏幕是根查询屏幕且目标存在时才解析；运行时条件和 `history` 写入保持为不透明或未解析。
 
@@ -247,7 +247,7 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 当条件的所有字段都成立时条件成立：`minWidth` 和 `maxWidth`（length）、`interaction`（`hover`、`focus`、`pressed`、`disabled`）、`colorScheme`（`light`、`dark`），以及必须为真的表达式 `expr`。适配器看到但无法映射到属性的样式（例如 CSS Module 类）连同其 `syntax`、`text`、`reason` 和 `location` 放入 `unresolvedStyle`。浏览器永远不会填补它。
 
-参考示例映射简单语法：Tailwind 类和内联样式。Tailwind 的 spacing 步长记录为解析后的长度。中等和困难语法（[样式与设计 token](roadmap.md#default-pipeline)）在其适配器出现后使用相同的声明。
+参考示例记录 class 证据、内联样式和已证明的 CSS declaration。在 Web 上，spacing 和其他值只有在 compiled stylesheet 证明它们时才解析；class token 本身没有含义。其他语法（[样式与设计 token](roadmap.md#default-pipeline)）在其适配器出现后使用相同的声明。
 
 对于 `.module.css` 的默认导入，`className={styles.card}` 读取匹配的 `.card` 和 `tag.card` 规则。适配器按选择器优先级及源码顺序排列声明，最后应用内联样式，并记录简单的 `min-width` 或 `max-width` 媒体条件。每条声明都指向 CSS 源码位置。未支持的值和属性保留原文。若模块使用此范围之外的选择器或 at-rule、类组合或 `!important`，则类引用保留为未解析。
 
