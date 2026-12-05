@@ -8,10 +8,11 @@ use crate::failure;
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
 use dui_ports::BrowserlessExecutionJob;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Number, Value, json};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
+    io::Read,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -30,11 +31,16 @@ pub struct ExecuteOptions {
     pub language: Option<String>,
 }
 
+pub enum PreparedExpansion {
+    Expanded(dui_expand::ExpandedModel),
+    Cached { model: Value, report: Value },
+}
+
 pub struct ExecutionPreparation {
     pub model: SourceModel,
     pub evidence: Option<Value>,
     pub failure: Option<String>,
-    pub expanded: Option<dui_expand::ExpandedModel>,
+    pub expanded: Option<PreparedExpansion>,
 }
 
 fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
@@ -2227,6 +2233,494 @@ fn measurement_read_evidence(output: &Value) -> Value {
         .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}))
 }
 
+struct ExecutedExpansionCacheEntry {
+    expanded_model: Value,
+    expand_report: Value,
+    execution_output: Value,
+    dependencies: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(serde::Serialize)]
+struct ExecutedExpansionCacheRef<'a> {
+    format: u32,
+    key: &'a Value,
+    expanded: &'a dui_expand::ExpandedModel,
+    execution_output: &'a Value,
+    dependencies: &'a std::collections::BTreeMap<String, String>,
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn file_sha256(path: &Path) -> Option<String> {
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).ok()?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Some(format!("{:x}", hasher.finalize()))
+}
+
+/// Upper bound on the executed-expansion cache directory. Older entries are evicted first.
+const EXECUTED_CACHE_MAX_BYTES: u64 = 1024 * 1024 * 1024;
+
+fn executed_cache_path(key_hash: &str) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    Some(
+        PathBuf::from(home)
+            .join(".dui")
+            .join("cache")
+            .join("executed-expansion")
+            .join("v1")
+            .join(format!("{key_hash}.json")),
+    )
+}
+
+/// Identity of the running `dui` build. `DUI_VERSION` names the commit, and the executable's
+/// size and modification time separate rebuilds of the same commit (for example a dirty tree),
+/// so a cached result is never served to a different build.
+fn executable_identity() -> Option<Value> {
+    let metadata = std::env::current_exe().ok()?.metadata().ok()?;
+    let modified = metadata
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some(json!({
+        "duiVersion": env!("DUI_VERSION"),
+        "bytes": metadata.len(),
+        "modifiedNanos": modified.as_nanos().to_string(),
+    }))
+}
+
+/// Keeps the cache directory at or below `max_bytes`, evicting the least recently used entries.
+/// `keep` (the entry just written) is never evicted.
+fn prune_executed_cache(dir: &Path, keep: &Path, max_bytes: u64) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut files = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let modified = metadata.modified().unwrap_or(std::time::UNIX_EPOCH);
+        files.push((modified, path, metadata.len()));
+    }
+    files.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    let mut total = 0u64;
+    for (_, path, bytes) in files {
+        total = total.saturating_add(bytes);
+        if total > max_bytes && path != keep {
+            let _ = fs::remove_file(&path);
+        }
+    }
+}
+
+fn execution_cache_key(
+    context: &ProbeContext,
+    model_sha256: Option<&str>,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    expand_options: &dui_expand::ExpandOptions,
+) -> Option<(Value, String)> {
+    let artifact_root = context.artifact_root.canonicalize().ok()?;
+    let html = file_sha256(&context.html)?;
+    let bootstrap = context.bootstrap_js.as_deref().and_then(file_sha256);
+    let inputs_hash = inputs.map(|inputs| {
+        serde_json::to_vec(inputs)
+            .ok()
+            .map(|bytes| sha256_hex(&bytes))
+    });
+    let build = executable_identity()?;
+    let key = json!({
+        "format": 1,
+        "build": build,
+        "modelSha256": model_sha256,
+        "inputsSha256": inputs_hash,
+        "state": state,
+        "component": expand_options.component,
+        "expandOptionsSha256": sha256_hex(format!("{expand_options:?}").as_bytes()),
+        "artifactRoot": artifact_root,
+        "htmlSha256": html,
+        "bootstrapSha256": bootstrap,
+        "module": context.module,
+        "baseUrl": context.base_url,
+        "width": context.width,
+        "height": context.height,
+        "workerStateSha256": serde_json::to_vec(&context.state).ok().map(|bytes| sha256_hex(&bytes)),
+        "timeoutMs": context.timeout.as_millis(),
+        "memoryCapBytes": context.memory_cap_bytes,
+    });
+    let bytes = serde_json::to_vec(&key).ok()?;
+    Some((key, sha256_hex(&bytes)))
+}
+
+fn dependency_file_path(artifact_root: &Path, value: &str) -> Option<String> {
+    let path = PathBuf::from(value);
+    let path = if path.is_absolute() && path.exists() {
+        path
+    } else {
+        artifact_root.join(value.trim_start_matches('/'))
+    };
+    path.canonicalize()
+        .ok()
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+fn collect_execution_dependency_files(value: &Value, out: &mut std::collections::BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            for (key, child) in object {
+                if key == "file"
+                    && let Some(path) = child.as_str()
+                {
+                    out.insert(path.to_owned());
+                }
+                collect_execution_dependency_files(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                collect_execution_dependency_files(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn hash_execution_dependencies(
+    artifact_root: &Path,
+    paths: &std::collections::BTreeSet<String>,
+) -> Option<std::collections::BTreeMap<String, String>> {
+    let mut out = std::collections::BTreeMap::new();
+    for value in paths {
+        let path = dependency_file_path(artifact_root, value)?;
+        let digest = file_sha256(Path::new(&path))?;
+        out.insert(path, digest);
+    }
+    Some(out)
+}
+
+struct ExactJsonParser<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl ExactJsonParser<'_> {
+    fn skip_ws(&mut self) {
+        while matches!(self.bytes.get(self.pos), Some(b' ' | b'\n' | b'\r' | b'\t')) {
+            self.pos += 1;
+        }
+    }
+
+    fn consume(&mut self, expected: u8) -> bool {
+        if self.bytes.get(self.pos) == Some(&expected) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_bytes(&mut self, expected: &[u8]) -> bool {
+        if self.bytes.get(self.pos..self.pos + expected.len()) == Some(expected) {
+            self.pos += expected.len();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn parse_value(&mut self, depth: usize) -> Option<Value> {
+        if depth == 0 {
+            return None;
+        }
+        self.skip_ws();
+        match self.bytes.get(self.pos)? {
+            b'{' => self.parse_object(depth - 1),
+            b'[' => self.parse_array(depth - 1),
+            b'"' => self.parse_string().map(Value::String),
+            b't' => self.expect_bytes(b"true").then_some(Value::Bool(true)),
+            b'f' => self.expect_bytes(b"false").then_some(Value::Bool(false)),
+            b'n' => self.expect_bytes(b"null").then_some(Value::Null),
+            b'-' | b'0'..=b'9' => self.parse_number().map(Value::Number),
+            _ => None,
+        }
+    }
+
+    fn parse_object(&mut self, depth: usize) -> Option<Value> {
+        if !self.consume(b'{') {
+            return None;
+        }
+        let mut object = Map::new();
+        self.skip_ws();
+        if self.consume(b'}') {
+            return Some(Value::Object(object));
+        }
+        loop {
+            self.skip_ws();
+            let key = self.parse_string()?;
+            self.skip_ws();
+            if !self.consume(b':') {
+                return None;
+            }
+            let value = self.parse_value(depth)?;
+            object.insert(key, value);
+            self.skip_ws();
+            if self.consume(b'}') {
+                return Some(Value::Object(object));
+            }
+            if !self.consume(b',') {
+                return None;
+            }
+        }
+    }
+
+    fn parse_array(&mut self, depth: usize) -> Option<Value> {
+        if !self.consume(b'[') {
+            return None;
+        }
+        let mut array = Vec::new();
+        self.skip_ws();
+        if self.consume(b']') {
+            return Some(Value::Array(array));
+        }
+        loop {
+            array.push(self.parse_value(depth)?);
+            self.skip_ws();
+            if self.consume(b']') {
+                return Some(Value::Array(array));
+            }
+            if !self.consume(b',') {
+                return None;
+            }
+        }
+    }
+
+    fn parse_hex4(&mut self) -> Option<u32> {
+        let digits = self.bytes.get(self.pos..self.pos + 4)?;
+        let mut value = 0_u32;
+        for digit in digits {
+            value = value * 16
+                + match digit {
+                    b'0'..=b'9' => u32::from(digit - b'0'),
+                    b'a'..=b'f' => u32::from(digit - b'a') + 10,
+                    b'A'..=b'F' => u32::from(digit - b'A') + 10,
+                    _ => return None,
+                };
+        }
+        self.pos += 4;
+        Some(value)
+    }
+
+    fn parse_string(&mut self) -> Option<String> {
+        if !self.consume(b'"') {
+            return None;
+        }
+        let mut out = String::new();
+        let mut segment_start = self.pos;
+        while self.pos < self.bytes.len() {
+            let byte = self.bytes[self.pos];
+            if byte == b'"' {
+                if segment_start < self.pos {
+                    out.push_str(std::str::from_utf8(&self.bytes[segment_start..self.pos]).ok()?);
+                }
+                self.pos += 1;
+                return Some(out);
+            }
+            if byte != b'\\' {
+                if byte < 0x20 {
+                    return None;
+                }
+                self.pos += 1;
+                continue;
+            }
+            if segment_start < self.pos {
+                out.push_str(std::str::from_utf8(&self.bytes[segment_start..self.pos]).ok()?);
+            }
+            self.pos += 1;
+            let escaped = *self.bytes.get(self.pos)?;
+            self.pos += 1;
+            match escaped {
+                b'"' => out.push('"'),
+                b'\\' => out.push('\\'),
+                b'/' => out.push('/'),
+                b'b' => out.push('\u{0008}'),
+                b'f' => out.push('\u{000c}'),
+                b'n' => out.push('\n'),
+                b'r' => out.push('\r'),
+                b't' => out.push('\t'),
+                b'u' => {
+                    let first = self.parse_hex4()?;
+                    let scalar = if (0xd800..0xdc00).contains(&first) {
+                        if !(self.consume(b'\\') && self.consume(b'u')) {
+                            return None;
+                        }
+                        let second = self.parse_hex4()?;
+                        if !(0xdc00..0xe000).contains(&second) {
+                            return None;
+                        }
+                        0x1_0000 + ((first - 0xd800) << 10) + (second - 0xdc00)
+                    } else if (0xdc00..0xe000).contains(&first) {
+                        return None;
+                    } else {
+                        first
+                    };
+                    out.push(char::from_u32(scalar)?);
+                }
+                _ => return None,
+            }
+            segment_start = self.pos;
+        }
+        None
+    }
+
+    fn parse_number(&mut self) -> Option<Number> {
+        let start = self.pos;
+        self.consume(b'-');
+        if self.consume(b'0') {
+            if matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return None;
+            }
+        } else {
+            let digits_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == digits_start {
+                return None;
+            }
+        }
+        let mut floating = false;
+        if self.consume(b'.') {
+            floating = true;
+            let fraction_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == fraction_start {
+                return None;
+            }
+        }
+        if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
+            floating = true;
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            let exponent_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == exponent_start {
+                return None;
+            }
+        }
+        let text = std::str::from_utf8(self.bytes.get(start..self.pos)?).ok()?;
+        if !floating {
+            let integer = if text.starts_with('-') {
+                text.parse::<i64>().ok().map(Number::from)
+            } else {
+                text.parse::<u64>().ok().map(Number::from)
+            };
+            if let Some(number) = integer {
+                return Some(number);
+            }
+        }
+        Number::from_f64(text.parse::<f64>().ok()?)
+    }
+}
+
+fn parse_exact_json_value(bytes: &[u8]) -> Option<Value> {
+    let mut parser = ExactJsonParser { bytes, pos: 0 };
+    let value = parser.parse_value(256)?;
+    parser.skip_ws();
+    (parser.pos == bytes.len()).then_some(value)
+}
+
+fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedExpansionCacheEntry> {
+    let bytes = fs::read(path).ok()?;
+    let mut cached = parse_exact_json_value(&bytes)?;
+    let object = cached.as_object_mut()?;
+    if object.get("format").and_then(Value::as_u64) != Some(1) || object.get("key") != Some(key) {
+        return None;
+    }
+    let dependencies = serde_json::from_value(object.remove("dependencies")?).ok()?;
+    let execution_output = object.remove("execution_output")?;
+    if !execution_output.is_object() {
+        return None;
+    }
+    let mut expanded = object.remove("expanded")?;
+    let expanded_object = expanded.as_object_mut()?;
+    let expanded_model = expanded_object.remove("model")?;
+    let expand_report = expanded_object.remove("report")?;
+    if !expanded_model.is_object() || !expand_report.is_object() {
+        return None;
+    }
+    let entry = ExecutedExpansionCacheEntry {
+        expanded_model,
+        expand_report,
+        execution_output,
+        dependencies,
+    };
+    for (path, expected) in &entry.dependencies {
+        if file_sha256(Path::new(path)).as_deref() != Some(expected.as_str()) {
+            return None;
+        }
+    }
+    // Mark the entry as recently used so eviction removes colder entries first.
+    if let Ok(file) = fs::File::options().write(true).open(path) {
+        let _ = file.set_modified(std::time::SystemTime::now());
+    }
+    Some(entry)
+}
+
+fn write_executed_cache(
+    path: &Path,
+    key: &Value,
+    expanded: &dui_expand::ExpandedModel,
+    execution_output: &Value,
+    dependencies: &std::collections::BTreeMap<String, String>,
+) {
+    let entry = ExecutedExpansionCacheRef {
+        format: 1,
+        key,
+        expanded,
+        execution_output,
+        dependencies,
+    };
+    let Ok(bytes) = serde_json::to_vec(&entry) else {
+        return;
+    };
+    let Some(parent) = path.parent() else {
+        return;
+    };
+    if fs::create_dir_all(parent).is_err() {
+        return;
+    }
+    let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
+    if fs::write(&temporary, bytes).is_ok() {
+        if fs::rename(&temporary, path).is_ok() {
+            prune_executed_cache(parent, path, EXECUTED_CACHE_MAX_BYTES);
+        } else {
+            let _ = fs::remove_file(&temporary);
+        }
+    } else {
+        let _ = fs::remove_file(&temporary);
+    }
+}
+
 fn write_execution_report(path: Option<&Path>, report: &Value) -> Result<(), (u8, Value)> {
     let Some(path) = path else {
         return Ok(());
@@ -2251,6 +2745,7 @@ pub fn prepare_model(
     state: Option<&str>,
     width: Option<f64>,
     height: Option<f64>,
+    model_sha256: Option<&str>,
     options: &ExecuteOptions,
     expand_options: Option<&dui_expand::ExpandOptions>,
 ) -> Result<ExecutionPreparation, (u8, Value)> {
@@ -2388,6 +2883,33 @@ pub fn prepare_model(
         timeout,
         memory_cap_bytes: memory,
     };
+    let executed_cache = expand_options
+        .and_then(|expand_options| {
+            execution_cache_key(&context, model_sha256, inputs, state, expand_options)
+        })
+        .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
+    if let Some((key, path)) = executed_cache.as_ref()
+        && let Some(entry) = read_executed_cache(path, key)
+    {
+        write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
+        return Ok(ExecutionPreparation {
+            model: model.clone(),
+            evidence: entry.execution_output.get("metrics").cloned(),
+            failure: None,
+            expanded: Some(PreparedExpansion::Cached {
+                model: entry.expanded_model,
+                report: entry.expand_report,
+            }),
+        });
+    }
+    let mut execution_dependencies = std::collections::BTreeSet::new();
+    if let Some(module) = context.module.as_ref() {
+        execution_dependencies.insert(module.clone());
+    }
+    execution_dependencies.insert(context.html.to_string_lossy().into_owned());
+    if let Some(bootstrap) = context.bootstrap_js.as_ref() {
+        execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
+    }
     let (mut execution_output, mut executed_model) =
         match execute_probe(&context, model, component, None) {
             Ok(success) => success,
@@ -2395,6 +2917,7 @@ pub fn prepare_model(
                 return Ok(fallback(error));
             }
         };
+    collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
 
     let mut final_expanded = None;
     if let Some(expand_options) = expand_options {
@@ -2483,6 +3006,7 @@ pub fn prepare_model(
             input_round = round;
             match execute_probe(&context, model, component, Some(feedback_path.clone())) {
                 Ok((next_output, next_model)) => {
+                    collect_execution_dependency_files(&next_output, &mut execution_dependencies);
                     execution_output = next_output;
                     executed_model = next_model;
                 }
@@ -2507,12 +3031,18 @@ pub fn prepare_model(
         }
     }
 
+    if let (Some((key, path)), Some(expanded)) = (executed_cache.as_ref(), final_expanded.as_ref())
+        && let Some(dependencies) =
+            hash_execution_dependencies(&context.artifact_root, &execution_dependencies)
+    {
+        write_executed_cache(path, key, expanded, &execution_output, &dependencies);
+    }
     write_execution_report(options.report_path.as_deref(), &execution_output)?;
     Ok(ExecutionPreparation {
         model: executed_model,
         evidence: execution_output.get("metrics").cloned(),
         failure: None,
-        expanded: final_expanded,
+        expanded: final_expanded.map(PreparedExpansion::Expanded),
     })
 }
 
@@ -2558,6 +3088,62 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn exact_json_parser_preserves_float_bits() {
+        let input = r#"{"escaped":"a\n\uD83D\uDE00","float":0.9793420045906657,"integer":42}"#;
+        let Some(value) = parse_exact_json_value(input.as_bytes()) else {
+            panic!("cache json parses")
+        };
+        assert_eq!(
+            value["float"].as_f64().map(f64::to_bits),
+            Some(0x3fef56c50b2a1c99)
+        );
+        assert_eq!(value["escaped"].as_str(), Some("a\n😀"));
+        assert_eq!(value["integer"].as_u64(), Some(42));
+    }
+
+    #[test]
+    fn executed_cache_identity_names_the_running_build() {
+        let Some(identity) = executable_identity() else {
+            panic!("the test executable has metadata")
+        };
+        assert_eq!(identity["duiVersion"].as_str(), Some(env!("DUI_VERSION")));
+        assert!(identity["bytes"].as_u64().is_some_and(|bytes| bytes > 0));
+        assert!(identity["modifiedNanos"].as_str().is_some());
+    }
+
+    #[test]
+    fn executed_cache_prune_evicts_least_recently_used_entries() {
+        let Ok(dir) = tempfile::tempdir() else {
+            panic!("temporary directory")
+        };
+        let base = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let mut paths = Vec::new();
+        for (index, name) in ["old", "middle", "new"].iter().enumerate() {
+            let path = dir.path().join(format!("{name}.json"));
+            let Ok(file) = fs::File::create(&path) else {
+                panic!("cache entry")
+            };
+            let Ok(()) = file.set_len(10) else {
+                panic!("cache entry size")
+            };
+            let Ok(()) = file.set_modified(base + Duration::from_secs(index as u64)) else {
+                panic!("cache entry time")
+            };
+            paths.push(path);
+        }
+        let other = dir.path().join("note.txt");
+        let Ok(()) = fs::write(&other, vec![0u8; 100]) else {
+            panic!("non-cache file")
+        };
+        // The oldest entry is the one just written: it is kept even though it is the oldest.
+        prune_executed_cache(dir.path(), &paths[0], 15);
+        assert!(paths[0].exists());
+        assert!(!paths[1].exists());
+        assert!(paths[2].exists());
+        assert!(other.exists());
+    }
 
     #[test]
     fn url_rewriting_is_limited_to_the_execution_origin() {
