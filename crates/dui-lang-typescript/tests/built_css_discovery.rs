@@ -349,3 +349,62 @@ fn registered_properties_in_a_lazy_chunk_point_at_their_own_file() {
     );
     m::validate(&model).expect("a combined built CSS model stays valid");
 }
+
+#[test]
+fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
+    let dir = tempfile::tempdir().expect("temp");
+    let first = ".card{color:#ff0000}\n";
+    let second = ".card{color:#0000ff}\n";
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/first.single.css",
+        &format!("{first}/*# sourceMappingURL=first.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/second.single.css",
+        &format!("{second}/*# sourceMappingURL=second.single.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/root-of-the-server.css",
+        &format!("{first}{second}/*# sourceMappingURL=root-of-the-server.css.map*/"),
+    );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/route-only.css",
+        ".card{color:#ffff00}\n",
+    );
+    let model = extract_fixture(dir.path());
+    assert_eq!(
+        color(&model).value,
+        V::Color {
+            value: "#0000ff".into()
+        }
+    );
+    let files = model
+        .diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic.code == "built-css-files")
+        .expect("built css diagnostic");
+    assert!(files.message.contains("first.single.css"));
+    assert!(files.message.contains("second.single.css"));
+    assert!(
+        !files.message.contains("root-of-the-server.css"),
+        "the redundant concatenated artifact must not duplicate its constituents: {}",
+        files.message
+    );
+    assert!(
+        !files.message.contains("route-only.css"),
+        "an artifact outside the exact concatenation has no route-order proof: {}",
+        files.message
+    );
+    assert!(
+        !model
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == "unproven-built-css-order"),
+        "exact concatenation is ordering proof: {:?}",
+        model.diagnostics
+    );
+}

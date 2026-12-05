@@ -148,6 +148,26 @@ test("synthetic static model and Chrome dump align through their extracted ident
   );
 });
 
+test("identity alignment does not pair elements through ubiquitous classes alone", () => {
+  const shared = ["flex", "items-center", "shrink-0"];
+  const model = [element("div", { classes: shared }), element("button", { classes: shared })];
+  const chrome = [
+    element("div", {
+      classes: shared,
+      xpath: "/html[1]/body[1]/table[1]/tbody[1]/tr[1]/td[1]/div[1]",
+    }),
+    element("div", { classes: shared }),
+    element("div", { classes: shared }),
+    element("div", { classes: shared }),
+    element("button", { classes: shared, attributes: { role: "checkbox" } }),
+    element("button", { classes: shared, attributes: { role: "checkbox" } }),
+    element("button", { classes: shared, attributes: { role: "checkbox" } }),
+    element("button", { classes: shared, attributes: { role: "checkbox" } }),
+  ];
+  const aligned = alignElements(model, chrome, "identity");
+  assert.equal(aligned.paired, 0);
+});
+
 test("missing audit compares lengths, transparent colors, and font-weight aliases", () => {
   assert.equal(cssValuesEqual("16px", "16.4px"), true);
   assert.equal(cssValuesEqual("16px", "17px"), false);

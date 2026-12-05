@@ -1046,6 +1046,16 @@ fn static_class_text(expr: &m::Expr) -> Option<String> {
     }
 }
 
+/// Flush the attributes before a spread as one ordered object source. JSX props apply
+/// left-to-right, while the trailing `props` map is only the unordered tail after the last spread.
+fn flush_ordered_props(props: &mut BTreeMap<String, m::Expr>, sources: &mut Vec<m::Expr>) {
+    if !props.is_empty() {
+        sources.push(m::Expr::Object {
+            properties: std::mem::take(props),
+        });
+    }
+}
+
 /// Copying a delegated children template into another branch arm must copy its identifier
 /// namespace too. Node values are templates rather than shared model nodes, and the validator
 /// requires every materialized node id to be unique even when branch arms are exclusive.
@@ -2861,124 +2871,7 @@ impl Context<'_> {
             "unary_expression" if self.file.name(n, "operator") == Some("!") => {
                 Some((!truthy_json(&self.static_value(field(n, "argument")?)?)).into())
             }
-            "call_expression" => {
-                if let Some(value) = crate::catalog::lookup(self.files, self.file, n) {
-                    return Some(value);
-                }
-                let function = field(n, "function")?;
-                let local = if function.kind() == "identifier" {
-                    self.file.text(function)
-                } else {
-                    return None;
-                };
-                if self.file.bindings.get(local).is_none()
-                    && let Some(factory) =
-                        find_declarator(self.file, self.file.tree.root_node(), local)
-                            .and_then(|node| field(node, "value"))
-                            .map(unwrap_expr)
-                            .filter(|value| value.kind() == "call_expression")
-                    && let Some(arguments) = field(factory, "arguments")
-                {
-                    let base = first(arguments)
-                        .and_then(|v| literal(self.file, v))
-                        .and_then(|v| v.as_str().map(str::to_owned))
-                        .unwrap_or_default();
-                    let config = children(arguments)
-                        .get(1)
-                        .copied()
-                        .filter(|v| v.kind() == "object")?;
-                    let variants = object_pair(self.file, config, "variants")
-                        .filter(|v| v.kind() == "object")?;
-                    let defaults = object_pair(self.file, config, "defaultVariants")
-                        .filter(|v| v.kind() == "object");
-                    let options = field(n, "arguments")
-                        .and_then(first)
-                        .filter(|v| v.kind() == "object");
-                    let mut supplied = BTreeMap::new();
-                    if let Some(options) = options {
-                        for (key, value) in pair_entries(self.file, options) {
-                            let value = if value.kind() == "identifier" {
-                                self.slots
-                                    .iter()
-                                    .find(|slot| slot.name == self.file.text(value))
-                                    .and_then(|slot| slot.initial.as_ref())
-                                    .and_then(|expr| match expr {
-                                        m::Expr::Literal { value } => Some(value.clone()),
-                                        _ => None,
-                                    })
-                            } else {
-                                self.static_value(value)
-                            };
-                            if let Some(value) = value {
-                                supplied.insert(key, value);
-                            }
-                        }
-                    }
-                    let mut out = base;
-                    for (group, choices) in pair_entries(self.file, variants) {
-                        let selected = supplied
-                            .get(&group)
-                            .and_then(|v| v.as_str().map(str::to_owned))
-                            .or_else(|| {
-                                defaults
-                                    .and_then(|d| object_pair(self.file, d, &group))
-                                    .and_then(|v| literal(self.file, v))
-                                    .and_then(|v| v.as_str().map(str::to_owned))
-                            });
-                        if let Some(selected) = selected
-                            && let Some(classes) = object_pair(self.file, choices, &selected)
-                                .and_then(|v| literal(self.file, v))
-                                .and_then(|v| v.as_str().map(str::to_owned))
-                            && !classes.is_empty()
-                        {
-                            out.push(' ');
-                            out.push_str(&classes);
-                        }
-                    }
-                    return Some(out.into());
-                }
-                let (_, export) = self.file.bindings.get(local)?;
-                if !matches!(
-                    (export.as_str(), local),
-                    ("default", "clsx" | "classnames" | "cn") | ("cn", "cn")
-                ) {
-                    return None;
-                }
-                let mut out = String::new();
-                for argument in children(field(n, "arguments")?) {
-                    let Some(value) = self.static_value(argument) else {
-                        continue;
-                    };
-                    let mut push = |text: String| {
-                        if !text.is_empty() {
-                            if !out.is_empty() {
-                                out.push(' ');
-                            }
-                            out.push_str(&text);
-                        }
-                    };
-                    match value {
-                        serde_json::Value::String(text) => push(text),
-                        serde_json::Value::Array(values) => {
-                            for value in values {
-                                if let Some(text) = value.as_str() {
-                                    push(text.to_owned());
-                                }
-                            }
-                        }
-                        serde_json::Value::Object(values) => {
-                            for (key, enabled) in values {
-                                if truthy_json(&enabled) {
-                                    push(key);
-                                }
-                            }
-                        }
-                        serde_json::Value::Number(number) => push(number.to_string()),
-                        _ => {}
-                    }
-                }
-                Some(out.into())
-            }
+            "call_expression" => crate::catalog::lookup(self.files, self.file, n),
             _ => None,
         }
     }
@@ -4964,6 +4857,80 @@ impl Context<'_> {
                 location: self.file.loc(n),
             });
         }
+        // A mixed choice between a native host and a component expression is likewise a
+        // runtime branch. Choosing the native fallback for every invocation would invent
+        // the wrong host when the component arm is selected.
+        if name.starts_with(char::is_uppercase)
+            && let Some(choice) = enclosing_const(self.file, open, name)
+            && choice.kind() == "ternary_expression"
+            && let (Some(condition), Some(yes), Some(no)) = (
+                field(choice, "condition"),
+                field(choice, "consequence"),
+                field(choice, "alternative"),
+            )
+        {
+            let native_arm = |node: Ast<'_>| {
+                literal(self.file, node).and_then(|value| match value {
+                    serde_json::Value::String(tag)
+                        if !tag.is_empty() && tag.bytes().all(|b| b.is_ascii_lowercase()) =>
+                    {
+                        Some(tag)
+                    }
+                    _ => None,
+                })
+            };
+            let component_arm = |node: Ast<'_>| {
+                let node = unwrap_expr(node);
+                matches!(node.kind(), "identifier" | "member_expression")
+                    .then(|| self.file.text(node).to_owned())
+                    .filter(|name| name.starts_with(char::is_uppercase) || name.contains('.'))
+            };
+            let yes_native = native_arm(yes);
+            let no_native = native_arm(no);
+            if yes_native.is_some() != no_native.is_some() {
+                let (native_first, native_tag, component) = if let Some(tag) = yes_native {
+                    (true, tag, component_arm(no))
+                } else {
+                    (false, no_native.unwrap_or_default(), component_arm(yes))
+                };
+                let location = self.file.loc(n);
+                let on = self.expr(condition);
+                let native_arm_index = if native_first { 0 } else { 1 };
+                let component_arm_index = 1 - native_arm_index;
+                let native_node =
+                    self.named_element(n, format!("{id}.{native_arm_index}.0"), &native_tag);
+                let component_node = match component {
+                    Some(component) => {
+                        self.named_element(n, format!("{id}.{component_arm_index}.0"), &component)
+                    }
+                    None => self.placeholder(
+                        n,
+                        format!("{id}.{component_arm_index}.0"),
+                        "Unresolved component",
+                    ),
+                };
+                let (truthy_node, otherwise_node) = if native_first {
+                    (native_node, component_node)
+                } else {
+                    (component_node, native_node)
+                };
+                return m::Node::Branch(m::Branch {
+                    on,
+                    arms: vec![
+                        m::Arm {
+                            when: m::Match::Truthy(true),
+                            children: vec![truthy_node],
+                        },
+                        m::Arm {
+                            when: m::Match::Otherwise,
+                            children: vec![otherwise_node],
+                        },
+                    ],
+                    id,
+                    location,
+                });
+            }
+        }
         // A local choice among imported components is likewise a branch, not a placeholder.
         // Only closed literal arms are expanded; an open expression remains unresolved.
         if name.starts_with(char::is_uppercase)
@@ -5124,7 +5091,21 @@ impl Context<'_> {
         if !el.children.is_empty() {
             return el.children.clone();
         }
-        match el.props.get("children") {
+        let mut children = None;
+        for source in &el.prop_sources {
+            let fields = match source {
+                m::Expr::Object { properties } => Some(properties),
+                m::Expr::Record { fields, .. } => Some(fields),
+                _ => None,
+            };
+            if let Some(value) = fields.and_then(|fields| fields.get("children")) {
+                children = Some(value);
+            }
+        }
+        if let Some(value) = el.props.get("children") {
+            children = Some(value);
+        }
+        match children {
             None | Some(m::Expr::Undefined) => vec![],
             Some(m::Expr::Slot { slot, path }) if path.is_empty() => {
                 vec![m::Node::Outlet(m::Outlet {
@@ -5526,93 +5507,106 @@ impl Context<'_> {
                     .and_then(|value| self.static_value(value))
                     .and_then(|value| value.as_object().cloned());
                 if let Some(object) = object {
-                    for (key, value) in object {
+                    for key in object.keys() {
                         if let Some(target) = &component
                             && !self.signatures[target].iter().any(|s| {
                                 s.kind == m::SlotKind::Prop
-                                    && (s.name == key || s.name.starts_with("..."))
+                                    && (s.name == *key || s.name.starts_with("..."))
                             })
                         {
-                            if self.ignores_declared_prop(target, &key) {
+                            if self.ignores_declared_prop(target, key) {
                                 continue;
                             }
                             return self.placeholder(n, id, "Unsupported component prop");
                         }
-                        el.props.insert(key, m::Expr::Literal { value });
                     }
+                    flush_ordered_props(&mut el.props, &mut prop_sources);
+                    prop_sources.push(m::Expr::Literal {
+                        value: serde_json::Value::Object(object),
+                    });
                     continue;
                 }
-                if spread
+                if let Some(value) = spread
                     .and_then(first)
                     .filter(|value| value.kind() == "identifier")
-                    .is_some_and(|value| {
-                        let wanted = format!("...{}", self.file.text(value));
-                        if let Some(slot) = self.slots.iter().find(|s| s.name == wanted) {
-                            el.props.insert(
-                                wanted,
-                                m::Expr::Slot {
-                                    slot: slot.id.clone(),
-                                    path: vec![],
-                                },
-                            );
-                            if let Some(child) = self
-                                .slots
-                                .iter()
-                                .find(|s| s.name == "children" && s.location == slot.location)
-                                && component.as_ref().is_none_or(|target| {
+                {
+                    let wanted = format!("...{}", self.file.text(value));
+                    if let Some(slot) = self.slots.iter().find(|s| s.name == wanted) {
+                        flush_ordered_props(&mut el.props, &mut prop_sources);
+                        let base = m::Expr::Slot {
+                            slot: slot.id.clone(),
+                            path: vec![],
+                        };
+                        let child = self
+                            .slots
+                            .iter()
+                            .find(|s| s.name == "children" && s.location == slot.location)
+                            .filter(|_| {
+                                component.as_ref().is_none_or(|target| {
                                     self.signatures[target].iter().any(|prop| {
                                         prop.kind == m::SlotKind::Prop
                                             && (prop.name == "children"
                                                 || prop.name.starts_with("..."))
                                     })
                                 })
-                            {
-                                el.props.insert(
-                                    "children".into(),
+                            })
+                            .map(|child| {
+                                (
+                                    "children".to_owned(),
                                     m::Expr::Slot {
                                         slot: child.id.clone(),
                                         path: vec![],
                                     },
+                                )
+                            });
+                        prop_sources.push(if let Some((key, value)) = child {
+                            m::Expr::Record {
+                                base: Some(Box::new(base)),
+                                fields: BTreeMap::from([(key, value)]),
+                            }
+                        } else {
+                            base
+                        });
+                        continue;
+                    }
+                    if Some(self.file.text(value)) == self.props_object {
+                        let mut fields = BTreeMap::new();
+                        for slot in self
+                            .slots
+                            .iter()
+                            .filter(|slot| slot.kind == m::SlotKind::Prop)
+                        {
+                            let accepted = component.as_ref().is_none_or(|target| {
+                                self.signatures[target].iter().any(|target_slot| {
+                                    target_slot.kind == m::SlotKind::Prop
+                                        && (*target_slot.name == *slot.name
+                                            || target_slot.name.starts_with("..."))
+                                })
+                            });
+                            if accepted {
+                                fields.insert(
+                                    slot.name.clone(),
+                                    m::Expr::Slot {
+                                        slot: slot.id.clone(),
+                                        path: vec![],
+                                    },
                                 );
                             }
-                            return true;
                         }
-                        if Some(self.file.text(value)) == self.props_object {
-                            for slot in self
-                                .slots
-                                .iter()
-                                .filter(|slot| slot.kind == m::SlotKind::Prop)
-                            {
-                                let accepted = component.as_ref().is_none_or(|target| {
-                                    self.signatures[target].iter().any(|target_slot| {
-                                        target_slot.kind == m::SlotKind::Prop
-                                            && (*target_slot.name == *slot.name
-                                                || target_slot.name.starts_with("..."))
-                                    })
-                                });
-                                if accepted {
-                                    el.props.insert(
-                                        slot.name.clone().into(),
-                                        m::Expr::Slot {
-                                            slot: slot.id.clone(),
-                                            path: vec![],
-                                        },
-                                    );
-                                }
-                            }
-                            return true;
-                        }
-                        false
-                    })
-                {
-                    continue;
+                        flush_ordered_props(&mut el.props, &mut prop_sources);
+                        prop_sources.push(m::Expr::Object {
+                            properties: fields.into_iter().collect(),
+                        });
+                        continue;
+                    }
                 }
                 if let Some(target) = component.as_deref()
                     && let Some(props) = spread
                         .and_then(first)
                         .and_then(|usage| self.forwarded_record(usage, target))
                 {
-                    el.props.extend(props);
+                    flush_ordered_props(&mut el.props, &mut prop_sources);
+                    prop_sources.push(m::Expr::Object { properties: props });
                     continue;
                 }
                 // Closed arms contribute only their own keys, in source order. An unknown arm
@@ -5624,11 +5618,7 @@ impl Context<'_> {
                 {
                     match outcome {
                         Ok(expr) => {
-                            if !el.props.is_empty() {
-                                prop_sources.push(m::Expr::Object {
-                                    properties: std::mem::take(&mut el.props),
-                                });
-                            }
+                            flush_ordered_props(&mut el.props, &mut prop_sources);
                             prop_sources.push(expr);
                             continue;
                         }
@@ -5643,11 +5633,7 @@ impl Context<'_> {
                         s.name == self.file.text(usage) && s.kind == m::SlotKind::External
                     })
                 {
-                    if !el.props.is_empty() {
-                        prop_sources.push(m::Expr::Object {
-                            properties: std::mem::take(&mut el.props),
-                        });
-                    }
+                    flush_ordered_props(&mut el.props, &mut prop_sources);
                     prop_sources.push(m::Expr::Slot {
                         slot: slot.id.clone(),
                         path: Vec::new(),
@@ -5677,11 +5663,7 @@ impl Context<'_> {
                     && let Some(usage) = spread.and_then(first)
                     && let Some(expr) = self.conditional_spread_expr(usage)
                 {
-                    if !el.props.is_empty() {
-                        prop_sources.push(m::Expr::Object {
-                            properties: std::mem::take(&mut el.props),
-                        });
-                    }
+                    flush_ordered_props(&mut el.props, &mut prop_sources);
                     prop_sources.push(expr);
                     continue;
                 }
@@ -5689,9 +5671,10 @@ impl Context<'_> {
                     && let Some(usage) = spread.and_then(first)
                     && let Some(fields) = self.typed_spread_fields(usage)
                 {
-                    for (key, value) in fields {
-                        el.props.insert(key, value);
-                    }
+                    flush_ordered_props(&mut el.props, &mut prop_sources);
+                    prop_sources.push(m::Expr::Object {
+                        properties: fields.into_iter().collect(),
+                    });
                     continue;
                 }
                 return self.placeholder(n, id, "Unsupported spread attributes");

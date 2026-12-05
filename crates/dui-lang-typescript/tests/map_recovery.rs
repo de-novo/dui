@@ -97,9 +97,13 @@ export default function App({ rows, focus }: { rows: Row[]; focus?: Focus }) {
             _ => None,
         })
         .expect("rect element");
+    assert_eq!(rect.prop_sources.len(), 1);
+    let Expr::Object { properties } = &rect.prop_sources[0] else {
+        panic!("typed spread record")
+    };
     for key in ["x", "y", "width", "height"] {
         assert!(
-            matches!(&rect.props[key], Expr::Item { path, .. } if path == &["rect", key]),
+            matches!(&properties[key], Expr::Item { path, .. } if path == &["rect", key]),
             "missing typed spread field {key}"
         );
     }
@@ -111,8 +115,14 @@ export default function App({ rows, focus }: { rows: Row[]; focus?: Focus }) {
         })
         .nth(1)
         .expect("focus rect element");
+    let Expr::Object {
+        properties: focus_props,
+    } = &focus_rect.prop_sources[0]
+    else {
+        panic!("focus spread record")
+    };
     assert!(matches!(
-        &focus_rect.props["x"],
+        &focus_props["x"],
         Expr::Slot { path, .. } if path == &["first", "rect", "x"]
     ));
     assert!(

@@ -370,3 +370,51 @@ export default function App() { return <div className={cn("text-body")} />; }
         );
     }
 }
+
+#[test]
+fn dynamic_cn_arguments_do_not_become_partial_static_styles() {
+    let dir = tempfile::tempdir().expect("project");
+    package(dir.path(), "cn", "0.5.2");
+    write(
+        &dir.path().join("style.css"),
+        ".base-start { grid-column-start: 2; }\n.caller-start { grid-column-start: 1; }\n",
+    );
+    write(
+        &dir.path().join("App.tsx"),
+        r#"import "./style.css";
+import { cn } from "cn";
+function Action({ className }: any) {
+  return <div className={cn("base-start", className)} />;
+}
+export default function App() {
+  return <Action className="caller-start" />;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let action = model
+        .components
+        .iter()
+        .find(|component| component.name == "Action")
+        .expect("Action component");
+    let m::Node::Element(root) = &action.root else {
+        panic!("Action root must be an intrinsic element")
+    };
+    let grid: Vec<_> = root
+        .style
+        .iter()
+        .filter(|declaration| declaration.property == m::StyleProperty::GridColumnStart)
+        .collect();
+    assert!(
+        !grid.is_empty(),
+        "the built stylesheet must still leave cascade evidence: {:#?}",
+        root.style
+    );
+    assert!(
+        grid.iter().all(|declaration| {
+            declaration.when.is_some()
+                || matches!(declaration.value, m::StyleValue::Unresolved { .. })
+        }),
+        "the static half of a dynamic cn result must not become a proven winner: {grid:#?}"
+    );
+}
