@@ -14,8 +14,9 @@
         if (!window.location.hash && route) {
           const initial = routes[route];
           if (initial) initial();
+        } else {
+          select();
         }
-        select();
       },
     };
   };

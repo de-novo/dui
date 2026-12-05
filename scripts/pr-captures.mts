@@ -55,6 +55,26 @@ function projects(root: string, sha: string) {
   );
 }
 
+function declaresVite(project: string) {
+  for (const ext of ["js", "mjs", "cjs", "ts", "mts", "cts"]) {
+    if (existsSync(join(project, `vite.config.${ext}`))) return true;
+  }
+  try {
+    const pkg = JSON.parse(readFileSync(join(project, "package.json"), "utf8")) as Record<
+      string,
+      unknown
+    >;
+    return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some(
+      (key) => {
+        const deps = pkg[key];
+        return typeof deps === "object" && deps !== null && "vite" in deps;
+      },
+    );
+  } catch {
+    return false;
+  }
+}
+
 function capture(binary: string, root: string, app: string, sha: string, stage: string) {
   const project = join(root, app);
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: stage };
@@ -104,14 +124,17 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   const profile = join(project, "dui.capture.json");
   const args = existsSync(profile) ? ["run", project, profile] : ["run", project];
   let { run, payload } = runCapture(args);
-  // Older revisions of a static HTML project can predate the capture profile or the
-  // packaging needed by its application server. Their committed static files are still
-  // capture evidence; do not mistake the absent Vite host for an uncapturable project.
+  // Older revisions of a static HTML project without Vite metadata can predate the
+  // capture profile or the packaging needed by its application server. Their committed
+  // static files are still capture evidence; do not mistake the absent Vite host for an
+  // uncapturable project. A project that declares Vite still fails closed if the host
+  // cannot start, so broken dependencies are not masked by an empty static shell.
   if (
     !existsSync(profile) &&
     ![0, 5].includes(run.status ?? -1) &&
     String(payload.reason ?? payload.error ?? "").includes("Cannot find module 'vite'") &&
-    existsSync(join(project, "index.html"))
+    existsSync(join(project, "index.html")) &&
+    !declaresVite(project)
   ) {
     const staticProfile = join(stage, "static-capture.json");
     writeFileSync(
