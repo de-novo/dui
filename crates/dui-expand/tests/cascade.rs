@@ -3065,3 +3065,23 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
         "{layers:#?}"
     );
 }
+
+#[test]
+fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
+    let mut important_custom = custom_rule(
+        "r1",
+        "card",
+        1,
+        true,
+        None,
+        "--x",
+        json!({"kind":"length","value":6.0,"unit":"px"}),
+    );
+    important_custom["matchLimits"] = json!(["@supports"]);
+    let width_rule = var_width_rule("r2", 2, "var(--x)");
+    let (_, target) = inline_custom_width_case(vec![important_custom, width_rule], "12px");
+    assert!(
+        matches!(width(&target), Some(sm::StyleValue::Unresolved { .. })),
+        "{target:#?}"
+    );
+}

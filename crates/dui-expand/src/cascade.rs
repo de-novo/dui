@@ -3705,9 +3705,33 @@ fn custom_property_value_uncached(
     };
     let initial = custom_initial_value(registration);
     let rule_ids: Vec<String> = exact_rule_ids(table, name).as_slice().to_vec();
+    let custom_properties = singleton(name);
+    let important_states = |index: usize| {
+        let mut certain = false;
+        let mut possible = false;
+        for rule_id in &rule_ids {
+            let Some(rule) = rule_by_id(table, rule_id) else {
+                continue;
+            };
+            let important = contribution(rule, &custom_properties, None)
+                .is_some_and(|contribution| contribution.important);
+            if !important {
+                continue;
+            }
+            match rule_state(rule, tree, index, viewport, color_scheme).0 {
+                Tri::Yes => {
+                    certain = true;
+                    possible = true;
+                }
+                Tri::Maybe => possible = true,
+                Tri::No => {}
+            }
+        }
+        (certain, possible)
+    };
     let set = sm::BuiltCssCandidateSet {
         id: "custom-property-candidates".into(),
-        rule_ids,
+        rule_ids: rule_ids.clone(),
     };
     let mut state = initial.clone();
     for index in chain {
@@ -3720,11 +3744,6 @@ fn custom_property_value_uncached(
             viewport,
             color_scheme,
             registration,
-        );
-        let local_important = matches!(
-            &local_decision,
-            Decision::Winner { rule_id, .. }
-                if rule_by_id(table, rule_id).is_some_and(|rule| rule.important)
         );
         match local_decision {
             Decision::Absent => {
@@ -3766,7 +3785,10 @@ fn custom_property_value_uncached(
             Decision::Unresolved { .. } => state = CustomEnvironmentValue::Unknown,
         }
         if let Some(raw) = tree.element(index).inline_custom_properties.get(name) {
-            if !local_important {
+            let (important_certain, important_possible) = important_states(index);
+            if important_possible && !important_certain {
+                state = CustomEnvironmentValue::Unknown;
+            } else if !important_certain {
                 state = custom_value_from_raw(raw);
             }
         }
