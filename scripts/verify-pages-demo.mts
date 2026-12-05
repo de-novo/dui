@@ -359,11 +359,22 @@ async function verifyRenderedPages(
       };
       const point = (await evaluate(`(() => {
         const nodes = Array.from(document.querySelectorAll(".react-flow__node"));
+        // The canvas map hit-tests and hovers on its own stage <canvas>; HTML card layers are
+        // pointer-transparent. A node is hoverable when its visible centre hits the node itself
+        // or the interactive canvas of the map stage that owns it (never controls or the minimap).
+        const hoverable = (node, hit) => {
+          if (!hit) return false;
+          if (node.contains(hit)) return true;
+          const stage = node.closest(".denovo-map-stage");
+          return !!stage && hit.tagName === "CANVAS" && hit.parentElement === stage &&
+            !hit.classList.contains("denovo-canvas-minimap");
+        };
         const point = nodes.map(node => {
           const rect = node.getBoundingClientRect();
           const x = rect.left + rect.width / 2;
           const y = rect.top + rect.height / 2;
-          return node.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null;
+          return hoverable(node, document.elementFromPoint(x, y)) ? { x, y } : null;
         }).find(Boolean);
         if (!point) throw Error("No screen node available for hover");
         const edges = Array.from(document.querySelectorAll(".react-flow__edge-path"));
@@ -403,14 +414,16 @@ async function verifyRenderedPages(
               }
             }
             for (const edge of document.querySelectorAll('.react-flow__edge-path')) {
-              const obstacles = cards.filter(card => !JSON.parse(edge.id).includes(card.id));
+              const ends = [edge.dataset.source, edge.dataset.target];
+              if (!ends[0] || !ends[1]) throw Error('Connection without source/target: ' + edge.outerHTML.slice(0, 120));
+              const obstacles = cards.filter(card => !ends.includes(card.id));
               const length = edge.getTotalLength();
               const matrix = edge.getScreenCTM();
               for (let distance = 0; distance < length; distance += 12) {
                 const point = edge.getPointAtLength(distance).matrixTransform(matrix);
                 const crossed = obstacles.find(({rect}) => point.x > rect.left && point.x < rect.right &&
                   point.y > rect.top && point.y < rect.bottom);
-                if (crossed) throw Error('Connection ' + edge.id + ' crosses ' + crossed.id);
+                if (crossed) throw Error('Connection ' + ends.join(' -> ') + ' crosses ' + crossed.id);
               }
             }
           }
@@ -678,7 +691,10 @@ async function dogfoodAudit(port: number, keys: string[]) {
           failures.push(
             `${key} ${finding.cell.path} @${finding.cell.width}: ${finding.rule} ${finding.nodeId} (${finding.measured})`,
           );
-        for (const reason of report.unverified ?? []) failures.push(`${key}: unverified ${reason}`);
+        for (const reason of report.unverified ?? [])
+          failures.push(
+            `${key}: unverified ${typeof reason === "string" ? reason : JSON.stringify(reason)}`,
+          );
       } else if (audit.status !== 0) {
         throw new Error(`dui audit failed for ${key}: ${audit.stderr || audit.stdout}`);
       }

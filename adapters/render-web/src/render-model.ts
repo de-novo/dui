@@ -75,6 +75,15 @@ async function main(): Promise<void> {
             width: rect.width,
             height: rect.height,
             visible: rect.width > 0 && rect.height > 0 && computed.display !== "none" && computed.visibility !== "hidden",
+            background: {
+              image: computed.backgroundImage,
+              size: computed.backgroundSize,
+              position: computed.backgroundPosition,
+              repeat: computed.backgroundRepeat,
+              origin: computed.backgroundOrigin,
+              clip: computed.backgroundClip,
+              color: computed.backgroundColor,
+            },
           };
         })`,
         false,
