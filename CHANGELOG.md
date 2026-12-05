@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased] — v0.2.0
 
+### Highlights
+
+- **Browserless execution is the default.** `dui map` / `dui open` show the static source-model result at once, then run the app's built client JS in a sandboxed Node + jsdom runtime (no network, 512 MB cap, never Chromium or an emulator) and swap in the executed result; failures fall back to the labelled static result. `--no-execute` keeps the static path. ([#795](https://github.com/de-novo/dui/issues/795), [#807](https://github.com/de-novo/dui/pull/807), [#817](https://github.com/de-novo/dui/pull/817), [#822](https://github.com/de-novo/dui/pull/822))
+- **`dui expand --execute`** with a layout bridge, lazy images, static HTML documents and an exact-build result cache (cold /demo 44.8 s → 4.5 s). ([#769](https://github.com/de-novo/dui/pull/769), [#783](https://github.com/de-novo/dui/pull/783), [#786](https://github.com/de-novo/dui/pull/786))
+- **Default language follows the operating system** (`--language` > state > OS > unknown), recorded with its source. ([#798](https://github.com/de-novo/dui/pull/798))
+- **Compiler semantic overlay**: the project's own TypeScript 7 compiler refines slot types and item schemas behind `TypeOracle`, with a syntax fallback. ([#810](https://github.com/de-novo/dui/pull/810))
+- **Rendering fidelity against Chrome**: built-CSS cascade, font-relative units, transforms, tiled backgrounds and layout fixes bring the measured Obora, /demo and dui-site screens to 100% within 4px (executed /demo desktop 97.1%), with zero wrong values; on the six demo OSS projects wrong values drop sharply and unprovable values stay unknown. ([#788](https://github.com/de-novo/dui/pull/788), [#792](https://github.com/de-novo/dui/pull/792), [#799](https://github.com/de-novo/dui/pull/799), [#809](https://github.com/de-novo/dui/pull/809), [#819](https://github.com/de-novo/dui/pull/819))
+- **Screen assertions derived from the source model** verify captured screens without per-app configuration. ([#814](https://github.com/de-novo/dui/pull/814))
+- **Viewer**: model cards paint transforms and executed images; no coverage percentage or goal is shown to people (agents still get it from `dui audit`/MCP); the map canvas shows a keyboard focus ring. ([#815](https://github.com/de-novo/dui/pull/815), [#820](https://github.com/de-novo/dui/pull/820), [#801](https://github.com/de-novo/dui/pull/801))
+- **Public demo verification on pull requests**: the Pages build and `verify:pages-demo` run on PRs without deploying, and the demo deploy is restored. ([#801](https://github.com/de-novo/dui/pull/801))
+
+### Known issues
+
+- On the shadcn-admin demo project a few values are still reported wrong (static path; executed root screen 5) — tracked in [#818](https://github.com/de-novo/dui/issues/818).
+- On the six demo OSS projects geometry within 4px is still low; Next.js App Router projects fail closed to the static result (no HTML shell in the client build).
+
 ### Added
 
 - Extract a source model directly from TSX with `dui model PROJECT ENTRY.tsx`. ([#355](https://github.com/de-novo/dui/issues/355))
