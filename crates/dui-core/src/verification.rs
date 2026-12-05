@@ -212,7 +212,7 @@ pub fn screen_evidence(spec: &Value, observed: &Value) -> Value {
             .is_some_and(|s| (200..300).contains(&s))
         && (route_matches == Some(true)
             || (requested == "/" && route_reached(requested, observed)));
-    serde_json::json!({
+    let mut evidence = serde_json::json!({
         "canonicalPath": observed["canonicalPath"],
         "canonicalMatches": observed["canonicalPath"].as_str().zip(observed["path"].as_str())
             .map(|(declared, actual)| declared == actual),
@@ -223,7 +223,13 @@ pub fn screen_evidence(spec: &Value, observed: &Value) -> Value {
         "selector": spec["readySelector"], "selectorMatched": observed["ready"], "selectorVisible": observed["selectorVisible"],
         "selectorSource": if derived { "source-model" } else if configured { "project" } else { "default" },
         "screenAssertion": observed["screenAssertion"],
-    })
+    });
+    if evidence["screenAssertion"].is_null()
+        && let Some(object) = evidence.as_object_mut()
+    {
+        object.remove("screenAssertion");
+    }
+    evidence
 }
 
 impl Intent<'_> {
