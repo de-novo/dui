@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 import { withChromiumPage } from "./chromium-page.mts";
+import { startDuiOpen } from "./dui-open.mts";
 import { viewerViewports } from "./verify-viewer-themes.mts";
 
 export async function verifyNativeMapViewer(archiveDir: string) {
@@ -13,26 +12,9 @@ export async function verifyNativeMapViewer(archiveDir: string) {
   );
   assert(screenDiscovery, "Expected source discovery metadata");
   const binary = process.env.DUI_BIN || resolve(import.meta.dirname, "../target/debug/dui");
-  const viewer = spawn(binary, ["open", "--no-open", resolve(archiveDir)], {
-    stdio: ["ignore", "pipe", "inherit"],
-  });
+  const viewer = await startDuiOpen(binary, resolve(archiveDir));
   try {
-    const url = await new Promise<string>((done, fail) => {
-      const timer = setTimeout(() => fail(Error("Timed out opening source map")), 15_000);
-      const lines = createInterface({ input: viewer.stdout });
-      viewer.once("error", fail);
-      lines.once("close", () => {
-        clearTimeout(timer);
-        fail(Error("Viewer exited before opening the archive"));
-      });
-      lines.on("line", (line) => {
-        const match = line.match(/http:\/\/127\.0\.0\.1:\d+/);
-        if (match) {
-          done(match[0]);
-          lines.close();
-        }
-      });
-    });
+    const url = viewer.url;
     await withChromiumPage(async ({ call }) => {
       async function evaluate(expression: string) {
         const { result, exceptionDetails } = await call("Runtime.evaluate", {
@@ -45,9 +27,12 @@ export async function verifyNativeMapViewer(archiveDir: string) {
         return (result as { value: unknown }).value;
       }
       async function waitFor(selector: string) {
-        await evaluate(`(async () => {
-          while (!document.querySelector(${JSON.stringify(selector)})) await new Promise(requestAnimationFrame);
-        })()`);
+        for (let attempt = 0; attempt < 150; attempt++) {
+          if (await evaluate(`Boolean(document.querySelector(${JSON.stringify(selector)}))`))
+            return;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        throw new Error(`Timed out waiting for ${selector}`);
       }
       for (const { width, height, mobile } of viewerViewports) {
         await call("Emulation.setDeviceMetricsOverride", {
@@ -114,10 +99,31 @@ export async function verifyNativeMapViewer(archiveDir: string) {
           screens.find((s) => s.nativeSource?.condition || s.nativeSource?.dynamic) ??
           screens[0];
         const selector = surface + (mobile ? " button" : "");
-        await evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(el => {
-          const card = el.closest(${JSON.stringify(surface)});
-          return (card.dataset.screenId || card.dataset.id) === ${JSON.stringify(selected.id)};
-        }).click()`);
+        const clickPoint = (await evaluate(`(() => {
+          const el = Array.from(document.querySelectorAll(${JSON.stringify(selector)})).find(el => {
+            const card = el.closest(${JSON.stringify(surface)});
+            return (card.dataset.screenId || card.dataset.id) === ${JSON.stringify(selected.id)};
+          });
+          const rect = el.getBoundingClientRect();
+          const x = Math.min(Math.max(rect.left + rect.width / 2, 1), innerWidth - 1);
+          const y = Math.min(Math.max(rect.top + rect.height / 2, 1), innerHeight - 1);
+          return { x, y, visible: rect.width > 0 && rect.height > 0 && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom };
+        })()`)) as { x: number; y: number; visible: boolean };
+        assert(clickPoint.visible, `${selected.id} has no visible click point`);
+        await call("Input.dispatchMouseEvent", {
+          type: "mousePressed",
+          x: clickPoint.x,
+          y: clickPoint.y,
+          button: "left",
+          clickCount: 1,
+        });
+        await call("Input.dispatchMouseEvent", {
+          type: "mouseReleased",
+          x: clickPoint.x,
+          y: clickPoint.y,
+          button: "left",
+          clickCount: 1,
+        });
         await waitFor(".inspector .native-source-evidence");
         assert.equal(
           await evaluate("document.querySelector('.panel-heading h2').textContent"),
@@ -172,7 +178,7 @@ export async function verifyNativeMapViewer(archiveDir: string) {
       }
     });
   } finally {
-    viewer.kill();
+    viewer.stop();
   }
 }
 

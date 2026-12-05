@@ -2,12 +2,12 @@
 // (docs/en/web-viewer.md#shared-screen-maps, #350). Checked at the fit view and at 1:1, on desktop
 // and mobile viewports, with the bytes of images each view loads.
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { withChromiumPage } from "./chromium-page.mts";
+import { startDuiOpen, type DuiOpenServer } from "./dui-open.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -33,7 +33,7 @@ for (const i of pages) {
 type Card = { src: string; device: number; card: number; complete: boolean; natural: number };
 type View = { cards: Card[]; overflow: number; bytes: { thumb: number; full: number } };
 
-let server: ReturnType<typeof spawn> | undefined;
+let server: DuiOpenServer | undefined;
 try {
   writeFileSync(join(site, "dui.json"), JSON.stringify({ widths: [1280] }));
   const run = spawnSync(binary, ["map", site, "--build-dir", site, "--capture"], {
@@ -51,20 +51,8 @@ try {
   for (const image of images)
     assert.ok(existsSync(join(report.output, "thumb-" + image)), `thumbnail of ${image}`);
 
-  server = spawn(binary, ["open", "--no-open", report.output], {
-    env: { ...process.env, HOME: home },
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  const url = await new Promise<string>((done, fail) => {
-    const timer = setTimeout(() => fail(new Error("dui open timed out")), 30_000);
-    createInterface({ input: server!.stdout! }).on("line", (line) => {
-      const m = line.match(/http:\/\/127\.0\.0\.1:\d+/);
-      if (m) {
-        clearTimeout(timer);
-        done(m[0]);
-      }
-    });
-  });
+  server = await startDuiOpen(binary, report.output, { ...process.env, HOME: home });
+  const url = server.url;
 
   const results: Record<string, unknown> = {};
   for (const [vw, vh, label] of [
@@ -156,6 +144,6 @@ try {
   }
   console.log(JSON.stringify({ ok: true, ...results }));
 } finally {
-  server?.kill("SIGTERM");
+  server?.stop();
   rmSync(stage, { recursive: true, force: true });
 }
