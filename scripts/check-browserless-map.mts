@@ -128,6 +128,7 @@ const server = createServer((req, res) => {
 });
 try {
   const project = join(root, "fixtures/source-model");
+  const tsxRunDirs: string[] = [];
   for (const entry of [[], ["--entry", "src/App.tsx"]]) {
     const report = JSON.parse(
       execFileSync(binary, ["map", project, ...entry], {
@@ -136,6 +137,7 @@ try {
       }),
     );
     const artifact = (file: string) => JSON.parse(readFileSync(join(report.output, file), "utf8"));
+    tsxRunDirs.push(report.output);
     assert.equal(report.screenDiscovery.kind, "tsx-source");
     assert.equal(report.browser, null);
     assert.deepEqual(report.cells, []);
@@ -160,6 +162,97 @@ try {
       ],
     );
   }
+  // The viewer's default execution path also obeys the Never rule: it may use the sandboxed
+  // Node/jsdom probe, but never the configured Chromium executable. This fixture has no built
+  // client artifact, so the probe must fail closed to the labelled static expansion.
+  const viewerRun = tsxRunDirs[0];
+  const viewerChromeLog = join(stage, "viewer-chrome-launched.log");
+  const viewerChrome = join(stage, "viewer-chrome");
+  writeFileSync(
+    viewerChrome,
+    `#!/bin/sh
+echo called >> "$DUI_FAKE_CHROME_LOG"
+exit 1
+`,
+  );
+  chmodSync(viewerChrome, 0o755);
+  const startViewer = async (extraArgs: string[], home: string) => {
+    const child = spawn(binary, ["serve", viewerRun, ...extraArgs], {
+      env: {
+        ...process.env,
+        HOME: join(stage, home),
+        DUI_CHROMIUM: viewerChrome,
+        DUI_FAKE_CHROME_LOG: viewerChromeLog,
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    const url = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`viewer did not start: ${stderr}`)), 5000);
+      child.stdout.on("data", () => {
+        const match = stdout.match(/http:\/\/127\.0\.0\.1:\d+/);
+        if (match) {
+          clearTimeout(timer);
+          resolve(match[0]);
+        }
+      });
+      child.on("exit", (code) => reject(new Error(`viewer exited ${code}: ${stderr}`)));
+    });
+    return { child, url, stderr: () => stderr };
+  };
+  const viewer = await startViewer([], "viewer-home");
+  try {
+    const component = encodeURIComponent("src/Orders.tsx#Orders");
+    const query = `execute=1&revision=0&component=${component}&width=390&height=844`;
+    let execution: {
+      status?: string;
+      result?: string;
+      reason?: string;
+    } = {};
+    let model: { diagnostics?: { code?: string; message?: string }[] } | undefined;
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      const body = (await (
+        await fetch(`${viewer.url}/api/source-model?${query}`, { cache: "no-store" })
+      ).json()) as { execution?: typeof execution; model?: typeof model };
+      execution = body.execution ?? {};
+      model = body.model;
+      if (execution.status !== "pending" && execution.status !== "stale") break;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    assert.equal(execution.status, "execution-failed");
+    assert.equal(execution.result, "static");
+    assert.match(execution.reason ?? "", /execution-input-missing/);
+    assert.ok(
+      model?.diagnostics?.some(
+        (diagnostic) =>
+          diagnostic.code === "execution-failed" &&
+          diagnostic.message?.includes("static expansion used as the labelled fallback"),
+      ),
+      "viewer execution failure keeps the labelled static fallback",
+    );
+    assert.equal(existsSync(viewerChromeLog), false, "viewer execution must not invoke Chromium");
+  } finally {
+    viewer.child.kill("SIGTERM");
+  }
+  const disabledViewer = await startViewer(["--no-execute"], "viewer-no-execute-home");
+  try {
+    const component = encodeURIComponent("src/Orders.tsx#Orders");
+    const body = (await (
+      await fetch(
+        `${disabledViewer.url}/api/source-model?execute=1&revision=0&component=${component}&width=390&height=844`,
+        { cache: "no-store" },
+      )
+    ).json()) as { execution?: { status?: string; result?: string; reason?: string } };
+    assert.equal(body.execution?.status, "disabled");
+    assert.equal(body.execution?.result, "static");
+    assert.equal(body.execution?.reason, "execution-disabled-by-no-execute");
+  } finally {
+    disabledViewer.child.kill("SIGTERM");
+  }
+
   const dynamic = join(stage, "dynamic");
   mkdirSync(dynamic);
   writeFileSync(

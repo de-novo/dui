@@ -193,11 +193,16 @@ try {
       { encoding: "utf8", timeout: 30_000 },
     );
     assert.equal(chrome.status, 0, chrome.stderr);
+    // Coverage and its goal are agent-facing only (CLI/MCP audit); the viewer shows open review
+    // comments but never coverage percentages or the goal (maintainer decision 2026-12-05).
     assert(
-      chrome.stdout.includes("audit-summary-pill") &&
-        chrome.stdout.includes("captured renderable") &&
-        chrome.stdout.includes("1 unresolved"),
-      "viewer renders captured-renderable coverage pill and unresolved comment count",
+      chrome.stdout.includes("audit-comments-pill") && chrome.stdout.includes("1 unresolved"),
+      "viewer renders the unresolved comment count",
+    );
+    assert(
+      !chrome.stdout.includes("captured renderable") &&
+        !/Coverage [0-9.]+% \/ [0-9.]+% goal|Coverage not measurable/.test(chrome.stdout),
+      "viewer does not render coverage percentages or the coverage goal",
     );
   } finally {
     viewer.kill("SIGTERM");

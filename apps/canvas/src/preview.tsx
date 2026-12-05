@@ -46,7 +46,11 @@ import {
   formatShowcaseRunLabel,
 } from "./model/runLabels";
 import { parseSelection, resolveCell, withSearchChanges } from "./model/selection";
-import { createDomModelRenderer, decodeModel, type Model } from "./features/model/modelDocument";
+import {
+  createDomModelRenderer,
+  decodeTrustedModel,
+  type Model,
+} from "./features/model/modelDocument";
 import { HideUnresolvedMarkersContext } from "./features/model/ApproximateModelFrame";
 import {
   decodeSourceInputs,
@@ -54,11 +58,17 @@ import {
   type SourceInputs,
 } from "./features/model/sourceInputs";
 import { useSourceModelHotReload } from "./features/model/useSourceModelHotReload";
+import {
+  ExecutionEnabledContext,
+  SourceModelRevisionContext,
+} from "./features/model/useExecutedExpansion";
 
 const modelRenderer = createDomModelRenderer();
 
 const CaptureDiffView = lazy(() =>
-  import("./features/diff/CaptureDiffView").then((m) => ({ default: m.CaptureDiffView })),
+  import("./features/diff/CaptureDiffView").then((m) => ({
+    default: m.CaptureDiffView,
+  })),
 );
 const ScreenMap = lazy(() =>
   import("./features/map/ScreenMap").then((m) => ({ default: m.ScreenMap })),
@@ -181,7 +191,9 @@ function MapView({
   }, []);
   const [audit, setAudit] = useState<AuditReport | null>(null);
   const openCommentCount = audit?.summary.openComments ?? 0;
-  const showAuditPill = audit !== null;
+  // Coverage and its goal are agent-facing (CLI/MCP audit); the viewer only surfaces open
+  // review comments (maintainer decision 2026-12-05).
+  const showCommentPill = openCommentCount > 0;
   const [compareBeforeKey, setCompareBeforeKey] = useState<string>(() => {
     const fromUrl = new URLSearchParams(location.search).get("compare");
     return fromUrl ?? "";
@@ -222,7 +234,10 @@ function MapView({
       .then((res) => (res.ok ? res.json() : null))
       .then((raw) => {
         if (!controller.signal.aborted) {
-          setCanvasDiffState({ pairKey: reqKey, diff: raw ? decodeCaptureDiff(raw) : null });
+          setCanvasDiffState({
+            pairKey: reqKey,
+            diff: raw ? decodeCaptureDiff(raw) : null,
+          });
         }
       })
       .catch(() => {
@@ -314,7 +329,7 @@ function MapView({
   const showOverview = !showDetails;
   const showMobileDeck = isMobile && mobileView === "deck";
   const showTopBar = Boolean(
-    showAuditPill ||
+    showCommentPill ||
     otherRuns.length > 0 ||
     (staticDemo && runs.length > 1) ||
     (isMobile && mobileView === "map"),
@@ -381,96 +396,100 @@ function MapView({
       aria-label={t.screenMap}
     >
       <div className="map" ref={mapArea}>
-        <HideUnresolvedMarkersContext.Provider value={hideUnresolvedMarkers}>
-          {showMobileDeck ? (
-            <MobileScreenDeck
-              archive={visibleArchive}
-              width={width}
-              widths={widths}
-              selectedId={selectedId}
-              diffsByPath={diffsByPath}
-              diffActive={diffActive}
-              diffVisualMode={diffVisualMode}
-              beforeRunKey={compareBeforeKey || undefined}
-              afterRunKey={run.key}
-              imageUrl={imageUrl}
-              mobileView={mobileView}
-              openSearch={openSearch}
-              onSelectMobileView={setMobileView}
-              onSelectWidth={(nextWidth) => update({ width: String(nextWidth), state: null })}
-              onSelectScreen={(id) => select(id)}
-              liveRun={run.responsiveAvailable ? run.key : undefined}
-              sourceModel={sourceModel}
-              modelRenderer={modelRenderer}
-              modelInput={modelInput}
-              sourceInputs={sourceInputs}
-              requestedState={state}
-              onSelectSourceState={selectSourceState}
-              viewportHeight={height ?? undefined}
-            />
-          ) : (
-            <div ref={overviewLayer} className="overview-layer">
-              {railInset !== undefined && (
-                <Suspense fallback={<output>{t.loadingMap}</output>}>
-                  <MapGuideOptions.Provider value={mapGuides}>
-                    <ScreenMap
-                      desktop={!isMobile}
-                      mapOptions={
-                        <Button
-                          className="map-options"
-                          variant="outline"
-                          ref={optionsButton}
-                          aria-haspopup="dialog"
-                          aria-expanded={optionsOpen}
-                          onClick={() => setOptionsOpen(true)}
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                          >
-                            <path d="M3 6h5m4 0h5M3 14h9m4 0h1" />
-                            <circle cx="10" cy="6" r="2" />
-                            <circle cx="14" cy="14" r="2" />
-                          </svg>{" "}
-                          {t.mapOptions}
-                        </Button>
-                      }
-                      openSearch={openSearch}
-                      railInset={railInset}
-                      topInset={topInset}
-                      archive={visibleArchive}
-                      width={width}
-                      mode={mode}
-                      edgeStart={edgeStart}
-                      liveRun={run.responsiveAvailable ? run.key : undefined}
-                      sourceModel={sourceModel}
-                      modelRenderer={modelRenderer}
-                      modelHeight={height ?? undefined}
-                      modelInput={modelInput}
-                      sourceInputs={sourceInputs}
-                      requestedState={state}
-                      onSelectSourceState={selectSourceState}
-                      selectedId={selectedId}
-                      focusActive={showDetails}
-                      openCommentsByPath={commentsByPath}
-                      diffsByPath={diffsByPath}
-                      diffActive={diffActive}
-                      diffVisualMode={diffVisualMode}
-                      beforeRunKey={compareBeforeKey || undefined}
-                      afterRunKey={run.key}
-                      imageUrl={imageUrl}
-                      select={select}
-                      onClearSelection={returnToOverview}
-                    />
-                  </MapGuideOptions.Provider>
-                </Suspense>
+        <ExecutionEnabledContext.Provider value={!staticDemo}>
+          <SourceModelRevisionContext.Provider value={hot.revision}>
+            <HideUnresolvedMarkersContext.Provider value={hideUnresolvedMarkers}>
+              {showMobileDeck ? (
+                <MobileScreenDeck
+                  archive={visibleArchive}
+                  width={width}
+                  widths={widths}
+                  selectedId={selectedId}
+                  diffsByPath={diffsByPath}
+                  diffActive={diffActive}
+                  diffVisualMode={diffVisualMode}
+                  beforeRunKey={compareBeforeKey || undefined}
+                  afterRunKey={run.key}
+                  imageUrl={imageUrl}
+                  mobileView={mobileView}
+                  openSearch={openSearch}
+                  onSelectMobileView={setMobileView}
+                  onSelectWidth={(nextWidth) => update({ width: String(nextWidth), state: null })}
+                  onSelectScreen={(id) => select(id)}
+                  liveRun={run.responsiveAvailable ? run.key : undefined}
+                  sourceModel={sourceModel}
+                  modelRenderer={modelRenderer}
+                  modelInput={modelInput}
+                  sourceInputs={sourceInputs}
+                  requestedState={state}
+                  onSelectSourceState={selectSourceState}
+                  viewportHeight={height ?? undefined}
+                />
+              ) : (
+                <div ref={overviewLayer} className="overview-layer">
+                  {railInset !== undefined && (
+                    <Suspense fallback={<output>{t.loadingMap}</output>}>
+                      <MapGuideOptions.Provider value={mapGuides}>
+                        <ScreenMap
+                          desktop={!isMobile}
+                          mapOptions={
+                            <Button
+                              className="map-options"
+                              variant="outline"
+                              ref={optionsButton}
+                              aria-haspopup="dialog"
+                              aria-expanded={optionsOpen}
+                              onClick={() => setOptionsOpen(true)}
+                            >
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                              >
+                                <path d="M3 6h5m4 0h5M3 14h9m4 0h1" />
+                                <circle cx="10" cy="6" r="2" />
+                                <circle cx="14" cy="14" r="2" />
+                              </svg>{" "}
+                              {t.mapOptions}
+                            </Button>
+                          }
+                          openSearch={openSearch}
+                          railInset={railInset}
+                          topInset={topInset}
+                          archive={visibleArchive}
+                          width={width}
+                          mode={mode}
+                          edgeStart={edgeStart}
+                          liveRun={run.responsiveAvailable ? run.key : undefined}
+                          sourceModel={sourceModel}
+                          modelRenderer={modelRenderer}
+                          modelHeight={height ?? undefined}
+                          modelInput={modelInput}
+                          sourceInputs={sourceInputs}
+                          requestedState={state}
+                          onSelectSourceState={selectSourceState}
+                          selectedId={selectedId}
+                          focusActive={showDetails}
+                          openCommentsByPath={commentsByPath}
+                          diffsByPath={diffsByPath}
+                          diffActive={diffActive}
+                          diffVisualMode={diffVisualMode}
+                          beforeRunKey={compareBeforeKey || undefined}
+                          afterRunKey={run.key}
+                          imageUrl={imageUrl}
+                          select={select}
+                          onClearSelection={returnToOverview}
+                        />
+                      </MapGuideOptions.Provider>
+                    </Suspense>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        </HideUnresolvedMarkersContext.Provider>
+            </HideUnresolvedMarkersContext.Provider>
+          </SourceModelRevisionContext.Provider>
+        </ExecutionEnabledContext.Provider>
 
         {showTopBar && (
           <div className="map-top-bar" ref={topBarRef}>
@@ -536,31 +555,11 @@ function MapView({
               </section>
             )}
 
-            {showAuditPill && audit && (
-              <output
-                className="audit-summary-pill glass-panel"
-                data-audit-meets-goal={String(audit.meetsGoal)}
-              >
-                <strong>
-                  {t.auditCoverageLabel(
-                    audit.summary.verifiedPercent,
-                    audit.goalPercent,
-                    audit.summary.capturedRenderableCells,
-                  )}
-                </strong>
-                <span>
-                  {t.auditCapturedCellsLabel(
-                    audit.summary.verifiedCells,
-                    audit.summary.capturedRenderableCells,
-                    audit.summary.capturedCells,
-                    audit.summary.plannedCells,
-                  )}
+            {showCommentPill && (
+              <output className="audit-comments-pill glass-panel">
+                <span className="audit-open-comments">
+                  {t.auditOpenCommentsLabel(openCommentCount)}
                 </span>
-                {openCommentCount > 0 && (
-                  <span className="audit-open-comments">
-                    {t.auditOpenCommentsLabel(openCommentCount)}
-                  </span>
-                )}
               </output>
             )}
 
@@ -778,7 +777,10 @@ function MapView({
                   variant="outline"
                   aria-pressed={mapGuides.frames}
                   onClick={() =>
-                    setMapGuides((current) => ({ ...current, frames: !current.frames }))
+                    setMapGuides((current) => ({
+                      ...current,
+                      frames: !current.frames,
+                    }))
                   }
                 >
                   {t.elementFrames}
@@ -788,7 +790,10 @@ function MapView({
                   variant="outline"
                   aria-pressed={mapGuides.guides}
                   onClick={() =>
-                    setMapGuides((current) => ({ ...current, guides: !current.guides }))
+                    setMapGuides((current) => ({
+                      ...current,
+                      guides: !current.guides,
+                    }))
                   }
                 >
                   {t.alignmentGuides}
@@ -951,7 +956,7 @@ if (new URLSearchParams(location.search).get("view") === "model") {
     const archive = run ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
     const sourceModel =
       run && archive?.sourceModel
-        ? decodeModel(await json(archiveUrl(archive.sourceModel, run)))
+        ? decodeTrustedModel(await json(archiveUrl(archive.sourceModel, run)))
         : undefined;
     const sourceInputs =
       run && archive?.sourceInputs

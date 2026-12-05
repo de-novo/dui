@@ -235,6 +235,20 @@ export function decodeModel(model: unknown): Model {
   if (!validate(model) || !model.components?.length) throw Error("Invalid source model");
   return model;
 }
+
+export function decodeTrustedModel(model: unknown): Model {
+  const candidate = model as Model | undefined;
+  if (
+    !candidate ||
+    candidate.schemaVersion !== 1 ||
+    !Array.isArray(candidate.files) ||
+    !Array.isArray(candidate.components) ||
+    candidate.components.length === 0
+  ) {
+    throw Error("Invalid source model");
+  }
+  return candidate;
+}
 export function readModel(text: string): Model {
   return decodeModel(JSON.parse(text));
 }
@@ -270,10 +284,17 @@ export interface SourceModelRenderer {
 }
 
 const tags = new Set(
-  "html head body main section article header footer nav aside div span blockquote details summary strong em i time sup sub h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
+  "main section article header footer nav aside div span blockquote details summary strong em i time sup sub h1 h2 h3 h4 h5 h6 p code pre a button label input textarea select option progress meter ul ol li dl dt dd small form output dialog table caption thead tbody tfoot tr th td br hr figure figcaption img".split(
     " ",
   ),
 );
+
+/** Map a modeled HTML tag to a safe body-descendant container, or `undefined` if unsupported. */
+export function safeModelElementTag(tag: string | undefined): string | undefined {
+  if (!tag) return undefined;
+  if (tag === "body") return "div";
+  return tags.has(tag) ? tag : undefined;
+}
 const visualAttributes = new Set([
   "aria-label",
   "aria-sort",
@@ -1552,7 +1573,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     const fallbackCss = scheme.unproven ? "outline:1px dashed #d97706;outline-offset:-1px" : "";
     const documentCss = isolated
       ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
-      : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${bodyCss}}`;
+      : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${["margin:0", bodyCss].filter(Boolean).join(";")}}`;
     style.textContent = baseCss + fontCss + documentCss;
 
     function conditionStatus(when: Condition | undefined, scope: Scope): "yes" | "no" | "unknown" {
@@ -2020,9 +2041,16 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       if (n.kind === "createElement") {
         const tagExpr = n.tag as unknown as Expr | undefined;
         const resolved = tagExpr ? resolveExpr(tagExpr, scope) : { known: false };
-        const tag =
+        const rawTag =
           resolved.known && typeof resolved.value === "string" ? resolved.value : undefined;
-        if (!tag || !tags.has(tag)) {
+        if (rawTag === "head") return doc.createDocumentFragment();
+        if (rawTag === "html") {
+          const group = doc.createDocumentFragment();
+          drawChildren(n.children, scope, stack, group);
+          return group;
+        }
+        const tag = safeModelElementTag(rawTag);
+        if (!tag) {
           const subject = tagExpr ? exprLabel(tagExpr) : "createElement";
           return placeholder(subject, subject);
         }
@@ -2078,9 +2106,9 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         }
         return el;
       }
-      if (!tags.has(n.tag!))
+      const tag = safeModelElementTag(n.tag);
+      if (!tag)
         return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
-      const tag = n.tag === "html" || n.tag === "head" || n.tag === "body" ? "div" : n.tag!;
       const el = doc.createElement(tag);
       el.dataset.modelNode = n.id;
       applyStyles(el, n, scope);

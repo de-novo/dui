@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { sourceModelApiUrl } from "../../data/archiveUrls";
 import type { ScreenMap } from "../../data/overview";
-import { decodeModel, type Model } from "./modelDocument";
+import { decodeTrustedModel, type Model } from "./modelDocument";
 import {
   applyModelPatch,
   applySourceGraphPatch,
@@ -10,7 +10,7 @@ import {
   type SourceModelPatch,
 } from "./hotReload";
 
-type HotState = { archive: ScreenMap; model?: Model };
+type HotState = { archive: ScreenMap; model?: Model; revision: number };
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -26,7 +26,11 @@ export function useSourceModelHotReload(
   initialModel: Model | undefined,
   enabled: boolean,
 ): HotState {
-  const [state, setState] = useState<HotState>({ archive: initialArchive, model: initialModel });
+  const [state, setState] = useState<HotState>({
+    archive: initialArchive,
+    model: initialModel,
+    revision: 0,
+  });
   useEffect(() => {
     if (!enabled || !initialModel) return;
     let stopped = false;
@@ -34,6 +38,7 @@ export function useSourceModelHotReload(
     let model: Model = initialModel;
     let revision: number | undefined;
     let statusRevision: number | undefined;
+    let publishedRevision = 0;
 
     async function poll() {
       let retry = 0;
@@ -57,7 +62,7 @@ export function useSourceModelHotReload(
             typeof raw.statusRevision === "number" ? raw.statusRevision : 0;
           let changed = false;
           if (raw.kind === "snapshot" && raw.model) {
-            const nextModel = decodeModel(raw.model);
+            const nextModel = decodeTrustedModel(raw.model);
             if (raw.patch && raw.graphPatch) {
               model = applyModelPatch(model, raw.patch as SourceModelPatch);
               archive = applySourceGraphPatch(
@@ -82,7 +87,10 @@ export function useSourceModelHotReload(
           }
           revision = nextRevision;
           statusRevision = nextStatusRevision;
-          if (changed && !stopped) setState({ archive, model });
+          if ((changed || publishedRevision !== nextRevision) && !stopped) {
+            publishedRevision = nextRevision;
+            setState({ archive, model, revision: nextRevision });
+          }
           retry = 0;
         } catch {
           if (stopped) return;

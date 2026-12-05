@@ -1365,5 +1365,6 @@ mod tests {
         };
         assert_eq!(operations.len(), 2);
         assert!(transform_value("matrix(1, 0, 0, 1, 0, 0)", numeric_length).is_none());
+        assert!(transform_value("none", numeric_length).is_none());
     }
 }

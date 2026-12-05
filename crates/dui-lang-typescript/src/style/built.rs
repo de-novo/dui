@@ -2440,6 +2440,36 @@ impl<'a> Sheet<'a> {
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
         }
+        if property == P::BackgroundClip {
+            if rule.name == "background-clip" {
+                return matches!(raw, "border-box" | "padding-box" | "content-box" | "text")
+                    .then(|| V::Keyword { value: raw.into() });
+            }
+            if rule.name == "background" {
+                let layers = super::fill::parse_shorthand(raw)?;
+                if layers.is_empty() {
+                    let explicit_box = ["border-box", "padding-box", "content-box", "text"]
+                        .iter()
+                        .any(|name| raw.split_ascii_whitespace().any(|word| word == *name));
+                    return (!explicit_box).then(|| V::Keyword {
+                        value: "border-box".into(),
+                    });
+                }
+                let first = layers.first()?.clip.unwrap_or(m::FillBox::BorderBox);
+                return layers
+                    .iter()
+                    .all(|layer| layer.clip.unwrap_or(m::FillBox::BorderBox) == first)
+                    .then(|| V::Keyword {
+                        value: match first {
+                            m::FillBox::BorderBox => "border-box",
+                            m::FillBox::PaddingBox => "padding-box",
+                            m::FillBox::ContentBox => "content-box",
+                        }
+                        .into(),
+                    });
+            }
+            return None;
+        }
         if rule.name == "font" {
             let font = parse_font_shorthand(raw)?;
             return match property {
@@ -5893,6 +5923,24 @@ mod tests {
                 assert_eq!(unit, dui_core::source_model::LengthUnit::Rem);
             }
             other => panic!("expected calc right offset, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_background_clip_is_a_standalone_stylesheet_declaration() {
+        let el = apply_built(
+            ".bg-clip-padding{background-clip:padding-box}",
+            r#"export function A() {
+                return <button className="bg-clip-padding" />;
+            }"#,
+            "button",
+            Some("bg-clip-padding"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BackgroundClip) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "padding-box")
+            }
+            other => panic!("expected background-clip padding-box, got {other:?}"),
         }
     }
 

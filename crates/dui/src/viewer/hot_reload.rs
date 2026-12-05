@@ -1,5 +1,6 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
+use super::execution::ExecutionService;
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
@@ -36,6 +37,7 @@ struct Inner {
     state: Mutex<HotState>,
     changed: Condvar,
     client_active_until_ms: AtomicU64,
+    executions: ExecutionService,
 }
 
 struct HotState {
@@ -520,6 +522,7 @@ impl HotSession {
             }),
             changed: Condvar::new(),
             client_active_until_ms: AtomicU64::new(0),
+            executions: ExecutionService::new(),
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
@@ -601,6 +604,18 @@ impl HotSession {
         }
         body
     }
+
+    pub(crate) fn execution_service(&self) -> ExecutionService {
+        self.inner.executions.clone()
+    }
+
+    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<SourceModel>)> {
+        self.inner
+            .state
+            .lock()
+            .ok()
+            .map(|state| (state.revision, Arc::clone(&state.model)))
+    }
 }
 
 fn state_nodes(inner: &Inner) -> Vec<Value> {
@@ -674,21 +689,21 @@ fn extract_current(
     dependency_structure_changed: bool,
     compose_next_routes: bool,
     astro_state: &mut Option<Value>,
+    previous_model: &SourceModel,
 ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
     if let Some(baseline) = astro_state.as_ref() {
-        let extracted = crate::astro_map::extract(project, Some(baseline))
-            .map_err(|(_, error)| error.to_string())?;
-        *astro_state = Some(extracted.source_state);
-        let stats = dui_lang_typescript::LoadStats {
-            parsed: extracted
-                .model
-                .files
-                .iter()
-                .map(|file| file.path.clone())
-                .collect(),
-            reused: Vec::new(),
-        };
-        return Ok((extracted.model, stats));
+        // The first pass has not diffed the tree, so an empty list must hash sources.
+        // A later pass names every path whose mtime or length changed.
+        let listed = (!changed.is_empty()).then_some(changed);
+        let hot = crate::astro_map::extract_hot(project, baseline, previous_model, listed)?;
+        *astro_state = Some(hot.source_state);
+        return Ok((
+            hot.model,
+            dui_lang_typescript::LoadStats {
+                parsed: hot.parsed,
+                reused: hot.reused,
+            },
+        ));
     }
     let model = if let Some(entry) = html_entry(entries) {
         Some(dui_lang_html::extract(project, entry)?)
@@ -762,11 +777,13 @@ fn watch_loop(
             true,
             compose_next_routes,
             &mut astro_state,
+            previous.as_ref(),
         ) {
             Ok((model, stats)) => {
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
+                    inner.executions.cancel_stale();
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
                     let projection = projected_state(&inner, &model, &entries);
@@ -843,6 +860,7 @@ fn watch_loop(
             let changed = scan_changed(&scan, &next);
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
+            inner.executions.cancel_stale();
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
             match extract_current(
@@ -854,6 +872,7 @@ fn watch_loop(
                 structure_changed,
                 compose_next_routes,
                 &mut astro_state,
+                previous.as_ref(),
             ) {
                 Ok((model, stats)) => {
                     let model = Arc::new(model);
@@ -949,6 +968,7 @@ mod tests {
                 format!("export default function Panel(){{return <p>{label}</p>}}"),
             )
             .expect("entry");
+            let baseline = model(vec![], vec![]);
             let (model, _) = extract_current(
                 project,
                 std::slice::from_ref(&entry),
@@ -958,6 +978,7 @@ mod tests {
                 true,
                 false,
                 &mut None,
+                &baseline,
             )
             .expect("extract");
             assert_eq!(model.screens.len(), 1);
