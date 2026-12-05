@@ -195,10 +195,13 @@ fn route_html_candidates(artifact: &Path, base_url: &str) -> Vec<PathBuf> {
     {
         return Vec::new();
     }
-    vec![
-        artifact.join(format!("{route}.html")),
-        artifact.join(route).join("index.html"),
-    ]
+    let mut candidates = Vec::new();
+    if route.ends_with(".html") {
+        candidates.push(artifact.join(route));
+    }
+    candidates.push(artifact.join(format!("{route}.html")));
+    candidates.push(artifact.join(route).join("index.html"));
+    candidates
 }
 
 fn discover_html(
@@ -518,9 +521,13 @@ fn classify_static_document(
         if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
             continue;
         }
-        if attributes.iter().any(|(name, _)| name == "async") {
+        if attributes
+            .iter()
+            .any(|(name, _)| name == "async" || name == "defer")
+        {
             unsupported.push(
-                "an asynchronous classic script has no deterministic document order".to_owned(),
+                "an asynchronous or deferred classic script has no proven execution order"
+                    .to_owned(),
             );
             continue;
         }
@@ -771,6 +778,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    preserve_whitespace: bool,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -778,7 +786,7 @@ fn convert_node(
                 .get("value")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if text.trim().is_empty() {
+            if text.trim().is_empty() && !preserve_whitespace {
                 return None;
             }
             *next_id += 1;
@@ -908,7 +916,16 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(
+                                child,
+                                next_id,
+                                project,
+                                base_url,
+                                images,
+                                preserve_whitespace,
+                            )
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1367,20 +1384,165 @@ fn validate_executed_tree(
     )
 }
 
+fn json_literal_value(expression: &Value) -> Option<&Value> {
+    (expression.get("kind").and_then(Value::as_str) == Some("literal"))
+        .then(|| expression.get("value"))?
+}
+
+fn static_document_xpaths(
+    node: &Value,
+    xpath: &str,
+    out: &mut std::collections::BTreeMap<String, Value>,
+) {
+    let mut tag_counts = std::collections::BTreeMap::<String, usize>::new();
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if child.get("kind").and_then(Value::as_str) != Some("element") {
+            continue;
+        }
+        let tag = child
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let index = tag_counts.get(&tag).copied().unwrap_or_default() + 1;
+        tag_counts.insert(tag.clone(), index);
+        let child_xpath = format!("{xpath}/{tag}[{index}]");
+        out.insert(child_xpath.clone(), child.clone());
+        static_document_xpaths(child, &child_xpath, out);
+    }
+}
+
+fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<String, Value> {
+    let mut out = std::collections::BTreeMap::new();
+    if root.get("kind").and_then(Value::as_str) == Some("element") {
+        let tag = root
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or("html")
+            .to_owned();
+        let xpath = format!("/{tag}[1]");
+        out.insert(xpath.clone(), root.clone());
+        static_document_xpaths(root, &xpath, &mut out);
+    }
+    out
+}
+
+fn html_attribute_string(expression: &Value) -> Option<String> {
+    match json_literal_value(expression)? {
+        Value::String(text) => Some(text.clone()),
+        Value::Bool(true) => Some(String::new()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn comparable_attribute_value(name: &str, value: String) -> String {
+    if matches!(name, "src" | "href" | "action" | "poster") && !value.contains("://") {
+        value
+            .trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_owned()
+    } else {
+        value
+    }
+}
+
+fn static_direct_attributes(
+    props: &Map<String, Value>,
+) -> Option<std::collections::BTreeMap<String, String>> {
+    let mut attributes = std::collections::BTreeMap::new();
+    for (name, expression) in props {
+        if name == "style" || name.starts_with("data-dui-") || name.chars().any(char::is_uppercase)
+        {
+            continue;
+        }
+        attributes.insert(
+            name.clone(),
+            comparable_attribute_value(name, html_attribute_string(expression)?),
+        );
+    }
+    if props.contains_key("style") {
+        attributes.insert("style".into(), "\0inline-style".into());
+    }
+    Some(attributes)
+}
+
+fn runtime_direct_attributes(node: &Value) -> Option<std::collections::BTreeMap<String, String>> {
+    static_direct_attributes(node.get("props").and_then(Value::as_object)?)
+}
+
+fn copy_static_document_evidence(
+    node: &mut Value,
+    evidence: &std::collections::BTreeMap<String, Value>,
+) {
+    let xpath = node
+        .get("props")
+        .and_then(Value::as_object)
+        .and_then(|props| props.get("data-dui-execution-xpath"))
+        .and_then(html_attribute_string);
+    if let Some(xpath) = xpath
+        && let Some(original) = evidence.get(&xpath)
+    {
+        let original_props = original.get("props").and_then(Value::as_object);
+        let unchanged_attributes = match (
+            original_props.and_then(static_direct_attributes),
+            runtime_direct_attributes(node),
+        ) {
+            (Some(original_attributes), Some(runtime_attributes)) => {
+                original_attributes == runtime_attributes
+            }
+            _ => false,
+        };
+        if unchanged_attributes {
+            if let Some(style) = original.get("style") {
+                node["style"] = style.clone();
+            }
+            if let (Some(original_props), Some(props)) = (
+                original_props,
+                node.get_mut("props").and_then(Value::as_object_mut),
+            ) {
+                for (name, value) in original_props {
+                    if name != "className" && name.chars().any(char::is_uppercase) {
+                        props.entry(name.clone()).or_insert_with(|| value.clone());
+                    }
+                }
+            }
+        }
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            copy_static_document_evidence(child, evidence);
+        }
+    }
+}
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
     execution: &Value,
     project: Option<&Path>,
     base_url: &str,
+    static_document: bool,
 ) -> Result<SourceModel, String> {
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
-    let root = convert_node(tree, &mut next_id, project, base_url, &images)
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut root = convert_node(
+        tree,
+        &mut next_id,
+        project,
+        base_url,
+        &images,
+        static_document,
+    )
+    .ok_or_else(|| "execution output tree is not an element".to_owned())?;
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
@@ -1390,6 +1552,10 @@ fn model_with_executed_root(
         .iter()
         .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    if static_document {
+        let evidence = static_document_evidence_map(&components[index]["root"]);
+        copy_static_document_evidence(&mut root, &evidence);
+    }
     let mut synthetic = components[index].clone();
     let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
     synthetic["root"] = root;
@@ -1487,6 +1653,7 @@ fn execute_probe(
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
+        context.static_document,
     )
     .map_err(|error| format!("execution-output-invalid: {error}"))?;
     Ok((execution.output, converted))
