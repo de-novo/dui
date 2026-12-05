@@ -2,9 +2,9 @@
 // The service is JSON-lines over stdin/stdout. It never executes project code and
 // all type answers come from the project's installed TypeScript 7 compiler.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeSync } from "node:fs";
+import { writeSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import readline from "node:readline";
 

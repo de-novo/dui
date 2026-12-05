@@ -738,6 +738,109 @@ fn extract_current(
     }
 }
 
+fn normalized_scan_path(path: &str) -> String {
+    path.replace('\\', "/").trim_start_matches("./").to_owned()
+}
+
+fn semantic_query_file(project: &Path, query: &Value) -> String {
+    let file = query
+        .get("file")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let path = Path::new(file);
+    path.strip_prefix(project)
+        .ok()
+        .and_then(Path::to_str)
+        .unwrap_or(file)
+        .replace('\\', "/")
+}
+
+fn semantic_affected_files(model: &SourceModel, changed: &[String]) -> BTreeSet<String> {
+    let mut dependents: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for file in &model.files {
+        for import in &file.imports {
+            dependents
+                .entry(normalized_scan_path(import))
+                .or_default()
+                .push(file.path.clone());
+        }
+    }
+    let mut affected = changed
+        .iter()
+        .map(|path| normalized_scan_path(path))
+        .collect::<BTreeSet<_>>();
+    let mut pending = affected.iter().cloned().collect::<Vec<_>>();
+    while let Some(path) = pending.pop() {
+        for dependent in dependents.get(&path).cloned().unwrap_or_default() {
+            if affected.insert(dependent.clone()) {
+                pending.push(dependent);
+            }
+        }
+    }
+    affected
+}
+
+fn apply_hot_semantic_overlay(
+    project: &Path,
+    mut model: SourceModel,
+    service: &mut Option<Box<dyn dui_ports::TypeOracleSession>>,
+    rows: &mut BTreeMap<String, Value>,
+    changed: &[String],
+    invalidate_all: bool,
+) -> SourceModel {
+    if service.is_none() {
+        rows.clear();
+        return model;
+    }
+    let queries = tsx_map::semantic_queries(&model, project);
+    let valid = queries
+        .iter()
+        .filter_map(|query| query.get("id").and_then(Value::as_str).map(str::to_owned))
+        .collect::<BTreeSet<_>>();
+    rows.retain(|id, _| valid.contains(id));
+    if queries.is_empty() {
+        return model;
+    }
+    let selected = if invalidate_all || rows.is_empty() {
+        queries.clone()
+    } else {
+        let affected = semantic_affected_files(&model, changed);
+        queries
+            .iter()
+            .filter(|query| affected.contains(&semantic_query_file(project, query)))
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    if !selected.is_empty() {
+        let changed_paths = changed
+            .iter()
+            .map(|path| project.join(path))
+            .collect::<Vec<_>>();
+        let oracle = service.as_mut().and_then(|service| {
+            tsx_map::query_semantic_service(service, &selected, &changed_paths, invalidate_all)
+        });
+        if let Some(oracle) = oracle {
+            if let Some(input_types) = oracle.get("inputTypes").and_then(Value::as_array) {
+                for row in input_types {
+                    if let Some(id) = row.get("id").and_then(Value::as_str) {
+                        rows.insert(id.to_owned(), row.clone());
+                    }
+                }
+            }
+        } else {
+            rows.clear();
+            let _ = service.take();
+            return model;
+        }
+    }
+    let oracle = json!({
+        "status":"ok",
+        "inputTypes":rows.values().cloned().collect::<Vec<_>>(),
+    });
+    dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, &oracle);
+    model
+}
+
 fn watch_loop(
     inner: Arc<Inner>,
     project: PathBuf,
@@ -751,6 +854,8 @@ fn watch_loop(
     // A Next project can also archive an explicit component entry. Reuse its original
     // mapping mode so hot edits keep that component screen and its invalidation signal.
     let compose_next_routes = state_discovery(&inner)["sourceModel"]["kind"] == "next-app-router";
+    let mut semantic_service = tsx_map::start_semantic_service(&project);
+    let mut semantic_rows = BTreeMap::new();
     let mut previous = archive_model;
     {
         match extract_current(
@@ -764,6 +869,14 @@ fn watch_loop(
             &mut astro_state,
         ) {
             Ok((model, stats)) => {
+                let model = apply_hot_semantic_overlay(
+                    &project,
+                    model,
+                    &mut semantic_service,
+                    &mut semantic_rows,
+                    &[],
+                    true,
+                );
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
@@ -856,6 +969,14 @@ fn watch_loop(
                 &mut astro_state,
             ) {
                 Ok((model, stats)) => {
+                    let model = apply_hot_semantic_overlay(
+                        &project,
+                        model,
+                        &mut semantic_service,
+                        &mut semantic_rows,
+                        &changed,
+                        structure_changed,
+                    );
                     let model = Arc::new(model);
                     let extraction_ms = extraction_started.elapsed().as_secs_f64() * 1000.0;
                     let extraction_end_wall = hot_wall_ms();
