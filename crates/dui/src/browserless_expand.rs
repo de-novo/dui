@@ -124,16 +124,15 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
-fn has_javascript(root: &Path) -> bool {
+fn has_artifact_evidence(root: &Path) -> bool {
     for directory in [root.join("assets"), root.to_path_buf()] {
         let Ok(entries) = fs::read_dir(directory) else {
             continue;
         };
         if entries.flatten().any(|entry| {
-            entry
-                .path()
-                .extension()
-                .is_some_and(|extension| extension == "js" || extension == "mjs")
+            entry.path().extension().is_some_and(|extension| {
+                extension == "js" || extension == "mjs" || extension == "html"
+            })
         }) {
             return true;
         }
@@ -167,7 +166,7 @@ fn discover_artifact_root(
         project.join("build"),
         project.to_path_buf(),
     ] {
-        if candidate.is_dir() && has_javascript(&candidate) {
+        if candidate.is_dir() && has_artifact_evidence(&candidate) {
             return Some(candidate);
         }
     }

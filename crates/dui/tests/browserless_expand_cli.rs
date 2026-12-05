@@ -409,6 +409,26 @@ fn static_document_executes_inline_scripts_with_javascript_mime_types() {
 }
 
 #[test]
+fn static_document_executes_inline_scripts_without_a_javascript_file() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// removed before execution",
+        r#"<script>document.querySelector('#tab').textContent = 'Inline-only static document';</script>"#,
+    );
+    fs::remove_file(directory.path().join("static-project/site.js")).expect("remove unused script");
+    let out = directory.path().join("static-inline-only.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("Inline-only static document"),
+        "{expanded}"
+    );
+}
+
+#[test]
 fn static_document_deferred_classic_scripts_fail_closed() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_static_fixture(
