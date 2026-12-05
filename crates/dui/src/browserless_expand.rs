@@ -1412,7 +1412,9 @@ fn static_document_xpaths(
         let index = tag_counts.get(&tag).copied().unwrap_or_default() + 1;
         tag_counts.insert(tag.clone(), index);
         let child_xpath = format!("{xpath}/{tag}[{index}]");
-        out.insert(child_xpath.clone(), child.clone());
+        let mut shallow = child.clone();
+        shallow["children"] = json!([]);
+        out.insert(child_xpath.clone(), shallow);
         static_document_xpaths(child, &child_xpath, out);
     }
 }
@@ -1426,7 +1428,9 @@ fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<Stri
             .unwrap_or("html")
             .to_owned();
         let xpath = format!("/{tag}[1]");
-        out.insert(xpath.clone(), root.clone());
+        let mut shallow = root.clone();
+        shallow["children"] = json!([]);
+        out.insert(xpath.clone(), shallow);
         static_document_xpaths(root, &xpath, &mut out);
     }
     out
