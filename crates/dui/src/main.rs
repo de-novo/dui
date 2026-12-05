@@ -1,3 +1,5 @@
+use sha2::Digest;
+
 mod analysis;
 mod android;
 mod archive;
@@ -515,7 +517,10 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         viewport,
         root_font_size: font_size,
     };
-    let execution_preparation = browserless_expand::prepare_model(
+    let execution_model_sha256 = execute
+        .enabled
+        .then(|| format!("{:x}", sha2::Sha256::digest(&model_bytes)));
+    let mut execution_preparation = browserless_expand::prepare_model(
         &model,
         model_path,
         &component,
@@ -523,17 +528,33 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         state.as_deref(),
         width,
         height,
+        execution_model_sha256.as_deref(),
         &execute,
         execute.enabled.then_some(&expand_options),
     )?;
+    let prepared_expansion = execution_preparation.expanded.take();
     let expansion_model = &execution_preparation.model;
-    let expanded = match execution_preparation.expanded.clone() {
-        Some(expanded) => expanded,
-        None => dui_expand::expand_model(expansion_model, &expand_options)
-            .map_err(|e| failure(3, &e.to_string()))?,
+    let (mut expanded_model, expanded_report, typed_expanded) = match prepared_expansion {
+        Some(browserless_expand::PreparedExpansion::Expanded(expanded)) => {
+            let expanded_model =
+                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_report =
+                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
+            (expanded_model, expanded_report, Some(expanded))
+        }
+        Some(browserless_expand::PreparedExpansion::Cached { model, report }) => {
+            (model, report, None)
+        }
+        None => {
+            let expanded = dui_expand::expand_model(expansion_model, &expand_options)
+                .map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_model =
+                serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
+            let expanded_report =
+                serde_json::to_value(&expanded.report).map_err(|e| failure(3, &e.to_string()))?;
+            (expanded_model, expanded_report, Some(expanded))
+        }
     };
-    let mut expanded_model =
-        serde_json::to_value(&expanded.model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(reason) = execution_preparation.failure.as_deref() {
         browserless_expand::label_fallback(&mut expanded_model, reason);
     } else if execute.enabled {
@@ -553,8 +574,16 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
     let model_json =
         serde_json::to_vec_pretty(&expanded_model).map_err(|e| failure(3, &e.to_string()))?;
     if let Some(cascade_report_path) = cascade_report_path {
-        let report_json = serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
-            .map_err(|e| failure(3, &e.to_string()))?;
+        let report_json = if let Some(expanded) = typed_expanded.as_ref() {
+            serde_json::to_vec_pretty(&expanded.report.built_css_cascade)
+                .map_err(|e| failure(3, &e.to_string()))?
+        } else {
+            let typed_report: dui_expand::ExpandReport =
+                serde_json::from_value(expanded_report.clone())
+                    .map_err(|e| failure(3, &e.to_string()))?;
+            serde_json::to_vec_pretty(&typed_report.built_css_cascade)
+                .map_err(|e| failure(3, &e.to_string()))?
+        };
         if let Some(parent) = cascade_report_path.parent()
             && !parent.as_os_str().is_empty()
         {
@@ -572,7 +601,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 || if execute.enabled { json!({"status":"executed","evidence":execution_preparation.evidence}) } else { json!({"status":"off"}) },
                 |reason| json!({"status":"execution-failed","reason":reason,"fallback":"static-labelled"}),
             ),
-            "report": expanded.report,
+            "report": expanded_report,
             "materializedImages": {
                 "linked": materialized.linked,
                 "copied": materialized.copied,

@@ -11,7 +11,7 @@ mod class_expr;
 mod viewport;
 
 use dui_core::source_model as sm;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -282,7 +282,7 @@ pub struct ExpandOptions {
     pub root_font_size: Option<f64>,
 }
 
-#[derive(Clone, Debug, Default, Serialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExpandReport {
     pub component: String,
@@ -308,7 +308,7 @@ pub struct ExpandReport {
     pub notes: Vec<String>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ExpandedModel {
     pub model: sm::SourceModel,
     pub report: ExpandReport,
