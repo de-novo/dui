@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
+    sync::{Arc, atomic::AtomicBool},
     time::Duration,
 };
 
@@ -101,6 +102,8 @@ pub struct BrowserlessExecutionJob {
     pub timeout: Duration,
     pub memory_cap_bytes: u64,
     pub output_size_cap_bytes: u64,
+    /// Set by a caller that needs stale work stopped rather than merely ignored.
+    pub cancellation: Option<Arc<AtomicBool>>,
 }
 
 /// Raw execution evidence produced by the probe. Callers decide whether and how the
@@ -128,6 +131,7 @@ impl Default for BrowserlessExecutionJob {
             timeout: Duration::from_secs(10),
             memory_cap_bytes: 512 * 1024 * 1024,
             output_size_cap_bytes: 64 * 1024 * 1024,
+            cancellation: None,
         }
     }
 }

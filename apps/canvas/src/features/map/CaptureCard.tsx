@@ -11,6 +11,7 @@ import {
 } from "../model/ApproximateModelFrame";
 import type { Model, SourceModelRenderer } from "../model/modelDocument";
 import type { SourceInputRenderContext, SourceInputs } from "../model/sourceInputs";
+import { useExecutedExpansion } from "../model/useExecutedExpansion";
 import { SourceStatePicker } from "../model/StatePicker";
 import { defaultModelViewportHeight } from "../../model/selection";
 import {
@@ -111,20 +112,48 @@ export function CaptureCard({
 }) {
   const { t } = useI18n();
   const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
+  const logicalModelWidth =
+    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 390;
+  const logicalModelHeight =
+    modelHeight ?? defaultModelViewportHeight(modelWidth ?? 0, frameHeight ?? 0);
+  const execution = useExecutedExpansion({
+    runKey: afterRunKey,
+    component: screen.component,
+    width: logicalModelWidth,
+    height: logicalModelHeight,
+    state: requestedState,
+    sourceModel: screenDiff ? undefined : sourceModel,
+  });
+  const renderedSourceModel = execution.model ?? sourceModel;
   const modelRender = useApproximateModelRender(
     modelRenderer,
-    sourceModel,
+    renderedSourceModel,
     screen.component,
-    modelWidth && modelWidth > 0 ? modelWidth : cardWidth && cardWidth > 0 ? cardWidth : 390,
-    modelHeight ?? defaultModelViewportHeight(modelWidth ?? 0, frameHeight ?? 0),
+    logicalModelWidth,
+    logicalModelHeight,
     imageUrl,
     modelInput,
   );
   const modelCard = !screenDiff && modelRender ? modelRender : undefined;
+  const executionLabel = modelCard
+    ? execution.status === "executed"
+      ? t.executedModel
+      : execution.status === "execution-failed"
+        ? t.executionFailedModel(execution.reason ?? "unknown")
+        : execution.status === "disabled"
+          ? t.executionDisabledModel
+          : execution.status === "unavailable"
+            ? t.executionUnavailableModel(execution.reason ?? "unknown")
+            : t.executionPendingStatic
+    : undefined;
   const showStatePicker = Boolean(
     sourceModel && screen.component && sourceInputs && onSelectSourceState,
   );
-  const [loadedSize, setLoadedSize] = useState<{ src: string; w: number; h: number } | null>(null);
+  const [loadedSize, setLoadedSize] = useState<{
+    src: string;
+    w: number;
+    h: number;
+  } | null>(null);
   const { notCaptured, unverifiedAfterCapture, unavailable } = captureBadgeCounts(screen.cells);
   const logicalCardWidth = modelWidth ?? cardWidth;
   const large = Boolean(logicalCardWidth && logicalCardWidth >= 800);
@@ -372,7 +401,16 @@ export function CaptureCard({
             />
           </span>
         )}
-        {modelCard && <small>{t.approximateModel}</small>}
+        {modelCard && executionLabel && (
+          <small
+            data-execution-status={execution.status}
+            data-execution-reason={execution.reason}
+            data-execution-language={execution.language}
+            data-execution-language-source={execution.languageSource}
+          >
+            {executionLabel}
+          </small>
+        )}
         {modelCard && modelCard.unresolved.length > 0 && (
           <small
             title={modelCard.unresolved.join("\n")}

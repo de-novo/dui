@@ -1,5 +1,6 @@
 //! Source watching and incremental source-model updates for the embedded viewer. This module
 //! never writes to the immutable run archive and never starts an app host, browser or emulator.
+use super::execution::ExecutionService;
 use crate::tsx_map;
 use dui_core::source_model::{Node, SourceModel};
 use dui_lang_typescript::{ParseCache, extract_entries_watched, extract_incremental_watched};
@@ -36,6 +37,7 @@ struct Inner {
     state: Mutex<HotState>,
     changed: Condvar,
     client_active_until_ms: AtomicU64,
+    executions: ExecutionService,
 }
 
 struct HotState {
@@ -520,6 +522,7 @@ impl HotSession {
             }),
             changed: Condvar::new(),
             client_active_until_ms: AtomicU64::new(0),
+            executions: ExecutionService::new(),
         });
         let thread_inner = Arc::clone(&inner);
         thread::spawn(move || {
@@ -600,6 +603,18 @@ impl HotSession {
             body["graphPatch"] = patch.clone();
         }
         body
+    }
+
+    pub(crate) fn execution_service(&self) -> ExecutionService {
+        self.inner.executions.clone()
+    }
+
+    pub(crate) fn execution_snapshot(&self) -> Option<(u64, Arc<SourceModel>)> {
+        self.inner
+            .state
+            .lock()
+            .ok()
+            .map(|state| (state.revision, Arc::clone(&state.model)))
     }
 }
 
@@ -880,6 +895,7 @@ fn watch_loop(
                 let model = Arc::new(model);
                 let changed_scan = Vec::new();
                 if model != previous {
+                    inner.executions.cancel_stale();
                     let (patch, model_changed) =
                         diff_model(&previous, &model, 0, &changed_scan, &stats.parsed);
                     let projection = projected_state(&inner, &model, &entries);
@@ -956,6 +972,7 @@ fn watch_loop(
             let changed = scan_changed(&scan, &next);
             let structure_changed = dependency_structure_changed(&scan, &next, &changed);
             scan = next;
+            inner.executions.cancel_stale();
             let extraction_started = Instant::now();
             let extraction_start_wall = hot_wall_ms();
             match extract_current(

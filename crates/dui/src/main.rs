@@ -731,6 +731,7 @@ A RUN_DIR is a run's output directory (it contains graph.json).
 Options:
   --port PORT   Bind a fixed port (default: any free port)
   --no-open     Print the URL without launching a browser (the default for dui serve)
+  --no-execute  Keep source-model cards static; do not start background browserless execution
   -h, --help    Print this help
 ";
 
@@ -758,7 +759,8 @@ AUTH
 
 VIEW
   dui open [RUN_DIR...] [OPTIONS]         Open embedded 2D canvas viewer in browser
-      --port PORT | --no-open             Bind fixed port / print URL without launching browser
+      --port PORT | --no-open | --no-execute
+                                           Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`
   dui desktop [ARGS...]                   Open native GPUI desktop viewer (--theme, --lang)
 
@@ -777,6 +779,75 @@ TOOLS
   dui mcp                                 Start MCP stdio server for AI agents
   dui --version                           Print version and release tag
 ";
+
+struct ViewInvocation {
+    run_dirs: Vec<std::path::PathBuf>,
+    port: u16,
+    open_browser: bool,
+    execution_enabled: bool,
+}
+
+enum ViewParse {
+    Help,
+    Run(ViewInvocation),
+}
+
+fn parse_view_args(
+    cmd: &std::ffi::OsString,
+    tail: &[std::ffi::OsString],
+) -> Result<ViewParse, (u8, Value)> {
+    let mut port: u16 = 0;
+    let mut open_browser = cmd == "open";
+    let mut execution_enabled = true;
+    let mut run_dirs = Vec::new();
+    let mut iter = tail.iter();
+    while let Some(arg) = iter.next() {
+        if arg == "--no-open" {
+            open_browser = false;
+        } else if arg == "--no-execute" {
+            execution_enabled = false;
+        } else if arg == "--port" {
+            let Some(val) = iter.next() else {
+                return Err(failure(2, "missing value for --port"));
+            };
+            port = val
+                .to_str()
+                .and_then(|s| s.parse::<u16>().ok())
+                .ok_or_else(|| failure(2, "invalid --port"))?;
+        } else if arg == "--help" || arg == "-h" {
+            return Ok(ViewParse::Help);
+        } else if arg.to_str().is_some_and(|a| a.starts_with('-')) {
+            return Err(failure(
+                2,
+                &format!(
+                    "unknown option {} for dui {}; run dui {} --help",
+                    arg.to_string_lossy(),
+                    cmd.to_string_lossy(),
+                    cmd.to_string_lossy()
+                ),
+            ));
+        } else {
+            // A run directory holds graph.json; anything else would show an empty viewer.
+            let dir = std::path::PathBuf::from(arg);
+            if !dir.join("graph.json").is_file() {
+                return Err(failure(
+                    2,
+                    &format!(
+                        "{} is not a dui run directory (no graph.json)",
+                        dir.display()
+                    ),
+                ));
+            }
+            run_dirs.push(dir);
+        }
+    }
+    Ok(ViewParse::Run(ViewInvocation {
+        run_dirs,
+        port,
+        open_browser,
+        execution_enabled,
+    }))
+}
 
 fn manifest_has_explicit_target(spec_path: &Path) -> bool {
     let Ok(raw) = fs::read(spec_path) else {
@@ -878,7 +949,7 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
         let capture = all.iter().any(|a| a == "--capture");
         let rest: Vec<_> = all
             .iter()
-            .filter(|a| *a != "--capture" && *a != "--no-capture")
+            .filter(|a| *a != "--capture" && *a != "--no-capture" && *a != "--no-execute")
             .cloned()
             .collect();
         return match rest.as_slice() {
@@ -985,49 +1056,17 @@ fn run_with(args: Vec<std::ffi::OsString>) -> Reply {
     if let [cmd, tail @ ..] = args.as_slice()
         && (cmd == "open" || cmd == "serve")
     {
-        let mut port: u16 = 0;
-        let mut open_browser = cmd == "open";
-        let mut run_dirs = Vec::new();
-        let mut iter = tail.iter();
-        while let Some(arg) = iter.next() {
-            if arg == "--no-open" {
-                open_browser = false;
-            } else if arg == "--port" {
-                let Some(val) = iter.next() else {
-                    return Err(failure(2, "missing value for --port"));
-                };
-                port = val
-                    .to_str()
-                    .and_then(|s| s.parse::<u16>().ok())
-                    .ok_or_else(|| failure(2, "invalid --port"))?;
-            } else if arg == "--help" || arg == "-h" {
-                return Ok(json!({ "__rawStdout": VIEW_HELP }));
-            } else if arg.to_str().is_some_and(|a| a.starts_with('-')) {
-                return Err(failure(
-                    2,
-                    &format!(
-                        "unknown option {} for dui {}; run dui {} --help",
-                        arg.to_string_lossy(),
-                        cmd.to_string_lossy(),
-                        cmd.to_string_lossy()
-                    ),
-                ));
-            } else {
-                // A run directory holds graph.json; anything else would show an empty viewer.
-                let dir = std::path::PathBuf::from(arg);
-                if !dir.join("graph.json").is_file() {
-                    return Err(failure(
-                        2,
-                        &format!(
-                            "{} is not a dui run directory (no graph.json)",
-                            dir.display()
-                        ),
-                    ));
-                }
-                run_dirs.push(dir);
+        match parse_view_args(cmd, tail)? {
+            ViewParse::Help => return Ok(json!({ "__rawStdout": VIEW_HELP })),
+            ViewParse::Run(invocation) => {
+                return viewer::serve(
+                    invocation.run_dirs,
+                    invocation.port,
+                    invocation.open_browser,
+                    invocation.execution_enabled,
+                );
             }
         }
-        return viewer::serve(run_dirs, port, open_browser);
     }
     if let [cmd, manifest, plan, out] = args.as_slice()
         && cmd == "replay-report"
@@ -1900,6 +1939,28 @@ mod view_args_tests {
         let (code, body) = run_with(args(&["serve", &path])).expect_err("not a run");
         assert_eq!(code, 2);
         assert!(body["reason"].as_str().is_some_and(|r| r.contains(&path)));
+    }
+
+    #[test]
+    fn open_no_execute_parses_as_static_only() {
+        let run = tempfile::tempdir().expect("dir");
+        std::fs::write(run.path().join("graph.json"), "{}").expect("graph");
+        let path = run.path().as_os_str().to_owned();
+        let parsed = super::parse_view_args(
+            &std::ffi::OsString::from("open"),
+            &[path, "--no-execute".into()],
+        )
+        .expect("valid viewer arguments");
+        let super::ViewParse::Run(invocation) = parsed else {
+            panic!("expected viewer invocation");
+        };
+        assert!(!invocation.execution_enabled);
+        let parsed = super::parse_view_args(&std::ffi::OsString::from("open"), &[])
+            .expect("default viewer arguments");
+        let super::ViewParse::Run(invocation) = parsed else {
+            panic!("expected viewer invocation");
+        };
+        assert!(invocation.execution_enabled);
     }
 }
 
