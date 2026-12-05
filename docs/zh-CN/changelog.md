@@ -5,7 +5,9 @@
 本文件记录项目的所有重要变更。
 格式基于 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)，版本遵循 [Semantic Versioning](https://semver.org/spec/v2.0.0.html)。
 
-## [Unreleased] — v0.2.0
+## [Unreleased]
+
+## [v0.2.0] - 2026-12-06
 
 ### 重点
 
@@ -174,7 +176,8 @@
 - 官方 TypeScript 6/7 编译器分析、类型化 GET 自动模拟、Vite 宿主与多宽度 Chromium CDP 捕获。
 - 按项目、分支与工作树组织在 `~/.dui/` 下的本地归档与源码安装器。
 
-[Unreleased]: https://github.com/de-novo/dui/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/de-novo/dui/compare/v0.2.0...HEAD
+[v0.2.0]: https://github.com/de-novo/dui/compare/v0.1.0...v0.2.0
 [v0.1.0]: https://github.com/de-novo/dui/releases/tag/v0.1.0
 [v0.0.9]: https://github.com/de-novo/dui/compare/v0.0.8...v0.0.9
 [v0.0.8]: https://github.com/de-novo/dui/compare/v0.0.7...v0.0.8
