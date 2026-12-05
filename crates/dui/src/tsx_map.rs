@@ -2011,17 +2011,39 @@ pub(crate) fn query_semantic_service(
         .filter(|value| value.get("status").and_then(Value::as_str) == Some("ok"))
 }
 
+fn map_timing_enabled() -> bool {
+    std::env::var_os("DUI_MAP_TIMING").is_some()
+}
+
+fn log_map_timing(value: Value) {
+    if map_timing_enabled() {
+        eprintln!("{value}");
+    }
+}
+
 pub(crate) fn query_semantic_overlay_once(
     project: &Path,
     source_root: &Path,
     model: &SourceModel,
 ) -> Option<Value> {
     let queries = semantic_queries(model, source_root);
+    let service_started = std::time::Instant::now();
     let mut service = start_semantic_service(project)?;
-    query_semantic_service(&mut service, &queries, &[], false)
+    let service_start_ms = service_started.elapsed().as_secs_f64() * 1000.0;
+    let query_started = std::time::Instant::now();
+    let oracle = query_semantic_service(&mut service, &queries, &[], false);
+    log_map_timing(json!({
+        "kind":"map-semantic",
+        "serviceStartMs":service_start_ms,
+        "queryMs":query_started.elapsed().as_secs_f64()*1000.0,
+        "queries":queries.len(),
+        "answered":oracle.as_ref().and_then(|value| value.get("inputTypes")).and_then(Value::as_array).map_or(0, Vec::len),
+    }));
+    oracle
 }
 
 pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
+    let publish_started = std::time::Instant::now();
     let project_dir = project.canonicalize().map_err(io)?;
     let source_root =
         dui_lang_typescript::source_workspace(&project_dir).unwrap_or_else(|| project_dir.clone());
@@ -2030,6 +2052,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
         .ok_or_else(|| failure(2, "entry outside source root"))?;
     let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
+    let extraction_started = std::time::Instant::now();
     let (model, _) = dui_lang_typescript::extract_incremental_watched(
         &source_root,
         Path::new(&source_entry),
@@ -2037,9 +2060,14 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         true,
     )
     .map_err(|e| failure(2, &e))?;
+    log_map_timing(json!({
+        "kind":"map-extraction",
+        "extractionMs":extraction_started.elapsed().as_secs_f64()*1000.0,
+    }));
     let oracle = query_semantic_overlay_once(&project_dir, &source_root, &model);
     let syntax_model = model.clone();
     let mut model = model;
+    let overlay_started = std::time::Instant::now();
     if let Some(oracle) = &oracle {
         let overlay =
             dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, oracle);
@@ -2050,12 +2078,22 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             );
         }
     }
+    log_map_timing(json!({
+        "kind":"map-overlay",
+        "overlayMs":overlay_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let inputs_started = std::time::Instant::now();
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
         &source_root,
         &syntax_model,
         oracle.as_ref(),
     )?;
+    log_map_timing(json!({
+        "kind":"map-source-inputs",
+        "sourceInputsMs":inputs_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let projection_started = std::time::Instant::now();
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
@@ -2070,7 +2108,12 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
-    archive::publish(archive::provenance(project)?, |out| {
+    log_map_timing(json!({
+        "kind":"map-projection",
+        "projectionMs":projection_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let archive_started = std::time::Instant::now();
+    let result = archive::publish(archive::provenance(project)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         if let Some(inputs) = &source_inputs {
@@ -2083,7 +2126,13 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
-    })
+    });
+    log_map_timing(json!({
+        "kind":"map-archive",
+        "archiveMs":archive_started.elapsed().as_secs_f64()*1000.0,
+        "totalMs":publish_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    result
 }
 
 #[cfg(test)]
