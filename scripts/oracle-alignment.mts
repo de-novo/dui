@@ -314,6 +314,35 @@ function confidence(score: number, tagMatch: boolean): number {
   return Math.max(0, Math.min(1, raw));
 }
 
+
+function classFrequency(elements: AlignmentElement[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const element of elements) {
+    for (const name of new Set(element.classes)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function independentIdentityEvidence(
+  a: AlignmentElement,
+  b: AlignmentElement,
+  modelClasses: Map<string, number>,
+  chromeClasses: Map<string, number>,
+): boolean {
+  if (a.xpath && b.xpath && a.xpath === b.xpath) return true;
+  if (a.idAttribute && b.idAttribute && a.idAttribute === b.idAttribute) return true;
+  if (a.testId && b.testId && a.testId === b.testId) return true;
+  if (textScore(a, b).score >= 2) return true;
+  for (const key of ATTRIBUTE_KEYS) {
+    if (a.attributes[key] && b.attributes[key] && a.attributes[key] === b.attributes[key]) return true;
+  }
+  const right = new Set(b.classes);
+  return a.classes.some(
+    (name) =>
+      right.has(name) && (modelClasses.get(name) ?? 0) <= 3 && (chromeClasses.get(name) ?? 0) <= 3,
+  );
+}
+
 function estimatedDepthOffset(model: AlignmentElement[], chrome: AlignmentElement[]): number {
   if (!model.length || !chrome.length) return 0;
   const root = { ...model[0], depth: 0 };
@@ -369,6 +398,8 @@ export function alignIdentity(
     dp[at(0, j)] = dp[at(0, j - 1)] + gap;
     trace[at(0, j)] = 2;
   }
+  const modelClassFrequency = classFrequency(model);
+  const chromeClassFrequency = classFrequency(chrome);
   const scores = Array.from({ length: rows * columns }, () => 0);
   for (let i = 0; i < rows; i += 1)
     for (let j = 0; j < columns; j += 1)
@@ -403,10 +434,19 @@ export function alignIdentity(
       const evidence = pairEvidenceScore({ ...a, depth: a.depth + depthOffset }, b);
       const tagMatch = a.tag === b.tag;
       const value = confidence(evidence.score, tagMatch);
-      // Pairing a same-tag element is useful even when it has no text or class evidence:
-      // nearby unique anchors constrain its position. Cross-tag pairs need positive
-      // identity evidence before they count as aligned.
-      if ((tagMatch && evidence.score > 1.2) || (!tagMatch && evidence.score > 4)) {
+      // Sequence alignment may propose same-tag pairs joined only by ubiquitous utility
+      // classes. Those pairs are sequence hypotheses, not oracle identities; without an
+      // independent anchor they must stay unpaired instead of producing false style verdicts.
+      const independentIdentity = independentIdentityEvidence(
+        { ...a, depth: a.depth + depthOffset },
+        b,
+        modelClassFrequency,
+        chromeClassFrequency,
+      );
+      if (
+        independentIdentity &&
+        ((tagMatch && evidence.score > 1.2) || (!tagMatch && evidence.score > 4))
+      ) {
         pairs.push({
           modelIndex: i - 1,
           chromeIndex: j - 1,
