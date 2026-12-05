@@ -7,6 +7,7 @@ publish = false
 
 [dependencies]
 dui-core.workspace = true
+dui-ports.workspace = true
 dui-css.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -16,8 +17,8 @@ tree-sitter-css.workspace = true
 tree-sitter-html.workspace = true
 ureq.workspace = true
 brotli-decompressor.workspace = true
+tempfile.workspace = true
 ouroboros.workspace = true
 
 [dev-dependencies]
 dui-expand.workspace = true
-tempfile.workspace = true

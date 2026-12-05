@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Component, Path, PathBuf},
+    time::Duration,
 };
 use tree_sitter::{Node as Ast, Parser};
 
@@ -1933,29 +1934,53 @@ pub(crate) fn record_member(discovery: &mut Value, root: &Path, project: &Path) 
     }
 }
 
-pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
-    let project_dir = project.canonicalize().map_err(io)?;
-    let source_root =
-        dui_lang_typescript::source_workspace(&project_dir).unwrap_or_else(|| project_dir.clone());
-    let member_entry = project_relative_entry(&project_dir, entry)
-        .ok_or_else(|| failure(2, "entry outside selected project"))?;
-    let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
-        .ok_or_else(|| failure(2, "entry outside source root"))?;
-    let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
-    let (model, _) = dui_lang_typescript::extract_incremental_watched(
-        &source_root,
-        Path::new(&source_entry),
-        &mut cache,
-        true,
+pub(crate) fn semantic_memory_cap_bytes() -> u64 {
+    std::env::var("DUI_TS_ORACLE_MEMORY_MB")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(1024)
+        .saturating_mul(1024 * 1024)
+}
+
+pub(crate) fn semantic_timeout() -> Duration {
+    Duration::from_millis(
+        std::env::var("DUI_TS_ORACLE_TIMEOUT_MS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(120_000),
     )
-    .map_err(|e| failure(2, &e))?;
-    let queries = crate::source_inputs::type_queries(&model)
+}
+
+fn semantic_tsconfig(project: &Path) -> PathBuf {
+    if project.join("tsconfig.app.json").is_file() {
+        project.join("tsconfig.app.json")
+    } else {
+        project.join("tsconfig.json")
+    }
+}
+
+pub(crate) fn start_semantic_service(
+    project: &Path,
+) -> Option<Box<dyn dui_ports::TypeOracleSession>> {
+    use dui_ports::TypeOracle;
+    dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+        .type_service(
+            project,
+            &semantic_tsconfig(project),
+            semantic_memory_cap_bytes(),
+            semantic_timeout(),
+        )
+        .ok()
+        .flatten()
+}
+
+pub(crate) fn semantic_queries(model: &SourceModel, source_root: &Path) -> Vec<Value> {
+    crate::source_inputs::semantic_type_queries(model)
         .into_iter()
         .map(|mut query| {
             if let Some(file) = query.get("file").and_then(Value::as_str) {
-                // The compiler oracle resolves workspace files through the official compiler's
-                // absolute canonical paths. App-member-relative spellings can otherwise miss
-                // workspace packages outside the member root (for example ../../packages/ui).
                 let path = if Path::new(file).is_absolute() {
                     Path::new(file).to_path_buf()
                 } else {
@@ -1965,14 +1990,114 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             }
             query
         })
-        .collect::<Vec<_>>();
-    let oracle = crate::typescript::input_types(&project_dir, &queries)?;
+        .collect()
+}
+
+pub(crate) fn query_semantic_service(
+    service: &mut Box<dyn dui_ports::TypeOracleSession>,
+    queries: &[Value],
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Option<Value> {
+    if queries.is_empty() {
+        return None;
+    }
+    if service.health().ok().is_none_or(|health| !health.ok) {
+        return None;
+    }
+    service
+        .query_types(queries, changed_files, invalidate_all)
+        .ok()
+        .filter(|value| value.get("status").and_then(Value::as_str) == Some("ok"))
+}
+
+fn map_timing_enabled() -> bool {
+    std::env::var_os("DUI_MAP_TIMING").is_some()
+}
+
+fn log_map_timing(value: Value) {
+    if map_timing_enabled() {
+        eprintln!("{value}");
+    }
+}
+
+pub(crate) fn query_semantic_overlay_once(
+    service: Option<Box<dyn dui_ports::TypeOracleSession>>,
+    source_root: &Path,
+    model: &SourceModel,
+) -> Option<Value> {
+    let queries = semantic_queries(model, source_root);
+    let mut service = service?;
+    let query_started = std::time::Instant::now();
+    let oracle = query_semantic_service(&mut service, &queries, &[], false);
+    log_map_timing(json!({
+        "kind":"map-semantic",
+        "queryMs":query_started.elapsed().as_secs_f64()*1000.0,
+        "queries":queries.len(),
+        "answered":oracle.as_ref().and_then(|value| value.get("inputTypes")).and_then(Value::as_array).map_or(0, Vec::len),
+    }));
+    oracle
+}
+
+pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
+    let publish_started = std::time::Instant::now();
+    let project_dir = project.canonicalize().map_err(io)?;
+    let source_root =
+        dui_lang_typescript::source_workspace(&project_dir).unwrap_or_else(|| project_dir.clone());
+    let member_entry = project_relative_entry(&project_dir, entry)
+        .ok_or_else(|| failure(2, "entry outside selected project"))?;
+    let source_entry = project_relative_entry(&source_root, &project_dir.join(&member_entry))
+        .ok_or_else(|| failure(2, "entry outside source root"))?;
+    let semantic_service_started = std::time::Instant::now();
+    let semantic_service = start_semantic_service(&project_dir);
+    log_map_timing(json!({
+        "kind":"map-semantic-start",
+        "serviceStartMs":semantic_service_started.elapsed().as_secs_f64()*1000.0,
+        "started":semantic_service.is_some(),
+    }));
+    let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
+    let extraction_started = std::time::Instant::now();
+    let (model, _) = dui_lang_typescript::extract_incremental_watched(
+        &source_root,
+        Path::new(&source_entry),
+        &mut cache,
+        true,
+    )
+    .map_err(|e| failure(2, &e))?;
+    log_map_timing(json!({
+        "kind":"map-extraction",
+        "extractionMs":extraction_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let oracle = query_semantic_overlay_once(semantic_service, &source_root, &model);
+    let syntax_model = model.clone();
+    let mut model = model;
+    let overlay_started = std::time::Instant::now();
+    if let Some(oracle) = &oracle {
+        let overlay =
+            dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, oracle);
+        if overlay.typed_slots > 0 {
+            eprintln!(
+                "typescript semantic overlay: {} slot types, {} singleton values, {} item schemas",
+                overlay.typed_slots, overlay.singleton_values, overlay.item_schemas
+            );
+        }
+    }
+    log_map_timing(json!({
+        "kind":"map-overlay",
+        "overlayMs":overlay_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let inputs_started = std::time::Instant::now();
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
         &source_root,
-        &model,
+        &syntax_model,
         oracle.as_ref(),
     )?;
+    log_map_timing(json!({
+        "kind":"map-source-inputs",
+        "sourceInputsMs":inputs_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let projection_started = std::time::Instant::now();
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
@@ -1987,7 +2112,12 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
-    archive::publish(archive::provenance(project)?, |out| {
+    log_map_timing(json!({
+        "kind":"map-projection",
+        "projectionMs":projection_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    let archive_started = std::time::Instant::now();
+    let result = archive::publish(archive::provenance(project)?, |out| {
         fs::create_dir_all(out).map_err(io)?;
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         if let Some(inputs) = &source_inputs {
@@ -2000,7 +2130,13 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
-    })
+    });
+    log_map_timing(json!({
+        "kind":"map-archive",
+        "archiveMs":archive_started.elapsed().as_secs_f64()*1000.0,
+        "totalMs":publish_started.elapsed().as_secs_f64()*1000.0,
+    }));
+    result
 }
 
 #[cfg(test)]
@@ -2019,6 +2155,58 @@ mod tests {
         entry(project)
             .expect("entry should succeed")
             .and_then(|path| project_relative_entry(project, &path))
+    }
+
+    struct FailedHealthService;
+
+    impl dui_ports::TypeOracleSession for FailedHealthService {
+        fn query_types(&mut self, _: &[Value], _: &[PathBuf], _: bool) -> Result<Value, String> {
+            Ok(json!({"status":"ok","inputTypes":[]}))
+        }
+
+        fn health(&mut self) -> Result<dui_ports::TypeOracleHealth, String> {
+            Ok(dui_ports::TypeOracleHealth {
+                ok: false,
+                memory_bytes: 0,
+                compiler: None,
+                capabilities: Vec::new(),
+            })
+        }
+    }
+
+    #[test]
+    fn unhealthy_semantic_service_falls_back_to_syntax_evidence() {
+        let mut service: Box<dyn dui_ports::TypeOracleSession> = Box::new(FailedHealthService);
+        assert!(query_semantic_service(&mut service, &[json!({"id":"x"})], &[], false).is_none());
+    }
+
+    #[test]
+    fn semantic_memory_cap_defaults_to_one_gibibyte_and_keeps_override() {
+        let key = "DUI_TS_ORACLE_MEMORY_MB";
+        let previous = std::env::var_os(key);
+        unsafe {
+            std::env::remove_var(key);
+        }
+        assert_eq!(semantic_memory_cap_bytes(), 1024 * 1024 * 1024);
+        unsafe {
+            std::env::set_var(key, "768");
+        }
+        assert_eq!(semantic_memory_cap_bytes(), 768 * 1024 * 1024);
+        if let Some(previous) = previous {
+            unsafe {
+                std::env::set_var(key, previous);
+            }
+        } else {
+            unsafe {
+                std::env::remove_var(key);
+            }
+        }
+    }
+
+    #[test]
+    fn missing_project_compiler_is_unavailable_not_a_map_error() {
+        let dir = tempfile::tempdir().expect("project");
+        assert!(start_semantic_service(dir.path()).is_none());
     }
 
     #[test]
