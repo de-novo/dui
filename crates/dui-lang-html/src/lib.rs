@@ -1440,6 +1440,37 @@ mod tests {
     use super::*;
 
     #[test]
+    fn font_units_fixture_parses_every_font_relative_unit() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/font-units");
+        let extraction = extract_with_assets(&root, Path::new("index.html")).expect("extract");
+        let cascade = extraction
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("built CSS cascade");
+        let mut seen = Vec::new();
+        for rule in &cascade.rules {
+            for declaration in &rule.declarations {
+                for longhand in &declaration.longhands {
+                    if let m::StyleValue::Length { unit, .. } = longhand.value {
+                        seen.push(unit);
+                    }
+                }
+            }
+        }
+        for unit in [
+            m::LengthUnit::Ch,
+            m::LengthUnit::Ex,
+            m::LengthUnit::Cap,
+            m::LengthUnit::Ic,
+            m::LengthUnit::Lh,
+            m::LengthUnit::Rlh,
+        ] {
+            assert!(seen.contains(&unit), "missing {unit:?} in {seen:?}");
+        }
+    }
+
+    #[test]
     fn preserves_entities_and_inline_boundaries() {
         let dom = parse_html(
             "index.html",
