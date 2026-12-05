@@ -45,14 +45,14 @@ fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
     fs::write(
         project.join("index.html"),
         format!(
-            r#"<!doctype html><html lang="en"><head><title>Static fixture</title></head><body><main><a href="./examples.html">Examples</a><button id="tab" aria-selected="false">Static</button></main>{script_tag}</body></html>"#
+            r#"<!doctype html><html lang="en"><head><title>Static fixture</title></head><body><main><a href="./examples.html">Examples</a><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
         ),
     )
     .expect("static document");
     fs::write(
         project.join("examples.html"),
         format!(
-            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main><h1>Example page</h1><button id="tab" aria-selected="false">Static</button></main>{script_tag}</body></html>"#
+            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main><h1>Example page</h1><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
         ),
     )
     .expect("examples document");
@@ -325,6 +325,7 @@ tab.textContent = 'Executed static document';"#,
     assert_eq!(response["execution"]["status"], "executed");
     let expanded = fs::read_to_string(&out).expect("expanded output");
     assert!(expanded.contains("Executed static document"), "{expanded}");
+    assert!(expanded.contains("margin-top: 10px"), "{expanded}");
     assert!(expanded.contains("static-html-document"), "{expanded}");
     assert!(expanded.contains("data-dui-provenance"), "{expanded}");
 
@@ -425,6 +426,25 @@ fn static_document_executes_inline_scripts_without_a_javascript_file() {
     assert!(
         expanded.contains("Inline-only static document"),
         "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_changed_inline_style_does_not_copy_stale_evidence() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "document.querySelector('#tab').style.marginTop = '25px';",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-changed-inline-style.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        !expanded.contains("margin-top: 10px"),
+        "stale source inline evidence must not survive the runtime change: {expanded}"
     );
 }
 

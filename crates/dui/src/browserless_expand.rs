@@ -891,12 +891,14 @@ fn convert_node(
                     };
                     props.insert(name.clone(), literal(Value::String(value)));
                 }
-                if let Some(style) = attributes
-                    .get("style")
-                    .and_then(Value::as_str)
-                    .and_then(inline_style)
-                {
-                    props.insert("style".into(), style);
+                if let Some(raw_style) = attributes.get("style").and_then(Value::as_str) {
+                    props.insert(
+                        RUNTIME_INLINE_STYLE_PROP.into(),
+                        literal(Value::String(raw_style.to_owned())),
+                    );
+                    if let Some(style) = inline_style(raw_style) {
+                        props.insert("style".into(), style);
+                    }
                 }
             }
             let label = provenance
@@ -1498,14 +1500,43 @@ fn static_direct_attributes(
             comparable_attribute_value(name, html_attribute_string(expression)?),
         );
     }
-    if props.contains_key("style") {
-        attributes.insert("style".into(), "\0inline-style".into());
-    }
     Some(attributes)
 }
 
 fn runtime_direct_attributes(node: &Value) -> Option<std::collections::BTreeMap<String, String>> {
     static_direct_attributes(node.get("props").and_then(Value::as_object)?)
+}
+
+fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unchanged: bool) {
+    let Some(entries) = original.get(key).and_then(Value::as_array) else {
+        return;
+    };
+    if inline_unchanged {
+        node[key] = Value::Array(entries.clone());
+        return;
+    }
+    let filtered = entries
+        .iter()
+        .filter(|entry| {
+            let syntax = if key == "style" {
+                entry
+                    .get("from")
+                    .and_then(|from| from.get("syntax"))
+                    .and_then(Value::as_str)
+            } else {
+                entry.get("syntax").and_then(Value::as_str)
+            };
+            syntax != Some("inline")
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if filtered.is_empty() {
+        if let Some(object) = node.as_object_mut() {
+            object.remove(key);
+        }
+    } else {
+        node[key] = Value::Array(filtered);
+    }
 }
 
 fn copy_static_document_evidence(
@@ -1517,6 +1548,11 @@ fn copy_static_document_evidence(
         .and_then(Value::as_object)
         .and_then(|props| props.get("data-dui-execution-xpath"))
         .and_then(html_attribute_string);
+    let runtime_inline_style = node
+        .get_mut("props")
+        .and_then(Value::as_object_mut)
+        .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
+        .and_then(|value| html_attribute_string(&value));
     if let Some(xpath) = xpath
         && let Some(original) = evidence.get(&xpath)
     {
@@ -1531,9 +1567,12 @@ fn copy_static_document_evidence(
             _ => false,
         };
         if unchanged_attributes {
-            if let Some(style) = original.get("style") {
-                node["style"] = style.clone();
-            }
+            let original_inline_style = original_props
+                .and_then(|props| props.get("style"))
+                .and_then(html_attribute_string);
+            let inline_style_unchanged = original_inline_style == runtime_inline_style;
+            copy_style_evidence(node, original, "style", inline_style_unchanged);
+            copy_style_evidence(node, original, "unresolvedStyle", inline_style_unchanged);
             if let (Some(original_props), Some(props)) = (
                 original_props,
                 node.get_mut("props").and_then(Value::as_object_mut),
@@ -1630,6 +1669,7 @@ fn execution_base_url(
 }
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
+const RUNTIME_INLINE_STYLE_PROP: &str = "data-dui-execution-inline-style";
 
 struct ProbeContext {
     artifact_root: PathBuf,
