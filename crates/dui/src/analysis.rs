@@ -57,6 +57,14 @@ pub(crate) fn store_serialized<T: Serialize + ?Sized>(
 pub(crate) fn store(path: &Path, data: &Value) -> Result<(), (u8, Value)> {
     store_serialized(path, data)
 }
+/// Screen-identity evidence is a web-capture requirement: native surfaces navigate directly
+/// to their screens, so no separate source-model assertion applies to them.
+fn is_web_surface(spec: &Value) -> bool {
+    crate::surface::SurfaceRegistry::default_registry()
+        .find(dui_core::surface::resolve_surface_id(spec))
+        .is_some_and(|adapter| adapter.descriptor().kind == dui_core::surface::SurfaceKind::Web)
+}
+
 /// What a cell must show: its route, width, requested state and the manifest's conditions.
 fn verification_intent<'a>(
     spec: &'a Value,
@@ -74,6 +82,16 @@ fn verification_intent<'a>(
     } else {
         facts.iter().any(|f| f["kind"] == "branch")
     };
+    let screen_assertion =
+        if spec["hasScreenAssertion"] == true && spec["readySelector"].is_string() {
+            dui_core::verification::ScreenAssertionRequirement::ConfiguredSelector
+        } else if spec["screenAssertion"].is_object() {
+            dui_core::verification::ScreenAssertionRequirement::Derived
+        } else if spec.get("screenDiscovery").is_some() && is_web_surface(spec) {
+            dui_core::verification::ScreenAssertionRequirement::Missing
+        } else {
+            dui_core::verification::ScreenAssertionRequirement::NotRequired
+        };
     dui_core::verification::Intent {
         path: spec["path"].as_str().unwrap_or_default(),
         width,
@@ -85,6 +103,7 @@ fn verification_intent<'a>(
             .as_array()
             .is_some_and(Vec::is_empty),
         expects_probe,
+        screen_assertion,
     }
 }
 
@@ -235,6 +254,112 @@ pub fn exercise_snapshot(analysis: Value, manifest: &Path, out: &Path, port: u16
         false,
     )
 }
+
+fn apply_derived_screen_assertion(
+    case: &mut Value,
+    assertions: &BTreeMap<String, dui_core::screen_assertion::ScreenAssertion>,
+) {
+    if case["hasScreenAssertion"] == true {
+        if let Some(fields) = case.as_object_mut() {
+            fields.remove("screenAssertion");
+        }
+        return;
+    }
+    let path = case["path"].as_str().unwrap_or_default();
+    if let Some(assertion) = dui_core::screen_assertion::assertion_for_route(assertions, path) {
+        if let Ok(encoded) = serde_json::to_value(assertion) {
+            case["screenAssertion"] = encoded;
+        }
+    } else if let Some(fields) = case.as_object_mut() {
+        fields.remove("screenAssertion");
+    }
+}
+
+fn route_without_query_or_fragment(path: &str) -> &str {
+    path.split(['?', '#']).next().unwrap_or(path)
+}
+
+fn same_assertion_route(assertion_route: &str, path: &str) -> bool {
+    let normalize = |value: &str| {
+        let value = route_without_query_or_fragment(value);
+        if value.len() > 1 {
+            value.trim_end_matches('/').to_owned()
+        } else {
+            value.to_owned()
+        }
+    };
+    normalize(assertion_route) == normalize(path)
+}
+
+/// Scenario cases are assembled by inheriting the base profile. A derived assertion is
+/// route-specific evidence, so an inherited assertion for another route must not survive
+/// that merge and produce a false failure.
+fn prune_route_mismatched_screen_assertion(spec: &mut Value) {
+    let matches = spec["screenAssertion"]["route"]
+        .as_str()
+        .zip(spec["path"].as_str())
+        .is_none_or(|(route, path)| same_assertion_route(route, path));
+    if !matches && let Some(fields) = spec.as_object_mut() {
+        fields.remove("screenAssertion");
+    }
+}
+
+/// Merge a scenario override into the base profile. Route-scoped facts that the
+/// override does not explicitly restate must not leak across routes.
+fn merge_scenario_case(spec: &Value, overrides: &Value) -> Result<Value, (u8, Value)> {
+    let mut case = spec.clone();
+    for (k, v) in overrides
+        .as_object()
+        .ok_or_else(|| failure(2, "invalid scenario"))?
+    {
+        case[k] = v.clone();
+    }
+    if overrides["readySelector"].is_string() && overrides.get("hasScreenAssertion").is_none() {
+        case["hasScreenAssertion"] = json!(true);
+    }
+    if overrides.get("requiresAuthentication").is_none()
+        && let Some(obj) = case.as_object_mut()
+    {
+        obj.remove("requiresAuthentication");
+    }
+    Ok(case)
+}
+
+fn has_authentication_material(spec: &Value) -> bool {
+    spec["storageState"]
+        .as_str()
+        .is_some_and(|path| !path.is_empty())
+        || spec["cookies"]
+            .as_object()
+            .is_some_and(|cookies| !cookies.is_empty())
+}
+
+fn apply_derived_screen_assertions(spec: &mut Value) {
+    let encoded = spec["derivedScreenAssertions"].clone();
+    let Ok(assertions) = serde_json::from_value::<
+        BTreeMap<String, dui_core::screen_assertion::ScreenAssertion>,
+    >(encoded) else {
+        return;
+    };
+    apply_derived_screen_assertion(spec, &assertions);
+    if let Some(scenarios) = spec["scenarios"].as_array_mut() {
+        for scenario in scenarios {
+            apply_derived_screen_assertion(scenario, &assertions);
+        }
+    }
+    if let Some(options) = spec["routeOptions"].as_object_mut() {
+        for (route, case) in options.iter_mut() {
+            if case.is_object() {
+                case["path"] = json!(route);
+                apply_derived_screen_assertion(case, &assertions);
+                if let Some(fields) = case.as_object_mut() {
+                    fields.remove("path");
+                }
+            }
+        }
+    }
+}
+
 pub(crate) fn exercise_with_renderer(
     renderer: Option<&mut dyn Renderer>,
     analysis: Value,
@@ -276,6 +401,7 @@ pub(crate) fn exercise_with_renderer(
     {
         spec["path"] = json!("/");
     }
+    apply_derived_screen_assertions(&mut spec);
     let widths: BTreeSet<u32> =
         serde_json::from_value(spec["widths"].clone()).map_err(|_| failure(2, "invalid widths"))?;
     if widths.is_empty() || widths.contains(&0) {
@@ -474,16 +600,7 @@ fn execute_with_locales(
         .flatten()
         .enumerate()
     {
-        let mut case = spec.clone();
-        for (k, v) in overrides
-            .as_object()
-            .ok_or_else(|| failure(2, "invalid scenario"))?
-        {
-            case[k] = v.clone();
-        }
-        if overrides["readySelector"].is_string() && overrides.get("hasScreenAssertion").is_none() {
-            case["hasScreenAssertion"] = json!(true);
-        }
+        let case = merge_scenario_case(&spec, overrides)?;
         scenarios.push_back((format!("case-{}", i + 1), case));
     }
     let mut configured_paths: BTreeSet<String> = scenarios
@@ -538,6 +655,7 @@ fn execute_with_locales(
         .or_else(|| scenarios.pop_front().map(|(name, case)| (name, case, None)))
     {
         apply_generated(&mut spec, &analysis["autoMocks"]);
+        prune_route_mismatched_screen_assertion(&mut spec);
         if compiler_overlays {
             spec["discoverOverlays"] = json!(false);
         }
@@ -567,11 +685,18 @@ fn execute_with_locales(
                 }
                 if !current {
                     apply_generated(&mut case, &analysis["autoMocks"]);
+                    prune_route_mismatched_screen_assertion(&mut case);
                     if compiler_overlays {
                         case["discoverOverlays"] = json!(false);
                     }
                 }
                 let path = case["path"].as_str().unwrap_or_default().to_owned();
+                if !plan_only
+                    && case["requiresAuthentication"] == true
+                    && !has_authentication_material(&case)
+                {
+                    continue;
+                }
                 if !prefetched_scenarios.insert((name.clone(), path.clone())) {
                     continue;
                 }
@@ -752,6 +877,17 @@ fn execute_with_locales(
                     }
                 }
                 for width in widths {
+                    if !plan_only
+                        && spec["requiresAuthentication"] == true
+                        && !has_authentication_material(&spec)
+                    {
+                        let mut cell = json!({"scenario":scenario,"path":spec["path"],"width":width,"input":row,"state":state_id,"planIndex":index,"status":"unrenderable","reason":"requires authentication"});
+                        if let Some(loc) = locale {
+                            cell["locale"] = json!(loc);
+                        }
+                        cells.push(cell);
+                        continue;
+                    }
                     let Some(browser) = renderer.as_deref_mut() else {
                         let mut cell = if plan_only {
                             json!({"scenario":scenario,"path":spec["path"],"width":width,"input":row,"state":state_id,"planIndex":index,"status":"unverified","reason":"not-rendered"})
@@ -830,17 +966,13 @@ fn execute_with_locales(
                         hits.extend(observed.iter().map(|s| s.to_string()));
                         // The stored verdict may come from an older verifier; judge the stored
                         // observation with this build's.
-                        let corroborated: BTreeSet<String> = obs["visualWitness"]
+                        let witnessed: BTreeSet<String> = obs["visualWitness"]
                             .as_object()
                             .map(|w| w.keys().cloned().collect())
                             .unwrap_or_default();
                         let intent =
                             verification_intent(&spec, *width, &row, &checks, analysis, facts);
-                        let failure = intent.failure_with(&obs, &corroborated).or_else(|| {
-                            (spec.get("screenDiscovery").is_some()
-                                && spec["hasScreenAssertion"] == false)
-                                .then_some(dui_core::verification::Failure::MissingScreenAssertion)
-                        });
+                        let failure = intent.failure_with(&obs, &witnessed);
                         let reason = failure
                             .as_ref()
                             .map(|f| intent.describe(f, &obs, spec["readySelector"].as_str()));
@@ -954,7 +1086,7 @@ fn execute_with_locales(
                             // Corroborate non-JSX-branch UI states (e.g., CSS theme / i18n dictionary
                             // lookups) when changing the slot produces a verified visual pixel change
                             // relative to the scenario's unmodified baseline capture.
-                            let mut corroborated = BTreeSet::new();
+                            let mut witnessed = BTreeSet::new();
                             let mut witness_record: BTreeMap<String, &'static str> =
                                 BTreeMap::new();
                             if index > 0
@@ -975,7 +1107,7 @@ fn execute_with_locales(
                                                 base_hash,
                                             )
                                         {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record.insert(k.clone(), kind);
                                             if kind == "visible-change" {
                                                 proven_visual_slots.insert(k.clone());
@@ -990,7 +1122,7 @@ fn execute_with_locales(
                                             continue;
                                         }
                                         if proven_visual_slots.contains(k) {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record.insert(k.clone(), "proven-visual-slot");
                                         } else if dui_core::verification::slot_witness(
                                             req_val,
@@ -999,7 +1131,7 @@ fn execute_with_locales(
                                             base_hash,
                                         ) == Some("matches-unmodified-value")
                                         {
-                                            corroborated.insert(k.clone());
+                                            witnessed.insert(k.clone());
                                             witness_record
                                                 .insert(k.clone(), "matches-unmodified-value");
                                         }
@@ -1014,13 +1146,7 @@ fn execute_with_locales(
 
                             let intent =
                                 verification_intent(&spec, *width, &row, &checks, analysis, facts);
-                            let reason = intent.failure_with(&obs, &corroborated).or_else(|| {
-                                (spec.get("screenDiscovery").is_some()
-                                    && spec["hasScreenAssertion"] == false)
-                                    .then_some(
-                                        dui_core::verification::Failure::MissingScreenAssertion,
-                                    )
-                            });
+                            let reason = intent.failure_with(&obs, &witnessed);
                             let cell_status = match &reason {
                                 None => {
                                     verified += usize::from(!plan_only);
@@ -1656,6 +1782,9 @@ fn collect_select_slot_options(
 pub(crate) fn linked_spec(spec: &Value, path: &str) -> Value {
     let mut next = spec.clone();
     next["path"] = json!(path);
+    if let Some(fields) = next.as_object_mut() {
+        fields.remove("screenAssertion");
+    }
     if let Some(defaults) = spec.get("linkDefaults") {
         let options = spec["routeOptions"].get(path);
         for key in ["cookies", "readySelector"] {
@@ -1683,6 +1812,7 @@ pub(crate) fn linked_spec(spec: &Value, path: &str) -> Value {
                 "responseChecks",
                 "expectedApiErrors",
                 "apiMode",
+                "screenAssertion",
             ] {
                 if let Some(val) = opt_obj.get(key) {
                     next[key] = val.clone();
@@ -2066,6 +2196,25 @@ mod tests {
     }
 
     #[test]
+    fn screen_assertion_requirement_applies_to_web_surfaces_only() {
+        let row = BTreeMap::new();
+        let checks = json!([]);
+        let analysis = json!({"diagnostics": []});
+        let web =
+            json!({"path": "/", "screenDiscovery": {"sources": {}}, "hasScreenAssertion": false});
+        let android =
+            json!({"path": "/", "surface": "android-mobile", "screenDiscovery": {"sources": {}}});
+        assert_eq!(
+            verification_intent(&web, 375, &row, &checks, &analysis, &[]).screen_assertion,
+            dui_core::verification::ScreenAssertionRequirement::Missing
+        );
+        assert_eq!(
+            verification_intent(&android, 375, &row, &checks, &analysis, &[]).screen_assertion,
+            dui_core::verification::ScreenAssertionRequirement::NotRequired
+        );
+    }
+
+    #[test]
     fn captured_map_without_content_assertion_remains_unverified() {
         let dir = tempfile::tempdir().unwrap();
         let (_, report) = execute_with(
@@ -2079,7 +2228,10 @@ mod tests {
         .unwrap_err();
         assert_eq!(report["screenDiscovery"]["capturedCells"], 1);
         assert_eq!(report["coverage"]["verified"], 0);
-        assert_eq!(report["cells"][0]["reason"], "missing-screen-assertion");
+        assert_eq!(
+            report["cells"][0]["reason"],
+            "missing-screen-assertion: no configured or derivable source-model assertion"
+        );
     }
 
     /// Counts the widths it is asked to render.
@@ -3099,6 +3251,43 @@ mod tests {
         .expect("branchless route on multi-route map must verify without unrelated branch hit");
         assert_eq!(report["coverage"]["verified"], 1);
         assert_eq!(report["cells"][0]["status"], "verified");
+    }
+
+    #[test]
+    fn requires_authentication_does_not_leak_into_other_route_scenarios() {
+        let base = json!({
+            "path": "/apps/",
+            "requiresAuthentication": true,
+            "readySelector": "h1"
+        });
+        let override_no_auth = json!({"path": "/auth/sign-in"});
+        let case = merge_scenario_case(&base, &override_no_auth).unwrap();
+        assert_eq!(case["path"], "/auth/sign-in");
+        assert!(
+            case.get("requiresAuthentication").is_none(),
+            "auth requirement must not leak across routes"
+        );
+
+        let override_auth = json!({"path": "/secure", "requiresAuthentication": true});
+        let case2 = merge_scenario_case(&base, &override_auth).unwrap();
+        assert_eq!(case2["requiresAuthentication"], true);
+    }
+
+    #[test]
+    fn inherited_derived_screen_assertion_does_not_cross_routes() {
+        let mut case = json!({
+            "path": "/sign-in",
+            "screenAssertion": {"route":"/","screen":"route:/","component":"Home","fact":{"kind":"text","text":"Dashboard","source":{"file":"home.tsx","line":1,"column":1,"component":"Home","node":"t"}}}
+        });
+        prune_route_mismatched_screen_assertion(&mut case);
+        assert!(case.get("screenAssertion").is_none());
+
+        let mut query_case = json!({
+            "path": "/settings?tab=account",
+            "screenAssertion": {"route":"/settings/","screen":"route:/settings","component":"Settings","fact":{"kind":"text","text":"Settings","source":{"file":"settings.tsx","line":1,"column":1,"component":"Settings","node":"t"}}}
+        });
+        prune_route_mismatched_screen_assertion(&mut query_case);
+        assert!(query_case.get("screenAssertion").is_some());
     }
 
     #[test]

@@ -29,6 +29,7 @@ mod replay;
 mod retry;
 mod screen_map;
 mod snapshot_assets;
+mod source_assertions;
 mod source_inputs;
 mod surface;
 mod transition;

@@ -334,7 +334,10 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
         "hasScreenAssertion",
         "cookies",
         "scenarios",
+        "requiresAuthentication",
         "screenDiscovery",
+        "derivedScreenAssertions",
+        "screenAssertionDerivation",
         "linkDefaults",
         "routeSelector",
     ] {
@@ -404,7 +407,10 @@ fn vite_discovery(project: &Path) -> Reply {
     if !result.status.success() {
         return Err(failure(3, &String::from_utf8_lossy(&result.stderr)));
     }
-    serde_json::from_slice(&result.stdout).map_err(|e| failure(3, &e.to_string()))
+    let mut routed: Value =
+        serde_json::from_slice(&result.stdout).map_err(|e| failure(3, &e.to_string()))?;
+    crate::source_assertions::attach_derived(project, &mut routed);
+    Ok(routed)
 }
 
 #[cfg(test)]
