@@ -2267,6 +2267,9 @@ fn file_sha256(path: &Path) -> Option<String> {
     Some(format!("{:x}", hasher.finalize()))
 }
 
+/// Upper bound on the executed-expansion cache directory. Older entries are evicted first.
+const EXECUTED_CACHE_MAX_BYTES: u64 = 1024 * 1024 * 1024;
+
 fn executed_cache_path(key_hash: &str) -> Option<PathBuf> {
     let home = std::env::var_os("HOME")?;
     Some(
@@ -2277,6 +2280,51 @@ fn executed_cache_path(key_hash: &str) -> Option<PathBuf> {
             .join("v1")
             .join(format!("{key_hash}.json")),
     )
+}
+
+/// Identity of the running `dui` build. `DUI_VERSION` names the commit, and the executable's
+/// size and modification time separate rebuilds of the same commit (for example a dirty tree),
+/// so a cached result is never served to a different build.
+fn executable_identity() -> Option<Value> {
+    let metadata = std::env::current_exe().ok()?.metadata().ok()?;
+    let modified = metadata
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some(json!({
+        "duiVersion": env!("DUI_VERSION"),
+        "bytes": metadata.len(),
+        "modifiedNanos": modified.as_nanos().to_string(),
+    }))
+}
+
+/// Keeps the cache directory at or below `max_bytes`, evicting the least recently used entries.
+/// `keep` (the entry just written) is never evicted.
+fn prune_executed_cache(dir: &Path, keep: &Path, max_bytes: u64) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut files = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let modified = metadata.modified().unwrap_or(std::time::UNIX_EPOCH);
+        files.push((modified, path, metadata.len()));
+    }
+    files.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    let mut total = 0u64;
+    for (_, path, bytes) in files {
+        total = total.saturating_add(bytes);
+        if total > max_bytes && path != keep {
+            let _ = fs::remove_file(&path);
+        }
+    }
 }
 
 fn execution_cache_key(
@@ -2294,9 +2342,10 @@ fn execution_cache_key(
             .ok()
             .map(|bytes| sha256_hex(&bytes))
     });
+    let build = executable_identity()?;
     let key = json!({
         "format": 1,
-        "duiVersion": env!("CARGO_PKG_VERSION"),
+        "build": build,
         "modelSha256": model_sha256,
         "inputsSha256": inputs_hash,
         "state": state,
@@ -2630,6 +2679,10 @@ fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedExpansionCach
             return None;
         }
     }
+    // Mark the entry as recently used so eviction removes colder entries first.
+    if let Ok(file) = fs::File::options().write(true).open(path) {
+        let _ = file.set_modified(std::time::SystemTime::now());
+    }
     Some(entry)
 }
 
@@ -2658,7 +2711,11 @@ fn write_executed_cache(
     }
     let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
     if fs::write(&temporary, bytes).is_ok() {
-        let _ = fs::rename(&temporary, path);
+        if fs::rename(&temporary, path).is_ok() {
+            prune_executed_cache(parent, path, EXECUTED_CACHE_MAX_BYTES);
+        } else {
+            let _ = fs::remove_file(&temporary);
+        }
     } else {
         let _ = fs::remove_file(&temporary);
     }
@@ -3044,6 +3101,48 @@ mod tests {
         );
         assert_eq!(value["escaped"].as_str(), Some("a\n😀"));
         assert_eq!(value["integer"].as_u64(), Some(42));
+    }
+
+    #[test]
+    fn executed_cache_identity_names_the_running_build() {
+        let Some(identity) = executable_identity() else {
+            panic!("the test executable has metadata")
+        };
+        assert_eq!(identity["duiVersion"].as_str(), Some(env!("DUI_VERSION")));
+        assert!(identity["bytes"].as_u64().is_some_and(|bytes| bytes > 0));
+        assert!(identity["modifiedNanos"].as_str().is_some());
+    }
+
+    #[test]
+    fn executed_cache_prune_evicts_least_recently_used_entries() {
+        let Ok(dir) = tempfile::tempdir() else {
+            panic!("temporary directory")
+        };
+        let base = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let mut paths = Vec::new();
+        for (index, name) in ["old", "middle", "new"].iter().enumerate() {
+            let path = dir.path().join(format!("{name}.json"));
+            let Ok(file) = fs::File::create(&path) else {
+                panic!("cache entry")
+            };
+            let Ok(()) = file.set_len(10) else {
+                panic!("cache entry size")
+            };
+            let Ok(()) = file.set_modified(base + Duration::from_secs(index as u64)) else {
+                panic!("cache entry time")
+            };
+            paths.push(path);
+        }
+        let other = dir.path().join("note.txt");
+        let Ok(()) = fs::write(&other, vec![0u8; 100]) else {
+            panic!("non-cache file")
+        };
+        // The oldest entry is the one just written: it is kept even though it is the oldest.
+        prune_executed_cache(dir.path(), &paths[0], 15);
+        assert!(paths[0].exists());
+        assert!(!paths[1].exists());
+        assert!(paths[2].exists());
+        assert!(other.exists());
     }
 
     #[test]
