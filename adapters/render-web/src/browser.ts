@@ -69,8 +69,51 @@ function validLayerName(name: unknown): name is string {
   return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);
 }
 
+const MODEL_ROOT_ATTRIBUTE = "data-dui-document-root";
+
+function documentRootScopedSelector(selector: string): string {
+  let out = "";
+  let quote: string | undefined;
+  let escaped = false;
+  for (let index = 0; index < selector.length; index += 1) {
+    const char = selector[index];
+    if (escaped) {
+      out += char;
+      escaped = false;
+      continue;
+    }
+    if (char === "\\") {
+      out += char;
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      out += char;
+      if (char === quote) quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      out += char;
+      quote = char;
+      continue;
+    }
+    if (
+      char === ":" &&
+      selector.startsWith("root", index + 1) &&
+      !/[\w-]/.test(selector[index + 5] ?? "")
+    ) {
+      out += `[${MODEL_ROOT_ATTRIBUTE}]`;
+      index += 4;
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
 function builtCustomPropertyRuleCss(rule: Json): string {
-  const selector = typeof rule.selector === "string" ? rule.selector.trim() : "";
+  const rawSelector = typeof rule.selector === "string" ? rule.selector.trim() : "";
+  const selector = documentRootScopedSelector(rawSelector);
   if (!selector || /[{}<>]/.test(selector)) return "";
   const declarations = (rule.declarations ?? [])
     .filter((declaration: Json) => String(declaration.cssProperty ?? "").startsWith("--"))
@@ -2153,6 +2196,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
   }
   const renderedRoot = renderNode(component.root, documentValues);
+  const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
+  documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
   rootElement = mount.firstElementChild;
   reapply();
