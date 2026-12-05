@@ -1317,6 +1317,35 @@ export default function App({wide, children}: {wide: boolean; children: React.Re
 }
 
 #[test]
+fn mixed_native_and_component_conditional_tag_stays_a_branch() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"
+export default function Button({asChild = false, children}: {asChild?: boolean; children: React.ReactNode}) {
+  const Comp = asChild ? Slot.Root : "button";
+  return <Comp className="host">{children}</Comp>;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|c| c.name == "Button")
+        .expect("Button");
+    let root = serde_json::to_value(&component.root).expect("json");
+    assert_eq!(
+        root["kind"], "branch",
+        "mixed host choice must not pick one arm statically: {root:#?}"
+    );
+    let arms = root["arms"].as_array().expect("arms");
+    let otherwise = &arms[1]["children"][0];
+    assert_eq!(otherwise["tag"], "button");
+}
+
+#[test]
 fn pure_memo_of_input_rows_keeps_the_fallback_and_data_dependency() {
     let dir = tempfile::tempdir().expect("temp project");
     fs::write(
@@ -1597,8 +1626,13 @@ export default function App(){return <Forward title="Activity">Recent events</Fo
     let m::Node::Instance(instance) = &find("Forward").root else {
         panic!("forwarded instance")
     };
+    assert!(
+        instance.props.get("title").is_none(),
+        "a spread record is ordered evidence rather than a trailing named prop"
+    );
+    assert_eq!(instance.prop_sources.len(), 1);
     assert!(matches!(
-        instance.props.get("title"),
+        object_props(&instance.prop_sources[0]).get("title"),
         Some(m::Expr::Slot { .. })
     ));
     let m::Node::Element(rest) = &find("RestView").root else {
@@ -1909,6 +1943,117 @@ export default function App({ compact, extra }: { compact: boolean; extra: Recor
         m::Expr::Conditional { consequent, alternate, .. }
             if object_props(consequent).contains_key("tone") && object_props(alternate).is_empty()
     ));
+}
+
+#[test]
+fn static_object_spreads_keep_jsx_attribute_order() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"const spread = { label: "Spread", title: "Title" };
+function Label({ label, ...rest }: { label?: string; title?: string }) {
+  return <strong {...rest}>{label}</strong>;
+}
+export default function App() {
+  return <main>
+    <Label label="Before" {...spread} label="After" />
+    <Label {...spread} label="OnlyAfter" />
+  </main>;
+}
+"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(root) = &app.root else {
+        panic!("root")
+    };
+    let instances: Vec<_> = root
+        .children
+        .iter()
+        .filter_map(|node| match node {
+            m::Node::Instance(instance) => Some(instance),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(instances.len(), 2);
+
+    let first = instances[0];
+    assert_eq!(
+        first.props.get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("After")
+        }),
+        "the unordered tail is still the final named attribute"
+    );
+    assert_eq!(first.prop_sources.len(), 2, "{:#?}", first.prop_sources);
+    assert_eq!(
+        object_props(&first.prop_sources[0]).get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("Before")
+        })
+    );
+    let m::Expr::Literal { value } = &first.prop_sources[1] else {
+        panic!("static object spread must stay one ordered source")
+    };
+    assert_eq!(value["label"], serde_json::json!("Spread"));
+
+    let second = instances[1];
+    assert_eq!(second.prop_sources.len(), 1, "{:#?}", second.prop_sources);
+    assert!(matches!(second.prop_sources[0], m::Expr::Literal { .. }));
+    assert_eq!(
+        second.props.get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("OnlyAfter")
+        }),
+        "the trailing named prop is applied after every ordered source"
+    );
+}
+
+#[test]
+fn jsx_prop_templates_around_spreads_have_unique_node_ids() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"const spread = { tone: "quiet" };
+function Label({ leading, trigger, tone }: { leading?: React.ReactNode; trigger?: React.ReactNode; tone?: string }) {
+  return <strong data-tone={tone}>{leading}{trigger}</strong>;
+}
+export default function App() {
+  return <Label leading={<em>Before</em>} {...spread} trigger={<button>After</button>} />;
+}
+"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("prop templates must be materialized only once");
+
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Instance(instance) = &app.root else {
+        panic!("Label instance")
+    };
+    assert!(
+        object_props(&instance.prop_sources[0]).contains_key("leading"),
+        "the pre-spread template stays in the first ordered source"
+    );
+    assert!(
+        instance.props.contains_key("trigger"),
+        "the post-spread template stays the trailing named prop"
+    );
+    assert_eq!(
+        instance.prop_sources.len(),
+        2,
+        "the tail is represented once by props, not cloned into propSources: {:#?}",
+        instance.prop_sources
+    );
 }
 
 #[test]
@@ -2635,6 +2780,75 @@ fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
             ),
             Err("Cannot parse built CSS: dist/assets/bundle.css".into()),
             "expected parse rejection for: {bad_css}"
+        );
+    }
+}
+
+#[test]
+fn class_before_a_closed_rest_spread_keeps_ordered_class_evidence() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"function Button({ className = "", ...props }: any) {
+  return <button className={"base " + className} {...props}>OK</button>;
+}
+export default function App() {
+  return <Button className="caller" data-x="1" />;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App")
+        .id
+        .clone();
+    let expanded = dui_expand::expand_model(
+        &model,
+        &dui_expand::ExpandOptions {
+            component,
+            values: dui_expand::input_values(
+                &serde_json::json!({"states":{"default":{"slots":{}}}}),
+                None,
+            )
+            .expect("inputs"),
+            viewport: Some(dui_expand::Viewport {
+                width: 800.0,
+                height: Some(600.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: dui_expand::MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+        },
+    )
+    .expect("expansion");
+    fn find_button(node: &m::Node) -> Option<&m::Element> {
+        match node {
+            m::Node::Element(element) if element.tag == "button" => Some(element),
+            m::Node::Element(element) => element.children.iter().find_map(find_button),
+            m::Node::Fragment(fragment) => fragment.children.iter().find_map(find_button),
+            _ => None,
+        }
+    }
+    let root = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == expanded.report.component)
+        .expect("expanded component")
+        .root;
+    let button = find_button(root).expect("button");
+    let evidence = button.class_evidence.as_ref().expect("class evidence");
+    for class in ["base", "caller"] {
+        assert!(
+            evidence.classes.iter().any(|fact| {
+                fact.name == class && fact.presence == m::ElementClassPresence::Present
+            }),
+            "missing present class {class}: {evidence:#?}"
         );
     }
 }

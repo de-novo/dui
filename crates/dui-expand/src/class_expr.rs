@@ -17,6 +17,7 @@ pub(crate) struct ClassText {
     /// opaque additional class contribution. This is empty for plain string
     /// concatenation unless the boundary is known not to merge tokens.
     pub(crate) required: BTreeSet<String>,
+    pub(crate) uncertain: BTreeSet<String>,
     pub(crate) open: bool,
     pub(crate) sources: Vec<sm::CallerClassSource>,
 }
@@ -31,14 +32,16 @@ impl ClassText {
         Self {
             alternatives: BTreeSet::from([text.clone()]),
             required: class_tokens(&text),
+            uncertain: BTreeSet::new(),
             open: false,
             sources: Vec::new(),
         }
     }
-    fn unknown() -> Self {
+    pub(crate) fn unknown() -> Self {
         Self {
             alternatives: BTreeSet::new(),
             required: BTreeSet::new(),
+            uncertain: BTreeSet::new(),
             open: true,
             sources: Vec::new(),
         }
@@ -60,6 +63,7 @@ impl ClassText {
                 .intersection(&other.required)
                 .cloned()
                 .collect(),
+            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
             open: self.open || other.open || overflowed,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -69,6 +73,7 @@ impl ClassText {
             return Self {
                 alternatives: BTreeSet::new(),
                 required: BTreeSet::new(),
+                uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
                 open: true,
                 sources: merge_sources(&self.sources, &other.sources),
             };
@@ -81,6 +86,7 @@ impl ClassText {
                     return Self {
                         alternatives: BTreeSet::new(),
                         required: BTreeSet::new(),
+                        uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
                         open: true,
                         sources: merge_sources(&self.sources, &other.sources),
                     };
@@ -90,6 +96,7 @@ impl ClassText {
         Self {
             alternatives: out,
             required: BTreeSet::new(),
+            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
             open: false,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -120,6 +127,7 @@ impl ClassText {
                     return Self {
                         alternatives: BTreeSet::new(),
                         required: self.required.union(&other.required).cloned().collect(),
+                        uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
                         open: true,
                         sources: merge_sources(&self.sources, &other.sources),
                     };
@@ -129,6 +137,7 @@ impl ClassText {
         Self {
             alternatives: out,
             required: self.required.union(&other.required).cloned().collect(),
+            uncertain: self.uncertain.union(&other.uncertain).cloned().collect(),
             open: self.open || other.open,
             sources: merge_sources(&self.sources, &other.sources),
         }
@@ -146,7 +155,7 @@ impl ClassText {
         }
     }
     pub(crate) fn exact(&self) -> Option<String> {
-        (!self.open && self.alternatives.len() == 1)
+        (!self.open && self.uncertain.is_empty() && self.alternatives.len() == 1)
             .then(|| self.alternatives.iter().next().cloned())
             .flatten()
     }
@@ -167,6 +176,7 @@ impl ClassText {
             });
         }
         let yes = yes.unwrap_or_default();
+        possible.extend(self.uncertain.iter().cloned());
         let mut facts = Vec::new();
         // A finite sample of an open class set does not by itself prove presence:
         // the opaque portion may be the whole runtime value. Array/clsx joining does,
@@ -176,6 +186,7 @@ impl ClassText {
         if !self.open {
             present.extend(yes);
         }
+        present.retain(|name| !self.uncertain.contains(name));
         for name in &present {
             facts.push(sm::ElementClassFact {
                 name: name.clone(),
@@ -669,17 +680,19 @@ impl<'a> Expander<'a> {
             _ => None,
         };
         let mut alternatives = BTreeSet::new();
+        let mut uncertain = input.uncertain.clone();
         for alternative in &input.alternatives {
-            for merged in merge_tailwind_alternative(alternative, theme) {
-                alternatives.insert(merged);
-                if alternatives.len() > MAX_ALTERNATIVES {
-                    return ClassText {
-                        alternatives: BTreeSet::new(),
-                        required: BTreeSet::new(),
-                        open: true,
-                        sources: input.sources.clone(),
-                    };
-                }
+            let (merged, merge_uncertain) = merge_class_list_alternative(alternative, theme);
+            alternatives.insert(merged);
+            uncertain.extend(merge_uncertain);
+            if alternatives.len() > MAX_ALTERNATIVES {
+                return ClassText {
+                    alternatives: BTreeSet::new(),
+                    required: BTreeSet::new(),
+                    uncertain,
+                    open: true,
+                    sources: input.sources.clone(),
+                };
             }
         }
         ClassText {
@@ -688,6 +701,7 @@ impl<'a> Expander<'a> {
             // cannot preserve presence facts unless the input is closed (where the
             // finite alternatives themselves already provide the evidence).
             required: BTreeSet::new(),
+            uncertain,
             open: input.open,
             sources: input.sources.clone(),
         }
@@ -1160,7 +1174,7 @@ fn utility_group(
         return exact("outline");
     }
     if base.starts_with("ring-") || base == "ring" {
-        return exact("ring");
+        return ("ring", UtilityCertainty::Uncertain);
     }
     if base.starts_with("bg-") {
         if base.starts_with("bg-clip-") {
@@ -1302,7 +1316,7 @@ fn utility_group(
         return exact("opacity");
     }
     if base.starts_with("shadow-") || base == "shadow" {
-        return exact("shadow");
+        return ("shadow", UtilityCertainty::Uncertain);
     }
     if base.starts_with("transition") {
         return exact("transition");
@@ -1392,7 +1406,7 @@ fn possible_conflict_group(left: &str, right: &str) -> bool {
     if margin(left) && margin(right) || padding(left) && padding(right) {
         // A partial box-side utility never removes an earlier partial or overall utility:
         // the earlier utility still controls at least one side. A later overall utility
-        // is a definite removal and is handled in merge_tailwind_alternative.
+        // is a definite removal and is handled in merge_class_list_alternative.
         return false;
     }
     let sizing = |group: &str| matches!(group, "size" | "width" | "height");
@@ -1448,20 +1462,20 @@ fn later_fully_overrides_earlier(earlier: &str, later: &str) -> bool {
             ))
 }
 
-fn merge_tailwind_alternative(
+fn merge_class_list_alternative(
     alternative: &str,
     theme: Option<&std::collections::BTreeMap<String, Vec<String>>>,
-) -> BTreeSet<String> {
+) -> (String, BTreeSet<String>) {
     let tokens: Vec<&str> = alternative.split_ascii_whitespace().collect();
     if tokens.len() < 2 {
-        return BTreeSet::from([alternative.to_owned()]);
+        return (alternative.to_owned(), BTreeSet::new());
     }
     let classified: Vec<_> = tokens
         .iter()
         .map(|token| (class_modifiers(token), utility_group(token, theme)))
         .collect();
     let mut definite = vec![false; tokens.len()];
-    let mut possible = vec![false; tokens.len()];
+    let mut uncertain = BTreeSet::new();
     for earlier in 0..tokens.len() {
         for later in earlier + 1..tokens.len() {
             let (left_modifiers, (left_group, left_certainty)) = classified[earlier];
@@ -1479,26 +1493,18 @@ fn merge_tailwind_alternative(
             {
                 definite[earlier] = true;
             } else if possible_conflict_group(left_group, right_group) {
-                possible[earlier] = true;
+                uncertain.insert(tokens[earlier].to_owned());
             }
         }
     }
-    let join = |drop_possible: bool| {
-        tokens
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| !definite[*index] && !(drop_possible && possible[*index]))
-            .map(|(_, token)| *token)
-            .collect::<Vec<_>>()
-            .join(" ")
-    };
-    let kept = join(false);
-    let dropped = join(true);
-    let mut out = BTreeSet::from([kept.clone()]);
-    if dropped != kept {
-        out.insert(dropped);
-    }
-    out
+    let kept = tokens
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| !definite[*index])
+        .map(|(_, token)| *token)
+        .collect::<Vec<_>>()
+        .join(" ");
+    (kept, uncertain)
 }
 
 #[derive(Clone, Debug)]

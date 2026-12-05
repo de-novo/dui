@@ -190,3 +190,96 @@ test("missing audit reports a Chrome background pattern without model fill cover
     rmSync(stage, { recursive: true, force: true });
   }
 });
+
+test("audit does not align opaque package component nodes as DOM elements", () => {
+  const stage = mkdtempSync(join(tmpdir(), "dui-audit-external-"));
+  try {
+    const modelPath = join(stage, "model.json");
+    const chromePath = join(stage, "chrome.json");
+    const outPath = join(stage, "audit.json");
+    const model = {
+      documentStyle: { rootFontSize: { unit: "px", value: 16 } },
+      components: [
+        {
+          id: "test#Root",
+          root: {
+            kind: "element",
+            tag: "body",
+            style: [],
+            props: {},
+            children: [
+              {
+                kind: "element",
+                tag: "Menu.Root",
+                module: "example-menu",
+                style: [],
+                props: {},
+                children: [
+                  {
+                    kind: "element",
+                    tag: "span",
+                    style: [],
+                    props: {},
+                    children: [
+                      { kind: "text", parts: [{ kind: "literal", value: "visible label" }] },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const chrome = {
+      viewport: { width: 390, height: 844 },
+      elements: [
+        { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
+        {
+          index: 2,
+          tag: "span",
+          xpath: "/html[1]/body[1]/span[1]",
+          rendered: true,
+          text: { own: "visible label", inner: "visible label" },
+          computed: {},
+        },
+      ],
+    };
+    writeFileSync(modelPath, JSON.stringify(model));
+    writeFileSync(chromePath, JSON.stringify(chrome));
+    const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
+    const result = spawnSync(
+      process.execPath,
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const report = JSON.parse(readFileSync(outPath, "utf8"));
+    assert.equal(report.alignment.modelElements, 1);
+    assert.equal(report.alignment.opaqueBoundaryElements, 2);
+    assert.equal(
+      report.alignment.pairs.some((pair: Record<string, unknown>) => pair.tagMatch === false),
+      false,
+    );
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+});

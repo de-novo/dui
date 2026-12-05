@@ -4201,9 +4201,10 @@ impl<'a> Expander<'a> {
                         },
                     );
                 }
+                let closed = !fields.contains_key("$duiTable");
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
                     fields,
-                    closed: true,
+                    closed,
                 })))
             }
             sm::Expr::Unary { operator, value } => {
@@ -5120,7 +5121,7 @@ impl<'a> Expander<'a> {
     ) -> Vec<sm::StyleDeclaration> {
         declarations
             .iter()
-            .map(|declaration| {
+            .filter_map(|declaration| {
                 let mut declaration = declaration.clone();
                 if let Some(when) = &mut declaration.when
                     && let Some(expr) = &when.expr
@@ -5128,7 +5129,24 @@ impl<'a> Expander<'a> {
                     let rewritten = self.rewrite_expr(expr, scope);
                     when.expr = Some(rewritten);
                 }
-                declaration
+                if let Some(when) = &mut declaration.when
+                    && let (Some(sm::Expr::Literal { value }), Some(equals)) =
+                        (&when.expr, &when.equals)
+                {
+                    if value != equals {
+                        return None;
+                    }
+                    when.expr = None;
+                    when.equals = None;
+                    if when.min_width.is_none()
+                        && when.max_width.is_none()
+                        && when.interaction.is_none()
+                        && when.color_scheme.is_none()
+                    {
+                        declaration.when = None;
+                    }
+                }
+                Some(declaration)
             })
             .collect()
     }
@@ -5373,7 +5391,11 @@ impl<'a> Expander<'a> {
         for (name, expr) in props {
             let mut budget = 262_144;
             let value = self.eval_expr(expr, scope, None, &mut budget);
-            if !value.known || matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+            if matches!(value.value, RuntimeValue::Undefined | RuntimeValue::Null) {
+                continue;
+            }
+            if !value.known {
+                out.insert(name.clone(), RuntimeValue::Unknown);
                 continue;
             }
             if name.starts_with("...") {
@@ -5536,14 +5558,24 @@ impl<'a> Expander<'a> {
                 name != "children"
                     && !matches!(
                         value,
-                        RuntimeValue::Unknown
-                            | RuntimeValue::Undefined
+                        RuntimeValue::Undefined
                             | RuntimeValue::Null
                             | RuntimeValue::NodeContent(_)
                             | RuntimeValue::FunctionContent(_)
                     )
             })
-            .filter_map(|(name, value)| Self::literal_expr(&value).map(|expr| (name, expr)))
+            .filter_map(|(name, value)| {
+                if matches!(value, RuntimeValue::Unknown) {
+                    return Some((
+                        name,
+                        sm::Expr::Opaque {
+                            text: "unproven runtime value".into(),
+                            reads: vec![],
+                        },
+                    ));
+                }
+                Self::literal_expr(&value).map(|expr| (name, expr))
+            })
             .collect()
     }
 
@@ -5989,6 +6021,105 @@ impl<'a> Expander<'a> {
         out
     }
 
+    fn class_exprs_in_ordered_source(expr: &sm::Expr) -> Vec<(String, sm::Expr)> {
+        fn visit(expr: &sm::Expr, out: &mut Vec<(String, sm::Expr)>) {
+            match expr {
+                sm::Expr::Object { properties } => {
+                    for (key, value) in properties {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((key.clone(), value.clone()));
+                        }
+                    }
+                }
+                sm::Expr::Record { base, fields } => {
+                    if let Some(base) = base {
+                        visit(base, out);
+                    }
+                    for (key, value) in fields {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((key.clone(), value.clone()));
+                        }
+                    }
+                }
+                sm::Expr::Literal {
+                    value: Value::Object(fields),
+                } => {
+                    for (key, value) in fields {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((
+                                key.clone(),
+                                sm::Expr::Literal {
+                                    value: value.clone(),
+                                },
+                            ));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        visit(expr, &mut out);
+        out
+    }
+
+    fn note_ordered_class_source(
+        &mut self,
+        source: &sm::Expr,
+        scope: &Scope,
+        instance: &sm::Instance,
+        class_values: &mut BTreeMap<String, class_expr::ClassText>,
+    ) {
+        for (key, expr) in Self::class_exprs_in_ordered_source(source) {
+            let mut class_budget = 1_024;
+            let mut class_value = self.eval_class_text(&expr, scope, true, &mut class_budget);
+            class_value.add_source(sm::CallerClassSource {
+                instance: instance.id.clone(),
+                prop: key.clone(),
+                location: instance.location.clone(),
+            });
+            class_values.insert(key, class_value);
+        }
+    }
+
+    fn note_runtime_class_entries(
+        entries: &[(String, RuntimeValue)],
+        instance: &sm::Instance,
+        class_values: &mut BTreeMap<String, class_expr::ClassText>,
+    ) {
+        for (key, field) in entries {
+            if !class_expr::is_class_prop(key) {
+                continue;
+            }
+            match field {
+                RuntimeValue::String(text) => {
+                    let mut class_value = class_expr::ClassText::literal(text);
+                    class_value.add_source(sm::CallerClassSource {
+                        instance: instance.id.clone(),
+                        prop: key.clone(),
+                        location: instance.location.clone(),
+                    });
+                    class_values.insert(key.clone(), class_value);
+                }
+                RuntimeValue::Null | RuntimeValue::Undefined => {
+                    class_values.remove(key);
+                }
+                _ => {
+                    let mut class_value = class_expr::ClassText::unknown();
+                    class_value.add_source(sm::CallerClassSource {
+                        instance: instance.id.clone(),
+                        prop: key.clone(),
+                        location: instance.location.clone(),
+                    });
+                    class_values.insert(key.clone(), class_value);
+                }
+            }
+        }
+    }
+
     fn expand_instance(
         &mut self,
         instance: &sm::Instance,
@@ -6007,12 +6138,15 @@ impl<'a> Expander<'a> {
             if record.known
                 && let Some(entries) = Self::object_entries(&record.value)
             {
+                self.note_ordered_class_source(source, scope, instance, &mut class_values);
+                Self::note_runtime_class_entries(&entries, instance, &mut class_values);
                 for (key, field) in entries {
                     props.insert(key, field);
                 }
                 continue;
             }
             if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
+                self.note_ordered_class_source(source, scope, instance, &mut class_values);
                 for (key, field) in fields {
                     props.insert(
                         key,
@@ -6027,6 +6161,10 @@ impl<'a> Expander<'a> {
                 open_props = true;
                 for key in props.keys().cloned().collect::<Vec<_>>() {
                     props.insert(key, RuntimeValue::Unknown);
+                }
+                for class_value in class_values.values_mut() {
+                    class_value.required.clear();
+                    class_value.open = true;
                 }
                 if let Some(target) = target {
                     for slot in &target.slots {
@@ -6188,6 +6326,72 @@ impl<'a> Expander<'a> {
         out
     }
 
+    fn eval_ordered_element_class_text(
+        &mut self,
+        props: &BTreeMap<String, sm::Expr>,
+        prop_sources: &[sm::Expr],
+        scope: &Scope,
+    ) -> Option<class_expr::ClassText> {
+        let mut values: BTreeMap<String, class_expr::ClassText> = BTreeMap::new();
+        for source in prop_sources {
+            let extracted = Self::class_exprs_in_ordered_source(source);
+            if extracted.is_empty() {
+                let mut budget = 65_536;
+                let value = self.eval_expr(source, scope, None, &mut budget);
+                if value.known
+                    && let Some(entries) = Self::object_entries(&value.value)
+                {
+                    for (key, field) in entries {
+                        if !class_expr::is_class_prop(&key) {
+                            continue;
+                        }
+                        match field {
+                            RuntimeValue::String(text) => {
+                                values.insert(key, class_expr::ClassText::literal(text));
+                            }
+                            RuntimeValue::Null | RuntimeValue::Undefined => {
+                                values.remove(&key);
+                            }
+                            _ => {
+                                values.insert(key, class_expr::ClassText::unknown());
+                            }
+                        }
+                    }
+                } else if !value.known || matches!(value.value, RuntimeValue::Unknown) {
+                    for class_value in values.values_mut() {
+                        class_value.required.clear();
+                        class_value.open = true;
+                    }
+                }
+                continue;
+            }
+            for (key, expr) in extracted {
+                let mut class_budget = 1_024;
+                let value = self.eval_class_text(&expr, scope, true, &mut class_budget);
+                values.insert(key, value);
+            }
+        }
+        for name in ["className", "class"] {
+            if let Some(expr) = props.get(name) {
+                let mut budget = 1_024;
+                let value = self.eval_class_text(expr, scope, true, &mut budget);
+                values.insert(name.to_owned(), value);
+            }
+        }
+        let mut class_text: Option<class_expr::ClassText> = None;
+        for name in ["className", "class"] {
+            if let Some(value) = values.get(name) {
+                class_text = Some(match class_text {
+                    None => value.clone(),
+                    Some(previous) => previous
+                        .concat(&class_expr::ClassText::literal(" "))
+                        .concat(value),
+                });
+            }
+        }
+        class_text
+    }
+
     fn expand_element_like(
         &mut self,
         input: ElementInput<'_>,
@@ -6209,19 +6413,7 @@ impl<'a> Expander<'a> {
         } = input;
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
-        let mut class_text: Option<class_expr::ClassText> = None;
-        for name in ["className", "class"] {
-            if let Some(expr) = props.get(name) {
-                let mut budget = 1_024;
-                let value = self.eval_class_text(expr, scope, true, &mut budget);
-                class_text = Some(match class_text {
-                    None => value,
-                    Some(previous) => previous
-                        .concat(&class_expr::ClassText::literal(" "))
-                        .concat(&value),
-                });
-            }
-        }
+        let class_text = self.eval_ordered_element_class_text(props, prop_sources, scope);
         if let Some(text) = &class_text
             && let Some(exact) = text.exact()
         {
@@ -7143,10 +7335,113 @@ fn model_drawability_counts(
     (declarations, unmapped)
 }
 
+/// A proven literal equality condition is no longer conditional: a matching equality
+/// constraint simplifies away, and a mismatching one proves the declaration never applies.
+/// Instance expansion binds variant choices at every use site, but some declarations reach
+/// the final tree through paths that never re-evaluate the bound condition. Normalizing here
+/// keeps the output honest either way: unproven (non-literal) conditions stay explicit.
+fn simplify_proven_equality_conditions(node: &mut sm::Node) {
+    match node {
+        sm::Node::Element(element) => {
+            element.style.retain_mut(|declaration| {
+                let mut drop = false;
+                if let Some(when) = &mut declaration.when
+                    && let (Some(sm::Expr::Literal { value }), Some(equals)) =
+                        (&when.expr, &when.equals)
+                {
+                    if value == equals {
+                        when.expr = None;
+                        when.equals = None;
+                        if when.min_width.is_none()
+                            && when.max_width.is_none()
+                            && when.interaction.is_none()
+                            && when.color_scheme.is_none()
+                        {
+                            declaration.when = None;
+                        }
+                    } else {
+                        drop = true;
+                    }
+                }
+                !drop
+            });
+            for child in &mut element.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    simplify_proven_equality_conditions(child);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                simplify_proven_equality_conditions(child);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
+    }
+}
+
 /// Expand `options.component` inside a schema-v1 model. The source model is not mutated;
 /// the returned model keeps every source fact, while the target root is a plain
 /// element/text/layer/placeholder tree suitable for renderers that implement only those
 /// node kinds.
+/// An empty unresolved CSS text is schema-invalid evidence. It arises from valid-but-empty
+/// inputs such as whitespace-only custom property values. The value is unknown, never wrong:
+/// drop the entry rather than emitting invalid evidence or failing the expansion.
+fn drop_empty_unresolved_values(node: &mut sm::Node) {
+    match node {
+        sm::Node::Element(element) => {
+            element.style.retain(|entry| {
+                !matches!(
+                    &entry.value,
+                    sm::StyleValue::Unresolved { text, .. } if text.trim().is_empty()
+                )
+            });
+            for child in &mut element.children {
+                drop_empty_unresolved_values(child);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                drop_empty_unresolved_values(child);
+            }
+        }
+        _ => {}
+    }
+}
+
 pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
@@ -7222,6 +7517,7 @@ pub fn expand_model(
     let mut output = model.clone();
     let mut root = root;
     let id_map = assign_expanded_ids(&mut root, &options.component);
+    drop_empty_unresolved_values(&mut root);
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();
@@ -7252,6 +7548,8 @@ pub fn expand_model(
         proven_color_scheme,
         &dom_attrs_closed,
     );
+    simplify_proven_equality_conditions(&mut component.root);
+    drop_empty_unresolved_values(&mut component.root);
     // Renderer inputs are target-specific. Keeping the source component library would
     // make first-component native hosts render the wrong tree and would force expanded
     // node identifiers to compete with their uninlined sources. The expanded artifact
@@ -7530,6 +7828,82 @@ mod tests {
         );
         let source = model(vec![root]);
         expand(&source, slots).expect("registry helper expansion")
+    }
+
+    #[test]
+    fn incomplete_table_facade_does_not_invent_missing_runtime_state() {
+        let table_initial = json!({"kind":"object","properties":{
+            "$duiTable":{"kind":"literal","value":1},
+            "data":{"kind":"slot","slot":"root.data"},
+            "columns":{"kind":"literal","value":[]},
+            "state":{"kind":"object","properties":{
+                "pagination":{"kind":"object","properties":{
+                    "pageIndex":{"kind":"literal","value":0},
+                    "pageSize":{"kind":"literal","value":10}
+                }}
+            }}
+        }});
+        let mut table_slot = slot("root", "table", "external");
+        table_slot["initial"] = table_initial;
+        let mut root_element = element("root@0", "button", vec![]);
+        root_element["props"] = json!({
+            "data-next-disabled":{"kind":"unary","operator":"!","value":{"kind":"slot","slot":"root.table","path":["canNextPage"]}}
+        });
+        let root = component(
+            "root",
+            root_element,
+            vec![slot("root", "data", "prop"), table_slot],
+        );
+        let source = model(vec![root]);
+
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_ne!(
+            root.props.get("data-next-disabled"),
+            Some(&sm::Expr::Literal { value: true.into() }),
+            "an unproven table must not make a missing facade member undefined: {:#?}",
+            root.props.get("data-next-disabled")
+        );
+
+        let rows = Value::Array((0..11).map(|_| json!({})).collect());
+        let expanded =
+            expand(&source, BTreeMap::from([("root.data".to_owned(), rows)])).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert_eq!(
+            root.props.get("data-next-disabled"),
+            Some(&sm::Expr::Literal {
+                value: false.into()
+            }),
+            "a proven second page must still evaluate through the table runtime: {:#?}",
+            root.props.get("data-next-disabled")
+        );
+    }
+
+    #[test]
+    fn unproven_element_props_remain_attribute_evidence() {
+        let mut root_element = element("root@0", "button", vec![]);
+        root_element["props"] = json!({
+            "disabled":{"kind":"unary","operator":"!","value":{"kind":"slot","slot":"root.enabled"}}
+        });
+        let root = component(
+            "root",
+            root_element,
+            vec![slot("root", "enabled", "external")],
+        );
+        let source = model(vec![root]);
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+            panic!("root must be an element")
+        };
+        assert!(
+            matches!(root.props.get("disabled"), Some(sm::Expr::Opaque { .. })),
+            "an unproven DOM prop must remain explicit attribute evidence: {:#?}",
+            root.props.get("disabled")
+        );
     }
 
     #[test]

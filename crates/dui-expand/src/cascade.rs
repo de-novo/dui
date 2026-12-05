@@ -1914,15 +1914,33 @@ fn width_query_state(
     } else {
         (false, compact.as_str())
     };
-    let inner = compact.strip_prefix("(width")?.strip_suffix(')')?;
-    let (operator, value_text) = if let Some(rest) = inner.strip_prefix(">=") {
+    let legacy_inner = compact
+        .strip_prefix("not(")
+        .and_then(|rest| rest.strip_suffix(')'));
+    let (negated, compact) = if let Some(inner) = legacy_inner {
+        (!negated, inner)
+    } else {
+        (negated, compact)
+    };
+    let (operator, value_text) = if let Some(inner) = compact
+        .strip_prefix("(width")
+        .and_then(|rest| rest.strip_suffix(')'))
+    {
+        if let Some(rest) = inner.strip_prefix(">=") {
+            (">=", rest)
+        } else if let Some(rest) = inner.strip_prefix("<=") {
+            ("<=", rest)
+        } else if let Some(rest) = inner.strip_prefix('>') {
+            (">", rest)
+        } else if let Some(rest) = inner.strip_prefix('<') {
+            ("<", rest)
+        } else {
+            return None;
+        }
+    } else if let Some(rest) = compact.strip_prefix("min-width:") {
         (">=", rest)
-    } else if let Some(rest) = inner.strip_prefix("<=") {
+    } else if let Some(rest) = compact.strip_prefix("max-width:") {
         ("<=", rest)
-    } else if let Some(rest) = inner.strip_prefix('>') {
-        (">", rest)
-    } else if let Some(rest) = inner.strip_prefix('<') {
-        ("<", rest)
     } else {
         return None;
     };
@@ -3472,8 +3490,15 @@ fn registration_semantics<'a>(
 }
 
 fn unresolved_custom_text(text: &str) -> sm::StyleValue {
+    let trimmed = text.trim();
     sm::StyleValue::Unresolved {
-        text: text.trim().to_owned(),
+        // A whitespace-only custom property value is valid CSS but empty evidence text.
+        // Keep the value explicit and schema-valid instead of emitting empty text.
+        text: if trimmed.is_empty() {
+            "empty custom property value".to_owned()
+        } else {
+            trimmed.to_owned()
+        },
         reason: "custom property value requires substitution-time evaluation".into(),
         refinement: None,
     }
@@ -8306,6 +8331,18 @@ mod font_relative_calc_tests {
         assert_eq!(
             length("calc(1rlh + 1rlh)"),
             Some((2.0, sm::LengthUnit::Rlh))
+        );
+    }
+
+    #[test]
+    fn whitespace_only_custom_property_text_stays_schema_valid() {
+        let value = unresolved_custom_text("  ");
+        let sm::StyleValue::Unresolved { text, .. } = &value else {
+            panic!("custom text must stay unresolved")
+        };
+        assert!(
+            !text.trim().is_empty(),
+            "empty evidence text is schema-invalid"
         );
     }
 

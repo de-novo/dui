@@ -314,6 +314,47 @@ function confidence(score: number, tagMatch: boolean): number {
   return Math.max(0, Math.min(1, raw));
 }
 
+function classFrequency(elements: AlignmentElement[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const element of elements) {
+    for (const name of new Set(element.classes)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return counts;
+}
+
+function independentIdentityEvidence(
+  a: AlignmentElement,
+  b: AlignmentElement,
+  modelClasses: Map<string, number>,
+  chromeClasses: Map<string, number>,
+): boolean {
+  if (a.xpath && b.xpath && a.xpath === b.xpath) return true;
+  if (a.idAttribute && b.idAttribute && a.idAttribute === b.idAttribute) return true;
+  if (a.testId && b.testId && a.testId === b.testId) return true;
+  if (textScore(a, b).score >= 2) return true;
+  for (const key of ATTRIBUTE_KEYS) {
+    if (a.attributes[key] && b.attributes[key] && a.attributes[key] === b.attributes[key])
+      return true;
+  }
+  const right = new Set(b.classes);
+  return a.classes.some(
+    (name) =>
+      right.has(name) && (modelClasses.get(name) ?? 0) <= 3 && (chromeClasses.get(name) ?? 0) <= 3,
+  );
+}
+
+/** The nearest preceding element with a smaller depth, per element, in document order. */
+function parentIndices(elements: AlignmentElement[]): (number | undefined)[] {
+  const parents: (number | undefined)[] = [];
+  const stack: number[] = [];
+  elements.forEach((element, index) => {
+    while (stack.length && elements[stack[stack.length - 1]].depth >= element.depth) stack.pop();
+    parents.push(stack.length ? stack[stack.length - 1] : undefined);
+    stack.push(index);
+  });
+  return parents;
+}
+
 function estimatedDepthOffset(model: AlignmentElement[], chrome: AlignmentElement[]): number {
   if (!model.length || !chrome.length) return 0;
   const root = { ...model[0], depth: 0 };
@@ -369,6 +410,8 @@ export function alignIdentity(
     dp[at(0, j)] = dp[at(0, j - 1)] + gap;
     trace[at(0, j)] = 2;
   }
+  const modelClassFrequency = classFrequency(model);
+  const chromeClassFrequency = classFrequency(chrome);
   const scores = Array.from({ length: rows * columns }, () => 0);
   for (let i = 0; i < rows; i += 1)
     for (let j = 0; j < columns; j += 1)
@@ -393,6 +436,7 @@ export function alignIdentity(
     }
   }
   const pairs: AlignmentPair[] = [];
+  const candidates: { pair: AlignmentPair; independentIdentity: boolean }[] = [];
   let i = rows;
   let j = columns;
   while (i > 0 || j > 0) {
@@ -403,17 +447,26 @@ export function alignIdentity(
       const evidence = pairEvidenceScore({ ...a, depth: a.depth + depthOffset }, b);
       const tagMatch = a.tag === b.tag;
       const value = confidence(evidence.score, tagMatch);
-      // Pairing a same-tag element is useful even when it has no text or class evidence:
-      // nearby unique anchors constrain its position. Cross-tag pairs need positive
-      // identity evidence before they count as aligned.
+      // Sequence alignment may propose same-tag pairs joined only by ubiquitous utility
+      // classes. Those pairs are sequence hypotheses, not oracle identities; without an
+      // independent anchor they must stay unpaired instead of producing false style verdicts.
+      const independentIdentity = independentIdentityEvidence(
+        { ...a, depth: a.depth + depthOffset },
+        b,
+        modelClassFrequency,
+        chromeClassFrequency,
+      );
       if ((tagMatch && evidence.score > 1.2) || (!tagMatch && evidence.score > 4)) {
-        pairs.push({
-          modelIndex: i - 1,
-          chromeIndex: j - 1,
-          score: evidence.score,
-          confidence: value,
-          tagMatch,
-          reasons: evidence.reasons,
+        candidates.push({
+          pair: {
+            modelIndex: i - 1,
+            chromeIndex: j - 1,
+            score: evidence.score,
+            confidence: value,
+            tagMatch,
+            reasons: evidence.reasons,
+          },
+          independentIdentity,
         });
       }
       i -= 1;
@@ -422,7 +475,30 @@ export function alignIdentity(
     else if (j > 0) j -= 1;
     else break;
   }
-  pairs.reverse();
+  candidates.reverse();
+  // A candidate without independent identity evidence is still a valid oracle pair when it is
+  // structurally consistent: same tag, and its parent in each document is itself an accepted
+  // pair. That keeps anchorless children of anchored containers comparable while rejecting
+  // sequence-alignment pairs that cross unrelated subtrees (their parents are not paired).
+  const modelParents = parentIndices(model);
+  const chromeParents = parentIndices(chrome);
+  const accepted = new Map<number, number>();
+  for (const { pair, independentIdentity } of candidates) {
+    const modelParent = modelParents[pair.modelIndex];
+    const chromeParent = chromeParents[pair.chromeIndex];
+    const structural =
+      pair.tagMatch &&
+      modelParent !== undefined &&
+      chromeParent !== undefined &&
+      accepted.get(modelParent) === chromeParent;
+    if (!independentIdentity && !structural) continue;
+    accepted.set(pair.modelIndex, pair.chromeIndex);
+    pairs.push(
+      independentIdentity
+        ? pair
+        : { ...pair, reasons: [...pair.reasons, "structural parent pair"] },
+    );
+  }
   return alignmentResult("identity", rows, columns, pairs);
 }
 

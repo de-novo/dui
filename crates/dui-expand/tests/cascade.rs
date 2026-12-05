@@ -412,6 +412,36 @@ fn media_width_negation_and_colour_scheme_are_evaluated() {
 }
 
 #[test]
+fn legacy_min_width_negation_is_width_evidence() {
+    let mut media_rule = width_rule("r2", json!({"compounds":[class(&["card"])]}), 2, 20.0);
+    media_rule["specificity"] = json!([0, 2, 0]);
+    media_rule["when"] = json!([{"query":"not (min-width: 40rem)","unsupported":["media-logic:not (min-width: 40rem)"]}]);
+    let target_decl = declaration("width", "width");
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(
+        root,
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0),
+            media_rule,
+        ],
+        vec![],
+    );
+    let narrow = expand(&source, Some(390.0));
+    assert!(
+        matches!(width(&target(&narrow.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 20.0),
+        "the negated legacy minimum must apply below its width: {:#?}",
+        width(&target(&narrow.model))
+    );
+    let wide = expand(&source, Some(800.0));
+    assert!(
+        matches!(width(&target(&wide.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the negated legacy minimum must not apply above its width: {:#?}",
+        width(&target(&wide.model))
+    );
+}
+
+#[test]
 fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
     let layers = vec![
         json!({"name":"base","order":0}),
@@ -2470,6 +2500,36 @@ fn boolean_and_nullish_react_props_follow_dom_attribute_presence() {
     assert!(
         matches!(width(&target(&expanded.model)), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
         "aria false is the rendered string false, not an absent attribute"
+    );
+}
+
+#[test]
+fn unproven_boolean_props_keep_disabled_pseudo_uncertain() {
+    let base = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 10.0);
+    let disabled_rule = rule(
+        "r2",
+        ".card:disabled",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"disabled"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let target_decl = declaration("width", "width");
+    let mut target_node = element("target@0", "button", "card", vec![], vec![target_decl]);
+    target_node["props"]["disabled"] = json!({"kind":"opaque","text":"unproven runtime value"});
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![base, disabled_rule], vec![]), Some(800.0));
+    assert!(
+        matches!(
+            width(&target(&expanded.model)),
+            Some(sm::StyleValue::Unresolved { .. })
+        ),
+        "an unproven disabled state must not prove either pseudo-class outcome: {:#?}",
+        width(&target(&expanded.model))
     );
 }
 
