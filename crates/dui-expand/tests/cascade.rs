@@ -3390,3 +3390,120 @@ fn uncertain_important_custom_property_keeps_the_inline_override_unknown() {
         "{target:#?}"
     );
 }
+
+#[test]
+fn shared_jsx_branch_location_still_finds_the_source_element_for_dynamic_classes() {
+    let class_name = json!({
+        "kind":"conditional",
+        "condition":{"kind":"slot","slot":"root.flag","path":[]},
+        "consequent":{"kind":"literal","value":"card tone-alert"},
+        "alternate":{"kind":"literal","value":"card tone-alert"},
+    });
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "",
+        vec![],
+        vec![json!({
+            "property":"color",
+            "value":{"kind":"color","value":"#ff0000"},
+            "from":{"syntax":"stylesheet","text":"color:#ff0000","location":shared_location},
+        })],
+    );
+    target_node["props"]["className"] = class_name;
+    target_node["location"] = shared_location.clone();
+    let branch = json!({
+        "kind":"branch","id":"branch@0",
+        "on":{"kind":"literal","value":false},
+        "arms":[
+            {"when":{"truthy":true},"children":[{"kind":"placeholder","id":"placeholder@0","reason":"branch not taken","location":shared_location}]},
+            {"when":"otherwise","children":[target_node]},
+        ],
+        "location":shared_location,
+    });
+    let root = element("root@0", "section", "shell", vec![branch], vec![]);
+    let base = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
+        json!(null),
+    );
+    let selected = rule(
+        "r2",
+        ".tone-alert",
+        json!({"compounds":[class(&["tone-alert"])]}),
+        [0, 1, 0],
+        None,
+        2,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![base, selected], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    let color = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::Color)
+        .map(|declaration| &declaration.value);
+    assert!(
+        matches!(color, Some(sm::StyleValue::Color { value }) if value == "#123456"),
+        "the source element must be found even when its JSX branch shares the location: {target:#?}"
+    );
+}
+
+#[test]
+fn undescribed_component_children_do_not_disprove_has_svg() {
+    let icon = json!({
+        "kind":"element","id":"icon@0","tag":"SearchIcon","module":"icon-package",
+        "props":{"className":{"kind":"literal","value":"icon"}},
+        "children":[],"location":location(),
+    });
+    let target_node = element("target@0", "button", "card later", vec![icon], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let plain = rule(
+        "r1",
+        ".later",
+        json!({"compounds":[class(&["later"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "padding-inline-end",
+        vec![
+            json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":48,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let has_svg = rule(
+        "r2",
+        ".card:has(>svg)",
+        json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"combinators":["child"],"parseError":true}]}]}]}),
+        [0, 1, 1],
+        None,
+        2,
+        false,
+        "padding-inline-end",
+        vec![
+            json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":12,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![plain, has_svg], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::PaddingEnd
+                && matches!(&declaration.value, sm::StyleValue::Length { value, .. } if *value == 48.0)
+        }),
+        "an opaque component child must not prove that :has(>svg) is false: {target:#?}"
+    );
+}

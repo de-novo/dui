@@ -98,6 +98,7 @@ impl ClassEvidence {
 #[derive(Clone, Debug, Serialize)]
 struct ElementRecord {
     tag: String,
+    opaque_component: bool,
     classes: ClassEvidence,
     attrs: BTreeMap<String, String>,
     unknown_attrs: BTreeSet<String>,
@@ -172,6 +173,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
 #[derive(Serialize)]
 struct ElementCascadeFingerprint<'a> {
     tag: &'a str,
+    opaque_component: bool,
     classes: &'a ClassEvidence,
     attrs: BTreeMap<&'a str, &'a str>,
     unknown_attrs: Vec<&'a str>,
@@ -192,6 +194,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
         .iter()
         .map(|element| ElementCascadeFingerprint {
             tag: &element.tag,
+            opaque_component: element.opaque_component,
             classes: &element.classes,
             attrs: element
                 .attrs
@@ -229,24 +232,34 @@ fn location_key(location: &sm::Location) -> (String, u32, u32, u32, u32) {
     )
 }
 
-fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<(String, u32, u32, u32, u32), sm::Node> {
-    fn count_locations(
-        node: &sm::Node,
-        counts: &mut BTreeMap<(String, u32, u32, u32, u32), usize>,
-    ) {
-        *counts.entry(location_key(node.location())).or_insert(0) += 1;
+type SourceElementKey = ((String, u32, u32, u32, u32), String);
+
+fn source_element_key(element: &sm::Element) -> SourceElementKey {
+    (
+        location_key(&element.location),
+        element.tag.to_ascii_lowercase(),
+    )
+}
+
+fn index_source_nodes(model: &sm::SourceModel) -> BTreeMap<SourceElementKey, sm::Node> {
+    fn count_locations(node: &sm::Node, counts: &mut BTreeMap<SourceElementKey, usize>) {
+        if let sm::Node::Element(element) = node {
+            *counts.entry(source_element_key(element)).or_insert(0) += 1;
+        }
         for child in node.children() {
             count_locations(child, counts);
         }
     }
     fn visit(
         node: &sm::Node,
-        counts: &BTreeMap<(String, u32, u32, u32, u32), usize>,
-        out: &mut BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+        counts: &BTreeMap<SourceElementKey, usize>,
+        out: &mut BTreeMap<SourceElementKey, sm::Node>,
     ) {
-        let key = location_key(node.location());
-        if counts.get(&key).copied() == Some(1) {
-            out.insert(key, node.clone());
+        if let sm::Node::Element(element) = node {
+            let key = source_element_key(element);
+            if counts.get(&key).copied() == Some(1) {
+                out.insert(key, node.clone());
+            }
         }
         for child in node.children() {
             visit(child, counts, out);
@@ -583,7 +596,7 @@ fn element_facts(
 }
 
 fn document_node_facts(
-    source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, sm::Node>,
     tag: &str,
 ) -> (
     ClassEvidence,
@@ -626,6 +639,7 @@ fn add_synthetic(
     let index = elements.len();
     elements.push(ElementRecord {
         tag: tag.into(),
+        opaque_component: false,
         classes: ClassEvidence::PartiallyKnown(classes),
         attrs: BTreeMap::new(),
         unknown_attrs: BTreeSet::new(),
@@ -670,6 +684,7 @@ fn add_static_synthetic(
     let index = elements.len();
     elements.push(ElementRecord {
         tag: fact.tag.to_ascii_lowercase(),
+        opaque_component: false,
         classes: ClassEvidence::Closed(fact.classes.iter().cloned().collect()),
         attrs: fact.attributes.clone(),
         unknown_attrs: BTreeSet::new(),
@@ -692,7 +707,7 @@ fn add_static_synthetic(
 
 fn build_tree(
     root: &sm::Node,
-    source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+    source_index: &BTreeMap<SourceElementKey, sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
@@ -772,17 +787,13 @@ fn build_tree(
         parent: usize,
         elements: &mut Vec<ElementRecord>,
         by_id: &mut BTreeMap<String, usize>,
-        source_index: &BTreeMap<(String, u32, u32, u32, u32), sm::Node>,
+        source_index: &BTreeMap<SourceElementKey, sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
         dom_attrs_closed: &BTreeMap<String, bool>,
     ) {
         match node {
             sm::Node::Element(element) => {
-                let source = source_index
-                    .get(&location_key(&element.location))
-                    .filter(|source| {
-                        matches!(source, sm::Node::Element(source_element) if source_element.tag.eq_ignore_ascii_case(&element.tag))
-                    });
+                let source = source_index.get(&source_element_key(element));
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
                     element_facts(element, source);
                 if let Some(closed) = dom_attrs_closed.get(&element.id) {
@@ -824,6 +835,8 @@ fn build_tree(
                 };
                 elements.push(ElementRecord {
                     tag: element.tag.to_ascii_lowercase(),
+                    opaque_component: element.module.is_some()
+                        || element.tag.chars().next().is_some_and(char::is_uppercase),
                     classes,
                     attrs,
                     unknown_attrs,
@@ -1680,6 +1693,10 @@ fn match_compound_uncached(
     if let Some(tag) = &compound.tag {
         result = result.and(if &element.tag == tag {
             Tri::Yes
+        } else if element.opaque_component {
+            // An undescribed component is not the platform tag it was invoked as. Its
+            // rendered root may be the requested intrinsic tag, zero nodes, or several.
+            Tri::Maybe
         } else {
             Tri::No
         });
@@ -2358,6 +2375,7 @@ fn rightmost_positive_definitely_no(
     let record = tree.element(element);
     if let Some(tag) = &compound.tag
         && &record.tag != tag
+        && !record.opaque_component
     {
         return true;
     }
@@ -8340,7 +8358,10 @@ mod font_relative_calc_tests {
         let sm::StyleValue::Unresolved { text, .. } = &value else {
             panic!("custom text must stay unresolved")
         };
-        assert!(!text.trim().is_empty(), "empty evidence text is schema-invalid");
+        assert!(
+            !text.trim().is_empty(),
+            "empty evidence text is schema-invalid"
+        );
     }
 
     #[test]

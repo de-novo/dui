@@ -249,8 +249,8 @@ pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
 pub fn affected(name: &str) -> Vec<P> {
     match name {
         "gap" | "grid-gap" => return vec![P::Gap, P::RowGap, P::ColumnGap],
-        "row-gap" | "grid-row-gap" => return vec![P::Gap, P::RowGap],
-        "column-gap" | "grid-column-gap" => return vec![P::Gap, P::ColumnGap],
+        "row-gap" | "grid-row-gap" => return vec![P::RowGap],
+        "column-gap" | "grid-column-gap" => return vec![P::ColumnGap],
         _ => {}
     }
     match name {
@@ -337,5 +337,18 @@ pub fn affected(name: &str) -> Vec<P> {
         n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
         n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
         _ => vec![],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::affected;
+    use dui_core::source_model::StyleProperty as P;
+
+    #[test]
+    fn axis_gap_longhands_do_not_claim_the_uniform_gap_shorthand() {
+        assert_eq!(affected("row-gap"), vec![P::RowGap]);
+        assert_eq!(affected("column-gap"), vec![P::ColumnGap]);
+        assert_eq!(affected("gap"), vec![P::Gap, P::RowGap, P::ColumnGap]);
     }
 }
