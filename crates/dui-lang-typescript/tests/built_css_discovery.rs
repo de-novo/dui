@@ -370,6 +370,11 @@ fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
         ".next/dev/static/chunks/root-of-the-server.css",
         &format!("{first}{second}/*# sourceMappingURL=root-of-the-server.css.map*/"),
     );
+    write(
+        dir.path(),
+        ".next/dev/static/chunks/route-only.css",
+        ".card{color:#ffff00}\n",
+    );
     let model = extract_fixture(dir.path());
     assert_eq!(
         color(&model).value,
@@ -387,6 +392,11 @@ fn exact_concatenation_in_hidden_build_output_proves_constituent_order() {
     assert!(
         !files.message.contains("root-of-the-server.css"),
         "the redundant concatenated artifact must not duplicate its constituents: {}",
+        files.message
+    );
+    assert!(
+        !files.message.contains("route-only.css"),
+        "an artifact outside the exact concatenation has no route-order proof: {}",
         files.message
     );
     assert!(

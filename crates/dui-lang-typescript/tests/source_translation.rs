@@ -2717,3 +2717,72 @@ fn built_css_still_rejects_unbundled_local_imports_and_malformed_constructs() {
         );
     }
 }
+
+#[test]
+fn class_before_a_closed_rest_spread_keeps_ordered_class_evidence() {
+    let dir = tempfile::tempdir().expect("temp project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"function Button({ className = "", ...props }: any) {
+  return <button className={"base " + className} {...props}>OK</button>;
+}
+export default function App() {
+  return <Button className="caller" data-x="1" />;
+}
+"#,
+    )
+    .expect("entry");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let component = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App")
+        .id
+        .clone();
+    let expanded = dui_expand::expand_model(
+        &model,
+        &dui_expand::ExpandOptions {
+            component,
+            values: dui_expand::input_values(
+                &serde_json::json!({"states":{"default":{"slots":{}}}}),
+                None,
+            )
+            .expect("inputs"),
+            viewport: Some(dui_expand::Viewport {
+                width: 800.0,
+                height: Some(600.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: dui_expand::MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+        },
+    )
+    .expect("expansion");
+    fn find_button(node: &m::Node) -> Option<&m::Element> {
+        match node {
+            m::Node::Element(element) if element.tag == "button" => Some(element),
+            m::Node::Element(element) => element.children.iter().find_map(find_button),
+            m::Node::Fragment(fragment) => fragment.children.iter().find_map(find_button),
+            _ => None,
+        }
+    }
+    let root = &expanded
+        .model
+        .components
+        .iter()
+        .find(|component| component.id == expanded.report.component)
+        .expect("expanded component")
+        .root;
+    let button = find_button(root).expect("button");
+    let evidence = button.class_evidence.as_ref().expect("class evidence");
+    for class in ["base", "caller"] {
+        assert!(
+            evidence.classes.iter().any(|fact| {
+                fact.name == class && fact.presence == m::ElementClassPresence::Present
+            }),
+            "missing present class {class}: {evidence:#?}"
+        );
+    }
+}

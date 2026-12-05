@@ -934,10 +934,12 @@ function main(): void {
     model.documentStyle?.rootFontSize?.unit === "px" ? model.documentStyle.rootFontSize.value : 16;
   const scheme = model.documentStyle?.colorScheme;
   const modelWithParents: Json[] = [];
-  collectModelElements(component.root).forEach((element, index) => {
-    element.__modelIndex = index;
-    modelWithParents.push(element);
-  });
+  collectModelElements(component.root)
+    .filter((element) => !element.module)
+    .forEach((element, index) => {
+      element.__modelIndex = index;
+      modelWithParents.push(element);
+    });
   const alignmentMode = options.alignment ?? "identity";
   // The compatibility mode intentionally reproduces the historical audit input:
   // body itself was excluded and pairing started at its first rendered descendant.

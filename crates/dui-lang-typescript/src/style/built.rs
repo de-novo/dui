@@ -461,7 +461,7 @@ fn ident(s: &str) -> bool {
 // The CSS grammar may mark a media range, container query or an empty var() fallback as an
 // error. These remain inside an intact rule; conditions stay unknown and values are parsed
 // from source. A genuinely broken rule or declaration still rejects the sheet.
-fn structural_error(f: &File, root: Ast<'_>) -> bool {
+fn structural_error<'a>(f: &File, root: Ast<'a>) -> Option<Ast<'a>> {
     fn is_css_ident_start(c: char) -> bool {
         c.is_ascii_alphabetic()
             || c == '_'
@@ -720,6 +720,22 @@ fn structural_error(f: &File, root: Ast<'_>) -> bool {
                 .trim_start_matches(|c: char| c.is_ascii_whitespace())
                 .starts_with("])")
     }
+    fn balanced_parentheses(text: &str) -> bool {
+        let mut depth = 0usize;
+        for c in text.chars() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    let Some(next) = depth.checked_sub(1) else {
+                        return false;
+                    };
+                    depth = next;
+                }
+                _ => {}
+            }
+        }
+        depth == 0
+    }
     fn recoverable(f: &File, n: Ast<'_>) -> bool {
         if !n.is_error() {
             return false;
@@ -744,10 +760,19 @@ fn structural_error(f: &File, root: Ast<'_>) -> bool {
                             kw.kind() == "at_keyword"
                                 && f.text(kw).eq_ignore_ascii_case("@container")
                                 && n.prev_sibling().is_some_and(|prev| prev.id() == kw.id())
-                        }) && is_container_name(text)
-                            && f.src[n.end_byte()..].starts_with(|c: char| c.is_ascii_whitespace())
+                        }) && (is_container_name(text)
+                            && f.src[n.end_byte()..]
+                                .starts_with(|c: char| c.is_ascii_whitespace())
                             && n.next_sibling()
-                                .is_some_and(|next| next.kind().ends_with("_query")))
+                                .is_some_and(|next| next.kind().ends_with("_query"))
+                            || text.starts_with('(') && balanced_parentheses(text)
+                            || text
+                                .split_once(|c: char| c.is_ascii_whitespace())
+                                .is_some_and(|(name, query)| {
+                                    is_container_name(name)
+                                        && !query.trim().is_empty()
+                                        && balanced_parentheses(query)
+                                })))
             }
             "declaration" | "binary_expression" | "block" => unquoted_url_error(f, n, parent),
             "attribute_selector" => {
@@ -761,6 +786,11 @@ fn structural_error(f: &File, root: Ast<'_>) -> bool {
                                 matches!(op.kind(), "=" | "~=" | "|=" | "^=" | "$=" | "*=")
                             })
                     })
+            }
+            "class_name" => {
+                !text.is_empty()
+                    && text.chars().all(is_css_ident_char)
+                    && text.chars().any(|c| !c.is_ascii())
             }
             "pseudo_class_selector" => {
                 let count = parent.child_count();
@@ -805,11 +835,11 @@ fn structural_error(f: &File, root: Ast<'_>) -> bool {
             if recoverable(f, n) {
                 continue;
             }
-            return true;
+            return Some(n);
         }
         pending.extend(n.children(&mut n.walk()));
     }
-    false
+    None
 }
 
 struct ScopedStyle<'a> {
@@ -940,7 +970,7 @@ impl<'a> Sheet<'a> {
         theme_classes: ThemeClasses,
     ) -> Result<Self, String> {
         let root = f.tree.root_node();
-        if structural_error(f, root) {
+        if structural_error(f, root).is_some() {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
@@ -5021,9 +5051,9 @@ mod tests {
 
     fn assert_parse_error(cases: &[&str]) {
         for css in cases {
-            assert_eq!(
-                parse_built(css),
-                Err("Cannot parse built CSS: bundle.css".into()),
+            assert!(
+                parse_built(css)
+                    .is_err_and(|error| error.starts_with("Cannot parse built CSS: bundle.css")),
                 "expected parse rejection for: {css}"
             );
         }
@@ -5410,6 +5440,19 @@ mod tests {
             "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
             ".a{background-image:url(../media/icon.svg) color:red}",
         ]);
+    }
+
+    #[test]
+    fn recovers_empty_var_fallbacks() {
+        assert_recovers(&[
+            ".x{transform:var(--tw-rotate-x, ) var(--tw-rotate-y, )}",
+            ".x{color:var(--missing, )}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_non_ascii_codepoints_inside_escaped_class_names() {
+        assert_recovers(&[".after\\:content-\\[\\'−\\'\\]:after{content:var(--tw-content)}"]);
     }
 
     #[test]

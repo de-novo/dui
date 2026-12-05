@@ -35,7 +35,7 @@ impl ClassText {
             sources: Vec::new(),
         }
     }
-    fn unknown() -> Self {
+    pub(crate) fn unknown() -> Self {
         Self {
             alternatives: BTreeSet::new(),
             required: BTreeSet::new(),
@@ -1159,8 +1159,30 @@ fn utility_group(
     if base.starts_with("outline-") {
         return exact("outline");
     }
-    if base.starts_with("ring-") || base == "ring" {
-        return exact("ring");
+    if base.starts_with("ring-offset-") {
+        if matches!(
+            base.strip_prefix("ring-offset-"),
+            Some("0" | "1" | "2" | "4" | "8")
+        ) || base.starts_with("ring-offset-[")
+        {
+            return exact("ring-offset-width");
+        }
+        return exact("ring-offset-color");
+    }
+    if base == "ring"
+        || matches!(
+            base.strip_prefix("ring-"),
+            Some("0" | "1" | "2" | "3" | "4" | "8")
+        )
+        || base.starts_with("ring-[")
+    {
+        return exact("ring-width");
+    }
+    if base == "ring-inset" {
+        return ("ring-inset", UtilityCertainty::NonConflicting);
+    }
+    if base.starts_with("ring-") {
+        return exact("ring-color");
     }
     if base.starts_with("bg-") {
         if base.starts_with("bg-clip-") {
@@ -1301,8 +1323,17 @@ fn utility_group(
     if base.starts_with("opacity-") {
         return exact("opacity");
     }
-    if base.starts_with("shadow-") || base == "shadow" {
-        return exact("shadow");
+    if base == "shadow"
+        || matches!(
+            base.strip_prefix("shadow-"),
+            Some("xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "none")
+        )
+        || base.starts_with("shadow-[")
+    {
+        return exact("shadow-width");
+    }
+    if base.starts_with("shadow-") {
+        return exact("shadow-color");
     }
     if base.starts_with("transition") {
         return exact("transition");

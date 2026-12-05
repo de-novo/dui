@@ -493,10 +493,16 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         })
         .collect();
     let (redundant, concatenation_chains) = concatenation_proof(&contents);
+    let concatenated: BTreeSet<usize> = concatenation_chains
+        .iter()
+        .flat_map(|chain| chain.iter().copied())
+        .collect();
     let mut original_to_retained = BTreeMap::new();
     let mut relative = Vec::new();
     for (index, path) in candidates.iter().enumerate() {
-        if redundant.get(index).copied().unwrap_or(false) {
+        if redundant.get(index).copied().unwrap_or(false)
+            || (!concatenated.is_empty() && !concatenated.contains(&index))
+        {
             continue;
         }
         original_to_retained.insert(index, relative.len());

@@ -5989,6 +5989,105 @@ impl<'a> Expander<'a> {
         out
     }
 
+    fn class_exprs_in_ordered_source(expr: &sm::Expr) -> Vec<(String, sm::Expr)> {
+        fn visit(expr: &sm::Expr, out: &mut Vec<(String, sm::Expr)>) {
+            match expr {
+                sm::Expr::Object { properties } => {
+                    for (key, value) in properties {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((key.clone(), value.clone()));
+                        }
+                    }
+                }
+                sm::Expr::Record { base, fields } => {
+                    if let Some(base) = base {
+                        visit(base, out);
+                    }
+                    for (key, value) in fields {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((key.clone(), value.clone()));
+                        }
+                    }
+                }
+                sm::Expr::Literal {
+                    value: Value::Object(fields),
+                } => {
+                    for (key, value) in fields {
+                        if class_expr::is_class_prop(key) {
+                            out.retain(|(existing, _)| existing != key);
+                            out.push((
+                                key.clone(),
+                                sm::Expr::Literal {
+                                    value: value.clone(),
+                                },
+                            ));
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        visit(expr, &mut out);
+        out
+    }
+
+    fn note_ordered_class_source(
+        &mut self,
+        source: &sm::Expr,
+        scope: &Scope,
+        instance: &sm::Instance,
+        class_values: &mut BTreeMap<String, class_expr::ClassText>,
+    ) {
+        for (key, expr) in Self::class_exprs_in_ordered_source(source) {
+            let mut class_budget = 1_024;
+            let mut class_value = self.eval_class_text(&expr, scope, true, &mut class_budget);
+            class_value.add_source(sm::CallerClassSource {
+                instance: instance.id.clone(),
+                prop: key.clone(),
+                location: instance.location.clone(),
+            });
+            class_values.insert(key, class_value);
+        }
+    }
+
+    fn note_runtime_class_entries(
+        entries: &[(String, RuntimeValue)],
+        instance: &sm::Instance,
+        class_values: &mut BTreeMap<String, class_expr::ClassText>,
+    ) {
+        for (key, field) in entries {
+            if !class_expr::is_class_prop(key) {
+                continue;
+            }
+            match field {
+                RuntimeValue::String(text) => {
+                    let mut class_value = class_expr::ClassText::literal(text);
+                    class_value.add_source(sm::CallerClassSource {
+                        instance: instance.id.clone(),
+                        prop: key.clone(),
+                        location: instance.location.clone(),
+                    });
+                    class_values.insert(key.clone(), class_value);
+                }
+                RuntimeValue::Null | RuntimeValue::Undefined => {
+                    class_values.remove(key);
+                }
+                _ => {
+                    let mut class_value = class_expr::ClassText::unknown();
+                    class_value.add_source(sm::CallerClassSource {
+                        instance: instance.id.clone(),
+                        prop: key.clone(),
+                        location: instance.location.clone(),
+                    });
+                    class_values.insert(key.clone(), class_value);
+                }
+            }
+        }
+    }
+
     fn expand_instance(
         &mut self,
         instance: &sm::Instance,
@@ -6007,12 +6106,15 @@ impl<'a> Expander<'a> {
             if record.known
                 && let Some(entries) = Self::object_entries(&record.value)
             {
+                self.note_ordered_class_source(source, scope, instance, &mut class_values);
+                Self::note_runtime_class_entries(&entries, instance, &mut class_values);
                 for (key, field) in entries {
                     props.insert(key, field);
                 }
                 continue;
             }
             if let Some(fields) = self.unresolved_spread_fields(source, scope, &mut budget) {
+                self.note_ordered_class_source(source, scope, instance, &mut class_values);
                 for (key, field) in fields {
                     props.insert(
                         key,
@@ -6027,6 +6129,10 @@ impl<'a> Expander<'a> {
                 open_props = true;
                 for key in props.keys().cloned().collect::<Vec<_>>() {
                     props.insert(key, RuntimeValue::Unknown);
+                }
+                for class_value in class_values.values_mut() {
+                    class_value.required.clear();
+                    class_value.open = true;
                 }
                 if let Some(target) = target {
                     for slot in &target.slots {
@@ -6188,6 +6294,72 @@ impl<'a> Expander<'a> {
         out
     }
 
+    fn eval_ordered_element_class_text(
+        &mut self,
+        props: &BTreeMap<String, sm::Expr>,
+        prop_sources: &[sm::Expr],
+        scope: &Scope,
+    ) -> Option<class_expr::ClassText> {
+        let mut values: BTreeMap<String, class_expr::ClassText> = BTreeMap::new();
+        for source in prop_sources {
+            let extracted = Self::class_exprs_in_ordered_source(source);
+            if extracted.is_empty() {
+                let mut budget = 65_536;
+                let value = self.eval_expr(source, scope, None, &mut budget);
+                if value.known
+                    && let Some(entries) = Self::object_entries(&value.value)
+                {
+                    for (key, field) in entries {
+                        if !class_expr::is_class_prop(&key) {
+                            continue;
+                        }
+                        match field {
+                            RuntimeValue::String(text) => {
+                                values.insert(key, class_expr::ClassText::literal(text));
+                            }
+                            RuntimeValue::Null | RuntimeValue::Undefined => {
+                                values.remove(&key);
+                            }
+                            _ => {
+                                values.insert(key, class_expr::ClassText::unknown());
+                            }
+                        }
+                    }
+                } else if !value.known || matches!(value.value, RuntimeValue::Unknown) {
+                    for class_value in values.values_mut() {
+                        class_value.required.clear();
+                        class_value.open = true;
+                    }
+                }
+                continue;
+            }
+            for (key, expr) in extracted {
+                let mut class_budget = 1_024;
+                let value = self.eval_class_text(&expr, scope, true, &mut class_budget);
+                values.insert(key, value);
+            }
+        }
+        for name in ["className", "class"] {
+            if let Some(expr) = props.get(name) {
+                let mut budget = 1_024;
+                let value = self.eval_class_text(expr, scope, true, &mut budget);
+                values.insert(name.to_owned(), value);
+            }
+        }
+        let mut class_text: Option<class_expr::ClassText> = None;
+        for name in ["className", "class"] {
+            if let Some(value) = values.get(name) {
+                class_text = Some(match class_text {
+                    None => value.clone(),
+                    Some(previous) => previous
+                        .concat(&class_expr::ClassText::literal(" "))
+                        .concat(value),
+                });
+            }
+        }
+        class_text
+    }
+
     fn expand_element_like(
         &mut self,
         input: ElementInput<'_>,
@@ -6209,19 +6381,7 @@ impl<'a> Expander<'a> {
         } = input;
         let (mut resolved, attrs_closed) = self.evaluate_element_props(props, prop_sources, scope);
         self.dom_attrs_closed.insert(id.to_owned(), attrs_closed);
-        let mut class_text: Option<class_expr::ClassText> = None;
-        for name in ["className", "class"] {
-            if let Some(expr) = props.get(name) {
-                let mut budget = 1_024;
-                let value = self.eval_class_text(expr, scope, true, &mut budget);
-                class_text = Some(match class_text {
-                    None => value,
-                    Some(previous) => previous
-                        .concat(&class_expr::ClassText::literal(" "))
-                        .concat(&value),
-                });
-            }
-        }
+        let class_text = self.eval_ordered_element_class_text(props, prop_sources, scope);
         if let Some(text) = &class_text
             && let Some(exact) = text.exact()
         {
@@ -7792,6 +7952,35 @@ mod tests {
             }),
             "the later unmodified padding wins while the media-modified class remains"
         );
+    }
+
+    #[test]
+    fn tailwind_merge_preserves_ring_and_shadow_widths_beside_colors() {
+        for (input, kept) in [
+            (
+                "ring-1 ring-foreground/10",
+                vec!["ring-1", "ring-foreground/10"],
+            ),
+            (
+                "shadow-sm shadow-rose-500/40",
+                vec!["shadow-sm", "shadow-rose-500/40"],
+            ),
+        ] {
+            let merge = registry_class(
+                "tailwindMerge",
+                vec![json!({"kind":"literal","value":input})],
+                Value::Null,
+            );
+            let expanded = expand_class_expr(merge, BTreeMap::new());
+            let evidence = class_evidence(&expanded);
+            for name in kept {
+                assert!(
+                    evidence.classes.iter().any(|class| class.name == name
+                        && class.presence == sm::ElementClassPresence::Present),
+                    "{name} must survive width/color merging in {input}: {evidence:#?}"
+                );
+            }
+        }
     }
 
     #[test]
