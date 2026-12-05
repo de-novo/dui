@@ -19,6 +19,7 @@ import {
   type CanvasDiffVisualMode,
   type ScreenCanvasDiff,
 } from "../../model/canvasDiff";
+import type { ModelAnchorCandidate } from "../../model/linkAnchors";
 
 export function isOverlayPath(path: string): boolean {
   return path.includes("#overlay:");
@@ -68,6 +69,8 @@ export function CaptureCard({
   sourceInputs,
   requestedState,
   onSelectSourceState,
+  modelNavigationNodeIds,
+  onModelAnchors,
 }: {
   screen: Screen;
   cell?: Cell;
@@ -109,6 +112,8 @@ export function CaptureCard({
   sourceInputs?: SourceInputs;
   requestedState?: string | null;
   onSelectSourceState?: (state: string) => void;
+  modelNavigationNodeIds?: ReadonlySet<string>;
+  onModelAnchors?: (candidates: ModelAnchorCandidate[]) => void;
 }) {
   const { t } = useI18n();
   const hideUnresolvedMarkers = useContext(HideUnresolvedMarkersContext);
@@ -281,6 +286,8 @@ export function CaptureCard({
                 : undefined
             }
             showUnresolved={false}
+            navigationNodeIds={modelNavigationNodeIds}
+            onNavigationAnchors={onModelAnchors}
           />
         ) : sourceCard ? (
           <SourceCardBody source={sourceCard} preview={screen.sourcePreview} />
@@ -379,7 +386,7 @@ export function CaptureCard({
             {diffBadgeText}
           </span>
         )}
-        {resolvedSrc && overlay}
+        {(resolvedSrc || modelCard) && overlay}
       </div>
       <div className="card-caption">
         <strong>{screen.nativeSource?.name ?? screen.name ?? routeName(screen.path)}</strong>

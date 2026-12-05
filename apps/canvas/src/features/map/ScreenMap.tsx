@@ -18,7 +18,15 @@ import { useI18n } from "../../i18n/LocaleContext";
 import { CaptureCard } from "./CaptureCard";
 import { clearLane, layoutMap } from "./layout";
 import { cardCell, type EdgeStart } from "../../model/selection";
-import { anchorsTo, treeCell, type AnchorBox } from "../../model/linkAnchors";
+import {
+  anchorsTo,
+  modelAnchorsTo,
+  modelEdgeNodeIdsByPair,
+  screenPairKey,
+  treeCell,
+  type AnchorBox,
+  type ModelAnchorCandidate,
+} from "../../model/linkAnchors";
 import {
   SNAPSHOT_MIN_SCREEN_WIDTH,
   THUMBNAIL_WIDTH,
@@ -48,6 +56,22 @@ type CardAnchor = {
   box: AnchorBox;
   others: AnchorBox[];
 };
+
+function sameModelAnchorCandidates(
+  a: readonly ModelAnchorCandidate[] | undefined,
+  b: readonly ModelAnchorCandidate[],
+): boolean {
+  if ((a?.length ?? 0) !== b.length) return false;
+  return (a ?? []).every(
+    (candidate, index) =>
+      candidate.nodeId === b[index].nodeId &&
+      candidate.href === b[index].href &&
+      candidate.box.x === b[index].box.x &&
+      candidate.box.y === b[index].box.y &&
+      candidate.box.width === b[index].box.width &&
+      candidate.box.height === b[index].box.height,
+  );
+}
 
 type Point = { x: number; y: number };
 type SceneNode = NonNullable<Canvas2DSceneInput["nodes"]>[number];
@@ -386,6 +410,8 @@ const MeasuredCard = memo(function MeasuredCard({
   afterRunKey,
   frameHeight,
   onHeight,
+  modelNavigationNodeIds,
+  onModelAnchors,
 }: {
   id: string;
   cardWidth: number;
@@ -414,12 +440,18 @@ const MeasuredCard = memo(function MeasuredCard({
   afterRunKey?: string;
   frameHeight: number;
   onHeight: (id: string, height: number) => void;
+  modelNavigationNodeIds?: ReadonlySet<string>;
+  onModelAnchors?: (id: string, candidates: ModelAnchorCandidate[]) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const granted = useSnapshotFrame(id, snapshotWanted);
   const live = liveRun && !screenDiff ? liveCell(screen, cell, width) : undefined;
   const [requested, setRequested] = useState(false);
   const liveFrame = useLiveFrame(liveRun, live, requested);
+  const reportModelAnchors = useCallback(
+    (candidates: ModelAnchorCandidate[]) => onModelAnchors?.(id, candidates),
+    [id, onModelAnchors],
+  );
 
   useLayoutEffect(() => {
     const element = root.current;
@@ -469,6 +501,8 @@ const MeasuredCard = memo(function MeasuredCard({
         sourceInputs={sourceInputs}
         requestedState={requestedState}
         onSelectSourceState={onSelectSourceState}
+        modelNavigationNodeIds={modelNavigationNodeIds}
+        onModelAnchors={reportModelAnchors}
         openComments={openComments}
         screenDiff={screenDiff}
         diffVisualMode={diffVisualMode}
@@ -610,6 +644,9 @@ export function ScreenMap({
   const [runtimeVersion, setRuntimeVersion] = useState(0);
   const [miniMap, setMiniMap] = useState(false);
   const [heights, setHeights] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [modelAnchorsByScreen, setModelAnchorsByScreen] = useState<
+    ReadonlyMap<string, readonly ModelAnchorCandidate[]>
+  >(() => new Map());
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [camera, setCamera] = useState<Camera | null>(null);
   const [themeVersion, setThemeVersion] = useState(0);
@@ -667,6 +704,17 @@ export function ScreenMap({
       if (Math.abs((previous.get(id) ?? 0) - rounded) < 0.5) return previous;
       const next = new Map(previous);
       next.set(id, rounded);
+      return next;
+    });
+  }, []);
+
+  const onModelAnchors = useCallback((id: string, candidates: ModelAnchorCandidate[]) => {
+    setModelAnchorsByScreen((previous) => {
+      const current = previous.get(id);
+      if (sameModelAnchorCandidates(current, candidates)) return previous;
+      const next = new Map(previous);
+      if (candidates.length > 0) next.set(id, candidates);
+      else next.delete(id);
       return next;
     });
   }, []);
@@ -739,6 +787,18 @@ export function ScreenMap({
     [railInset, topInset],
   );
 
+  const modelAnchorNodeIds = useMemo(
+    () => modelEdgeNodeIdsByPair(sourceModel, archive.links),
+    [sourceModel, archive.links],
+  );
+  const modelNavigationNodeIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const pair of modelAnchorNodeIds.values()) {
+      for (const id of pair) ids.add(id);
+    }
+    return ids;
+  }, [modelAnchorNodeIds]);
+
   const anchors = useMemo(() => {
     const placed = new Map(layout.nodes.map((n) => [n.screen.id, n]));
     const bySource = new Map<string, CardAnchor[]>();
@@ -748,12 +808,23 @@ export function ScreenMap({
       const to = placed.get(link.target);
       if (!from || !to || link.origin === "overlay") continue;
       const shown = cardCell(from.screen, width);
-      if (!shown?.image) continue;
-      const [box, ...others] = anchorsTo(
-        treeCell(from.screen, shown),
-        from.screen.path,
-        to.screen.path,
-      );
+      const captured = shown?.image
+        ? anchorsTo(treeCell(from.screen, shown), from.screen.path, to.screen.path)
+        : [];
+      const modelCandidates =
+        captured.length === 0 &&
+        !shown?.image &&
+        sourceModel &&
+        modelRenderer &&
+        from.screen.component
+          ? modelAnchorsTo(
+              modelAnchorsByScreen.get(link.source),
+              from.screen.path,
+              to.screen.path,
+              modelAnchorNodeIds.get(screenPairKey(link.source, link.target)),
+            )
+          : [];
+      const [box, ...others] = captured.length > 0 ? captured : modelCandidates;
       if (!box) continue;
       const list = bySource.get(link.source) ?? [];
       list.push({
@@ -765,7 +836,16 @@ export function ScreenMap({
       bySource.set(link.source, list);
     }
     return bySource;
-  }, [layout, width, diffActive, edgeStart]);
+  }, [
+    layout,
+    width,
+    diffActive,
+    edgeStart,
+    sourceModel,
+    modelRenderer,
+    modelAnchorsByScreen,
+    modelAnchorNodeIds,
+  ]);
 
   const edgeVisuals = useMemo<EdgeVisual[]>(() => {
     const positions = new Map(layout.nodes.map((n) => [n.screen.id, n.position]));
@@ -1404,6 +1484,8 @@ export function ScreenMap({
                     afterRunKey={afterRunKey}
                     frameHeight={placed.frameHeight}
                     onHeight={onHeight}
+                    modelNavigationNodeIds={modelNavigationNodeIds}
+                    onModelAnchors={onModelAnchors}
                   />
                 </div>
               );

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Cell, RenderNode, Screen } from "../src/data/overview.ts";
-import { anchorsTo, linkPath, treeCell } from "../src/model/linkAnchors.ts";
+import type { Cell, RenderNode, Screen, ScreenLink } from "../src/data/overview.ts";
+import {
+  anchorsTo,
+  hrefLeadsTo,
+  linkPath,
+  modelAnchorsTo,
+  modelEdgeNodeIdsByPair,
+  screenPairKey,
+  treeCell,
+} from "../src/model/linkAnchors.ts";
 
 const node = (id: string, tag: string, rect: RenderNode["rect"], href?: string): RenderNode => ({
   id,
@@ -72,4 +80,80 @@ test("treeCell finds the capture behind an overview entry", () => {
     narrow,
   );
   assert.equal(treeCell(screen, undefined), undefined);
+});
+
+const screenLink = (source: string, target: string, modelEdge?: string): ScreenLink => ({
+  source,
+  target,
+  ...(modelEdge ? { modelEdge } : {}),
+  provenance: "extracted",
+  replayVerified: false,
+});
+
+test("modelEdgeNodeIdsByPair accepts only model edges resolved to the link target", () => {
+  const model = {
+    edges: [
+      {
+        id: "edge-a",
+        from: "node-a",
+        kind: "link",
+        to: { kind: "screen", screen: "route:/target" },
+      },
+      {
+        id: "edge-b",
+        from: "node-b",
+        kind: "link",
+        to: { kind: "screen", screen: "route:/target" },
+      },
+      {
+        id: "edge-other",
+        from: "node-other",
+        kind: "link",
+        to: { kind: "screen", screen: "route:/other" },
+      },
+      { id: "edge-opaque", from: "node-opaque", kind: "link", to: { kind: "opaque" } },
+    ],
+  };
+  const ids = modelEdgeNodeIdsByPair(model, [
+    screenLink("route:/", "route:/target", "edge-a"),
+    screenLink("route:/", "route:/target", "edge-b"),
+    screenLink("route:/", "route:/target", "edge-other"),
+    screenLink("route:/", "route:/target", "edge-opaque"),
+    screenLink("route:/", "route:/target"),
+  ]);
+  assert.deepEqual(
+    ids.get(screenPairKey("route:/", "route:/target")),
+    new Set(["node-a", "node-b"]),
+  );
+  assert.equal(ids.size, 1);
+});
+
+test("modelAnchorsTo keeps document order and combines model proof with href resolution", () => {
+  const box = (x: number) => ({ x, y: 0.1, width: 0.2, height: 0.05 });
+  const candidates = [
+    { href: "../missing", box: box(0) },
+    { nodeId: "node-b", box: box(0.1) },
+    { href: "../target#section", box: box(0.2) },
+    { nodeId: "node-unproven", href: "../target", box: box(0.3) },
+    { href: "https://external.test/target", box: box(0.4) },
+  ];
+  assert.deepEqual(modelAnchorsTo(candidates, "/docs/", "/target", new Set(["node-b"])), [
+    box(0.1),
+    box(0.2),
+    box(0.3),
+  ]);
+  assert.deepEqual(modelAnchorsTo(candidates, "/docs/", "/target", new Set()), [
+    box(0.2),
+    box(0.3),
+  ]);
+});
+
+test("hrefLeadsTo resolves model hrefs like capture hrefs", () => {
+  assert.equal(hrefLeadsTo("?view=model", "/", "/?view=model"), true);
+  assert.equal(hrefLeadsTo("?", "/?view=model", "/"), true);
+  assert.equal(hrefLeadsTo("./index.html#top", "/docs/", "/docs/"), true);
+  assert.equal(hrefLeadsTo("../target", "/docs/", "/target"), true);
+  assert.equal(hrefLeadsTo("http://dui.invalid/target", "/docs/", "/target"), true);
+  assert.equal(hrefLeadsTo("https://example.test/target", "/docs/", "/target"), false);
+  assert.equal(hrefLeadsTo("mailto:hello@example.test", "/docs/", "/target"), false);
 });
