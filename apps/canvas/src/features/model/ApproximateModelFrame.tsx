@@ -1,11 +1,13 @@
 import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
+import { measureModelAnchorCandidates, type ModelAnchorCandidate } from "../../model/linkAnchors";
 
 /** Hides review-only unresolved count chrome without changing the inert model drawing. */
 export const HideUnresolvedMarkersContext = createContext(false);
 
 const modelFontStyles = new Map<string, { style: HTMLStyleElement; count: number }>();
+const noNavigationNodeIds = new Set<string>();
 
 function acquireModelFonts(css: string) {
   if (!css) return () => {};
@@ -59,11 +61,15 @@ export function ApproximateModelFrame({
   render,
   unresolvedLabel,
   showUnresolved = true,
+  navigationNodeIds = noNavigationNodeIds,
+  onNavigationAnchors,
 }: {
   render: ModelRenderResult;
   unresolvedLabel?: string;
   /** Mobile cards have no caption, so they keep the compact unresolved pill in the frame. */
   showUnresolved?: boolean;
+  navigationNodeIds?: ReadonlySet<string>;
+  onNavigationAnchors?: (candidates: ModelAnchorCandidate[]) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -84,6 +90,39 @@ export function ApproximateModelFrame({
     const shadow = element.shadowRoot ?? element.attachShadow({ mode: "open" });
     shadow.innerHTML = render.markup;
   }, [render.markup]);
+  useLayoutEffect(() => {
+    const element = host.current;
+    if (!element || !onNavigationAnchors) return;
+    let cancelled = false;
+    const measure = () => {
+      if (cancelled || !element.shadowRoot) return;
+      onNavigationAnchors(
+        measureModelAnchorCandidates(element.shadowRoot, element, navigationNodeIds),
+      );
+    };
+    measure();
+    const frame = requestAnimationFrame(measure);
+    const settle = window.setTimeout(measure, 250);
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) measure();
+    });
+    const loadingImages = [...(element.shadowRoot?.querySelectorAll("img") ?? [])].filter(
+      (image) => !image.complete,
+    );
+    for (const image of loadingImages) image.addEventListener("load", measure, { once: true });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+      for (const image of loadingImages) image.removeEventListener("load", measure);
+    };
+  }, [
+    render.markup,
+    render.viewport.width,
+    render.viewport.height,
+    navigationNodeIds,
+    onNavigationAnchors,
+  ]);
   const unresolvedTitle = render.unresolved.join("\n");
   const logicalWidth = render.viewport.width;
   const logicalHeight = render.viewport.height;
