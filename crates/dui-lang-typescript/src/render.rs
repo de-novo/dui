@@ -5798,11 +5798,6 @@ impl Context<'_> {
                 });
             }
         }
-        if !prop_sources.is_empty() && !el.props.is_empty() {
-            prop_sources.push(m::Expr::Object {
-                properties: el.props.clone(),
-            });
-        }
         // Inline declarations have higher precedence regardless of JSX attribute order.
         el.style
             .sort_by_key(|decl| decl.from.syntax == m::StyleSyntax::Inline);

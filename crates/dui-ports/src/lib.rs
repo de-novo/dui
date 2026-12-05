@@ -28,8 +28,56 @@ pub fn failure(code: u8, reason: &str) -> (u8, Value) {
     (code, json!({ "status": "error", "reason": reason }))
 }
 
+/// Health evidence for a long-lived compiler type service. `memory_bytes` is the
+/// service tree's best-effort resident memory; callers compare it with the cap they
+/// configured and stop using the service when the cap or health check fails.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TypeOracleHealth {
+    pub ok: bool,
+    pub memory_bytes: u64,
+    pub compiler: Option<String>,
+    pub capabilities: Vec<String>,
+}
+
+/// A batched compiler-type query session. Implementations live in concrete adapters;
+/// callers treat every error as unavailable type evidence and keep syntax facts.
+pub trait TypeOracleSession: Send {
+    /// Start compiler work whose result is needed by a later query. This is a latency
+    /// hint only: it never changes query answers, and the default implementation is a no-op.
+    fn warm_types(
+        &mut self,
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<(), String> {
+        let _ = (changed_files, invalidate_all);
+        Ok(())
+    }
+
+    fn query_types(
+        &mut self,
+        queries: &[Value],
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Value, String>;
+    fn health(&mut self) -> Result<TypeOracleHealth, String>;
+}
+
 pub trait TypeOracle {
     fn facts(&self, project: &Path, spec: &Path) -> Reply;
+
+    /// Start a compiler semantic-overlay session. The default is no semantic overlay.
+    /// A caller that needs one-shot behavior drops the returned session immediately
+    /// after its batch; only interactive shells keep it alive.
+    fn type_service(
+        &self,
+        project: &Path,
+        tsconfig: &Path,
+        memory_cap_bytes: u64,
+        timeout: Duration,
+    ) -> Result<Option<Box<dyn TypeOracleSession>>, String> {
+        let _ = (project, tsconfig, memory_cap_bytes, timeout);
+        Ok(None)
+    }
 }
 
 pub struct CaptureBatchJob<'a> {

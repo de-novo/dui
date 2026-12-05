@@ -1987,7 +1987,7 @@ export default function App() {
         }),
         "the unordered tail is still the final named attribute"
     );
-    assert_eq!(first.prop_sources.len(), 3, "{:#?}", first.prop_sources);
+    assert_eq!(first.prop_sources.len(), 2, "{:#?}", first.prop_sources);
     assert_eq!(
         object_props(&first.prop_sources[0]).get("label"),
         Some(&m::Expr::Literal {
@@ -1998,21 +1998,58 @@ export default function App() {
         panic!("static object spread must stay one ordered source")
     };
     assert_eq!(value["label"], serde_json::json!("Spread"));
-    assert_eq!(
-        object_props(&first.prop_sources[2]).get("label"),
-        Some(&m::Expr::Literal {
-            value: serde_json::json!("After")
-        })
-    );
 
     let second = instances[1];
-    assert_eq!(second.prop_sources.len(), 2, "{:#?}", second.prop_sources);
+    assert_eq!(second.prop_sources.len(), 1, "{:#?}", second.prop_sources);
     assert!(matches!(second.prop_sources[0], m::Expr::Literal { .. }));
     assert_eq!(
-        object_props(&second.prop_sources[1]).get("label"),
+        second.props.get("label"),
         Some(&m::Expr::Literal {
             value: serde_json::json!("OnlyAfter")
-        })
+        }),
+        "the trailing named prop is applied after every ordered source"
+    );
+}
+
+#[test]
+fn jsx_prop_templates_around_spreads_have_unique_node_ids() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"const spread = { tone: "quiet" };
+function Label({ leading, trigger, tone }: { leading?: React.ReactNode; trigger?: React.ReactNode; tone?: string }) {
+  return <strong data-tone={tone}>{leading}{trigger}</strong>;
+}
+export default function App() {
+  return <Label leading={<em>Before</em>} {...spread} trigger={<button>After</button>} />;
+}
+"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("prop templates must be materialized only once");
+
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Instance(instance) = &app.root else {
+        panic!("Label instance")
+    };
+    assert!(
+        object_props(&instance.prop_sources[0]).contains_key("leading"),
+        "the pre-spread template stays in the first ordered source"
+    );
+    assert!(
+        instance.props.contains_key("trigger"),
+        "the post-spread template stays the trailing named prop"
+    );
+    assert_eq!(
+        instance.prop_sources.len(),
+        2,
+        "the tail is represented once by props, not cloned into propSources: {:#?}",
+        instance.prop_sources
     );
 }
 

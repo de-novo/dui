@@ -595,6 +595,8 @@ struct MockInput {
     slot_name: String,
     type_name: String,
     shape: Value,
+    syntax_shape: Value,
+    legacy_compiler_evidence: bool,
     location: dui_core::source_model::Location,
     first_visit: bool,
     environment_conditional_first_visit: bool,
@@ -780,6 +782,8 @@ fn mock_candidates(model: &SourceModel, include_first_visit: bool) -> Vec<(Strin
     out
 }
 
+pub(crate) const TYPE_QUERY_BUDGET: usize = 384;
+
 pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
     let slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
         .components
@@ -791,17 +795,53 @@ pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
         if let Some(slot) = slots.get(slot_id.as_str()) {
             queries.push(json!({
                 "id": slot.id,
+                "name": slot.name,
+                "slotKind": slot.kind,
                 "file": slot.location.file,
                 "start": slot.location.start,
                 "end": slot.location.end,
+                "anyKind": true,
             }));
         }
     }
-    queries.truncate(384);
+    queries.truncate(TYPE_QUERY_BUDGET);
     queries
 }
 
-fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value)> {
+pub(crate) const SEMANTIC_TYPE_QUERY_BUDGET: usize = 1024;
+
+/// Batched semantic-overlay queries. Runtime-input candidates come first so the legacy
+/// input-mock coverage is preserved; every remaining slot, props included, fills the rest
+/// of the bounded batch in deterministic model order.
+pub(crate) fn semantic_type_queries(model: &SourceModel) -> Vec<Value> {
+    let mut out = type_queries(model);
+    let mut have: BTreeSet<String> = out
+        .iter()
+        .filter_map(|query| query.get("id").and_then(Value::as_str).map(str::to_owned))
+        .collect();
+    for component in &model.components {
+        for slot in &component.slots {
+            if slot.name.starts_with('$') {
+                continue;
+            }
+            if have.insert(slot.id.clone()) {
+                out.push(json!({
+                    "id": slot.id,
+                    "name": slot.name,
+                    "slotKind": slot.kind,
+                    "file": slot.location.file,
+                    "start": slot.location.start,
+                    "end": slot.location.end,
+                    "anyKind": true,
+                }));
+            }
+        }
+    }
+    out.truncate(SEMANTIC_TYPE_QUERY_BUDGET);
+    out
+}
+
+fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value, bool, bool)> {
     let mut out = BTreeMap::new();
     if let Some(value) = oracle
         .and_then(|v| v.get("inputTypes"))
@@ -820,7 +860,15 @@ fn compiler_shapes(oracle: Option<&Value>) -> BTreeMap<String, (String, Value)> 
                 .get("shape")
                 .cloned()
                 .unwrap_or_else(|| json!({"kind":"unknown"}));
-            out.insert(id.to_owned(), (ty, shape));
+            let checked = row.get("evidence").and_then(Value::as_str) != Some("unavailable");
+            // The pre-overlay input oracle only matched identifier nodes. The semantic overlay
+            // deliberately accepts other expression kinds, but states made representable only by
+            // that richer evidence are lower priority than the existing review states.
+            let legacy = row
+                .get("targetIdentifier")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            out.insert(id.to_owned(), (ty, shape, checked, legacy));
         }
     }
     out
@@ -867,26 +915,29 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
             if !candidates.contains(&slot.id) {
                 continue;
             }
-            let (type_name, shape) = compiler.get(&slot.id).cloned().unwrap_or_else(|| {
-                let text = match &slot.ty {
-                    dui_core::source_model::TypeRef::Unknown { text } => text.clone(),
-                    _ => None,
-                };
-                (
-                    text.unwrap_or_else(|| match slot.ty {
-                        dui_core::source_model::TypeRef::Boolean => "boolean".into(),
-                        dui_core::source_model::TypeRef::String => "string".into(),
-                        dui_core::source_model::TypeRef::Number => "number".into(),
-                        dui_core::source_model::TypeRef::Enum { .. } => "enum".into(),
-                        dui_core::source_model::TypeRef::Array { .. } => "array".into(),
-                        dui_core::source_model::TypeRef::Object { .. } => "object".into(),
-                        dui_core::source_model::TypeRef::Node => "node".into(),
-                        dui_core::source_model::TypeRef::Function => "function".into(),
-                        dui_core::source_model::TypeRef::Unknown { .. } => "unknown".into(),
-                    }),
-                    shape_from_model_type(&slot.ty, &schemas, 0),
-                )
+            let syntax_shape = shape_from_model_type(&slot.ty, &schemas, 0);
+            let fallback_type_name = match &slot.ty {
+                dui_core::source_model::TypeRef::Unknown { text } => text.clone(),
+                _ => None,
+            }
+            .unwrap_or_else(|| match slot.ty {
+                dui_core::source_model::TypeRef::Boolean => "boolean".into(),
+                dui_core::source_model::TypeRef::String => "string".into(),
+                dui_core::source_model::TypeRef::Number => "number".into(),
+                dui_core::source_model::TypeRef::Enum { .. } => "enum".into(),
+                dui_core::source_model::TypeRef::Array { .. } => "array".into(),
+                dui_core::source_model::TypeRef::Object { .. } => "object".into(),
+                dui_core::source_model::TypeRef::Node => "node".into(),
+                dui_core::source_model::TypeRef::Function => "function".into(),
+                dui_core::source_model::TypeRef::Unknown { .. } => "unknown".into(),
             });
+            let compiler_shape = compiler.get(&slot.id).filter(|(_, _, checked, _)| *checked);
+            let legacy_compiler_evidence = compiler_shape
+                .map(|(_, _, _, legacy)| *legacy)
+                .unwrap_or(false);
+            let (type_name, shape) = compiler_shape
+                .map(|(ty, shape, _, _)| (ty.clone(), shape.clone()))
+                .unwrap_or_else(|| (fallback_type_name, syntax_shape.clone()));
             out.push(MockInput {
                 slot_id: slot.id.clone(),
                 component_id: component.id.clone(),
@@ -894,6 +945,8 @@ fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
                 slot_name: slot.name.clone(),
                 type_name,
                 shape,
+                syntax_shape,
+                legacy_compiler_evidence,
                 location: slot.location.clone(),
                 first_visit: slot.first_visit.is_some(),
                 environment_conditional_first_visit: slot
@@ -1345,6 +1398,17 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     let mut total_variants = 0usize;
     const MAX_MOCK_VARIANTS: usize = 768;
     let mut measured_controls = Vec::new();
+    // Inputs in the legacy 384-query budget, and inputs already representable from syntax,
+    // are existing review evidence. Variants that only richer compiler coverage makes
+    // representable are strictly lower priority and can never displace them under the cap.
+    let legacy_type_query_slots: BTreeSet<String> = mock_candidates(model, true)
+        .into_iter()
+        .take(TYPE_QUERY_BUDGET)
+        .map(|(_, slot)| slot)
+        .collect();
+    type PendingVariant = (String, String, String, String, Value, String);
+    let mut legacy_variants: Vec<PendingVariant> = Vec::new();
+    let mut enriched_variants: Vec<PendingVariant> = Vec::new();
     for input in mock_inputs(model, oracle) {
         if protected_slots.contains(&input.slot_id) {
             continue;
@@ -1380,9 +1444,6 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
             // first-render value.
             continue;
         }
-        if total_variants >= MAX_MOCK_VARIANTS {
-            break;
-        }
         let variants = if input.measurement {
             input
                 .finite_domain
@@ -1398,15 +1459,42 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         if input.measurement {
             measured_controls.push(input.clone());
         }
+        let legacy_query =
+            legacy_type_query_slots.contains(&input.slot_id) && input.legacy_compiler_evidence;
+        let syntax_values: BTreeSet<String> = if legacy_query {
+            BTreeSet::new()
+        } else {
+            shape_variants(&input.syntax_shape, &input.slot_name, 0)
+                .into_iter()
+                .map(|(_, value)| canonical_json(&value))
+                .collect()
+        };
         for (variant, value) in variants {
-            if total_variants >= MAX_MOCK_VARIANTS {
-                break;
+            let row = (
+                input.component_name.clone(),
+                input.slot_name.clone(),
+                input.slot_id.clone(),
+                variant,
+                value,
+                provenance.clone(),
+            );
+            if legacy_query || syntax_values.contains(&canonical_json(&row.4)) {
+                legacy_variants.push(row);
+            } else {
+                enriched_variants.push(row);
             }
-            total_variants += 1;
-            let base = format!("{}.{}={}", input.component_name, input.slot_name, variant);
-            let name = state_name(&base, &mut used, &format!("{}={}", input.slot_id, variant));
-            generated.push((name, input.slot_id.clone(), value, provenance.clone()));
         }
+    }
+    for (component_name, slot_name, slot_id, variant, value, provenance) in
+        legacy_variants.into_iter().chain(enriched_variants)
+    {
+        if total_variants >= MAX_MOCK_VARIANTS {
+            break;
+        }
+        total_variants += 1;
+        let base = format!("{component_name}.{slot_name}={variant}");
+        let name = state_name(&base, &mut used, &format!("{slot_id}={variant}"));
+        generated.push((name, slot_id, value, provenance));
     }
     let mut first_slots = Map::new();
     let mut first_provenance = Map::new();
@@ -2072,6 +2160,9 @@ pub(crate) fn configured_with_root_and_oracle(
     }
     Ok(merged)
 }
+
+#[cfg(test)]
+mod source_inputs_regression_test;
 
 #[cfg(test)]
 mod tests {

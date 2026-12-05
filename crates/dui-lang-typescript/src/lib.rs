@@ -27,6 +27,8 @@ mod registry_package;
 mod render;
 mod root_classes;
 mod routes;
+pub mod semantic_oracle;
+pub mod semantic_overlay;
 mod static_selection;
 mod style;
 mod syntax;
