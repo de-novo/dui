@@ -1483,6 +1483,8 @@ pub enum StyleProperty {
     AlignContent,
     /// Ordered background fill layers painted behind content.
     FillLayers,
+    /// CSS background-clip for the element background painting area.
+    BackgroundClip,
     /// CSS appearance control for native form controls.
     Appearance,
 }

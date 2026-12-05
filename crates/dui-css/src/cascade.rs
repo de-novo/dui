@@ -2314,6 +2314,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::ShadowSpread
         | P::ShadowColor => "box-shadow",
         P::FillLayers | P::DotRadius | P::DotColor => "background-image",
+        P::BackgroundClip => "background-clip",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",

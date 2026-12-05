@@ -477,6 +477,39 @@ function percentHeightChainModel(): Json {
   };
 }
 
+function documentShellHeightModel(): Json {
+  const element = (id: string, tag: string, children: Json[] = [], style?: Json[]) => ({
+    kind: "element",
+    id,
+    tag,
+    ...(style ? { style } : {}),
+    children,
+    location,
+  });
+  return {
+    schemaVersion: 1,
+    extractor: { name: "render-web-test", version: "0" },
+    files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+    components: [
+      {
+        id: "root",
+        name: "root",
+        location,
+        root: element("document-html", "html", [
+          element("document-body", "body", [
+            element(
+              "document-content",
+              "div",
+              [],
+              [declaration("height", { kind: "length", value: 1200, unit: "px" })],
+            ),
+          ]),
+        ]),
+      },
+    ],
+  };
+}
+
 function unresolvedTextModel(): Json {
   const opaque = { kind: "opaque", text: "projectLabel()", reads: [] };
   const diagnostic =
@@ -625,6 +658,97 @@ async function main(): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), "dui-render-web-unresolved-"));
   const cdp = await ChromeCdp.launch();
   try {
+    const documentHeightModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "document-html",
+            tag: "html",
+            children: [
+              {
+                kind: "element",
+                id: "document-body",
+                tag: "body",
+                children: [
+                  {
+                    kind: "element",
+                    id: "document-content",
+                    tag: "div",
+                    style: [declaration("height", { kind: "length", value: 1200, unit: "px" })],
+                    children: [],
+                    location,
+                  },
+                ],
+                location,
+              },
+            ],
+            location,
+          },
+        },
+      ],
+    };
+    const documentPage = await openModel(cdp, scratch, "document-height", documentHeightModel, {
+      component: "root",
+      unresolvedLabels: false,
+    });
+    const documentMetrics = (await cdp.evaluate(
+      documentPage.page,
+      `(() => {
+        const html = document.querySelector('[data-dui-node="document-html"]');
+        const body = document.querySelector('[data-dui-node="document-body"]');
+        return {
+          htmlHeight: html?.getBoundingClientRect().height,
+          bodyHeight: body?.getBoundingClientRect().height,
+          outerBodyHeight: document.body.getBoundingClientRect().height,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(documentMetrics.htmlHeight, 1200);
+    assert.equal(documentMetrics.bodyHeight, 1200);
+    assert.equal(documentMetrics.outerBodyHeight, 844);
+    await cdp.closePage(documentPage.page);
+
+    const clipModel: Json = {
+      schemaVersion: 1,
+      extractor: { name: "render-web-test", version: "0" },
+      files: [{ path: "src/Test.tsx", language: "typescript", sha256: "0".repeat(64) }],
+      components: [
+        {
+          id: "root",
+          name: "root",
+          location,
+          root: {
+            kind: "element",
+            id: "clip-target",
+            tag: "button",
+            style: [
+              declaration("background", { kind: "color", value: "#ff0000" }),
+              declaration("backgroundClip", { kind: "keyword", value: "padding-box" }),
+            ],
+            children: [text("clip-text", "clip")],
+            location,
+          },
+        },
+      ],
+    };
+    const clipPage = await openModel(cdp, scratch, "background-clip", clipModel, {
+      component: "root",
+      unresolvedLabels: false,
+    });
+    const clipValue = await cdp.evaluate(
+      clipPage.page,
+      `getComputedStyle(document.querySelector('[data-dui-node="clip-target"]')).backgroundClip`,
+    );
+    assert.equal(clipValue, "padding-box");
+    await cdp.closePage(clipPage.page);
+
     const model = fixtureModel(resolvedBackground);
     const input = { component: "root", colorScheme: "dark", unresolvedLabels: true };
     const on = await openModel(cdp, scratch, "labels-on", model, input);
@@ -1168,6 +1292,37 @@ async function main(): Promise<void> {
       "an absolute child fills the percentage-height parent",
     );
     await cdp.closePage(percentChain.page);
+
+    const documentShell = await openModel(
+      cdp,
+      scratch,
+      "document-shell-height",
+      documentShellHeightModel(),
+      { component: "root", unresolvedLabels: false },
+    );
+    const documentShellGeometry = (await cdp.evaluate(
+      documentShell.page,
+      `(() => {
+        const box = (id) => document.querySelector('[data-dui-node="' + id + '"]').getBoundingClientRect();
+        return {
+          html: box('document-html').height,
+          body: box('document-body').height,
+          content: box('document-content').height,
+        };
+      })()`,
+    )) as Json;
+    assert.equal(documentShellGeometry.content, 1200);
+    assert.equal(
+      documentShellGeometry.body,
+      1200,
+      "a rendered document body keeps its content height",
+    );
+    assert.equal(
+      documentShellGeometry.html,
+      1200,
+      "a rendered document root keeps its content height",
+    );
+    await cdp.closePage(documentShell.page);
 
     await cdp.evaluate(
       off.page,
