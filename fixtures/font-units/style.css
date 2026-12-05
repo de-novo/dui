@@ -1,11 +1,44 @@
-.root { font-size: 10px; line-height: 20px; }
-.unit-ch { width: 10ch; height: 1px; }
-.unit-ex { width: 10ex; height: 1px; }
-.unit-cap { width: 10cap; height: 1px; }
-.unit-ic { width: 10ic; height: 1px; }
-.unit-lh { width: 2lh; height: 1px; }
-.unit-rlh { width: 2rlh; height: 1px; }
-.unit-calc { width: calc(10ch + 2ch); height: 1px; }
-.unit-minmax { width: min(10ic, 12ic); height: max(1lh, 2lh); }
-.unit-clamp { width: clamp(1lh, 2lh, 3lh); height: 1px; }
-.unknown-metric { width: 4ex; height: 4cap; }
+.root {
+  font-size: 10px;
+  line-height: 20px;
+}
+.unit-ch {
+  width: 10ch;
+  height: 1px;
+}
+.unit-ex {
+  width: 10ex;
+  height: 1px;
+}
+.unit-cap {
+  width: 10cap;
+  height: 1px;
+}
+.unit-ic {
+  width: 10ic;
+  height: 1px;
+}
+.unit-lh {
+  width: 2lh;
+  height: 1px;
+}
+.unit-rlh {
+  width: 2rlh;
+  height: 1px;
+}
+.unit-calc {
+  width: calc(10ch + 2ch);
+  height: 1px;
+}
+.unit-minmax {
+  width: min(10ic, 12ic);
+  height: max(1lh, 2lh);
+}
+.unit-clamp {
+  width: clamp(1lh, 2lh, 3lh);
+  height: 1px;
+}
+.unknown-metric {
+  width: 4ex;
+  height: 4cap;
+}
