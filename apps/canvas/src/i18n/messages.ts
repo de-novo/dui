@@ -42,6 +42,11 @@ export type Messages = {
   mobileViewMode: string;
   openModel: string;
   approximateModel: string;
+  executedModel: string;
+  executionPendingStatic: string;
+  executionFailedModel: (reason: string) => string;
+  executionDisabledModel: string;
+  executionUnavailableModel: (reason: string) => string;
   unresolvedModelParts: (count: number) => string;
   hideUnresolvedMarkers: string;
   invalidModel: string;
@@ -273,6 +278,11 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     mobileViewMode: "Mobile view mode",
     openModel: "Open source model",
     approximateModel: "Approximate model",
+    executedModel: "Executed",
+    executionPendingStatic: "Static — execution pending",
+    executionFailedModel: (reason) => `Static — execution failed (${reason})`,
+    executionDisabledModel: "Static — execution disabled",
+    executionUnavailableModel: (reason) => `Static — execution unavailable (${reason})`,
     unresolvedModelParts: (count) => `${count} unresolved model parts`,
     hideUnresolvedMarkers: "Hide unresolved markers",
     invalidModel: "Could not read this schema-v1 model.",
@@ -527,6 +537,11 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     mobileViewMode: "移动端视图模式",
     openModel: "打开源模型",
     approximateModel: "近似模型",
+    executedModel: "已执行",
+    executionPendingStatic: "静态结果 — 正在后台执行",
+    executionFailedModel: (reason) => `静态结果 — 执行失败（${reason}）`,
+    executionDisabledModel: "静态结果 — 执行已停用",
+    executionUnavailableModel: (reason) => `静态结果 — 无法执行（${reason}）`,
     unresolvedModelParts: (count) => `${count} 处模型内容未解析`,
     hideUnresolvedMarkers: "隐藏未解析标记",
     invalidModel: "无法读取此版本 1 模型。",
@@ -648,7 +663,11 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     sourcePreview: "源码预览",
     sourcePreviewNotNative: "依据可移植布局元素以 HTML 重新绘制，并非真实的 iOS 或 Android 界面。",
     previewSwitch: (number) => "开关 " + number,
-    previewStatus: { missing: "源文件缺失", stale: "源码已更改", unsupported: "无法预览" },
+    previewStatus: {
+      missing: "源文件缺失",
+      stale: "源码已更改",
+      unsupported: "无法预览",
+    },
     sourceDeclaration: "源码声明",
     dynamicRoute: "动态路由",
     discoveryLimitations: "识别限制",
@@ -767,6 +786,11 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     mobileViewMode: "모바일 보기 모드",
     openModel: "소스 모델 열기",
     approximateModel: "근사 모델",
+    executedModel: "실행됨",
+    executionPendingStatic: "정적 결과 — 백그라운드 실행 중",
+    executionFailedModel: (reason) => `정적 결과 — 실행 실패(${reason})`,
+    executionDisabledModel: "정적 결과 — 실행 비활성화됨",
+    executionUnavailableModel: (reason) => `정적 결과 — 실행할 수 없음(${reason})`,
     unresolvedModelParts: (count) => `해석되지 않은 모델 요소 ${count}개`,
     hideUnresolvedMarkers: "미해결 표시 숨기기",
     invalidModel: "스키마 v1 모델을 읽을 수 없습니다.",
@@ -892,7 +916,11 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     sourcePreviewNotNative:
       "이식 가능한 레이아웃 요소를 HTML로 다시 그린 것입니다. 실제 iOS·Android 화면이 아닙니다.",
     previewSwitch: (number) => "스위치 " + number,
-    previewStatus: { missing: "소스 없음", stale: "소스 변경됨", unsupported: "미리보기 불가" },
+    previewStatus: {
+      missing: "소스 없음",
+      stale: "소스 변경됨",
+      unsupported: "미리보기 불가",
+    },
     sourceDeclaration: "소스 선언",
     dynamicRoute: "동적 경로",
     discoveryLimitations: "화면 탐색의 제약",

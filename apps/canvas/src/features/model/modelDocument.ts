@@ -235,6 +235,20 @@ export function decodeModel(model: unknown): Model {
   if (!validate(model) || !model.components?.length) throw Error("Invalid source model");
   return model;
 }
+
+export function decodeTrustedModel(model: unknown): Model {
+  const candidate = model as Model | undefined;
+  if (
+    !candidate ||
+    candidate.schemaVersion !== 1 ||
+    !Array.isArray(candidate.files) ||
+    !Array.isArray(candidate.components) ||
+    candidate.components.length === 0
+  ) {
+    throw Error("Invalid source model");
+  }
+  return candidate;
+}
 export function readModel(text: string): Model {
   return decodeModel(JSON.parse(text));
 }
