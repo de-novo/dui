@@ -6875,6 +6875,14 @@ fn viewport_length_px(
             let height = viewport.height.unwrap_or(viewport.width);
             Some(length.value * viewport.width.max(height) / 100.0)
         }),
+        // Element font metrics are only available in layout. A document condition using
+        // one of these units cannot be proven during expansion.
+        sm::LengthUnit::Ch
+        | sm::LengthUnit::Ex
+        | sm::LengthUnit::Cap
+        | sm::LengthUnit::Ic
+        | sm::LengthUnit::Lh
+        | sm::LengthUnit::Rlh => None,
     }
 }
 

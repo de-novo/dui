@@ -2577,7 +2577,7 @@ mod tests {
         );
         assert!(matches!(
             value(&flex, "flex-basis"),
-            m::StyleValue::Keyword { .. } | m::StyleValue::Unresolved { .. }
+            m::StyleValue::Length { value, unit: m::LengthUnit::Ch } if value == 6.0
         ));
 
         let text = expand_declaration(

@@ -2707,6 +2707,12 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Px => "px",
         sm::LengthUnit::Rem => "rem",
         sm::LengthUnit::Em => "em",
+        sm::LengthUnit::Ch => "ch",
+        sm::LengthUnit::Ex => "ex",
+        sm::LengthUnit::Cap => "cap",
+        sm::LengthUnit::Ic => "ic",
+        sm::LengthUnit::Lh => "lh",
+        sm::LengthUnit::Rlh => "rlh",
         sm::LengthUnit::Percent => "%",
         sm::LengthUnit::Pt => "pt",
         sm::LengthUnit::Dp => "dp",
@@ -3326,7 +3332,13 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("vmin", sm::LengthUnit::Vmin),
         ("vmax", sm::LengthUnit::Vmax),
         ("rem", sm::LengthUnit::Rem),
+        ("rlh", sm::LengthUnit::Rlh),
         ("em", sm::LengthUnit::Em),
+        ("cap", sm::LengthUnit::Cap),
+        ("ch", sm::LengthUnit::Ch),
+        ("ex", sm::LengthUnit::Ex),
+        ("ic", sm::LengthUnit::Ic),
+        ("lh", sm::LengthUnit::Lh),
         ("px", sm::LengthUnit::Px),
         ("pt", sm::LengthUnit::Pt),
         ("dp", sm::LengthUnit::Dp),
@@ -3348,7 +3360,7 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CalcDimension {
     Number,
-    Px,
+    Length(sm::LengthUnit),
     Percent,
 }
 
@@ -3564,30 +3576,48 @@ impl CssCalcParser<'_> {
         } else {
             false
         };
-        let dimension = if percent {
-            CalcDimension::Percent
-        } else if unit.is_empty() {
-            CalcDimension::Number
-        } else {
-            CalcDimension::Px
-        };
-        let factor = match unit.as_str() {
-            "" if percent || dimension == CalcDimension::Number => 1.0,
-            "px" => 1.0,
-            "pt" => 96.0 / 72.0,
-            "rem" => self
-                .viewport
-                .map_or(16.0, |viewport| viewport.initial_font_size),
-            "vw" | "svw" | "lvw" | "dvw" => self.viewport?.width / 100.0,
-            "vh" | "svh" | "lvh" | "dvh" => self.viewport?.height? / 100.0,
-            "vmin" => self.viewport?.width.min(self.viewport?.height?) / 100.0,
-            "vmax" => self.viewport?.width.max(self.viewport?.height?) / 100.0,
-            // em is element-dependent. Keeping it unresolved is safer than guessing the font size.
+        if percent {
+            return Some(CalcNumber {
+                value: number,
+                dimension: CalcDimension::Percent,
+            });
+        }
+        if unit.is_empty() {
+            return Some(CalcNumber {
+                value: number,
+                dimension: CalcDimension::Number,
+            });
+        }
+        let (length_unit, factor) = match unit.as_str() {
+            "px" => (sm::LengthUnit::Px, 1.0),
+            "pt" => (sm::LengthUnit::Px, 96.0 / 72.0),
+            "rem" => (
+                sm::LengthUnit::Px,
+                self.viewport
+                    .map_or(16.0, |viewport| viewport.initial_font_size),
+            ),
+            "vw" | "svw" | "lvw" | "dvw" => (sm::LengthUnit::Px, self.viewport?.width / 100.0),
+            "vh" | "svh" | "lvh" | "dvh" => (sm::LengthUnit::Px, self.viewport?.height? / 100.0),
+            "vmin" => (
+                sm::LengthUnit::Px,
+                self.viewport?.width.min(self.viewport?.height?) / 100.0,
+            ),
+            "vmax" => (
+                sm::LengthUnit::Px,
+                self.viewport?.width.max(self.viewport?.height?) / 100.0,
+            ),
+            "em" => (sm::LengthUnit::Em, 1.0),
+            "ch" => (sm::LengthUnit::Ch, 1.0),
+            "ex" => (sm::LengthUnit::Ex, 1.0),
+            "cap" => (sm::LengthUnit::Cap, 1.0),
+            "ic" => (sm::LengthUnit::Ic, 1.0),
+            "lh" => (sm::LengthUnit::Lh, 1.0),
+            "rlh" => (sm::LengthUnit::Rlh, 1.0),
             _ => return None,
         };
         Some(CalcNumber {
             value: number * factor,
-            dimension,
+            dimension: CalcDimension::Length(length_unit),
         })
     }
 }
@@ -3604,9 +3634,9 @@ fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumb
 
 fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
     match number.dimension {
-        CalcDimension::Px => Some(sm::StyleValue::Length {
+        CalcDimension::Length(unit) => Some(sm::StyleValue::Length {
             value: number.value,
-            unit: sm::LengthUnit::Px,
+            unit,
         }),
         CalcDimension::Percent => Some(sm::StyleValue::Length {
             value: number.value,

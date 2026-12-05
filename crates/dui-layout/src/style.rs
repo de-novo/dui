@@ -1,3 +1,4 @@
+use crate::measure::FontMetrics;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -8,6 +9,49 @@ pub struct LayoutEnvironment {
     pub root_font_size: f64,
     pub font_scale: f64,
     pub dark: bool,
+    /// Font-relative unit metrics for the element whose length is being resolved.
+    pub font: FontUnitMetrics,
+}
+
+/// Element font metrics after line-height resolution. Each value is the CSS-pixel
+/// length of one unit; absent values mean the metric is unknown.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FontUnitMetrics {
+    pub ch: Option<f64>,
+    pub ex: Option<f64>,
+    pub cap: Option<f64>,
+    pub ic: Option<f64>,
+    pub lh: Option<f64>,
+    pub rlh: Option<f64>,
+}
+
+impl FontUnitMetrics {
+    pub fn from_font_metrics(
+        metrics: FontMetrics,
+        line_height: Option<f64>,
+        root_line_height: Option<f64>,
+    ) -> Self {
+        Self {
+            ch: metrics.zero_advance,
+            ex: metrics.x_height,
+            cap: metrics.cap_height,
+            ic: metrics.water_advance,
+            lh: line_height,
+            rlh: root_line_height,
+        }
+    }
+}
+
+pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
+    matches!(
+        unit,
+        sm::LengthUnit::Ch
+            | sm::LengthUnit::Ex
+            | sm::LengthUnit::Cap
+            | sm::LengthUnit::Ic
+            | sm::LengthUnit::Lh
+            | sm::LengthUnit::Rlh
+    )
 }
 
 #[derive(Clone, Debug, Default)]
@@ -42,8 +86,8 @@ fn length_px(
     env: LayoutEnvironment,
     font_size: f64,
     percent_base: f64,
-) -> f64 {
-    match length.unit {
+) -> Option<f64> {
+    Some(match length.unit {
         sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
         sm::LengthUnit::Sp => length.value * env.font_scale,
         sm::LengthUnit::Rem => length.value * env.root_font_size,
@@ -58,16 +102,23 @@ fn length_px(
         }
         sm::LengthUnit::Vmin => length.value * env.width.min(env.height) / 100.0,
         sm::LengthUnit::Vmax => length.value * env.width.max(env.height) / 100.0,
-    }
+        sm::LengthUnit::Ch => length.value * env.font.ch?,
+        sm::LengthUnit::Ex => length.value * env.font.ex?,
+        sm::LengthUnit::Cap => length.value * env.font.cap?,
+        sm::LengthUnit::Ic => length.value * env.font.ic?,
+        sm::LengthUnit::Lh => length.value * env.font.lh?,
+        sm::LengthUnit::Rlh => length.value * env.font.rlh?,
+    })
 }
 
-pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> f64 {
+pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
     let env = LayoutEnvironment {
         width: percent_base,
         height: percent_base,
         root_font_size: 16.0,
         font_scale: 1.0,
         dark: false,
+        font: FontUnitMetrics::default(),
     };
     length_px(length, env, font_size, percent_base)
 }
@@ -79,7 +130,7 @@ pub fn value_length_px(
     percent_base: f64,
 ) -> Option<f64> {
     match value {
-        sm::StyleValue::Length { value, unit } => Some(length_px(
+        sm::StyleValue::Length { value, unit } => length_px(
             &sm::Length {
                 value: *value,
                 unit: *unit,
@@ -87,14 +138,14 @@ pub fn value_length_px(
             env,
             font_size,
             percent_base,
-        )),
+        ),
         sm::StyleValue::Clamp {
             min,
             preferred,
             max,
-        } => Some(length_px(preferred, env, font_size, percent_base).clamp(
-            length_px(min, env, font_size, percent_base),
-            length_px(max, env, font_size, percent_base),
+        } => Some(length_px(preferred, env, font_size, percent_base)?.clamp(
+            length_px(min, env, font_size, percent_base)?,
+            length_px(max, env, font_size, percent_base)?,
         )),
         sm::StyleValue::Number { value } => Some(*value),
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -138,7 +189,9 @@ pub fn condition_holds(condition: Option<&sm::Condition>, env: LayoutEnvironment
 }
 
 fn value_length_pixels_condition(length: &sm::Length, env: LayoutEnvironment) -> f64 {
-    length_px(length, env, env.root_font_size, env.width)
+    // Media conditions only gate whether a rule applies. An unknown font metric cannot
+    // prove a minimum or maximum, so the condition does not hold.
+    length_px(length, env, env.root_font_size, env.width).unwrap_or(f64::INFINITY)
 }
 
 fn resolve_value(

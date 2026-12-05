@@ -1838,7 +1838,13 @@ fn transform_length_px(
         }
         sm::LengthUnit::Vmin => length.value * viewport_width.min(viewport_height) / 100.0,
         sm::LengthUnit::Vmax => length.value * viewport_width.max(viewport_height) / 100.0,
-        sm::LengthUnit::Sp => return None,
+        sm::LengthUnit::Sp
+        | sm::LengthUnit::Ch
+        | sm::LengthUnit::Ex
+        | sm::LengthUnit::Cap
+        | sm::LengthUnit::Ic
+        | sm::LengthUnit::Lh
+        | sm::LengthUnit::Rlh => return None,
     };
     value.is_finite().then_some(value)
 }

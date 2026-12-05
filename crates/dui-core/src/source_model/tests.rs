@@ -122,6 +122,7 @@ fn additive_v1_document() -> Value {
             json!({"kind": "keyword", "value": "auto"}),
         ),
         declaration("lineSpacing", length(1.5, "sp")),
+        declaration("maxWidth", length(2.0, "ch")),
         declaration(
             "justifyItems",
             json!({"kind": "keyword", "value": "center"}),
@@ -213,6 +214,7 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
         ReaderFeature::SpLength,
+        ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,
         ReaderFeature::TransformsValue,
         ReaderFeature::LayerNode,
@@ -268,6 +270,7 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
         ReaderFeature::SpLength,
+        ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,
         ReaderFeature::TransformsValue,
         ReaderFeature::LayerNode,

@@ -44,6 +44,12 @@ type LengthUnit =
   | "px"
   | "rem"
   | "em"
+  | "ch"
+  | "ex"
+  | "cap"
+  | "ic"
+  | "lh"
+  | "rlh"
   | "percent"
   | "pt"
   | "dp"
@@ -414,6 +420,12 @@ function cssLength(length: ModelLength, env: LengthEnvironment): string | undefi
       px: "px",
       rem: "rem",
       em: "em",
+      ch: "ch",
+      ex: "ex",
+      cap: "cap",
+      ic: "ic",
+      lh: "lh",
+      rlh: "rlh",
       percent: "%",
       pt: "px",
       dp: "px",
