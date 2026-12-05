@@ -25,13 +25,15 @@ mkdirSync(home, { recursive: true });
 const env = { ...process.env, HOME: home };
 const archive = archiveOption
   ? resolve(archiveOption)
-  : (JSON.parse(
-      execFileSync(binary, ["map", project, "--entry", entry], {
-        env,
-        encoding: "utf8",
-        maxBuffer: 20 * 1024 * 1024,
-      }),
-    ) as { output: string }).output;
+  : (
+      JSON.parse(
+        execFileSync(binary, ["map", project, "--entry", entry], {
+          env,
+          encoding: "utf8",
+          maxBuffer: 20 * 1024 * 1024,
+        }),
+      ) as { output: string }
+    ).output;
 
 let server: ChildProcess | undefined;
 try {
