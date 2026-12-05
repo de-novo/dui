@@ -1939,7 +1939,7 @@ pub(crate) fn semantic_memory_cap_bytes() -> u64 {
         .ok()
         .and_then(|value| value.parse::<u64>().ok())
         .filter(|value| *value > 0)
-        .unwrap_or(512)
+        .unwrap_or(1024)
         .saturating_mul(1024 * 1024)
 }
 
@@ -2038,6 +2038,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     )
     .map_err(|e| failure(2, &e))?;
     let oracle = query_semantic_overlay_once(&project_dir, &source_root, &model);
+    let syntax_model = model.clone();
     let mut model = model;
     if let Some(oracle) = &oracle {
         let overlay =
@@ -2052,7 +2053,7 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
         &source_root,
-        &model,
+        &syntax_model,
         oracle.as_ref(),
     )?;
     let mut projection = project_model(&model);
@@ -2124,6 +2125,29 @@ mod tests {
     fn unhealthy_semantic_service_falls_back_to_syntax_evidence() {
         let mut service: Box<dyn dui_ports::TypeOracleSession> = Box::new(FailedHealthService);
         assert!(query_semantic_service(&mut service, &[json!({"id":"x"})], &[], false).is_none());
+    }
+
+    #[test]
+    fn semantic_memory_cap_defaults_to_one_gibibyte_and_keeps_override() {
+        let key = "DUI_TS_ORACLE_MEMORY_MB";
+        let previous = std::env::var_os(key);
+        unsafe {
+            std::env::remove_var(key);
+        }
+        assert_eq!(semantic_memory_cap_bytes(), 1024 * 1024 * 1024);
+        unsafe {
+            std::env::set_var(key, "768");
+        }
+        assert_eq!(semantic_memory_cap_bytes(), 768 * 1024 * 1024);
+        if let Some(previous) = previous {
+            unsafe {
+                std::env::set_var(key, previous);
+            }
+        } else {
+            unsafe {
+                std::env::remove_var(key);
+            }
+        }
     }
 
     #[test]

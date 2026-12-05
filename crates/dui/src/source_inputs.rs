@@ -795,6 +795,8 @@ pub(crate) fn type_queries(model: &SourceModel) -> Vec<Value> {
         if let Some(slot) = slots.get(slot_id.as_str()) {
             queries.push(json!({
                 "id": slot.id,
+                "name": slot.name,
+                "slotKind": slot.kind,
                 "file": slot.location.file,
                 "start": slot.location.start,
                 "end": slot.location.end,
@@ -819,9 +821,14 @@ pub(crate) fn semantic_type_queries(model: &SourceModel) -> Vec<Value> {
         .collect();
     for component in &model.components {
         for slot in &component.slots {
+            if slot.name.starts_with('$') {
+                continue;
+            }
             if have.insert(slot.id.clone()) {
                 out.push(json!({
                     "id": slot.id,
+                    "name": slot.name,
+                    "slotKind": slot.kind,
                     "file": slot.location.file,
                     "start": slot.location.start,
                     "end": slot.location.end,

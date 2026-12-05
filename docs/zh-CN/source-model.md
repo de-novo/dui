@@ -14,7 +14,7 @@
 
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
-> 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、512 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
+> 也未同步 TypeScript 编译器语义叠加的 1024 位置批处理、一次性/常驻服务生命周期、1024 MiB 默认内存上限、健康检查回退，以及类型派生 mock 状态的既有审查优先级。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 

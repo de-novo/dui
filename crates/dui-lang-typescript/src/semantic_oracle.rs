@@ -420,6 +420,116 @@ setInterval(()=>{},1000);
     }
 
     #[test]
+    fn unstable_compiler_reads_broad_bindings_and_props_object_properties() {
+        if !node_available() {
+            return;
+        }
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("workspace");
+        if !workspace
+            .join("node_modules/typescript/package.json")
+            .is_file()
+        {
+            return;
+        }
+        let target = workspace.join("target/semantic-oracle-test");
+        std::fs::create_dir_all(&target).expect("target fixture root");
+        let project = tempfile::tempdir_in(target).expect("project");
+        let source = r#"type Props = { mode: "ready" | "idle" };
+function makeBag(): { busy: boolean; step: "email" | "otp" } {
+  return { busy: false, step: "email" };
+}
+export function View(props: Props) {
+  return props.mode;
+}
+const bag = makeBag();
+"#;
+        std::fs::write(project.path().join("index.ts"), source).expect("source");
+        std::fs::write(
+            project.path().join("tsconfig.json"),
+            r#"{"compilerOptions":{"strict":true,"target":"ES2022"},"files":["index.ts"]}"#,
+        )
+        .expect("tsconfig");
+        let file = project.path().join("index.ts");
+        let byte_range = |needle: &str| {
+            let start = source.find(needle).expect(needle);
+            (start, start + needle.len())
+        };
+        let (props_start, props_end) = byte_range("props");
+        let (bag_start, bag_end) = byte_range("bag = makeBag()");
+        let queries = vec![
+            json!({
+                "id":"view.mode",
+                "name":"mode",
+                "slotKind":"prop",
+                "file":file,
+                "start":props_start,
+                "end":props_end,
+                "anyKind":true,
+            }),
+            json!({
+                "id":"bag",
+                "name":"bag",
+                "slotKind":"external",
+                "file":project.path().join("index.ts"),
+                "start":bag_start,
+                "end":bag_end,
+                "anyKind":true,
+            }),
+        ];
+        let mut service = TypeScriptSemanticSession::start(
+            project.path(),
+            Path::new("tsconfig.json"),
+            1024 * 1024 * 1024,
+            Duration::from_secs(10),
+            SERVICE_SOURCE,
+        )
+        .expect("service start result")
+        .expect("official compiler service");
+        let result = service
+            .query_types(&queries, &[], false)
+            .expect("query succeeds");
+        let rows = result["inputTypes"].as_array().expect("rows");
+        let mode = rows
+            .iter()
+            .find(|row| row["id"] == json!("view.mode"))
+            .expect("mode row");
+        assert_eq!(mode["evidence"], json!("checked"));
+        assert_eq!(mode["targetIdentifier"], json!(false));
+        let values = mode["shape"]["members"]
+            .as_array()
+            .expect("literal union")
+            .iter()
+            .filter_map(|member| member["value"].as_str())
+            .collect::<Vec<_>>();
+        assert!(values.contains(&"ready"));
+        assert!(values.contains(&"idle"));
+        let bag = rows
+            .iter()
+            .find(|row| row["id"] == json!("bag"))
+            .expect("bag row");
+        assert_eq!(bag["evidence"], json!("checked"));
+        assert_eq!(bag["targetIdentifier"], json!(true));
+        let fields = bag["shape"]["fields"].as_array().expect("object fields");
+        assert!(fields.iter().any(|field| {
+            field["name"] == json!("busy")
+                && (field["shape"]["kind"] == json!("boolean")
+                    || field["shape"]["members"].as_array().is_some_and(|members| {
+                        members.iter().any(|member| member["value"] == json!(false))
+                            && members.iter().any(|member| member["value"] == json!(true))
+                    }))
+        }));
+        assert!(fields.iter().any(|field| {
+            field["name"] == json!("step")
+                && field["shape"]["members"].as_array().is_some_and(|members| {
+                    members.iter().any(|member| member["value"] == json!("otp"))
+                })
+        }));
+    }
+
+    #[test]
     fn memory_cap_is_unavailable_evidence() {
         if !node_available() {
             return;

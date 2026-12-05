@@ -1,6 +1,28 @@
 use super::*;
 
 #[test]
+fn semantic_queries_skip_internal_slots_and_carry_binding_metadata() {
+    let model: SourceModel = serde_json::from_str(include_str!(
+        "../../../dui-expand/tests/fixtures/obora-shaped-model.json"
+    ))
+    .expect("fixture");
+    let queries = semantic_type_queries(&model);
+    assert!(!queries.is_empty());
+    assert!(
+        queries.iter().all(|query| !query["id"]
+            .as_str()
+            .is_some_and(|id| id.ends_with(".$previewLocale"))),
+        "internal preview context slots must not consume the compiler query budget"
+    );
+    assert!(
+        queries
+            .iter()
+            .all(|query| query.get("name").is_some() && query.get("slotKind").is_some()),
+        "the service needs the public slot name and kind to interpret broad binding positions"
+    );
+}
+
+#[test]
 fn enriched_compiler_shapes_do_not_displace_existing_review_states() {
     let mut raw: Value = serde_json::from_str(include_str!(
         "../../../dui-expand/tests/fixtures/obora-shaped-model.json"

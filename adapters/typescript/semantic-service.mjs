@@ -2,7 +2,7 @@
 // The service is JSON-lines over stdin/stdout. It never executes project code and
 // all type answers come from the project's installed TypeScript 7 compiler.
 import { spawnSync } from "node:child_process";
-import { writeSync } from "node:fs";
+import { readFileSync, statSync, writeSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -90,27 +90,20 @@ function packageVersion() {
 const compilerPackage = packageVersion();
 const version = compilerPackage?.version;
 const sync = await importProjectExport("sync");
-const ast = await importProjectExport("ast");
 const capabilities = [];
 function capability(name, present) {
   if (present) capabilities.push(name);
   return present;
 }
 const checkerPrototype = sync?.Checker?.prototype;
-const programPrototype = sync?.Program?.prototype;
 const missing = [];
 for (const [name, present] of [
   ["typescript/unstable/sync", Boolean(sync?.API)],
-  ["typescript/unstable/ast", Boolean(ast?.SyntaxKind)],
   ["API.updateSnapshot", typeof sync?.API?.prototype?.updateSnapshot === "function"],
-  ["Program.getSourceFile", typeof programPrototype?.getSourceFile === "function"],
-  ["Checker.getTypeAtLocation", typeof checkerPrototype?.getTypeAtLocation === "function"],
+  ["Checker.getTypeAtPosition", typeof checkerPrototype?.getTypeAtPosition === "function"],
+  ["Checker.getTypeOfSymbol", typeof checkerPrototype?.getTypeOfSymbol === "function"],
   ["Checker.typeToString", typeof checkerPrototype?.typeToString === "function"],
   ["Checker.getPropertiesOfType", typeof checkerPrototype?.getPropertiesOfType === "function"],
-  [
-    "Checker.getTypeOfSymbolAtLocation",
-    typeof checkerPrototype?.getTypeOfSymbolAtLocation === "function",
-  ],
   ["Checker.getIndexInfosOfType", typeof checkerPrototype?.getIndexInfosOfType === "function"],
   ["Checker.getSignaturesOfType", typeof checkerPrototype?.getSignaturesOfType === "function"],
   ["Checker.isArrayType", typeof checkerPrototype?.isArrayType === "function"],
@@ -149,13 +142,9 @@ if (unavailable) {
 }
 
 const { SymbolFlags, TypeFlags, SignatureKind } = sync ?? {};
-const { SyntaxKind: K } = ast ?? {};
-const byteMaps = new WeakMap();
+const fileDataCache = new Map();
 
-function byteConversion(sf) {
-  let conversion = byteMaps.get(sf);
-  if (conversion) return conversion;
-  const text = sf.getFullText();
+function conversionForText(text) {
   const bytesAt = new Uint32Array(text.length + 1);
   let bytes = 0;
   let position = 0;
@@ -166,13 +155,33 @@ function byteConversion(sf) {
     position += codePoint > 0xffff ? 2 : 1;
   }
   bytesAt[text.length] = bytes;
-  conversion = { bytesAt };
-  byteMaps.set(sf, conversion);
-  return conversion;
+  return bytesAt;
 }
 
-function byteToPosition(sf, byte) {
-  const { bytesAt } = byteConversion(sf);
+function fileData(file) {
+  let stat;
+  try {
+    stat = statSync(file, { bigint: true });
+  } catch {
+    return null;
+  }
+  const key = `${stat.mtimeNs}:${stat.size}`;
+  const cached = fileDataCache.get(file);
+  if (cached?.key === key) return cached;
+  let buffer;
+  try {
+    buffer = readFileSync(file);
+  } catch {
+    return null;
+  }
+  const text = buffer.toString("utf8");
+  const data = { key, buffer, text, bytesAt: conversionForText(text) };
+  fileDataCache.set(file, data);
+  return data;
+}
+
+function byteToPosition(data, byte) {
+  const { bytesAt } = data;
   let low = 0;
   let high = bytesAt.length - 1;
   while (low < high) {
@@ -181,6 +190,37 @@ function byteToPosition(sf, byte) {
     else high = middle - 1;
   }
   return low;
+}
+
+function identifierPart(codePoint) {
+  return /[$\p{ID_Continue}]/u.test(String.fromCodePoint(codePoint));
+}
+
+function isIdentifierText(text) {
+  return /^[$\p{ID_Start}][_$\p{ID_Continue}]*$/u.test(text);
+}
+
+function nameOffsetInRange(text, name) {
+  if (typeof name !== "string" || !name) return -1;
+  let at = text.indexOf(name);
+  while (at >= 0) {
+    const before = at > 0 ? text.codePointAt(at - 1) : 0;
+    const afterAt = at + name.length;
+    const after = afterAt < text.length ? text.codePointAt(afterAt) : 0;
+    if ((!at || !identifierPart(before)) && (!after || !identifierPart(after))) return at;
+    at = text.indexOf(name, at + 1);
+  }
+  return -1;
+}
+
+function rangeData(data, query) {
+  const range = data.buffer.subarray(query.start, query.end).toString("utf8");
+  const nameOffset = nameOffsetInRange(range, query.name);
+  const byteOffset =
+    nameOffset >= 0
+      ? query.start + Buffer.byteLength(range.slice(0, nameOffset), "utf8")
+      : query.start;
+  return { range, nameOffset, byteOffset };
 }
 
 function openProject(fileChanges, invalidateAll) {
@@ -246,7 +286,12 @@ function describeType(checker, type, depth, at, path) {
     nextPath.add(identity);
     const fields = [];
     for (const property of properties) {
-      const propertyType = checker.getTypeOfSymbolAtLocation(property, at);
+      const propertyType =
+        typeof checker.getTypeOfSymbol === "function"
+          ? checker.getTypeOfSymbol(property)
+          : at
+            ? checker.getTypeOfSymbolAtLocation(property, at)
+            : undefined;
       fields.push({
         name: property.name,
         optional: Boolean(property.flags & SymbolFlags.Optional),
@@ -259,12 +304,40 @@ function describeType(checker, type, depth, at, path) {
   return { kind: "unknown", text: checker.typeToString(type) };
 }
 
+function propertyTypeOf(checker, type, name) {
+  if (!type || !(type.flags & TypeFlags.Object) || typeof name !== "string" || !name)
+    return undefined;
+  const property = checker.getPropertiesOfType(type).find((candidate) => candidate.name === name);
+  if (!property || typeof checker.getTypeOfSymbol !== "function") return undefined;
+  try {
+    return checker.getTypeOfSymbol(property);
+  } catch {
+    return undefined;
+  }
+}
+
+function typeAtPositions(checker, file, positions) {
+  try {
+    return checker.getTypeAtPosition(file, positions);
+  } catch {
+    return positions.map((position) => {
+      try {
+        return checker.getTypeAtPosition(file, position);
+      } catch {
+        return undefined;
+      }
+    });
+  }
+}
+
 function queryTypes(request) {
   const open = openProject(
-    Array.isArray(request.fileChanges) ? request.fileChanges.map((file) => resolve(root, file)) : [],
+    Array.isArray(request.fileChanges)
+      ? request.fileChanges.map((file) => resolve(root, file))
+      : [],
     request.invalidateAll === true,
   );
-  const { program, checker } = open;
+  const { checker } = open;
   const queries = (Array.isArray(request.queries) ? request.queries : [])
     .filter(
       (query) =>
@@ -283,69 +356,46 @@ function queryTypes(request) {
   }
   const inputTypes = [];
   for (const [file, fileQueries] of [...byFile.entries()].sort()) {
-    const sf = program.getSourceFile(file);
-    if (!sf) {
+    const data = fileData(file);
+    if (!data) {
       for (const query of fileQueries) {
         inputTypes.push({
           ...query,
           type: "unknown",
           shape: { kind: "unknown" },
           evidence: "unavailable",
+          targetIdentifier: false,
         });
       }
       continue;
     }
-    const positioned = fileQueries.map((query) => ({
-      query,
-      startPosition: byteToPosition(sf, query.start),
-      endPosition: byteToPosition(sf, query.end),
-    }));
-    const found = new Map();
-    const visit = (node) => {
-      if (found.size === fileQueries.length) return;
-      const start = node.getStart(sf);
-      for (const { query, startPosition, endPosition } of positioned) {
-        if (
-          start === startPosition &&
-          (query.anyKind === true ? node.end === endPosition : node.kind === K.Identifier) &&
-          !found.has(query.id)
-        ) {
-          found.set(query.id, node);
-        }
+    const positioned = fileQueries.map((query) => {
+      const range = rangeData(data, query);
+      return {
+        query,
+        range,
+        position: byteToPosition(data, range.byteOffset),
+      };
+    });
+    const types = typeAtPositions(
+      checker,
+      file,
+      positioned.map((row) => row.position),
+    );
+    for (const [index, row] of positioned.entries()) {
+      const { query, range } = row;
+      let type = types[index];
+      const directBinding =
+        range.nameOffset >= 0 || (typeof query.name !== "string" && isIdentifierText(range.range));
+      if (query.slotKind === "prop" && !directBinding) {
+        type = propertyTypeOf(checker, type, query.name) ?? type;
       }
-      node.forEachChild((child) => visit(child));
-    };
-    visit(sf);
-    const indexes = [];
-    const nodes = [];
-    for (const [index, query] of fileQueries.entries()) {
-      const target = found.get(query.id);
-      if (target) {
-        indexes.push(index);
-        nodes.push(target);
-      }
-    }
-    let types = [];
-    try {
-      types = nodes.length ? checker.getTypeAtLocation(nodes) : [];
-    } catch {
-      types = nodes.map((node) => {
-        try {
-          return checker.getTypeAtLocation(node);
-        } catch {
-          return undefined;
-        }
-      });
-    }
-    const byIndex = new Map(indexes.map((index, position) => [index, [nodes[position], types[position]]]));
-    for (const [index, query] of fileQueries.entries()) {
-      const [target, type] = byIndex.get(index) ?? [undefined, undefined];
       inputTypes.push({
         ...query,
-        type: target && type ? checker.typeToString(type) : "unknown",
-        shape: target ? describeType(checker, type, 0, target, new Set()) : { kind: "unknown" },
-        evidence: target ? "checked" : "unavailable",
-        targetIdentifier: target ? target.kind === K.Identifier : false,
+        type: type ? checker.typeToString(type) : "unknown",
+        shape: type ? describeType(checker, type, 0, undefined, new Set()) : { kind: "unknown" },
+        evidence: type ? "checked" : "unavailable",
+        targetIdentifier: directBinding,
       });
     }
   }
