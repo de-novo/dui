@@ -690,6 +690,7 @@ fn parse_calc_length_parts(
     (px.is_finite() && percent.is_finite()).then_some((px, percent))
 }
 
+#[cfg(test)]
 fn parse_calc_length(
     text: &str,
     env: LayoutEnvironment,
