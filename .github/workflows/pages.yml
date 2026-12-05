@@ -13,6 +13,22 @@ on:
       - "apps/canvas/**"
       - "scripts/build-pages-demo.mts"
       - "scripts/verify-pages-demo.mts"
+      - "scripts/verify-viewer-themes.mts"
+      - "scripts/install"
+      - "scripts/stage-pages.mts"
+      - ".github/workflows/pages.yml"
+  # Pull requests run the same build and pre-deploy verification, but never deploy.
+  pull_request:
+    paths:
+      - "site/**"
+      - "examples/**"
+      - "fixtures/source-preview/**"
+      - "fixtures/source-preview-native/recordings/**"
+      - "fixtures/home-assistant-ios/**"
+      - "apps/canvas/**"
+      - "scripts/build-pages-demo.mts"
+      - "scripts/verify-pages-demo.mts"
+      - "scripts/verify-viewer-themes.mts"
       - "scripts/install"
       - "scripts/stage-pages.mts"
       - ".github/workflows/pages.yml"
@@ -24,8 +40,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -57,13 +73,16 @@ jobs:
           node scripts/stage-pages.mts target/pages
           DUI_SITE_DIR=target/pages npm run verify:pages-demo
       - name: Configure Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
       - name: Upload site artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: target/pages
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     environment:
       name: github-pages
