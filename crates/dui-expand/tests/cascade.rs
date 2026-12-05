@@ -3508,6 +3508,157 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
     );
 }
 
+fn dynamic_class_template_model(instance_props: Value) -> sm::SourceModel {
+    fn prop_slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop","optional":true,
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let child_location = json!({"file":"src/test.tsx","line":10,"column":1,"start":100,"end":200});
+    let mut child_root = element(
+        "child@0",
+        "div",
+        "",
+        vec![],
+        vec![json!({
+            "property":"width",
+            "value":{"kind":"length","value":42,"unit":"px"},
+            "from":{"syntax":"stylesheet","text":"width:42px","location":child_location},
+        })],
+    );
+    child_root["location"] = child_location;
+    child_root["props"]["className"] = json!({
+        "kind":"binary","operator":"+",
+        "left":{"kind":"literal","value":"base"},
+        "right":{"kind":"conditional",
+            "condition":{"kind":"slot","slot":"child.className","path":[]},
+            "consequent":{"kind":"binary","operator":"+",
+                "left":{"kind":"literal","value":" "},
+                "right":{"kind":"slot","slot":"child.className","path":[]}},
+            "alternate":{"kind":"literal","value":""}},
+    });
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[prop_slot("child","className")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":instance_props,
+        "location":{"file":"src/test.tsx","line":20,"column":1,"start":300,"end":400},
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    model_components(
+        vec![child, root_component],
+        vec![
+            width_rule("r1", json!({"compounds":[class(&["base"])]}), 1, 10.0),
+            width_rule("r2", json!({"compounds":[class(&["caller"])]}), 2, 42.0),
+        ],
+        vec![],
+    )
+}
+
+fn expanded_instance_child(expanded: &dui_expand::ExpandedModel) -> sm::Element {
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(child) = &root.children[0] else {
+        panic!("expanded child")
+    };
+    child.clone()
+}
+
+#[test]
+fn absent_optional_class_prop_reproves_a_dynamic_template_to_the_concrete_winner() {
+    let expanded = expand(&dynamic_class_template_model(json!({})), Some(800.0));
+    let child = expanded_instance_child(&expanded);
+    assert!(
+        child
+            .class_evidence
+            .as_ref()
+            .is_some_and(|evidence| evidence.closed),
+        "the omitted optional class prop closes this instance's class evidence: {child:#?}"
+    );
+    assert!(
+        matches!(width(&child), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the proven instance class list must disprove the caller-only challenger: {child:#?}"
+    );
+}
+
+#[test]
+fn unknown_optional_class_prop_still_degrades_a_dynamic_template_to_unresolved() {
+    let expanded = expand(
+        &dynamic_class_template_model(json!({
+            "className":{"kind":"opaque","text":"runtimeClassName","reads":[]}
+        })),
+        Some(800.0),
+    );
+    let child = expanded_instance_child(&expanded);
+    assert!(
+        child
+            .class_evidence
+            .as_ref()
+            .is_some_and(|evidence| !evidence.closed),
+        "an opaque caller class must keep the instance class set open: {child:#?}"
+    );
+    assert!(
+        matches!(width(&child), Some(sm::StyleValue::Unresolved { .. })),
+        "the unproven caller class keeps an equally or higher ranked candidate uncertain: {child:#?}"
+    );
+}
+
+#[test]
+fn evaluated_absent_source_props_prove_attributes_absent_for_the_instance() {
+    fn prop_slot(component: &str, name: &str) -> Value {
+        json!({
+            "id":format!("{component}.{name}"),"name":name,"kind":"prop","optional":true,
+            "type":{"kind":"unknown"},"source":name,"origin":"syntax","location":location(),
+        })
+    }
+    let child_location = json!({"file":"src/test.tsx","line":30,"column":1,"start":500,"end":600});
+    let mut child_root = element(
+        "child@0",
+        "button",
+        "base",
+        vec![],
+        vec![declaration("width", "width")],
+    );
+    child_root["location"] = child_location;
+    child_root["props"]["aria-pressed"] = json!({"kind":"slot","slot":"child.pressed","path":[]});
+    let child = json!({
+        "id":"child","name":"child","location":location(),
+        "slots":[prop_slot("child","pressed")],"root":child_root,
+    });
+    let instance = json!({
+        "kind":"instance","id":"instance@0","component":"child","props":{},
+        "location":{"file":"src/test.tsx","line":40,"column":1,"start":700,"end":800},
+    });
+    let root = element("root@0", "section", "shell", vec![instance], vec![]);
+    let root_component = json!({"id":"root","name":"root","location":location(),"root":root});
+    let base = width_rule("r1", json!({"compounds":[class(&["base"])]}), 1, 10.0);
+    let pressed = rule(
+        "r2",
+        ".base[aria-pressed=true]",
+        json!({"compounds":[{"classes":["base"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
+        [0, 2, 0],
+        None,
+        2,
+        false,
+        "width",
+        vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
+        json!(null),
+    );
+    let expanded = expand(
+        &model_components(vec![child, root_component], vec![base, pressed], vec![]),
+        Some(800.0),
+    );
+    let child = expanded_instance_child(&expanded);
+    assert!(
+        matches!(width(&child), Some(sm::StyleValue::Length { value, .. }) if *value == 10.0),
+        "the omitted prop evaluates to no rendered aria attribute, so the pressed challenger is absent: {child:#?}"
+    );
+}
+
 #[test]
 fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
     let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});

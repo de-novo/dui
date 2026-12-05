@@ -478,6 +478,7 @@ fn source_has_dynamic_class(source: &sm::Node) -> bool {
 fn element_facts(
     element: &sm::Element,
     source: Option<&sm::Node>,
+    instance_attrs_closed: Option<bool>,
 ) -> (
     ClassEvidence,
     BTreeMap<String, String>,
@@ -552,7 +553,10 @@ fn element_facts(
                 let Some(attr) = dom_attr_name(name) else {
                     continue;
                 };
-                if !attrs.contains_key(&attr) && !element.props.contains_key(name) {
+                if !attrs.contains_key(&attr)
+                    && !element.props.contains_key(name)
+                    && instance_attrs_closed != Some(true)
+                {
                     unknown_attrs.insert(attr);
                 }
             }
@@ -619,7 +623,10 @@ fn element_facts(
             let Some(attr) = dom_attr_name(name) else {
                 continue;
             };
-            if !attrs.contains_key(&attr) && !element.props.contains_key(name) {
+            if !attrs.contains_key(&attr)
+                && !element.props.contains_key(name)
+                && instance_attrs_closed != Some(true)
+            {
                 unknown_attrs.insert(attr);
             }
         }
@@ -642,7 +649,8 @@ fn document_node_facts(
     for node in source_index.values() {
         if let sm::Node::Element(element) = node {
             if element.tag.eq_ignore_ascii_case(tag) {
-                let (classes, attrs, unknown_attrs, open) = element_facts(element, Some(node));
+                let (classes, attrs, unknown_attrs, open) =
+                    element_facts(element, Some(node), None);
                 if !open {
                     let known = match &classes {
                         ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
@@ -829,10 +837,11 @@ fn build_tree(
         match node {
             sm::Node::Element(element) => {
                 let source = source_index.get(&source_element_key(element));
+                let instance_attrs_closed = dom_attrs_closed.get(&element.id).copied();
                 let (mut classes, attrs, unknown_attrs, mut attrs_open) =
-                    element_facts(element, source);
-                if let Some(closed) = dom_attrs_closed.get(&element.id) {
-                    attrs_open = !*closed;
+                    element_facts(element, source, instance_attrs_closed);
+                if let Some(closed) = instance_attrs_closed {
+                    attrs_open = !closed;
                     let class_value_proven = ["className", "class"].iter().any(|name| {
                         element
                             .props
@@ -845,7 +854,7 @@ fn build_tree(
                             matches!(source, sm::Node::Element(source_element) if ["className", "class"].iter().any(|name| source_element.props.contains_key(*name)))
                         })
                         && !class_value_proven;
-                    if *closed
+                    if closed
                         && !source_class_unproven
                         && element
                             .class_evidence
@@ -1027,7 +1036,7 @@ fn build_tree(
         } else {
             Tri::No
         };
-        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None);
+        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None, None);
         elements[html].classes = classes;
         match &mut elements[html].classes {
             ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
@@ -1059,7 +1068,8 @@ fn build_tree(
                 } else {
                     Tri::No
                 };
-                let (classes, attrs, unknown_attrs, attrs_open) = element_facts(body_element, None);
+                let (classes, attrs, unknown_attrs, attrs_open) =
+                    element_facts(body_element, None, None);
                 elements[body].classes = classes;
                 elements[body].attrs = attrs;
                 elements[body].unknown_attrs = unknown_attrs;
@@ -1101,7 +1111,7 @@ fn build_tree(
         } else {
             Tri::No
         };
-        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None);
+        let (classes, attrs, unknown_attrs, attrs_open) = element_facts(root_element, None, None);
         elements[body].classes = classes;
         elements[body].attrs = attrs;
         elements[body].unknown_attrs = unknown_attrs;
