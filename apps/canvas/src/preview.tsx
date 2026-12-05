@@ -191,7 +191,9 @@ function MapView({
   }, []);
   const [audit, setAudit] = useState<AuditReport | null>(null);
   const openCommentCount = audit?.summary.openComments ?? 0;
-  const showAuditPill = audit !== null;
+  // Coverage and its goal are agent-facing (CLI/MCP audit); the viewer only surfaces open
+  // review comments (maintainer decision 2026-12-05).
+  const showCommentPill = openCommentCount > 0;
   const [compareBeforeKey, setCompareBeforeKey] = useState<string>(() => {
     const fromUrl = new URLSearchParams(location.search).get("compare");
     return fromUrl ?? "";
@@ -327,7 +329,7 @@ function MapView({
   const showOverview = !showDetails;
   const showMobileDeck = isMobile && mobileView === "deck";
   const showTopBar = Boolean(
-    showAuditPill ||
+    showCommentPill ||
     otherRuns.length > 0 ||
     (staticDemo && runs.length > 1) ||
     (isMobile && mobileView === "map"),
@@ -553,31 +555,11 @@ function MapView({
               </section>
             )}
 
-            {showAuditPill && audit && (
-              <output
-                className="audit-summary-pill glass-panel"
-                data-audit-meets-goal={String(audit.meetsGoal)}
-              >
-                <strong>
-                  {t.auditCoverageLabel(
-                    audit.summary.verifiedPercent,
-                    audit.goalPercent,
-                    audit.summary.capturedRenderableCells,
-                  )}
-                </strong>
-                <span>
-                  {t.auditCapturedCellsLabel(
-                    audit.summary.verifiedCells,
-                    audit.summary.capturedRenderableCells,
-                    audit.summary.capturedCells,
-                    audit.summary.plannedCells,
-                  )}
+            {showCommentPill && (
+              <output className="audit-comments-pill glass-panel">
+                <span className="audit-open-comments">
+                  {t.auditOpenCommentsLabel(openCommentCount)}
                 </span>
-                {openCommentCount > 0 && (
-                  <span className="audit-open-comments">
-                    {t.auditOpenCommentsLabel(openCommentCount)}
-                  </span>
-                )}
               </output>
             )}
 
