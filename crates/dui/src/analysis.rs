@@ -57,6 +57,14 @@ pub(crate) fn store_serialized<T: Serialize + ?Sized>(
 pub(crate) fn store(path: &Path, data: &Value) -> Result<(), (u8, Value)> {
     store_serialized(path, data)
 }
+/// Screen-identity evidence is a web-capture requirement: native surfaces navigate directly
+/// to their screens, so no separate source-model assertion applies to them.
+fn is_web_surface(spec: &Value) -> bool {
+    crate::surface::SurfaceRegistry::default_registry()
+        .find(dui_core::surface::resolve_surface_id(spec))
+        .is_some_and(|adapter| adapter.descriptor().kind == dui_core::surface::SurfaceKind::Web)
+}
+
 /// What a cell must show: its route, width, requested state and the manifest's conditions.
 fn verification_intent<'a>(
     spec: &'a Value,
@@ -79,7 +87,7 @@ fn verification_intent<'a>(
             dui_core::verification::ScreenAssertionRequirement::ConfiguredSelector
         } else if spec["screenAssertion"].is_object() {
             dui_core::verification::ScreenAssertionRequirement::Derived
-        } else if spec.get("screenDiscovery").is_some() {
+        } else if spec.get("screenDiscovery").is_some() && is_web_surface(spec) {
             dui_core::verification::ScreenAssertionRequirement::Missing
         } else {
             dui_core::verification::ScreenAssertionRequirement::NotRequired
@@ -2185,6 +2193,25 @@ mod tests {
                 json!({"ready":true,"path":"/","width":width,"assertions":[],"responseChecks":{},"slots":{"file#1:2:slot":false},"hits":[]}),
             )
         }
+    }
+
+    #[test]
+    fn screen_assertion_requirement_applies_to_web_surfaces_only() {
+        let row = BTreeMap::new();
+        let checks = json!([]);
+        let analysis = json!({"diagnostics": []});
+        let web =
+            json!({"path": "/", "screenDiscovery": {"sources": {}}, "hasScreenAssertion": false});
+        let android =
+            json!({"path": "/", "surface": "android-mobile", "screenDiscovery": {"sources": {}}});
+        assert_eq!(
+            verification_intent(&web, 375, &row, &checks, &analysis, &[]).screen_assertion,
+            dui_core::verification::ScreenAssertionRequirement::Missing
+        );
+        assert_eq!(
+            verification_intent(&android, 375, &row, &checks, &analysis, &[]).screen_assertion,
+            dui_core::verification::ScreenAssertionRequirement::NotRequired
+        );
     }
 
     #[test]
