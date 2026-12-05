@@ -26,6 +26,7 @@ const statePath = opt('--state-json');
 const entryOverride = opt('--module');
 const bootstrapPath = opt('--bootstrap-js');
 const measurementsPath = opt('--measurements');
+const documentScriptsMode = process.argv.includes('--document-scripts');
 const projectRoot = opt('--project-root') ? path.resolve(opt('--project-root')) : null;
 if (!htmlPath) {
   console.error('usage: execute-browserless.mjs --html index.html --root DIR [--module assets/x.js] [--state-json state.json] [--bootstrap-js bootstrap.js] --out dom.json');
@@ -1017,7 +1018,11 @@ function provenanceFor(element) {
         detail: path.resolve(htmlPath),
       };
     }
-    return { label: 'html-shell', confidence: 'high', detail: path.resolve(htmlPath) };
+    return {
+      label: documentScriptsMode ? 'static-html-document' : 'html-shell',
+      confidence: 'high',
+      detail: path.resolve(htmlPath),
+    };
   }
   if (original && marker) {
     return {
@@ -1377,6 +1382,8 @@ async function instantiateModule(specifier, referrerFile = null) {
 }
 
 const executedScripts = new WeakSet();
+const documentScriptFailures = [];
+const documentScriptCounts = { inline: 0, external: 0 };
 function executeInlineScript(script) {
   if (executedScripts.has(script)) return;
   const type = (script.getAttribute('type') ?? '').trim().toLowerCase();
@@ -1384,8 +1391,49 @@ function executeInlineScript(script) {
   executedScripts.add(script);
   try {
     window.eval(script.textContent ?? '');
+    if (documentScriptsMode) documentScriptCounts.inline += 1;
   } catch (error) {
-    errors.push({ type: 'script-error', message: error instanceof Error ? error.message : String(error) });
+    const message = error instanceof Error ? error.message : String(error);
+    errors.push({ type: 'script-error', message });
+    if (documentScriptsMode) documentScriptFailures.push({ type: 'inline-script-error', message });
+  }
+}
+function executeExternalClassicScript(script) {
+  const src = script.getAttribute('src') ?? '';
+  let url = null;
+  try { url = new URL(src, baseUrl); } catch { /* recorded below */ }
+  if (!url || url.origin !== new URL(baseUrl).origin) {
+    network.pending.push({ url: src, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'not-same-origin' });
+    return;
+  }
+  const file = resolveLocal(src);
+  if (!file) {
+    network.pending.push({ url: url.href, type: 'script', source: 'unavailable' });
+    documentScriptFailures.push({ type: 'external-script-unavailable', src, reason: 'no-local-artifact-file' });
+    return;
+  }
+  try {
+    window.eval(readFileSync(file, 'utf8'));
+    documentScriptCounts.external += 1;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    errors.push({ type: 'script-error', message, src });
+    documentScriptFailures.push({ type: 'external-script-error', src, message });
+  }
+}
+function executableClassicScript(script) {
+  const type = (script.getAttribute('type') ?? '').trim().toLowerCase();
+  return !type || type === 'text/javascript' || type === 'javascript';
+}
+function executeInitialClassicScripts() {
+  for (const script of window.document.querySelectorAll('script')) {
+    if (!executableClassicScript(script)) continue;
+    if (script.hasAttribute('src')) {
+      if (documentScriptsMode) executeExternalClassicScript(script);
+    } else {
+      executeInlineScript(script);
+    }
   }
 }
 const scriptObserver = new window.MutationObserver((records) => {
@@ -1415,6 +1463,12 @@ for (const element of window.document.querySelectorAll('*')) {
 function bodyElementCount() {
   return window.document.body?.querySelectorAll('*').length ?? 0;
 }
+function meaningfulBodyElementCount() {
+  if (!window.document.body) return 0;
+  return [...window.document.body.querySelectorAll('*')].filter(
+    (element) => !['script', 'style', 'template', 'link', 'meta'].includes(element.localName),
+  ).length;
+}
 function shellHasServerMarkup() {
   if (!window.document.body) return false;
   for (const element of window.document.body.children) {
@@ -1431,6 +1485,7 @@ function inlineScriptData(script) {
   return !script.src && (script.textContent ?? '').trim() !== '';
 }
 const initialBodyElements = bodyElementCount();
+const initialMeaningfulBodyElements = meaningfulBodyElementCount();
 const shellServerMarkup = shellHasServerMarkup();
 const shellExecutableInlineScripts = [...window.document.querySelectorAll('script')].filter(executableDataScript).length;
 const shellInlineScriptData = [...window.document.querySelectorAll('script')].filter(inlineScriptData).length;
@@ -1438,6 +1493,44 @@ const shellModuleScripts = window.document.querySelectorAll('script[type="module
 const addedBodyElements = [];
 let addedBodyElementCount = 0;
 let bodyCharacterDataMutations = 0;
+const documentScriptMutations = {
+  addedElementCount: 0,
+  removedElementCount: 0,
+  attributeMutationCount: 0,
+  characterDataMutationCount: 0,
+  nonShellMutationCount: 0,
+};
+function mutationTargetIsShell(target) {
+  const element = target?.nodeType === 1 ? target : target?.parentElement;
+  return element ? shellElements.has(element) : false;
+}
+function countElements(node) {
+  if (node?.nodeType !== 1) return 0;
+  return 1 + node.querySelectorAll('*').length;
+}
+const documentScriptObserver = documentScriptsMode
+  ? new window.MutationObserver((records) => {
+      for (const record of records) {
+        if (!mutationTargetIsShell(record.target)) documentScriptMutations.nonShellMutationCount += 1;
+        if (record.type === 'attributes') {
+          documentScriptMutations.attributeMutationCount += 1;
+        } else if (record.type === 'characterData') {
+          documentScriptMutations.characterDataMutationCount += 1;
+        } else if (record.type === 'childList') {
+          for (const node of record.addedNodes) documentScriptMutations.addedElementCount += countElements(node);
+          for (const node of record.removedNodes) documentScriptMutations.removedElementCount += countElements(node);
+        }
+      }
+    })
+  : null;
+if (documentScriptObserver) {
+  documentScriptObserver.observe(window.document.documentElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+  });
+}
 const mountObserver = new window.MutationObserver((records) => {
   for (const record of records) {
     if (record.type === 'characterData') {
@@ -1466,6 +1559,7 @@ const mountObserver = new window.MutationObserver((records) => {
 function mountEvidence() {
   return {
     initialBodyElementCount: initialBodyElements,
+    initialMeaningfulBodyElementCount: initialMeaningfulBodyElements,
     finalBodyElementCount: bodyElementCount(),
     shellHasServerMarkup: shellServerMarkup,
     executableInlineScriptCount: shellExecutableInlineScripts,
@@ -1489,21 +1583,20 @@ try {
     define('__browserlessState', state);
     window.eval(readFileSync(path.resolve(bootstrapPath), 'utf8'));
   }
-  // Execute inline non-module scripts from the host HTML. Module scripts are handled
-  // by the explicit loader because jsdom does not implement browser ESM loading.
-  for (const script of window.document.querySelectorAll('script:not([src])')) {
-    const type = script.getAttribute('type');
-    if (!type || type === 'text/javascript') executeInlineScript(script);
-  }
+  // Execute classic document scripts in document order. External same-origin files are
+  // part of the explicit static-document contract; module graphs stay on the explicit loader.
+  executeInitialClassicScripts();
   let entry = entryOverride;
   if (!entry) {
     const script = window.document.querySelector('script[type="module"][src]');
-    if (!script) throw new Error('no module script entry in HTML');
-    entry = new URL(script.getAttribute('src'), baseUrl).pathname;
+    if (!script && !documentScriptsMode) throw new Error('no module script entry in HTML');
+    if (script) entry = new URL(script.getAttribute('src'), baseUrl).pathname;
   }
   mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
-  const mod = await instantiateModule(entry);
-  await mod.evaluate();
+  if (entry) {
+    const mod = await instantiateModule(entry);
+    await mod.evaluate();
+  }
 } catch (error) {
   moduleError = error instanceof Error ? { message: error.message, stack: error.stack } : { message: String(error) };
 }
@@ -1518,6 +1611,7 @@ for (let round = 0; round < 4; round += 1) {
   await new Promise((resolve) => queueMicrotask(resolve));
 }
 
+documentScriptObserver?.disconnect();
 const elements = serializeElements();
 const images = elements
   .filter((element) => element.tag === 'img' && element.image)
@@ -1543,6 +1637,14 @@ const result = {
     reads: measurementReads,
   },
   timerDrain,
+  documentScripts: documentScriptsMode
+    ? {
+        ...documentScriptMutations,
+        executedInlineScriptCount: documentScriptCounts.inline,
+        executedExternalScriptCount: documentScriptCounts.external,
+        failures: documentScriptFailures,
+      }
+    : undefined,
   metrics: {
     wallMs: Math.round((performance.now() - started) * 100) / 100,
     rssBytes: process.memoryUsage().rss,

@@ -198,6 +198,9 @@ impl Renderer for BrowserlessRenderer {
         if let Some(measurements) = &job.measurement_feedback {
             command.arg("--measurements").arg(measurements);
         }
+        if job.document_scripts {
+            command.arg("--document-scripts");
+        }
         command
             .current_dir(&job.artifact_root)
             .stdin(Stdio::null())
