@@ -446,7 +446,7 @@ function auditAlpha(value: number): string {
 function auditColorCss(text: string): string | null {
   const channels = colorChannels(text);
   if (!channels) return null;
-  const [r, g, b, a = 1] = channels.map((channel) => Math.round(channel * 255));
+  const [r, g, b] = channels.map((channel) => Math.round(channel * 255));
   const alpha = channels[3] ?? 1;
   if (alpha >= 0.999) return `rgb(${r}, ${g}, ${b})`;
   return `rgba(${r}, ${g}, ${b}, ${auditAlpha(alpha)})`;
