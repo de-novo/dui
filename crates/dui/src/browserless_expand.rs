@@ -299,6 +299,7 @@ fn html_attributes(tag: &str) -> Vec<(String, String)> {
             cursor += 1;
         }
         if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            attributes.push((name, String::new()));
             continue;
         }
         cursor += 1;

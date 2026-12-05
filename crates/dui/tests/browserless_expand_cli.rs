@@ -390,6 +390,46 @@ fn static_document_scripts_that_add_elements_fail_closed() {
 }
 
 #[test]
+fn static_document_executes_inline_scripts_with_javascript_mime_types() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// the external file is unused by this inline-script fixture",
+        r#"<script type="application/javascript">document.querySelector('#tab').textContent = 'Inline MIME script executed';</script>"#,
+    );
+    let out = directory.path().join("static-inline-mime.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("Inline MIME script executed"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_deferred_classic_scripts_fail_closed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "document.querySelector('#tab').textContent = 'deferred script executed';",
+        r#"<script src="./site.js" defer></script>"#,
+    );
+    let out = directory.path().join("static-deferred.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("no proven execution order")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
 fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(directory.path(), "while (true) {}");

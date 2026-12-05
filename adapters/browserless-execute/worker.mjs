@@ -1386,8 +1386,7 @@ const documentScriptFailures = [];
 const documentScriptCounts = { inline: 0, external: 0 };
 function executeInlineScript(script) {
   if (executedScripts.has(script)) return;
-  const type = (script.getAttribute('type') ?? '').trim().toLowerCase();
-  if (type && !['text/javascript', 'javascript'].includes(type)) return;
+  if (!executableClassicScript(script)) return;
   executedScripts.add(script);
   try {
     window.eval(script.textContent ?? '');
@@ -1495,8 +1494,7 @@ function shellHasServerMarkup() {
   return false;
 }
 function executableDataScript(script) {
-  const type = (script.getAttribute('type') ?? '').trim().toLowerCase();
-  return !script.src && (!type || type === 'text/javascript' || type === 'javascript');
+  return !script.src && executableClassicScript(script);
 }
 function inlineScriptData(script) {
   return !script.src && (script.textContent ?? '').trim() !== '';
