@@ -314,7 +314,6 @@ function confidence(score: number, tagMatch: boolean): number {
   return Math.max(0, Math.min(1, raw));
 }
 
-
 function classFrequency(elements: AlignmentElement[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const element of elements) {
@@ -334,7 +333,8 @@ function independentIdentityEvidence(
   if (a.testId && b.testId && a.testId === b.testId) return true;
   if (textScore(a, b).score >= 2) return true;
   for (const key of ATTRIBUTE_KEYS) {
-    if (a.attributes[key] && b.attributes[key] && a.attributes[key] === b.attributes[key]) return true;
+    if (a.attributes[key] && b.attributes[key] && a.attributes[key] === b.attributes[key])
+      return true;
   }
   const right = new Set(b.classes);
   return a.classes.some(

@@ -220,7 +220,9 @@ test("audit does not align opaque package component nodes as DOM elements", () =
                     tag: "span",
                     style: [],
                     props: {},
-                    children: [{ kind: "text", parts: [{ kind: "literal", value: "visible label" }] }],
+                    children: [
+                      { kind: "text", parts: [{ kind: "literal", value: "visible label" }] },
+                    ],
                   },
                 ],
               },
@@ -233,7 +235,14 @@ test("audit does not align opaque package component nodes as DOM elements", () =
       viewport: { width: 390, height: 844 },
       elements: [
         { index: 0, tag: "html", xpath: "/html[1]", rendered: true, text: {} },
-        { index: 1, tag: "body", xpath: "/html[1]/body[1]", rendered: true, text: {}, computed: {} },
+        {
+          index: 1,
+          tag: "body",
+          xpath: "/html[1]/body[1]",
+          rendered: true,
+          text: {},
+          computed: {},
+        },
         {
           index: 2,
           tag: "span",
@@ -249,7 +258,17 @@ test("audit does not align opaque package component nodes as DOM elements", () =
     const script = resolve(import.meta.dirname, "audit-chrome-oracle.mts");
     const result = spawnSync(
       process.execPath,
-      [script, "--model", modelPath, "--component", "test#Root", "--chrome", chromePath, "--out", outPath],
+      [
+        script,
+        "--model",
+        modelPath,
+        "--component",
+        "test#Root",
+        "--chrome",
+        chromePath,
+        "--out",
+        outPath,
+      ],
       { encoding: "utf8" },
     );
     assert.equal(result.status, 0, result.stderr);
