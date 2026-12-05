@@ -10,6 +10,8 @@
 
 > 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
 
+> 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
+
 > 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。

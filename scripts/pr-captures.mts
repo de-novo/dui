@@ -76,22 +76,37 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   }
   // Large reports contain render trees and can exceed a subprocess pipe buffer.
   const file = join(stage, "capture.json");
-  const fd = openSync(file, "w");
-  let run;
-  try {
-    run = spawnSync(binary, ["run", project], {
-      cwd: root,
-      env,
-      stdio: ["ignore", fd, "inherit"],
-    });
-  } finally {
-    closeSync(fd);
-  }
-  if (run.error) throw run.error;
-  const { output, error, cells } = JSON.parse(readFileSync(file, "utf8"));
+  const runCapture = (args: string[]) => {
+    const fd = openSync(file, "w");
+    try {
+      const run = spawnSync(binary, args, {
+        cwd: root,
+        env,
+        stdio: ["ignore", fd, "inherit"],
+      });
+      if (run.error) throw run.error;
+      return {
+        run,
+        payload: JSON.parse(readFileSync(file, "utf8")) as {
+          output?: unknown;
+          error?: unknown;
+          reason?: unknown;
+          cells?: unknown;
+        },
+      };
+    } finally {
+      closeSync(fd);
+    }
+  };
+  // A project whose default source map intentionally differs from its runnable capture
+  // host can commit an explicit capture profile without changing `dui map` discovery.
+  const profile = join(project, "dui.capture.json");
+  const args = existsSync(profile) ? ["run", project, profile] : ["run", project];
+  const { run, payload } = runCapture(args);
+  const { output, error, reason, cells } = payload;
   if (run.status !== 0 && run.status !== 5)
     throw new Error(
-      `Capture at ${sha} exited with ${run.status ?? run.signal}: ${String(error ?? "no archive").slice(0, 600)}`,
+      `Capture at ${sha} exited with ${run.status ?? run.signal}: ${String(error ?? reason ?? "no archive").slice(0, 600)}`,
     );
   if (typeof output !== "string") throw new Error("Capture produced no archive");
   const snapshot = JSON.parse(readFileSync(join(output, "snapshot.json"), "utf8"));

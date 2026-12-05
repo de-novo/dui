@@ -26,6 +26,24 @@ pub struct TextMeasure {
     pub ascent: f64,
 }
 
+/// Font-derived lengths in CSS pixels for one computed text style. Every field is
+/// optional: a measurer that cannot prove a metric leaves it unknown rather than
+/// approximating it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FontMetrics {
+    /// Advance width of U+0030 DIGIT ZERO (`ch`).
+    pub zero_advance: Option<f64>,
+    /// Font x-height (`ex`).
+    pub x_height: Option<f64>,
+    /// Font cap height (`cap`).
+    pub cap_height: Option<f64>,
+    /// Advance width of U+6C34 CJK UNIFIED IDEOGRAPH WATER (`ic`).
+    pub water_advance: Option<f64>,
+    /// The normal line height the measurer uses for this font.
+    pub normal_line_height: Option<f64>,
+}
+
 pub trait TextMeasurer {
     fn measure(
         &mut self,
@@ -49,6 +67,12 @@ pub trait TextMeasurer {
     /// CSS line-height and of the shaped text.
     fn first_available_font_metrics(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
         None
+    }
+
+    /// Font-relative unit metrics for the same font data used by text measurement.
+    /// Implementations leave metrics they cannot prove as `None`.
+    fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
+        FontMetrics::default()
     }
 }
 
@@ -83,6 +107,17 @@ impl DeterministicTextMeasurer {
 }
 
 impl TextMeasurer for DeterministicTextMeasurer {
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        let size = style.font.size.max(0.0);
+        FontMetrics {
+            zero_advance: Some(size * self.glyph_width_ratio),
+            x_height: None,
+            cap_height: None,
+            water_advance: Some(size * self.wide_glyph_width_ratio),
+            normal_line_height: Some((size * 1.2).max(size)),
+        }
+    }
+
     fn measure(
         &mut self,
         text: &str,

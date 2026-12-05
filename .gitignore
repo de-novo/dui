@@ -3,6 +3,10 @@
 /node_modules/
 /fixtures/*/node_modules/
 /fixtures/*/target/
+/fixtures/declared-entry/js/app.js
+/fixtures/declared-entry/js/item.js
+/fixtures/declared-entry/js/nav.js
+/fixtures/declared-entry/js/bundle.js
 /packages/*/node_modules/
 /apps/canvas/node_modules/
 /apps/canvas/dist/

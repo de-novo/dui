@@ -1,0 +1,7 @@
+{
+  "host": "command",
+  "command": "npm run build && exec node ./serve.js",
+  "widths": [375, 1280],
+  "readySelector": "main h1",
+  "scenarios": [{ "path": "/#/active" }, { "path": "/#/completed" }]
+}

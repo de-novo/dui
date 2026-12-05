@@ -1,5 +1,8 @@
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
-use crate::style::{ComputedStyle, LayoutEnvironment, compute_style, value_length_px};
+use crate::style::{
+    ComputedStyle, FontUnitMetrics, LayoutEnvironment, compute_style, font_relative_unit,
+    value_length_px,
+};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -171,6 +174,7 @@ struct Record {
     order: i64,
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
+    font: FontUnitMetrics,
     positioned: bool,
     position: Option<String>,
     transformed: bool,
@@ -186,6 +190,8 @@ struct Builder<'a> {
     table_row_column: Option<usize>,
     table_roles: BTreeMap<u64, TableRole>,
     child_item_context: Vec<bool>,
+    root_line_height: Option<f64>,
+    root_element_seen: bool,
 }
 
 fn keyword(
@@ -462,6 +468,12 @@ impl<'a> CalcParser<'a> {
                 "sp" => Some(sm::LengthUnit::Sp),
                 "rem" => Some(sm::LengthUnit::Rem),
                 "em" => Some(sm::LengthUnit::Em),
+                "rlh" => Some(sm::LengthUnit::Rlh),
+                "cap" => Some(sm::LengthUnit::Cap),
+                "ch" => Some(sm::LengthUnit::Ch),
+                "ex" => Some(sm::LengthUnit::Ex),
+                "ic" => Some(sm::LengthUnit::Ic),
+                "lh" => Some(sm::LengthUnit::Lh),
                 "pt" => Some(sm::LengthUnit::Pt),
                 "vw" => Some(sm::LengthUnit::Vw),
                 "svw" => Some(sm::LengthUnit::Svw),
@@ -651,12 +663,12 @@ fn calc_operators_have_required_whitespace(text: &str) -> bool {
     true
 }
 
-fn parse_calc_length(
+fn parse_calc_length_parts(
     text: &str,
     env: LayoutEnvironment,
     font_size: f64,
     percent_basis: f64,
-) -> Option<f64> {
+) -> Option<(f64, f64)> {
     let trimmed = text.trim();
     if !calc_operators_have_required_whitespace(trimmed) {
         return None;
@@ -675,6 +687,17 @@ fn parse_calc_length(
     let expr = CalcParser::new(inner, env, font_size).finish()?;
     let value = eval_calc(&expr, percent_basis)?;
     let (px, percent) = value.length()?;
+    (px.is_finite() && percent.is_finite()).then_some((px, percent))
+}
+
+#[cfg(test)]
+fn parse_calc_length(
+    text: &str,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_basis: f64,
+) -> Option<f64> {
+    let (px, percent) = parse_calc_length_parts(text, env, font_size, percent_basis)?;
     let resolved = px + percent * percent_basis / 100.0;
     resolved.is_finite().then_some(resolved)
 }
@@ -908,6 +931,256 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
         },
         line_height,
         white_space,
+    }
+}
+
+fn font_environment(
+    style: &mut ComputedStyle,
+    inherited: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+    root_line_height: Option<f64>,
+    is_root: bool,
+) -> (LayoutEnvironment, Option<f64>) {
+    // Font-relative units in `font-size` are relative to the parent's font. The
+    // inherited computed style carries the parent's font family/weight/size inputs.
+    let parent_text = text_style(inherited, env);
+    let parent_metrics = measurer.font_metrics(&parent_text);
+    let parent_line_height = parent_text
+        .line_height
+        .or(parent_metrics.normal_line_height);
+    let mut parent_env = env;
+    parent_env.font =
+        FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
+
+    if let Some(value) = style.values.get(&sm::StyleProperty::FontSize).cloned()
+        && let Some(px) = value_length_px(
+            &value,
+            parent_env,
+            parent_text.font.size,
+            parent_text.font.size,
+        )
+    {
+        // Computed font sizes are absolute lengths. Freezing the winning value here both
+        // prevents font-relative units from being reinterpreted against the element's own
+        // metrics later and keeps inheritance from applying `em` a second time.
+        style.values.insert(
+            sm::StyleProperty::FontSize,
+            sm::StyleValue::Length {
+                value: px,
+                unit: sm::LengthUnit::Px,
+            },
+        );
+    }
+    let size_probe = text_style(style, parent_env);
+    let mut metrics_style = size_probe.clone();
+    metrics_style.line_height = None;
+    let own_metrics = measurer.font_metrics(&metrics_style);
+
+    // Resolve line-height against the element's own font. `lh` itself is circular in
+    // the line-height property, so it stays unknown in this probe.
+    let mut line_env = env;
+    line_env.font = FontUnitMetrics::from_font_metrics(own_metrics, None, root_line_height);
+    if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
+        && !matches!(value, sm::StyleValue::Number { .. })
+        && !matches!(value, sm::StyleValue::Keyword { .. })
+        && let Some(px) =
+            value_length_px(&value, line_env, size_probe.font.size, size_probe.font.size)
+    {
+        // Length line-heights compute to absolute lengths; number line-heights stay
+        // numbers so descendants inherit the factor rather than the parent's pixels.
+        style.values.insert(
+            sm::StyleProperty::LineHeight,
+            sm::StyleValue::Length {
+                value: px,
+                unit: sm::LengthUnit::Px,
+            },
+        );
+    }
+    let line_probe = text_style(style, line_env);
+    let line_height = line_probe.line_height.or(own_metrics.normal_line_height);
+    let resolved_root_line_height = if is_root {
+        line_height.or(root_line_height)
+    } else {
+        root_line_height
+    };
+
+    let mut out = env;
+    out.font =
+        FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    (out, line_height)
+}
+
+fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
+    if !font_relative_unit(length.unit) {
+        return false;
+    }
+    match length.unit {
+        sm::LengthUnit::Ch => font.ch.is_none(),
+        sm::LengthUnit::Ex => font.ex.is_none(),
+        sm::LengthUnit::Cap => font.cap.is_none(),
+        sm::LengthUnit::Ic => font.ic.is_none(),
+        sm::LengthUnit::Lh => font.lh.is_none(),
+        sm::LengthUnit::Rlh => font.rlh.is_none(),
+        sm::LengthUnit::Vw
+        | sm::LengthUnit::Vh
+        | sm::LengthUnit::Svw
+        | sm::LengthUnit::Svh
+        | sm::LengthUnit::Lvw
+        | sm::LengthUnit::Lvh
+        | sm::LengthUnit::Dvw
+        | sm::LengthUnit::Dvh
+        | sm::LengthUnit::Vmin
+        | sm::LengthUnit::Vmax
+        | sm::LengthUnit::Px
+        | sm::LengthUnit::Rem
+        | sm::LengthUnit::Em
+        | sm::LengthUnit::Percent
+        | sm::LengthUnit::Pt
+        | sm::LengthUnit::Dp
+        | sm::LengthUnit::Sp => false,
+    }
+}
+
+fn track_has_unknown_font_metric(track: &sm::GridTrack, font: FontUnitMetrics) -> bool {
+    match track {
+        sm::GridTrack::Length(length) => length_metric_unknown(length, font),
+        sm::GridTrack::Fraction(_) | sm::GridTrack::Keyword(_) => false,
+        sm::GridTrack::MinMax(track) => {
+            track_has_unknown_font_metric(&track.min, font)
+                || track_has_unknown_font_metric(&track.max, font)
+        }
+    }
+}
+
+fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) -> bool {
+    match value {
+        sm::StyleValue::Length { value, unit } => length_metric_unknown(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            font,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            length_metric_unknown(min, font)
+                || length_metric_unknown(preferred, font)
+                || length_metric_unknown(max, font)
+        }
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .is_some_and(|value| value_has_unknown_font_metric(value, font)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .is_some_and(|value| value_has_unknown_font_metric(value, font)),
+        sm::StyleValue::Tracks { tracks } => tracks
+            .iter()
+            .any(|track| track_has_unknown_font_metric(track, font)),
+        sm::StyleValue::Transforms { operations } => {
+            operations.iter().any(|operation| match operation {
+                sm::TransformOperation::Translate(translate) => {
+                    length_metric_unknown(&translate.translate.x, font)
+                        || length_metric_unknown(&translate.translate.y, font)
+                }
+                sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
+            })
+        }
+        sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Number { .. } => false,
+    }
+}
+
+fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'static str> {
+    fn length_unit(length: &sm::Length, font: FontUnitMetrics) -> Option<&'static str> {
+        if !length_metric_unknown(length, font) {
+            return None;
+        }
+        Some(match length.unit {
+            sm::LengthUnit::Ch => "ch",
+            sm::LengthUnit::Ex => "ex",
+            sm::LengthUnit::Cap => "cap",
+            sm::LengthUnit::Ic => "ic",
+            sm::LengthUnit::Lh => "lh",
+            sm::LengthUnit::Rlh => "rlh",
+            sm::LengthUnit::Vw
+            | sm::LengthUnit::Vh
+            | sm::LengthUnit::Svw
+            | sm::LengthUnit::Svh
+            | sm::LengthUnit::Lvw
+            | sm::LengthUnit::Lvh
+            | sm::LengthUnit::Dvw
+            | sm::LengthUnit::Dvh
+            | sm::LengthUnit::Vmin
+            | sm::LengthUnit::Vmax
+            | sm::LengthUnit::Px
+            | sm::LengthUnit::Rem
+            | sm::LengthUnit::Em
+            | sm::LengthUnit::Percent
+            | sm::LengthUnit::Pt
+            | sm::LengthUnit::Dp
+            | sm::LengthUnit::Sp => return None,
+        })
+    }
+    match value {
+        sm::StyleValue::Length { value, unit } => length_unit(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            font,
+        ),
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => length_unit(min, font)
+            .or_else(|| length_unit(preferred, font))
+            .or_else(|| length_unit(max, font)),
+        sm::StyleValue::Token { resolved, .. } => resolved
+            .as_deref()
+            .and_then(|value| unknown_unit_name(value, font)),
+        sm::StyleValue::Unresolved { refinement, .. } => refinement
+            .as_deref()
+            .and_then(|value| unknown_unit_name(value, font)),
+        sm::StyleValue::Tracks { .. } | sm::StyleValue::Transforms { .. } => {
+            // Compound values are rejected as a whole; the exact unit is useful but not
+            // essential evidence, so use the generic font-relative label here.
+            value_has_unknown_font_metric(value, font).then_some("font-relative")
+        }
+        sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Number { .. } => None,
+    }
+}
+
+fn mark_unknown_font_metrics(style: &mut ComputedStyle, font: FontUnitMetrics) {
+    let unknown = style
+        .values
+        .iter()
+        .filter(|(_, value)| value_has_unknown_font_metric(value, font))
+        .map(|(property, _)| *property)
+        .collect::<Vec<_>>();
+    for property in unknown {
+        let Some(value) = style.values.remove(&property) else {
+            continue;
+        };
+        let name = serde_json::to_string(&property)
+            .unwrap_or_else(|_| "style".to_owned())
+            .trim_matches('"')
+            .to_owned();
+        let unit = unknown_unit_name(&value, font).unwrap_or("font-relative");
+        style.unresolved_values.insert(property, value);
+        let message = format!("{name}: font metric {unit} is unknown");
+        if !style.unresolved.contains(&message) {
+            style.unresolved.push(message);
+        }
     }
 }
 
@@ -2571,6 +2844,7 @@ impl<'a> Builder<'a> {
                 .round() as i64,
             unresolved_values: style.unresolved_values.clone(),
             font_size,
+            font: self.env.font,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -2772,6 +3046,7 @@ impl<'a> Builder<'a> {
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
+            font: self.env.font,
             positioned: false,
             position: None,
             transformed: false,
@@ -2832,6 +3107,7 @@ impl<'a> Builder<'a> {
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
+            font: self.env.font,
             positioned: false,
             position: None,
             transformed: false,
@@ -2935,6 +3211,22 @@ impl<'a> Builder<'a> {
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
         let mut style = compute_style(&element.style, inherited, self.env);
+        let parent_env = self.env;
+        let is_root = !self.root_element_seen;
+        self.root_element_seen = true;
+        let (element_env, element_line_height) = font_environment(
+            &mut style,
+            inherited,
+            parent_env,
+            self.measurer,
+            self.root_line_height,
+            is_root,
+        );
+        if is_root && element_line_height.is_some() {
+            self.root_line_height = element_line_height;
+        }
+        self.env = element_env;
+        mark_unknown_font_metrics(&mut style, self.env.font);
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
             return Vec::new();
@@ -2943,7 +3235,7 @@ impl<'a> Builder<'a> {
             let text_style = text_style(&style, self.env);
             let text = select_measure_text(element, &text_style, self.measurer);
             let align = keyword(&style.values, sm::StyleProperty::TextAlign).map(str::to_owned);
-            return vec![self.leaf_with_measure_insets(
+            let node = self.leaf_with_measure_insets(
                 element.id.clone(),
                 "element".to_owned(),
                 Some(element.tag.clone()),
@@ -2959,7 +3251,9 @@ impl<'a> Builder<'a> {
                     width: 17.0,
                     height: 2.0,
                 },
-            )];
+            );
+            self.env = parent_env;
+            return vec![node];
         }
         if role == Some(TableRole::Row)
             && let Some(table_context) = &self.table_columns
@@ -3151,6 +3445,7 @@ impl<'a> Builder<'a> {
                 .round() as i64,
             unresolved_values: style.unresolved_values.clone(),
             font_size: text_style(&style, self.env).font.size,
+            font: self.env.font,
             positioned: !matches!(
                 keyword(&style.values, sm::StyleProperty::Position),
                 None | Some("static")
@@ -3178,6 +3473,7 @@ impl<'a> Builder<'a> {
         if let Some(previous) = previous_table {
             self.table_columns = previous;
         }
+        self.env = parent_env;
         vec![node]
     }
 }
@@ -3535,10 +3831,14 @@ fn absolute_box(
     let mut x = offset_x + f64::from(layout.location.x);
     let mut y = offset_y + f64::from(layout.location.y);
     if let Some(length) = &record.translate_x {
-        x += crate::style::length_px_public(length, 16.0, width);
+        if let Some(px) = crate::style::length_px_public(length, 16.0, width) {
+            x += px;
+        }
     }
     if let Some(length) = &record.translate_y {
-        y += crate::style::length_px_public(length, 16.0, height);
+        if let Some(px) = crate::style::length_px_public(length, 16.0, height) {
+            y += px;
+        }
     }
     let mut out = BoxNode {
         id: record.model_id.clone(),
@@ -4210,11 +4510,13 @@ fn resolve_absolute_percentage_calcs(
 ) -> Result<bool, LayoutError> {
     let mut updates = Vec::new();
     for (index, record) in builder.records.iter().enumerate() {
-        if record.position.as_deref() != Some("absolute") || record.unresolved_values.is_empty() {
+        let absolute = record.position.as_deref() == Some("absolute");
+        if record.unresolved_values.is_empty() {
             continue;
         }
-        let (basis_width, basis_height) = if let Some(parent_index) =
-            absolute_containing_block_index(&builder.records, index)
+        let (basis_width, basis_height) = if !absolute {
+            (Some(0.0), Some(0.0))
+        } else if let Some(parent_index) = absolute_containing_block_index(&builder.records, index)
         {
             let parent = &builder.records[parent_index];
             let layout = builder
@@ -4251,10 +4553,21 @@ fn resolve_absolute_percentage_calcs(
             let Some(basis) = basis.filter(|basis| basis.is_finite()) else {
                 continue;
             };
-            let Some(px) = parse_calc_length(text, builder.env, record.font_size, basis) else {
+            let mut record_env = builder.env;
+            record_env.font = record.font;
+            let Some((px, percent)) =
+                parse_calc_length_parts(text, record_env, record.font_size, basis)
+            else {
                 continue;
             };
-            updates.push((record.taffy, *property, px));
+            if !absolute && percent != 0.0 {
+                continue;
+            }
+            let resolved = px + percent * basis / 100.0;
+            if !resolved.is_finite() {
+                continue;
+            }
+            updates.push((record.taffy, *property, resolved));
         }
     }
     if updates.is_empty() {
@@ -4334,6 +4647,7 @@ pub fn layout_model(
         root_font_size,
         font_scale: input.font_scale.unwrap_or(1.0),
         dark,
+        font: FontUnitMetrics::default(),
     };
     let mut document_values = ComputedStyle::default();
     if let Some(document) = &model.document_style {
@@ -4354,6 +4668,8 @@ pub fn layout_model(
         table_row_column: None,
         table_roles: BTreeMap::new(),
         child_item_context: Vec::new(),
+        root_line_height: None,
+        root_element_seen: false,
     };
     builder.tree.disable_rounding();
     let roots = builder.build_node(&component.root, &document_values, None);
@@ -4524,6 +4840,10 @@ mod tests {
         }
     }
 
+    fn length(value: f64, unit: sm::LengthUnit) -> sm::StyleValue {
+        sm::StyleValue::Length { value, unit }
+    }
+
     fn displayed(mut element: sm::Element, display: &str) -> sm::Element {
         element
             .style
@@ -4627,6 +4947,175 @@ mod tests {
                 )),
             ],
         )
+    }
+
+    #[test]
+    fn font_relative_lengths_resolve_from_measurer_metrics() {
+        let mut wide = element("ch-width", "div", Vec::new());
+        wide.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(10.0, sm::LengthUnit::Ch),
+        ));
+        wide.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(2.0, sm::LengthUnit::Lh),
+        ));
+        let mut water = element("ic-width", "div", Vec::new());
+        water.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(3.0, sm::LengthUnit::Ic),
+        ));
+        water
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(wide), sm::Node::Element(water)],
+        );
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let ch = box_by_id(&tree, "ch-width");
+        assert!((ch.width - 52.0).abs() < 0.001, "{ch:?}");
+        assert!((ch.height - 24.0).abs() < 0.001, "{ch:?}");
+        let ic = box_by_id(&tree, "ic-width");
+        assert!((ic.width - 30.0).abs() < 0.001, "{ic:?}");
+    }
+
+    #[test]
+    fn root_line_height_unit_uses_the_root_computed_line_height() {
+        let mut child = element("rlh-width", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(2.0, sm::LengthUnit::Rlh),
+        ));
+        child
+            .style
+            .push(declaration(sm::StyleProperty::Height, px(1.0)));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        root.style
+            .push(declaration(sm::StyleProperty::LineHeight, px(15.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "rlh-width");
+        assert!((child.width - 30.0).abs() < 0.001, "{child:?}");
+    }
+
+    #[test]
+    fn percentless_font_calc_resolves_after_layout() {
+        let mut child = element("calc-ch", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(2ch + 4px)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-ch");
+        assert!((child.width - 14.4).abs() < 0.001, "{child:?}");
+        assert!(child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn percent_font_calc_stays_unresolved_for_normal_flow() {
+        let mut child = element("calc-percent", "div", Vec::new());
+        child.style.extend([
+            declaration(
+                sm::StyleProperty::Width,
+                sm::StyleValue::Unresolved {
+                    reason: "test unresolved calc".to_owned(),
+                    text: "calc(100% - 2ch)".to_owned(),
+                    refinement: None,
+                },
+            ),
+            declaration(sm::StyleProperty::Height, px(1.0)),
+        ]);
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "calc-percent");
+        assert!(!child.unresolved.is_empty(), "{child:?}");
+    }
+
+    #[test]
+    fn unknown_font_metrics_stay_unknown() {
+        let mut child = element("unknown-ex", "div", Vec::new());
+        child.style.push(declaration(
+            sm::StyleProperty::Width,
+            length(4.0, sm::LengthUnit::Ex),
+        ));
+        child.style.push(declaration(
+            sm::StyleProperty::Height,
+            length(4.0, sm::LengthUnit::Cap),
+        ));
+        let root = element("root", "div", vec![sm::Node::Element(child)]);
+        let tree = layout_test_tree(root);
+        let child = box_by_id(&tree, "unknown-ex");
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "width: font metric ex is unknown"),
+            "{child:?}"
+        );
+        assert!(
+            child
+                .unresolved
+                .iter()
+                .any(|entry| entry == "height: font metric cap is unknown"),
+            "{child:?}"
+        );
+    }
+
+    #[test]
+    fn font_size_ch_uses_parent_metrics_and_computes_to_absolute_length() {
+        let mut grandchild = element("grandchild", "div", vec![text("grandchild-text", "x")]);
+        grandchild
+            .style
+            .push(declaration(sm::StyleProperty::FontSize, keyword("inherit")));
+        let mut child = element("child", "div", vec![sm::Node::Element(grandchild)]);
+        child.style.push(declaration(
+            sm::StyleProperty::FontSize,
+            length(2.0, sm::LengthUnit::Ch),
+        ));
+        let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+        root.style
+            .push(declaration(sm::StyleProperty::FontSize, px(10.0)));
+        let tree = layout_test_tree(root);
+        let grandchild = box_by_id(&tree, "grandchild");
+        let size = grandchild.text_lines[0].style.font.size;
+        assert!((size - 10.4).abs() < 0.001, "{grandchild:?}");
+    }
+
+    #[test]
+    fn calc_parser_resolves_font_relative_units_with_element_metrics() {
+        let env = LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            dark: false,
+            font: FontUnitMetrics {
+                ch: Some(5.2),
+                ex: None,
+                cap: None,
+                ic: Some(10.0),
+                lh: Some(12.0),
+                rlh: Some(15.0),
+            },
+        };
+        let px = parse_calc_length("calc(10ch + 2px)", env, 10.0, 0.0).expect("calc");
+        assert!((px - 54.0).abs() < 0.001);
+        assert_eq!(parse_calc_length("calc(1ex + 2px)", env, 10.0, 0.0), None);
     }
 
     #[test]
@@ -4938,6 +5427,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let mut measurer = NormalMetricsMeasurer;
         let (_, tokens) =
@@ -4960,6 +5450,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let mut measurer = DeterministicTextMeasurer::default();
         let (items, tokens) =
@@ -5001,6 +5492,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let mut measurer = DeterministicTextMeasurer::default();
         let (items, tokens) =
@@ -5059,6 +5551,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
@@ -5140,6 +5633,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
@@ -5173,6 +5667,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let empty = ComputedStyle {
             values: BTreeMap::new(),
@@ -5241,6 +5736,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let mut measurer = DeterministicTextMeasurer::default();
         let columns = measure_table_columns(&table, &inherited, env, &mut measurer);
@@ -5477,6 +5973,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         assert!(!inline_level(&circle, &inherited, env));
     }
@@ -5541,6 +6038,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         assert!(inline_level(&sm::Node::Element(inner), &inherited, env));
     }
@@ -5584,6 +6082,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         let track = sm::GridTrack::MinMax(sm::MinMaxTrack {
             min: Box::new(sm::GridTrack::Length(sm::Length {
@@ -5659,6 +6158,7 @@ mod tests {
             root_font_size: 16.0,
             font_scale: 1.0,
             dark: false,
+            font: FontUnitMetrics::default(),
         };
         assert_eq!(
             parse_calc_length("calc(100% - 1.5rem)", env, 16.0, 200.0),
