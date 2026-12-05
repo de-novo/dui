@@ -614,3 +614,100 @@ test("modeled body container preserves #421 root font sizing and rem isolation a
   assert.match(res.markup, /\.dui-document-body\{color:#f4f4f6\}/);
   assert.match(res.markup, /data-model-node="Font@0\.0" style="width:80px"/);
 });
+
+test("modeled transforms use their paint order and proven origin", () => {
+  const model = modelWithRoot({
+    id: "Transform@0",
+    kind: "element",
+    tag: "body",
+    children: [
+      {
+        id: "Transform@0.0",
+        kind: "element",
+        tag: "div",
+        style: [
+          {
+            property: "transform",
+            value: {
+              kind: "transforms",
+              operations: [
+                { scale: { x: 0.5, y: 0.5 } },
+                {
+                  translate: {
+                    x: { value: 10, unit: "px" },
+                    y: { value: 20, unit: "px" },
+                  },
+                },
+                { rotate: { degrees: 15 } },
+              ],
+            },
+            from: { text: "transform: translate(10px, 20px) rotate(15deg) scale(0.5);" },
+          },
+          {
+            property: "transformOriginX",
+            value: { kind: "length", value: 0, unit: "px" },
+            from: { text: "transform-origin: 0 0;" },
+          },
+          {
+            property: "transformOriginY",
+            value: { kind: "length", value: 0, unit: "px" },
+            from: { text: "transform-origin: 0 0;" },
+          },
+        ],
+        children: [
+          {
+            id: "Transform@0.0.0",
+            kind: "text",
+            parts: [{ kind: "literal", value: "Positioned" }],
+          },
+        ],
+      },
+    ],
+  });
+
+  const res = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  assert.deepEqual(res.unresolved, []);
+  assert.match(res.markup, /transform-origin:0px 0px/);
+  assert.match(res.markup, /transform:rotate\(15deg\) translate\(10px, 20px\) scale\(0\.5, 0\.5\)/);
+});
+
+test("a transform with an unproven origin stays unpainted", () => {
+  const model = modelWithRoot({
+    id: "TransformOrigin@0",
+    kind: "element",
+    tag: "body",
+    children: [
+      {
+        id: "TransformOrigin@0.0",
+        kind: "element",
+        tag: "div",
+        style: [
+          {
+            property: "transform",
+            value: {
+              kind: "transforms",
+              operations: [
+                {
+                  translate: {
+                    x: { value: 10, unit: "px" },
+                    y: { value: 20, unit: "px" },
+                  },
+                },
+              ],
+            },
+            from: { text: "transform: translate(10px, 20px);" },
+          },
+          {
+            property: "transformOriginX",
+            value: { kind: "unresolved", text: "var(--origin)", reason: "unproven" },
+            from: { text: "transform-origin: var(--origin) 0;" },
+          },
+        ],
+      },
+    ],
+  });
+
+  const res = withMockDom(() => drawModel(model, "src/Page.tsx#Page", { width: 390 }));
+  assert.doesNotMatch(res.markup, /transform:translate\(10px, 20px\)/);
+  assert.ok(res.unresolved.some((entry) => entry.includes("transform: translate(10px, 20px);")));
+});
