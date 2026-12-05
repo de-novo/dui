@@ -1265,6 +1265,8 @@ export function ScreenMap({
                 <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
                   <path
                     className="react-flow__edge-path"
+                    data-source={edge.source}
+                    data-target={edge.target}
                     d={edge.path}
                     fill="none"
                     style={{
@@ -1294,6 +1296,8 @@ export function ScreenMap({
                 <g key={edge.id} className={`react-flow__edge${edge.focused ? " edge-focus" : ""}`}>
                   <path
                     className="react-flow__edge-path"
+                    data-source={edge.source}
+                    data-target={edge.target}
                     d={edge.path}
                     fill="none"
                     style={{
