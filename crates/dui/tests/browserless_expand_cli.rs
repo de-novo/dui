@@ -294,6 +294,58 @@ fn html_shell_module_scripts_execute_in_document_order() {
 }
 
 #[test]
+fn circular_module_chunks_finish_linking_and_execute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "// replaced below");
+    fs::write(
+        directory.path().join("project/dist/assets/index.js"),
+        "import { report } from './shared-a.js'; const root = document.createElement('main'); root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard'); root.id = 'executed-card'; root.textContent = report(); document.body.appendChild(root);",
+    )
+    .expect("circular entry");
+    fs::write(
+        directory.path().join("project/dist/assets/shared-a.js"),
+        "import { readB } from './shared-b.js'; export const a = 'a'; export function report() { return `circular ${readB()}`; }",
+    )
+    .expect("shared chunk a");
+    fs::write(
+        directory.path().join("project/dist/assets/shared-b.js"),
+        "import { a } from './shared-a.js'; export function readB() { return `linked ${a}`; }",
+    )
+    .expect("shared chunk b");
+    let out = directory.path().join("circular-module-executed.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{}",
+        response["execution"]["reason"]
+    );
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("circular linked a"), "{expanded}");
+}
+
+#[test]
+fn missing_client_html_shell_reports_client_only_boundary() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), "// no html shell will remain");
+    fs::remove_file(directory.path().join("project/dist/index.html")).expect("remove html shell");
+    let out = directory.path().join("missing-html.json");
+    let (response, stderr) = run_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| {
+                reason.contains("no HTML shell was found in the client build output")
+                    && reason.contains("execution is client-only")
+            }),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
 fn evidenced_static_html_fragment_executes_document_module_scripts() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(

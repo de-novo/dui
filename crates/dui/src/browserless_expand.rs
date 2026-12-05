@@ -2886,7 +2886,7 @@ pub fn prepare_model(
         &base_url,
     ) else {
         return Ok(fallback(
-            "execution-input-missing: no HTML shell was found in the client build output".into(),
+            "execution-input-missing: no HTML shell was found in the client build output; server build output was not inspected because execution is client-only".into(),
         ));
     };
     let explicit_client_entry = options.module.is_some()

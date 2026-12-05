@@ -535,16 +535,18 @@ fn inline_style_declarations(
         {
             for property in model_properties(&longhand.css_property) {
                 emitted = true;
-                let value = if dui_core::source_model::accepts_style_value(property, &longhand.value)
-                {
-                    longhand.value.clone()
-                } else {
-                    m::StyleValue::Unresolved {
-                        text: longhand_text(&longhand.value),
-                        reason: "CSS value has no neutral typed representation for this property".into(),
-                        refinement: None,
-                    }
-                };
+                let value =
+                    if dui_core::source_model::accepts_style_value(property, &longhand.value) {
+                        longhand.value.clone()
+                    } else {
+                        m::StyleValue::Unresolved {
+                            text: longhand_text(&longhand.value),
+                            reason:
+                                "CSS value has no neutral typed representation for this property"
+                                    .into(),
+                            refinement: None,
+                        }
+                    };
                 style.push(m::StyleDeclaration {
                     property,
                     value,
