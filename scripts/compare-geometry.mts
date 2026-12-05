@@ -153,6 +153,71 @@ function splitCssList(text: string): string[] {
   return parts.filter(Boolean);
 }
 
+function rgbDistance(a: number[], b: number[]): number {
+  return Math.max(
+    Math.abs((a[0] - b[0]) * 255),
+    Math.abs((a[1] - b[1]) * 255),
+    Math.abs((a[2] - b[2]) * 255),
+    Math.abs((a[3] ?? 1) - (b[3] ?? 1)) * 255,
+  );
+}
+
+function rgbColorChannels(text: string): number[] | null {
+  const match = /^rgba?\(([^)]*)\)$/i.exec(text.trim());
+  if (!match) return null;
+  const parts = match[1].split(/[\s,/]+/).filter(Boolean);
+  if (parts.length < 3) return null;
+  const channel = (part: string) => {
+    const value = part.endsWith("%") ? parseFloat(part) * 2.55 : parseFloat(part);
+    return Number.isFinite(value) ? value / 255 : null;
+  };
+  const rgb = parts.slice(0, 3).map(channel);
+  if (rgb.some((value) => value === null)) return null;
+  return [...(rgb as number[]), parts[3] === undefined ? 1 : parseFloat(parts[3])];
+}
+
+function oklchColorChannels(text: string): number[] | null {
+  const match = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\s*\)$/i.exec(
+    text.trim(),
+  );
+  if (!match) return null;
+  const lightness = parseFloat(match[1]);
+  const chroma = parseFloat(match[2]);
+  const hue = (parseFloat(match[3]) * Math.PI) / 180;
+  const alpha =
+    match[4] === undefined
+      ? 1
+      : match[4].endsWith("%")
+        ? parseFloat(match[4]) / 100
+        : parseFloat(match[4]);
+  const a = chroma * Math.cos(hue);
+  const b = chroma * Math.sin(hue);
+  const l_ = lightness + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = lightness - 0.1055613458 * a - 0.0638541729 * b;
+  const s_ = lightness - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ ** 3;
+  const m = m_ ** 3;
+  const s = s_ ** 3;
+  const linear = [
+    +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+  const encode = (value: number) => {
+    const sign = value < 0 ? -1 : 1;
+    const abs = Math.abs(value);
+    const encoded = abs > 0.0031308 ? 1.055 * abs ** (1 / 2.4) - 0.055 : 12.92 * abs;
+    return Math.min(1, Math.max(0, sign * encoded));
+  };
+  return [...linear.map(encode), alpha];
+}
+
+function colorEquivalent(left: string, right: string): boolean {
+  const leftColor = rgbColorChannels(left) ?? oklchColorChannels(left);
+  const rightColor = rgbColorChannels(right) ?? oklchColorChannels(right);
+  return leftColor !== null && rightColor !== null && rgbDistance(leftColor, rightColor) <= 2.5;
+}
+
 function normalizeBackgroundPart(property: string, text: string): string {
   let normalized = text.trim().replace(/\s+/g, " ").toLowerCase();
   if (property === "position") {
@@ -203,9 +268,11 @@ function backgroundComparison(
     details[key] = { actual: actualParts, expected: expectedParts, equal };
     if (!equal) mismatches.push(key);
   }
+  const actualColor = String(actual.color ?? "");
+  const expectedColor = String(expected.backgroundColor ?? "");
   const colorEqual =
-    normalizeBackgroundPart("color", String(actual.color ?? "")) ===
-    normalizeBackgroundPart("color", String(expected.backgroundColor ?? ""));
+    normalizeBackgroundPart("color", actualColor) === normalizeBackgroundPart("color", expectedColor) ||
+    colorEquivalent(actualColor, expectedColor);
   details.color = { actual: actual.color, expected: expected.backgroundColor, equal: colorEqual };
   if (!colorEqual) mismatches.push("color");
   return { equal: mismatches.length === 0, mismatches, details };
@@ -280,7 +347,10 @@ function main(): void {
     const chromeElements = bodySubtreeElements(
       chrome,
       (options.alignment ?? "identity") === "identity",
-    ).filter((element: Json) => element.rendered === true);
+    ).filter(
+      (element: Json) =>
+        element.rendered === true || element.namespace === "http://www.w3.org/2000/svg",
+    );
     const modelAlignment = modelAlignmentElements(modelElements);
     const alignment = alignElements(
       modelAlignment,

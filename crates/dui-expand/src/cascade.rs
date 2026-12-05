@@ -2214,6 +2214,17 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
+        "background" => matches!(
+            css_property,
+            "background-color"
+                | "background-image"
+                | "background-position"
+                | "background-size"
+                | "background-repeat"
+                | "background-origin"
+                | "background-clip"
+                | "background-attachment"
+        ),
         "border-inline" | "border-block" => {
             let logical = shorthand == "border-inline";
             css_property.starts_with(if logical {
@@ -4681,7 +4692,7 @@ fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
         let mut lengths = Vec::new();
         let mut color = None;
         let mut inset = false;
-        for token in layer.split_ascii_whitespace() {
+        for token in split_top_level_whitespace(layer) {
             if token.eq_ignore_ascii_case("inset") && !inset {
                 inset = true;
             } else if let Some(value) = parse_length_text(token) {
@@ -5294,7 +5305,7 @@ fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProper
         "appearance" => P::Appearance,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
-        "transform" => P::Transform,
+        "transform" | "translate" => P::Transform,
         _ => return None,
     })
 }
@@ -5854,6 +5865,14 @@ fn fill_scalar_value(
     {
         return parsed;
     }
+    if let sm::StyleValue::Keyword { value: keyword } = value
+        && matches!(
+            keyword.to_ascii_lowercase().as_str(),
+            "auto" | "initial" | "unset"
+        )
+    {
+        return Some(None);
+    }
     let sm::StyleValue::FillLayers { layers } = value else {
         return None;
     };
@@ -6089,6 +6108,122 @@ fn compose_fill_size_decision(
     }
 }
 
+fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option<sm::StyleValue>> {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::ShadowX | P::ShadowY | P::ShadowBlur | P::ShadowSpread | P::ShadowColor
+    ) {
+        return None;
+    }
+    let typed = parse_box_shadow_text(text)?;
+    let sm::StyleValue::Keyword { value: canonical } = typed else {
+        return None;
+    };
+    if canonical.eq_ignore_ascii_case("none") {
+        return Some(None);
+    }
+    let layers = split_shadow_layers(&canonical)?;
+    let [layer] = layers.as_slice() else {
+        return Some(None);
+    };
+    if layer
+        .split_ascii_whitespace()
+        .any(|token| token.eq_ignore_ascii_case("inset"))
+    {
+        return Some(None);
+    }
+    let tokens = split_top_level_whitespace(layer);
+    if tokens.len() != 5 {
+        return None;
+    }
+    let color = match parse_color_text(tokens[0]) {
+        Some(sm::StyleValue::Color { value }) => value,
+        _ => return None,
+    };
+    let mut lengths = Vec::new();
+    for token in &tokens[1..] {
+        match parse_length_text(token) {
+            Some(sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }) => lengths.push(value),
+            _ => return None,
+        }
+    }
+    let scalar = match property {
+        P::ShadowX | P::ShadowY | P::ShadowBlur | P::ShadowSpread => {
+            let index = match property {
+                P::ShadowX => 0,
+                P::ShadowY => 1,
+                P::ShadowBlur => 2,
+                P::ShadowSpread => 3,
+                _ => unreachable!(),
+            };
+            sm::StyleValue::Length {
+                value: lengths[index],
+                unit: sm::LengthUnit::Px,
+            }
+        }
+        P::ShadowColor => sm::StyleValue::Color { value: color },
+        _ => unreachable!(),
+    };
+    Some(Some(scalar))
+}
+
+fn derive_shadow_scalar_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
+    use sm::StyleProperty as P;
+    if !matches!(
+        property,
+        P::ShadowX | P::ShadowY | P::ShadowBlur | P::ShadowSpread | P::ShadowColor
+    ) {
+        return decision;
+    }
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    if matches!(
+        value,
+        sm::StyleValue::Length { .. } | sm::StyleValue::Color { .. }
+    ) {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let Some(text) = style_value_css_text(&value) else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    match shadow_scalar_value(property, &text) {
+        Some(Some(projected)) => Decision::Winner {
+            value: projected,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        Some(None) => Decision::Absent,
+        None => Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+    }
+}
+
 fn derive_fill_scalar_decision(decision: Decision, property: sm::StyleProperty) -> Decision {
     let Decision::Winner {
         value,
@@ -6241,6 +6376,107 @@ fn cascade_css_property_id(css_property: &str) -> usize {
         cache.borrow_mut().insert(css_property.to_owned(), id);
     });
     id
+}
+
+fn initial_transform_none_decision(decision: Decision) -> Decision {
+    let Decision::Winner {
+        value,
+        declaration_css_property,
+        ..
+    } = &decision
+    else {
+        return decision;
+    };
+    if !matches!(declaration_css_property.as_str(), "transform" | "translate") {
+        return decision;
+    }
+    if matches!(value, sm::StyleValue::Unresolved { text, .. } if text.trim().eq_ignore_ascii_case("none"))
+    {
+        Decision::Absent
+    } else {
+        decision
+    }
+}
+
+fn independent_translate_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let rule_ids = exact_rule_ids(table, "translate");
+    if rule_ids.is_empty() {
+        return Decision::Absent;
+    }
+    let properties = singleton("translate");
+    let decision = decide_simple(
+        table,
+        &rule_ids,
+        &properties,
+        None,
+        None,
+        Some(Rc::as_ptr(&rule_ids) as usize),
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    resolve_custom_properties(
+        decision,
+        sm::StyleProperty::Transform,
+        &properties,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
+fn empty_transform_value(value: &sm::StyleValue) -> bool {
+    matches!(
+        value,
+        sm::StyleValue::Transforms { operations } if operations.is_empty()
+    )
+}
+
+fn compose_translate_decision(transform: Decision, translate: Decision) -> Decision {
+    match (&transform, &translate) {
+        (Decision::Unresolved { .. }, _) => transform,
+        (_, Decision::Unresolved { .. }) => translate,
+        (Decision::Absent, Decision::Absent) => Decision::Absent,
+        (Decision::Absent, Decision::Winner { .. }) => translate,
+        (Decision::Winner { .. }, Decision::Absent) => transform,
+        (
+            Decision::Winner {
+                value: transform_value,
+                ..
+            },
+            Decision::Winner {
+                value: translate_value,
+                ..
+            },
+        ) => {
+            if empty_transform_value(transform_value) {
+                return translate;
+            }
+            if empty_transform_value(translate_value) {
+                return transform;
+            }
+            if matches!(translate_value, sm::StyleValue::Unresolved { .. }) {
+                return translate;
+            }
+            if matches!(transform_value, sm::StyleValue::Unresolved { .. }) {
+                return transform;
+            }
+            let reason = "CSS translate and transform winners require unsupported independent-property composition".to_owned();
+            Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+            }
+        }
+    }
 }
 
 fn decide_declaration(
@@ -6438,6 +6674,7 @@ fn decide_declaration_uncached(
             color_scheme,
         )
     };
+    let decision = initial_transform_none_decision(decision);
     let decision = resolve_custom_properties(
         decision,
         property,
@@ -6466,6 +6703,14 @@ fn decide_declaration_uncached(
         decision
     };
     let decision = derive_fill_scalar_decision(decision, property);
+    let decision = derive_shadow_scalar_decision(decision, property);
+    let decision = if property == sm::StyleProperty::Transform {
+        let translate =
+            independent_translate_decision(table, tree, element, viewport, color_scheme);
+        compose_translate_decision(decision, translate)
+    } else {
+        decision
+    };
     let decision = if property == sm::StyleProperty::FillLayers {
         compose_fill_size_decision(decision, table, tree, element, viewport, color_scheme)
     } else {
@@ -6552,7 +6797,7 @@ fn collect_decisions(
                         continue;
                     };
                     let rule_ids = inferred_candidate_rule_ids(table, &css_property);
-                    if rule_ids.is_empty() {
+                    if rule_ids.is_empty() && declaration.property != sm::StyleProperty::Transform {
                         continue;
                     }
                     (reference, Some(rule_ids))
@@ -6624,7 +6869,7 @@ fn collect_decisions(
                     continue;
                 };
                 let rule_ids = inferred_candidate_rule_ids(table, &css_property);
-                if rule_ids.is_empty() {
+                if rule_ids.is_empty() && property != sm::StyleProperty::Transform {
                     continue;
                 }
                 let decision = decide_declaration(
@@ -8026,6 +8271,19 @@ mod box_shadow_tests {
         assert!(
             matches!(value, Some(sm::StyleValue::Keyword { .. })),
             "{value:?}"
+        );
+    }
+
+    #[test]
+    fn function_color_whitespace_stays_inside_the_shadow_layer() {
+        let value = parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45)");
+        assert!(
+            matches!(value, Some(sm::StyleValue::Keyword { .. })),
+            "{value:?}"
+        );
+        assert!(
+            parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45), 0 1px 2px rgb(1, 2, 3)")
+                .is_some()
         );
     }
 }
