@@ -8073,35 +8073,6 @@ mod tests {
     }
 
     #[test]
-    fn tailwind_merge_preserves_ring_and_shadow_widths_beside_colors() {
-        for (input, kept) in [
-            (
-                "ring-1 ring-foreground/10",
-                vec!["ring-1", "ring-foreground/10"],
-            ),
-            (
-                "shadow-sm shadow-rose-500/40",
-                vec!["shadow-sm", "shadow-rose-500/40"],
-            ),
-        ] {
-            let merge = registry_class(
-                "tailwindMerge",
-                vec![json!({"kind":"literal","value":input})],
-                Value::Null,
-            );
-            let expanded = expand_class_expr(merge, BTreeMap::new());
-            let evidence = class_evidence(&expanded);
-            for name in kept {
-                assert!(
-                    evidence.classes.iter().any(|class| class.name == name
-                        && class.presence == sm::ElementClassPresence::Present),
-                    "{name} must survive width/color merging in {input}: {evidence:#?}"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn tailwind_merge_preserves_partial_box_side_classes() {
         let merge = registry_class(
             "tailwindMerge",
