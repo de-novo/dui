@@ -402,9 +402,81 @@ fn unique_paths(paths: &[usize]) -> Vec<usize> {
         .collect()
 }
 
-/// Discover every stylesheet in `dist/` or `build/` and the ordering proof supplied by the build.
+/// Remove the trailing source-map comment emitted with a built stylesheet. Concatenated build
+/// output omits the constituents' map comments and replaces them with one comment for the combined
+/// artifact, so this normalization is required before byte containment can be used as evidence.
+fn without_source_map_comment(bytes: &[u8]) -> &[u8] {
+    let trimmed_len = bytes
+        .iter()
+        .rposition(|byte| !byte.is_ascii_whitespace())
+        .map(|index| index + 1)
+        .unwrap_or(0);
+    let trimmed = &bytes[..trimmed_len];
+    const MARKER: &[u8] = b"/*# sourceMappingURL=";
+    if trimmed.ends_with(b"*/")
+        && trimmed.len() >= MARKER.len() + 2
+        && trimmed
+            .windows(MARKER.len())
+            .rposition(|window| window == MARKER)
+            .is_some_and(|start| start + MARKER.len() <= trimmed.len())
+    {
+        let start = trimmed
+            .windows(MARKER.len())
+            .rposition(|window| window == MARKER)
+            .unwrap_or(trimmed.len());
+        return &trimmed[..start];
+    }
+    bytes
+}
+
+/// Exact byte concatenation in build output is order evidence. When one artifact is tiled exactly
+/// by two or more smaller artifacts, keep the smaller artifacts and use their positions inside the
+/// combined artifact as the cascade order. The combined artifact itself is redundant output: using
+/// both it and its constituents would count the same rules twice.
+fn concatenation_proof(contents: &[Vec<u8>]) -> (Vec<bool>, Vec<Vec<usize>>) {
+    let mut redundant = vec![false; contents.len()];
+    let mut chains = Vec::new();
+    for (combined_index, combined) in contents.iter().enumerate() {
+        if combined.is_empty() {
+            continue;
+        }
+        let mut offset = 0usize;
+        let mut chain = Vec::new();
+        while offset < combined.len() {
+            let mut found = None;
+            for (index, part) in contents.iter().enumerate() {
+                if index == combined_index
+                    || part.is_empty()
+                    || part.len() > combined.len() - offset
+                {
+                    continue;
+                }
+                if combined[offset..].starts_with(part)
+                    && found.is_none_or(|(_, len)| part.len() > len)
+                {
+                    found = Some((index, part.len()));
+                }
+            }
+            let Some((index, len)) = found else {
+                break;
+            };
+            chain.push(index);
+            offset += len;
+        }
+        let unique = chain.iter().copied().collect::<BTreeSet<_>>().len();
+        if offset == combined.len() && chain.len() >= 2 && unique == chain.len() {
+            redundant[combined_index] = true;
+            chains.push(chain);
+        }
+    }
+    (redundant, chains)
+}
+
+/// Discover every stylesheet in a build output directory and the ordering proof supplied by the
+/// build. Hidden framework build directories are output locations only; file names are never used
+/// as ordering evidence.
 pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
-    let (_, build_root, candidates) = ["dist", "build"].iter().find_map(|name| {
+    let (_, build_root, candidates) = ["dist", "build", ".next"].iter().find_map(|name| {
         let root = project.join(name);
         if !root.is_dir() {
             return None;
@@ -412,8 +484,22 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         let files = css_files(&root);
         (!files.is_empty()).then_some((*name, root, files))
     })?;
+    let contents: Vec<Vec<u8>> = candidates
+        .iter()
+        .map(|path| {
+            fs::read(path)
+                .map(|bytes| without_source_map_comment(&bytes).to_vec())
+                .unwrap_or_default()
+        })
+        .collect();
+    let (redundant, concatenation_chains) = concatenation_proof(&contents);
+    let mut original_to_retained = BTreeMap::new();
     let mut relative = Vec::new();
-    for path in candidates {
+    for (index, path) in candidates.iter().enumerate() {
+        if redundant.get(index).copied().unwrap_or(false) {
+            continue;
+        }
+        original_to_retained.insert(index, relative.len());
         relative.push(path.strip_prefix(project).ok()?.to_path_buf());
     }
     if let [only] = relative.as_slice() {
@@ -452,6 +538,15 @@ pub(crate) fn discover(project: &Path) -> Option<BuiltCssInput> {
         .find(|path| path.is_file())
         .and_then(|path| path.strip_prefix(project).ok().map(|p| p.to_path_buf()));
     let mut edges = BTreeSet::new();
+    for chain in &concatenation_chains {
+        let retained: Vec<usize> = chain
+            .iter()
+            .filter_map(|index| original_to_retained.get(index).copied())
+            .collect();
+        if retained.len() == chain.len() {
+            add_chain(&mut edges, &retained);
+        }
+    }
     let mut linked = Vec::new();
     let mut lazy = Vec::new();
     let mut lazy_groups = Vec::new();

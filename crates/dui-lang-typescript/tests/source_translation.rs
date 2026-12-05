@@ -1597,8 +1597,13 @@ export default function App(){return <Forward title="Activity">Recent events</Fo
     let m::Node::Instance(instance) = &find("Forward").root else {
         panic!("forwarded instance")
     };
+    assert!(
+        instance.props.get("title").is_none(),
+        "a spread record is ordered evidence rather than a trailing named prop"
+    );
+    assert_eq!(instance.prop_sources.len(), 1);
     assert!(matches!(
-        instance.props.get("title"),
+        object_props(&instance.prop_sources[0]).get("title"),
         Some(m::Expr::Slot { .. })
     ));
     let m::Node::Element(rest) = &find("RestView").root else {
@@ -1909,6 +1914,80 @@ export default function App({ compact, extra }: { compact: boolean; extra: Recor
         m::Expr::Conditional { consequent, alternate, .. }
             if object_props(consequent).contains_key("tone") && object_props(alternate).is_empty()
     ));
+}
+
+#[test]
+fn static_object_spreads_keep_jsx_attribute_order() {
+    let dir = tempfile::tempdir().expect("project");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"const spread = { label: "Spread", title: "Title" };
+function Label({ label, ...rest }: { label?: string; title?: string }) {
+  return <strong {...rest}>{label}</strong>;
+}
+export default function App() {
+  return <main>
+    <Label label="Before" {...spread} label="After" />
+    <Label {...spread} label="OnlyAfter" />
+  </main>;
+}
+"#,
+    )
+    .expect("fixture");
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    let m::Node::Element(root) = &app.root else {
+        panic!("root")
+    };
+    let instances: Vec<_> = root
+        .children
+        .iter()
+        .filter_map(|node| match node {
+            m::Node::Instance(instance) => Some(instance),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(instances.len(), 2);
+
+    let first = instances[0];
+    assert_eq!(
+        first.props.get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("After")
+        }),
+        "the unordered tail is still the final named attribute"
+    );
+    assert_eq!(first.prop_sources.len(), 3, "{:#?}", first.prop_sources);
+    assert_eq!(
+        object_props(&first.prop_sources[0]).get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("Before")
+        })
+    );
+    let m::Expr::Literal { value } = &first.prop_sources[1] else {
+        panic!("static object spread must stay one ordered source")
+    };
+    assert_eq!(value["label"], serde_json::json!("Spread"));
+    assert_eq!(
+        object_props(&first.prop_sources[2]).get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("After")
+        })
+    );
+
+    let second = instances[1];
+    assert_eq!(second.prop_sources.len(), 2, "{:#?}", second.prop_sources);
+    assert!(matches!(second.prop_sources[0], m::Expr::Literal { .. }));
+    assert_eq!(
+        object_props(&second.prop_sources[1]).get("label"),
+        Some(&m::Expr::Literal {
+            value: serde_json::json!("OnlyAfter")
+        })
+    );
 }
 
 #[test]
