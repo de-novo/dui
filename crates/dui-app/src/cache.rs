@@ -404,6 +404,8 @@ impl<S: AppStore> CellCache<S> {
                 "routeSelector": spec["routeSelector"],
                 "discoverOverlays": spec["discoverOverlays"],
                 "hasScreenAssertion": spec["hasScreenAssertion"],
+                "screenAssertion": spec["screenAssertion"],
+                "requiresAuthentication": spec["requiresAuthentication"],
             }),
         );
         Some(CacheInputs {

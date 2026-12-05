@@ -312,6 +312,17 @@ fn intent<'a>(job: &'a Job, analysis: &Value, has_branch: bool) -> Intent<'a> {
             .unwrap_or_default(),
         analyzed: analysis["diagnostics"] == json!([]),
         expects_probe: has_branch,
+        screen_assertion: if job.spec["hasScreenAssertion"] == true
+            && job.spec["readySelector"].is_string()
+        {
+            dui_core::verification::ScreenAssertionRequirement::ConfiguredSelector
+        } else if job.spec["screenAssertion"].is_object() {
+            dui_core::verification::ScreenAssertionRequirement::Derived
+        } else if job.spec.get("screenDiscovery").is_some() {
+            dui_core::verification::ScreenAssertionRequirement::Missing
+        } else {
+            dui_core::verification::ScreenAssertionRequirement::NotRequired
+        },
     }
 }
 fn run_binding(plan: &Value, manifest: &Value, analysis: &Value) -> Value {

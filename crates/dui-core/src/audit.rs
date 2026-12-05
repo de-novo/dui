@@ -77,6 +77,8 @@ pub struct AuditSummary {
     pub renderable_cells: usize,
     pub unverified_cells: usize,
     pub unrenderable_cells: usize,
+    /// Recorder-supplied native images reported outside the automated verification denominator.
+    pub imported_recording_cells: usize,
     pub verified_percent: f64,
     pub renderable_percent: f64,
     pub branch_outcomes: u64,
@@ -114,7 +116,15 @@ pub struct AuditReport {
     pub runtime_only_branches: Vec<String>,
     pub gaps: Vec<AuditGap>,
     pub not_captured: Vec<AuditGap>,
+    /// Native recordings attached by `dui map attach`. They are evidence attachments,
+    /// never automated verification attempts, so they are outside the coverage denominator.
+    pub imported_recordings: Vec<AuditGap>,
     pub screens: Vec<ScreenAudit>,
+}
+
+/// The exact reason family written for recorder-supplied native pixels.
+pub fn is_imported_native_recording_reason(reason: &str) -> bool {
+    reason.starts_with("Imported ") && reason.ends_with(" recording without automated verification")
 }
 
 fn pct(numerator: u64, denominator: u64) -> f64 {
@@ -134,6 +144,8 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
     let mut verified_cells = 0usize;
     let mut unverified_cells = 0usize;
     let mut unrenderable_cells = 0usize;
+    let mut imported_recording_cells = 0usize;
+    let mut imported_recordings = Vec::new();
     let mut gaps = Vec::new();
     let mut not_captured = Vec::new();
     let mut by_screen: BTreeMap<String, ScreenAudit> = BTreeMap::new();
@@ -212,6 +224,11 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
                     reason,
                     locale: cell.locale,
                 };
+                if is_imported_native_recording_reason(&gap.reason) {
+                    imported_recording_cells += 1;
+                    imported_recordings.push(gap);
+                    continue;
+                }
                 screen.renderable_cells += 1;
                 if gap.status == "not-captured" {
                     not_captured_cells += 1;
@@ -287,6 +304,7 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
             renderable_cells,
             unverified_cells,
             unrenderable_cells,
+            imported_recording_cells,
             verified_percent,
             renderable_percent,
             branch_outcomes: input.branch_outcomes,
@@ -299,6 +317,7 @@ pub fn evaluate(input: &AuditInput) -> AuditReport {
         runtime_only_branches,
         gaps,
         not_captured,
+        imported_recordings,
         screens,
     }
 }
@@ -390,6 +409,32 @@ mod tests {
         assert_eq!(order.unresolved_comments.len(), 1);
         assert_eq!(order.unresolved_comments[0].body, "Check mobile spacing");
     }
+    #[test]
+    fn imported_native_recordings_are_reported_outside_the_verification_denominator() {
+        let input = AuditInput {
+            goal_percent: 99.0,
+            cells: vec![
+                cell("/", 375, "verified", None),
+                cell(
+                    "/settings",
+                    390,
+                    "unverified",
+                    Some("Imported ios recording without automated verification"),
+                ),
+            ],
+            branch_outcomes: 0,
+            observed_branch_outcomes: 0,
+            runtime_only_branches: Vec::new(),
+            comments: Vec::new(),
+        };
+        let report = evaluate(&input);
+        assert_eq!(report.summary.captured_renderable_cells, 1);
+        assert_eq!(report.summary.verified_percent, 100.0);
+        assert_eq!(report.summary.imported_recording_cells, 1);
+        assert_eq!(report.imported_recordings.len(), 1);
+        assert!(report.gaps.is_empty());
+    }
+
     #[test]
     fn not_captured_cells_are_separate_from_unverified_after_capture() {
         let input = AuditInput {
