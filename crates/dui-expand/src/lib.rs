@@ -7322,6 +7322,31 @@ fn model_drawability_counts(
 /// the returned model keeps every source fact, while the target root is a plain
 /// element/text/layer/placeholder tree suitable for renderers that implement only those
 /// node kinds.
+/// An empty unresolved CSS text is schema-invalid evidence. It arises from valid-but-empty
+/// inputs such as whitespace-only custom property values. The value is unknown, never wrong:
+/// drop the entry rather than emitting invalid evidence or failing the expansion.
+fn drop_empty_unresolved_values(node: &mut sm::Node) {
+    match node {
+        sm::Node::Element(element) => {
+            element.style.retain(|entry| {
+                !matches!(
+                    &entry.value,
+                    sm::StyleValue::Unresolved { text, .. } if text.trim().is_empty()
+                )
+            });
+            for child in &mut element.children {
+                drop_empty_unresolved_values(child);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                drop_empty_unresolved_values(child);
+            }
+        }
+        _ => {}
+    }
+}
+
 pub fn expand_model(
     model: &sm::SourceModel,
     requested_options: &ExpandOptions,
@@ -7397,6 +7422,7 @@ pub fn expand_model(
     let mut output = model.clone();
     let mut root = root;
     let id_map = assign_expanded_ids(&mut root, &options.component);
+    drop_empty_unresolved_values(&mut root);
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();
@@ -7427,6 +7453,7 @@ pub fn expand_model(
         proven_color_scheme,
         &dom_attrs_closed,
     );
+    drop_empty_unresolved_values(&mut component.root);
     // Renderer inputs are target-specific. Keeping the source component library would
     // make first-component native hosts render the wrong tree and would force expanded
     // node identifiers to compete with their uninlined sources. The expanded artifact
