@@ -2201,7 +2201,10 @@ mod tests {
         .unwrap_err();
         assert_eq!(report["screenDiscovery"]["capturedCells"], 1);
         assert_eq!(report["coverage"]["verified"], 0);
-        assert_eq!(report["cells"][0]["reason"], "missing-screen-assertion");
+        assert_eq!(
+            report["cells"][0]["reason"],
+            "missing-screen-assertion: no configured or derivable source-model assertion"
+        );
     }
 
     /// Counts the widths it is asked to render.
