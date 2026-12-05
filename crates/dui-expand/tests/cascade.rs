@@ -3615,3 +3615,23 @@ fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
         "border: medium resets the omitted border-style longhand to none: {target:#?}"
     );
 }
+
+#[test]
+fn runtime_inline_camel_case_string_keeps_css_declaration_source() {
+    let mut target_node = element("target@0", "span", "", vec![], vec![]);
+    target_node["props"]["style"] = json!({
+        "kind":"object","properties":{"marginTop":{"kind":"literal","value":"10px"}}
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::MarginTop
+                && matches!(&declaration.value, sm::StyleValue::Length { value, unit: sm::LengthUnit::Px } if *value == 10.0)
+                && declaration.from.text == "margin-top: 10px;"
+        }),
+        "runtime marginTop keeps a CSS declaration as its inline provenance: {target:#?}"
+    );
+}

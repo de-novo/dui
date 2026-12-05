@@ -5285,6 +5285,7 @@ impl<'a> Expander<'a> {
                 continue;
             }
             let mut parsed = Vec::new();
+            let mut parsed_text = None;
             match (key.as_str(), value) {
                 ("width", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Width,
@@ -5324,11 +5325,13 @@ impl<'a> Expander<'a> {
                     if important {
                         raw = raw[..raw.len() - "!important".len()].trim().to_owned();
                     }
+                    let text = format!("{css_key}: {raw};");
                     let from = sm::StyleSource {
                         syntax: sm::StyleSyntax::Inline,
-                        text: format!("{css_key}: {raw};"),
+                        text: text.clone(),
                         location: location.clone(),
                     };
+                    parsed_text = Some(text);
                     let declaration = dui_css::expand_declaration(&css_key, &raw, important, from);
                     for longhand in declaration
                         .longhands
@@ -5354,7 +5357,7 @@ impl<'a> Expander<'a> {
             for (property, value) in parsed {
                 let from = sm::StyleSource {
                     syntax: sm::StyleSyntax::Inline,
-                    text: key.clone(),
+                    text: parsed_text.clone().unwrap_or_else(|| key.clone()),
                     location: location.clone(),
                 };
                 if let Some(existing) = style
