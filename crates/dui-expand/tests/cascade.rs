@@ -3507,3 +3507,44 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
         "an opaque component child must not prove that :has(>svg) is false: {target:#?}"
     );
 }
+
+#[test]
+fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let mut target_node = element(
+        "target@0",
+        "div",
+        "",
+        vec![],
+        vec![json!({
+            "property":"color",
+            "value":{"kind":"color","value":"#ff0000"},
+            "from":{"syntax":"stylesheet","text":"color:#ff0000","location":shared_location},
+        })],
+    );
+    target_node["props"]["className"] =
+        json!({"kind":"opaque","text":"runtimeClassName","reads":[]});
+    target_node["location"] = shared_location.clone();
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let red = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        [0, 1, 0],
+        None,
+        1,
+        false,
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![red], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::Color
+                && matches!(&declaration.value, sm::StyleValue::Color { value } if value == "#ff0000")
+        }),
+        "a dynamic class that cannot be proven closed must not preserve a guessed concrete cascade value: {target:#?}"
+    );
+}

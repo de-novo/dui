@@ -6778,17 +6778,12 @@ fn collect_decisions(
 ) {
     if let sm::Node::Element(element) = node {
         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
-            let closed_classes = match &tree.element(element_index).classes {
-                ClassEvidence::Closed(classes) => Some(classes),
-                ClassEvidence::Finite { yes, .. } => Some(yes),
-                _ => None,
-            };
-            let dynamic_closed = tree.element(element_index).dynamic_class
-                && closed_classes.is_some()
-                && element
-                    .class_evidence
-                    .as_ref()
-                    .is_some_and(|evidence| evidence.closed);
+            // Class-dependent extraction is hypothetical whenever the source class
+            // expression is dynamic, including when execution-independent proof can
+            // only enumerate part of the class set. Rechecking with tri-state evidence
+            // either proves the same winner again or degrades the declaration to unknown;
+            // it must not preserve a merely guessed concrete value.
+            let dynamic_stylesheet = tree.element(element_index).dynamic_class;
             let mut node_decisions = Vec::new();
             for (style_index, declaration) in element.style.iter().enumerate() {
                 let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
@@ -6802,7 +6797,7 @@ fn collect_decisions(
                 let inherited_color = declaration.property == sm::StyleProperty::Color
                     && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "inherit")
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
-                let resolved_dynamic_stylesheet = dynamic_closed
+                let resolved_dynamic_stylesheet = dynamic_stylesheet
                     && declaration.when.is_none()
                     && declaration.from.syntax == sm::StyleSyntax::Stylesheet
                     && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
@@ -7198,7 +7193,27 @@ fn apply_decisions(
                                 removals.insert(*index);
                             }
                         }
-                        Decision::Unresolved { .. } => {}
+                        Decision::Unresolved { reason, .. } => {
+                            // Once a declaration has been selected for cascade re-proof,
+                            // an unresolved outcome means the extracted value was only a
+                            // hypothesis. Keeping the old concrete value would turn that
+                            // hypothesis into a false fact.
+                            if *index != usize::MAX
+                                && let Some(declaration) = element.style.get(*index)
+                            {
+                                replacements.insert(
+                                    *index,
+                                    (
+                                        sm::StyleValue::Unresolved {
+                                            text: declaration.from.text.clone(),
+                                            reason: reason.clone(),
+                                            refinement: None,
+                                        },
+                                        declaration.from.clone(),
+                                    ),
+                                );
+                            }
+                        }
                     }
                 }
                 for (index, (value, from)) in replacements {
