@@ -130,16 +130,15 @@ fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
     (!root.is_empty()).then(|| PathBuf::from(root))
 }
 
-fn has_javascript(root: &Path) -> bool {
+fn has_artifact_evidence(root: &Path) -> bool {
     for directory in [root.join("assets"), root.to_path_buf()] {
         let Ok(entries) = fs::read_dir(directory) else {
             continue;
         };
         if entries.flatten().any(|entry| {
-            entry
-                .path()
-                .extension()
-                .is_some_and(|extension| extension == "js" || extension == "mjs")
+            entry.path().extension().is_some_and(|extension| {
+                extension == "js" || extension == "mjs" || extension == "html"
+            })
         }) {
             return true;
         }
@@ -173,7 +172,7 @@ fn discover_artifact_root(
         project.join("build"),
         project.to_path_buf(),
     ] {
-        if candidate.is_dir() && has_javascript(&candidate) {
+        if candidate.is_dir() && has_artifact_evidence(&candidate) {
             return Some(candidate);
         }
     }
@@ -201,10 +200,13 @@ fn route_html_candidates(artifact: &Path, base_url: &str) -> Vec<PathBuf> {
     {
         return Vec::new();
     }
-    vec![
-        artifact.join(format!("{route}.html")),
-        artifact.join(route).join("index.html"),
-    ]
+    let mut candidates = Vec::new();
+    if route.ends_with(".html") {
+        candidates.push(artifact.join(route));
+    }
+    candidates.push(artifact.join(format!("{route}.html")));
+    candidates.push(artifact.join(route).join("index.html"));
+    candidates
 }
 
 fn discover_html(
@@ -302,6 +304,7 @@ fn html_attributes(tag: &str) -> Vec<(String, String)> {
             cursor += 1;
         }
         if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            attributes.push((name, String::new()));
             continue;
         }
         cursor += 1;
@@ -359,6 +362,231 @@ fn module_from_html(html: &Path) -> Option<String> {
     modules.sort();
     modules.dedup();
     (modules.len() == 1).then(|| modules.first().cloned())?
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum DocumentClassification {
+    StaticDocument { executable_scripts: usize },
+    ClientApplication,
+    UnsupportedStaticDocument(String),
+}
+
+fn collect_script_start_tags(node: tree_sitter::Node<'_>, source: &str, tags: &mut Vec<String>) {
+    if node.kind() == "script_element" {
+        let mut cursor = node.walk();
+        if let Some(start) = node
+            .children(&mut cursor)
+            .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
+        {
+            tags.push(source[start.byte_range()].to_owned());
+        }
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_script_start_tags(child, source, tags);
+    }
+}
+
+fn html_script_start_tags(source: &str) -> Result<Vec<String>, String> {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_html::LANGUAGE.into())
+        .map_err(|error| error.to_string())?;
+    let tree = parser
+        .parse(source, None)
+        .ok_or_else(|| "cannot parse HTML document".to_owned())?;
+    if tree.root_node().has_error() {
+        return Err("cannot parse HTML document completely".to_owned());
+    }
+    let mut tags = Vec::new();
+    collect_script_start_tags(tree.root_node(), source, &mut tags);
+    Ok(tags)
+}
+
+fn percent_decode(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] != b'%' {
+            out.push(bytes[index]);
+            index += 1;
+            continue;
+        }
+        if index + 2 >= bytes.len() {
+            return None;
+        }
+        let hex = std::str::from_utf8(&bytes[index + 1..index + 3]).ok()?;
+        let value = u8::from_str_radix(hex, 16).ok()?;
+        out.push(value);
+        index += 3;
+    }
+    String::from_utf8(out).ok()
+}
+
+fn same_origin_script_file(
+    artifact: &Path,
+    base_url: &str,
+    src: &str,
+) -> Result<Option<PathBuf>, String> {
+    if src.trim().is_empty() {
+        return Err("empty script src".to_owned());
+    }
+    let base = url::Url::parse(base_url).map_err(|error| error.to_string())?;
+    let url = base
+        .join(src)
+        .map_err(|error| format!("invalid script src: {error}"))?;
+    if url.origin() != base.origin() {
+        return Ok(None);
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("credentialed script URL".to_owned());
+    }
+    let path =
+        percent_decode(url.path()).ok_or_else(|| "unsupported script URL encoding".to_owned())?;
+    if path.contains('\0') || path.contains('\\') {
+        return Err("unsupported script URL path".to_owned());
+    }
+    if path
+        .split('/')
+        .any(|segment| segment == ".." || segment == "." && !segment.is_empty())
+    {
+        return Err("script URL path escapes the artifact root".to_owned());
+    }
+    let candidate = artifact.join(path.trim_start_matches('/'));
+    let artifact = fs::canonicalize(artifact).map_err(|error| error.to_string())?;
+    let candidate = fs::canonicalize(&candidate)
+        .map_err(|_| "same-origin script file is absent from the artifact root".to_owned())?;
+    if candidate != artifact && candidate.starts_with(&artifact) && candidate.is_file() {
+        Ok(Some(candidate))
+    } else {
+        Err("script URL path escapes the artifact root".to_owned())
+    }
+}
+
+fn attribute_value<'a>(attributes: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    attributes
+        .iter()
+        .find(|(attribute, _)| attribute == name)
+        .map(|(_, value)| value.as_str())
+}
+
+fn static_document_component(model: &SourceModel, component: &str) -> bool {
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return false;
+    };
+    component.ends_with(".html#document")
+        && component_model.location.file.ends_with(".html")
+        && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
+}
+
+fn classic_script_type(type_value: &str) -> bool {
+    let essence = type_value
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    essence.is_empty()
+        || matches!(
+            essence.as_str(),
+            "application/ecmascript"
+                | "application/javascript"
+                | "application/x-ecmascript"
+                | "application/x-javascript"
+                | "text/ecmascript"
+                | "text/javascript"
+                | "text/javascript1.0"
+                | "text/javascript1.1"
+                | "text/javascript1.2"
+                | "text/javascript1.3"
+                | "text/javascript1.4"
+                | "text/javascript1.5"
+                | "text/jscript"
+                | "text/livescript"
+                | "text/x-ecmascript"
+                | "text/x-javascript"
+        )
+}
+
+fn classify_static_document(
+    model: &SourceModel,
+    component: &str,
+    artifact: &Path,
+    html: &Path,
+    base_url: &str,
+    explicit_client_entry: bool,
+) -> DocumentClassification {
+    if explicit_client_entry || !static_document_component(model, component) {
+        return DocumentClassification::ClientApplication;
+    }
+    let Ok(source) = fs::read_to_string(html) else {
+        return DocumentClassification::UnsupportedStaticDocument(
+            "the static document HTML is unreadable".to_owned(),
+        );
+    };
+    let tags = match html_script_start_tags(&source) {
+        Ok(tags) => tags,
+        Err(error) => {
+            return DocumentClassification::UnsupportedStaticDocument(format!(
+                "static document script evidence is unavailable: {error}"
+            ));
+        }
+    };
+    let mut executable_scripts = 0usize;
+    let mut module_scripts = 0usize;
+    let mut unsupported = Vec::new();
+    for tag in tags {
+        let attributes = html_attributes(&tag);
+        let type_value = attribute_value(&attributes, "type")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        if type_value == "module" {
+            module_scripts += 1;
+            continue;
+        }
+        if type_value == "importmap" {
+            unsupported.push("an import map makes the module graph unproven".to_owned());
+            continue;
+        }
+        let classic = classic_script_type(&type_value);
+        if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
+            continue;
+        }
+        if attributes
+            .iter()
+            .any(|(name, _)| name == "async" || name == "defer")
+        {
+            unsupported.push(
+                "an asynchronous or deferred classic script has no proven execution order"
+                    .to_owned(),
+            );
+            continue;
+        }
+        if let Some(src) = attribute_value(&attributes, "src") {
+            match same_origin_script_file(artifact, base_url, src) {
+                Ok(Some(_)) => executable_scripts += 1,
+                Ok(None) => {
+                    unsupported.push(format!("script src is outside the document origin: {src}"))
+                }
+                Err(reason) => unsupported.push(format!("script src {src}: {reason}")),
+            }
+        } else {
+            executable_scripts += 1;
+        }
+    }
+    if module_scripts > 0 || module_from_client_manifest(artifact).is_some() {
+        return DocumentClassification::ClientApplication;
+    }
+    if !unsupported.is_empty() {
+        return DocumentClassification::UnsupportedStaticDocument(format!(
+            "static document script evidence is unsupported: {}",
+            unsupported.join("; ")
+        ));
+    }
+    DocumentClassification::StaticDocument { executable_scripts }
 }
 
 fn manifest_entry_from_object(object: &Map<String, Value>, entries: &mut Vec<String>) {
@@ -584,6 +812,7 @@ fn convert_node(
     project: Option<&Path>,
     base_url: &str,
     images: &std::collections::BTreeMap<String, Value>,
+    preserve_whitespace: bool,
 ) -> Option<Value> {
     match node.get("kind").and_then(Value::as_str) {
         Some("text") => {
@@ -591,7 +820,7 @@ fn convert_node(
                 .get("value")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            if text.trim().is_empty() {
+            if text.trim().is_empty() && !preserve_whitespace {
                 return None;
             }
             *next_id += 1;
@@ -668,12 +897,14 @@ fn convert_node(
                     };
                     props.insert(name.clone(), literal(Value::String(value)));
                 }
-                if let Some(style) = attributes
-                    .get("style")
-                    .and_then(Value::as_str)
-                    .and_then(inline_style)
-                {
-                    props.insert("style".into(), style);
+                if let Some(raw_style) = attributes.get("style").and_then(Value::as_str) {
+                    props.insert(
+                        RUNTIME_INLINE_STYLE_PROP.into(),
+                        literal(Value::String(raw_style.to_owned())),
+                    );
+                    if let Some(style) = inline_style(raw_style) {
+                        props.insert("style".into(), style);
+                    }
                 }
             }
             let label = provenance
@@ -721,7 +952,16 @@ fn convert_node(
                 .map(|children| {
                     children
                         .iter()
-                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .filter_map(|child| {
+                            convert_node(
+                                child,
+                                next_id,
+                                project,
+                                base_url,
+                                images,
+                                preserve_whitespace,
+                            )
+                        })
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
@@ -1038,29 +1278,103 @@ fn entry_mount_proof(
         })
 }
 
+fn json_u64(value: Option<&Value>) -> u64 {
+    value.and_then(Value::as_u64).unwrap_or_default()
+}
+
+fn validate_static_document_execution(execution: &Value) -> Result<(), String> {
+    let mount = execution
+        .get("mount")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+    if json_u64(mount.get("initialMeaningfulBodyElementCount")) == 0 {
+        return Err(
+            "execution-input-missing: the static document has no shipped body markup".to_owned(),
+        );
+    }
+    if json_u64(mount.get("moduleScriptCount")) != 0 {
+        return Err(
+            "execution-input-missing: a module entry requires the client boot-data contract"
+                .to_owned(),
+        );
+    }
+    let scripts = execution
+        .get("documentScripts")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            "execution-output-invalid: missing static document script evidence".to_owned()
+        })?;
+    if scripts
+        .get("failures")
+        .and_then(Value::as_array)
+        .is_some_and(|failures| !failures.is_empty())
+    {
+        return Err(
+            "execution-input-missing: a same-origin document script could not be executed"
+                .to_owned(),
+        );
+    }
+    if execution
+        .get("errors")
+        .and_then(Value::as_array)
+        .is_some_and(|errors| !errors.is_empty())
+    {
+        return Err(
+            "execution-failed: a static document script reported a runtime error".to_owned(),
+        );
+    }
+    if json_u64(scripts.get("addedElementCount")) != 0
+        || json_u64(scripts.get("nonShellMutationCount")) != 0
+    {
+        return Err(
+            "execution-proof-missing: document scripts did not only mutate the shipped markup"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}
+
+fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {
+    node.get("kind").and_then(Value::as_str) == Some("element")
+        && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
+        && node
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_some_and(|provenance| {
+                provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
+                    && provenance.get("confidence").and_then(Value::as_str) == Some("high")
+            })
+}
+
 fn validate_executed_tree(
     model: &SourceModel,
     component: &str,
     execution: &Value,
     project: Option<&Path>,
     base_url: &str,
+    static_document: bool,
 ) -> Result<(), String> {
-    let mount = execution
-        .get("mount")
-        .and_then(Value::as_object)
-        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
-    let server_markup = mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true);
-    if server_markup && mount.get("inlineScriptDataCount").and_then(Value::as_u64) == Some(0) {
-        return Err(
-            "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
-                .to_owned(),
-        );
-    }
-    if !server_markup && mount.get("clientMounted").and_then(Value::as_bool) != Some(true) {
-        return Err(
-            "execution-mount-unproven: the client produced no mounted body element or text mutation"
-                .to_owned(),
-        );
+    if static_document {
+        validate_static_document_execution(execution)?;
+    } else {
+        let mount = execution
+            .get("mount")
+            .and_then(Value::as_object)
+            .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+        let server_markup =
+            mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true);
+        if server_markup && mount.get("inlineScriptDataCount").and_then(Value::as_u64) == Some(0) {
+            return Err(
+                "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
+                    .to_owned(),
+            );
+        }
+        if !server_markup && mount.get("clientMounted").and_then(Value::as_bool) != Some(true) {
+            return Err(
+                "execution-mount-unproven: the client produced no mounted body element or text mutation"
+                    .to_owned(),
+            );
+        }
     }
     let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
         return Err(format!(
@@ -1075,24 +1389,29 @@ fn validate_executed_tree(
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
-    if execution_tree_has_root_proof(
-        tree,
-        model,
-        component,
-        root_tag,
-        proof_location,
-        end_line,
-        project,
-    ) || entry_mount_proof(
-        execution,
-        model,
-        component,
-        root_tag,
-        proof_location,
-        end_line,
-        project,
-        base_url,
-    ) {
+    let root_proven = if static_document {
+        static_document_root_proof(tree, root_tag)
+    } else {
+        execution_tree_has_root_proof(
+            tree,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+        ) || entry_mount_proof(
+            execution,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+            base_url,
+        )
+    };
+    if root_proven {
         return Ok(());
     }
     Err(
@@ -1101,20 +1420,206 @@ fn validate_executed_tree(
     )
 }
 
+fn json_literal_value(expression: &Value) -> Option<&Value> {
+    (expression.get("kind").and_then(Value::as_str) == Some("literal"))
+        .then(|| expression.get("value"))?
+}
+
+fn static_document_xpaths(
+    node: &Value,
+    xpath: &str,
+    out: &mut std::collections::BTreeMap<String, Value>,
+) {
+    let mut tag_counts = std::collections::BTreeMap::<String, usize>::new();
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if child.get("kind").and_then(Value::as_str) != Some("element") {
+            continue;
+        }
+        let tag = child
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let index = tag_counts.get(&tag).copied().unwrap_or_default() + 1;
+        tag_counts.insert(tag.clone(), index);
+        let child_xpath = format!("{xpath}/{tag}[{index}]");
+        let mut shallow = child.clone();
+        shallow["children"] = json!([]);
+        out.insert(child_xpath.clone(), shallow);
+        static_document_xpaths(child, &child_xpath, out);
+    }
+}
+
+fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<String, Value> {
+    let mut out = std::collections::BTreeMap::new();
+    if root.get("kind").and_then(Value::as_str) == Some("element") {
+        let tag = root
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or("html")
+            .to_owned();
+        let xpath = format!("/{tag}[1]");
+        let mut shallow = root.clone();
+        shallow["children"] = json!([]);
+        out.insert(xpath.clone(), shallow);
+        static_document_xpaths(root, &xpath, &mut out);
+    }
+    out
+}
+
+fn html_attribute_string(expression: &Value) -> Option<String> {
+    match json_literal_value(expression)? {
+        Value::String(text) => Some(text.clone()),
+        Value::Bool(true) => Some(String::new()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn comparable_attribute_value(name: &str, value: String) -> String {
+    if matches!(name, "src" | "href" | "action" | "poster") && !value.contains("://") {
+        value
+            .trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_owned()
+    } else {
+        value
+    }
+}
+
+fn static_direct_attributes(
+    props: &Map<String, Value>,
+) -> Option<std::collections::BTreeMap<String, String>> {
+    let mut attributes = std::collections::BTreeMap::new();
+    for (name, expression) in props {
+        if name == "style" || name.starts_with("data-dui-") || name.chars().any(char::is_uppercase)
+        {
+            continue;
+        }
+        attributes.insert(
+            name.clone(),
+            comparable_attribute_value(name, html_attribute_string(expression)?),
+        );
+    }
+    Some(attributes)
+}
+
+fn runtime_direct_attributes(node: &Value) -> Option<std::collections::BTreeMap<String, String>> {
+    static_direct_attributes(node.get("props").and_then(Value::as_object)?)
+}
+
+fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unchanged: bool) {
+    let Some(entries) = original.get(key).and_then(Value::as_array) else {
+        return;
+    };
+    if inline_unchanged {
+        node[key] = Value::Array(entries.clone());
+        return;
+    }
+    let filtered = entries
+        .iter()
+        .filter(|entry| {
+            let syntax = if key == "style" {
+                entry
+                    .get("from")
+                    .and_then(|from| from.get("syntax"))
+                    .and_then(Value::as_str)
+            } else {
+                entry.get("syntax").and_then(Value::as_str)
+            };
+            syntax != Some("inline")
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if filtered.is_empty() {
+        if let Some(object) = node.as_object_mut() {
+            object.remove(key);
+        }
+    } else {
+        node[key] = Value::Array(filtered);
+    }
+}
+
+fn copy_static_document_evidence(
+    node: &mut Value,
+    evidence: &std::collections::BTreeMap<String, Value>,
+) {
+    let xpath = node
+        .get("props")
+        .and_then(Value::as_object)
+        .and_then(|props| props.get("data-dui-execution-xpath"))
+        .and_then(html_attribute_string);
+    let runtime_inline_style = node
+        .get_mut("props")
+        .and_then(Value::as_object_mut)
+        .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
+        .and_then(|value| html_attribute_string(&value));
+    if let Some(xpath) = xpath
+        && let Some(original) = evidence.get(&xpath)
+    {
+        let original_props = original.get("props").and_then(Value::as_object);
+        let unchanged_attributes = match (
+            original_props.and_then(static_direct_attributes),
+            runtime_direct_attributes(node),
+        ) {
+            (Some(original_attributes), Some(runtime_attributes)) => {
+                original_attributes == runtime_attributes
+            }
+            _ => false,
+        };
+        if unchanged_attributes {
+            let original_inline_style = original_props
+                .and_then(|props| props.get("style"))
+                .and_then(html_attribute_string);
+            let inline_style_unchanged = original_inline_style == runtime_inline_style;
+            copy_style_evidence(node, original, "style", inline_style_unchanged);
+            copy_style_evidence(node, original, "unresolvedStyle", inline_style_unchanged);
+            if let (Some(original_props), Some(props)) = (
+                original_props,
+                node.get_mut("props").and_then(Value::as_object_mut),
+            ) {
+                for (name, value) in original_props {
+                    if name != "className" && name.chars().any(char::is_uppercase) {
+                        props.entry(name.clone()).or_insert_with(|| value.clone());
+                    }
+                }
+            }
+        }
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            copy_static_document_evidence(child, evidence);
+        }
+    }
+}
+
 fn model_with_executed_root(
     model: &SourceModel,
     component: &str,
     execution: &Value,
     project: Option<&Path>,
     base_url: &str,
+    static_document: bool,
 ) -> Result<SourceModel, String> {
     let tree = execution
         .get("tree")
         .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
-    let root = convert_node(tree, &mut next_id, project, base_url, &images)
-        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut root = convert_node(
+        tree,
+        &mut next_id,
+        project,
+        base_url,
+        &images,
+        static_document,
+    )
+    .ok_or_else(|| "execution output tree is not an element".to_owned())?;
     let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
     let components = value
         .get_mut("components")
@@ -1124,6 +1629,10 @@ fn model_with_executed_root(
         .iter()
         .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    if static_document {
+        let evidence = static_document_evidence_map(&components[index]["root"]);
+        copy_static_document_evidence(&mut root, &evidence);
+    }
     let mut synthetic = components[index].clone();
     let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
     synthetic["root"] = root;
@@ -1166,6 +1675,7 @@ fn execution_base_url(
 }
 
 const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
+const RUNTIME_INLINE_STYLE_PROP: &str = "data-dui-execution-inline-style";
 
 struct ProbeContext {
     artifact_root: PathBuf,
@@ -1177,6 +1687,7 @@ struct ProbeContext {
     height: u32,
     state: Value,
     bootstrap_js: Option<PathBuf>,
+    static_document: bool,
     timeout: Duration,
     memory_cap_bytes: u64,
 }
@@ -1198,6 +1709,7 @@ fn execute_probe(
         state: context.state.clone(),
         bootstrap_js: context.bootstrap_js.clone(),
         measurement_feedback,
+        document_scripts: context.static_document,
         timeout: context.timeout,
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
@@ -1211,6 +1723,7 @@ fn execute_probe(
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
+        context.static_document,
     )?;
     let converted = model_with_executed_root(
         model,
@@ -1218,6 +1731,7 @@ fn execute_probe(
         &execution.output,
         Some(&context.project_root),
         &context.base_url,
+        context.static_document,
     )
     .map_err(|error| format!("execution-output-invalid: {error}"))?;
     Ok((execution.output, converted))
@@ -2235,29 +2749,54 @@ pub fn prepare_model(
             "execution-input-missing: no HTML shell was found in the client build output".into(),
         ));
     };
-    let module = options
-        .module
-        .clone()
-        .or_else(|| {
-            execution
-                .get("module")
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        })
-        .or_else(|| module_from_html(&html))
-        .or_else(|| module_from_client_manifest(&artifact))
-        .or_else(|| discover_module(&artifact));
-    let Some(module) = module else {
-        return Ok(fallback(
-            "execution-input-missing: no built client entry was proven by the HTML shell, client manifest, or an unambiguous artifact".into(),
-        ));
-    };
-    if !module_inside_artifact(&artifact, &module) {
-        return Ok(fallback(
-            "execution-input-missing: the built client entry is outside the client artifact root"
-                .into(),
-        ));
+    let explicit_client_entry = options.module.is_some()
+        || execution.get("module").is_some()
+        || options.bootstrap_js.is_some()
+        || execution.get("bootstrapJs").is_some()
+        || execution.get("bootData").is_some();
+    let classification = classify_static_document(
+        model,
+        component,
+        &artifact,
+        &html,
+        &base_url,
+        explicit_client_entry,
+    );
+    if let DocumentClassification::UnsupportedStaticDocument(reason) = classification {
+        return Ok(fallback(format!("execution-input-missing: {reason}")));
     }
+    let static_document = matches!(
+        classification,
+        DocumentClassification::StaticDocument { .. }
+    );
+    let module = if static_document {
+        None
+    } else {
+        let module = options
+            .module
+            .clone()
+            .or_else(|| {
+                execution
+                    .get("module")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .or_else(|| module_from_html(&html))
+            .or_else(|| module_from_client_manifest(&artifact))
+            .or_else(|| discover_module(&artifact));
+        let Some(module) = module else {
+            return Ok(fallback(
+                "execution-input-missing: no built client entry was proven by the HTML shell, client manifest, or an unambiguous artifact".into(),
+            ));
+        };
+        if !module_inside_artifact(&artifact, &module) {
+            return Ok(fallback(
+                "execution-input-missing: the built client entry is outside the client artifact root"
+                    .into(),
+            ));
+        }
+        Some(module)
+    };
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     if let Some(language) = options.language.as_deref()
         && let Some(environment) = worker_state
@@ -2275,7 +2814,7 @@ pub fn prepare_model(
     let context = ProbeContext {
         artifact_root: artifact,
         html,
-        module: Some(module),
+        module,
         project_root: project.clone(),
         base_url: base_url.clone(),
         width: width.unwrap_or(1440.0).round().max(1.0) as u32,
@@ -2287,6 +2826,7 @@ pub fn prepare_model(
                 .and_then(Value::as_str)
                 .map(|path| path_in_project(&project, path))
         }),
+        static_document,
         timeout,
         memory_cap_bytes: memory,
     };
