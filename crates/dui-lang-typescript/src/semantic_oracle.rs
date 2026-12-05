@@ -1,0 +1,367 @@
+//! Official TypeScript 7 semantic-overlay oracle.
+//!
+//! The Rust side is only process lifecycle and JSON-lines plumbing. Every type answer is
+//! produced by the target project's installed `typescript` 7.x package through
+//! `typescript/unstable/*`; unsupported or failing installations produce no evidence.
+use dui_ports::{Reply, TypeOracle, TypeOracleHealth, TypeOracleSession, failure};
+use serde_json::{Value, json};
+use std::{
+    io::{BufRead, BufReader, Write},
+    path::{Path, PathBuf},
+    process::{Child, Command, Stdio},
+    sync::mpsc::{self, Receiver},
+    thread,
+    time::{Duration, Instant},
+};
+
+const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mjs");
+
+/// Concrete TypeScript oracle. `facts` is the legacy scan operation implemented by the
+/// CLI's capture extractor; this adapter implements the semantic-overlay session port.
+pub struct TypeScriptSemanticOracle;
+
+impl TypeOracle for TypeScriptSemanticOracle {
+    fn facts(&self, _project: &Path, _spec: &Path) -> Reply {
+        Err(failure(
+            4,
+            "TypeScript semantic overlay does not produce scan facts",
+        ))
+    }
+
+    fn type_service(
+        &self,
+        project: &Path,
+        tsconfig: &Path,
+        memory_cap_bytes: u64,
+        timeout: Duration,
+    ) -> Result<Option<Box<dyn TypeOracleSession>>, String> {
+        TypeScriptSemanticSession::start(
+            project,
+            tsconfig,
+            memory_cap_bytes,
+            timeout,
+            SERVICE_SOURCE,
+        )
+        .map(|service| service.map(|service| Box::new(service) as Box<dyn TypeOracleSession>))
+    }
+}
+
+struct TypeScriptSemanticSession {
+    child: Child,
+    stdin: std::process::ChildStdin,
+    responses: Receiver<std::io::Result<String>>,
+    next_id: u64,
+    timeout: Duration,
+    memory_cap_bytes: u64,
+    failed: bool,
+    _temp: tempfile::TempDir,
+}
+
+impl TypeScriptSemanticSession {
+    fn start(
+        project: &Path,
+        tsconfig: &Path,
+        memory_cap_bytes: u64,
+        timeout: Duration,
+        source: &str,
+    ) -> Result<Option<Self>, String> {
+        if !project.is_dir() {
+            return Ok(None);
+        }
+        let tsconfig = if tsconfig.is_absolute() {
+            tsconfig.to_path_buf()
+        } else {
+            project.join(tsconfig)
+        };
+        if !tsconfig.is_file() {
+            return Ok(None);
+        }
+        let temp = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let script = temp.path().join("semantic-service.mjs");
+        std::fs::write(&script, source).map_err(|error| error.to_string())?;
+        let mut child = match Command::new("node")
+            .arg(script)
+            .arg(project)
+            .arg(tsconfig)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(_) => return Ok(None),
+        };
+        let Some(stdin) = child.stdin.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("compiler service stdin unavailable".into());
+        };
+        let Some(stdout) = child.stdout.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("compiler service stdout unavailable".into());
+        };
+        let (sender, responses) = mpsc::channel();
+        thread::spawn(move || {
+            let reader = BufReader::new(stdout);
+            for line in reader.lines() {
+                if sender.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        let mut service = Self {
+            child,
+            stdin,
+            responses,
+            next_id: 0,
+            timeout,
+            memory_cap_bytes,
+            failed: false,
+            _temp: temp,
+        };
+        match service.receive_startup() {
+            Ok(true) => Ok(Some(service)),
+            Ok(false) => {
+                service.stop();
+                Ok(None)
+            }
+            Err(_) => {
+                service.stop();
+                Ok(None)
+            }
+        }
+    }
+
+    fn receive_startup(&mut self) -> Result<bool, String> {
+        let line = self
+            .responses
+            .recv_timeout(self.timeout)
+            .map_err(|_| "compiler service startup timed out".to_owned())?
+            .map_err(|error| error.to_string())?;
+        let value: Value = serde_json::from_str(&line).map_err(|error| error.to_string())?;
+        Ok(value.get("status").and_then(Value::as_str) == Some("ready"))
+    }
+
+    fn stop(&mut self) {
+        self.failed = true;
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+
+    fn receive_response(&mut self, id: u64) -> Result<Value, String> {
+        let deadline = Instant::now() + self.timeout;
+        loop {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                self.stop();
+                return Err("compiler service query timed out".into());
+            };
+            let line = match self.responses.recv_timeout(remaining) {
+                Ok(Ok(line)) => line,
+                Ok(Err(error)) => {
+                    self.stop();
+                    return Err(error.to_string());
+                }
+                Err(_) => {
+                    self.stop();
+                    return Err("compiler service query timed out".into());
+                }
+            };
+            let value: Value = match serde_json::from_str(&line) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            if value.get("id").and_then(Value::as_u64) == Some(id) {
+                return Ok(value);
+            }
+        }
+    }
+
+    fn request(&mut self, mut request: Value) -> Result<Value, String> {
+        if self.failed {
+            return Err("compiler service is unavailable".into());
+        }
+        self.next_id += 1;
+        let id = self.next_id;
+        request["id"] = json!(id);
+        let mut line = serde_json::to_vec(&request).map_err(|error| error.to_string())?;
+        line.push(b'\n');
+        if self
+            .stdin
+            .write_all(&line)
+            .and_then(|()| self.stdin.flush())
+            .is_err()
+        {
+            self.stop();
+            return Err("compiler service is not writable".into());
+        }
+        let response = self.receive_response(id)?;
+        self.check_memory(&response)?;
+        if response.get("status").and_then(Value::as_str) != Some("ok") {
+            return Err(response["reason"]
+                .as_str()
+                .unwrap_or("compiler service error")
+                .to_owned());
+        }
+        Ok(response)
+    }
+
+    fn check_memory(&mut self, response: &Value) -> Result<(), String> {
+        let memory = response
+            .get("memoryBytes")
+            .and_then(Value::as_u64)
+            .or_else(|| {
+                response
+                    .get("health")
+                    .and_then(|health| health.get("memoryBytes"))
+                    .and_then(Value::as_u64)
+            })
+            .unwrap_or(0);
+        if memory > self.memory_cap_bytes {
+            self.stop();
+            return Err(format!(
+                "compiler service memory cap exceeded: {memory} > {}",
+                self.memory_cap_bytes
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl TypeOracleSession for TypeScriptSemanticSession {
+    fn query_types(
+        &mut self,
+        queries: &[Value],
+        changed_files: &[PathBuf],
+        invalidate_all: bool,
+    ) -> Result<Value, String> {
+        self.request(json!({
+            "op": "query",
+            "queries": queries,
+            "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
+            "invalidateAll": invalidate_all,
+        }))
+    }
+
+    fn health(&mut self) -> Result<TypeOracleHealth, String> {
+        let response = self.request(json!({"op":"health"}))?;
+        let health = response.get("health").cloned().unwrap_or(Value::Null);
+        Ok(TypeOracleHealth {
+            ok: health.get("ok").and_then(Value::as_bool).unwrap_or(false),
+            memory_bytes: health
+                .get("memoryBytes")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
+            compiler: health
+                .get("compiler")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            capabilities: health
+                .get("capabilities")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+        })
+    }
+}
+
+impl Drop for TypeScriptSemanticSession {
+    fn drop(&mut self) {
+        if !self.failed {
+            let _ = self.stdin.write_all(br#"{"op":"close"}"#);
+            let _ = self.stdin.write_all(b"\n");
+            let _ = self.stdin.flush();
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node_available() -> bool {
+        Command::new("node")
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.status.success())
+    }
+
+    fn fixture(script: &str) -> (tempfile::TempDir, tempfile::TempDir) {
+        let project = tempfile::tempdir().expect("project");
+        let home = tempfile::tempdir().expect("home");
+        std::fs::write(project.path().join("tsconfig.json"), "{}").expect("tsconfig");
+        std::fs::write(home.path().join("service.mjs"), script).expect("script");
+        (project, home)
+    }
+
+    fn start_test_service(
+        project: &Path,
+        script: &str,
+        timeout: Duration,
+        cap: u64,
+    ) -> Option<TypeScriptSemanticSession> {
+        TypeScriptSemanticSession::start(project, Path::new("tsconfig.json"), cap, timeout, script)
+            .expect("service start result")
+    }
+
+    #[test]
+    fn startup_timeout_is_unavailable_evidence() {
+        if !node_available() {
+            return;
+        }
+        let script = "setInterval(()=>{},1000);\n";
+        let (project, _) = fixture(script);
+        assert!(
+            start_test_service(project.path(), script, Duration::from_millis(30), u64::MAX)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn query_timeout_is_unavailable_evidence() {
+        if !node_available() {
+            return;
+        }
+        let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
+setInterval(()=>{},1000);
+"#;
+        let (project, _) = fixture(script);
+        let mut service =
+            start_test_service(project.path(), script, Duration::from_millis(30), u64::MAX)
+                .expect("ready fake service");
+        assert!(
+            service
+                .query_types(&[], &[], false)
+                .expect_err("query must time out")
+                .contains("timed out")
+        );
+    }
+
+    #[test]
+    fn memory_cap_is_unavailable_evidence() {
+        if !node_available() {
+            return;
+        }
+        let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
+require("node:readline").createInterface({input:process.stdin}).on("line",(line)=>{
+  const request=JSON.parse(line);
+  console.log(JSON.stringify({id:request.id,status:"ok",health:{ok:true,memoryBytes:2048,capabilities:[]},memoryBytes:2048}));
+});
+"#;
+        let (project, _) = fixture(script);
+        let mut service =
+            start_test_service(project.path(), script, Duration::from_millis(500), 1024)
+                .expect("ready fake service");
+        assert!(
+            service
+                .health()
+                .expect_err("memory cap must fail the service")
+                .contains("memory cap")
+        );
+    }
+}

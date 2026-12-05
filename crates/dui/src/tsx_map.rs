@@ -6,6 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Component, Path, PathBuf},
+    time::Duration,
 };
 use tree_sitter::{Node as Ast, Parser};
 
@@ -1933,6 +1934,93 @@ pub(crate) fn record_member(discovery: &mut Value, root: &Path, project: &Path) 
     }
 }
 
+pub(crate) fn semantic_memory_cap_bytes() -> u64 {
+    std::env::var("DUI_TS_ORACLE_MEMORY_MB")
+        .ok()
+        .and_then(|value| value.parse::<u64>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(512)
+        .saturating_mul(1024 * 1024)
+}
+
+pub(crate) fn semantic_timeout() -> Duration {
+    Duration::from_millis(
+        std::env::var("DUI_TS_ORACLE_TIMEOUT_MS")
+            .ok()
+            .and_then(|value| value.parse::<u64>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(120_000),
+    )
+}
+
+fn semantic_tsconfig(project: &Path) -> PathBuf {
+    if project.join("tsconfig.app.json").is_file() {
+        project.join("tsconfig.app.json")
+    } else {
+        project.join("tsconfig.json")
+    }
+}
+
+pub(crate) fn start_semantic_service(
+    project: &Path,
+) -> Option<Box<dyn dui_ports::TypeOracleSession>> {
+    use dui_ports::TypeOracle;
+    dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+        .type_service(
+            project,
+            &semantic_tsconfig(project),
+            semantic_memory_cap_bytes(),
+            semantic_timeout(),
+        )
+        .ok()
+        .flatten()
+}
+
+pub(crate) fn semantic_queries(model: &SourceModel, source_root: &Path) -> Vec<Value> {
+    crate::source_inputs::semantic_type_queries(model)
+        .into_iter()
+        .map(|mut query| {
+            if let Some(file) = query.get("file").and_then(Value::as_str) {
+                let path = if Path::new(file).is_absolute() {
+                    Path::new(file).to_path_buf()
+                } else {
+                    source_root.join(file)
+                };
+                query["file"] = json!(path.to_string_lossy().replace('\\', "/"));
+            }
+            query
+        })
+        .collect()
+}
+
+pub(crate) fn query_semantic_service(
+    service: &mut Box<dyn dui_ports::TypeOracleSession>,
+    queries: &[Value],
+    changed_files: &[PathBuf],
+    invalidate_all: bool,
+) -> Option<Value> {
+    if queries.is_empty() {
+        return None;
+    }
+    if service.health().ok().is_none_or(|health| !health.ok) {
+        return None;
+    }
+    service
+        .query_types(queries, changed_files, invalidate_all)
+        .ok()
+        .filter(|value| value.get("status").and_then(Value::as_str) == Some("ok"))
+}
+
+pub(crate) fn query_semantic_overlay_once(
+    project: &Path,
+    source_root: &Path,
+    model: &SourceModel,
+) -> Option<Value> {
+    let queries = semantic_queries(model, source_root);
+    let mut service = start_semantic_service(project)?;
+    query_semantic_service(&mut service, &queries, &[], false)
+}
+
 pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let project_dir = project.canonicalize().map_err(io)?;
     let source_root =
@@ -1949,30 +2037,24 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         true,
     )
     .map_err(|e| failure(2, &e))?;
-    let queries = crate::source_inputs::type_queries(&model)
-        .into_iter()
-        .map(|mut query| {
-            if let Some(file) = query.get("file").and_then(Value::as_str) {
-                // The compiler oracle resolves workspace files through the official compiler's
-                // absolute canonical paths. App-member-relative spellings can otherwise miss
-                // workspace packages outside the member root (for example ../../packages/ui).
-                let path = if Path::new(file).is_absolute() {
-                    Path::new(file).to_path_buf()
-                } else {
-                    source_root.join(file)
-                };
-                query["file"] = json!(path.to_string_lossy().replace('\\', "/"));
-            }
-            query
-        })
-        .collect::<Vec<_>>();
-    let oracle = crate::typescript::input_types(&project_dir, &queries)?;
+    let oracle = query_semantic_overlay_once(&project_dir, &source_root, &model);
     let source_inputs = crate::source_inputs::configured_with_root_and_oracle(
         &project_dir,
         &source_root,
         &model,
         oracle.as_ref(),
     )?;
+    let mut model = model;
+    if let Some(oracle) = &oracle {
+        let overlay =
+            dui_lang_typescript::semantic_overlay::apply_semantic_overlay(&mut model, oracle);
+        if overlay.typed_slots > 0 {
+            eprintln!(
+                "typescript semantic overlay: {} slot types, {} singleton values, {} item schemas",
+                overlay.typed_slots, overlay.singleton_values, overlay.item_schemas
+            );
+        }
+    }
     let mut projection = project_model(&model);
     record_member(&mut projection.discovery, &source_root, &project_dir);
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
