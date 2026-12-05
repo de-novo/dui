@@ -122,6 +122,18 @@ try {
       cards: await ev<number>("document.querySelectorAll('.react-flow__node').length"),
       edges: await ev<number>("document.querySelectorAll('.react-flow__edge').length"),
     };
+    const edgeEndpoints = await ev<{ paths: number; resolved: number }>(`(() => {
+      const nodes = new Set([...document.querySelectorAll('.react-flow__node')].map(n => n.dataset.id));
+      const paths = [...document.querySelectorAll('.react-flow__edge path.react-flow__edge-path')];
+      return {
+        paths: paths.length,
+        resolved: paths.filter(p => nodes.has(p.dataset.source) && nodes.has(p.dataset.target)).length,
+      };
+    })()`);
+    assert.ok(
+      edgeEndpoints.paths > 0 && edgeEndpoints.resolved === edgeEndpoints.paths,
+      `edges expose their resolved source and target: ${JSON.stringify(edgeEndpoints)}`,
+    );
     // Link edges start at the anchor that leads to their target (#321): every anchor dot has an
     // edge whose drawn path begins on it.
     const anchors = await ev<{ dots: number; worst: number }>(`(() => {

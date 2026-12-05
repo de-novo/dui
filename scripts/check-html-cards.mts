@@ -1,12 +1,12 @@
 // Web map cards draw their HTML snapshot when large enough on screen and faithful, and their
 // PNG otherwise (#311, docs/en/web-viewer.md#html-cards). Runs the embedded viewer of `dui open`.
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { withChromiumPage } from "./chromium-page.mts";
+import { startDuiOpen, type DuiOpenServer } from "./dui-open.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -31,7 +31,7 @@ for (const i of pages) {
 <main><h1>Page ${i}</h1><p>Orders for page ${i}.</p></main></body></html>`,
   );
 }
-let server: ReturnType<typeof spawn> | undefined;
+let server: DuiOpenServer | undefined;
 try {
   // Width preview lists the reflow comparison, which runs only when the manifest asks for it.
   writeFileSync(join(site, "dui.json"), JSON.stringify({ htmlReflow: true }));
@@ -41,20 +41,8 @@ try {
   });
   assert.ok(run.status === 0 || run.status === 5, run.stderr);
   const output = (JSON.parse(run.stdout) as { output: string }).output;
-  server = spawn(binary, ["open", "--no-open", output], {
-    env: { ...process.env, HOME: home },
-    stdio: ["ignore", "pipe", "ignore"],
-  });
-  const url = await new Promise<string>((done, fail) => {
-    const timer = setTimeout(() => fail(new Error("dui open timed out")), 30_000);
-    createInterface({ input: server!.stdout! }).on("line", (line) => {
-      const m = line.match(/http:\/\/127\.0\.0\.1:\d+/);
-      if (m) {
-        clearTimeout(timer);
-        done(m[0]);
-      }
-    });
-  });
+  server = await startDuiOpen(binary, output, { ...process.env, HOME: home });
+  const url = server.url;
   type Frames = { frames: number; loaded: number; showing: string[]; overflow: number };
   const results: Record<string, unknown> = {};
   for (const [vw, vh] of [
@@ -267,6 +255,6 @@ try {
   }
   console.log(JSON.stringify({ ok: true, ...results }));
 } finally {
-  server?.kill("SIGTERM");
+  server?.stop();
   rmSync(stage, { recursive: true, force: true });
 }
