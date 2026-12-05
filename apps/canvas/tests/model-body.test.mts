@@ -219,7 +219,7 @@ function withMockDom<T>(fn: () => T): T {
 function modelWithRoot(root: ModelNode, documentStyle?: Model["documentStyle"]): Model {
   return {
     schemaVersion: 1,
-    documentStyle: { colorScheme: "light", ...(documentStyle ?? {}) },
+    documentStyle: { colorScheme: "light", ...documentStyle },
     components: [{ id: "src/Page.tsx#Page", name: "Page", root }],
   };
 }
