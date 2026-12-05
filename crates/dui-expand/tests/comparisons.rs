@@ -135,3 +135,71 @@ fn unknown_conditional_spread_keeps_keys_outside_its_arms_independent() {
         "the uncertain arm key must not become object data: {serialized}"
     );
 }
+
+fn rest_slot() -> Value {
+    json!({"id":format!("{CHILD}....rest"),"name":"...rest","kind":"prop","type":{"kind":"unknown"},"optional":true,"origin":"syntax","location":loc()})
+}
+
+fn rest_spread_case(slots: Vec<Value>, class_first: bool) -> sm::SourceModel {
+    let rest = json!({"kind":"slot","slot":format!("{CHILD}....rest"),"path":[]});
+    let explicit =
+        json!({"kind":"object","properties":{"className":{"kind":"literal","value":"internal"}}});
+    let prop_sources = if class_first {
+        vec![explicit, rest]
+    } else {
+        vec![rest, explicit]
+    };
+    let child_root = json!({
+        "kind":"element","id":"button@0","tag":"button","props":{},"propSources":prop_sources,
+        "style":[],"children":[],"location":loc(),
+    });
+    let open_input = json!({"kind":"opaque","text":"input props","reads":[]});
+    model(instance(json!({}), vec![open_input]), child_root, slots)
+}
+
+fn expanded_child(model: &sm::SourceModel) -> sm::Element {
+    let expanded = expand(model);
+    let sm::Node::Element(child) = &expanded.model.components[0].root else {
+        panic!("child root: {:#?}", expanded.model.components[0].root)
+    };
+    child.clone()
+}
+
+#[test]
+fn object_rest_spread_excludes_destructured_class_name_in_key_order() {
+    let slots = vec![slot("className", true), rest_slot()];
+    let child = expanded_child(&rest_spread_case(slots, true));
+    let evidence = child.class_evidence.expect("class evidence");
+    assert!(
+        evidence.closed,
+        "the rest object cannot carry className, so a preceding explicit class stays closed: {evidence:#?}"
+    );
+    assert!(
+        evidence
+            .classes
+            .iter()
+            .any(|fact| fact.name == "internal"
+                && fact.presence == sm::ElementClassPresence::Present),
+        "{evidence:#?}"
+    );
+}
+
+#[test]
+fn unconstrained_object_spread_still_opens_the_class_set() {
+    let child = expanded_child(&rest_spread_case(vec![rest_slot()], true));
+    let evidence = child.class_evidence.expect("class evidence");
+    assert!(
+        !evidence.closed,
+        "without a className binding the open rest object may override className: {evidence:#?}"
+    );
+}
+
+#[test]
+fn later_explicit_class_key_closes_an_earlier_open_spread() {
+    let child = expanded_child(&rest_spread_case(vec![rest_slot()], false));
+    let evidence = child.class_evidence.expect("class evidence");
+    assert!(
+        evidence.closed,
+        "JavaScript object key order lets the later explicit key override the spread: {evidence:#?}"
+    );
+}

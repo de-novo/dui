@@ -970,6 +970,10 @@ struct VariantClasses {
 #[derive(Default)]
 struct UseRenderProps<'tree> {
     values: BTreeMap<String, m::Expr>,
+    /// Ordered object-spread sources up to the final run of explicit properties.
+    prop_sources: Vec<m::Expr>,
+    /// Explicit properties after the last spread, in source-model object form.
+    trailing_props: BTreeMap<String, m::Expr>,
     class_name: Option<(Ast<'tree>, m::Expr)>,
     style: Option<(Ast<'tree>, m::Expr)>,
     children: Option<m::Expr>,
@@ -2757,22 +2761,24 @@ impl Context<'_> {
                 let slot = if let Some(slot) = self.slots.iter().find(|s| s.name == name) {
                     slot
                 } else {
-                    let Some(Segment::Static(key, _)) = segments.first() else {
-                        return None;
-                    };
                     let rest = self.slots.iter().find(|s| {
                         s.kind == m::SlotKind::Prop && s.name.strip_prefix("...") == Some(name)
                     })?;
-                    if key == "children"
-                        && let Some(child) = self
-                            .slots
-                            .iter()
-                            .find(|s| s.name == "children" && s.location == rest.location)
-                    {
-                        segments.remove(0);
-                        child
-                    } else {
-                        rest
+                    match segments.first() {
+                        None => rest,
+                        Some(Segment::Static(key, _)) if key == "children" => {
+                            if let Some(child) = self
+                                .slots
+                                .iter()
+                                .find(|s| s.name == "children" && s.location == rest.location)
+                            {
+                                segments.remove(0);
+                                child
+                            } else {
+                                rest
+                            }
+                        }
+                        Some(_) => rest,
                     }
                 };
                 m::Expr::Slot {
@@ -3785,6 +3791,7 @@ impl Context<'_> {
             return Err(());
         }
         let mut spreads = 0usize;
+        let mut trailing = BTreeMap::new();
         for member in children(input) {
             match member.kind() {
                 "pair" => {
@@ -3811,7 +3818,8 @@ impl Context<'_> {
                     } else if key == "children" {
                         out.children = Some(expr.clone());
                     }
-                    out.values.insert(key, expr);
+                    out.values.insert(key.clone(), expr.clone());
+                    trailing.insert(key, expr);
                 }
                 "shorthand_property_identifier" => {
                     let key = self.file.text(member).to_owned();
@@ -3827,18 +3835,27 @@ impl Context<'_> {
                     } else if key == "children" {
                         out.children = Some(expr.clone());
                     }
-                    out.values.insert(key, expr);
+                    out.values.insert(key.clone(), expr.clone());
+                    trailing.insert(key, expr);
                 }
                 "spread_element" => {
                     out.open_class = true;
                     if let Some(value) = first(member) {
-                        out.values.insert(format!("...{spreads}"), self.expr(value));
+                        if !trailing.is_empty() {
+                            out.prop_sources.push(m::Expr::Object {
+                                properties: std::mem::take(&mut trailing),
+                            });
+                        }
+                        let spread = self.spread_arm(value);
+                        out.values.insert(format!("...{spreads}"), spread.clone());
+                        out.prop_sources.push(spread);
                         spreads += 1;
                     }
                 }
                 _ => return Err(()),
             }
         }
+        out.trailing_props = trailing;
         Ok(out)
     }
 
@@ -3880,12 +3897,13 @@ impl Context<'_> {
         open: Ast<'_>,
         id: String,
         tag: String,
+        prop_sources: Vec<m::Expr>,
         values: BTreeMap<String, m::Expr>,
         hook: &UseRenderProps<'_>,
         location: &m::Location,
     ) -> m::Node {
         let mut el = m::Element {
-            prop_sources: vec![],
+            prop_sources,
             id,
             tag,
             role: None,
@@ -4163,17 +4181,26 @@ impl Context<'_> {
         let default_tag = object_property(self.file, config, "defaultTagName")
             .and_then(|value| literal(self.file, value))
             .and_then(|value| value.as_str().map(str::to_owned));
-        let mut default_values = hook.values.clone();
+        let mut default_values = hook.trailing_props.clone();
+        let mut default_sources = hook.prop_sources.clone();
         reidentify_values(
             &mut default_values,
             &format!("{id}.prop.children"),
             &format!("{id}.default.prop.children"),
         );
+        for source in &mut default_sources {
+            reidentify_expr(
+                source,
+                &format!("{id}.prop.children"),
+                &format!("{id}.default.prop.children"),
+            );
+        }
         let default_element = if let Some(default_tag) = default_tag {
             self.default_render_element(
                 n,
                 format!("{id}.default"),
                 default_tag,
+                default_sources,
                 default_values,
                 &hook,
                 &location,
@@ -4185,7 +4212,11 @@ impl Context<'_> {
                 tag: object_property(self.file, config, "defaultTagName")
                     .map(|value| self.expr(value))
                     .unwrap_or(m::Expr::Undefined),
-                props: default_values,
+                props: if default_sources.is_empty() {
+                    default_values
+                } else {
+                    hook.values.clone()
+                },
                 children: vec![],
                 location: location.clone(),
             })

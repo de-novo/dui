@@ -796,6 +796,36 @@ enum RuntimeValue {
 struct RuntimeObject {
     fields: BTreeMap<String, RuntimeValue>,
     closed: bool,
+    /// Own keys proven absent even when the object is open. Object-rest destructuring
+    /// produces these negative facts; ordinary objects start with an empty set.
+    excluded_keys: BTreeSet<String>,
+}
+
+/// Negative keys in a left-to-right object merge. Only keys excluded by every open
+/// spread input remain impossible; an explicit merged field always wins over them.
+fn merged_excluded_keys<'a>(
+    objects: impl Iterator<Item = &'a Rc<RuntimeObject>>,
+    fields: &BTreeMap<String, RuntimeValue>,
+    closed: bool,
+) -> BTreeSet<String> {
+    if closed {
+        return BTreeSet::new();
+    }
+    let open: Vec<_> = objects.filter(|object| !object.closed).collect();
+    let Some((first, rest)) = open.split_first() else {
+        return BTreeSet::new();
+    };
+    let mut excluded = first.excluded_keys.clone();
+    for object in rest {
+        excluded = excluded
+            .intersection(&object.excluded_keys)
+            .cloned()
+            .collect();
+    }
+    for key in fields.keys() {
+        excluded.remove(key);
+    }
+    excluded
 }
 
 fn runtime_element(tag: RuntimeValue, props: RuntimeValue) -> RuntimeValue {
@@ -804,6 +834,7 @@ fn runtime_element(tag: RuntimeValue, props: RuntimeValue) -> RuntimeValue {
     fields.insert("tag".into(), tag);
     fields.insert("props".into(), props);
     RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys: BTreeSet::new(),
         fields,
         closed: true,
     }))
@@ -928,6 +959,7 @@ fn json_runtime_with_closed(value: &Value, closed: bool) -> RuntimeValue {
                 .collect(),
         ),
         Value::Object(fields) => RuntimeValue::Object(Rc::new(RuntimeObject {
+            excluded_keys: BTreeSet::new(),
             fields: fields
                 .iter()
                 .map(|(k, v)| (k.clone(), json_runtime_with_closed(v, closed)))
@@ -966,6 +998,7 @@ fn input_json_runtime(
                 .collect(),
         ),
         Value::Object(fields) => RuntimeValue::Object(Rc::new(RuntimeObject {
+            excluded_keys: BTreeSet::new(),
             fields: fields
                 .iter()
                 .map(|(key, value)| {
@@ -1439,6 +1472,7 @@ fn url_create_pure(input: &RuntimeValue, base: Option<&RuntimeValue>) -> Option<
             .unwrap_or_default(),
     );
     Some(RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys: BTreeSet::new(),
         fields,
         closed: true,
     })))
@@ -1641,6 +1675,7 @@ fn spread_marker(items: Vec<RuntimeValue>) -> RuntimeValue {
     let mut fields = BTreeMap::new();
     fields.insert("$duiPureSpread".to_owned(), RuntimeValue::Array(items));
     RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys: BTreeSet::new(),
         fields,
         closed: true,
     }))
@@ -1650,6 +1685,7 @@ fn marker_object(key: &str, value: RuntimeValue) -> RuntimeValue {
     let mut fields = BTreeMap::new();
     fields.insert(key.to_owned(), value);
     RuntimeValue::Object(Rc::new(RuntimeObject {
+        excluded_keys: BTreeSet::new(),
         fields,
         closed: true,
     }))
@@ -2301,9 +2337,12 @@ impl<'a> Expander<'a> {
                             .filter(|(key, _)| !properties.contains_key(*key))
                             .map(|(key, value)| (key.clone(), value.clone()))
                             .collect();
+                        let mut excluded_keys = object.excluded_keys.clone();
+                        excluded_keys.extend(properties.keys().cloned());
                         scope.bindings.insert(
                             rest.clone(),
                             RuntimeValue::Object(Rc::new(RuntimeObject {
+                                excluded_keys,
                                 fields,
                                 closed: object.closed,
                             })),
@@ -2593,6 +2632,7 @@ impl<'a> Expander<'a> {
                 Eval::known(runtime_element(
                     tag.clone(),
                     RuntimeValue::Object(Rc::new(RuntimeObject {
+                        excluded_keys: BTreeSet::new(),
                         fields,
                         closed: true,
                     })),
@@ -2606,7 +2646,10 @@ impl<'a> Expander<'a> {
                 ) if !object.fields.keys().any(|field| field.starts_with("$dui")) => {
                     let mut fields = object.fields.clone();
                     fields.insert(key.clone(), value.clone());
+                    let mut excluded_keys = object.excluded_keys.clone();
+                    excluded_keys.remove(key);
                     Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        excluded_keys,
                         fields,
                         closed: object.closed,
                     })))
@@ -2618,6 +2661,7 @@ impl<'a> Expander<'a> {
                     let mut fields = BTreeMap::new();
                     fields.insert(key.clone(), value.clone());
                     Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        excluded_keys: BTreeSet::new(),
                         fields,
                         closed: true,
                     })))
@@ -2628,6 +2672,7 @@ impl<'a> Expander<'a> {
                     let mut fields = BTreeMap::new();
                     fields.insert((*key as u64).to_string(), value.clone());
                     Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                        excluded_keys: BTreeSet::new(),
                         fields,
                         closed: true,
                     })))
@@ -2639,18 +2684,22 @@ impl<'a> Expander<'a> {
                 // inputs are ignored (ES2018, object spread semantics); non-objects stay unknown.
                 let mut fields = BTreeMap::new();
                 let mut closed = true;
+                let mut inputs = Vec::new();
                 for value in &values {
                     match value {
                         RuntimeValue::Null | RuntimeValue::Undefined => {}
                         RuntimeValue::Object(object) => {
                             closed &= object.closed;
                             fields.extend(object.fields.clone());
+                            inputs.push(object.clone());
                         }
                         RuntimeValue::Bool(_) | RuntimeValue::Number(_) => {}
                         _ => return Eval::unknown(),
                     }
                 }
+                let excluded_keys = merged_excluded_keys(inputs.iter(), &fields, closed);
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys,
                     fields,
                     closed,
                 })))
@@ -3357,6 +3406,11 @@ impl<'a> Expander<'a> {
                         rest.clone(),
                         ProgramBinding {
                             value: RuntimeValue::Object(Rc::new(RuntimeObject {
+                                excluded_keys: {
+                                    let mut keys = object.excluded_keys.clone();
+                                    keys.extend(properties.keys().cloned());
+                                    keys
+                                },
                                 fields,
                                 closed: object.closed,
                             })),
@@ -3941,6 +3995,7 @@ impl<'a> Expander<'a> {
                     fields.insert(key.clone(), pair[1].clone());
                 }
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys: BTreeSet::new(),
                     fields,
                     closed: false,
                 })))
@@ -4060,13 +4115,15 @@ impl<'a> Expander<'a> {
             sm::Expr::Record { base, fields } => {
                 let mut object = BTreeMap::new();
                 let mut closed = true;
+                let mut base_object = None;
                 if let Some(base) = base {
                     let base = self.eval_expr(base, scope, None, budget);
                     if base.known {
                         match &base.value {
-                            RuntimeValue::Object(base_object) => {
-                                closed = base_object.closed;
-                                object.extend(base_object.fields.clone());
+                            RuntimeValue::Object(base_value) => {
+                                closed = base_value.closed;
+                                object.extend(base_value.fields.clone());
+                                base_object = Some(base_value.clone());
                             }
                             RuntimeValue::Null
                             | RuntimeValue::Undefined
@@ -4089,7 +4146,9 @@ impl<'a> Expander<'a> {
                         },
                     );
                 }
+                let excluded_keys = merged_excluded_keys(base_object.iter(), &object, closed);
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys,
                     fields: object,
                     closed,
                 })))
@@ -4203,6 +4262,7 @@ impl<'a> Expander<'a> {
                 }
                 let closed = !fields.contains_key("$duiTable");
                 Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys: BTreeSet::new(),
                     fields,
                     closed,
                 })))
@@ -4483,6 +4543,7 @@ impl<'a> Expander<'a> {
             .get("state")
             .cloned()
             .unwrap_or(RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields: BTreeMap::new(),
                 closed: false,
             })));
@@ -4588,6 +4649,7 @@ impl<'a> Expander<'a> {
             ) && object_get(column, "accessorKey").is_some();
             fields.insert("canSort".to_owned(), RuntimeValue::Bool(can_sort));
             RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields,
                 closed: false,
             }))
@@ -4614,6 +4676,7 @@ impl<'a> Expander<'a> {
                 }
             }
             let row_object = RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields: [
                     ("id".to_owned(), RuntimeValue::String(id.clone())),
                     ("index".to_owned(), RuntimeValue::Number(index as f64)),
@@ -4621,6 +4684,7 @@ impl<'a> Expander<'a> {
                     (
                         "values".to_owned(),
                         RuntimeValue::Object(Rc::new(RuntimeObject {
+                            excluded_keys: BTreeSet::new(),
                             fields: values,
                             closed: false,
                         })),
@@ -4651,6 +4715,7 @@ impl<'a> Expander<'a> {
                     cell.insert("cellNode".to_owned(), node.clone());
                 }
                 visible_cells.push(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys: BTreeSet::new(),
                     fields: cell,
                     closed: false,
                 })));
@@ -4664,6 +4729,7 @@ impl<'a> Expander<'a> {
                 RuntimeValue::Array(visible_cells),
             );
             materialized.push(RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields: row,
                 closed: false,
             })));
@@ -4686,12 +4752,14 @@ impl<'a> Expander<'a> {
                     header.insert("headerNode".to_owned(), node.clone());
                 }
                 Some(RuntimeValue::Object(Rc::new(RuntimeObject {
+                    excluded_keys: BTreeSet::new(),
                     fields: header,
                     closed: false,
                 })))
             })
             .collect();
         let header_group = RuntimeValue::Object(Rc::new(RuntimeObject {
+            excluded_keys: BTreeSet::new(),
             fields: [
                 ("id".to_owned(), RuntimeValue::String("0".to_owned())),
                 ("headers".to_owned(), RuntimeValue::Array(headers)),
@@ -4701,6 +4769,7 @@ impl<'a> Expander<'a> {
             closed: false,
         }));
         let metadata = RuntimeValue::Object(Rc::new(RuntimeObject {
+            excluded_keys: BTreeSet::new(),
             fields: [
                 (
                     "headerGroups".to_owned(),
@@ -4772,6 +4841,7 @@ impl<'a> Expander<'a> {
         }
         if path[0] == "rowModel" && path.len() == 1 {
             return Some(Eval::known(RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields: [("rows".to_owned(), RuntimeValue::Array(runtime.rows.clone()))]
                     .into_iter()
                     .collect(),
@@ -5168,6 +5238,20 @@ impl<'a> Expander<'a> {
         }
     }
 
+    fn object_can_carry_key(object: &RuntimeObject, key: &str) -> bool {
+        object.fields.contains_key(key) || (!object.closed && !object.excluded_keys.contains(key))
+    }
+
+    fn note_open_object_class_keys(
+        object: &RuntimeObject,
+        class_values: &mut BTreeMap<String, class_expr::ClassText>,
+    ) {
+        let key = "className";
+        if !object.fields.contains_key(key) && Self::object_can_carry_key(object, key) {
+            class_values.insert(key.to_owned(), class_expr::ClassText::unknown());
+        }
+    }
+
     fn dynamic_transform(raw: &str) -> Option<sm::StyleValue> {
         let mut operations = Vec::new();
         for part in raw
@@ -5502,6 +5586,7 @@ impl<'a> Expander<'a> {
                                 let mut fields = internal.fields.clone();
                                 fields.extend(render.fields.clone());
                                 RuntimeValue::Object(Rc::new(RuntimeObject {
+                                    excluded_keys: BTreeSet::new(),
                                     fields,
                                     closed: internal.closed && render.closed,
                                 }))
@@ -5697,6 +5782,7 @@ impl<'a> Expander<'a> {
             let mut fields = props.fields.clone();
             let reference = fields.remove("ref").unwrap_or(RuntimeValue::Undefined);
             let props_value = RuntimeValue::Object(Rc::new(RuntimeObject {
+                excluded_keys: BTreeSet::new(),
                 fields,
                 closed: props.closed,
             }));
@@ -5910,7 +5996,14 @@ impl<'a> Expander<'a> {
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let closed = !open_props && !rest.keys().any(|key| key.starts_with("..."));
+        let excluded_keys = component
+            .slots
+            .iter()
+            .filter(|slot| slot.kind == sm::SlotKind::Prop && !slot.name.starts_with("..."))
+            .map(|slot| slot.name.clone())
+            .collect();
         let rest_props = RuntimeValue::Object(Rc::new(RuntimeObject {
+            excluded_keys,
             fields: rest,
             closed,
         }));
@@ -6166,10 +6259,12 @@ impl<'a> Expander<'a> {
             let mut budget = 262_144;
             let record = self.eval_expr(source, scope, None, &mut budget);
             if record.known
-                && let Some(entries) = Self::object_entries(&record.value)
+                && let RuntimeValue::Object(object) = &record.value
             {
+                let entries = Self::object_entries(&record.value).unwrap_or_default();
                 self.note_ordered_class_source(source, scope, instance, &mut class_values);
                 Self::note_runtime_class_entries(&entries, instance, &mut class_values);
+                Self::note_open_object_class_keys(object, &mut class_values);
                 for (key, field) in entries {
                     props.insert(key, field);
                 }
@@ -6369,23 +6464,27 @@ impl<'a> Expander<'a> {
                 let mut budget = 65_536;
                 let value = self.eval_expr(source, scope, None, &mut budget);
                 if value.known
-                    && let Some(entries) = Self::object_entries(&value.value)
+                    && let RuntimeValue::Object(object) = &value.value
                 {
-                    for (key, field) in entries {
-                        if !class_expr::is_class_prop(&key) {
+                    for (key, field) in &object.fields {
+                        if !class_expr::is_class_prop(key) {
                             continue;
                         }
                         match field {
                             RuntimeValue::String(text) => {
-                                values.insert(key, class_expr::ClassText::literal(text));
+                                values.insert(key.clone(), class_expr::ClassText::literal(text));
                             }
                             RuntimeValue::Null | RuntimeValue::Undefined => {
-                                values.remove(&key);
+                                values.remove(key);
                             }
                             _ => {
-                                values.insert(key, class_expr::ClassText::unknown());
+                                values.insert(key.clone(), class_expr::ClassText::unknown());
                             }
                         }
+                    }
+                    let key = "className";
+                    if !object.fields.contains_key(key) && Self::object_can_carry_key(object, key) {
+                        values.insert(key.to_owned(), class_expr::ClassText::unknown());
                     }
                 } else if !value.known || matches!(value.value, RuntimeValue::Unknown) {
                     for class_value in values.values_mut() {
