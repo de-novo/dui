@@ -73,12 +73,15 @@ function routeFileFacts(file: string | undefined): RouteFileFacts {
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/\s+/g, "")
     .toLowerCase();
-  const layoutOnly = /^<router-view(?:\s[^>]*)?\/?><\/router-view>$|^<router-view(?:\s[^>]*)?\/?>$/.test(
-    templateFacts,
-  );
-  const redirectTo = source.match(
-    /(?:router|\$router)\.(?:replace|push)\(\s*(['"])(\/[^'"]*)\1\s*\)/,
-  )?.[2];
+  const layoutOnly =
+    /^<router-?view(?:\s[^>]*)?\/?><\/router-view>$|^<router-?view(?:\s[^>]*)?\/?>$/.test(
+      templateFacts,
+    );
+  const redirectTo =
+    source.match(/(?:router|\$router)\.(?:replace|push)\(\s*(['"])(\/[^'"]*)\1\s*\)/)?.[2] ??
+    source.match(
+      /(?:router|\$router)\.(?:replace|push)\(\s*\{\s*name\s*:\s*(['"])(\/[^'"]*)\1\s*\}\s*\)/,
+    )?.[2];
   return { requiresAuthentication, layoutOnly, redirectTo };
 }
 
@@ -183,8 +186,11 @@ for (const path of paths) {
   }
 }
 // Router-only layouts and static redirects are navigation nodes, not screens to capture.
+// When the router entry itself is such a node, start the capture at the first concrete screen;
+// the redirect remains explicit in screenDiscovery instead of becoming an unverifiable screen cell.
 const screenPaths = paths.filter((path) => !layouts[path] && !redirects[path]);
-const discoveredPaths = new Set([entry, ...screenPaths]);
+const captureEntry = screenPaths.includes(entry) ? entry : (screenPaths[0] ?? entry);
+const discoveredPaths = new Set([captureEntry, ...screenPaths]);
 const extraScenarios: Record<string, unknown>[] = [];
 const discoverySources: Record<string, unknown> = Object.fromEntries(
   paths.map((path) => [path, routeFiles[path] ?? { kind: "router" }]),
@@ -192,7 +198,7 @@ const discoverySources: Record<string, unknown> = Object.fromEntries(
 if (Array.isArray(profile.scenarios)) {
   for (const extra of profile.scenarios) {
     if (!extra || typeof extra !== "object") continue;
-    const p = typeof extra.path === "string" ? extra.path : entry;
+    const p = typeof extra.path === "string" ? extra.path : captureEntry;
     if (!p.startsWith("/")) continue;
     const hasScenarioOverride =
       typeof extra.name === "string" ||
@@ -225,8 +231,11 @@ const config = {
       root,
       join(app, existsSync(join(app, "tsconfig.app.json")) ? "tsconfig.app.json" : "tsconfig.json"),
     ),
-  ...screen(entry),
-  scenarios: [...screenPaths.filter((path) => path !== entry).map(screen), ...extraScenarios],
+  ...screen(captureEntry),
+  scenarios: [
+    ...screenPaths.filter((path) => path !== captureEntry).map(screen),
+    ...extraScenarios,
+  ],
   screenDiscovery: {
     sources: discoverySources,
     unresolved: [...unresolved].sort(),

@@ -74,15 +74,16 @@ fn verification_intent<'a>(
     } else {
         facts.iter().any(|f| f["kind"] == "branch")
     };
-    let screen_assertion = if spec["hasScreenAssertion"] == true && spec["readySelector"].is_string() {
-        dui_core::verification::ScreenAssertionRequirement::ConfiguredSelector
-    } else if spec["screenAssertion"].is_object() {
-        dui_core::verification::ScreenAssertionRequirement::Derived
-    } else if spec.get("screenDiscovery").is_some() {
-        dui_core::verification::ScreenAssertionRequirement::Missing
-    } else {
-        dui_core::verification::ScreenAssertionRequirement::NotRequired
-    };
+    let screen_assertion =
+        if spec["hasScreenAssertion"] == true && spec["readySelector"].is_string() {
+            dui_core::verification::ScreenAssertionRequirement::ConfiguredSelector
+        } else if spec["screenAssertion"].is_object() {
+            dui_core::verification::ScreenAssertionRequirement::Derived
+        } else if spec.get("screenDiscovery").is_some() {
+            dui_core::verification::ScreenAssertionRequirement::Missing
+        } else {
+            dui_core::verification::ScreenAssertionRequirement::NotRequired
+        };
     dui_core::verification::Intent {
         path: spec["path"].as_str().unwrap_or_default(),
         width,
@@ -264,6 +265,56 @@ fn apply_derived_screen_assertion(
     } else if let Some(fields) = case.as_object_mut() {
         fields.remove("screenAssertion");
     }
+}
+
+fn route_without_query_or_fragment(path: &str) -> &str {
+    path.split(['?', '#']).next().unwrap_or(path)
+}
+
+fn same_assertion_route(assertion_route: &str, path: &str) -> bool {
+    let normalize = |value: &str| {
+        let value = route_without_query_or_fragment(value);
+        if value.len() > 1 {
+            value.trim_end_matches('/').to_owned()
+        } else {
+            value.to_owned()
+        }
+    };
+    normalize(assertion_route) == normalize(path)
+}
+
+/// Scenario cases are assembled by inheriting the base profile. A derived assertion is
+/// route-specific evidence, so an inherited assertion for another route must not survive
+/// that merge and produce a false failure.
+fn prune_route_mismatched_screen_assertion(spec: &mut Value) {
+    let matches = spec["screenAssertion"]["route"]
+        .as_str()
+        .zip(spec["path"].as_str())
+        .is_none_or(|(route, path)| same_assertion_route(route, path));
+    if !matches && let Some(fields) = spec.as_object_mut() {
+        fields.remove("screenAssertion");
+    }
+}
+
+/// Merge a scenario override into the base profile. Route-scoped facts that the
+/// override does not explicitly restate must not leak across routes.
+fn merge_scenario_case(spec: &Value, overrides: &Value) -> Result<Value, (u8, Value)> {
+    let mut case = spec.clone();
+    for (k, v) in overrides
+        .as_object()
+        .ok_or_else(|| failure(2, "invalid scenario"))?
+    {
+        case[k] = v.clone();
+    }
+    if overrides["readySelector"].is_string() && overrides.get("hasScreenAssertion").is_none() {
+        case["hasScreenAssertion"] = json!(true);
+    }
+    if overrides.get("requiresAuthentication").is_none()
+        && let Some(obj) = case.as_object_mut()
+    {
+        obj.remove("requiresAuthentication");
+    }
+    Ok(case)
 }
 
 fn has_authentication_material(spec: &Value) -> bool {
@@ -541,16 +592,7 @@ fn execute_with_locales(
         .flatten()
         .enumerate()
     {
-        let mut case = spec.clone();
-        for (k, v) in overrides
-            .as_object()
-            .ok_or_else(|| failure(2, "invalid scenario"))?
-        {
-            case[k] = v.clone();
-        }
-        if overrides["readySelector"].is_string() && overrides.get("hasScreenAssertion").is_none() {
-            case["hasScreenAssertion"] = json!(true);
-        }
+        let case = merge_scenario_case(&spec, overrides)?;
         scenarios.push_back((format!("case-{}", i + 1), case));
     }
     let mut configured_paths: BTreeSet<String> = scenarios
@@ -605,6 +647,7 @@ fn execute_with_locales(
         .or_else(|| scenarios.pop_front().map(|(name, case)| (name, case, None)))
     {
         apply_generated(&mut spec, &analysis["autoMocks"]);
+        prune_route_mismatched_screen_assertion(&mut spec);
         if compiler_overlays {
             spec["discoverOverlays"] = json!(false);
         }
@@ -634,6 +677,7 @@ fn execute_with_locales(
                 }
                 if !current {
                     apply_generated(&mut case, &analysis["autoMocks"]);
+                    prune_route_mismatched_screen_assertion(&mut case);
                     if compiler_overlays {
                         case["discoverOverlays"] = json!(false);
                     }
@@ -3177,6 +3221,43 @@ mod tests {
         .expect("branchless route on multi-route map must verify without unrelated branch hit");
         assert_eq!(report["coverage"]["verified"], 1);
         assert_eq!(report["cells"][0]["status"], "verified");
+    }
+
+    #[test]
+    fn requires_authentication_does_not_leak_into_other_route_scenarios() {
+        let base = json!({
+            "path": "/apps/",
+            "requiresAuthentication": true,
+            "readySelector": "h1"
+        });
+        let override_no_auth = json!({"path": "/auth/sign-in"});
+        let case = merge_scenario_case(&base, &override_no_auth).unwrap();
+        assert_eq!(case["path"], "/auth/sign-in");
+        assert!(
+            case.get("requiresAuthentication").is_none(),
+            "auth requirement must not leak across routes"
+        );
+
+        let override_auth = json!({"path": "/secure", "requiresAuthentication": true});
+        let case2 = merge_scenario_case(&base, &override_auth).unwrap();
+        assert_eq!(case2["requiresAuthentication"], true);
+    }
+
+    #[test]
+    fn inherited_derived_screen_assertion_does_not_cross_routes() {
+        let mut case = json!({
+            "path": "/sign-in",
+            "screenAssertion": {"route":"/","screen":"route:/","component":"Home","fact":{"kind":"text","text":"Dashboard","source":{"file":"home.tsx","line":1,"column":1,"component":"Home","node":"t"}}}
+        });
+        prune_route_mismatched_screen_assertion(&mut case);
+        assert!(case.get("screenAssertion").is_none());
+
+        let mut query_case = json!({
+            "path": "/settings?tab=account",
+            "screenAssertion": {"route":"/settings/","screen":"route:/settings","component":"Settings","fact":{"kind":"text","text":"Settings","source":{"file":"settings.tsx","line":1,"column":1,"component":"Settings","node":"t"}}}
+        });
+        prune_route_mismatched_screen_assertion(&mut query_case);
+        assert!(query_case.get("screenAssertion").is_some());
     }
 
     #[test]

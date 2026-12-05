@@ -382,7 +382,10 @@ impl Intent<'_> {
             Failure::ScreenAssertionFailed => {
                 let evidence = &observed["screenAssertion"];
                 let fact = if evidence["fact"]["kind"] == "text" {
-                    format!("text {:?} not visible", evidence["fact"]["text"])
+                    format!(
+                        "text \"{}\" not visible",
+                        evidence["fact"]["text"].as_str().unwrap_or("")
+                    )
                 } else {
                     format!(
                         "attribute {}={:?} not visible",
@@ -702,5 +705,45 @@ mod tests {
             "responses": {"/home": 500}
         });
         assert_eq!(ok_intent.failure(&page_500), Some(Failure::HttpError));
+    }
+    #[test]
+    fn derived_screen_assertions_pass_fail_or_stay_missing() {
+        let values = BTreeMap::new();
+        let make = |screen_assertion| Intent {
+            path: "/apps",
+            width: 375,
+            inputs: &values,
+            assertions: &[],
+            required_requests: &[],
+            expected_api_errors: &[],
+            analyzed: true,
+            expects_probe: false,
+            screen_assertion,
+        };
+        let base = json!({"ready":true,"settled":true,"width":375,"path":"/apps","slots":{},"assertions":[],"responseChecks":{}});
+        let mut passing = base.clone();
+        passing["screenAssertion"] = json!({"visible":true,"matched":true});
+        assert_eq!(
+            make(ScreenAssertionRequirement::Derived).failure(&passing),
+            None
+        );
+
+        let mut failing = base.clone();
+        failing["screenAssertion"] =
+            json!({"visible":false,"matched":false,"fact":{"kind":"text","text":"Apps"}});
+        let intent = make(ScreenAssertionRequirement::Derived);
+        assert_eq!(
+            intent.failure(&failing),
+            Some(Failure::ScreenAssertionFailed)
+        );
+        assert_eq!(
+            intent.describe(&Failure::ScreenAssertionFailed, &failing, None),
+            "screen-assertion-failed: text \"Apps\" not visible"
+        );
+
+        assert_eq!(
+            make(ScreenAssertionRequirement::Missing).failure(&base),
+            Some(Failure::MissingScreenAssertion)
+        );
     }
 }

@@ -1085,18 +1085,17 @@ declare var __duiProbe: {
     let matched = false;
     let visible = false;
     if (kind === "text") {
-      const wanted = normalizedAssertionText(
-        String((fact as { text?: unknown }).text ?? ""),
-      );
+      const wanted = normalizedAssertionText(String((fact as { text?: unknown }).text ?? ""));
       if (wanted) {
-        for (const el of Array.from(document.body?.querySelectorAll("*") ?? [])) {
-          const text = normalizedAssertionText(
-            (el instanceof HTMLElement ? el.innerText : el.textContent) ?? "",
-          );
-          if (text === wanted) {
-            matched = true;
-            if (visiblyRendered(el)) visible = true;
-          }
+        const walker = document.createTreeWalker(
+          document.body ?? document.documentElement,
+          NodeFilter.SHOW_TEXT,
+        );
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (normalizedAssertionText(node.textContent ?? "") !== wanted) continue;
+          matched = true;
+          const el = node.parentElement;
+          if (el && visiblyRendered(el)) visible = true;
         }
       }
     } else if (kind === "attribute") {

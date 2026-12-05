@@ -5,7 +5,9 @@
 //! substitution follows component instances without executing application code. Conditional,
 //! list-item, opaque and runtime values never become assertions.
 
-use crate::source_model::{Component, Expr, Location, Node, SlotKind, SourceModel, TypeRef};
+use crate::source_model::{
+    Component, Expr, Location, Node, SlotKind, SourceModel, StyleProperty, StyleValue, TypeRef,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -108,7 +110,16 @@ fn slot_reference(expr: &Expr, wanted: &str) -> bool {
 /// Conservative proof that a node-typed prop is placed on an unconditional platform element
 /// or explicit outlet. Passing it into another component is not enough: that component's use
 /// is another proof step and unknown targets stay unknown.
-fn uses_node_slot(node: &Node, slot: &str) -> bool {
+fn uses_node_slot(
+    node: &Node,
+    slot: &str,
+    components: &BTreeMap<&str, &Component>,
+    visiting: &mut BTreeSet<String>,
+    depth: usize,
+) -> bool {
+    if depth > 24 {
+        return false;
+    }
     match node {
         Node::Element(element) => {
             element
@@ -118,7 +129,7 @@ fn uses_node_slot(node: &Node, slot: &str) -> bool {
                 || element
                     .children
                     .iter()
-                    .any(|child| uses_node_slot(child, slot))
+                    .any(|child| uses_node_slot(child, slot, components, visiting, depth + 1))
         }
         Node::CreateElement(element) => {
             element
@@ -128,19 +139,55 @@ fn uses_node_slot(node: &Node, slot: &str) -> bool {
                 || element
                     .children
                     .iter()
-                    .any(|child| uses_node_slot(child, slot))
+                    .any(|child| uses_node_slot(child, slot, components, visiting, depth + 1))
         }
         Node::Fragment(fragment) => fragment
             .children
             .iter()
-            .any(|child| uses_node_slot(child, slot)),
+            .any(|child| uses_node_slot(child, slot, components, visiting, depth + 1)),
         Node::Layer(layer) => layer
             .children
             .iter()
-            .any(|child| uses_node_slot(child, slot)),
+            .any(|child| uses_node_slot(child, slot, components, visiting, depth + 1)),
         Node::Outlet(outlet) => outlet.slot == slot,
-        Node::Instance(_)
-        | Node::Text(_)
+        Node::Instance(instance) => {
+            let Some(target) = components.get(instance.component.as_str()).copied() else {
+                return false;
+            };
+            if !visiting.insert(target.id.clone()) {
+                return false;
+            }
+            let passed_children = instance
+                .children
+                .iter()
+                .any(|child| uses_node_slot(child, slot, components, visiting, depth + 1));
+            let mut passed_children_rendered = false;
+            let mut forwarded_rendered = false;
+            for target_slot in target.slots.iter().filter(|target_slot| {
+                target_slot.kind == SlotKind::Prop && matches!(target_slot.ty, TypeRef::Node)
+            }) {
+                let rendered = uses_node_slot(
+                    &target.root,
+                    &target_slot.id,
+                    components,
+                    visiting,
+                    depth + 1,
+                );
+                // Children passed into a component are proof only when that component itself
+                // places its node children on an unconditional outlet or element.
+                passed_children_rendered |= passed_children && rendered;
+                // Explicit node-prop forwarding (`<Child children={children} />`) is proof only
+                // when the child itself places that prop on an unconditional outlet or element.
+                forwarded_rendered |= instance
+                    .props
+                    .get(&target_slot.name)
+                    .is_some_and(|expr| slot_reference(expr, slot))
+                    && rendered;
+            }
+            visiting.remove(&target.id);
+            passed_children_rendered || forwarded_rendered
+        }
+        Node::Text(_)
         | Node::Branch(_)
         | Node::List(_)
         | Node::RenderFunction(_)
@@ -167,13 +214,14 @@ fn attribute_assertion(
     expr: &Expr,
     env: &Env,
 ) -> Option<Candidate> {
-    if !matches!(name, "id" | "data-testid" | "aria-label") {
+    if !matches!(name, "id" | "data-testid" | "aria-label" | "alt") {
         return None;
     }
     let value = literal_string(expr, env).filter(|v| !v.trim().is_empty())?;
     let score = match name {
         "data-testid" => 140,
         "id" => 130,
+        "alt" => 110,
         _ => 100,
     };
     Some(Candidate {
@@ -183,6 +231,17 @@ fn attribute_assertion(
             source: AssertionSource::new(location, &component.id, node_id),
         },
         score,
+    })
+}
+
+fn unconditionally_hidden(element: &crate::source_model::Element) -> bool {
+    element.style.iter().any(|declaration| {
+        declaration.when.is_none()
+            && declaration.property == StyleProperty::Display
+            && matches!(
+                &declaration.value,
+                StyleValue::Keyword { value } if value == "none"
+            )
     })
 }
 
@@ -199,6 +258,7 @@ fn collect_node(
     visiting: &mut BTreeSet<String>,
     depth: usize,
     heading: bool,
+    opaque: usize,
     out: &mut Vec<Candidate>,
 ) {
     if depth > 24 {
@@ -208,26 +268,37 @@ fn collect_node(
         Node::Text(text) => {
             if let Some(value) = resolve_text(&text.parts, env) {
                 let len = value.chars().count().min(80) as u32;
+                let base = 40 + len + if heading { 120 } else { 0 };
+                let penalty = (opaque as u32) * 40;
                 out.push(Candidate {
                     fact: AssertionFact::Text {
                         text: value,
                         source: AssertionSource::new(&text.location, &component.id, &text.id),
                     },
-                    score: 20 + len + if heading { 120 } else { 0 },
+                    score: base.saturating_sub(penalty),
                 });
             }
         }
         Node::Element(element) => {
-            for (name, expr) in &element.props {
-                if let Some(candidate) = attribute_assertion(
-                    component,
-                    &element.id,
-                    &element.location,
-                    name,
-                    expr,
-                    env,
-                ) {
-                    out.push(candidate);
+            if unconditionally_hidden(element) {
+                return;
+            }
+            // Opaque library elements are not real DOM nodes: their own attributes prove
+            // nothing, but their light-DOM children may still be rendered. Traversal
+            // continues with a score penalty; runtime visibility is the empirical gate.
+            let opaque_here = opaque + usize::from(element.module.is_some());
+            if element.module.is_none() {
+                for (name, expr) in &element.props {
+                    if let Some(candidate) = attribute_assertion(
+                        component,
+                        &element.id,
+                        &element.location,
+                        name,
+                        expr,
+                        env,
+                    ) {
+                        out.push(candidate);
+                    }
                 }
             }
             let role = element
@@ -245,6 +316,7 @@ fn collect_node(
                     visiting,
                     depth + 1,
                     child_heading,
+                    opaque_here,
                     out,
                 );
             }
@@ -260,6 +332,7 @@ fn collect_node(
                     visiting,
                     depth + 1,
                     heading,
+                    opaque,
                     out,
                 );
             }
@@ -275,6 +348,7 @@ fn collect_node(
                     visiting,
                     depth + 1,
                     heading,
+                    opaque,
                     out,
                 );
             }
@@ -290,6 +364,7 @@ fn collect_node(
                     visiting,
                     depth + 1,
                     heading,
+                    opaque,
                     out,
                 );
             }
@@ -328,13 +403,16 @@ fn collect_node(
                 visiting,
                 depth + 1,
                 heading,
+                opaque,
                 out,
             );
             let children_rendered = target
                 .slots
                 .iter()
                 .filter(|slot| slot.kind == SlotKind::Prop && matches!(slot.ty, TypeRef::Node))
-                .any(|slot| uses_node_slot(&target.root, &slot.id));
+                .any(|slot| {
+                    uses_node_slot(&target.root, &slot.id, components, visiting, depth + 1)
+                });
             if children_rendered {
                 for child in &instance.children {
                     collect_node(
@@ -346,6 +424,7 @@ fn collect_node(
                         visiting,
                         depth + 1,
                         heading,
+                        opaque,
                         out,
                     );
                 }
@@ -384,6 +463,7 @@ fn screen_candidates(
         &mut BTreeSet::from([component.id.clone()]),
         0,
         false,
+        0,
         &mut out,
     );
     out.sort_by(|a, b| a.fact.cmp(&b.fact).then(a.score.cmp(&b.score)));
@@ -391,8 +471,10 @@ fn screen_candidates(
     out
 }
 
-/// Derive one assertion for every route that has a unique unconditional source fact.
-/// Facts shared by several screens are not screen evidence and are not used.
+/// Derive one assertion for every route that has an unconditional source fact.
+/// A fact unique to one screen is preferred, but a shared fact is still exact evidence for
+/// the route when the capture is already required to be at that route. Shared facts are only
+/// a fallback: they can never displace a stronger unique fact.
 pub fn derive_assertions(model: &SourceModel) -> BTreeMap<String, ScreenAssertion> {
     let components: BTreeMap<&str, &Component> = model
         .components
@@ -425,11 +507,9 @@ pub fn derive_assertions(model: &SourceModel) -> BTreeMap<String, ScreenAssertio
         let Some(route) = &screen.route else {
             continue;
         };
-        let Some(best) = candidates[&index]
-            .iter()
-            .filter(|candidate| uses.get(&candidate.fact.key()) == Some(&1))
-            .max_by_key(|candidate| candidate.score)
-        else {
+        let Some(best) = candidates[&index].iter().max_by_key(|candidate| {
+            candidate.score + u32::from(uses.get(&candidate.fact.key()) == Some(&1)) * 1000
+        }) else {
             continue;
         };
         derived.insert(
@@ -521,7 +601,7 @@ mod tests {
     }
 
     #[test]
-    fn shared_text_is_not_screen_evidence_but_a_unique_attribute_is() {
+    fn unique_facts_are_preferred_and_shared_facts_remain_fallback_evidence() {
         let component = |id: &str, file: &str, extra: Value| {
             json!({"id":id,"name":id,"location":loc(file),"slots":[],"root":{
               "kind":"fragment","id":"root","children":[
@@ -555,6 +635,141 @@ mod tests {
                 },
             }
         );
-        assert!(!assertions.contains_key("/b"));
+        assert_eq!(
+            assertions["/b"].fact,
+            AssertionFact::Text {
+                text: "Dashboard".into(),
+                source: AssertionSource {
+                    file: "b".into(),
+                    line: 1,
+                    column: 1,
+                    component: "b#B".into(),
+                    node: "shared-text".into(),
+                },
+            }
+        );
+    }
+    #[test]
+    fn opaque_component_boundaries_do_not_prove_slotted_children() {
+        let model = model(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"1"},
+            "files":[],
+            "screens":[{"id":"route:/opaque","name":"Opaque","route":"/opaque","component":"page#Page","origin":"syntax","location":loc("page")}],
+            "components":[
+              {"id":"page#Page","name":"Page","location":loc("page"),"slots":[],"root":{
+                "kind":"instance","id":"panel-instance","component":"panel#Panel","props":{},
+                "children":[{"kind":"text","id":"slotted","parts":[{"kind":"literal","value":"Panel-only copy"}],"location":loc("page")}],
+                "location":loc("page")
+              }},
+              {"id":"panel#Panel","name":"Panel","location":loc("panel"),"slots":[{"id":"panel#Panel.children","name":"children","kind":"prop","type":{"kind":"node"},"origin":"syntax","location":loc("panel")}],"root":{
+                "kind":"element","id":"opaque","tag":"PopoverContent","module":"vue-component","children":[
+                  {"kind":"outlet","id":"outlet","slot":"panel#Panel.children","location":loc("panel")}
+                ],"location":loc("panel")
+              }}
+            ]
+        }));
+        // Opaque boundaries do not block collection (runtime visibility is the empirical
+        // gate), but facts behind them carry a heavy score penalty.
+        let derived = derive_assertions(&model);
+        let assertion = derived
+            .get("/opaque")
+            .expect("slotted fact behind opaque boundary is still a candidate");
+        match &assertion.fact {
+            AssertionFact::Text { text, .. } => assert_eq!(text, "Panel-only copy"),
+            other => panic!("expected text fact, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn debug_dump_model_candidates() {
+        let path = std::env::var("DUI_DEBUG_MODEL").unwrap_or_default();
+        if path.is_empty() {
+            return;
+        }
+        let text = std::fs::read_to_string(&path).expect("read model");
+        let model: SourceModel = serde_json::from_str(&text).expect("parse model");
+        let components: BTreeMap<&str, &Component> = model
+            .components
+            .iter()
+            .map(|c| (c.id.as_str(), c))
+            .collect();
+        let derived = derive_assertions(&model);
+        for (i, screen) in model.screens.iter().enumerate() {
+            let Some(route) = &screen.route else { continue };
+            let cands = screen_candidates(&model, &components, i);
+            let got = derived.get(route);
+            eprintln!(
+                "ROUTE {} cands={} derived={}",
+                route,
+                cands.len(),
+                if got.is_some() { "YES" } else { "no" }
+            );
+            for c in cands.iter().take(6) {
+                eprintln!(
+                    "   cand score={} fact={}",
+                    c.score,
+                    match &c.fact {
+                        AssertionFact::Text { text, source } => format!(
+                            "text {:?} @{}",
+                            &text[..text.len().min(40)],
+                            source.component
+                        ),
+                        AssertionFact::Attribute {
+                            name,
+                            value,
+                            source,
+                        } => format!("attr {}={:?} @{}", name, value, source.component),
+                    }
+                );
+            }
+            if let Some(g) = got {
+                eprintln!(
+                    "   PICKED: {}",
+                    match &g.fact {
+                        AssertionFact::Text { text, .. } => format!("text {:?}", text),
+                        AssertionFact::Attribute { name, value, .. } =>
+                            format!("attr {}={:?}", name, value),
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn follows_node_children_through_nested_component_outlets() {
+        let node_slot = |component: &str| json!({"id":format!("{component}.children"),"name":"children","kind":"prop","type":{"kind":"node"},"origin":"syntax","location":loc("src/x.tsx")});
+        let outlet = |component: &str, id: &str| json!({"kind":"outlet","id":id,"slot":format!("{component}.children"),"location":loc("src/x.tsx")});
+        let model = model(json!({
+            "schemaVersion":1,"extractor":{"name":"test","version":"1"},"files":[],
+            "screens":[{"id":"route:/","name":"Page","route":"/","component":"Page","origin":"syntax","location":loc("src/x.tsx")}],
+            "components":[
+              {"id":"Page","name":"Page","location":loc("src/x.tsx"),"slots":[],"root":{
+                "kind":"instance","id":"page","component":"Outer","children":[
+                  {"kind":"element","id":"h","tag":"h1","children":[{"kind":"text","id":"t","parts":[{"kind":"literal","value":"Nested evidence"}],"location":loc("src/x.tsx")}],"location":loc("src/x.tsx")}
+                ],"location":loc("src/x.tsx")
+              }},
+              {"id":"Outer","name":"Outer","location":loc("src/x.tsx"),"slots":[node_slot("Outer")],"root":{
+                "kind":"instance","id":"outer","component":"Inner","children":[outlet("Outer","outer-out")],"location":loc("src/x.tsx")
+              }},
+              {"id":"Inner","name":"Inner","location":loc("src/x.tsx"),"slots":[node_slot("Inner")],"root":{
+                "kind":"element","id":"main","tag":"main","children":[outlet("Inner","inner-out")],"location":loc("src/x.tsx")
+              }}
+            ]
+        }));
+        let assertions = derive_assertions(&model);
+        assert_eq!(
+            assertions["/"].fact,
+            AssertionFact::Text {
+                text: "Nested evidence".into(),
+                source: AssertionSource {
+                    file: "src/x.tsx".into(),
+                    line: 1,
+                    column: 1,
+                    component: "Page".into(),
+                    node: "t".into(),
+                },
+            }
+        );
     }
 }

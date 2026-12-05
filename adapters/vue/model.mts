@@ -1323,7 +1323,8 @@ function routeChain(route: RouteFact): string[] {
   const customBlockLayout = (candidate: string): string | false | undefined => {
     if (!existsSync(join(app, candidate))) return undefined;
     const text = readFileSync(join(app, candidate), "utf8");
-    return text.match(/layout:\s*([\w-]+)/)?.[1] as string | false | undefined;
+    const value = text.match(/layout:\s*([\w-]+)/)?.[1];
+    return value === "false" ? false : (value as string | false | undefined);
   };
   const parts = file.replace(/^src\/pages\//, "").split("/");
   const topLevel = parts.length > 1 ? `src/pages/${parts[0]}.vue` : file;

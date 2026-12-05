@@ -334,7 +334,10 @@ fn url_with_router(project: &Path, url: &str) -> Reply {
         "hasScreenAssertion",
         "cookies",
         "scenarios",
+        "requiresAuthentication",
         "screenDiscovery",
+        "derivedScreenAssertions",
+        "screenAssertionDerivation",
         "linkDefaults",
         "routeSelector",
     ] {
