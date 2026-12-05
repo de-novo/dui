@@ -43,8 +43,8 @@ An adapter maps:
 
 Style difficulty:
 
-- Easy: Tailwind classes, SwiftUI modifiers, Compose Modifier, and inline styles map directly.
-- Medium: themes, design tokens, and CSS variables are resolved from their definition files.
-- Hard: CSS files and CSS Modules need cascade, specificity, and media queries. A lightweight, browserless CSS resolver approximates these. Runtime CSS-in-JS values are treated like slots.
+- Proven source facts, inline styles, and standard CSS declarations map directly.
+- On the web, CSS evidence comes only from compiled or built CSS artifacts. Source CSS is not the built sheet.
+- Runtime class lists and other runtime-computed values come from executing the app's built client JS under #762. No styling library receives a parser, palette, or special case; unproven values stay unresolved.
 
 The default adapter path must not launch a browser or emulator, and must not use a heavy renderer as a fallback that fills cards. See [Never](architecture.md#never-default-path).

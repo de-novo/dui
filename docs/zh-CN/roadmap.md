@@ -93,9 +93,9 @@ dui 自有的跨平台构建与热重载系统将源码转换为共享模型，�
 
 **样式与设计 token。** 中立样式属性为 spacing、color、typography、radius、size 和 layout。每个适配器把自己的样式语法映射到这些属性，并把 token 名称保留在 token 层。
 
-- 简单：Tailwind 类、SwiftUI modifier、Compose Modifier 和内联样式可直接映射。
-- 中等：主题、设计 token 和 CSS 变量根据定义文件解析。
-- 困难：CSS 文件和 CSS Modules 需要层叠、优先级和媒体查询。由不使用浏览器的轻量 CSS 解析器做近似。运行时 CSS-in-JS 值按槽位处理：记录声明，评审者可在 UI 中设置值，而无需运行代码。
+- 已证明的源码事实、内联样式和标准 CSS declaration 可直接映射。
+- 在 Web 上，样式值只能来自 compiled 或 built CSS artifact。源 CSS 不是构建后的样式表。
+- 运行时 class 列表和其他 runtime-computed 值来自在 #762 的无浏览器运行时中执行应用构建后的 client JS。任何样式库都没有 parser、palette 或 special case；未证明的值保持 unresolved。
 
 未能解析的样式保持为占位。不得通过启动浏览器来填充。
 

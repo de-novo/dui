@@ -43,7 +43,7 @@
 
 样式难度：
 
-- 简单：Tailwind 类、SwiftUI modifier、Compose Modifier 和内联样式可直接映射。
+- 已证明的源码事实、内联样式和标准 CSS declaration 可直接映射。在 Web 上，CSS 证据只能来自 compiled/built CSS artifact；任何样式库都没有 parser、palette 或 special case。
 - 中等：主题、设计 token 和 CSS 变量根据定义文件解析。
 - 困难：CSS 文件和 CSS Modules 需要层叠、优先级和媒体查询。由不使用浏览器的轻量 CSS 解析器做近似。运行时 CSS-in-JS 值按槽位处理。
 

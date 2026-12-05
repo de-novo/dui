@@ -25,7 +25,7 @@
 | 참조 예제 | [`fixtures/source-model/src/`](../../fixtures/source-model/src/)의 TSX 소스에 대한 [`fixtures/source-model/model.json`](../../fixtures/source-model/model.json) |
 | 검사 | `npm run check:source-model` |
 
-`dui model PROJECT ENTRY.tsx`는 TSX 진입 파일과 상대 경로로 가져온 파일을 읽어 스키마 v1 JSON을 출력한다. 예제는 `dui model fixtures/source-model src/App.tsx`로 실행한다. 이름 있는 함수·화살표 컴포넌트, 구조 분해한 props, 로컬 상태, 선언된 호출 반환 타입, JSX 분기·목록 템플릿, React Router 경로·링크, 인라인 스타일, Tailwind CSS를 가져온 프로젝트의 기본 유틸리티 클래스를 읽는다. CSS Modules, 지원하지 않는 클래스, 동적 표현식은 원문을 보존한다. 프로젝트 의존성 설치, 타입 검사기, 브라우저 없이 실행할 수 있다.
+`dui model PROJECT ENTRY.tsx`는 TSX 진입 파일과 상대 경로로 가져온 파일을 읽어 스키마 v1 JSON을 출력한다. 예제는 `dui model fixtures/source-model src/App.tsx`로 실행한다. 이름 있는 함수·화살표 컴포넌트, 구조 분해한 props, 로컬 상태, 선언된 호출 반환 타입, JSX 분기·목록 템플릿, React Router 경로·링크, 인라인 스타일, class 증거를 읽는다. 웹 스타일 값은 compiled 또는 built CSS에서만 증명하며, 스타일링 라이브러리 소스를 빌드된 시트로 파싱하지 않는다. 런타임 class 목록과 다른 runtime-computed 값은 #762에 따라 앱의 빌드된 client JS를 실행해 얻는다. CSS Modules, 지원하지 않는 클래스, 동적 표현식은 원문을 보존한다. 프로젝트 의존성 설치, 타입 검사기, 브라우저 없이 실행할 수 있다.
 
 리터럴 URL 쿼리 선택도 소스 증거이다. 엄격한 `URLSearchParams` 동등 비교가 하나의 컴포넌트로 해석되는 분기를 제어하면 어댑터는 `/` 또는 `/?name=value` 화면을 기록한다. 그 컴포넌트를 선택하는 리터럴 동적 import도 소스로 읽는다. `?name=value` 또는 `?` 같은 쿼리 전용 링크는 링크가 있는 화면이 루트 쿼리 화면이고 대상이 있을 때만 해석한다. 런타임 조건과 `history` 쓰기는 불투명하거나 미해결로 남는다.
 
@@ -275,7 +275,7 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 조건은 모든 필드가 성립할 때 성립한다: `minWidth`와 `maxWidth`(length), `interaction`(`hover`, `focus`, `pressed`, `disabled`), `colorScheme`(`light`, `dark`), 그리고 참이어야 하는 표현식 `expr`. 어댑터가 봤지만 속성에 매핑하지 못한 스타일(예: CSS Module 클래스)은 `syntax`, `text`, `reason`, `location`과 함께 `unresolvedStyle`에 들어간다. 브라우저가 이를 채우는 일은 없다.
 
-참조 예제는 쉬운 문법인 Tailwind 클래스와 인라인 스타일을 매핑한다. Tailwind spacing 단계는 해석된 길이로 기록한다. 중간·어려운 문법([스타일과 디자인 토큰](roadmap.md#default-pipeline))도 어댑터가 생기면 같은 선언을 쓴다.
+참조 예제는 class 증거, 인라인 스타일, 증명된 CSS declaration을 기록한다. 웹에서 spacing과 다른 값은 compiled stylesheet가 증명할 때만 해석되며 class token 자체에는 의미가 없다. 다른 문법([스타일과 디자인 토큰](roadmap.md#default-pipeline))도 어댑터가 생기면 같은 선언을 쓴다.
 
 `.module.css`의 기본 가져오기에서 `className={styles.card}`는 일치하는 `.card` 및 `tag.card` 규칙을 읽는다. 선택자 명시도와 소스 순서에 따라 선언을 정렬하고 인라인 스타일을 마지막에 적용하며 단순한 `min-width` 또는 `max-width` 미디어 조건을 기록한다. 각 선언은 CSS 원본 위치를 가리킨다. 지원하지 않는 값과 속성은 원문을 보존한다. 지원 범위 밖의 선택자나 at-rule, 클래스 합성 또는 `!important`가 있는 모듈은 클래스 참조를 미해결 상태로 남긴다.
 
