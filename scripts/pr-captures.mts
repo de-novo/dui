@@ -8,6 +8,7 @@ import {
   openSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
@@ -76,22 +77,59 @@ function capture(binary: string, root: string, app: string, sha: string, stage: 
   }
   // Large reports contain render trees and can exceed a subprocess pipe buffer.
   const file = join(stage, "capture.json");
-  const fd = openSync(file, "w");
-  let run;
-  try {
-    run = spawnSync(binary, ["run", project], {
-      cwd: root,
-      env,
-      stdio: ["ignore", fd, "inherit"],
-    });
-  } finally {
-    closeSync(fd);
+  const runCapture = (args: string[]) => {
+    const fd = openSync(file, "w");
+    try {
+      const run = spawnSync(binary, args, {
+        cwd: root,
+        env,
+        stdio: ["ignore", fd, "inherit"],
+      });
+      if (run.error) throw run.error;
+      return {
+        run,
+        payload: JSON.parse(readFileSync(file, "utf8")) as {
+          output?: unknown;
+          error?: unknown;
+          reason?: unknown;
+          cells?: unknown;
+        },
+      };
+    } finally {
+      closeSync(fd);
+    }
+  };
+  // A project whose default source map intentionally differs from its runnable capture
+  // host can commit an explicit capture profile without changing `dui map` discovery.
+  const profile = join(project, "dui.capture.json");
+  const args = existsSync(profile) ? ["run", project, profile] : ["run", project];
+  let { run, payload } = runCapture(args);
+  // Older revisions of a static HTML project can predate the capture profile or the
+  // packaging needed by its application server. Their committed static files are still
+  // capture evidence; do not mistake the absent Vite host for an uncapturable project.
+  if (
+    !existsSync(profile) &&
+    ![0, 5].includes(run.status ?? -1) &&
+    String(payload.reason ?? payload.error ?? "").includes("Cannot find module 'vite'") &&
+    existsSync(join(project, "index.html"))
+  ) {
+    const staticProfile = join(stage, "static-capture.json");
+    writeFileSync(
+      staticProfile,
+      JSON.stringify({
+        host: "static",
+        root: ".",
+        widths: [375, 1280],
+        routeSelector: "a[href]",
+        discoverOverlays: true,
+      }),
+    );
+    ({ run, payload } = runCapture(["run", project, staticProfile]));
   }
-  if (run.error) throw run.error;
-  const { output, error, cells } = JSON.parse(readFileSync(file, "utf8"));
+  const { output, error, reason, cells } = payload;
   if (run.status !== 0 && run.status !== 5)
     throw new Error(
-      `Capture at ${sha} exited with ${run.status ?? run.signal}: ${String(error ?? "no archive").slice(0, 600)}`,
+      `Capture at ${sha} exited with ${run.status ?? run.signal}: ${String(error ?? reason ?? "no archive").slice(0, 600)}`,
     );
   if (typeof output !== "string") throw new Error("Capture produced no archive");
   const snapshot = JSON.parse(readFileSync(join(output, "snapshot.json"), "utf8"));

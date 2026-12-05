@@ -11,6 +11,7 @@
   "@ui-sdk/core": "0.1.0-beta.13",
   "@ui-sdk/react": "0.1.0-beta.13",
   "ajv": "8.20.0",
+  "browserify": "17.0.1",
   "class-variance-authority": "0.7.1",
   "cn": "0.5.2",
   "drizzle-orm": "1.0.0-rc.5",

@@ -1,6 +1,6 @@
 declare const Router: (routes: Record<string, () => void>) => { init(route: string): void };
 import * as React from "react";
-import * as ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { TaskItem } from "./item";
 import { FilterNav } from "./nav";
 
@@ -37,7 +37,10 @@ class TaskBoard extends React.Component<{ title: string }, { view: string }> {
 }
 
 function mount() {
-  ReactDOM.render(<TaskBoard title="Tasks" />, document.getElementById("app"));
+  const root = document.getElementById("app");
+  if (root) {
+    createRoot(root).render(<TaskBoard title="Tasks" />);
+  }
 }
 
 mount();
