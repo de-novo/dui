@@ -436,12 +436,12 @@ try {
     assert.equal(mountingChecks.createElementBody.shadowChildText, "InsideBody");
     assert.equal(mountingChecks.createElementBody.iframeChildText, "InsideBody");
     assert.deepEqual(mountingChecks.createElementBody.shadowPlaceholders, [
-      "[x-widget]",
-      "[iframe]",
+      "[x-widget]?x-widget",
+      "[iframe]?iframe",
     ]);
     assert.deepEqual(mountingChecks.createElementBody.iframePlaceholders, [
-      "[x-widget]",
-      "[iframe]",
+      "[x-widget]?x-widget",
+      "[iframe]?iframe",
     ]);
     assert.equal(mountingChecks.createElementBody.shadowHasSecret, false);
     assert.equal(mountingChecks.createElementBody.iframeHasSecret, false);
@@ -549,11 +549,11 @@ try {
           assert.equal(pair.iframe.h1Text, original.h1Text, `${modeLabel} iframe h1 text`);
           assertTagCountsMatch(pair.shadow.tagCounts, original.tagCounts, `${modeLabel} shadow`);
           assertTagCountsMatch(pair.iframe.tagCounts, original.tagCounts, `${modeLabel} iframe`);
-          if (modeLabel.endsWith(":tsx-map")) {
+          if (modeLabel.endsWith(":tsx-map") || modeLabel.endsWith(":html-intake")) {
             assert.equal(
               pair.shadow.scrollWidth,
               pair.iframe.scrollWidth,
-              `${modeLabel} unstyled shadow/iframe scrollWidth parity`,
+              `${modeLabel} shadow/iframe scrollWidth parity`,
             );
           } else {
             assert.ok(
