@@ -500,7 +500,7 @@ Reader feature negotiation is explicit in `dui-core`. `SourceModel::from_json` i
 
 ### Platform mapping for layered fills
 
-`fillLayers` is defined by painter order and visible tiling geometry, not by CSS property spelling. The existing `background` remains the bottom solid background colour. CSS extraction therefore does not duplicate `background-color` as a solid layer; the solid `paint` variant exists for platforms and adapters whose compositional background model needs one. The legacy `dotRadius`, `dotColor`, `tileWidth` and `tileHeight` properties remain valid for older readers. When both representations are present, a renderer that understands `fillLayers` uses the layered value and must not draw the legacy dot tile a second time.
+`fillLayers` is defined by painter order and visible tiling geometry, not by CSS property spelling. The existing `background` remains the bottom solid background colour. CSS extraction therefore does not duplicate `background-color` as a solid layer; the solid `paint` variant exists for platforms and adapters whose compositional background model needs one. `backgroundClip` is the independent painting-area longhand for that bottom colour and for elements without image layers; layered image clips remain in `fillLayers`. The legacy `dotRadius`, `dotColor`, `tileWidth` and `tileHeight` properties remain valid for older readers. When both representations are present, a renderer that understands `fillLayers` uses the layered value and must not draw the legacy dot tile a second time.
 
 | Platform | Mapping | Fallback or unsupported marker |
 | --- | --- | --- |
