@@ -1344,16 +1344,21 @@ function resolveSpecifier(specifier, referrerFile) {
   const base = referrerFile ? path.dirname(referrerFile) : root;
   return path.resolve(base, specifier);
 }
-async function instantiateModule(specifier, referrerFile = null) {
+async function instantiateModule(specifier, referrerFile = null, linkingChain = new Set()) {
   const resolved = resolveSpecifier(specifier, referrerFile);
   if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
   const file = path.normalize(resolved);
-  if (moduleCache.has(file)) return moduleCache.get(file);
+  const cached = moduleCache.get(file);
+  if (cached) {
+    if (linkingChain.has(file)) return cached.mod;
+    return cached.promise;
+  }
   if (!insideRoot(file)) throw new Error(`module escapes the artifact root: ${file}`);
   if (!existsSync(file)) throw new Error(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
   if (/\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
-    moduleCache.set(file, mod);
+    const record = { mod, promise: Promise.resolve(mod) };
+    moduleCache.set(file, record);
     return mod;
   }
   const source = readFileSync(file, 'utf8');
@@ -1376,9 +1381,15 @@ async function instantiateModule(specifier, referrerFile = null) {
       return dynamic;
     },
   });
-  moduleCache.set(file, mod);
-  await mod.link(async (spec) => instantiateModule(spec, file));
-  return mod;
+  const record = { mod, promise: null };
+  const childChain = new Set(linkingChain);
+  childChain.add(file);
+  record.promise = (async () => {
+    await mod.link(async (spec) => instantiateModule(spec, file, childChain));
+    return mod;
+  })();
+  moduleCache.set(file, record);
+  return record.promise;
 }
 
 const executedScripts = new WeakSet();
