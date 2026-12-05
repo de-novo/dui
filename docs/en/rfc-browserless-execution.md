@@ -229,6 +229,8 @@ The maintainer decided on 2026-12-05, answering §10:
 |---|---|
 | Runtime | **Node plus jsdom, with isolation.** Execution runs in a separate process with no network access, a memory cap, a timeout, and a read-only view of the project. Before the default switch, re-evaluate whether stronger isolation (an embeddable engine) is required. |
 | Server render | **Client only.** Execute the built client bundle and the boot data serialized into the page. Never execute the app's server render code, which may reach databases or secrets. |
+
+Static schema HTML documents are not hydrating clients. A `<page>.html#document` artifact with no module/client-entry evidence executes its own bounded same-origin classic document scripts and therefore does not require serialized boot data; unproven scripts still fail closed.
 | Memory ceiling | **512 MB per execution.** Exceeding the cap or the timeout marks that state as execution-failed with the reason, and the static result is used as the labelled fallback. |
 | Next work | **Execution hardening first:** a layout bridge that answers measurement APIs from dui-layout, image-asset wiring for executed DOM, and the cascade gaps the exact tree exposed (Obora). Switch the default only after the coordinator gates pass. Static syntax-rule work stops except for regressions. |
 
