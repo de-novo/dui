@@ -494,7 +494,9 @@ export function alignIdentity(
     if (!independentIdentity && !structural) continue;
     accepted.set(pair.modelIndex, pair.chromeIndex);
     pairs.push(
-      independentIdentity ? pair : { ...pair, reasons: [...pair.reasons, "structural parent pair"] },
+      independentIdentity
+        ? pair
+        : { ...pair, reasons: [...pair.reasons, "structural parent pair"] },
     );
   }
   return alignmentResult("identity", rows, columns, pairs);
