@@ -1335,6 +1335,7 @@ function serializeDocumentTree() {
 }
 
 const moduleCache = new Map();
+const moduleRecords = new WeakMap();
 function asFileUrl(file) {
   return pathToFileURL(file).href;
 }
@@ -1344,16 +1345,26 @@ function resolveSpecifier(specifier, referrerFile) {
   const base = referrerFile ? path.dirname(referrerFile) : root;
   return path.resolve(base, specifier);
 }
-async function instantiateModule(specifier, referrerFile = null) {
+function moduleRequestSpecifier(request) {
+  return typeof request === 'string' ? request : request.specifier;
+}
+function registerModule(file, mod) {
+  const record = { file, mod, dependencies: new Map(), linkPromise: null };
+  moduleCache.set(file, record);
+  moduleRecords.set(mod, record);
+  return record;
+}
+function instantiateModule(specifier, referrerFile = null) {
   const resolved = resolveSpecifier(specifier, referrerFile);
   if (/^(node:|https?:|data:|blob:)/.test(resolved)) throw new Error(`unsupported external module ${resolved}`);
   const file = path.normalize(resolved);
-  if (moduleCache.has(file)) return moduleCache.get(file);
+  const cached = moduleCache.get(file);
+  if (cached) return cached.mod;
   if (!insideRoot(file)) throw new Error(`module escapes the artifact root: ${file}`);
   if (!existsSync(file)) throw new Error(`module not found: ${file} (from ${referrerFile ?? 'entry'})`);
   if (/\.css($|\?)/.test(file)) {
     const mod = new vm.SourceTextModule('export default {};', { context, identifier: asFileUrl(file) });
-    moduleCache.set(file, mod);
+    registerModule(file, mod);
     return mod;
   }
   const source = readFileSync(file, 'utf8');
@@ -1368,17 +1379,50 @@ async function instantiateModule(specifier, referrerFile = null) {
       };
     },
     importModuleDynamically: async (spec, _referencingModule) => {
-      const dynamic = await instantiateModule(spec, file);
+      const dynamic = instantiateModule(spec, file);
       // Node's vm implementation exposes instantiated-but-not-yet-evaluated hoisted
       // exports if the callback only links the module. Evaluate explicitly; repeated
       // evaluation is a no-op and circular graphs are owned by the vm.
-      if (dynamic.status === "linked") await dynamic.evaluate();
+      if (dynamic.status === 'unlinked') await linkModule(dynamic);
+      if (dynamic.status === 'linked') await dynamic.evaluate();
       return dynamic;
     },
   });
-  moduleCache.set(file, mod);
-  await mod.link(async (spec) => instantiateModule(spec, file));
+  const record = registerModule(file, mod);
+  for (const request of mod.moduleRequests) {
+    const childSpecifier = moduleRequestSpecifier(request);
+    record.dependencies.set(childSpecifier, instantiateModule(childSpecifier, file));
+  }
   return mod;
+}
+function dependencyFor(specifier, referencingModule, fallbackRecord) {
+  const record = moduleRecords.get(referencingModule) ?? fallbackRecord;
+  const dependency = record?.dependencies.get(specifier);
+  if (!dependency) throw new Error(`module dependency was not instantiated: ${specifier}`);
+  return dependency;
+}
+function linkRegisteredModule(record) {
+  if (!record) throw new Error('module dependency was not instantiated');
+  if (record.mod.status !== 'unlinked') return Promise.resolve(record.mod);
+  if (!record.linkPromise) {
+    record.linkPromise = record.mod.link((specifier, referencingModule) =>
+      dependencyFor(specifier, referencingModule, record),
+    );
+  }
+  return record.linkPromise;
+}
+function linkModule(mod) {
+  return linkRegisteredModule(moduleRecords.get(mod));
+}
+async function linkInlineModule(mod, referrerFile) {
+  const dependencies = new Map();
+  for (const request of mod.moduleRequests) {
+    const childSpecifier = moduleRequestSpecifier(request);
+    dependencies.set(childSpecifier, instantiateModule(childSpecifier, referrerFile));
+  }
+  const inlineRecord = { file: referrerFile, mod, dependencies, linkPromise: null };
+  moduleRecords.set(mod, inlineRecord);
+  await linkRegisteredModule(inlineRecord);
 }
 
 const executedScripts = new WeakSet();
@@ -1602,15 +1646,45 @@ try {
   // Execute classic document scripts in document order. External same-origin files are
   // part of the explicit static-document contract; module graphs stay on the explicit loader.
   executeInitialClassicScripts();
-  let entry = entryOverride;
-  if (!entry) {
-    const script = window.document.querySelector('script[type="module"][src]');
-    if (!script && !documentScriptsMode) throw new Error('no module script entry in HTML');
-    if (script) entry = new URL(script.getAttribute('src'), baseUrl).pathname;
+  let entries = [];
+  if (entryOverride) {
+    entries = [{ src: entryOverride, inline: null, index: -1 }];
+  } else {
+    const scripts = [...window.document.querySelectorAll('script[type="module"]')];
+    if (!scripts.length && !documentScriptsMode) throw new Error('no module script entry in HTML');
+    entries = scripts.map((script, index) => ({
+      src: script.hasAttribute('src') ? new URL(script.getAttribute('src'), baseUrl).pathname : null,
+      inline: script.hasAttribute('src') ? null : (script.textContent ?? ''),
+      index,
+    }));
   }
   mountObserver.observe(window.document.documentElement, { childList: true, subtree: true, characterData: true });
-  if (entry) {
-    const mod = await instantiateModule(entry);
+  for (const entry of entries) {
+    let mod;
+    if (entry.inline === null) {
+      mod = instantiateModule(entry.src);
+      await linkModule(mod);
+    } else {
+      const identifier = `${asFileUrl(path.resolve(htmlPath))}#inline-module-${entry.index}`;
+      mod = new vm.SourceTextModule(entry.inline, {
+        context,
+        identifier,
+        initializeImportMeta(meta) {
+          meta.url = identifier;
+          meta.resolve = (spec) => {
+            const resolved = resolveSpecifier(spec, path.resolve(htmlPath));
+            return /^[a-z]+:/.test(resolved) ? resolved : asFileUrl(resolved);
+          };
+        },
+        importModuleDynamically: async (spec) => {
+          const dynamic = instantiateModule(spec, path.resolve(htmlPath));
+          if (dynamic.status === 'unlinked') await linkModule(dynamic);
+          if (dynamic.status === 'linked') await dynamic.evaluate();
+          return dynamic;
+        },
+      });
+      await linkInlineModule(mod, path.resolve(htmlPath));
+    }
     await mod.evaluate();
   }
 } catch (error) {
