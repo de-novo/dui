@@ -3585,3 +3585,33 @@ fn legacy_axis_gap_scalar_is_canonicalized_to_the_axis_longhand() {
         "the axis longhand remains represented: {target:#?}"
     );
 }
+
+#[test]
+fn runtime_inline_border_shorthand_applies_omitted_style_resets() {
+    let mut target_node = element(
+        "target@0",
+        "span",
+        "",
+        vec![],
+        vec![json!({
+            "property":"borderStyle",
+            "value":{"kind":"keyword","value":"solid"},
+            "from":{"syntax":"stylesheet","text":"border:0 solid;","location":location()},
+        })],
+    );
+    target_node["props"]["style"] = json!({
+        "kind":"object","properties":{"border":{"kind":"literal","value":"medium"}}
+    });
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        target.style.iter().any(|declaration| {
+            declaration.property == sm::StyleProperty::BorderStyle
+                && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "none")
+                && declaration.from.syntax == sm::StyleSyntax::Inline
+        }),
+        "border: medium resets the omitted border-style longhand to none: {target:#?}"
+    );
+}

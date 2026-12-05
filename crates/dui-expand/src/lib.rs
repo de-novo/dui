@@ -5284,70 +5284,97 @@ impl<'a> Expander<'a> {
             if matches!(value, RuntimeValue::Undefined | RuntimeValue::Null) {
                 continue;
             }
-            let Some((property, value)) = (match (key.as_str(), value) {
-                ("width", RuntimeValue::Number(value)) => Some((
+            let mut parsed = Vec::new();
+            match (key.as_str(), value) {
+                ("width", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Width,
                     sm::StyleValue::Length {
                         value: *value,
                         unit: sm::LengthUnit::Px,
                     },
                 )),
-                ("width", RuntimeValue::String(raw)) => dui_css::value::length(raw)
-                    .filter(|value| matches!(value, sm::StyleValue::Length { .. }))
-                    .map(|value| (sm::StyleProperty::Width, value)),
-                ("height", RuntimeValue::Number(value)) => Some((
+                ("height", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Height,
                     sm::StyleValue::Length {
                         value: *value,
                         unit: sm::LengthUnit::Px,
                     },
                 )),
-                ("height", RuntimeValue::String(raw)) => dui_css::value::length(raw)
-                    .filter(|value| matches!(value, sm::StyleValue::Length { .. }))
-                    .map(|value| (sm::StyleProperty::Height, value)),
-                ("aspectRatio", RuntimeValue::Number(value)) => (value.is_finite() && *value > 0.0)
-                    .then_some((
+                ("aspectRatio", RuntimeValue::Number(value))
+                    if value.is_finite() && *value > 0.0 =>
+                {
+                    parsed.push((
                         sm::StyleProperty::AspectRatio,
                         sm::StyleValue::Number { value: *value },
-                    )),
-                ("aspectRatio", RuntimeValue::String(raw)) => dui_css::value::aspect_ratio(raw)
-                    .map(|value| (sm::StyleProperty::AspectRatio, value)),
-                ("opacity", RuntimeValue::Number(value)) => Some((
+                    ));
+                }
+                ("opacity", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Opacity,
                     sm::StyleValue::Number { value: *value },
                 )),
                 ("transform", RuntimeValue::String(raw)) => {
-                    Self::dynamic_transform(raw).map(|value| (sm::StyleProperty::Transform, value))
+                    if let Some(value) = Self::dynamic_transform(raw) {
+                        parsed.push((sm::StyleProperty::Transform, value));
+                    }
                 }
-                _ => None,
-            }) else {
-                continue;
-            };
-            if let Some(existing) = style
-                .iter_mut()
-                .find(|declaration| declaration.property == property)
-            {
-                existing.value = value;
-                existing.cascade = None;
-                existing.from = sm::StyleSource {
+                (_, RuntimeValue::String(raw)) if !key.starts_with("--") => {
+                    let mut raw = raw.trim().to_owned();
+                    let lower = raw.to_ascii_lowercase();
+                    let important = lower.ends_with("!important");
+                    if important {
+                        raw = raw[..raw.len() - "!important".len()].trim().to_owned();
+                    }
+                    let from = sm::StyleSource {
+                        syntax: sm::StyleSyntax::Inline,
+                        text: format!("{css_key}: {raw};"),
+                        location: location.clone(),
+                    };
+                    let declaration = dui_css::expand_declaration(&css_key, &raw, important, from);
+                    for longhand in declaration
+                        .longhands
+                        .iter()
+                        .chain(declaration.omitted_longhand_resets.iter())
+                    {
+                        for property in dui_css::properties::affected(&longhand.css_property) {
+                            let value = if sm::accepts_style_value(property, &longhand.value) {
+                                longhand.value.clone()
+                            } else {
+                                sm::StyleValue::Unresolved {
+                                    text: raw.clone(),
+                                    reason: "CSS value has no neutral typed representation for this property".into(),
+                                    refinement: None,
+                                }
+                            };
+                            parsed.push((property, value));
+                        }
+                    }
+                }
+                _ => {}
+            }
+            for (property, value) in parsed {
+                let from = sm::StyleSource {
                     syntax: sm::StyleSyntax::Inline,
                     text: key.clone(),
                     location: location.clone(),
                 };
-                continue;
+                if let Some(existing) = style
+                    .iter_mut()
+                    .find(|declaration| declaration.property == property)
+                {
+                    existing.value = value;
+                    existing.cascade = None;
+                    existing.from = from;
+                    continue;
+                }
+                style.push(sm::StyleDeclaration {
+                    property,
+                    value,
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    from,
+                });
             }
-            style.push(sm::StyleDeclaration {
-                property,
-                value,
-                when: None,
-                provenance: None,
-                cascade: None,
-                from: sm::StyleSource {
-                    syntax: sm::StyleSyntax::Inline,
-                    text: key.clone(),
-                    location: location.clone(),
-                },
-            });
         }
     }
 
