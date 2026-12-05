@@ -43,6 +43,7 @@ fn button_label(node: &m::Node) -> String {
     match node {
         m::Node::Fragment(fragment) => fragment.children.iter().map(button_label).collect(),
         m::Node::Element(element) => element.children.iter().map(button_label).collect(),
+        m::Node::Layer(layer) => layer.children.iter().map(button_label).collect(),
         m::Node::Instance(instance) => instance.children.iter().map(button_label).collect(),
         m::Node::Text(text) => text
             .parts
@@ -68,6 +69,7 @@ fn button_type(node: &m::Node) -> Option<&m::Expr> {
         m::Node::Element(element) if element.tag == "button" => element.props.get("type"),
         m::Node::Fragment(fragment) => fragment.children.iter().find_map(button_type),
         m::Node::Element(element) => element.children.iter().find_map(button_type),
+        m::Node::Layer(layer) => layer.children.iter().find_map(button_type),
         m::Node::Instance(instance) => instance.children.iter().find_map(button_type),
         m::Node::Branch(branch) => branch
             .arms
@@ -112,6 +114,11 @@ fn instances<'a>(node: &'a m::Node, out: &mut Vec<&'a m::Instance>) {
         }
         m::Node::Element(element) => {
             for child in &element.children {
+                instances(child, out);
+            }
+        }
+        m::Node::Layer(layer) => {
+            for child in &layer.children {
                 instances(child, out);
             }
         }

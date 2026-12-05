@@ -1,0 +1,36 @@
+{
+  "cell": "style.opacity=number",
+  "mapping": "GTK 4 native rendering: Gtk.Widget.opacity is set numerically and GTK/GSK composites the widget; Gtk.Box produces the geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 40,
+          "y": 40,
+          "rgb": "#ff8080",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 40,
+          "y": 40,
+          "rgb": "#ff8080",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

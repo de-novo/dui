@@ -20,6 +20,8 @@ export type Expr =
   | { kind: "item"; list: string; path?: string[] }
   | { kind: "binding"; name: string; path?: string[] }
   | { kind: "project"; source: Expr; parameter: string; body: Expr }
+  | { kind: "selectRows"; source: Expr; field: string; equals: Expr; first: boolean }
+  | { kind: "mapPairs"; source: Expr }
   | { kind: "entries"; source: Expr }
   | { kind: "array"; items: Expr[] }
   | { kind: "template"; node: Node }
@@ -42,6 +44,12 @@ type LengthUnit =
   | "px"
   | "rem"
   | "em"
+  | "ch"
+  | "ex"
+  | "cap"
+  | "ic"
+  | "lh"
+  | "rlh"
   | "percent"
   | "pt"
   | "dp"
@@ -56,6 +64,33 @@ type LengthUnit =
   | "vmin"
   | "vmax";
 type ModelLength = { value: number; unit: LengthUnit };
+type FillAxisPosition = { alignment: number; offset?: ModelLength };
+type FillPosition = { x: FillAxisPosition; y: FillAxisPosition };
+type FillColorStop = { color: string; start?: ModelLength; end?: ModelLength };
+type FillPaint = {
+  kind: "solid" | "linearGradient" | "radialGradient" | "conicGradient" | "image";
+  color?: string;
+  angle?: number;
+  stops?: FillColorStop[];
+  repeating?: boolean;
+  shape?: string;
+  extent?: string;
+  center?: FillPosition;
+  fromAngle?: number;
+  reference?: { kind?: string; url?: string };
+};
+type FillSize =
+  | { kind: "auto" | "cover" | "contain" }
+  | { kind: "explicit"; width?: ModelLength; height?: ModelLength };
+type FillRepeat = { x: string; y: string };
+type FillLayer = {
+  paint: FillPaint;
+  size?: FillSize;
+  position?: FillPosition;
+  repeat?: FillRepeat;
+  clip?: string;
+  origin?: string;
+};
 type Value =
   | { kind: "length"; value: number; unit: LengthUnit }
   | {
@@ -67,6 +102,7 @@ type Value =
   | { kind: "number"; value: number }
   | { kind: "color"; value: string }
   | { kind: "keyword"; value: string }
+  | { kind: "fillLayers"; layers: FillLayer[] }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -107,6 +143,7 @@ export type ModelNode = {
   component?: string;
   slot?: string;
   reason?: string;
+  subject?: string;
   props?: Record<string, Expr>;
   propSources?: Expr[];
   children?: Node[];
@@ -149,6 +186,7 @@ export type Model = {
     displayClasses?: Record<string, { className: string; declaration: Declaration }[]>;
     root?: DocumentElementStyle;
     body?: DocumentElementStyle;
+    colorScheme?: "light" | "dark";
     externalStylesheets?: string[];
     fontFaces?: {
       id: string;
@@ -385,7 +423,7 @@ const compositeProperties = new Set([
 ]);
 
 const baseCss = `
-:host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed #999;border-radius:3px;color:#555;background:#f4f4f4;font:11px/1.4 ui-monospace,monospace;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
+:host{display:block}.dui-placeholder{display:inline-block;max-width:100%;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}.dui-placeholder-reason{visibility:hidden}.dui-placeholder-content{position:absolute;inset:1px 4px;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dui-overlay{display:grid}.dui-overlay>*{grid-area:1/1}[data-model-module]{outline:1px dashed color-mix(in srgb,currentColor 24%,transparent);outline-offset:-1px}
 `;
 
 type LengthEnvironment = {
@@ -417,6 +455,12 @@ function cssLength(length: ModelLength, env: LengthEnvironment): string | undefi
       px: "px",
       rem: "rem",
       em: "em",
+      ch: "ch",
+      ex: "ex",
+      cap: "cap",
+      ic: "ic",
+      lh: "lh",
+      rlh: "rlh",
       percent: "%",
       pt: "px",
       dp: "px",
@@ -461,6 +505,107 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     };
     return keywords[v.value] ?? v.value;
   }
+}
+
+function fillAxisCss(axis: FillAxisPosition | undefined, env: LengthEnvironment): string {
+  if (!axis) return "0%";
+  const alignment = `${axis.alignment * 100}%`;
+  const offset = axis.offset && cssLength(axis.offset, env);
+  return offset ? `calc(${alignment} + ${offset})` : alignment;
+}
+
+function fillPositionCss(position: FillPosition | undefined, env: LengthEnvironment): string {
+  return `${fillAxisCss(position?.x, env)} ${fillAxisCss(position?.y, env)}`;
+}
+
+function fillStopCss(stop: FillColorStop, env: LengthEnvironment): string {
+  const positions = [stop.start, stop.end]
+    .filter((position): position is ModelLength => position !== undefined)
+    .map((position) => cssLength(position, env))
+    .filter((position): position is string => position !== undefined);
+  return [stop.color, ...positions].join(" ");
+}
+
+function fillPaintCss(paint: FillPaint, env: LengthEnvironment): string | undefined {
+  const stops = (paint.stops ?? []).map((stop) => fillStopCss(stop, env)).join(", ");
+  switch (paint.kind) {
+    case "solid":
+      return paint.color ? `linear-gradient(${paint.color}, ${paint.color})` : undefined;
+    case "linearGradient":
+      return stops
+        ? `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle ?? 180}deg, ${stops})`
+        : undefined;
+    case "radialGradient": {
+      if (!stops) return undefined;
+      const center = fillPositionCss(paint.center, env);
+      const shape = paint.shape ?? "ellipse";
+      const extent = (paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (letter) => `-${letter.toLowerCase()}`,
+      );
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
+    }
+    case "conicGradient": {
+      if (!stops) return undefined;
+      const center = fillPositionCss(paint.center, env);
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
+    }
+    case "image":
+      return paint.reference?.kind === "external" && paint.reference.url
+        ? `url(${JSON.stringify(paint.reference.url)})`
+        : undefined;
+  }
+}
+
+function fillSizeCss(size: FillSize | undefined, env: LengthEnvironment): string {
+  if (!size) return "auto";
+  if (size.kind === "cover" || size.kind === "contain") return size.kind;
+  if (size.kind === "explicit") {
+    const width = (size.width && cssLength(size.width, env)) ?? "auto";
+    const height = (size.height && cssLength(size.height, env)) ?? "auto";
+    return `${width} ${height}`;
+  }
+  return "auto";
+}
+
+function fillRepeatCss(repeat: FillRepeat | undefined): string {
+  if (!repeat) return "repeat";
+  const mode = (value: string | undefined) =>
+    (value ?? "repeat").replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+  return `${mode(repeat.x)} ${mode(repeat.y)}`;
+}
+
+function fillBoxCss(box: string | undefined, fallback: string): string {
+  return (box ?? fallback).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function applyFillLayers(
+  el: HTMLElement,
+  value: Extract<Value, { kind: "fillLayers" }>,
+  env: LengthEnvironment,
+) {
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  const repeats: string[] = [];
+  const origins: string[] = [];
+  const clips: string[] = [];
+  for (const layer of [...value.layers].reverse()) {
+    const image = fillPaintCss(layer.paint, env);
+    if (!image) continue;
+    images.push(image);
+    sizes.push(fillSizeCss(layer.size, env));
+    positions.push(fillPositionCss(layer.position, env));
+    repeats.push(fillRepeatCss(layer.repeat));
+    origins.push(fillBoxCss(layer.origin, "padding-box"));
+    clips.push(fillBoxCss(layer.clip, "border-box"));
+  }
+  el.style.backgroundImage = images.length ? images.join(", ") : "none";
+  el.style.backgroundSize = sizes.join(", ") || "auto";
+  el.style.backgroundPosition = positions.join(", ") || "0% 0%";
+  el.style.backgroundRepeat = repeats.join(", ") || "repeat";
+  el.style.backgroundOrigin = origins.join(", ") || "padding-box";
+  el.style.backgroundClip = clips.join(", ") || "border-box";
 }
 
 export type ResolvedExpression = { known: boolean; value?: unknown };
@@ -727,11 +872,31 @@ function resolveExpr(
     return { known: true, value: documentConditionStatus(e, scope.viewport, "light") === "yes" };
   }
   if (e.kind === "literal") return { known: true, value: e.value };
-  if (e.kind === "project" || e.kind === "entries") {
+  if (e.kind === "selectRows") {
+    const rows = read(e.source);
+    if (!rows.known || !Array.isArray(rows.value) || rows.value.length > 2048)
+      return { known: false };
+    const matches: unknown[] = [];
+    if (rows.value.length) {
+      const expected = read(e.equals);
+      if (!expected.known || (expected.value !== null && typeof expected.value === "object"))
+        return { known: false };
+      for (const row of rows.value) {
+        const actual = lookupPath(row, [e.field]);
+        if (!actual.known || (actual.value !== null && typeof actual.value === "object"))
+          return { known: false };
+        if (actual.value !== expected.value) continue;
+        if (e.first) return { known: true, value: row };
+        matches.push(row);
+      }
+    }
+    return { known: true, value: e.first ? undefined : matches };
+  }
+  if (e.kind === "project" || e.kind === "entries" || e.kind === "mapPairs") {
     const source = read(e.source);
     if (!source.known || !Array.isArray(source.value) || source.value.length > 2048)
       return { known: false };
-    if (e.kind === "entries") {
+    if (e.kind === "entries" || e.kind === "mapPairs") {
       if (
         !source.value.every(
           (entry: unknown) =>
@@ -739,6 +904,8 @@ function resolveExpr(
         )
       )
         return { known: false };
+      if (e.kind === "mapPairs")
+        return { known: true, value: Array.from(new Map(source.value as [string, unknown][])) };
       return { known: true, value: Object.fromEntries(source.value) };
     }
     const items = [];
@@ -981,7 +1148,8 @@ function exprLabel(e: Expr): string {
   if (e.kind === "template") return "render function";
   if (e.kind === "nodeValue") return "element";
   if (e.kind === "undefined") return "undefined";
-  if (e.kind === "entries") return exprLabel(e.source);
+  if (e.kind === "entries" || e.kind === "mapPairs") return exprLabel(e.source);
+  if (e.kind === "selectRows") return exprLabel(e.source) + (e.first ? ".find" : ".filter");
   if (e.kind === "project") return exprLabel(e.source) + ".map";
   if (e.kind === "array") return "[" + e.items.map(exprLabel).join(", ") + "]";
   if (e.kind === "context") return [e.context, ...(e.path ?? [])].join(".");
@@ -1191,9 +1359,102 @@ function fontFacesCss(model: Model, context: ModelRenderContext): string {
   return rules.join("");
 }
 
+export type ModelColorSchemeEnvironment = {
+  width?: number;
+  height?: number;
+  initialFontSize?: number;
+};
+
+type DocumentViewport = { width: number; height?: number };
+
+function documentProofLengthPx(
+  length: { value: number; unit: string },
+  viewport: DocumentViewport,
+  initialFontSize: number,
+): number | undefined {
+  if (length.unit === "px" || length.unit === "pt" || length.unit === "dp") return length.value;
+  if (length.unit === "rem") return length.value * initialFontSize;
+  if (length.unit === "em" || length.unit === "sp") return length.value * initialFontSize;
+  if (length.unit === "percent") return (length.value * initialFontSize) / 100;
+  if (horizontalViewportUnits.has(length.unit)) return (length.value * viewport.width) / 100;
+  if (verticalViewportUnits.has(length.unit))
+    return viewport.height === undefined ? undefined : (length.value * viewport.height) / 100;
+  if (length.unit === "vmin" || length.unit === "vmax") {
+    const height = viewport.height ?? viewport.width;
+    const base =
+      length.unit === "vmin" ? Math.min(viewport.width, height) : Math.max(viewport.width, height);
+    return (length.value * base) / 100;
+  }
+  return undefined;
+}
+
+function documentProofConditionMatches(
+  when: Condition | undefined,
+  viewport: DocumentViewport | undefined,
+  initialFontSize: number,
+): boolean {
+  if (!when) return true;
+  if (when.interaction || when.colorScheme || when.expr || when.equals !== undefined) return false;
+  if (!viewport) return when.minWidth === undefined && when.maxWidth === undefined;
+  const min = when.minWidth
+    ? documentProofLengthPx(when.minWidth, viewport, initialFontSize)
+    : undefined;
+  const max = when.maxWidth
+    ? documentProofLengthPx(when.maxWidth, viewport, initialFontSize)
+    : undefined;
+  if ((when.minWidth && min === undefined) || (when.maxWidth && max === undefined)) return false;
+  if (min !== undefined && viewport.width < min) return false;
+  if (max !== undefined && viewport.width > max) return false;
+  return true;
+}
+
+function documentColorSchemeValue(value: Value, depth = 0): "light" | "dark" | undefined {
+  if (depth > 8) return undefined;
+  if (value.kind === "keyword" && (value.value === "light" || value.value === "dark"))
+    return value.value;
+  if (value.kind === "token" && value.resolved)
+    return documentColorSchemeValue(value.resolved, depth + 1);
+  return undefined;
+}
+
+function provenDocumentColorScheme(
+  model: Model,
+  viewport: DocumentViewport | undefined,
+  initialFontSize: number,
+): "light" | "dark" | undefined {
+  let selected: "light" | "dark" | undefined;
+  for (const declaration of model.documentStyle?.root?.style ?? []) {
+    if (declaration.property !== "colorScheme") continue;
+    if (!documentProofConditionMatches(declaration.when, viewport, initialFontSize)) continue;
+    selected = documentColorSchemeValue(declaration.value);
+  }
+  return selected;
+}
+
+export function resolveModelColorScheme(
+  model: Model,
+  explicit?: "light" | "dark",
+  environment: ModelColorSchemeEnvironment = {},
+): { colorScheme: "light" | "dark"; unproven: boolean } {
+  if (explicit) return { colorScheme: explicit, unproven: false };
+  const expanded = model.documentStyle?.colorScheme;
+  if (expanded === "light" || expanded === "dark")
+    return { colorScheme: expanded, unproven: false };
+  const initialFontSize =
+    environment.initialFontSize && environment.initialFontSize > 0
+      ? environment.initialFontSize
+      : 16;
+  const viewport =
+    environment.width && environment.width > 0
+      ? { width: environment.width, height: environment.height }
+      : undefined;
+  const proven = provenDocumentColorScheme(model, viewport, initialFontSize);
+  if (proven) return { colorScheme: proven, unproven: false };
+  return { colorScheme: "light", unproven: true };
+}
+
 function renderDom(model: Model, componentId: string, context: ModelRenderContext = {}) {
-  const width = context.width && context.width > 0 ? context.width : 375;
-  const colorScheme = context.colorScheme ?? "light";
+  const width = context.width && context.width > 0 ? context.width : 390;
   const height = context.height && context.height > 0 ? context.height : undefined;
   const viewerInitialFont = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const initialFontSize =
@@ -1202,6 +1463,12 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       : Number.isFinite(viewerInitialFont) && viewerInitialFont > 0
         ? viewerInitialFont
         : 16;
+  const scheme = resolveModelColorScheme(model, context.colorScheme, {
+    width,
+    height,
+    initialFontSize,
+  });
+  const colorScheme = scheme.colorScheme;
 
   const renderDocument = (isolated: boolean) => {
     const doc = document.implementation.createHTMLDocument("");
@@ -1233,15 +1500,36 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
     const note = (node: Node | undefined, text: string) => {
       unresolved.add((node ? node.id + " · " : "") + text);
     };
-    const placeholder = (reason: string) => {
+    const placeholder = (reason: string, subject = "placeholder") => {
       unresolved.add(reason);
       const mark = doc.createElement("small");
       mark.className = "dui-placeholder";
-      mark.textContent = "[" + reason + "]";
+      mark.title = reason;
+      mark.setAttribute("role", "note");
+      mark.setAttribute("aria-label", `Unknown placeholder: ${subject}`);
+      mark.setAttribute("aria-description", reason);
+      const hidden = doc.createElement("span");
+      hidden.className = "dui-placeholder-reason";
+      hidden.setAttribute("aria-hidden", "true");
+      hidden.textContent = "[" + reason + "]";
+      const content = doc.createElement("span");
+      content.className = "dui-placeholder-content";
+      content.setAttribute("aria-hidden", "true");
+      const glyph = doc.createElement("span");
+      glyph.className = "dui-placeholder-glyph";
+      glyph.textContent = "?";
+      const label = doc.createElement("span");
+      label.className = "dui-placeholder-subject";
+      label.textContent = subject;
+      content.append(glyph, label);
+      mark.append(hidden, content);
       return mark;
     };
 
     const documentNote = (text: string) => note(undefined, text);
+    if (scheme.unproven) {
+      documentNote("document color scheme is unproven; using the visible light fallback");
+    }
     const rootFontSize = modeledRootFontSize(model, width, height, initialFontSize, documentNote);
     const env: LengthEnvironment = {
       width,
@@ -1263,10 +1551,15 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       documentNote,
       colorScheme,
     );
-    const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px`;
+    const placeholderPalette =
+      colorScheme === "dark"
+        ? "--dui-placeholder-ink:#d4d4d4;--dui-placeholder-border:#707070;--dui-placeholder-fill:#242424;--dui-placeholder-hatch:rgba(255,255,255,.055)"
+        : "--dui-placeholder-ink:#525252;--dui-placeholder-border:#737373;--dui-placeholder-fill:#f5f5f5;--dui-placeholder-hatch:rgba(0,0,0,.045)";
+    const rootBase = `font-family:system-ui,sans-serif;font-size:${rootFontSize}px;${placeholderPalette}`;
+    const fallbackCss = scheme.unproven ? "outline:1px dashed #d97706;outline-offset:-1px" : "";
     const documentCss = isolated
-      ? `:host{${[rootBase, rootCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
-      : `html{${[rootBase, rootCss].filter(Boolean).join(";")}}body{${["margin:0", bodyCss].filter(Boolean).join(";")}}`;
+      ? `:host{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}.dui-document-body{${bodyCss}}`
+      : `html{${[rootBase, rootCss, fallbackCss].filter(Boolean).join(";")}}body{${["margin:0", bodyCss].filter(Boolean).join(";")}}`;
     style.textContent = baseCss + fontCss + documentCss;
 
     function conditionStatus(when: Condition | undefined, scope: Scope): "yes" | "no" | "unknown" {
@@ -1295,11 +1588,20 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const declarations = n.style ?? [];
       const declared = new Set(declarations.map((d) => d.property));
       const composite = new Map<string, string>();
+      let fillLayers: Extract<Value, { kind: "fillLayers" }> | undefined;
+      let hasFillLayers = false;
       for (const d of declarations) {
         const applies = conditionStatus(d.when, scope);
         if (applies === "no") continue;
         if (applies === "unknown") {
           note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "fillLayers") {
+          hasFillLayers = true;
+          const value = typedValue(d.value);
+          if (value.kind === "fillLayers") fillLayers = value;
+          else note(n, d.from.text);
           continue;
         }
         if (compositeProperties.has(d.property)) {
@@ -1371,10 +1673,11 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         if (declared.has(widthProperty) && !declared.has(styleProperty))
           el.style.setProperty(cssProperty, "solid");
 
+      if (fillLayers) applyFillLayers(el, fillLayers, env);
       const get = (k: string) => composite.get(k);
-      if (get("dotColor") && get("dotRadius"))
+      if (!hasFillLayers && get("dotColor") && get("dotRadius"))
         el.style.backgroundImage = `radial-gradient(${get("dotColor")} ${get("dotRadius")},transparent ${get("dotRadius")})`;
-      if (get("tileWidth") && get("tileHeight"))
+      if (!hasFillLayers && get("tileWidth") && get("tileHeight"))
         el.style.backgroundSize = `${get("tileWidth")} ${get("tileHeight")}`;
       const shadow = ["shadowX", "shadowY", "shadowBlur", "shadowSpread", "shadowColor"].map(get);
       if (shadow.every(Boolean)) el.style.boxShadow = shadow.join(" ");
@@ -1645,13 +1948,16 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
             !value.known ||
             (typeof value.value === "object" && value.value !== null && value.value !== undefined)
           )
-            text.append(placeholder(exprLabel(expr)));
+            text.append(placeholder(exprLabel(expr), exprLabel(expr)));
         }
         return text;
       }
       if (n.kind === "branch") {
         const value = n.on ? resolveExpr(n.on, scope) : { known: false };
-        if (!value.known) return placeholder(exprLabel(n.on ?? { kind: "opaque", text: "branch" }));
+        if (!value.known) {
+          const subject = exprLabel(n.on ?? { kind: "opaque", text: "branch" });
+          return placeholder(subject, subject);
+        }
         const arm = (n.arms ?? []).find((arm) => {
           if (arm.when === "otherwise") return true;
           if ("equals" in arm.when) return sameJson(value.value, arm.when.equals);
@@ -1663,8 +1969,10 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       }
       if (n.kind === "list") {
         const value = n.source ? resolveExpr(n.source, scope, 200) : { known: false };
-        if (!value.known || !Array.isArray(value.value))
-          return placeholder(exprLabel(n.source ?? { kind: "opaque", text: "list" }));
+        if (!value.known || !Array.isArray(value.value)) {
+          const subject = exprLabel(n.source ?? { kind: "opaque", text: "list" });
+          return placeholder(subject, subject);
+        }
         const group = doc.createDocumentFragment();
         for (const item of value.value.slice(0, 200)) {
           const nested = copyScope(scope);
@@ -1685,11 +1993,14 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         );
         return group;
       }
-      if (n.kind === "renderFunction") return placeholder("render function value");
+      if (n.kind === "renderFunction") return placeholder("render function value", "render");
       if (n.kind === "invoke") {
         const value = n.callee ? resolveExpr(n.callee, scope) : { known: false };
         const callable = value.known ? asFunctionContent(value.value, scope) : undefined;
-        if (!callable) return placeholder(exprLabel(n.callee!));
+        if (!callable) {
+          const subject = exprLabel(n.callee!);
+          return placeholder(subject, subject);
+        }
         const args = (n.arguments ?? []).map((argument) => resolveExpr(argument, scope));
         const nested = {
           ...copyScope(callable.scope),
@@ -1725,14 +2036,17 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
           return group;
         }
         const tag = safeModelElementTag(rawTag);
-        if (!tag) return placeholder(tagExpr ? exprLabel(tagExpr) : "createElement");
+        if (!tag) {
+          const subject = tagExpr ? exprLabel(tagExpr) : "createElement";
+          return placeholder(subject, subject);
+        }
         const el = doc.createElement(tag);
         el.dataset.modelNode = n.id;
         applyProps(el, n, scope);
         drawChildren(n.children, scope, stack, el);
         return el;
       }
-      if (n.kind !== "element") return placeholder(n.reason ?? n.kind);
+      if (n.kind !== "element") return placeholder(n.reason ?? n.kind, n.subject ?? "placeholder");
       if (n.tag === "script" || n.tag === "head") return doc.createDocumentFragment();
       if (n.tag === "html") {
         const group = doc.createDocumentFragment();
@@ -1747,7 +2061,7 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         if (n.children?.length) drawChildren(n.children, scope, stack, el);
         else {
           note(n, `${n.module} ${n.tag ?? "component"}`);
-          el.append(placeholder(n.tag ?? n.module));
+          el.append(placeholder(n.tag ?? n.module, n.tag ?? n.module));
         }
         return el;
       }
@@ -1779,7 +2093,8 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         return el;
       }
       const tag = safeModelElementTag(n.tag);
-      if (!tag) return placeholder(n.reason ?? n.tag ?? n.kind);
+      if (!tag)
+        return placeholder(n.reason ?? n.tag ?? n.kind, n.subject ?? n.tag ?? "placeholder");
       const el = doc.createElement(tag);
       el.dataset.modelNode = n.id;
       applyStyles(el, n, scope);

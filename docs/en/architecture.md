@@ -61,7 +61,7 @@ pub trait Renderer {
 }
 ```
 
-- **`TypeOracle`** asks the project's own official compiler (same exact version) for symbols and types. Each answer carries its query ID and `Known | Unknown(reason)`. The AST finds candidates; the compiler decides types; AI only fills gaps and is recorded as `Inferred`.
+- **`TypeOracle`** asks the project's own official compiler (same exact version) for symbols and types. Each answer carries its query ID and `Known | Unknown(reason)`. The AST finds candidates; the compiler decides types; AI only fills gaps and is recorded as `Inferred`. For TypeScript this is a semantic overlay on the syntax extraction, never a replacement: the syntax path stays complete for projects without a working compiler. The `typescript/unstable/*` API is used only behind this port with per-export feature detection, and a persistent compiler service is allowed only during `dui open`/hot reload under a memory cap ([RFC §12](rfc-compiler-first-typescript.md#12-decision)).
 - **`Host`** starts the injected dev build and returns a `Target` (a web URL or a native entry point). Source transforms belong to the language adapter.
 - **`Renderer`** opens one cell at a `Target`, then collects values, image, semantic tree, and executed branches.
 - **`Store` ports** ([domain model §5](domain-model.md#5-storage-ports)) split persistence by bounded context (`WorkspaceRepository`, `RunRepository`, `ArtifactStore`, `CacheRepository`, `CommentRepository`, composed into `Store`) in `dui-core::storage` over pure `dui-core::model` aggregates and value objects. Concrete storage backends (local file archives, SQLite via `rusqlite` / Drizzle, or a future remote API) sit behind these ports as adapters; `dui-core` has zero storage dependencies.
@@ -182,6 +182,7 @@ The durable asset is the AST extraction and the versioned model. A renderer only
 | Render server (decided 2026-11-27, moved to the verification track) | A long-lived official-engine render server is optional pixel verification, not the default map. When used, it is a job dispatcher for `--capture`, `dui run`, and later other surfaces. The default `dui map` and `dui open` do not start a browser | Default mapping must stay fast, platform-independent, and light on memory. Parallel official-engine work still helps optional verification |
 | dui renderer (revised 2026-11-27) | The v0.3.0 default picture is a minimal TypeScript/DOM approximate renderer of the versioned model, including style properties, behind a small renderer interface. It reads only the model. Frames are labeled approximate. Matching official-engine frames within a fidelity limit, including a GPU-drawn incremental renderer, remains research on the verification track | The canvas should show screens and relations without a browser. The renderer is a swappable part, not the durable asset. A redraw that claims to be official-engine evidence must still pass a fidelity gate |
 | Default map pipeline (decided 2026-11-27) | The default path is AST parse on any OS, a versioned JSON model (screens, components, edges, code locations, slots, declared state and branches, item schemas, field-to-UI bindings, style properties, token names), and dui's approximate renderer. After a file change, only affected model nodes are re-parsed and redrawn (hot reload), with no app rebuild or browser. Reviewers change slot, state, and list values in the UI without running business logic. The first language is TypeScript/TSX, then Swift syntax only. Capture and official-engine renders are optional pixel verification, never a fallback that fills cards | The goal is screens and relations, not a live demo of logic, and must not depend on a particular OS or render engine. Capture is slow because it builds and loads the app; the AST path is expected to be faster, and phase 2 records the measurement |
+| Browserless execution of built JS (decided 2026-12-04, amends the default map pipeline) | On the web, the concrete element tree for a selected state comes from executing the app's own built client JS in dui's sandboxed runtime: a JS engine and a minimal DOM, fixed clock, seeded randomness, no network, a memory cap and a timeout. Fetches and resource loads answer only from the selected `sourceInputs` state or environment; unknown requests stay pending. Event handlers run only when a state explicitly selects an interaction. Static analysis still enumerates screens, states, branches, slots and item schemas, keeps source provenance, scopes hot reload, and remains the full path for stacks that cannot run without a simulator. Layout and drawing stay with dui-layout and the renderers. No browser, emulator or app server starts | Simulating runtime computation with syntax rules was an open-ended chase: class lists, package components, settled data and environment-dependent UI all needed new rules, and the measured gaps were exactly those computations. The app's own code computes them exactly. The memory-heavy-renderer ban is unchanged ([#762](https://github.com/de-novo/dui/issues/762)) |
 | Style and design tokens (decided 2026-11-27) | The model has neutral style properties (spacing, color, typography, radius, size, layout) and a token layer that keeps token names for later Figma variables. Each adapter maps its style syntax onto these properties. Easy: Tailwind classes, SwiftUI modifiers, Compose Modifier, inline styles. Medium: themes, tokens, and CSS variables from definition files. Hard: CSS files and CSS Modules (cascade, specificity, media queries) via a lightweight browserless CSS resolver with approximation; runtime CSS-in-JS treated like slots | Approximate rendering and Figma export need styles from source, not from a browser. Unresolved styles stay placeholders |
 | Language adapters (decided 2026-11-27) | A new language needs one adapter that maps layout elements, declared state and data, navigation, and style syntax onto the shared model. The model, approximate renderer, hot reload, and Figma export are reused | Platform dependence disappears on the default path once structure lives in the model; adding a language should not require a new renderer or a browser |
 | Swappable renderers (decided 2026-11-27) | Renderers only read the versioned model. They contain no model or business logic. The v0.3.0 approximate renderer is a minimal TypeScript/DOM implementation behind a small renderer interface. From v1.0.0, try one Rust/GPUI canvas renderer, native on desktop and as WASM in the web canvas. The React shell stays outside the canvas. Base components come from GPUI Kit | Building a TypeScript renderer for the web and a separate GPUI renderer for desktop would duplicate work. The extractors and the model should outlast any one renderer |
@@ -245,6 +246,7 @@ dui/
 │   │       ├── rules/         # RulePack parsing (TryFrom) + symbol matching
 │   │       ├── session/       # Decider: Command, Event, Effect, SessionState, decide, evolve
 │   │       └── hash.rs        # canonical content hashing, ordering helpers
+│   ├── dui-css/               # pure CSS parsing, values and cascade evidence tables
 │   ├── dui-ports/             # TypeOracle, Host, Renderer + typed request / response contracts
 │   ├── dui-app/               # imperative shell: Effect interpreter, content-hash cache, store, shared CLI / MCP use cases
 │   ├── dui-cli/               # the only binary `dui`: composition root, CLI, MCP server, embedded canvas server
@@ -256,7 +258,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + React Flow canvas UI; built assets embedded in `dui`
+│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …
@@ -268,9 +270,11 @@ dui/
 | Unit | Responsibility | May depend on (workspace) |
 |---|---|---|
 | `dui-core` | Pure functional core: `model`, `pipeline`, `rules`, `session`, `hash` | nothing |
+| `dui-css` | Pure CSS stylesheet parsing, value parsing, cascade-evidence table construction, and multi-file combining; no I/O, clock, or randomness | `dui-core` |
+| `dui-layout` | Pure shared layout computation for expanded models: boxes in, boxes out; text measurement is supplied by the caller through a narrow trait | `dui-core` |
 | `dui-ports` | The 3 port traits + typed contracts (`TypeQuery`, `CompilerAnswers`, `DevBuild`, `Target`, `RenderJob`, `Observation`, `PortResult`) | `dui-core` |
 | `crates/adapters/*` | One concrete port implementation each | `dui-ports`, `dui-core` (types) — **never another adapter** |
-| `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, never in another language adapter | `dui-core` — **never another adapter** |
+| `dui-lang-typescript`, `dui-lang-html` | Browserless language/source-model adapters; shared facts belong in `dui-core`, shared CSS evidence in `dui-css`, never in another language adapter | `dui-core`, `dui-ports`, `dui-css` — **never another adapter** |
 | `dui-app` | Effect interpreter, cache, store, use cases shared by CLI and MCP; works against port traits only | `dui-core`, `dui-ports` — **no concrete adapters** |
 | `dui-cli` | Single binary `dui`; wires concrete adapters (composition root); CLI (JSON output, stable exit codes, no prompts), MCP server, embedded canvas server | everything above |
 | `xtask` | Generates the 3-language framework tables and the CI matrix from `stacks.toml`; enforces dependency boundaries and the license allowlist | not linked into `dui` |
@@ -286,28 +290,42 @@ New stacks follow the same shape: a new language adds `crates/adapters/dui-lang-
 ```mermaid
 flowchart BT
   core[dui-core]
+  css[dui-css] --> core
+  layout[dui-layout] --> core
   ports[dui-ports] --> core
-  lts[dui-lang-ts] --> ports
+  lts[dui-lang-typescript] --> css
+  lts --> core
+  lhtml[dui-lang-html] --> css
+  lhtml --> core
   hv[dui-host-vite] --> ports
   rc[dui-render-chromium] --> ports
   app[dui-app] --> ports
   app --> core
   cli[dui-cli] --> app
   cli --> lts
+  cli --> lhtml
   cli --> hv
   cli --> rc
 ```
 
 Arrows point from the user to the provider. Adapters have no arrows between them. Only `dui-cli` knows concrete adapters.
 
+Maintainer decision (2026-12-05): dui follows the computer language, like a browser. Expansion language precedence is explicit CLI `--language`, authoritative input-state `environment.language` (including explicit `null`), the operating system's preferred UI language, then unknown. Reading the OS is imperative-shell behavior in the CLI and is injectable in tests; the functional core receives only the resolved language and records provenance (`cli`, `state`, `os`, or `unknown`) without I/O or guessing.
+
+Maintainer decision (2026-12-03): `dui-css` is a core-level shared library, not an adapter. The TypeScript and static HTML web adapters must use one CSS parser and cascade-evidence implementation because otherwise every CSS improvement diverges between web inputs. JSX/TSX or HTML source evidence and file reading remain in the language adapters; evaluation of the versioned cascade evidence remains in `dui-expand`.
+
+Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral layout library. It is pure, depends only on `dui-core` in the workspace, and converts the expanded model plus viewport into a node-id-keyed box tree. Renderers paint those boxes and pass in platform text measurement through a narrow trait; this is not a new port. The phase-1 engine evaluation and rollout are in [layout](layout.md).
+
 ### 6.2 Automated checks (CI fails on any violation)
 
 1. **Workspace lints**: `unwrap_used` and `wildcard_enum_match_arm` denied everywhere; `iter_over_hash_type` denied in `dui-core`.
 2. **Core purity**: `clippy.toml` `disallowed-methods` / `disallowed-types` block `std::fs`, `std::net`, `std::process`, `std::env`, `SystemTime::now`, `Instant::now` and similar in `dui-core`.
-3. **Dependency graph** (`cargo xtask check-deps`, reading `cargo metadata`):
+3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
+   - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
+   - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);
    - `dui-ports` depends only on `dui-core` inside the workspace;
-   - each adapter depends only on `dui-ports` / `dui-core` inside the workspace;
+   - each adapter depends only on `dui-ports` / `dui-core` inside the workspace; language adapters may additionally depend on `dui-css`;
    - `dui-app` depends on no adapter;
    - only `dui-cli` produces a binary.
 4. **Licenses** (`cargo xtask check-licenses`, plus `cargo-deny` for Rust and an equivalent check for the pnpm workspace): direct and transitive dependencies must be MIT, Apache-2.0, BSD-2-Clause / BSD-3-Clause, ISC, or Zlib. Build-only exception: unmodified `lightningcss` (MPL-2.0) and its official platform binaries may be installed transitively by Vite and Tailwind to process CSS. Build tooling may also install unmodified `tslib` (0BSD) as an optional transitive development dependency. Exclude their code and binaries from browser assets, the Rust executable, and release archives. All other dependencies follow the allowlist.

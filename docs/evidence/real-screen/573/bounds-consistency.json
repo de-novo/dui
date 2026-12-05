@@ -1,0 +1,34 @@
+{
+  "obora-mobile": {
+    "compared": 21,
+    "within2px": 8,
+    "differing": 13,
+    "missingInAppKit": 0,
+    "appKitOnly": 0,
+    "maxAbsDelta": 530.5
+  },
+  "obora-desktop": {
+    "compared": 21,
+    "within2px": 8,
+    "differing": 13,
+    "missingInAppKit": 0,
+    "appKitOnly": 0,
+    "maxAbsDelta": 530.5
+  },
+  "demo-mobile": {
+    "compared": 68,
+    "within2px": 1,
+    "differing": 67,
+    "missingInAppKit": 0,
+    "appKitOnly": 0,
+    "maxAbsDelta": 2392
+  },
+  "demo-desktop": {
+    "compared": 57,
+    "within2px": 1,
+    "differing": 56,
+    "missingInAppKit": 0,
+    "appKitOnly": 0,
+    "maxAbsDelta": 1248.5
+  }
+}

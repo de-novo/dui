@@ -1,0 +1,46 @@
+{
+  "aspectRatio": {
+    "model": {
+      "1280 / 1014": 1,
+      "1280 / 1056": 1,
+      "1280 / 1307": 1,
+      "1280 / 800": 15,
+      "1280 / 816": 1,
+      "1280 / 840": 2,
+      "1280 / 872": 1
+    },
+    "oracleInferred": {
+      "1280 / 1014": 1,
+      "1280 / 1056": 1,
+      "1280 / 1307": 1,
+      "1280 / 800": 15,
+      "1280 / 816": 1,
+      "1280 / 840": 2,
+      "1280 / 872": 1
+    },
+    "equal": true
+  },
+  "projectOptions": [
+    "satnaing/shadcn-admin \u00b7 MIT \u00b7 React 19 + Vite 8",
+    "onwidget/astrowind \u00b7 MIT \u00b7 Astro 7 + Tailwind v4",
+    "satnaing/astro-paper \u00b7 MIT \u00b7 Astro 7 + Pagefind",
+    "arhamkhnz/next-shadcn-admin-dashboard \u00b7 MIT \u00b7 Next.js 16 + Base UI",
+    "shadcnstore/shadcn-dashboard-landing-template \u00b7 MIT \u00b7 Next.js 16 + Base UI",
+    "Whbbit1999/shadcn-vue-admin \u00b7 MIT \u00b7 Vue 3.5 + Vite 8",
+    "de-novo/dui (dui.sh) \u00b7 Current capture",
+    "de-novo/dui (dui.sh) \u00b7 Baseline capture",
+    "SwiftUI & Compose (native captures) \u00b7 Apache-2.0 \u00b7 Swift 6 + Kotlin 2",
+    "home-assistant/iOS (SwiftUI) \u00b7 Apache-2.0 \u00b7 5c5ad97"
+  ],
+  "emptyProjectOptions": 0,
+  "placeholders": {
+    "desktop1440": 45,
+    "mobile390": 89
+  },
+  "unresolvedRuntimeLinks": [
+    "CaptureCard.tsx:228 resolvedSrc conditional image body (runtime image URL/selection); aspect-ratio style is nevertheless proven for all 22 desktop cards",
+    "CaptureCard.tsx:353 resolvedSrc-dependent overlay",
+    "MobileScreenDeck.tsx:319/336/341/350 src/native/live/image branches for the mobile deck",
+    "WorkspaceRail.tsx:93 theme default reads window.duiTheme.preference"
+  ]
+}

@@ -1,4 +1,13 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { Search } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -38,6 +47,7 @@ import {
 } from "./model/runLabels";
 import { parseSelection, resolveCell, withSearchChanges } from "./model/selection";
 import { createDomModelRenderer, decodeModel, type Model } from "./features/model/modelDocument";
+import { HideUnresolvedMarkersContext } from "./features/model/ApproximateModelFrame";
 import {
   decodeSourceInputs,
   sourceInputContext,
@@ -159,6 +169,7 @@ function MapView({
   const modelInput = sourceInputContext(sourceInputs, state);
 
   const [mapGuides, setMapGuides] = useState({ frames: false, guides: false });
+  const [hideUnresolvedMarkers, setHideUnresolvedMarkers] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => matchMedia("(max-width: 768px)").matches);
   const [mobileView, setMobileView] = useState<MobileViewMode>("deck");
@@ -270,11 +281,15 @@ function MapView({
     }
   }, [view, selectedId]);
 
-  function update(changes: Record<string, string | null>) {
+  const update = useCallback((changes: Record<string, string | null>) => {
     const next = withSearchChanges(location.href, changes);
     history.pushState(null, "", next);
     setSearch(next.search);
-  }
+  }, []);
+  const selectSourceState = useCallback(
+    (nextState: string) => update({ state: nextState }),
+    [update],
+  );
 
   function returnToOverview() {
     if (selectedId) {
@@ -366,88 +381,96 @@ function MapView({
       aria-label={t.screenMap}
     >
       <div className="map" ref={mapArea}>
-        {showMobileDeck ? (
-          <MobileScreenDeck
-            archive={visibleArchive}
-            width={width}
-            widths={widths}
-            selectedId={selectedId}
-            diffsByPath={diffsByPath}
-            diffActive={diffActive}
-            diffVisualMode={diffVisualMode}
-            beforeRunKey={compareBeforeKey || undefined}
-            afterRunKey={run.key}
-            imageUrl={imageUrl}
-            mobileView={mobileView}
-            openSearch={openSearch}
-            onSelectMobileView={setMobileView}
-            onSelectWidth={(nextWidth) => update({ width: String(nextWidth), state: null })}
-            onSelectScreen={(id) => select(id)}
-            liveRun={run.responsiveAvailable ? run.key : undefined}
-            sourceModel={sourceModel}
-            modelRenderer={modelRenderer}
-            modelInput={modelInput}
-            viewportHeight={height ?? undefined}
-          />
-        ) : (
-          <div ref={overviewLayer} className="overview-layer">
-            {railInset !== undefined && (
-              <Suspense fallback={<output>{t.loadingMap}</output>}>
-                <MapGuideOptions.Provider value={mapGuides}>
-                  <ScreenMap
-                    desktop={!isMobile}
-                    mapOptions={
-                      <Button
-                        className="map-options"
-                        variant="outline"
-                        ref={optionsButton}
-                        aria-haspopup="dialog"
-                        aria-expanded={optionsOpen}
-                        onClick={() => setOptionsOpen(true)}
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="1.5"
+        <HideUnresolvedMarkersContext.Provider value={hideUnresolvedMarkers}>
+          {showMobileDeck ? (
+            <MobileScreenDeck
+              archive={visibleArchive}
+              width={width}
+              widths={widths}
+              selectedId={selectedId}
+              diffsByPath={diffsByPath}
+              diffActive={diffActive}
+              diffVisualMode={diffVisualMode}
+              beforeRunKey={compareBeforeKey || undefined}
+              afterRunKey={run.key}
+              imageUrl={imageUrl}
+              mobileView={mobileView}
+              openSearch={openSearch}
+              onSelectMobileView={setMobileView}
+              onSelectWidth={(nextWidth) => update({ width: String(nextWidth), state: null })}
+              onSelectScreen={(id) => select(id)}
+              liveRun={run.responsiveAvailable ? run.key : undefined}
+              sourceModel={sourceModel}
+              modelRenderer={modelRenderer}
+              modelInput={modelInput}
+              sourceInputs={sourceInputs}
+              requestedState={state}
+              onSelectSourceState={selectSourceState}
+              viewportHeight={height ?? undefined}
+            />
+          ) : (
+            <div ref={overviewLayer} className="overview-layer">
+              {railInset !== undefined && (
+                <Suspense fallback={<output>{t.loadingMap}</output>}>
+                  <MapGuideOptions.Provider value={mapGuides}>
+                    <ScreenMap
+                      desktop={!isMobile}
+                      mapOptions={
+                        <Button
+                          className="map-options"
+                          variant="outline"
+                          ref={optionsButton}
+                          aria-haspopup="dialog"
+                          aria-expanded={optionsOpen}
+                          onClick={() => setOptionsOpen(true)}
                         >
-                          <path d="M3 6h5m4 0h5M3 14h9m4 0h1" />
-                          <circle cx="10" cy="6" r="2" />
-                          <circle cx="14" cy="14" r="2" />
-                        </svg>{" "}
-                        {t.mapOptions}
-                      </Button>
-                    }
-                    openSearch={openSearch}
-                    railInset={railInset}
-                    topInset={topInset}
-                    archive={visibleArchive}
-                    width={width}
-                    mode={mode}
-                    edgeStart={edgeStart}
-                    liveRun={run.responsiveAvailable ? run.key : undefined}
-                    sourceModel={sourceModel}
-                    modelRenderer={modelRenderer}
-                    modelHeight={height ?? undefined}
-                    modelInput={modelInput}
-                    selectedId={selectedId}
-                    focusActive={showDetails}
-                    openCommentsByPath={commentsByPath}
-                    diffsByPath={diffsByPath}
-                    diffActive={diffActive}
-                    diffVisualMode={diffVisualMode}
-                    beforeRunKey={compareBeforeKey || undefined}
-                    afterRunKey={run.key}
-                    imageUrl={imageUrl}
-                    select={select}
-                    onClearSelection={returnToOverview}
-                  />
-                </MapGuideOptions.Provider>
-              </Suspense>
-            )}
-          </div>
-        )}
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                          >
+                            <path d="M3 6h5m4 0h5M3 14h9m4 0h1" />
+                            <circle cx="10" cy="6" r="2" />
+                            <circle cx="14" cy="14" r="2" />
+                          </svg>{" "}
+                          {t.mapOptions}
+                        </Button>
+                      }
+                      openSearch={openSearch}
+                      railInset={railInset}
+                      topInset={topInset}
+                      archive={visibleArchive}
+                      width={width}
+                      mode={mode}
+                      edgeStart={edgeStart}
+                      liveRun={run.responsiveAvailable ? run.key : undefined}
+                      sourceModel={sourceModel}
+                      modelRenderer={modelRenderer}
+                      modelHeight={height ?? undefined}
+                      modelInput={modelInput}
+                      sourceInputs={sourceInputs}
+                      requestedState={state}
+                      onSelectSourceState={selectSourceState}
+                      selectedId={selectedId}
+                      focusActive={showDetails}
+                      openCommentsByPath={commentsByPath}
+                      diffsByPath={diffsByPath}
+                      diffActive={diffActive}
+                      diffVisualMode={diffVisualMode}
+                      beforeRunKey={compareBeforeKey || undefined}
+                      afterRunKey={run.key}
+                      imageUrl={imageUrl}
+                      select={select}
+                      onClearSelection={returnToOverview}
+                    />
+                  </MapGuideOptions.Provider>
+                </Suspense>
+              )}
+            </div>
+          )}
+        </HideUnresolvedMarkersContext.Provider>
 
         {showTopBar && (
           <div className="map-top-bar" ref={topBarRef}>
@@ -639,6 +662,9 @@ function MapView({
           cells={cells}
           cell={cell}
           stateParam={state}
+          sourceModel={sourceModel}
+          sourceInputs={sourceInputs}
+          onSelectSourceState={selectSourceState}
           dismissRef={dismiss}
           onKeyDown={inspectKey}
           onClose={returnToOverview}
@@ -766,6 +792,14 @@ function MapView({
                   }
                 >
                   {t.alignmentGuides}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-pressed={hideUnresolvedMarkers}
+                  onClick={() => setHideUnresolvedMarkers((value) => !value)}
+                >
+                  {t.hideUnresolvedMarkers}
                 </Button>
               </div>
             </fieldset>

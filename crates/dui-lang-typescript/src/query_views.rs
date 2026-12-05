@@ -140,9 +140,13 @@ fn find_import<'a>(file: &'a File, node: Ast<'a>) -> Option<(String, Ast<'a>)> {
 
 fn parameter_name(file: &File, arrow: Ast<'_>) -> Option<String> {
     let parameter = field(arrow, "parameter").or_else(|| {
-        field(arrow, "parameters")
-            .and_then(first)
-            .and_then(|p| field(p, "pattern"))
+        field(arrow, "parameters").and_then(first).map(|p| {
+            if p.kind() == "required_parameter" {
+                field(p, "pattern").unwrap_or(p)
+            } else {
+                field(p, "pattern").unwrap_or(p)
+            }
+        })
     })?;
     (parameter.kind() == "identifier").then(|| file.text(parameter).into())
 }
@@ -182,7 +186,7 @@ fn lazy_export(file: &File, import: Ast<'_>) -> String {
 }
 
 /// Literal dynamic-import aliases used as components. Static imports still win.
-fn dynamic_bindings(file: &File) -> BTreeMap<String, (String, String)> {
+pub(crate) fn dynamic_bindings(file: &File) -> BTreeMap<String, (String, String)> {
     fn walk<'a>(file: &'a File, node: Ast<'a>, out: &mut BTreeMap<String, (String, String)>) {
         if node.kind() == "variable_declarator"
             && let Some(value) = field(node, "value")

@@ -1,7 +1,11 @@
 //! Source ranges, declarations and local module imports. No project code is executed.
-use dui_core::source_model::{Component, Diagnostic, Edge, ItemSchema, Location, Slot, Token};
+use dui_core::source_model::{
+    BuiltCssCandidateSet, Component, Diagnostic, DocumentStyle, Edge, ItemSchema, Location, Slot,
+    Token,
+};
 use sha2::{Digest, Sha256};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
     path::{Path, PathBuf},
@@ -18,8 +22,12 @@ pub struct File {
     /// Resolved static imports in source order. The schema stores the sorted set in `imports`;
     /// stylesheet discovery uses this evaluation-order trace without executing the modules.
     pub ordered_imports: Vec<String>,
-    // Local alias -> (module or relative file, exported name).
+    // Local alias -> (module or relative file, exported name). Installed package imports keep
+    // their package specifier here so semantic package rules still recognize them.
     pub bindings: BTreeMap<String, (String, String)>,
+    /// Local alias -> resolved installed-package module and export for entries whose semantic
+    /// binding remains the package specifier. This is static module-resolution data only.
+    pub binding_resolutions: BTreeMap<String, (String, String)>,
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
@@ -27,6 +35,7 @@ pub struct File {
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
     unresolved_json: bool,
+    pub(crate) assignment_cache: RefCell<BTreeMap<String, bool>>,
     pub sha256: String,
 }
 
@@ -63,6 +72,20 @@ pub fn unwrap_expr(mut n: Ast<'_>) -> Ast<'_> {
     }
     n
 }
+impl dui_css::Stylesheet for File {
+    fn path(&self) -> &str {
+        &self.path
+    }
+
+    fn src(&self) -> &str {
+        &self.src
+    }
+
+    fn tree(&self) -> &Tree {
+        &self.tree
+    }
+}
+
 impl File {
     pub fn text(&self, n: Ast<'_>) -> &str {
         &self.src[n.byte_range()]
@@ -278,6 +301,24 @@ impl File {
                         .filter_map(|d| self.name(d, "name"))
                         .find(|s| default || *s == name);
                 }
+                if field(n, "source").is_some() {
+                    return None;
+                }
+                if let Some(clause) = children(n)
+                    .into_iter()
+                    .find(|c| c.kind() == "export_clause")
+                {
+                    return children(clause).into_iter().find_map(|spec| {
+                        if spec.kind() != "export_specifier" {
+                            return None;
+                        }
+                        let local_node = field(spec, "name")?;
+                        let exported = field(spec, "alias")
+                            .map(|alias| export_text(self.text(alias)))
+                            .unwrap_or_else(|| export_text(self.text(local_node)));
+                        (exported == name).then(|| export_text(self.text(local_node)))
+                    });
+                }
                 if default {
                     if name != "default" {
                         return None;
@@ -287,24 +328,7 @@ impl File {
                         .filter(|v| v.kind() == "identifier")
                         .map(|v| self.text(v));
                 }
-                if field(n, "source").is_some() {
-                    return None;
-                }
-                children(n)
-                    .into_iter()
-                    .find(|c| c.kind() == "export_clause")
-                    .and_then(|clause| {
-                        children(clause).into_iter().find_map(|spec| {
-                            if spec.kind() != "export_specifier" {
-                                return None;
-                            }
-                            let local_node = field(spec, "name")?;
-                            let exported = field(spec, "alias")
-                                .map(|alias| export_text(self.text(alias)))
-                                .unwrap_or_else(|| export_text(self.text(local_node)));
-                            (exported == name).then(|| export_text(self.text(local_node)))
-                        })
-                    })
+                None
             })
     }
 }
@@ -507,19 +531,40 @@ fn uses_alias(request: &str, aliases: &[Alias]) -> bool {
 }
 
 pub(super) fn module_candidates(path: PathBuf) -> Vec<PathBuf> {
+    module_candidates_for(path, false)
+}
+
+fn module_candidates_for(path: PathBuf, installed_javascript: bool) -> Vec<PathBuf> {
     let mut paths = vec![path.clone()];
     if !matches!(
         path.extension().and_then(|ext| ext.to_str()),
-        Some("ts" | "tsx" | "css")
+        Some("ts" | "tsx" | "css" | "mjs" | "js")
     ) {
-        for ext in ["ts", "tsx"] {
+        for ext in if installed_javascript {
+            &["mjs", "js", "ts", "tsx"][..]
+        } else {
+            &["ts", "tsx"][..]
+        } {
             paths.push(PathBuf::from(format!("{}.{ext}", path.display())));
         }
-        for ext in ["ts", "tsx"] {
+        for ext in if installed_javascript {
+            &["mjs", "js", "ts", "tsx"][..]
+        } else {
+            &["ts", "tsx"][..]
+        } {
             paths.push(path.join(format!("index.{ext}")));
         }
     }
     paths
+}
+
+fn installed_javascript_extension(path: &Path) -> bool {
+    path.components()
+        .any(|part| part.as_os_str() == "node_modules")
+        && matches!(
+            path.extension().and_then(|ext| ext.to_str()),
+            Some("mjs" | "js")
+        )
 }
 
 fn resolve(
@@ -539,7 +584,8 @@ fn resolve(
                 .map(|ext| path.with_extension(ext))
                 .into_iter()
                 .filter(|candidate| !candidate.to_string_lossy().ends_with(".d.ts"))
-                .find_map(|candidate| relative(root, &candidate));
+                .find_map(|candidate| relative(root, &candidate))
+                .filter(|p| packages.allows_local(root, from, &root.join(p)));
         }
         bases.push(path);
     } else {
@@ -558,22 +604,240 @@ fn resolve(
         }
         bases.push(root.join(request));
     }
+    let installed_javascript = from.contains("node_modules/");
     bases
         .into_iter()
-        .flat_map(module_candidates)
+        .flat_map(|path| module_candidates_for(path, installed_javascript))
         .filter(|p| {
             matches!(
                 p.extension().and_then(|x| x.to_str()),
                 Some("tsx" | "ts" | "css")
-            )
+            ) || installed_javascript_extension(p)
         })
-        .find_map(|p| relative(root, &p))
-        .or_else(|| packages.resolve(root, from, request))
+        .filter_map(|p| relative(root, &p))
+        .find(|p| packages.allows_local(root, from, &root.join(p)))
+        .or_else(|| {
+            packages
+                .resolve(root, from, request)
+                .filter(|p| packages.allows_local(root, from, &root.join(p)))
+        })
+        .or_else(|| {
+            (!from.ends_with(".css") && !request.starts_with('.'))
+                .then(|| installed_script(root, from, request))
+                .flatten()
+        })
         .or_else(|| {
             from.ends_with(".css")
                 .then(|| installed_stylesheet(root, from, request))
                 .flatten()
         })
+}
+
+const PACKAGE_MODULE_LIMIT: u64 = 1_048_576;
+
+fn valid_package_part(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('.')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+}
+
+fn package_request(request: &str) -> Option<(&str, &str)> {
+    if request.starts_with('.') || request.starts_with('/') || request.contains('\\') {
+        return None;
+    }
+    let (package, subpath) = if let Some(rest) = request.strip_prefix('@') {
+        let (scope, rest) = rest.split_once('/')?;
+        let (name, subpath) = rest.split_once('/').unwrap_or((rest, ""));
+        if !valid_package_part(scope) || !valid_package_part(name) {
+            return None;
+        }
+        (&request[..scope.len() + name.len() + 2], subpath)
+    } else {
+        let (name, subpath) = request.split_once('/').unwrap_or((request, ""));
+        if !valid_package_part(name) {
+            return None;
+        }
+        (name, subpath)
+    };
+    if !subpath.is_empty()
+        && (subpath
+            .split('/')
+            .any(|part| part.is_empty() || part == "." || part == "..")
+            || !subpath
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/')))
+    {
+        return None;
+    }
+    Some((package, subpath))
+}
+
+fn installed_package_dir(root: &Path, from: &str, package: &str) -> Option<PathBuf> {
+    for parent in root
+        .join(from)
+        .parent()?
+        .ancestors()
+        .take_while(|p| p.starts_with(root))
+    {
+        let directory = parent.join("node_modules").join(package);
+        let Ok(metadata) = fs::symlink_metadata(&directory) else {
+            continue;
+        };
+        let directory = if metadata.file_type().is_symlink() {
+            let canonical = directory.canonicalize().ok()?;
+            let canonical_root = root.canonicalize().ok()?;
+            if !canonical.starts_with(&canonical_root)
+                || !canonical.strip_prefix(&canonical_root).is_ok_and(|rest| {
+                    rest.components()
+                        .any(|part| part.as_os_str() == "node_modules")
+                })
+            {
+                continue;
+            }
+            canonical
+        } else if metadata.is_dir() {
+            directory
+        } else {
+            continue;
+        };
+        let manifest = directory.join("package.json");
+        let bytes = fs::read(manifest).ok()?;
+        if bytes.len() > 1024 * 1024 {
+            continue;
+        }
+        let manifest: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
+        if manifest.get("name").and_then(serde_json::Value::as_str) == Some(package) {
+            return Some(directory);
+        }
+    }
+    None
+}
+
+fn export_condition(value: &serde_json::Value, depth: usize) -> Option<&str> {
+    if depth > 8 {
+        return None;
+    }
+    match value {
+        serde_json::Value::String(target) => Some(target.as_str()),
+        serde_json::Value::Array(entries) => entries
+            .iter()
+            .find_map(|entry| export_condition(entry, depth + 1)),
+        serde_json::Value::Object(conditions) => ["import", "module", "default"]
+            .into_iter()
+            .find_map(|condition| {
+                conditions
+                    .get(condition)
+                    .and_then(|entry| export_condition(entry, depth + 1))
+            }),
+        _ => None,
+    }
+}
+
+fn package_manifest_export_target(
+    exports: &serde_json::Value,
+    subpath: &str,
+    depth: usize,
+) -> Option<String> {
+    if depth > 8 {
+        return None;
+    }
+    let key = if subpath.is_empty() {
+        ".".to_owned()
+    } else {
+        format!("./{subpath}")
+    };
+    if let Some(target) = exports.as_str() {
+        return (key == ".").then_some(target.to_owned());
+    }
+    let object = exports.as_object()?;
+    if !object.keys().any(|key| key.starts_with('.')) {
+        return (key == ".").then(|| export_condition(exports, 0).map(str::to_owned))?;
+    }
+    if let Some(exact) = object.get(&key) {
+        return export_condition(exact, 0).map(str::to_owned);
+    }
+    let mut best: Option<(usize, String)> = None;
+    for (pattern, target) in object {
+        let Some((prefix, suffix)) = pattern.split_once('*') else {
+            continue;
+        };
+        if !key.starts_with(prefix)
+            || !key.ends_with(suffix)
+            || key.len() < prefix.len() + suffix.len()
+        {
+            continue;
+        }
+        let matched = &key[prefix.len()..key.len() - suffix.len()];
+        if matched.is_empty() || matched.split('/').any(|part| part == "." || part == "..") {
+            continue;
+        }
+        let Some(target) = export_condition(target, depth + 1) else {
+            continue;
+        };
+        if !target.contains('*') {
+            continue;
+        }
+        let candidate = target.replacen('*', matched, 1);
+        if best.as_ref().is_none_or(|(len, _)| prefix.len() > *len) {
+            best = Some((prefix.len(), candidate));
+        }
+    }
+    best.map(|(_, target)| target)
+}
+
+/// Resolve an installed package's JavaScript entry or exported subpath. The package is
+/// data input only: resolution follows its manifest and static module graph, never executes it.
+fn installed_script(root: &Path, from: &str, request: &str) -> Option<String> {
+    // Framework runtime imports are semantic host bindings for the adapter, not package
+    // modules to interpret.
+    if matches!(
+        request,
+        "react" | "react/jsx-runtime" | "react/jsx-dev-runtime" | "react-dom"
+    ) || request.starts_with("react-dom/")
+    {
+        return None;
+    }
+    let (package, subpath) = package_request(request)?;
+    let directory = installed_package_dir(root, from, package)?;
+    let manifest = fs::read(directory.join("package.json")).ok()?;
+    if manifest.len() > 1024 * 1024 {
+        return None;
+    }
+    let manifest: serde_json::Value = serde_json::from_slice(&manifest).ok()?;
+    let target = if let Some(exports) = manifest.get("exports") {
+        package_manifest_export_target(exports, subpath, 0)?
+    } else if subpath.is_empty() {
+        manifest
+            .get("module")
+            .and_then(serde_json::Value::as_str)
+            .or_else(|| manifest.get("main").and_then(serde_json::Value::as_str))?
+            .to_owned()
+    } else {
+        return None;
+    };
+    if !target.starts_with("./") || target.contains("\\") || target.contains('\0') {
+        return None;
+    }
+    if target[2..]
+        .split('/')
+        .any(|part| part.is_empty() || part == "." || part == "..")
+    {
+        return None;
+    }
+    let base = directory.join(target);
+    module_candidates_for(base, true)
+        .into_iter()
+        .filter(|path| installed_javascript_extension(path))
+        .filter_map(|path| {
+            let canonical = path.canonicalize().ok()?;
+            if !canonical.starts_with(&directory) || !canonical.is_file() {
+                return None;
+            }
+            let metadata = fs::metadata(&canonical).ok()?;
+            (metadata.len() <= PACKAGE_MODULE_LIMIT).then_some(canonical)
+        })
+        .find_map(|path| relative(root, &path))
 }
 
 /// Follow the explicit root stylesheet of an installed package for a CSS import.
@@ -632,6 +896,7 @@ struct ImportScan {
     imports: BTreeSet<String>,
     ordered_imports: Vec<String>,
     bindings: BTreeMap<String, (String, String)>,
+    binding_resolutions: BTreeMap<String, (String, String)>,
     diagnostics: Vec<Diagnostic>,
     reexports: BTreeMap<String, String>,
     dynamic_imports: BTreeMap<String, String>,
@@ -647,6 +912,7 @@ fn read_json_module(
     from: &str,
     request: &str,
     aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
 ) -> Option<JsonModule> {
     if !request.ends_with(".json")
         || request.contains("${")
@@ -684,7 +950,7 @@ fn read_json_module(
             continue;
         }
         let absolute = base.canonicalize().ok()?;
-        if !absolute.starts_with(&root_canon) {
+        if !absolute.starts_with(&root_canon) || !packages.allows_local(root, from, &absolute) {
             continue;
         }
         let meta = fs::metadata(&absolute).ok()?;
@@ -772,6 +1038,149 @@ fn may_contain_dynamic_import(src: &str) -> bool {
     false
 }
 
+fn package_module_file(root: &Path, module: &str) -> Option<File> {
+    if !installed_javascript_extension(Path::new(module)) {
+        return None;
+    }
+    let absolute = root.join(module).canonicalize().ok()?;
+    let root_canonical = root.canonicalize().ok()?;
+    if !absolute.starts_with(&root_canonical)
+        || !absolute.strip_prefix(&root_canonical).is_ok_and(|rest| {
+            rest.components()
+                .any(|part| part.as_os_str() == "node_modules")
+        })
+    {
+        return None;
+    }
+    let metadata = fs::metadata(&absolute).ok()?;
+    if !metadata.is_file() || metadata.len() > PACKAGE_MODULE_LIMIT {
+        return None;
+    }
+    let src = fs::read_to_string(absolute).ok()?;
+    let mut parser = Parser::new();
+    parse_file(module, src, &mut parser).ok()
+}
+
+fn direct_package_export(file: &File, requested: &str) -> bool {
+    for stmt in children(file.tree.root_node())
+        .into_iter()
+        .filter(|node| node.kind() == "export_statement")
+    {
+        if field(stmt, "source").is_some() {
+            continue;
+        }
+        for spec in children(stmt)
+            .into_iter()
+            .filter(|node| node.kind() == "export_clause")
+            .flat_map(children)
+            .filter(|node| node.kind() == "export_specifier")
+        {
+            let Some(name) = file.name(spec, "name") else {
+                continue;
+            };
+            if file.name(spec, "alias").unwrap_or(name) == requested {
+                return true;
+            }
+        }
+        let Some(declaration) = field(stmt, "declaration") else {
+            continue;
+        };
+        if requested == "default"
+            && file
+                .text(stmt)
+                .split_whitespace()
+                .any(|word| word == "default")
+        {
+            return true;
+        }
+        if declaration.kind() == "lexical_declaration" {
+            for declarator in children(declaration)
+                .into_iter()
+                .filter(|node| node.kind() == "variable_declarator")
+            {
+                if file.name(declarator, "name") == Some(requested) {
+                    return true;
+                }
+            }
+        } else if file.name(declaration, "name") == Some(requested) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Follow static package re-exports only for the export a consumer actually imports.
+/// This keeps package barrels selective: unrelated re-exported modules are never entered.
+fn package_export_target(
+    root: &Path,
+    module: &str,
+    requested: &str,
+    aliases: &[Alias],
+    packages: &mut crate::workspace_package::WorkspacePackages,
+    depth: usize,
+    visited: &mut BTreeSet<(String, String)>,
+) -> Option<(String, String)> {
+    if depth >= 8 || !visited.insert((module.to_owned(), requested.to_owned())) {
+        return None;
+    }
+    let file = package_module_file(root, module)?;
+    if direct_package_export(&file, requested) {
+        return Some((module.to_owned(), requested.to_owned()));
+    }
+    for stmt in children(file.tree.root_node())
+        .into_iter()
+        .filter(|node| node.kind() == "export_statement")
+    {
+        let Some(source) = field(stmt, "source") else {
+            continue;
+        };
+        let raw = file.text(source);
+        let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
+            continue;
+        };
+        let mut matched_local = None;
+        for spec in children(stmt)
+            .into_iter()
+            .filter(|node| node.kind() == "export_clause")
+            .flat_map(children)
+            .filter(|node| node.kind() == "export_specifier")
+        {
+            let Some(local) = file.name(spec, "name") else {
+                continue;
+            };
+            if file.name(spec, "alias").unwrap_or(local) == requested {
+                matched_local = Some(local.to_owned());
+                break;
+            }
+        }
+        let star = matched_local.is_none()
+            && field(stmt, "declaration").is_none()
+            && !children(stmt)
+                .iter()
+                .any(|node| node.kind() == "export_clause")
+            && file.text(stmt).trim_start().starts_with("export *")
+            && !file.text(stmt).contains(" as ");
+        if star {
+            matched_local = Some(requested.to_owned());
+        }
+        let Some(local) = matched_local else {
+            continue;
+        };
+        // Resolve only the matching re-export. Large package barrels can contain
+        // thousands of unrelated file references; touching each one is outside the
+        // bounded selective-resolution design even when those files are never parsed.
+        let Some(target) = resolve(root, &file.path, request, aliases, packages) else {
+            continue;
+        };
+        if let Some(resolved) =
+            package_export_target(root, &target, &local, aliases, packages, depth + 1, visited)
+        {
+            return Some(resolved);
+        }
+    }
+    None
+}
+
 fn scan_imports(
     root: &Path,
     file: &File,
@@ -781,6 +1190,7 @@ fn scan_imports(
     let mut imports = BTreeSet::new();
     let mut ordered_imports = Vec::new();
     let mut bindings = BTreeMap::new();
+    let mut binding_resolutions = BTreeMap::new();
     let mut diagnostics = Vec::new();
     let mut reexports = BTreeMap::new();
     let mut dynamic_imports = BTreeMap::new();
@@ -802,7 +1212,7 @@ fn scan_imports(
             continue;
         };
         if request.ends_with(".json") {
-            let loaded = read_json_module(root, &file.path, request, aliases);
+            let loaded = read_json_module(root, &file.path, request, aliases, packages);
             unresolved_json |= loaded.is_none();
             let mut imported = Vec::new();
             for clause in children(stmt)
@@ -889,7 +1299,31 @@ fn scan_imports(
             }
         }
         for (alias, name) in imported {
-            bindings.insert(alias, (module.clone(), name));
+            let installed_javascript = installed_javascript_extension(Path::new(&module));
+            let binding = if installed_javascript && name != "*" {
+                package_export_target(
+                    root,
+                    &module,
+                    &name,
+                    aliases,
+                    packages,
+                    0,
+                    &mut BTreeSet::new(),
+                )
+                .unwrap_or((module.clone(), name.clone()))
+            } else {
+                (module.clone(), name.clone())
+            };
+            if binding.0 != module && binding.0 != file.path {
+                imports.insert(binding.0.clone());
+                ordered_imports.push(binding.0.clone());
+            }
+            if installed_javascript && !request.starts_with('.') {
+                bindings.insert(alias.clone(), (request.to_owned(), name));
+                binding_resolutions.insert(alias, binding);
+            } else {
+                bindings.insert(alias, binding);
+            }
         }
     }
     for stmt in children(file.tree.root_node())
@@ -906,8 +1340,10 @@ fn scan_imports(
         if let Some(resolved) = resolve(root, &file.path, request, aliases, packages) {
             if resolved != file.path {
                 reexports.insert(request.to_owned(), resolved.clone());
-                imports.insert(resolved.clone());
-                ordered_imports.push(resolved);
+                if !installed_javascript_extension(Path::new(&file.path)) {
+                    imports.insert(resolved.clone());
+                    ordered_imports.push(resolved);
+                }
             }
         } else if request.starts_with('.') || uses_alias(request, aliases) {
             diagnostics.push(Diagnostic {
@@ -960,7 +1396,9 @@ fn scan_imports(
                 if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
                     && request.ends_with(".json")
                 {
-                    if let Some(module) = read_json_module(root, &file.path, request, aliases) {
+                    if let Some(module) =
+                        read_json_module(root, &file.path, request, aliases, packages)
+                    {
                         json_modules.insert(format!("require:{request}"), module);
                     } else {
                         unresolved_json = true;
@@ -974,6 +1412,7 @@ fn scan_imports(
         imports,
         ordered_imports,
         bindings,
+        binding_resolutions,
         diagnostics,
         reexports,
         dynamic_imports,
@@ -1003,17 +1442,19 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         imports: BTreeSet::new(),
         ordered_imports: Vec::new(),
         bindings: BTreeMap::new(),
+        binding_resolutions: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
         json_modules: BTreeMap::new(),
         unresolved_json: false,
+        assignment_cache: RefCell::new(BTreeMap::new()),
         sha256: String::new(),
     })
 }
 
 pub struct Sources {
     pub entry: String,
-    pub artifact: Option<String>,
+    pub artifact: Vec<String>,
     pub files: BTreeMap<String, Arc<File>>,
 }
 
@@ -1022,6 +1463,9 @@ pub(crate) struct RenderedPart {
     pub components: Vec<Component>,
     pub edges: Vec<Edge>,
     pub diagnostics: Vec<Diagnostic>,
+    /// Scratch interned sets referenced by `components`. Final ids are assigned only after
+    /// the whole model is assembled, so cached parts must carry their rule-id evidence.
+    pub cascade_candidate_sets: Vec<BuiltCssCandidateSet>,
     pub catalog: crate::catalog_preview::CatalogDependency,
 }
 
@@ -1032,6 +1476,7 @@ pub(crate) struct RenderedFile {
 }
 
 struct CachedFile {
+    built_css: bool,
     sha256: String,
     len: u64,
     modified: Option<std::time::SystemTime>,
@@ -1057,6 +1502,11 @@ pub(crate) struct CachedFontIntake {
     pub intake: crate::fonts::FontIntake,
 }
 
+pub(crate) struct CachedDocumentSupplement {
+    pub key: String,
+    pub style: Option<DocumentStyle>,
+}
+
 pub(crate) struct ComponentSignature {
     pub id: String,
     pub bindings: Vec<Slot>,
@@ -1073,10 +1523,12 @@ pub(crate) struct FileFacts {
 
 #[derive(Default)]
 pub struct ParseCache {
+    member: Option<PathBuf>,
     files: BTreeMap<String, CachedFile>,
     pub(crate) rendered: BTreeMap<String, RenderedFile>,
     pub(crate) fonts: Option<CachedFontIntake>,
     pub(crate) built_sheet: Option<CachedBuiltSheet>,
+    pub(crate) document_supplement: Option<CachedDocumentSupplement>,
     pub(crate) facts: BTreeMap<String, (String, Arc<FileFacts>)>,
 }
 
@@ -1086,10 +1538,28 @@ pub struct LoadStats {
     pub reused: Vec<String>,
 }
 
+impl ParseCache {
+    /// Bound implicit member maps. Explicit maps retain the caller-selected root.
+    pub fn for_source_root(root: &Path, project: &Path) -> Self {
+        let root = root.canonicalize().unwrap_or_else(|_| root.to_owned());
+        let project = project
+            .canonicalize()
+            .unwrap_or_else(|_| project.to_owned());
+        Self {
+            member: (project != root).then_some(project),
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn member(&self) -> Option<&Path> {
+        self.member.as_deref()
+    }
+}
+
 pub fn load_cached(
     root: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     cache: &mut ParseCache,
     refresh_imports: bool,
@@ -1107,7 +1577,7 @@ pub fn load_cached(
 fn load_inner(
     root: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: &[PathBuf],
     diagnostics: &mut Vec<Diagnostic>,
     mut cache: Option<&mut ParseCache>,
     refresh_imports: bool,
@@ -1115,16 +1585,30 @@ fn load_inner(
     let root = root.canonicalize().map_err(|e| e.to_string())?;
     let mut alias_scopes = BTreeMap::new();
     let mut packages = crate::workspace_package::WorkspacePackages::default();
+    let member = cache.as_ref().and_then(|cache| cache.member.as_deref());
+    packages.member_only = member.is_some();
+    let built_css: Vec<&Path> = built_css
+        .iter()
+        .map(|path| path.as_path())
+        .filter(|p| {
+            member.is_none_or(|app| {
+                root.join(p)
+                    .canonicalize()
+                    .is_ok_and(|css| css.starts_with(app))
+            })
+        })
+        .collect();
     let entry = relative(&root, &root.join(entry))
         .filter(|p| p.ends_with(".tsx"))
         .ok_or("expected a TSX entry file inside PROJECT")?;
-    let built_css = built_css
+    let built_css: Vec<String> = built_css
+        .iter()
         .map(|path| {
             relative(&root, &root.join(path))
                 .filter(|p| p.ends_with(".css"))
-                .ok_or("expected a built .css file inside PROJECT")
+                .ok_or("expected a built .css file inside PROJECT".to_owned())
         })
-        .transpose()?;
+        .collect::<Result<_, String>>()?;
     let mut pending = vec![entry.clone()];
     pending.extend(built_css.iter().cloned());
     let mut files = BTreeMap::new();
@@ -1137,10 +1621,16 @@ fn load_inner(
         let metadata = fs::metadata(root.join(&path)).map_err(|e| format!("{path}: {e}"))?;
         let len = metadata.len();
         let modified = metadata.modified().ok();
+        let is_built = built_css.iter().any(|built| built == &path);
         let metadata_hit = cache
             .as_ref()
             .and_then(|cache| cache.files.get(&path))
-            .filter(|cached| !refresh_imports && cached.len == len && cached.modified == modified)
+            .filter(|cached| {
+                !refresh_imports
+                    && cached.built_css == is_built
+                    && cached.len == len
+                    && cached.modified == modified
+            })
             .map(|cached| cached.file.clone());
         let mut reused_parse = false;
         let mut file = if let Some(file) = metadata_hit {
@@ -1156,7 +1646,7 @@ fn load_inner(
             let content_hit = cache
                 .as_ref()
                 .and_then(|cache| cache.files.get(&path))
-                .filter(|cached| cached.sha256 == sha256)
+                .filter(|cached| cached.sha256 == sha256 && cached.built_css == is_built)
                 .map(|cached| cached.file.clone());
             if let Some(file) = content_hit {
                 stats.reused.push(path.clone());
@@ -1165,6 +1655,7 @@ fn load_inner(
                     cache.files.insert(
                         path.clone(),
                         CachedFile {
+                            built_css: is_built,
                             sha256,
                             len,
                             modified,
@@ -1176,11 +1667,21 @@ fn load_inner(
             } else {
                 stats.parsed.push(path.clone());
                 let mut parsed = parse_file(&path, src, &mut parser)?;
+                if path.ends_with(".css")
+                    && !is_built
+                    && let std::borrow::Cow::Owned(view) =
+                        crate::style::directives::parser_input(&parsed.src)
+                {
+                    parsed.tree = parser.parse(&view, None).ok_or("parse interrupted")?;
+                    parsed.src =
+                        String::from_utf8(view).map_err(|_| "CSS directives are not UTF-8")?;
+                }
                 parsed.sha256 = sha256.clone();
                 if let Some(cache) = cache.as_mut() {
                     cache.files.insert(
                         path.clone(),
                         CachedFile {
+                            built_css: is_built,
                             sha256,
                             len,
                             modified,
@@ -1204,6 +1705,7 @@ fn load_inner(
             if file.imports != scan.imports
                 || file.ordered_imports != scan.ordered_imports
                 || file.bindings != scan.bindings
+                || file.binding_resolutions != scan.binding_resolutions
                 || file.reexports != scan.reexports
                 || file.dynamic_imports != scan.dynamic_imports
                 || file.unresolved_json != scan.unresolved_json
@@ -1213,6 +1715,7 @@ fn load_inner(
                 updated.imports = scan.imports;
                 updated.ordered_imports = scan.ordered_imports;
                 updated.bindings = scan.bindings;
+                updated.binding_resolutions = scan.binding_resolutions;
                 updated.reexports = scan.reexports;
                 updated.dynamic_imports = scan.dynamic_imports;
                 updated.unresolved_json = scan.unresolved_json;
@@ -1225,6 +1728,7 @@ fn load_inner(
             cache.files.insert(
                 path.clone(),
                 CachedFile {
+                    built_css: is_built,
                     sha256: file.sha256.clone(),
                     len,
                     modified,
@@ -1247,4 +1751,34 @@ fn load_inner(
         },
         stats,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn installed_script_resolves_manifest_exports() {
+        let root = tempfile::tempdir().unwrap();
+        let package = root.path().join("node_modules/pkg-a");
+        fs::create_dir_all(package.join("dist/esm")).unwrap();
+        fs::write(
+            package.join("package.json"),
+            r#"{"name":"pkg-a","exports":{".":{"import":"./dist/esm/index.mjs","default":"./dist/esm/index.js"}}}"#,
+        )
+        .unwrap();
+        fs::write(package.join("dist/esm/index.mjs"), "export const x = 1;\n").unwrap();
+        fs::create_dir_all(root.path().join("src")).unwrap();
+        fs::write(
+            root.path().join("src/preview.tsx"),
+            "import { x } from 'pkg-a';\n",
+        )
+        .unwrap();
+        let canonical_root = root.path().canonicalize().unwrap();
+        assert_eq!(
+            installed_script(&canonical_root, "src/preview.tsx", "pkg-a"),
+            Some("node_modules/pkg-a/dist/esm/index.mjs".to_owned())
+        );
+    }
 }

@@ -128,6 +128,7 @@ fn component_names(nodes: &[Node], out: &mut Vec<String>) {
                 component_names(&node.children, out);
             }
             Node::Fragment(node) => component_names(&node.children, out),
+            Node::Layer(node) => component_names(&node.children, out),
             Node::CreateElement(node) => component_names(&node.children, out),
             Node::Text(_)
             | Node::Branch(_)
@@ -159,6 +160,11 @@ fn collect_text(node: &Node, out: &mut String) {
             }
         }
         Node::Instance(node) => {
+            for child in &node.children {
+                collect_text(child, out);
+            }
+        }
+        Node::Layer(node) => {
             for child in &node.children {
                 collect_text(child, out);
             }
@@ -211,6 +217,11 @@ fn branches(node: &Node, out: &mut Vec<m::Branch>) {
             }
         }
         Node::Instance(node) => {
+            for child in &node.children {
+                branches(child, out);
+            }
+        }
+        Node::Layer(node) => {
             for child in &node.children {
                 branches(child, out);
             }
@@ -293,6 +304,27 @@ export function ColorScheme() {
 export function Compound() {
   const [narrow] = useState(() => matchMedia("(max-width: 720px) and (min-width: 100px)").matches);
   return <main>{String(narrow)}</main>;
+}
+
+export function Height() {
+  const [tall] = useState(() => matchMedia("(min-height: 800px)").matches);
+  return <main>{String(tall)}</main>;
+}
+
+export function UnsupportedFeature() {
+  const [wideGamut] = useState(() => matchMedia("(color-gamut: p3)").matches);
+  return <main>{String(wideGamut)}</main>;
+}
+
+export function ViewportSize() {
+  const [width] = useState(() => window.innerWidth);
+  const [height] = useState(() => window.innerHeight);
+  return <main>{width}x{height}</main>;
+}
+
+export function ClientWindow() {
+  const [width] = useState(() => typeof window === "undefined" ? 1280 : window.innerWidth);
+  return <main>{width}</main>;
 }
 
 export function SelfMedia() {
@@ -438,10 +470,45 @@ export function EmptyArray() {
         Some(Expr::ViewportMatches { .. })
     ));
 
+    assert_eq!(
+        slot(component(&model, "ColorScheme"), "dark").initial,
+        Some(Expr::ViewportMedia {
+            query: "(prefers-color-scheme: dark)".into(),
+        })
+    );
+    assert_eq!(
+        slot(component(&model, "Compound"), "narrow").initial,
+        Some(Expr::ViewportMedia {
+            query: "(max-width: 720px) and (min-width: 100px)".into(),
+        })
+    );
+    let tall = slot(component(&model, "Height"), "tall");
+    assert_eq!(tall.ty, TypeRef::Boolean);
+    assert_eq!(
+        tall.initial,
+        Some(Expr::ViewportMedia {
+            query: "(min-height: 800px)".into(),
+        })
+    );
+    let gamut = slot(component(&model, "UnsupportedFeature"), "wideGamut");
+    assert_eq!(gamut.ty, TypeRef::Boolean);
+    assert_eq!(
+        gamut.initial,
+        Some(Expr::ViewportMedia {
+            query: "(color-gamut: p3)".into(),
+        })
+    );
+    let size = component(&model, "ViewportSize");
+    assert_eq!(slot(size, "width").initial, Some(Expr::ViewportWidth));
+    assert_eq!(slot(size, "height").initial, Some(Expr::ViewportHeight));
+    let client_width = slot(component(&model, "ClientWindow"), "width");
+    assert!(matches!(
+        client_width.initial,
+        Some(Expr::Conditional { .. })
+    ));
+
     for (name, slot_name) in [
         ("Dynamic", "narrow"),
-        ("ColorScheme", "dark"),
-        ("Compound", "narrow"),
         ("SelfMedia", "narrow"),
         ("ExtraArgument", "narrow"),
         ("BlockWork", "narrow"),
@@ -537,6 +604,10 @@ fn demo_picker_initial_media_query_is_the_768_pixel_max_width() {
         .iter()
         .find(|branch| {
             matches!(&branch.on, Expr::Slot { slot, path } if slot == &deck.id && path.is_empty())
+                || deck
+                    .initial
+                    .as_ref()
+                    .is_some_and(|initial| &branch.on == initial)
         })
         .expect("showMobileDeck branch");
     for width in [390., 768., 769., 1440.] {
@@ -644,4 +715,74 @@ export function StillGlobal() {
             ..
         }) if length.value == 720.
     ));
+}
+
+#[test]
+fn scalar_project_hooks_expose_viewport_size_initializers() {
+    let project = tempfile::tempdir().expect("fixture");
+    fs::write(
+        project.path().join("hooks.ts"),
+        r#"
+import {useEffect, useState} from "react";
+export function useWindowWidth(): number {
+  const [width, setWidth] = useState(() =>
+    typeof window === "undefined" ? 1280 : window.innerWidth,
+  );
+  useEffect(() => {
+    const onResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return width;
+}
+"#,
+    )
+    .expect("hook");
+    fs::write(
+        project.path().join("App.tsx"),
+        r#"
+import {useWindowWidth} from "./hooks";
+export default function App() {
+  const width = useWindowWidth();
+  return <main>{width}</main>;
+}
+"#,
+    )
+    .expect("app");
+    let model = extract(project.path(), Path::new("App.tsx")).expect("extract");
+    let width = slot(component(&model, "App"), "width");
+    let Some(Expr::Conditional {
+        condition,
+        alternate,
+        ..
+    }) = &width.initial
+    else {
+        panic!("expected client conditional, got {:?}", width.initial)
+    };
+    assert!(matches!(condition.as_ref(), Expr::Binary { .. }));
+    assert_eq!(alternate.as_ref(), &Expr::ViewportWidth);
+}
+
+#[test]
+fn render_host_reads_are_marked_only_when_unshadowed() {
+    let project = tempfile::tempdir().expect("fixture");
+    fs::write(
+        project.path().join("App.tsx"),
+        r#"
+export function DirectHost() {
+  return <main>{window.innerWidth}{matchMedia("(min-height: 700px)").matches ? "tall" : "short"}</main>;
+}
+export function ShadowedWindow() {
+  const window = { innerWidth: 1 };
+  return <main>{window.innerWidth}</main>;
+}
+"#,
+    )
+    .expect("app");
+    let model = extract(project.path(), Path::new("App.tsx")).expect("extract");
+    let direct = serde_json::to_string(&component(&model, "DirectHost").root).expect("json");
+    assert!(direct.contains("\"kind\":\"viewportWidth\""), "{direct}");
+    assert!(direct.contains("(min-height: 700px)"), "{direct}");
+    let shadowed = serde_json::to_string(&component(&model, "ShadowedWindow").root).expect("json");
+    assert!(!shadowed.contains("viewportWidth"), "{shadowed}");
 }

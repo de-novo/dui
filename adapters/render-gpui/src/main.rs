@@ -1,0 +1,288 @@
+//! Experimental GPUI-backed expanded source-model viewer.
+//!
+//! This binary intentionally opens one real GPUI window so the host capture driver can
+//! screenshot that window. It is an opt-in evidence path, never part of the default map path.
+
+use dui_render_gpui::{
+    BoundsRecorder, RenderEnv, SharedLayout, analyze_model, canvas_background, flatten_boxes,
+    layout_shared, render_env_for_model, render_model_with_bounds, render_shared_tree,
+    resolve_document_color_scheme, shared_paint_context,
+};
+use gpui::prelude::*;
+use gpui::{
+    Application, Bounds, Context, Menu, MenuItem, Window, WindowBounds, WindowOptions, actions,
+    div, px, size,
+};
+use serde_json::Value;
+use std::{env, fs, path::PathBuf, process};
+
+actions!(dui_render_gpui_app, [Quit]);
+
+fn quit(_: &Quit, cx: &mut gpui::App) {
+    cx.quit();
+}
+
+struct Args {
+    input: PathBuf,
+    width: f32,
+    height: f32,
+    font_scale: f32,
+    color_scheme: Option<String>,
+    report_out: Option<PathBuf>,
+    bounds_out: Option<PathBuf>,
+    asset_dir: Option<PathBuf>,
+    component: Option<String>,
+    layout_mode: String,
+}
+
+struct SharedState {
+    layout: SharedLayout,
+    context: dui_render_gpui::SharedPaintContext,
+    background: u32,
+}
+
+struct ModelView {
+    model: Value,
+    env: RenderEnv,
+    recorder: Option<BoundsRecorder>,
+    shared: Option<SharedState>,
+}
+
+fn main() {
+    let args = parse_args().unwrap_or_else(|message| {
+        eprintln!("dui-render-gpui: {message}");
+        process::exit(2);
+    });
+    let input = fs::read_to_string(&args.input).unwrap_or_else(|error| {
+        eprintln!(
+            "dui-render-gpui: failed to read {}: {error}",
+            args.input.display()
+        );
+        process::exit(2);
+    });
+    let model: Value = serde_json::from_str(&input).unwrap_or_else(|error| {
+        eprintln!(
+            "dui-render-gpui: invalid JSON in {}: {error}",
+            args.input.display()
+        );
+        process::exit(2);
+    });
+    let (color_scheme, color_scheme_unproven) =
+        resolve_document_color_scheme(&model, args.color_scheme.as_deref());
+    let env = RenderEnv {
+        width: args.width,
+        height: args.height,
+        font_scale: args.font_scale,
+        root_font_size: 16.0,
+        color_scheme,
+        color_scheme_unproven,
+        unresolved_labels: true,
+        asset_dir: args.asset_dir.clone(),
+    };
+    let report = analyze_model(&model, &env);
+    if let Some(path) = &args.report_out {
+        match serde_json::to_string_pretty(&report) {
+            Ok(json) => {
+                if let Err(error) = fs::write(path, format!("{json}\n")) {
+                    eprintln!(
+                        "dui-render-gpui: failed to write {}: {error}",
+                        path.display()
+                    );
+                    process::exit(2);
+                }
+            }
+            Err(error) => {
+                eprintln!("dui-render-gpui: failed to encode render report: {error}");
+                process::exit(2);
+            }
+        }
+    }
+    let width = args.width;
+    let height = args.height;
+    let legacy_requested = args.layout_mode == "legacy";
+    let recorder = args
+        .bounds_out
+        .as_ref()
+        .map(|path| BoundsRecorder::writing_to(path.clone()));
+    let bounds_out = args.bounds_out.clone();
+    let component = args.component.clone();
+    Application::new().run(move |cx| {
+        cx.on_action(quit);
+        cx.set_menus(vec![Menu {
+            name: "dui render gpui".into(),
+            items: vec![MenuItem::action("Quit", Quit)],
+        }]);
+        cx.activate(true);
+        use std::cell::RefCell;
+        use std::rc::Rc;
+        struct Outcome {
+            mode: &'static str,
+            missing: usize,
+            total: usize,
+            probe_missing: usize,
+        }
+        let outcome: Rc<RefCell<Outcome>> = Rc::new(RefCell::new(Outcome {
+            mode: "legacy",
+            missing: 0,
+            total: 0,
+            probe_missing: 0,
+        }));
+        let bounds = Bounds {
+            origin: gpui::point(px(24.0), px(96.0)),
+            size: size(px(width), px(height)),
+        };
+        let outcome_write = outcome.clone();
+        let open_result = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                titlebar: None,
+                focus: false,
+                show: true,
+                ..Default::default()
+            },
+            move |window, cx| {
+                let effective_env = render_env_for_model(&model, &env);
+                let mut shared = None;
+                if !legacy_requested {
+                    match layout_shared(
+                        &model,
+                        &effective_env,
+                        component.as_deref(),
+                        window.text_system().clone(),
+                    ) {
+                        Ok(layout) => {
+                            outcome_write.borrow_mut().missing = layout.coverage.missing.get();
+                            outcome_write.borrow_mut().total = layout.coverage.total.get();
+                            outcome_write.borrow_mut().probe_missing = layout.probe_missing;
+                            if let Some(context) = shared_paint_context(&model, &effective_env) {
+                                if let Some(path) = bounds_out.as_ref() {
+                                    let boxes = flatten_boxes(&layout.tree, Some(&context));
+                                    if let Ok(json) = serde_json::to_string_pretty(&boxes) {
+                                        if let Some(parent) = path.parent()
+                                            && !parent.as_os_str().is_empty()
+                                        {
+                                            let _ = fs::create_dir_all(parent);
+                                        }
+                                        let _ = fs::write(path, format!("{json}\n"));
+                                    }
+                                }
+                                let background = canvas_background(&model, &effective_env);
+                                shared = Some(SharedState {
+                                    layout,
+                                    context,
+                                    background,
+                                });
+                                outcome_write.borrow_mut().mode = "shared";
+                            }
+                        }
+                        Err(error) => {
+                            eprintln!(
+                                "dui-render-gpui: shared layout failed, using legacy layout: {error}"
+                            );
+                        }
+                    }
+                }
+                // The shared path writes bounds directly from the box tree; the recorder is
+                // only needed for the legacy element-recording path.
+                let active_recorder = if shared.is_some() { None } else { recorder.clone() };
+                cx.new(|_| ModelView {
+                    model,
+                    env: effective_env,
+                    recorder: active_recorder,
+                    shared,
+                })
+            },
+        );
+        let outcome = outcome.borrow();
+        let layout_mode = outcome.mode;
+        let coverage_missing = outcome.missing;
+        let coverage_total = outcome.total;
+        let probe_missing = outcome.probe_missing;
+        drop(outcome);
+        if let Err(error) = open_result {
+            eprintln!("dui-render-gpui: failed to open GPUI window: {error}");
+            process::exit(3);
+        }
+        println!("{{\"ready\":true,\"renderer\":\"gpui\",\"layoutMode\":\"{layout_mode}\",\"width\":{width},\"height\":{height},\"unresolved\":{},\"unrenderable\":{},\"glyphCoverage\":{{\"missing\":{coverage_missing},\"total\":{coverage_total},\"probeMissing\":{probe_missing}}}}}", report.unresolved.len(), report.unrenderable.len());
+        use std::io::Write as _;
+        let _ = std::io::stdout().flush();
+    });
+}
+
+fn parse_args() -> Result<Args, String> {
+    let mut input = None;
+    let mut width = 390.0;
+    let mut height = 844.0;
+    let mut font_scale = 1.0;
+    let mut color_scheme = None;
+    let mut report_out = None;
+    let mut bounds_out = None;
+    let mut asset_dir = None;
+    let mut component = None;
+    let mut layout_mode = "shared".to_owned();
+    let mut args = env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--input" => input = args.next().map(PathBuf::from),
+            "--width" => width = parse_number(args.next(), "--width")?,
+            "--height" => height = parse_number(args.next(), "--height")?,
+            "--font-scale" => font_scale = parse_number(args.next(), "--font-scale")?,
+            "--color-scheme" => color_scheme = args.next(),
+            "--report-out" => report_out = args.next().map(PathBuf::from),
+            "--bounds-out" => bounds_out = args.next().map(PathBuf::from),
+            "--asset-dir" => asset_dir = args.next().map(PathBuf::from),
+            "--component" => component = args.next(),
+            "--layout-mode" => {
+                layout_mode = args
+                    .next()
+                    .ok_or_else(|| "missing value for --layout-mode".to_string())?;
+                if layout_mode != "shared" && layout_mode != "legacy" {
+                    return Err(format!("invalid --layout-mode {layout_mode}"));
+                }
+            }
+            "--help" | "-h" => {
+                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
+            }
+            unknown => return Err(format!("unknown argument {unknown}")),
+        }
+    }
+    let input = input.ok_or_else(|| "missing required --input MODEL.json".to_string())?;
+    Ok(Args {
+        input,
+        width,
+        height,
+        font_scale,
+        color_scheme,
+        report_out,
+        bounds_out,
+        asset_dir,
+        component,
+        layout_mode,
+    })
+}
+
+fn parse_number(value: Option<String>, name: &str) -> Result<f32, String> {
+    value
+        .ok_or_else(|| format!("missing value for {name}"))?
+        .parse::<f32>()
+        .map_err(|error| format!("invalid number for {name}: {error}"))
+}
+
+impl Render for ModelView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl gpui::IntoElement {
+        if let Some(shared) = &self.shared {
+            return div().size_full().child(render_shared_tree(
+                &shared.layout.tree,
+                &shared.context,
+                &self.env,
+                shared.layout.coverage.clone(),
+                shared.background,
+            ));
+        }
+        div().size_full().child(render_model_with_bounds(
+            &self.model,
+            &self.env,
+            self.recorder.as_ref(),
+        ))
+    }
+}

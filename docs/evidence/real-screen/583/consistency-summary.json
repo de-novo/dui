@@ -1,0 +1,18 @@
+{
+  "obora-login": {
+    "compared": 21,
+    "within2px": 6,
+    "differing": 15,
+    "missingInAndroid": 1,
+    "androidOnly": 10,
+    "note": "web data-dui-node bounds vs Android frame export at 2 px tolerance; this is bounds consistency, not a pixel diff"
+  },
+  "demo-viewer": {
+    "compared": 68,
+    "within2px": 0,
+    "differing": 68,
+    "missingInAndroid": 30,
+    "androidOnly": 16,
+    "note": "web data-dui-node bounds vs Android frame export at 2 px tolerance; this is bounds consistency, not a pixel diff"
+  }
+}

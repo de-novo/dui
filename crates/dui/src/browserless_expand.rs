@@ -1,0 +1,3168 @@
+//! CLI composition for explicit browserless execution before expansion.
+//!
+//! This module is shell code: it discovers build artifacts, passes declared inputs to the
+//! renderer-port probe, and converts the untrusted settled DOM into schema-v1 data for the
+//! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
+
+use crate::failure;
+use dui_core::source_model::{self as sm, Node, SourceModel};
+use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
+use dui_ports::BrowserlessExecutionJob;
+use serde_json::{Map, Number, Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+#[derive(Clone, Debug, Default)]
+pub struct ExecuteOptions {
+    pub enabled: bool,
+    pub artifact_root: Option<PathBuf>,
+    pub html: Option<PathBuf>,
+    pub module: Option<String>,
+    pub bootstrap_js: Option<PathBuf>,
+    pub base_url: Option<String>,
+    pub timeout_ms: Option<u64>,
+    pub memory_mebibytes: Option<u64>,
+    pub report_path: Option<PathBuf>,
+    pub language: Option<String>,
+}
+
+pub enum PreparedExpansion {
+    Expanded(dui_expand::ExpandedModel),
+    Cached { model: Value, report: Value },
+}
+
+pub struct ExecutionPreparation {
+    pub model: SourceModel,
+    pub evidence: Option<Value>,
+    pub failure: Option<String>,
+    pub expanded: Option<PreparedExpansion>,
+}
+
+fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String, Value>) {
+    for (key, value) in overlay {
+        match (
+            base.get_mut(key).and_then(Value::as_object_mut),
+            value.as_object(),
+        ) {
+            (Some(existing), Some(nested)) => merge_objects(existing, nested),
+            _ => {
+                base.insert(key.clone(), value.clone());
+            }
+        }
+    }
+}
+
+fn selected_state_name(inputs: Option<&Value>, explicit: Option<&str>) -> Option<String> {
+    let states = inputs
+        .and_then(|value| value.get("states"))
+        .and_then(Value::as_object)?;
+    if states.is_empty() {
+        return None;
+    }
+    if let Some(state) = explicit {
+        return Some(if state == "default" {
+            inputs
+                .and_then(|value| value.get("defaultState"))
+                .and_then(Value::as_str)
+                .unwrap_or("default")
+                .to_owned()
+        } else {
+            state.to_owned()
+        });
+    }
+    inputs
+        .and_then(|value| value.get("defaultState"))
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .or_else(|| states.keys().next().cloned())
+}
+
+fn layered_state(
+    inputs: Option<&Value>,
+    explicit: Option<&str>,
+) -> Option<(String, Map<String, Value>)> {
+    let selected = selected_state_name(inputs, explicit)?;
+    let states = inputs?.get("states")?.as_object()?;
+    let declared_default = inputs
+        .and_then(|value| value.get("defaultState"))
+        .and_then(Value::as_str);
+    let mut merged = Map::new();
+    if declared_default == Some(selected.as_str())
+        && let Some(default_layer) = states.get("default").and_then(Value::as_object)
+    {
+        merge_objects(&mut merged, default_layer);
+    }
+    if let Some(entry) = states.get(&selected).and_then(Value::as_object) {
+        merge_objects(&mut merged, entry);
+    }
+    Some((selected, merged))
+}
+
+fn execution_overlay(
+    inputs: Option<&Value>,
+    explicit: Option<&str>,
+) -> (Option<String>, Map<String, Value>, Map<String, Value>) {
+    let Some((selected, state)) = layered_state(inputs, explicit) else {
+        return (None, Map::new(), Map::new());
+    };
+    let environment = state
+        .get("environment")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let execution = state
+        .get("execution")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    (Some(selected), environment, execution)
+}
+
+fn project_root_near_model(model_path: &Path) -> Option<PathBuf> {
+    let snapshot = model_path.parent()?.join("snapshot.json");
+    let value: Value = serde_json::from_slice(&fs::read(snapshot).ok()?).ok()?;
+    let root = value.get("projectRoot")?.as_str()?;
+    (!root.is_empty()).then(|| PathBuf::from(root))
+}
+
+fn has_artifact_evidence(root: &Path) -> bool {
+    for directory in [root.join("assets"), root.to_path_buf()] {
+        let Ok(entries) = fs::read_dir(directory) else {
+            continue;
+        };
+        if entries.flatten().any(|entry| {
+            entry.path().extension().is_some_and(|extension| {
+                extension == "js" || extension == "mjs" || extension == "html"
+            })
+        }) {
+            return true;
+        }
+    }
+    false
+}
+
+fn discover_artifact_root(
+    project: &Path,
+    execution: &Map<String, Value>,
+    explicit: Option<&Path>,
+) -> Option<PathBuf> {
+    if let Some(root) = explicit {
+        return Some(root.to_path_buf());
+    }
+    if let Some(configured) = execution.get("artifactRoot").and_then(Value::as_str) {
+        let path = PathBuf::from(configured);
+        let path = if path.is_absolute() {
+            path
+        } else {
+            project.join(path)
+        };
+        if path.is_dir() {
+            return Some(path);
+        }
+    }
+    for candidate in [
+        project.join("dist/client"),
+        project.join("dist"),
+        project.join("build/client"),
+        project.join("build"),
+        project.to_path_buf(),
+    ] {
+        if candidate.is_dir() && has_artifact_evidence(&candidate) {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn path_in_project(project: &Path, configured: &str) -> PathBuf {
+    let path = PathBuf::from(configured);
+    if path.is_absolute() {
+        path
+    } else {
+        project.join(path)
+    }
+}
+
+fn route_html_candidates(artifact: &Path, base_url: &str) -> Vec<PathBuf> {
+    let Ok(url) = url::Url::parse(base_url) else {
+        return Vec::new();
+    };
+    let route = url.path().trim_matches('/');
+    if route.is_empty()
+        || route
+            .split('/')
+            .any(|segment| segment.is_empty() || segment == "." || segment == "..")
+    {
+        return Vec::new();
+    }
+    let mut candidates = Vec::new();
+    if route.ends_with(".html") {
+        candidates.push(artifact.join(route));
+    }
+    candidates.push(artifact.join(format!("{route}.html")));
+    candidates.push(artifact.join(route).join("index.html"));
+    candidates
+}
+
+fn discover_html(
+    project: &Path,
+    artifact: &Path,
+    execution: &Map<String, Value>,
+    explicit: Option<&Path>,
+    base_url: &str,
+) -> Option<PathBuf> {
+    if let Some(html) = explicit {
+        return Some(html.to_path_buf());
+    }
+    if let Some(configured) = execution.get("html").and_then(Value::as_str) {
+        let path = path_in_project(project, configured);
+        if path.is_file() {
+            return Some(path);
+        }
+    }
+    for candidate in route_html_candidates(artifact, base_url)
+        .into_iter()
+        .chain([artifact.join("index.html"), project.join("index.html")])
+    {
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn javascript_files(directory: &Path, out: &mut Vec<PathBuf>, depth: usize) {
+    if depth > 2 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(directory) else {
+        return;
+    };
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if path.is_dir() {
+            javascript_files(&path, out, depth + 1);
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "js" || extension == "mjs")
+        {
+            out.push(path);
+        }
+    }
+}
+
+fn discover_module(artifact: &Path) -> Option<String> {
+    let mut files = Vec::new();
+    javascript_files(&artifact.join("assets"), &mut files, 0);
+    if files.is_empty() {
+        javascript_files(artifact, &mut files, 0);
+    }
+    files.sort();
+    files.dedup();
+    if files.len() != 1 {
+        return None;
+    }
+    let file = files.first()?;
+    let relative = file
+        .strip_prefix(artifact)
+        .ok()?
+        .to_string_lossy()
+        .replace('\\', "/");
+    Some(format!("/{}", relative.trim_start_matches('/')))
+}
+
+fn html_attributes(tag: &str) -> Vec<(String, String)> {
+    let mut attributes = Vec::new();
+    let bytes = tag.as_bytes();
+    let mut cursor = 0usize;
+    while cursor < bytes.len() && !bytes[cursor].is_ascii_whitespace() {
+        cursor += 1;
+    }
+    while cursor < bytes.len() {
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] == b'>' || bytes[cursor] == b'/' {
+            break;
+        }
+        let start = cursor;
+        while cursor < bytes.len()
+            && !bytes[cursor].is_ascii_whitespace()
+            && !matches!(bytes[cursor], b'=' | b'>' | b'/')
+        {
+            cursor += 1;
+        }
+        let name = tag[start..cursor].to_ascii_lowercase();
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() || bytes[cursor] != b'=' {
+            attributes.push((name, String::new()));
+            continue;
+        }
+        cursor += 1;
+        while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+            cursor += 1;
+        }
+        if cursor >= bytes.len() {
+            break;
+        }
+        let value = if matches!(bytes[cursor], b'"' | b'\'') {
+            let quote = bytes[cursor];
+            cursor += 1;
+            let start = cursor;
+            while cursor < bytes.len() && bytes[cursor] != quote {
+                cursor += 1;
+            }
+            let value = tag[start..cursor].to_owned();
+            cursor = (cursor + 1).min(bytes.len());
+            value
+        } else {
+            let start = cursor;
+            while cursor < bytes.len()
+                && !bytes[cursor].is_ascii_whitespace()
+                && !matches!(bytes[cursor], b'>')
+            {
+                cursor += 1;
+            }
+            tag[start..cursor].to_owned()
+        };
+        attributes.push((name, value));
+    }
+    attributes
+}
+
+fn module_from_html(html: &Path) -> Option<String> {
+    let source = fs::read_to_string(html).ok()?;
+    let lowercase = source.to_ascii_lowercase();
+    let mut modules = Vec::new();
+    let mut offset = 0usize;
+    while let Some(relative) = lowercase[offset..].find("<script") {
+        let start = offset + relative;
+        let end = lowercase[start..].find('>').map(|width| start + width)?;
+        let tag = &source[start..=end];
+        let attributes = html_attributes(tag);
+        let type_is_module = attributes
+            .iter()
+            .any(|(name, value)| name == "type" && value.eq_ignore_ascii_case("module"));
+        if type_is_module {
+            if let Some((_, src)) = attributes.iter().find(|(name, _)| name == "src") {
+                modules.push(src.split(['?', '#']).next().unwrap_or(src).to_owned());
+            }
+        }
+        offset = end + 1;
+    }
+    modules.sort();
+    modules.dedup();
+    (modules.len() == 1).then(|| modules.first().cloned())?
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum DocumentClassification {
+    StaticDocument { executable_scripts: usize },
+    ClientApplication,
+    UnsupportedStaticDocument(String),
+}
+
+fn collect_script_start_tags(node: tree_sitter::Node<'_>, source: &str, tags: &mut Vec<String>) {
+    if node.kind() == "script_element" {
+        let mut cursor = node.walk();
+        if let Some(start) = node
+            .children(&mut cursor)
+            .find(|child| matches!(child.kind(), "start_tag" | "self_closing_tag"))
+        {
+            tags.push(source[start.byte_range()].to_owned());
+        }
+        return;
+    }
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        collect_script_start_tags(child, source, tags);
+    }
+}
+
+fn html_script_start_tags(source: &str) -> Result<Vec<String>, String> {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_html::LANGUAGE.into())
+        .map_err(|error| error.to_string())?;
+    let tree = parser
+        .parse(source, None)
+        .ok_or_else(|| "cannot parse HTML document".to_owned())?;
+    if tree.root_node().has_error() {
+        return Err("cannot parse HTML document completely".to_owned());
+    }
+    let mut tags = Vec::new();
+    collect_script_start_tags(tree.root_node(), source, &mut tags);
+    Ok(tags)
+}
+
+fn percent_decode(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] != b'%' {
+            out.push(bytes[index]);
+            index += 1;
+            continue;
+        }
+        if index + 2 >= bytes.len() {
+            return None;
+        }
+        let hex = std::str::from_utf8(&bytes[index + 1..index + 3]).ok()?;
+        let value = u8::from_str_radix(hex, 16).ok()?;
+        out.push(value);
+        index += 3;
+    }
+    String::from_utf8(out).ok()
+}
+
+fn same_origin_script_file(
+    artifact: &Path,
+    base_url: &str,
+    src: &str,
+) -> Result<Option<PathBuf>, String> {
+    if src.trim().is_empty() {
+        return Err("empty script src".to_owned());
+    }
+    let base = url::Url::parse(base_url).map_err(|error| error.to_string())?;
+    let url = base
+        .join(src)
+        .map_err(|error| format!("invalid script src: {error}"))?;
+    if url.origin() != base.origin() {
+        return Ok(None);
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("credentialed script URL".to_owned());
+    }
+    let path =
+        percent_decode(url.path()).ok_or_else(|| "unsupported script URL encoding".to_owned())?;
+    if path.contains('\0') || path.contains('\\') {
+        return Err("unsupported script URL path".to_owned());
+    }
+    if path
+        .split('/')
+        .any(|segment| segment == ".." || segment == "." && !segment.is_empty())
+    {
+        return Err("script URL path escapes the artifact root".to_owned());
+    }
+    let candidate = artifact.join(path.trim_start_matches('/'));
+    let artifact = fs::canonicalize(artifact).map_err(|error| error.to_string())?;
+    let candidate = fs::canonicalize(&candidate)
+        .map_err(|_| "same-origin script file is absent from the artifact root".to_owned())?;
+    if candidate != artifact && candidate.starts_with(&artifact) && candidate.is_file() {
+        Ok(Some(candidate))
+    } else {
+        Err("script URL path escapes the artifact root".to_owned())
+    }
+}
+
+fn attribute_value<'a>(attributes: &'a [(String, String)], name: &str) -> Option<&'a str> {
+    attributes
+        .iter()
+        .find(|(attribute, _)| attribute == name)
+        .map(|(_, value)| value.as_str())
+}
+
+fn static_document_component(model: &SourceModel, component: &str) -> bool {
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return false;
+    };
+    component.ends_with(".html#document")
+        && component_model.location.file.ends_with(".html")
+        && matches!(&component_model.root, Node::Element(root) if root.tag == "html")
+}
+
+fn classic_script_type(type_value: &str) -> bool {
+    let essence = type_value
+        .split(';')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_ascii_lowercase();
+    essence.is_empty()
+        || matches!(
+            essence.as_str(),
+            "application/ecmascript"
+                | "application/javascript"
+                | "application/x-ecmascript"
+                | "application/x-javascript"
+                | "text/ecmascript"
+                | "text/javascript"
+                | "text/javascript1.0"
+                | "text/javascript1.1"
+                | "text/javascript1.2"
+                | "text/javascript1.3"
+                | "text/javascript1.4"
+                | "text/javascript1.5"
+                | "text/jscript"
+                | "text/livescript"
+                | "text/x-ecmascript"
+                | "text/x-javascript"
+        )
+}
+
+fn classify_static_document(
+    model: &SourceModel,
+    component: &str,
+    artifact: &Path,
+    html: &Path,
+    base_url: &str,
+    explicit_client_entry: bool,
+) -> DocumentClassification {
+    if explicit_client_entry || !static_document_component(model, component) {
+        return DocumentClassification::ClientApplication;
+    }
+    let Ok(source) = fs::read_to_string(html) else {
+        return DocumentClassification::UnsupportedStaticDocument(
+            "the static document HTML is unreadable".to_owned(),
+        );
+    };
+    let tags = match html_script_start_tags(&source) {
+        Ok(tags) => tags,
+        Err(error) => {
+            return DocumentClassification::UnsupportedStaticDocument(format!(
+                "static document script evidence is unavailable: {error}"
+            ));
+        }
+    };
+    let mut executable_scripts = 0usize;
+    let mut module_scripts = 0usize;
+    let mut unsupported = Vec::new();
+    for tag in tags {
+        let attributes = html_attributes(&tag);
+        let type_value = attribute_value(&attributes, "type")
+            .unwrap_or_default()
+            .trim()
+            .to_ascii_lowercase();
+        if type_value == "module" {
+            module_scripts += 1;
+            continue;
+        }
+        if type_value == "importmap" {
+            unsupported.push("an import map makes the module graph unproven".to_owned());
+            continue;
+        }
+        let classic = classic_script_type(&type_value);
+        if !classic || attributes.iter().any(|(name, _)| name == "nomodule") {
+            continue;
+        }
+        if attributes
+            .iter()
+            .any(|(name, _)| name == "async" || name == "defer")
+        {
+            unsupported.push(
+                "an asynchronous or deferred classic script has no proven execution order"
+                    .to_owned(),
+            );
+            continue;
+        }
+        if let Some(src) = attribute_value(&attributes, "src") {
+            match same_origin_script_file(artifact, base_url, src) {
+                Ok(Some(_)) => executable_scripts += 1,
+                Ok(None) => {
+                    unsupported.push(format!("script src is outside the document origin: {src}"))
+                }
+                Err(reason) => unsupported.push(format!("script src {src}: {reason}")),
+            }
+        } else {
+            executable_scripts += 1;
+        }
+    }
+    if module_scripts > 0 || module_from_client_manifest(artifact).is_some() {
+        return DocumentClassification::ClientApplication;
+    }
+    if !unsupported.is_empty() {
+        return DocumentClassification::UnsupportedStaticDocument(format!(
+            "static document script evidence is unsupported: {}",
+            unsupported.join("; ")
+        ));
+    }
+    DocumentClassification::StaticDocument { executable_scripts }
+}
+
+fn manifest_entry_from_object(object: &Map<String, Value>, entries: &mut Vec<String>) {
+    for value in object.values() {
+        let Some(entry) = value.as_object() else {
+            continue;
+        };
+        let is_entry = entry
+            .get("isEntry")
+            .or_else(|| entry.get("entry"))
+            .and_then(Value::as_bool)
+            == Some(true);
+        if !is_entry {
+            continue;
+        }
+        if let Some(file) = entry.get("file").and_then(Value::as_str)
+            && file.ends_with(".js")
+        {
+            entries.push(file.to_owned());
+        }
+    }
+}
+
+fn module_from_client_manifest(artifact: &Path) -> Option<String> {
+    for relative in [".vite/manifest.json", "manifest.json"] {
+        let path = artifact.join(relative);
+        let Ok(bytes) = fs::read(&path) else {
+            continue;
+        };
+        let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
+            continue;
+        };
+        let mut entries = Vec::new();
+        if let Some(object) = value.as_object() {
+            manifest_entry_from_object(object, &mut entries);
+        }
+        if let Some(object) = value.get("entries").and_then(Value::as_object) {
+            manifest_entry_from_object(object, &mut entries);
+        }
+        entries.sort();
+        entries.dedup();
+        if entries.len() == 1 {
+            return entries
+                .first()
+                .map(|file| format!("/{}", file.trim_start_matches('/')));
+        }
+    }
+    None
+}
+
+fn module_inside_artifact(artifact: &Path, module: &str) -> bool {
+    if module.starts_with("http://") || module.starts_with("https://") {
+        return false;
+    }
+    let clean = module.split(['?', '#']).next().unwrap_or(module);
+    let path = artifact.join(clean.trim_start_matches('/'));
+    let (Ok(artifact), Ok(path)) = (fs::canonicalize(artifact), fs::canonicalize(&path)) else {
+        return false;
+    };
+    path == artifact || path.starts_with(artifact)
+}
+
+fn route_for_component(model: &SourceModel, component: &str) -> Option<String> {
+    model
+        .screens
+        .iter()
+        .find(|screen| screen.component == component)
+        .and_then(|screen| screen.route.clone().or(screen.route_template.clone()))
+}
+
+fn absolute_base_url(url: &str) -> String {
+    if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_owned()
+    } else if url.starts_with('/') {
+        format!("https://dui.local{url}")
+    } else {
+        format!("https://dui.local/{url}")
+    }
+}
+
+fn worker_state(inputs: Option<&Value>, explicit_state: Option<&str>) -> (Option<String>, Value) {
+    let (_selected, environment, execution) = execution_overlay(inputs, explicit_state);
+    let mut env = Map::new();
+    if let Some(language) = execution
+        .get("language")
+        .or_else(|| environment.get("language"))
+    {
+        env.insert("language".into(), language.clone());
+    }
+    if let Some(online) = execution
+        .get("navigatorOnLine")
+        .or_else(|| environment.get("navigatorOnLine"))
+    {
+        env.insert("navigatorOnLine".into(), online.clone());
+    }
+    let mut storage = Map::new();
+    if let Some(values) = environment.get("storage").and_then(Value::as_object) {
+        merge_objects(&mut storage, values);
+    }
+    if let Some(values) = execution.get("storage").and_then(Value::as_object) {
+        merge_objects(&mut storage, values);
+    }
+    env.insert("storage".into(), Value::Object(storage));
+    let mut resources = Map::new();
+    if let Some(values) = environment.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    if let Some(values) = execution.get("resources").and_then(Value::as_object) {
+        merge_objects(&mut resources, values);
+    }
+    env.insert("resources".into(), Value::Object(resources));
+    let mut state = Map::new();
+    state.insert("environment".into(), Value::Object(env));
+    if let Some(slots) =
+        layered_state(inputs, explicit_state).and_then(|(_, entry)| entry.get("slots").cloned())
+    {
+        state.insert("slots".into(), slots);
+    }
+    if let Some(boot) = execution.get("bootData").and_then(Value::as_object) {
+        merge_objects(&mut state, boot);
+    }
+    (
+        selected_state_name(inputs, explicit_state),
+        Value::Object(state),
+    )
+}
+
+fn literal(value: Value) -> Value {
+    json!({"kind":"literal","value":value})
+}
+
+fn camel_case(name: &str) -> String {
+    if name.starts_with("--") {
+        return name.to_owned();
+    }
+    let mut out = String::new();
+    let mut upper = false;
+    for ch in name.chars() {
+        if ch == '-' {
+            upper = true;
+        } else if upper {
+            out.extend(ch.to_uppercase());
+            upper = false;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn inline_style(style: &str) -> Option<Value> {
+    let mut properties = Map::new();
+    for part in style.split(';') {
+        let Some((key, value)) = part.split_once(':') else {
+            continue;
+        };
+        let key = camel_case(key.trim());
+        let value = value.trim();
+        if key.is_empty() || value.is_empty() {
+            continue;
+        }
+        let parsed = value
+            .parse::<f64>()
+            .map_or_else(|_| Value::String(value.to_owned()), |number| json!(number));
+        properties.insert(key, literal(parsed));
+    }
+    (!properties.is_empty()).then(|| json!({"kind":"object","properties":properties}))
+}
+
+fn relative_source_file(file: &str, project: Option<&Path>) -> String {
+    let path = Path::new(file);
+    if let Some(project) = project
+        && let Ok(relative) = path.strip_prefix(project)
+    {
+        return relative.to_string_lossy().replace('\\', "/");
+    }
+    file.to_owned()
+}
+
+fn location_for(provenance: Option<&Map<String, Value>>, project: Option<&Path>) -> Value {
+    if let Some(original) = provenance
+        .and_then(|value| value.get("original"))
+        .and_then(Value::as_object)
+        && let (Some(file), Some(line), Some(column)) = (
+            original.get("file").and_then(Value::as_str),
+            original.get("line").and_then(Value::as_u64),
+            original.get("column").and_then(Value::as_u64),
+        )
+    {
+        return json!({
+            "file": relative_source_file(file, project),
+            "line": line,
+            "column": column,
+            "start": 0,
+            "end": 0,
+        });
+    }
+    json!({"file":"browserless-dom.json","line":1,"column":1,"start":0,"end":0})
+}
+
+fn rewrite_url_value(value: &str, base_url: &str) -> String {
+    let Ok(base) = url::Url::parse(base_url) else {
+        return value.to_owned();
+    };
+    if let Ok(parsed) = url::Url::parse(value)
+        && parsed.origin() == base.origin()
+    {
+        return parsed.path().to_owned();
+    }
+    value.to_owned()
+}
+
+fn execution_image_evidence(execution: &Value) -> std::collections::BTreeMap<String, Value> {
+    execution
+        .get("images")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|image| Some((image.get("xpath")?.as_str()?.to_owned(), image.clone())))
+        .collect()
+}
+
+fn convert_node(
+    node: &Value,
+    next_id: &mut u64,
+    project: Option<&Path>,
+    base_url: &str,
+    images: &std::collections::BTreeMap<String, Value>,
+) -> Option<Value> {
+    match node.get("kind").and_then(Value::as_str) {
+        Some("text") => {
+            let text = node
+                .get("value")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if text.is_empty() {
+                return None;
+            }
+            *next_id += 1;
+            Some(json!({
+                "kind":"text",
+                "id":format!("runtime-dom@{next_id}"),
+                "parts":[literal(Value::String(text.to_owned()))],
+                "location":location_for(None, project),
+            }))
+        }
+        Some("element") => {
+            *next_id += 1;
+            let provenance = node.get("provenance").and_then(Value::as_object);
+            let mut props = Map::new();
+            if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
+                props.insert(
+                    "data-dui-execution-xpath".into(),
+                    literal(Value::String(xpath.to_owned())),
+                );
+                if node.get("tag").and_then(Value::as_str) == Some("img")
+                    && let Some(image) = images.get(xpath).and_then(Value::as_object)
+                {
+                    if let Some(status) = image.get("status").and_then(Value::as_str) {
+                        props.insert(
+                            "data-dui-image-status".into(),
+                            literal(Value::String(status.to_owned())),
+                        );
+                    }
+                    if let Some(intersection) = image.get("intersection").and_then(Value::as_str)
+                        && intersection != "not-applicable"
+                    {
+                        props.insert(
+                            "data-dui-lazy-intersection".into(),
+                            literal(Value::String(intersection.to_owned())),
+                        );
+                    }
+                    if let Some(reason) = image.get("reason").and_then(Value::as_str) {
+                        props.insert(
+                            "data-dui-image-reason".into(),
+                            literal(Value::String(reason.to_owned())),
+                        );
+                    }
+                }
+            }
+            if let Some(measurement) = node.get("measurement").and_then(Value::as_object)
+                && measurement.get("status").and_then(Value::as_str) == Some("unresolved")
+            {
+                props.insert(
+                    "data-dui-measurement".into(),
+                    literal(Value::String("unresolved".to_owned())),
+                );
+                if let Some(reads) = measurement.get("reads").and_then(Value::as_array) {
+                    let reads = reads
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .collect::<Vec<_>>()
+                        .join(",");
+                    props.insert(
+                        "data-dui-measurement-reads".into(),
+                        literal(Value::String(reads)),
+                    );
+                }
+            }
+            if let Some(attributes) = node.get("attributes").and_then(Value::as_object) {
+                for (name, value) in attributes {
+                    if name == "style" {
+                        continue;
+                    }
+                    let value = value.as_str().unwrap_or_default();
+                    let value = if matches!(name.as_str(), "src" | "href" | "action" | "poster") {
+                        rewrite_url_value(value, base_url)
+                    } else {
+                        value.to_owned()
+                    };
+                    props.insert(name.clone(), literal(Value::String(value)));
+                }
+                if let Some(raw_style) = attributes.get("style").and_then(Value::as_str) {
+                    props.insert(
+                        RUNTIME_INLINE_STYLE_PROP.into(),
+                        literal(Value::String(raw_style.to_owned())),
+                    );
+                    if let Some(style) = inline_style(raw_style) {
+                        props.insert("style".into(), style);
+                    }
+                }
+            }
+            let label = provenance
+                .and_then(|value| value.get("label"))
+                .and_then(Value::as_str)
+                .unwrap_or("unmapped-runtime");
+            let confidence = provenance
+                .and_then(|value| value.get("confidence"))
+                .and_then(Value::as_str)
+                .unwrap_or("none");
+            props.insert(
+                "data-dui-provenance".into(),
+                literal(Value::String(label.to_owned())),
+            );
+            props.insert(
+                "data-dui-provenance-confidence".into(),
+                literal(Value::String(confidence.to_owned())),
+            );
+            let source = provenance
+                .and_then(|value| value.get("original"))
+                .or_else(|| provenance.and_then(|value| value.get("generated")))
+                .and_then(Value::as_object)
+                .and_then(|value| {
+                    match (
+                        value.get("file").and_then(Value::as_str),
+                        value.get("line").and_then(Value::as_u64),
+                        value.get("column").and_then(Value::as_u64),
+                    ) {
+                        (Some(file), Some(line), Some(column)) => Some(format!(
+                            "{}:{line}:{column}",
+                            relative_source_file(file, project)
+                        )),
+                        _ => None,
+                    }
+                });
+            if let Some(source) = source {
+                props.insert(
+                    "data-dui-provenance-source".into(),
+                    literal(Value::String(source)),
+                );
+            }
+            let children = node
+                .get("children")
+                .and_then(Value::as_array)
+                .map(|children| {
+                    children
+                        .iter()
+                        .filter_map(|child| convert_node(child, next_id, project, base_url, images))
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            Some(json!({
+                "kind":"element",
+                "id":format!("runtime-dom@{next_id}"),
+                "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
+                "props":props,
+                "children":children,
+                "location":location_for(provenance, project),
+            }))
+        }
+        _ => None,
+    }
+}
+
+fn append_file_if_missing(files: &mut Vec<Value>, execution_bytes: &[u8]) {
+    if files
+        .iter()
+        .any(|file| file.get("path").and_then(Value::as_str) == Some("browserless-dom.json"))
+    {
+        return;
+    }
+    let file = json!({
+        "path":"browserless-dom.json",
+        "language":"html",
+        "sha256":format!("{:x}", Sha256::digest(execution_bytes)),
+    });
+    let index = files
+        .iter()
+        .position(|existing| {
+            existing.get("path").and_then(Value::as_str) > Some("browserless-dom.json")
+        })
+        .unwrap_or(files.len());
+    files.insert(index, file);
+}
+
+fn normalized_evidence_file(file: &str, project: Option<&Path>) -> String {
+    let mut text = file.replace('\\', "/");
+    if let Some(project) = project {
+        let mut prefixes = vec![project.to_string_lossy().replace('\\', "/")];
+        if let Ok(canonical) = fs::canonicalize(project) {
+            prefixes.push(canonical.to_string_lossy().replace('\\', "/"));
+        }
+        for prefix in prefixes {
+            let prefix = prefix.trim_end_matches('/');
+            if text == prefix {
+                return String::new();
+            }
+            if let Some(stripped) = text.strip_prefix(&format!("{prefix}/")) {
+                text = stripped.to_owned();
+                break;
+            }
+        }
+    }
+    text.trim_start_matches("./")
+        .trim_start_matches('/')
+        .to_owned()
+}
+
+fn normalized_model_file(file: &str, project: Option<&Path>) -> String {
+    let raw = file.replace('\\', "/");
+    let Some(project) = project else {
+        return raw.trim_start_matches("./").to_owned();
+    };
+    if project.join(&raw).is_file() {
+        return raw.trim_start_matches("./").to_owned();
+    }
+    let project_text = project.to_string_lossy().replace('\\', "/");
+    let mut best: Option<String> = None;
+    let parts: Vec<&str> = project_text
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    for width in 1..=parts.len().min(4) {
+        let suffix = parts[parts.len() - width..].join("/");
+        if raw == suffix {
+            best = Some(String::new());
+        } else if let Some(stripped) = raw.strip_prefix(&format!("{suffix}/")) {
+            best = Some(stripped.to_owned());
+        }
+    }
+    best.unwrap_or(raw).trim_start_matches("./").to_owned()
+}
+
+fn source_path_in_project(
+    project: Option<&Path>,
+    location: &dui_core::source_model::Location,
+) -> Option<PathBuf> {
+    let project = project?;
+    let direct = project.join(&location.file);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    let normalized = normalized_model_file(&location.file, Some(project));
+    let path = project.join(normalized);
+    path.is_file().then_some(path)
+}
+
+fn location_end_line(project: Option<&Path>, location: &dui_core::source_model::Location) -> u32 {
+    let Some(path) = source_path_in_project(project, location) else {
+        return location.line;
+    };
+    let Ok(bytes) = fs::read(path) else {
+        return location.line;
+    };
+    let start = (location.start as usize).min(bytes.len());
+    let end = (location.end as usize).min(bytes.len()).max(start);
+    location.line
+        + bytes[start..end]
+            .iter()
+            .filter(|byte| **byte == b'\n')
+            .count() as u32
+}
+
+fn source_map_matches(
+    provenance: &Map<String, Value>,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    let Some(original) = provenance.get("original").and_then(Value::as_object) else {
+        return false;
+    };
+    let (Some(file), Some(line)) = (
+        original.get("file").and_then(Value::as_str),
+        original.get("line").and_then(Value::as_u64),
+    ) else {
+        return false;
+    };
+    normalized_evidence_file(file, project) == normalized_model_file(&location.file, project)
+        && line >= u64::from(location.line)
+        && line <= u64::from(end_line)
+}
+
+fn data_source_location(value: &str) -> Option<(&str, u64)> {
+    let (before_column, column) = value.rsplit_once(':')?;
+    if column.parse::<u64>().is_err() {
+        return None;
+    }
+    let (file, line) = before_column.rsplit_once(':')?;
+    Some((file, line.parse::<u64>().ok()?))
+}
+
+fn component_name_is_unique(model: &SourceModel, component: &str) -> bool {
+    let Some(component) = model.components.iter().find(|entry| entry.id == component) else {
+        return false;
+    };
+    model
+        .components
+        .iter()
+        .filter(|entry| entry.name == component.name)
+        .count()
+        == 1
+}
+
+fn component_marker_matches(
+    provenance: &Map<String, Value>,
+    model: &SourceModel,
+    component_id: &str,
+) -> bool {
+    let Some(marker) = provenance.get("marker").and_then(Value::as_object) else {
+        return false;
+    };
+    if marker.get("distance").and_then(Value::as_u64) != Some(0) {
+        return false;
+    }
+    let (Some(attribute), Some(value)) = (
+        marker.get("attribute").and_then(Value::as_str),
+        marker.get("value").and_then(Value::as_str),
+    ) else {
+        return false;
+    };
+    let Some(component) = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)
+    else {
+        return false;
+    };
+    matches!(attribute, "data-dui-component" | "data-component")
+        && (value == component.id
+            || value == format!("{}#{}", component.location.file, component.name)
+            || (component_name_is_unique(model, component_id) && value == component.name))
+}
+
+fn marker_matches(
+    provenance: &Map<String, Value>,
+    model: &SourceModel,
+    component_id: &str,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    let Some(marker) = provenance.get("marker").and_then(Value::as_object) else {
+        return false;
+    };
+    if marker.get("distance").and_then(Value::as_u64) != Some(0) {
+        return false;
+    }
+    let (Some(attribute), Some(value)) = (
+        marker.get("attribute").and_then(Value::as_str),
+        marker.get("value").and_then(Value::as_str),
+    ) else {
+        return false;
+    };
+    let Some(component) = model
+        .components
+        .iter()
+        .find(|entry| entry.id == component_id)
+    else {
+        return false;
+    };
+    if matches!(attribute, "data-dui-component" | "data-component") {
+        return value == component.id
+            || value == format!("{}#{}", component.location.file, component.name)
+            || (component_name_is_unique(model, component_id) && value == component.name);
+    }
+    if attribute == "data-source"
+        && let Some((file, line)) = data_source_location(value)
+    {
+        return normalized_evidence_file(file, project)
+            == normalized_model_file(&location.file, project)
+            && line >= u64::from(location.line)
+            && line <= u64::from(end_line);
+    }
+    false
+}
+
+fn execution_tree_has_root_proof(
+    node: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    tag: Option<&str>,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+) -> bool {
+    if node.get("kind").and_then(Value::as_str) == Some("element")
+        && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
+        && let Some(provenance) = node.get("provenance").and_then(Value::as_object)
+        && ((tag.is_some()
+            && marker_matches(provenance, model, component_id, location, end_line, project))
+            || (tag.is_none() && component_marker_matches(provenance, model, component_id))
+            || (tag.is_some() && source_map_matches(provenance, location, end_line, project)))
+    {
+        return true;
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .is_some_and(|children| {
+            children.iter().any(|child| {
+                execution_tree_has_root_proof(
+                    child,
+                    model,
+                    component_id,
+                    tag,
+                    location,
+                    end_line,
+                    project,
+                )
+            })
+        })
+}
+
+fn entry_mount_proof(
+    execution: &Value,
+    model: &SourceModel,
+    component_id: &str,
+    tag: Option<&str>,
+    location: &dui_core::source_model::Location,
+    end_line: u32,
+    project: Option<&Path>,
+    base_url: &str,
+) -> bool {
+    let screen_bound = url::Url::parse(base_url).is_ok_and(|url| {
+        let path = url.path().trim_end_matches('/');
+        let path = if path.is_empty() { "/" } else { path };
+        model.screens.iter().any(|screen| {
+            screen.component == component_id
+                && screen
+                    .route
+                    .as_deref()
+                    .is_some_and(|route| route.trim_end_matches('/') == path || route == path)
+        })
+    });
+    execution
+        .get("mount")
+        .and_then(|mount| mount.get("addedElements"))
+        .and_then(Value::as_array)
+        .is_some_and(|elements| {
+            elements.iter().any(|element| {
+                let tag_matches = tag.is_none_or(|expected| {
+                    element.get("tag").and_then(Value::as_str) == Some(expected)
+                });
+                let mounted_into_empty_shell =
+                    element.get("parentWasShell").and_then(Value::as_bool) == Some(true)
+                        && element.get("parentInitiallyEmpty").and_then(Value::as_bool)
+                            == Some(true)
+                        && element.get("presentAtSettle").and_then(Value::as_bool) == Some(true);
+                if !tag_matches || !mounted_into_empty_shell {
+                    return false;
+                }
+                if screen_bound {
+                    return true;
+                }
+                let Some(provenance) = element.get("provenance").and_then(Value::as_object) else {
+                    return false;
+                };
+                marker_matches(provenance, model, component_id, location, end_line, project)
+                    || (tag.is_some()
+                        && source_map_matches(provenance, location, end_line, project))
+            })
+        })
+}
+
+fn json_u64(value: Option<&Value>) -> u64 {
+    value.and_then(Value::as_u64).unwrap_or_default()
+}
+
+fn validate_static_document_execution(execution: &Value) -> Result<(), String> {
+    let mount = execution
+        .get("mount")
+        .and_then(Value::as_object)
+        .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+    if json_u64(mount.get("initialMeaningfulBodyElementCount")) == 0 {
+        return Err(
+            "execution-input-missing: the static document has no shipped body markup".to_owned(),
+        );
+    }
+    if json_u64(mount.get("moduleScriptCount")) != 0 {
+        return Err(
+            "execution-input-missing: a module entry requires the client boot-data contract"
+                .to_owned(),
+        );
+    }
+    let scripts = execution
+        .get("documentScripts")
+        .and_then(Value::as_object)
+        .ok_or_else(|| {
+            "execution-output-invalid: missing static document script evidence".to_owned()
+        })?;
+    if scripts
+        .get("failures")
+        .and_then(Value::as_array)
+        .is_some_and(|failures| !failures.is_empty())
+    {
+        return Err(
+            "execution-input-missing: a same-origin document script could not be executed"
+                .to_owned(),
+        );
+    }
+    if execution
+        .get("errors")
+        .and_then(Value::as_array)
+        .is_some_and(|errors| !errors.is_empty())
+    {
+        return Err(
+            "execution-failed: a static document script reported a runtime error".to_owned(),
+        );
+    }
+    if json_u64(scripts.get("addedElementCount")) != 0
+        || json_u64(scripts.get("nonShellMutationCount")) != 0
+    {
+        return Err(
+            "execution-proof-missing: document scripts did not only mutate the shipped markup"
+                .to_owned(),
+        );
+    }
+    Ok(())
+}
+
+fn static_document_root_proof(node: &Value, tag: Option<&str>) -> bool {
+    node.get("kind").and_then(Value::as_str) == Some("element")
+        && tag.is_none_or(|expected| node.get("tag").and_then(Value::as_str) == Some(expected))
+        && node
+            .get("provenance")
+            .and_then(Value::as_object)
+            .is_some_and(|provenance| {
+                provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
+                    && provenance.get("confidence").and_then(Value::as_str) == Some("high")
+            })
+}
+
+fn validate_executed_tree(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    project: Option<&Path>,
+    base_url: &str,
+    static_document: bool,
+) -> Result<(), String> {
+    if static_document {
+        validate_static_document_execution(execution)?;
+    } else {
+        let mount = execution
+            .get("mount")
+            .and_then(Value::as_object)
+            .ok_or_else(|| "execution-output-invalid: missing client mount evidence".to_owned())?;
+        let server_markup =
+            mount.get("shellHasServerMarkup").and_then(Value::as_bool) == Some(true);
+        if server_markup && mount.get("inlineScriptDataCount").and_then(Value::as_u64) == Some(0) {
+            return Err(
+                "execution-input-missing: the server-rendered shell has no serialized boot-data contract"
+                    .to_owned(),
+            );
+        }
+        if !server_markup && mount.get("clientMounted").and_then(Value::as_bool) != Some(true) {
+            return Err(
+                "execution-mount-unproven: the client produced no mounted body element or text mutation"
+                    .to_owned(),
+            );
+        }
+    }
+    let Some(component_model) = model.components.iter().find(|entry| entry.id == component) else {
+        return Err(format!(
+            "component {component} does not exist in the source model"
+        ));
+    };
+    let (root_tag, proof_location) = match &component_model.root {
+        Node::Element(root) => (Some(root.tag.as_str()), &root.location),
+        _ => (None, &component_model.location),
+    };
+    let end_line = location_end_line(project, proof_location);
+    let tree = execution
+        .get("tree")
+        .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let root_proven = if static_document {
+        static_document_root_proof(tree, root_tag)
+    } else {
+        execution_tree_has_root_proof(
+            tree,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+        ) || entry_mount_proof(
+            execution,
+            model,
+            component,
+            root_tag,
+            proof_location,
+            end_line,
+            project,
+            base_url,
+        )
+    };
+    if root_proven {
+        return Ok(());
+    }
+    Err(
+        "execution-proof-missing: the executed tree does not contain the requested component root with source-map, component-marker, or entry-mount provenance"
+            .to_owned(),
+    )
+}
+
+fn json_literal_value(expression: &Value) -> Option<&Value> {
+    (expression.get("kind").and_then(Value::as_str) == Some("literal"))
+        .then(|| expression.get("value"))?
+}
+
+fn static_document_xpaths(
+    node: &Value,
+    xpath: &str,
+    out: &mut std::collections::BTreeMap<String, Value>,
+) {
+    let mut tag_counts = std::collections::BTreeMap::<String, usize>::new();
+    for child in node
+        .get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if child.get("kind").and_then(Value::as_str) != Some("element") {
+            continue;
+        }
+        let tag = child
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let index = tag_counts.get(&tag).copied().unwrap_or_default() + 1;
+        tag_counts.insert(tag.clone(), index);
+        let child_xpath = format!("{xpath}/{tag}[{index}]");
+        let mut shallow = child.clone();
+        shallow["children"] = json!([]);
+        out.insert(child_xpath.clone(), shallow);
+        static_document_xpaths(child, &child_xpath, out);
+    }
+}
+
+fn static_document_evidence_map(root: &Value) -> std::collections::BTreeMap<String, Value> {
+    let mut out = std::collections::BTreeMap::new();
+    if root.get("kind").and_then(Value::as_str) == Some("element") {
+        let tag = root
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or("html")
+            .to_owned();
+        let xpath = format!("/{tag}[1]");
+        let mut shallow = root.clone();
+        shallow["children"] = json!([]);
+        out.insert(xpath.clone(), shallow);
+        static_document_xpaths(root, &xpath, &mut out);
+    }
+    out
+}
+
+fn html_attribute_string(expression: &Value) -> Option<String> {
+    match json_literal_value(expression)? {
+        Value::String(text) => Some(text.clone()),
+        Value::Bool(true) => Some(String::new()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn comparable_attribute_value(name: &str, value: String) -> String {
+    if matches!(name, "src" | "href" | "action" | "poster") && !value.contains("://") {
+        value
+            .trim_start_matches("./")
+            .trim_start_matches('/')
+            .to_owned()
+    } else {
+        value
+    }
+}
+
+fn static_direct_attributes(
+    props: &Map<String, Value>,
+) -> Option<std::collections::BTreeMap<String, String>> {
+    let mut attributes = std::collections::BTreeMap::new();
+    for (name, expression) in props {
+        if name == "style" || name.starts_with("data-dui-") || name.chars().any(char::is_uppercase)
+        {
+            continue;
+        }
+        attributes.insert(
+            name.clone(),
+            comparable_attribute_value(name, html_attribute_string(expression)?),
+        );
+    }
+    Some(attributes)
+}
+
+fn runtime_direct_attributes(node: &Value) -> Option<std::collections::BTreeMap<String, String>> {
+    static_direct_attributes(node.get("props").and_then(Value::as_object)?)
+}
+
+fn copy_style_evidence(node: &mut Value, original: &Value, key: &str, inline_unchanged: bool) {
+    let Some(entries) = original.get(key).and_then(Value::as_array) else {
+        return;
+    };
+    if inline_unchanged {
+        node[key] = Value::Array(entries.clone());
+        return;
+    }
+    let filtered = entries
+        .iter()
+        .filter(|entry| {
+            let syntax = if key == "style" {
+                entry
+                    .get("from")
+                    .and_then(|from| from.get("syntax"))
+                    .and_then(Value::as_str)
+            } else {
+                entry.get("syntax").and_then(Value::as_str)
+            };
+            syntax != Some("inline")
+        })
+        .cloned()
+        .collect::<Vec<_>>();
+    if filtered.is_empty() {
+        if let Some(object) = node.as_object_mut() {
+            object.remove(key);
+        }
+    } else {
+        node[key] = Value::Array(filtered);
+    }
+}
+
+fn copy_static_document_evidence(
+    node: &mut Value,
+    evidence: &std::collections::BTreeMap<String, Value>,
+) {
+    let xpath = node
+        .get("props")
+        .and_then(Value::as_object)
+        .and_then(|props| props.get("data-dui-execution-xpath"))
+        .and_then(html_attribute_string);
+    let runtime_inline_style = node
+        .get_mut("props")
+        .and_then(Value::as_object_mut)
+        .and_then(|props| props.remove(RUNTIME_INLINE_STYLE_PROP))
+        .and_then(|value| html_attribute_string(&value));
+    if let Some(xpath) = xpath
+        && let Some(original) = evidence.get(&xpath)
+    {
+        let original_props = original.get("props").and_then(Value::as_object);
+        let unchanged_attributes = match (
+            original_props.and_then(static_direct_attributes),
+            runtime_direct_attributes(node),
+        ) {
+            (Some(original_attributes), Some(runtime_attributes)) => {
+                original_attributes == runtime_attributes
+            }
+            _ => false,
+        };
+        if unchanged_attributes {
+            let original_inline_style = original_props
+                .and_then(|props| props.get("style"))
+                .and_then(html_attribute_string);
+            let inline_style_unchanged = original_inline_style == runtime_inline_style;
+            copy_style_evidence(node, original, "style", inline_style_unchanged);
+            copy_style_evidence(node, original, "unresolvedStyle", inline_style_unchanged);
+            if let (Some(original_props), Some(props)) = (
+                original_props,
+                node.get_mut("props").and_then(Value::as_object_mut),
+            ) {
+                for (name, value) in original_props {
+                    if name != "className" && name.chars().any(char::is_uppercase) {
+                        props.entry(name.clone()).or_insert_with(|| value.clone());
+                    }
+                }
+            }
+        }
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            copy_static_document_evidence(child, evidence);
+        }
+    }
+}
+
+fn model_with_executed_root(
+    model: &SourceModel,
+    component: &str,
+    execution: &Value,
+    project: Option<&Path>,
+    base_url: &str,
+    static_document: bool,
+) -> Result<SourceModel, String> {
+    let tree = execution
+        .get("tree")
+        .ok_or_else(|| "execution output has no settled DOM tree".to_owned())?;
+    let mut next_id = 0u64;
+    let images = execution_image_evidence(execution);
+    let mut root = convert_node(tree, &mut next_id, project, base_url, &images)
+        .ok_or_else(|| "execution output tree is not an element".to_owned())?;
+    let mut value = serde_json::to_value(model).map_err(|error| error.to_string())?;
+    let components = value
+        .get_mut("components")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| "source model components are not an array".to_owned())?;
+    let index = components
+        .iter()
+        .position(|entry| entry.get("id").and_then(Value::as_str) == Some(component))
+        .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    if static_document {
+        let evidence = static_document_evidence_map(&components[index]["root"]);
+        copy_static_document_evidence(&mut root, &evidence);
+    }
+    let mut synthetic = components[index].clone();
+    let execution_bytes = serde_json::to_vec(&root).map_err(|error| error.to_string())?;
+    synthetic["root"] = root;
+    *components = vec![synthetic];
+    if let Some(files) = value.get_mut("files").and_then(Value::as_array_mut) {
+        append_file_if_missing(files, &execution_bytes);
+    }
+    let diagnostics = value.get_mut("diagnostics").and_then(Value::as_array_mut);
+    if let Some(diagnostics) = diagnostics {
+        diagnostics.push(json!({
+            "code":"browserless-execution",
+            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
+        }));
+    } else {
+        value["diagnostics"] = json!([{
+            "code":"browserless-execution",
+            "message":"Component root replaced by the settled browserless DOM; per-element data-dui-provenance attributes carry source-map/component-marker confidence."
+        }]);
+    }
+    serde_json::from_value(value)
+        .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))
+}
+
+fn execution_base_url(
+    options: &ExecuteOptions,
+    execution: &Map<String, Value>,
+    model: &SourceModel,
+    component: &str,
+) -> String {
+    if let Some(url) = &options.base_url {
+        return absolute_base_url(url);
+    }
+    if let Some(url) = execution.get("url").and_then(Value::as_str) {
+        return absolute_base_url(url);
+    }
+    if let Some(route) = route_for_component(model, component) {
+        return absolute_base_url(&route);
+    }
+    "https://dui.local/".to_owned()
+}
+
+const LAYOUT_BRIDGE_MAX_ROUNDS: u32 = 4;
+const RUNTIME_INLINE_STYLE_PROP: &str = "data-dui-execution-inline-style";
+
+struct ProbeContext {
+    artifact_root: PathBuf,
+    html: PathBuf,
+    module: Option<String>,
+    project_root: PathBuf,
+    base_url: String,
+    width: u32,
+    height: u32,
+    state: Value,
+    bootstrap_js: Option<PathBuf>,
+    static_document: bool,
+    timeout: Duration,
+    memory_cap_bytes: u64,
+}
+
+fn execute_probe(
+    context: &ProbeContext,
+    model: &SourceModel,
+    component: &str,
+    measurement_feedback: Option<PathBuf>,
+) -> Result<(Value, SourceModel), String> {
+    let job = BrowserlessExecutionJob {
+        artifact_root: context.artifact_root.clone(),
+        html: context.html.clone(),
+        module: context.module.clone(),
+        project_root: Some(context.project_root.clone()),
+        base_url: context.base_url.clone(),
+        width: context.width,
+        height: context.height,
+        state: context.state.clone(),
+        bootstrap_js: context.bootstrap_js.clone(),
+        measurement_feedback,
+        document_scripts: context.static_document,
+        timeout: context.timeout,
+        memory_cap_bytes: context.memory_cap_bytes,
+        output_size_cap_bytes: 64 * 1024 * 1024,
+    };
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let execution = dui_ports::Renderer::execute_browserless(&mut renderer, &job)
+        .map_err(|error| error.to_string())?;
+    validate_executed_tree(
+        model,
+        component,
+        &execution.output,
+        Some(&context.project_root),
+        &context.base_url,
+        context.static_document,
+    )?;
+    let converted = model_with_executed_root(
+        model,
+        component,
+        &execution.output,
+        Some(&context.project_root),
+        &context.base_url,
+        context.static_document,
+    )
+    .map_err(|error| format!("execution-output-invalid: {error}"))?;
+    Ok((execution.output, converted))
+}
+
+fn literal_string(expr: &sm::Expr) -> Option<&str> {
+    match expr {
+        sm::Expr::Literal { value } => value.as_str(),
+        _ => None,
+    }
+}
+
+fn collect_execution_xpaths(node: &sm::Node, out: &mut std::collections::BTreeMap<String, String>) {
+    if let sm::Node::Element(element) = node
+        && let Some(xpath) = element
+            .props
+            .get("data-dui-execution-xpath")
+            .and_then(literal_string)
+    {
+        out.insert(element.id.clone(), xpath.to_owned());
+    }
+    for child in node.children() {
+        collect_execution_xpaths(child, out);
+    }
+}
+
+fn finite_box(node: &BoxNode) -> bool {
+    [node.x, node.y, node.width, node.height]
+        .iter()
+        .all(|value| value.is_finite())
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Affine {
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    f: f64,
+}
+
+impl Affine {
+    fn identity() -> Self {
+        Self {
+            a: 1.0,
+            b: 0.0,
+            c: 0.0,
+            d: 1.0,
+            e: 0.0,
+            f: 0.0,
+        }
+    }
+
+    fn translate(x: f64, y: f64) -> Self {
+        Self {
+            a: 1.0,
+            b: 0.0,
+            c: 0.0,
+            d: 1.0,
+            e: x,
+            f: y,
+        }
+    }
+
+    fn multiply(self, rhs: Self) -> Self {
+        Self {
+            a: self.a * rhs.a + self.c * rhs.b,
+            b: self.b * rhs.a + self.d * rhs.b,
+            c: self.a * rhs.c + self.c * rhs.d,
+            d: self.b * rhs.c + self.d * rhs.d,
+            e: self.a * rhs.e + self.c * rhs.f + self.e,
+            f: self.b * rhs.e + self.d * rhs.f + self.f,
+        }
+    }
+
+    fn point(self, x: f64, y: f64) -> (f64, f64) {
+        (
+            self.a * x + self.c * y + self.e,
+            self.b * x + self.d * y + self.f,
+        )
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+struct VisualRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+fn transform_length_px(
+    length: &sm::Length,
+    reference: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<f64> {
+    let value = match length.unit {
+        sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value,
+        sm::LengthUnit::Rem | sm::LengthUnit::Em => length.value * root_font_size,
+        sm::LengthUnit::Pt => length.value * 4.0 / 3.0,
+        sm::LengthUnit::Percent => length.value * reference / 100.0,
+        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
+            length.value * viewport_width / 100.0
+        }
+        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
+            length.value * viewport_height / 100.0
+        }
+        sm::LengthUnit::Vmin => length.value * viewport_width.min(viewport_height) / 100.0,
+        sm::LengthUnit::Vmax => length.value * viewport_width.max(viewport_height) / 100.0,
+        sm::LengthUnit::Sp
+        | sm::LengthUnit::Ch
+        | sm::LengthUnit::Ex
+        | sm::LengthUnit::Cap
+        | sm::LengthUnit::Ic
+        | sm::LengthUnit::Lh
+        | sm::LengthUnit::Rlh => return None,
+    };
+    value.is_finite().then_some(value)
+}
+
+fn element_style_value<'a>(
+    element: Option<&'a sm::Element>,
+    property: sm::StyleProperty,
+) -> Option<&'a sm::StyleValue> {
+    element?
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+fn element_translation(element: Option<&sm::Element>, width: f64, height: f64) -> (f64, f64) {
+    let mut out = (0.0, 0.0);
+    let Some(sm::StyleValue::Transforms { operations }) =
+        element_style_value(element, sm::StyleProperty::Transform)
+    else {
+        return out;
+    };
+    for operation in operations {
+        if let sm::TransformOperation::Translate(translate) = operation {
+            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0);
+            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0);
+            if let (Some(x), Some(y)) = (x, y) {
+                out = (x, y);
+            }
+        }
+    }
+    out
+}
+
+fn origin_length(
+    element: Option<&sm::Element>,
+    property: sm::StyleProperty,
+    reference: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<f64> {
+    match element_style_value(element, property) {
+        None => Some(reference / 2.0),
+        Some(sm::StyleValue::Length { value, unit }) => transform_length_px(
+            &sm::Length {
+                value: *value,
+                unit: unit.clone(),
+            },
+            reference,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+        ),
+        Some(_) => None,
+    }
+}
+
+fn element_transform_matrix(
+    element: Option<&sm::Element>,
+    width: f64,
+    height: f64,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+) -> Option<Affine> {
+    let mut matrix = Affine::identity();
+    match element_style_value(element, sm::StyleProperty::Transform) {
+        None => {}
+        Some(sm::StyleValue::Transforms { operations }) => {
+            for operation in operations {
+                let operation_matrix = match operation {
+                    sm::TransformOperation::Translate(translate) => {
+                        let x = transform_length_px(
+                            &translate.translate.x,
+                            width,
+                            viewport_width,
+                            viewport_height,
+                            root_font_size,
+                        )?;
+                        let y = transform_length_px(
+                            &translate.translate.y,
+                            height,
+                            viewport_width,
+                            viewport_height,
+                            root_font_size,
+                        )?;
+                        Affine::translate(x, y)
+                    }
+                    sm::TransformOperation::Scale(scale) => Affine {
+                        a: scale.scale.x,
+                        b: 0.0,
+                        c: 0.0,
+                        d: scale.scale.y,
+                        e: 0.0,
+                        f: 0.0,
+                    },
+                    sm::TransformOperation::Rotate(rotate) => {
+                        let radians = rotate.rotate.degrees.to_radians();
+                        let cos = radians.cos();
+                        let sin = radians.sin();
+                        Affine {
+                            a: cos,
+                            b: sin,
+                            c: -sin,
+                            d: cos,
+                            e: 0.0,
+                            f: 0.0,
+                        }
+                    }
+                };
+                matrix = operation_matrix.multiply(matrix);
+            }
+        }
+        Some(_) => return None,
+    }
+    let origin_x = origin_length(
+        element,
+        sm::StyleProperty::TransformOriginX,
+        width,
+        viewport_width,
+        viewport_height,
+        root_font_size,
+    )?;
+    let origin_y = origin_length(
+        element,
+        sm::StyleProperty::TransformOriginY,
+        height,
+        viewport_width,
+        viewport_height,
+        root_font_size,
+    )?;
+    Some(
+        Affine::translate(origin_x, origin_y)
+            .multiply(matrix)
+            .multiply(Affine::translate(-origin_x, -origin_y)),
+    )
+}
+
+fn collect_expanded_elements<'a>(
+    node: &'a sm::Node,
+    out: &mut std::collections::BTreeMap<String, &'a sm::Element>,
+) {
+    if let sm::Node::Element(element) = node {
+        out.insert(element.id.clone(), element);
+    }
+    for child in node.children() {
+        collect_expanded_elements(child, out);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_visual_rects(
+    node: &BoxNode,
+    parent: Option<(&BoxNode, Option<Affine>)>,
+    elements: &std::collections::BTreeMap<String, &sm::Element>,
+    viewport_width: f64,
+    viewport_height: f64,
+    root_font_size: f64,
+    out: &mut std::collections::BTreeMap<String, Option<VisualRect>>,
+) {
+    let element = elements.get(&node.id).copied();
+    let (translate_x, translate_y) = element_translation(element, node.width, node.height);
+    let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
+        (
+            node.x - parent.x - translate_x,
+            node.y - parent.y - translate_y,
+            world,
+        )
+    } else {
+        (
+            node.x - translate_x,
+            node.y - translate_y,
+            Some(Affine::identity()),
+        )
+    };
+    let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
+    let local = base.and_then(|_| {
+        element_transform_matrix(
+            element,
+            node.width,
+            node.height,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+        )
+    });
+    let world = base.zip(local).map(|(base, local)| base.multiply(local));
+    let visual = world.and_then(|world| {
+        let points = [
+            world.point(0.0, 0.0),
+            world.point(node.width, 0.0),
+            world.point(0.0, node.height),
+            world.point(node.width, node.height),
+        ];
+        let min_x = points
+            .iter()
+            .map(|point| point.0)
+            .fold(f64::INFINITY, f64::min);
+        let max_x = points
+            .iter()
+            .map(|point| point.0)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let min_y = points
+            .iter()
+            .map(|point| point.1)
+            .fold(f64::INFINITY, f64::min);
+        let max_y = points
+            .iter()
+            .map(|point| point.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        let rect = VisualRect {
+            x: min_x,
+            y: min_y,
+            width: max_x - min_x,
+            height: max_y - min_y,
+        };
+        [rect.x, rect.y, rect.width, rect.height]
+            .iter()
+            .all(|value| value.is_finite())
+            .then_some(rect)
+    });
+    out.insert(node.id.clone(), visual);
+    for child in &node.children {
+        collect_visual_rects(
+            child,
+            Some((node, world)),
+            elements,
+            viewport_width,
+            viewport_height,
+            root_font_size,
+            out,
+        );
+    }
+}
+
+fn measurement_box_json(node: &BoxNode, visual: Option<VisualRect>) -> Value {
+    let border = json!({
+        "left": node.border.left,
+        "top": node.border.top,
+        "right": node.border.right,
+        "bottom": node.border.bottom,
+    });
+    let padding = json!({
+        "left": node.padding.left,
+        "top": node.padding.top,
+        "right": node.padding.right,
+        "bottom": node.padding.bottom,
+    });
+    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
+    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let content_width = (client_width - node.padding.left - node.padding.right).max(0.0);
+    let content_height = (client_height - node.padding.top - node.padding.bottom).max(0.0);
+    json!({
+        "x": node.x,
+        "y": node.y,
+        "width": node.width,
+        "height": node.height,
+        "clientWidth": client_width,
+        "clientHeight": client_height,
+        "contentX": node.x + node.border.left + node.padding.left,
+        "contentY": node.y + node.border.top + node.padding.top,
+        "contentWidth": content_width,
+        "contentHeight": content_height,
+        "border": border,
+        "padding": padding,
+        "visualStatus": if visual.is_some() { "known" } else { "unresolved" },
+        "visualX": visual.map(|rect| rect.x),
+        "visualY": visual.map(|rect| rect.y),
+        "visualWidth": visual.map(|rect| rect.width),
+        "visualHeight": visual.map(|rect| rect.height),
+    })
+}
+
+fn collect_measurement_boxes(
+    node: &BoxNode,
+    xpaths: &std::collections::BTreeMap<String, String>,
+    visuals: &std::collections::BTreeMap<String, Option<VisualRect>>,
+    boxes: &mut Map<String, Value>,
+    unresolved: &mut Vec<Value>,
+) {
+    if let Some(xpath) = xpaths.get(&node.id) {
+        if node.unresolved.is_empty() && finite_box(node) {
+            boxes.entry(xpath.clone()).or_insert_with(|| {
+                measurement_box_json(node, visuals.get(&node.id).copied().flatten())
+            });
+        } else {
+            unresolved.push(json!({
+                "xpath": xpath,
+                "reasons": node.unresolved,
+            }));
+        }
+    }
+    for child in &node.children {
+        collect_measurement_boxes(child, xpaths, visuals, boxes, unresolved);
+    }
+}
+
+/// Layout feedback answers what a browser measures once the document settles, and
+/// that includes images that have finished loading. Expansion itself stays I/O-free,
+/// so the composition root stamps validated intrinsic dimensions into a measurement
+/// copy of the model; the copy never feeds back into expansion or output.
+fn annotated_feedback_model(model: &SourceModel, model_path: &Path) -> SourceModel {
+    let Ok(mut value) = serde_json::to_value(model) else {
+        return model.clone();
+    };
+    crate::expand_image_assets::annotate_intrinsic_dimensions(&mut value, model_path);
+    serde_json::from_value(value).unwrap_or_else(|_| model.clone())
+}
+
+fn measurement_feedback(
+    model: &sm::SourceModel,
+    component: &str,
+    width: f64,
+    height: f64,
+    root_font_size: Option<f64>,
+) -> Result<Value, String> {
+    let input = LayoutInput {
+        component: component.to_owned(),
+        width,
+        height,
+        root_font_size,
+        font_scale: None,
+        color_scheme: None,
+    };
+    let mut measurer = DeterministicTextMeasurer::default();
+    let tree = layout_model(model, &input, &mut measurer)
+        .map_err(|error| format!("layout-unavailable: {error}"))?;
+    let mut xpaths = std::collections::BTreeMap::new();
+    if let Some(component_model) = model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    {
+        collect_execution_xpaths(&component_model.root, &mut xpaths);
+    }
+    let mut elements = std::collections::BTreeMap::new();
+    if let Some(component_model) = model
+        .components
+        .iter()
+        .find(|candidate| candidate.id == component)
+    {
+        collect_expanded_elements(&component_model.root, &mut elements);
+    }
+    let mut visuals = std::collections::BTreeMap::new();
+    collect_visual_rects(
+        &tree.root,
+        None,
+        &elements,
+        width,
+        height,
+        root_font_size.unwrap_or(16.0),
+        &mut visuals,
+    );
+    let mut boxes = Map::new();
+    let mut unresolved = Vec::new();
+    collect_measurement_boxes(&tree.root, &xpaths, &visuals, &mut boxes, &mut unresolved);
+    let known = boxes.len();
+    let unresolved_count = unresolved.len();
+    unresolved.truncate(256);
+    Ok(json!({
+        "version": 1,
+        "viewport": {"width": width, "height": height},
+        "boxes": boxes,
+        "unresolved": unresolved,
+        "counts": {"known": known, "unresolved": unresolved_count},
+    }))
+}
+
+fn feedback_boxes(feedback: &Value) -> Value {
+    feedback
+        .get("boxes")
+        .cloned()
+        .unwrap_or_else(|| Value::Object(Map::new()))
+}
+
+fn empty_measurement_input(boxes: Option<&Value>) -> bool {
+    boxes.is_none_or(|boxes| boxes.as_object().is_some_and(|entries| entries.is_empty()))
+}
+
+fn measurement_read_evidence(output: &Value) -> Value {
+    output
+        .get("measurementReads")
+        .cloned()
+        .unwrap_or_else(|| json!({"round": 0, "count": 0, "truncated": 0, "reads": []}))
+}
+
+struct ExecutedExpansionCacheEntry {
+    expanded_model: Value,
+    expand_report: Value,
+    execution_output: Value,
+    dependencies: std::collections::BTreeMap<String, String>,
+}
+
+#[derive(serde::Serialize)]
+struct ExecutedExpansionCacheRef<'a> {
+    format: u32,
+    key: &'a Value,
+    expanded: &'a dui_expand::ExpandedModel,
+    execution_output: &'a Value,
+    dependencies: &'a std::collections::BTreeMap<String, String>,
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn file_sha256(path: &Path) -> Option<String> {
+    let mut file = fs::File::open(path).ok()?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer).ok()?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Some(format!("{:x}", hasher.finalize()))
+}
+
+/// Upper bound on the executed-expansion cache directory. Older entries are evicted first.
+const EXECUTED_CACHE_MAX_BYTES: u64 = 1024 * 1024 * 1024;
+
+fn executed_cache_path(key_hash: &str) -> Option<PathBuf> {
+    let home = std::env::var_os("HOME")?;
+    Some(
+        PathBuf::from(home)
+            .join(".dui")
+            .join("cache")
+            .join("executed-expansion")
+            .join("v1")
+            .join(format!("{key_hash}.json")),
+    )
+}
+
+/// Identity of the running `dui` build. `DUI_VERSION` names the commit, and the executable's
+/// size and modification time separate rebuilds of the same commit (for example a dirty tree),
+/// so a cached result is never served to a different build.
+fn executable_identity() -> Option<Value> {
+    let metadata = std::env::current_exe().ok()?.metadata().ok()?;
+    let modified = metadata
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some(json!({
+        "duiVersion": env!("DUI_VERSION"),
+        "bytes": metadata.len(),
+        "modifiedNanos": modified.as_nanos().to_string(),
+    }))
+}
+
+/// Keeps the cache directory at or below `max_bytes`, evicting the least recently used entries.
+/// `keep` (the entry just written) is never evicted.
+fn prune_executed_cache(dir: &Path, keep: &Path, max_bytes: u64) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut files = Vec::new();
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.extension().and_then(|extension| extension.to_str()) != Some("json") {
+            continue;
+        }
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let modified = metadata.modified().unwrap_or(std::time::UNIX_EPOCH);
+        files.push((modified, path, metadata.len()));
+    }
+    files.sort_by(|left, right| right.0.cmp(&left.0).then_with(|| left.1.cmp(&right.1)));
+    let mut total = 0u64;
+    for (_, path, bytes) in files {
+        total = total.saturating_add(bytes);
+        if total > max_bytes && path != keep {
+            let _ = fs::remove_file(&path);
+        }
+    }
+}
+
+fn execution_cache_key(
+    context: &ProbeContext,
+    model_sha256: Option<&str>,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    expand_options: &dui_expand::ExpandOptions,
+) -> Option<(Value, String)> {
+    let artifact_root = context.artifact_root.canonicalize().ok()?;
+    let html = file_sha256(&context.html)?;
+    let bootstrap = context.bootstrap_js.as_deref().and_then(file_sha256);
+    let inputs_hash = inputs.map(|inputs| {
+        serde_json::to_vec(inputs)
+            .ok()
+            .map(|bytes| sha256_hex(&bytes))
+    });
+    let build = executable_identity()?;
+    let key = json!({
+        "format": 1,
+        "build": build,
+        "modelSha256": model_sha256,
+        "inputsSha256": inputs_hash,
+        "state": state,
+        "component": expand_options.component,
+        "expandOptionsSha256": sha256_hex(format!("{expand_options:?}").as_bytes()),
+        "artifactRoot": artifact_root,
+        "htmlSha256": html,
+        "bootstrapSha256": bootstrap,
+        "module": context.module,
+        "baseUrl": context.base_url,
+        "width": context.width,
+        "height": context.height,
+        "workerStateSha256": serde_json::to_vec(&context.state).ok().map(|bytes| sha256_hex(&bytes)),
+        "timeoutMs": context.timeout.as_millis(),
+        "memoryCapBytes": context.memory_cap_bytes,
+    });
+    let bytes = serde_json::to_vec(&key).ok()?;
+    Some((key, sha256_hex(&bytes)))
+}
+
+fn dependency_file_path(artifact_root: &Path, value: &str) -> Option<String> {
+    let path = PathBuf::from(value);
+    let path = if path.is_absolute() && path.exists() {
+        path
+    } else {
+        artifact_root.join(value.trim_start_matches('/'))
+    };
+    path.canonicalize()
+        .ok()
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+fn collect_execution_dependency_files(value: &Value, out: &mut std::collections::BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            for (key, child) in object {
+                if key == "file"
+                    && let Some(path) = child.as_str()
+                {
+                    out.insert(path.to_owned());
+                }
+                collect_execution_dependency_files(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                collect_execution_dependency_files(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn hash_execution_dependencies(
+    artifact_root: &Path,
+    paths: &std::collections::BTreeSet<String>,
+) -> Option<std::collections::BTreeMap<String, String>> {
+    let mut out = std::collections::BTreeMap::new();
+    for value in paths {
+        let path = dependency_file_path(artifact_root, value)?;
+        let digest = file_sha256(Path::new(&path))?;
+        out.insert(path, digest);
+    }
+    Some(out)
+}
+
+struct ExactJsonParser<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+}
+
+impl ExactJsonParser<'_> {
+    fn skip_ws(&mut self) {
+        while matches!(self.bytes.get(self.pos), Some(b' ' | b'\n' | b'\r' | b'\t')) {
+            self.pos += 1;
+        }
+    }
+
+    fn consume(&mut self, expected: u8) -> bool {
+        if self.bytes.get(self.pos) == Some(&expected) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect_bytes(&mut self, expected: &[u8]) -> bool {
+        if self.bytes.get(self.pos..self.pos + expected.len()) == Some(expected) {
+            self.pos += expected.len();
+            true
+        } else {
+            false
+        }
+    }
+
+    fn parse_value(&mut self, depth: usize) -> Option<Value> {
+        if depth == 0 {
+            return None;
+        }
+        self.skip_ws();
+        match self.bytes.get(self.pos)? {
+            b'{' => self.parse_object(depth - 1),
+            b'[' => self.parse_array(depth - 1),
+            b'"' => self.parse_string().map(Value::String),
+            b't' => self.expect_bytes(b"true").then_some(Value::Bool(true)),
+            b'f' => self.expect_bytes(b"false").then_some(Value::Bool(false)),
+            b'n' => self.expect_bytes(b"null").then_some(Value::Null),
+            b'-' | b'0'..=b'9' => self.parse_number().map(Value::Number),
+            _ => None,
+        }
+    }
+
+    fn parse_object(&mut self, depth: usize) -> Option<Value> {
+        if !self.consume(b'{') {
+            return None;
+        }
+        let mut object = Map::new();
+        self.skip_ws();
+        if self.consume(b'}') {
+            return Some(Value::Object(object));
+        }
+        loop {
+            self.skip_ws();
+            let key = self.parse_string()?;
+            self.skip_ws();
+            if !self.consume(b':') {
+                return None;
+            }
+            let value = self.parse_value(depth)?;
+            object.insert(key, value);
+            self.skip_ws();
+            if self.consume(b'}') {
+                return Some(Value::Object(object));
+            }
+            if !self.consume(b',') {
+                return None;
+            }
+        }
+    }
+
+    fn parse_array(&mut self, depth: usize) -> Option<Value> {
+        if !self.consume(b'[') {
+            return None;
+        }
+        let mut array = Vec::new();
+        self.skip_ws();
+        if self.consume(b']') {
+            return Some(Value::Array(array));
+        }
+        loop {
+            array.push(self.parse_value(depth)?);
+            self.skip_ws();
+            if self.consume(b']') {
+                return Some(Value::Array(array));
+            }
+            if !self.consume(b',') {
+                return None;
+            }
+        }
+    }
+
+    fn parse_hex4(&mut self) -> Option<u32> {
+        let digits = self.bytes.get(self.pos..self.pos + 4)?;
+        let mut value = 0_u32;
+        for digit in digits {
+            value = value * 16
+                + match digit {
+                    b'0'..=b'9' => u32::from(digit - b'0'),
+                    b'a'..=b'f' => u32::from(digit - b'a') + 10,
+                    b'A'..=b'F' => u32::from(digit - b'A') + 10,
+                    _ => return None,
+                };
+        }
+        self.pos += 4;
+        Some(value)
+    }
+
+    fn parse_string(&mut self) -> Option<String> {
+        if !self.consume(b'"') {
+            return None;
+        }
+        let mut out = String::new();
+        let mut segment_start = self.pos;
+        while self.pos < self.bytes.len() {
+            let byte = self.bytes[self.pos];
+            if byte == b'"' {
+                if segment_start < self.pos {
+                    out.push_str(std::str::from_utf8(&self.bytes[segment_start..self.pos]).ok()?);
+                }
+                self.pos += 1;
+                return Some(out);
+            }
+            if byte != b'\\' {
+                if byte < 0x20 {
+                    return None;
+                }
+                self.pos += 1;
+                continue;
+            }
+            if segment_start < self.pos {
+                out.push_str(std::str::from_utf8(&self.bytes[segment_start..self.pos]).ok()?);
+            }
+            self.pos += 1;
+            let escaped = *self.bytes.get(self.pos)?;
+            self.pos += 1;
+            match escaped {
+                b'"' => out.push('"'),
+                b'\\' => out.push('\\'),
+                b'/' => out.push('/'),
+                b'b' => out.push('\u{0008}'),
+                b'f' => out.push('\u{000c}'),
+                b'n' => out.push('\n'),
+                b'r' => out.push('\r'),
+                b't' => out.push('\t'),
+                b'u' => {
+                    let first = self.parse_hex4()?;
+                    let scalar = if (0xd800..0xdc00).contains(&first) {
+                        if !(self.consume(b'\\') && self.consume(b'u')) {
+                            return None;
+                        }
+                        let second = self.parse_hex4()?;
+                        if !(0xdc00..0xe000).contains(&second) {
+                            return None;
+                        }
+                        0x1_0000 + ((first - 0xd800) << 10) + (second - 0xdc00)
+                    } else if (0xdc00..0xe000).contains(&first) {
+                        return None;
+                    } else {
+                        first
+                    };
+                    out.push(char::from_u32(scalar)?);
+                }
+                _ => return None,
+            }
+            segment_start = self.pos;
+        }
+        None
+    }
+
+    fn parse_number(&mut self) -> Option<Number> {
+        let start = self.pos;
+        self.consume(b'-');
+        if self.consume(b'0') {
+            if matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                return None;
+            }
+        } else {
+            let digits_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == digits_start {
+                return None;
+            }
+        }
+        let mut floating = false;
+        if self.consume(b'.') {
+            floating = true;
+            let fraction_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == fraction_start {
+                return None;
+            }
+        }
+        if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
+            floating = true;
+            self.pos += 1;
+            if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            let exponent_start = self.pos;
+            while matches!(self.bytes.get(self.pos), Some(b'0'..=b'9')) {
+                self.pos += 1;
+            }
+            if self.pos == exponent_start {
+                return None;
+            }
+        }
+        let text = std::str::from_utf8(self.bytes.get(start..self.pos)?).ok()?;
+        if !floating {
+            let integer = if text.starts_with('-') {
+                text.parse::<i64>().ok().map(Number::from)
+            } else {
+                text.parse::<u64>().ok().map(Number::from)
+            };
+            if let Some(number) = integer {
+                return Some(number);
+            }
+        }
+        Number::from_f64(text.parse::<f64>().ok()?)
+    }
+}
+
+fn parse_exact_json_value(bytes: &[u8]) -> Option<Value> {
+    let mut parser = ExactJsonParser { bytes, pos: 0 };
+    let value = parser.parse_value(256)?;
+    parser.skip_ws();
+    (parser.pos == bytes.len()).then_some(value)
+}
+
+fn read_executed_cache(path: &Path, key: &Value) -> Option<ExecutedExpansionCacheEntry> {
+    let bytes = fs::read(path).ok()?;
+    let mut cached = parse_exact_json_value(&bytes)?;
+    let object = cached.as_object_mut()?;
+    if object.get("format").and_then(Value::as_u64) != Some(1) || object.get("key") != Some(key) {
+        return None;
+    }
+    let dependencies = serde_json::from_value(object.remove("dependencies")?).ok()?;
+    let execution_output = object.remove("execution_output")?;
+    if !execution_output.is_object() {
+        return None;
+    }
+    let mut expanded = object.remove("expanded")?;
+    let expanded_object = expanded.as_object_mut()?;
+    let expanded_model = expanded_object.remove("model")?;
+    let expand_report = expanded_object.remove("report")?;
+    if !expanded_model.is_object() || !expand_report.is_object() {
+        return None;
+    }
+    let entry = ExecutedExpansionCacheEntry {
+        expanded_model,
+        expand_report,
+        execution_output,
+        dependencies,
+    };
+    for (path, expected) in &entry.dependencies {
+        if file_sha256(Path::new(path)).as_deref() != Some(expected.as_str()) {
+            return None;
+        }
+    }
+    // Mark the entry as recently used so eviction removes colder entries first.
+    if let Ok(file) = fs::File::options().write(true).open(path) {
+        let _ = file.set_modified(std::time::SystemTime::now());
+    }
+    Some(entry)
+}
+
+fn write_executed_cache(
+    path: &Path,
+    key: &Value,
+    expanded: &dui_expand::ExpandedModel,
+    execution_output: &Value,
+    dependencies: &std::collections::BTreeMap<String, String>,
+) {
+    let entry = ExecutedExpansionCacheRef {
+        format: 1,
+        key,
+        expanded,
+        execution_output,
+        dependencies,
+    };
+    let Ok(bytes) = serde_json::to_vec(&entry) else {
+        return;
+    };
+    let Some(parent) = path.parent() else {
+        return;
+    };
+    if fs::create_dir_all(parent).is_err() {
+        return;
+    }
+    let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
+    if fs::write(&temporary, bytes).is_ok() {
+        if fs::rename(&temporary, path).is_ok() {
+            prune_executed_cache(parent, path, EXECUTED_CACHE_MAX_BYTES);
+        } else {
+            let _ = fs::remove_file(&temporary);
+        }
+    } else {
+        let _ = fs::remove_file(&temporary);
+    }
+}
+
+fn write_execution_report(path: Option<&Path>, report: &Value) -> Result<(), (u8, Value)> {
+    let Some(path) = path else {
+        return Ok(());
+    };
+    if let Some(parent) = path.parent()
+        && !parent.as_os_str().is_empty()
+    {
+        fs::create_dir_all(parent).map_err(|error| failure(3, &error.to_string()))?;
+    }
+    fs::write(
+        path,
+        serde_json::to_vec_pretty(report).map_err(|error| failure(3, &error.to_string()))?,
+    )
+    .map_err(|error| failure(3, &error.to_string()))
+}
+
+pub fn prepare_model(
+    model: &SourceModel,
+    model_path: &Path,
+    component: &str,
+    inputs: Option<&Value>,
+    state: Option<&str>,
+    width: Option<f64>,
+    height: Option<f64>,
+    model_sha256: Option<&str>,
+    options: &ExecuteOptions,
+    expand_options: Option<&dui_expand::ExpandOptions>,
+) -> Result<ExecutionPreparation, (u8, Value)> {
+    if !options.enabled {
+        return Ok(ExecutionPreparation {
+            model: model.clone(),
+            evidence: None,
+            failure: None,
+            expanded: None,
+        });
+    }
+    let fallback = |reason: String| ExecutionPreparation {
+        model: model.clone(),
+        evidence: None,
+        failure: Some(reason),
+        expanded: None,
+    };
+    let selected = match selected_state_name(inputs, state).or_else(|| state.map(str::to_owned)) {
+        Some(selected) => selected,
+        None if inputs.is_some() => {
+            return Ok(fallback(
+                "execution-input-missing: no selectable sourceInputs state".into(),
+            ));
+        }
+        None => "default".to_owned(),
+    };
+    if selected.starts_with("mock:") {
+        return Ok(fallback(
+            "execution-unavailable: synthetic internal-state mocks use the labelled static fallback".into(),
+        ));
+    }
+    let Some(project) = project_root_near_model(model_path) else {
+        return Ok(fallback(
+            "execution-input-missing: snapshot.json does not declare projectRoot".into(),
+        ));
+    };
+    let (_selected, _environment, execution) = execution_overlay(inputs, state);
+    let Some(artifact) =
+        discover_artifact_root(&project, &execution, options.artifact_root.as_deref())
+    else {
+        return Ok(fallback(
+            "execution-input-missing: no built client artifact root was found".into(),
+        ));
+    };
+    let base_url = execution_base_url(options, &execution, model, component);
+    let Some(html) = discover_html(
+        &project,
+        &artifact,
+        &execution,
+        options.html.as_deref(),
+        &base_url,
+    ) else {
+        return Ok(fallback(
+            "execution-input-missing: no HTML shell was found in the client build output".into(),
+        ));
+    };
+    let explicit_client_entry = options.module.is_some()
+        || execution.get("module").is_some()
+        || options.bootstrap_js.is_some()
+        || execution.get("bootstrapJs").is_some()
+        || execution.get("bootData").is_some();
+    let classification = classify_static_document(
+        model,
+        component,
+        &artifact,
+        &html,
+        &base_url,
+        explicit_client_entry,
+    );
+    if let DocumentClassification::UnsupportedStaticDocument(reason) = classification {
+        return Ok(fallback(format!("execution-input-missing: {reason}")));
+    }
+    let static_document = matches!(
+        classification,
+        DocumentClassification::StaticDocument { .. }
+    );
+    let module = if static_document {
+        None
+    } else {
+        let module = options
+            .module
+            .clone()
+            .or_else(|| {
+                execution
+                    .get("module")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
+            .or_else(|| module_from_html(&html))
+            .or_else(|| module_from_client_manifest(&artifact))
+            .or_else(|| discover_module(&artifact));
+        let Some(module) = module else {
+            return Ok(fallback(
+                "execution-input-missing: no built client entry was proven by the HTML shell, client manifest, or an unambiguous artifact".into(),
+            ));
+        };
+        if !module_inside_artifact(&artifact, &module) {
+            return Ok(fallback(
+                "execution-input-missing: the built client entry is outside the client artifact root"
+                    .into(),
+            ));
+        }
+        Some(module)
+    };
+    let (_state_name, mut worker_state) = worker_state(inputs, state);
+    if let Some(language) = options.language.as_deref()
+        && let Some(environment) = worker_state
+            .get_mut("environment")
+            .and_then(Value::as_object_mut)
+    {
+        environment.insert("language".into(), Value::String(language.to_owned()));
+    }
+    let timeout = Duration::from_millis(options.timeout_ms.unwrap_or(10_000).max(1));
+    let memory = options
+        .memory_mebibytes
+        .unwrap_or(512)
+        .clamp(64, 512)
+        .saturating_mul(1024 * 1024);
+    let context = ProbeContext {
+        artifact_root: artifact,
+        html,
+        module,
+        project_root: project.clone(),
+        base_url: base_url.clone(),
+        width: width.unwrap_or(1440.0).round().max(1.0) as u32,
+        height: height.unwrap_or(920.0).round().max(1.0) as u32,
+        state: worker_state,
+        bootstrap_js: options.bootstrap_js.clone().or_else(|| {
+            execution
+                .get("bootstrapJs")
+                .and_then(Value::as_str)
+                .map(|path| path_in_project(&project, path))
+        }),
+        static_document,
+        timeout,
+        memory_cap_bytes: memory,
+    };
+    let executed_cache = expand_options
+        .and_then(|expand_options| {
+            execution_cache_key(&context, model_sha256, inputs, state, expand_options)
+        })
+        .and_then(|(key, key_hash)| executed_cache_path(&key_hash).map(|path| (key, path)));
+    if let Some((key, path)) = executed_cache.as_ref()
+        && let Some(entry) = read_executed_cache(path, key)
+    {
+        write_execution_report(options.report_path.as_deref(), &entry.execution_output)?;
+        return Ok(ExecutionPreparation {
+            model: model.clone(),
+            evidence: entry.execution_output.get("metrics").cloned(),
+            failure: None,
+            expanded: Some(PreparedExpansion::Cached {
+                model: entry.expanded_model,
+                report: entry.expand_report,
+            }),
+        });
+    }
+    let mut execution_dependencies = std::collections::BTreeSet::new();
+    if let Some(module) = context.module.as_ref() {
+        execution_dependencies.insert(module.clone());
+    }
+    execution_dependencies.insert(context.html.to_string_lossy().into_owned());
+    if let Some(bootstrap) = context.bootstrap_js.as_ref() {
+        execution_dependencies.insert(bootstrap.to_string_lossy().into_owned());
+    }
+    let (mut execution_output, mut executed_model) =
+        match execute_probe(&context, model, component, None) {
+            Ok(success) => success,
+            Err(error) => {
+                return Ok(fallback(error));
+            }
+        };
+    collect_execution_dependency_files(&execution_output, &mut execution_dependencies);
+
+    let mut final_expanded = None;
+    if let Some(expand_options) = expand_options {
+        let feedback_directory =
+            tempfile::tempdir().map_err(|error| failure(3, &error.to_string()))?;
+        let feedback_path = feedback_directory.path().join("measurements.json");
+        let layout_width = expand_options
+            .viewport
+            .map(|viewport| viewport.width)
+            .unwrap_or_else(|| width.unwrap_or(1440.0));
+        let layout_height = expand_options
+            .viewport
+            .and_then(|viewport| viewport.height)
+            .unwrap_or_else(|| height.unwrap_or(920.0));
+        let mut input_boxes: Option<Value> = None;
+        let mut input_round = 0u32;
+        let mut rounds = Vec::new();
+        let mut converged = false;
+        let mut stop_reason = None;
+        for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let reads = measurement_read_evidence(&execution_output);
+            let read_count = reads
+                .get("count")
+                .and_then(Value::as_u64)
+                .unwrap_or_default();
+            let expanded = match dui_expand::expand_model(&executed_model, expand_options) {
+                Ok(expanded) => expanded,
+                Err(error) => {
+                    rounds.push(json!({
+                        "round": round,
+                        "measurementInputRound": input_round,
+                        "measurementReads": reads,
+                        "layoutError": format!("expansion-unavailable: {error}"),
+                    }));
+                    stop_reason = Some(format!("expansion-unavailable: {error}"));
+                    break;
+                }
+            };
+            let feedback_model = annotated_feedback_model(&expanded.model, model_path);
+            let feedback = match measurement_feedback(
+                &feedback_model,
+                component,
+                layout_width,
+                layout_height,
+                expand_options.root_font_size,
+            ) {
+                Ok(feedback) => feedback,
+                Err(error) => {
+                    rounds.push(json!({
+                        "round": round,
+                        "measurementInputRound": input_round,
+                        "measurementReads": reads,
+                        "layoutError": error,
+                    }));
+                    stop_reason = Some(error);
+                    final_expanded = Some(expanded);
+                    break;
+                }
+            };
+            let boxes = feedback_boxes(&feedback);
+            let fixed_point = read_count == 0
+                || input_boxes.as_ref() == Some(&boxes)
+                || (input_boxes.is_none() && empty_measurement_input(Some(&boxes)));
+            rounds.push(json!({
+                "round": round,
+                "measurementInputRound": input_round,
+                "measurementReads": reads,
+                "knownBoxes": feedback.get("counts").and_then(|counts| counts.get("known")).cloned().unwrap_or(json!(0)),
+                "unresolvedMeasurements": feedback.get("counts").and_then(|counts| counts.get("unresolved")).cloned().unwrap_or(json!(0)),
+                "fixedPoint": fixed_point,
+            }));
+            final_expanded = Some(expanded);
+            if fixed_point {
+                converged = true;
+                break;
+            }
+            if round == LAYOUT_BRIDGE_MAX_ROUNDS {
+                break;
+            }
+            let mut next_feedback = feedback;
+            next_feedback["round"] = json!(round);
+            let bytes = serde_json::to_vec(&next_feedback)
+                .map_err(|error| failure(3, &error.to_string()))?;
+            fs::write(&feedback_path, bytes).map_err(|error| failure(3, &error.to_string()))?;
+            input_boxes = Some(boxes);
+            input_round = round;
+            match execute_probe(&context, model, component, Some(feedback_path.clone())) {
+                Ok((next_output, next_model)) => {
+                    collect_execution_dependency_files(&next_output, &mut execution_dependencies);
+                    execution_output = next_output;
+                    executed_model = next_model;
+                }
+                Err(error) => {
+                    return Ok(fallback(error));
+                }
+            }
+        }
+        let bridge = json!({
+            "measurer": "dui-layout deterministic text measurer",
+            "maxRounds": LAYOUT_BRIDGE_MAX_ROUNDS,
+            "converged": converged,
+            "stopReason": stop_reason,
+            "rounds": rounds,
+        });
+        execution_output["layoutBridge"] = bridge.clone();
+        if let Some(metrics) = execution_output
+            .get_mut("metrics")
+            .and_then(Value::as_object_mut)
+        {
+            metrics.insert("layoutBridge".into(), bridge);
+        }
+    }
+
+    if let (Some((key, path)), Some(expanded)) = (executed_cache.as_ref(), final_expanded.as_ref())
+        && let Some(dependencies) =
+            hash_execution_dependencies(&context.artifact_root, &execution_dependencies)
+    {
+        write_executed_cache(path, key, expanded, &execution_output, &dependencies);
+    }
+    write_execution_report(options.report_path.as_deref(), &execution_output)?;
+    Ok(ExecutionPreparation {
+        model: executed_model,
+        evidence: execution_output.get("metrics").cloned(),
+        failure: None,
+        expanded: final_expanded.map(PreparedExpansion::Expanded),
+    })
+}
+
+pub fn label_fallback(expanded_model: &mut Value, reason: &str) {
+    if !expanded_model
+        .get("diagnostics")
+        .is_some_and(Value::is_array)
+    {
+        expanded_model["diagnostics"] = json!([]);
+    }
+    if let Some(diagnostics) = expanded_model
+        .get_mut("diagnostics")
+        .and_then(Value::as_array_mut)
+    {
+        diagnostics.push(json!({
+            "code":"execution-failed",
+            "message":format!("{reason}; static expansion used as the labelled fallback")
+        }));
+    }
+}
+
+pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
+    if !expanded_model
+        .get("diagnostics")
+        .is_some_and(Value::is_array)
+    {
+        expanded_model["diagnostics"] = json!([]);
+    }
+    let _ = evidence;
+    let detail = "execution completed with deterministic runtime inputs";
+    if let Some(diagnostics) = expanded_model
+        .get_mut("diagnostics")
+        .and_then(Value::as_array_mut)
+    {
+        diagnostics.push(json!({
+            "code":"browserless-execution-evidence",
+            "message":detail,
+        }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn exact_json_parser_preserves_float_bits() {
+        let input = r#"{"escaped":"a\n\uD83D\uDE00","float":0.9793420045906657,"integer":42}"#;
+        let Some(value) = parse_exact_json_value(input.as_bytes()) else {
+            panic!("cache json parses")
+        };
+        assert_eq!(
+            value["float"].as_f64().map(f64::to_bits),
+            Some(0x3fef56c50b2a1c99)
+        );
+        assert_eq!(value["escaped"].as_str(), Some("a\n😀"));
+        assert_eq!(value["integer"].as_u64(), Some(42));
+    }
+
+    #[test]
+    fn executed_cache_identity_names_the_running_build() {
+        let Some(identity) = executable_identity() else {
+            panic!("the test executable has metadata")
+        };
+        assert_eq!(identity["duiVersion"].as_str(), Some(env!("DUI_VERSION")));
+        assert!(identity["bytes"].as_u64().is_some_and(|bytes| bytes > 0));
+        assert!(identity["modifiedNanos"].as_str().is_some());
+    }
+
+    #[test]
+    fn executed_cache_prune_evicts_least_recently_used_entries() {
+        let Ok(dir) = tempfile::tempdir() else {
+            panic!("temporary directory")
+        };
+        let base = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let mut paths = Vec::new();
+        for (index, name) in ["old", "middle", "new"].iter().enumerate() {
+            let path = dir.path().join(format!("{name}.json"));
+            let Ok(file) = fs::File::create(&path) else {
+                panic!("cache entry")
+            };
+            let Ok(()) = file.set_len(10) else {
+                panic!("cache entry size")
+            };
+            let Ok(()) = file.set_modified(base + Duration::from_secs(index as u64)) else {
+                panic!("cache entry time")
+            };
+            paths.push(path);
+        }
+        let other = dir.path().join("note.txt");
+        let Ok(()) = fs::write(&other, vec![0u8; 100]) else {
+            panic!("non-cache file")
+        };
+        // The oldest entry is the one just written: it is kept even though it is the oldest.
+        prune_executed_cache(dir.path(), &paths[0], 15);
+        assert!(paths[0].exists());
+        assert!(!paths[1].exists());
+        assert!(paths[2].exists());
+        assert!(other.exists());
+    }
+
+    #[test]
+    fn url_rewriting_is_limited_to_the_execution_origin() {
+        assert_eq!(
+            rewrite_url_value("https://dui.local/images/a.png", "https://dui.local/"),
+            "/images/a.png"
+        );
+        assert_eq!(
+            rewrite_url_value("https://example.invalid/images/a.png", "https://dui.local/"),
+            "https://example.invalid/images/a.png"
+        );
+    }
+
+    #[test]
+    fn state_layers_default_under_the_declared_state_and_reads_execution_overlay() {
+        let inputs = json!({
+            "defaultState":"anonymous",
+            "states":{
+                "default":{"environment":{"storage":{"theme":"dark"},"resources":{"https://dui.local/a":"failed"}},"execution":{"storage":{"lang":"ko"}}},
+                "anonymous":{"environment":{"resources":{"https://dui.local/b":{"body":{"ok":true}}}},"execution":{"url":"/login","bootData":{"hydration":{"x":1}}}}
+            }
+        });
+        let (_selected, _environment, execution) = execution_overlay(Some(&inputs), None);
+        assert_eq!(execution.get("url"), Some(&json!("/login")));
+        let (_name, state) = worker_state(Some(&inputs), None);
+        assert_eq!(state["environment"]["storage"]["theme"], json!("dark"));
+        assert_eq!(state["environment"]["storage"]["lang"], json!("ko"));
+        assert_eq!(state["hydration"], json!({"x":1}));
+    }
+}

@@ -1,0 +1,35 @@
+English | [简体中文](../zh-CN/render-web.md) | [한국어](../ko/render-web.md)
+
+# Web render adapter (dui 0.4)
+
+`adapters/render-web` is the dui 0.4 G3 adapter for the `web` platform. It reads a schema-v1 source model and draws that model as DOM and CSS. It does not extract a model from web source code and does not use the v0.3 approximate renderer, `--built-css`, `apps/canvas`, or the #502 measurement path.
+
+`color: inherit` is preserved as a real CSS inheritance declaration when the model has no proven parent colour. The rendered child therefore uses the parent element's used fallback colour rather than a UA override such as a link or button colour; the child remains marked unresolved because the missing parent declaration is still unknown. Proven document `color` declarations initialize that inheritance chain.
+
+## Renderer
+
+The official renderer for this platform column is Google Chrome. The check harness records the exact Chrome version and machine environment in `rules/render/web.json`. Fixtures are captured headlessly at device scale factor 1 in 390×844 and 1440×920 viewports. Chrome is used here because it is the web platform renderer; this path is separate from the #502 comparison path.
+
+## Proof model
+
+Each generated fixture is validated by `dui-core` through the small Rust validator in `adapters/render-web/model-validator`. The DOM renderer in `src/browser.ts` then renders the model in Chrome. For every viewport the harness captures a PNG through the Chrome DevTools Protocol and compares the adapter output with an independent static HTML reference region. Colour comparisons allow a maximum RGB channel difference of 2; geometry is compared exactly at capture scale. Conditional, role, layer, motion, token, inherited, unresolved-placeholder, length-unit, grid-track, and transform fixtures add the interaction or environment input needed by the cell.
+
+A PNG file by itself is not proof. The checked command is the proof entry point and is recorded per cell in `rules/render/web.json`.
+
+## Commands
+
+```sh
+npm --prefix adapters/render-web run generate
+npm --prefix adapters/render-web run check
+npm --prefix adapters/render-web run check:cell -- style.width=length:px
+```
+
+`generate` derives the complete cell list from `schemas/source-model.v1.schema.json` and the acceptance mirror in `src/cells.ts`, writes fixtures under `adapters/render-web/fixtures`, and regenerates `rules/render/web.json`. `check` validates every fixture, validates the column against `rules/render/schema.json`, verifies that the column has every cell exactly once, renders supported cells in Chrome, and evaluates their pixel assertions.
+
+The validator crate is intentionally outside the root Cargo workspace and has its own lock file. The TypeScript package also has its own lock file; dependency versions are exact and represented in `dependency-catalog.json`.
+
+## Coverage notes
+
+The adapter implements platform semantics itself where the web has no single native API: neutral flex/grid mapping, dot patterns, the five-part shadow fields, `sp` lengths with the fixture font scale, ordered transform operations, `lineSpacing`, layer order, roles, conditional declarations, and motion triggers/easings. Unresolved values are drawn as labelled placeholders. They are proven as placeholders rather than treated as native property support.
+
+Image fitting/declared aspect ratio and hit testing remain outside the 0.4 cell list pending the maintainer decision recorded in the design notes.

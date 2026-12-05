@@ -1,0 +1,94 @@
+[
+  {
+    "key": "shadcn-admin",
+    "projectId": "oss-shadcn-admin",
+    "project": "satnaing/shadcn-admin",
+    "branch": "MIT · React 19 + Vite 8",
+    "version": "★ 16.9k · TanStack Router",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "astrowind",
+    "projectId": "oss-astrowind",
+    "project": "onwidget/astrowind",
+    "branch": "MIT · Astro 7 + Tailwind v4",
+    "version": "★ 6.1k · Landing Kit",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "astro-paper",
+    "projectId": "oss-astro-paper",
+    "project": "satnaing/astro-paper",
+    "branch": "MIT · Astro 7 + Pagefind",
+    "version": "★ 5.2k · Editorial Blog",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "next-shadcn-admin",
+    "projectId": "oss-next-shadcn-admin",
+    "project": "arhamkhnz/next-shadcn-admin-dashboard",
+    "branch": "MIT · Next.js 16 + Base UI",
+    "version": "★ 3.3k · App Router",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "shadcn-store",
+    "projectId": "oss-shadcn-store",
+    "project": "shadcnstore/shadcn-dashboard-landing-template",
+    "branch": "MIT · Next.js 16 + Base UI",
+    "version": "★ 1.3k · Landing + Admin",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "shadcn-vue-admin",
+    "projectId": "oss-shadcn-vue-admin",
+    "project": "Whbbit1999/shadcn-vue-admin",
+    "branch": "MIT · Vue 3.5 + Vite 8",
+    "version": "★ 501 · shadcn-vue",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "dui-site",
+    "projectId": "oss-dui-site",
+    "project": "de-novo/dui (dui.sh)",
+    "branch": "Apache-2.0 · Zero-dep HTML",
+    "version": "Current capture",
+    "diffWith": [
+      "dui-site-baseline"
+    ],
+    "liveAvailable": false
+  },
+  {
+    "key": "dui-site-baseline",
+    "projectId": "oss-dui-site",
+    "project": "de-novo/dui (dui.sh)",
+    "branch": "Apache-2.0 · Zero-dep HTML",
+    "version": "Baseline capture",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "native-source-preview",
+    "projectId": "oss-native-source-preview",
+    "project": "SwiftUI & Compose (native captures)",
+    "branch": "Apache-2.0 · Swift 6 + Kotlin 2",
+    "version": "iPhone simulator + Android emulator",
+    "diffWith": [],
+    "liveAvailable": false
+  },
+  {
+    "key": "home-assistant-ios",
+    "projectId": "oss-home-assistant-ios",
+    "project": "home-assistant/iOS (SwiftUI)",
+    "branch": "Apache-2.0 · 5c5ad97",
+    "version": "Index store map + simulator capture",
+    "diffWith": [],
+    "liveAvailable": false
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "component": "fixture#Component",
+  "root": {
+    "children": [
+      {
+        "height": 34.80078125,
+        "id": "dui-expand/placeholder",
+        "kind": "placeholder",
+        "tag": "div",
+        "width": 260.0,
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "height": 10.0,
+        "id": "dui-expand/after",
+        "kind": "element",
+        "tag": "div",
+        "width": 20.0,
+        "x": 0.0,
+        "y": 34.80078125
+      }
+    ],
+    "height": 44.80078125,
+    "id": "dui-expand/root",
+    "kind": "element",
+    "tag": "main",
+    "width": 260.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "viewport": {
+    "height": 844.0,
+    "width": 390.0
+  }
+}

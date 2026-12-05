@@ -24,10 +24,28 @@ pub(crate) fn home_dir() -> Result<PathBuf, Error> {
     root()
 }
 
+pub(crate) const DEFAULT_MAP_RUNS_TO_KEEP: usize = 20;
+pub(crate) const MAP_RUNS_TO_KEEP_ENV: &str = "DUI_MAP_RUNS_TO_KEEP";
+
+fn configured_map_runs_to_keep() -> Result<usize, Error> {
+    let Some(raw) = env::var_os(MAP_RUNS_TO_KEEP_ENV) else {
+        return Ok(DEFAULT_MAP_RUNS_TO_KEEP);
+    };
+    raw.to_str()
+        .and_then(|value| value.parse::<usize>().ok())
+        .ok_or_else(|| {
+            failure(
+                2,
+                &format!("{MAP_RUNS_TO_KEEP_ENV} must be a non-negative integer"),
+            )
+        })
+}
+
 pub(crate) fn prune(max_bytes: Option<u64>) -> Reply {
     let home = root()?;
+    let keep = configured_map_runs_to_keep()?;
     let (mut store, _) = crate::sqlite_store::SqliteStore::open(&home).map_err(io)?;
-    store.prune(max_bytes).map_err(io)
+    store.prune(max_bytes, keep).map_err(io)
 }
 
 fn root() -> Result<PathBuf, Error> {
@@ -512,6 +530,14 @@ pub(crate) fn import_run(
                 .unwrap_or(env!("CARGO_PKG_VERSION"))
                 .to_owned(),
             versions,
+            language: report["language"].as_str().map(str::to_owned),
+            language_source: serde_json::from_value(
+                report
+                    .get("languageSource")
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!("unknown")),
+            )
+            .ok(),
         },
         source_files,
     );

@@ -1,307 +1,16 @@
 //! Resolve supported style declarations from an explicitly supplied, already bundled author stylesheet.
-use super::{P, V, modules, shorthand, spacing, uniform_gap};
+use super::{P, V, gap_shorthand, modules, shorthand, uniform_gap};
 use crate::syntax::{File, children, first};
 use dui_core::source_model as m;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
 use tree_sitter::Node as Ast;
 
-// Each supported property uses the same value parser as a source stylesheet.
-const DIRECT: &[(&str, P)] = &[
-    ("order", P::Order),
-    ("text-align", P::TextAlign),
-    ("border-collapse", P::BorderCollapse),
-    ("vertical-align", P::VerticalAlign),
-    ("text-transform", P::TextTransform),
-    ("white-space", P::WhiteSpace),
-    ("backdrop-filter", P::BackdropBlur),
-    ("border-style", P::BorderStyle),
-    ("border-top-width", P::BorderTopWidth),
-    ("border-top-color", P::BorderTopColor),
-    ("border-top-style", P::BorderTopStyle),
-    ("border-right-width", P::BorderRightWidth),
-    ("border-right-color", P::BorderRightColor),
-    ("border-right-style", P::BorderRightStyle),
-    ("border-bottom-width", P::BorderBottomWidth),
-    ("border-bottom-color", P::BorderBottomColor),
-    ("border-bottom-style", P::BorderBottomStyle),
-    ("border-left-width", P::BorderLeftWidth),
-    ("border-left-color", P::BorderLeftColor),
-    ("border-left-style", P::BorderLeftStyle),
-    ("position", P::Position),
-    ("top", P::Top),
-    ("right", P::Right),
-    ("bottom", P::Bottom),
-    ("left", P::Left),
-    ("z-index", P::ZIndex),
-    ("background-image", P::DotRadius),
-    ("background-image", P::DotColor),
-    ("background-size", P::TileWidth),
-    ("background-size", P::TileHeight),
-    ("box-shadow", P::BoxShadow),
-    ("box-shadow", P::ShadowX),
-    ("box-shadow", P::ShadowY),
-    ("box-shadow", P::ShadowBlur),
-    ("box-shadow", P::ShadowSpread),
-    ("box-shadow", P::ShadowColor),
-    ("border-top-left-radius", P::BorderTopLeftRadius),
-    ("border-top-right-radius", P::BorderTopRightRadius),
-    ("border-bottom-right-radius", P::BorderBottomRightRadius),
-    ("border-bottom-left-radius", P::BorderBottomLeftRadius),
-    ("display", P::Display),
-    ("grid-template-columns", P::GridColumnMinimum),
-    ("overflow-x", P::OverflowX),
-    ("gap", P::Gap),
-    ("row-gap", P::RowGap),
-    ("column-gap", P::ColumnGap),
-    ("flex-shrink", P::Shrink),
-    ("flex-basis", P::FlexBasis),
-    ("color", P::Color),
-    ("background-color", P::Background),
-    ("border-color", P::BorderColor),
-    ("border-width", P::BorderWidth),
-    ("border-radius", P::BorderRadius),
-    ("opacity", P::Opacity),
-    ("font-family", P::FontFamily),
-    ("text-decoration-line", P::TextDecorationLine),
-    ("font-size", P::FontSize),
-    ("font-weight", P::FontWeight),
-    ("line-height", P::LineHeight),
-    ("letter-spacing", P::LetterSpacing),
-    ("width", P::Width),
-    ("height", P::Height),
-    ("min-width", P::MinWidth),
-    ("max-width", P::MaxWidth),
-    ("min-height", P::MinHeight),
-    ("max-height", P::MaxHeight),
-    ("flex-direction", P::Direction),
-    ("align-items", P::AlignItems),
-    ("justify-content", P::JustifyContent),
-    ("flex-wrap", P::Wrap),
-    ("flex-grow", P::Grow),
-    ("padding-top", P::PaddingTop),
-    ("padding-bottom", P::PaddingBottom),
-    ("padding-inline-start", P::PaddingStart),
-    ("padding-inline-end", P::PaddingEnd),
-    ("margin-top", P::MarginTop),
-    ("margin-bottom", P::MarginBottom),
-    ("margin-inline-start", P::MarginStart),
-    ("margin-inline-end", P::MarginEnd),
-];
-
-fn flex_basis(raw: &str) -> Option<V> {
-    if matches!(
-        raw,
-        "auto" | "min-content" | "max-content" | "content" | "fit-content"
-    ) {
-        return Some(V::Keyword { value: raw.into() });
-    }
-    super::size_value(P::Width, raw).filter(|v| matches!(v, V::Length { .. } | V::Clamp { .. }))
-}
-
-const BORDER_STYLES: &[&str] = &[
-    "none", "hidden", "dotted", "dashed", "solid", "double", "groove", "ridge", "inset", "outset",
-];
-const EDGES: &[(&str, [P; 3])] = &[
-    (
-        "border-top",
-        [P::BorderTopWidth, P::BorderTopColor, P::BorderTopStyle],
-    ),
-    (
-        "border-right",
-        [
-            P::BorderRightWidth,
-            P::BorderRightColor,
-            P::BorderRightStyle,
-        ],
-    ),
-    (
-        "border-bottom",
-        [
-            P::BorderBottomWidth,
-            P::BorderBottomColor,
-            P::BorderBottomStyle,
-        ],
-    ),
-    (
-        "border-left",
-        [P::BorderLeftWidth, P::BorderLeftColor, P::BorderLeftStyle],
-    ),
-];
-fn edge_properties(name: &str) -> Option<Vec<P>> {
-    let general = [P::BorderWidth, P::BorderColor, P::BorderStyle];
-    let part = match name {
-        "border" => None,
-        "border-width" => Some(0),
-        "border-color" => Some(1),
-        "border-style" => Some(2),
-        _ => {
-            for (side, props) in EDGES {
-                if name == *side {
-                    return Some(general.into_iter().chain(*props).collect());
-                }
-                if let Some(suffix) = name.strip_prefix(side) {
-                    let i = match suffix {
-                        "-width" => 0,
-                        "-color" => 1,
-                        "-style" => 2,
-                        _ => continue,
-                    };
-                    return Some(vec![general[i], props[i]]);
-                }
-            }
-            return None;
-        }
-    };
-    Some(match part {
-        None => general
-            .into_iter()
-            .chain(EDGES.iter().flat_map(|(_, props)| *props))
-            .collect(),
-        Some(i) => std::iter::once(general[i])
-            .chain(EDGES.iter().map(|(_, props)| props[i]))
-            .collect(),
-    })
-}
-
-fn alpha_mix(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
-    let mut args = raw
-        .strip_prefix("color-mix(")?
-        .strip_suffix(')')?
-        .split(',')
-        .map(str::trim);
-    if !matches!(args.next()?, "in srgb" | "in oklab" | "in oklch") {
-        return None;
-    }
-    let (base, weight) = args.next()?.rsplit_once(' ')?;
-    if args.next()? != "transparent" || args.next().is_some() {
-        return None;
-    }
-    let fraction = weight.strip_suffix('%')?.parse::<f64>().ok()? / 100.;
-    if !(0.0..=1.0).contains(&fraction) {
-        return None;
-    }
-    let base = if let Some(key) = base.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
-        vars.get(key)?.as_ref()?
-    } else {
-        base
-    };
-    let V::Color { value } = super::color(base)? else {
-        return None;
-    };
-    super::with_alpha(&value, fraction)
-}
-fn css_words(raw: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut start = None;
-    let mut depth = 0usize;
-    for (index, c) in raw.char_indices() {
-        match c {
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            c if c.is_ascii_whitespace() && depth == 0 => {
-                if let Some(from) = start.take() {
-                    out.push(&raw[from..index]);
-                }
-            }
-            _ => {}
-        }
-        if !c.is_ascii_whitespace() && start.is_none() {
-            start = Some(index);
-        }
-    }
-    if let Some(from) = start {
-        out.push(&raw[from..]);
-    }
-    out
-}
-
-fn four_sides(raw: &str) -> Option<[&str; 4]> {
-    let tokens = css_words(raw);
-    match tokens.as_slice() {
-        [a] => Some([a, a, a, a]),
-        [a, b] => Some([a, b, a, b]),
-        [a, b, c] => Some([a, b, c, b]),
-        [a, b, c, d] => Some([a, b, c, d]),
-        _ => None,
-    }
-}
-fn affected(name: &str) -> Vec<P> {
-    match name {
-        "gap" | "grid-gap" => return vec![P::Gap, P::RowGap, P::ColumnGap],
-        "row-gap" | "grid-row-gap" => return vec![P::Gap, P::RowGap],
-        "column-gap" | "grid-column-gap" => return vec![P::Gap, P::ColumnGap],
-        _ => {}
-    }
-    match name {
-        "background-image" => return vec![P::DotColor, P::DotRadius],
-        "background-size" => return vec![P::TileWidth, P::TileHeight],
-        "box-shadow" => {
-            return vec![P::BoxShadow];
-        }
-        "inset" => return vec![P::Top, P::Right, P::Bottom, P::Left],
-        "border-radius" => {
-            return vec![
-                P::BorderRadius,
-                P::BorderTopLeftRadius,
-                P::BorderTopRightRadius,
-                P::BorderBottomRightRadius,
-                P::BorderBottomLeftRadius,
-            ];
-        }
-        _ => {}
-    }
-    if name.starts_with("border-")
-        && name.ends_with("-radius")
-        && let Some((_, corner)) = DIRECT
-            .iter()
-            .find(|(css, _)| *css == name && *css != "border-radius")
-    {
-        return vec![P::BorderRadius, *corner];
-    }
-    if let Some(edges) = edge_properties(name) {
-        return edges;
-    }
-    if let Some(props) = spacing(name) {
-        return props.to_vec();
-    }
-    if let Some((_, prop)) = DIRECT.iter().find(|(css, _)| *css == name) {
-        return vec![*prop];
-    }
-    match name {
-        "overflow" => vec![P::OverflowX],
-        "background" => vec![
-            P::Background,
-            P::DotRadius,
-            P::DotColor,
-            P::TileWidth,
-            P::TileHeight,
-        ],
-        "border" | "border-top" | "border-bottom" | "border-left" | "border-right"
-        | "border-inline" | "border-block" => vec![P::BorderWidth, P::BorderColor],
-        "text-decoration" => vec![P::TextDecorationLine],
-        "font" => vec![P::FontSize, P::LineHeight, P::FontFamily, P::FontWeight],
-        "flex" => vec![P::Grow, P::Shrink, P::FlexBasis],
-        "flex-flow" => vec![P::Direction, P::Wrap],
-        "place-items" => vec![P::AlignItems],
-        "place-content" => vec![P::JustifyContent],
-        "padding-block" | "padding-block-start" | "padding-block-end" => {
-            vec![P::PaddingTop, P::PaddingBottom]
-        }
-        "padding-left" | "padding-right" => vec![P::PaddingStart, P::PaddingEnd],
-        "margin-block" | "margin-block-start" | "margin-block-end" => {
-            vec![P::MarginTop, P::MarginBottom]
-        }
-        "margin-left" | "margin-right" => vec![P::MarginStart, P::MarginEnd],
-        "inline-size" | "block-size" => vec![P::Width, P::Height],
-        "min-inline-size" | "min-block-size" => vec![P::MinWidth, P::MinHeight],
-        "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
-        "all" => DIRECT.iter().map(|(_, p)| *p).collect(),
-        n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
-        n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
-        n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
-        _ => vec![],
-    }
-}
+pub(crate) use dui_css::candidate::intern_candidate_set;
+pub(crate) use dui_css::evaluation::*;
+pub(crate) use dui_css::properties::*;
+pub(crate) use dui_css::value::css_ident;
 
 struct Rule<'a> {
     selectors: &'a str,
@@ -311,8 +20,117 @@ struct Rule<'a> {
     name: &'a str,
     important: bool,
     value: &'a str,
+    fill_context: Option<String>,
     theme_sensitive: bool,
     source: m::StyleSource,
+    cascade_order: usize,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct RegisteredVar<'a> {
+    initial_value: Option<&'a str>,
+    inherits: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CustomOutcome<'a> {
+    Missing,
+    Value(&'a str),
+    Unknown,
+}
+
+type CascadeRank = (bool, usize, u32, usize);
+
+fn cascade_rank(rule: &Rule<'_>, specificity: u32) -> CascadeRank {
+    // Cascade layers reverse their order for important declarations. Unlayered important
+    // declarations are consequently below every layered important declaration, while
+    // unlayered normal declarations remain above every layered normal declaration.
+    let layer = if rule.important {
+        usize::MAX.saturating_sub(rule.layer.saturating_add(1))
+    } else {
+        rule.layer
+    };
+    (rule.important, layer, specificity, rule.cascade_order)
+}
+
+fn tied_best_value_conflict<T: Copy + PartialEq>(items: &[(CascadeRank, T)]) -> bool {
+    let Some(best) = items.iter().map(|(rank, _)| *rank).max() else {
+        return false;
+    };
+    let mut tied = items
+        .iter()
+        .filter(|(rank, _)| *rank == best)
+        .map(|(_, value)| *value);
+    let Some(first) = tied.next() else {
+        return false;
+    };
+    tied.any(|value| value != first)
+}
+
+fn tied_best_rule_conflict(items: &[(CascadeRank, &Rule<'_>)]) -> bool {
+    let Some(best) = items.iter().map(|(rank, _)| *rank).max() else {
+        return false;
+    };
+    let mut tied = items
+        .iter()
+        .filter(|(rank, _)| *rank == best)
+        .map(|(_, rule)| rule.value);
+    let Some(first) = tied.next() else {
+        return false;
+    };
+    tied.any(|value| value != first)
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum ConditionState {
+    Yes,
+    No,
+    Maybe,
+}
+
+fn condition_state(
+    when: Option<&m::Condition>,
+    scheme: Option<m::ColorScheme>,
+    width: Option<u32>,
+) -> ConditionState {
+    let Some(when) = when else {
+        return ConditionState::Yes;
+    };
+    if when.interaction.is_some() || when.expr.is_some() || when.equals.is_some() {
+        return ConditionState::Maybe;
+    }
+    let mut state = ConditionState::Yes;
+    if let Some(required) = when.color_scheme {
+        match scheme {
+            Some(current) if current == required => {}
+            Some(_) => return ConditionState::No,
+            None => state = ConditionState::Maybe,
+        }
+    }
+    let width_matches = |boundary: m::Length, maximum: bool| {
+        let Some(width) = width else {
+            return None;
+        };
+        if boundary.unit != m::LengthUnit::Px {
+            return None;
+        }
+        let width = width as f64;
+        Some(if maximum {
+            width <= boundary.value
+        } else {
+            width >= boundary.value
+        })
+    };
+    for (boundary, maximum) in [(&when.min_width, false), (&when.max_width, true)] {
+        if let Some(boundary) = boundary {
+            match width_matches(boundary.clone(), maximum) {
+                Some(true) => {}
+                Some(false) => return ConditionState::No,
+                None => state = ConditionState::Maybe,
+            }
+        }
+    }
+    state
 }
 
 #[derive(Clone, Copy, Default)]
@@ -322,9 +140,12 @@ pub(crate) struct ThemeClasses {
 }
 
 pub(crate) struct Sheet<'a> {
+    cascade: super::cascade::CascadeTable,
     complete_bundle: bool,
+    diagnostics: Vec<m::Diagnostic>,
     display_classes: Vec<m::ClassDisplay>,
     evaluate_width: bool,
+    viewport_width: Option<u32>,
     document_vars: BTreeMap<&'a str, Option<&'a str>>,
     root_key: Option<String>,
     root_value: Option<String>,
@@ -337,7 +158,7 @@ pub(crate) struct Sheet<'a> {
     custom_rules: BTreeMap<&'a str, Vec<Rule<'a>>>,
     custom_class_rules: BTreeMap<&'a str, BTreeMap<String, Vec<usize>>>,
     custom_general_rules: BTreeMap<&'a str, Vec<usize>>,
-    registered_vars: BTreeMap<&'a str, &'a str>,
+    registered_vars: BTreeMap<&'a str, RegisteredVar<'a>>,
     selectors: BTreeMap<&'a str, Vec<Selector<'a>>>,
     // Only a unique, unconditional document-root definition can be inherited here.
     vars: BTreeMap<&'a str, Option<&'a str>>,
@@ -406,6 +227,44 @@ fn references_dependent_var(raw: &str, dependent: &BTreeSet<String>) -> bool {
     raw.contains("var(") && names.is_empty()
 }
 
+fn css_escape_len(text: &str, start: usize) -> usize {
+    let rest = &text[start..];
+    if !rest.starts_with('\\') {
+        return 0;
+    }
+    let Some(first) = rest[1..].chars().next() else {
+        return 1;
+    };
+    if matches!(first, '\n' | '\r' | '\x0c') {
+        return 1;
+    }
+    if !first.is_ascii_hexdigit() {
+        return 1 + first.len_utf8();
+    }
+    let mut len = 1;
+    let mut digits = 0;
+    for c in rest[1..].chars() {
+        if digits == 6 || !c.is_ascii_hexdigit() {
+            break;
+        }
+        len += c.len_utf8();
+        digits += 1;
+    }
+    let tail = &rest[len..];
+    let mut chars = tail.chars();
+    match chars.next() {
+        Some('\r') => {
+            len += 1;
+            if chars.next() == Some('\n') {
+                len += 1;
+            }
+        }
+        Some(c) if c.is_ascii_whitespace() => len += c.len_utf8(),
+        _ => {}
+    }
+    len
+}
+
 fn strip_selector_wrapper(mut selector: &str) -> &str {
     loop {
         let trimmed = selector.trim();
@@ -418,20 +277,23 @@ fn strip_selector_wrapper(mut selector: &str) -> &str {
             return trimmed;
         };
         let mut depth = 0usize;
-        let mut escaped = false;
         let mut top_level_comma = false;
-        for c in inner.chars() {
-            if escaped {
-                escaped = false;
+        let mut index = 0;
+        while index < inner.len() {
+            if inner.as_bytes()[index] == b'\\' {
+                index += css_escape_len(inner, index);
                 continue;
             }
+            let Some(c) = inner[index..].chars().next() else {
+                break;
+            };
             match c {
-                '\\' => escaped = true,
-                '(' => depth += 1,
-                ')' => depth = depth.saturating_sub(1),
+                '(' | '[' => depth += 1,
+                ')' | ']' => depth = depth.saturating_sub(1),
                 ',' if depth == 0 => top_level_comma = true,
                 _ => {}
             }
+            index += c.len_utf8();
         }
         if top_level_comma {
             return trimmed;
@@ -443,24 +305,27 @@ fn strip_selector_wrapper(mut selector: &str) -> &str {
 fn split_context_selector(selector: &str) -> Option<(&str, &str)> {
     let selector = strip_selector_wrapper(selector);
     let mut depth = 0usize;
-    let mut escaped = false;
     let mut direct = None;
     let mut whitespace = None;
-    for (index, c) in selector.char_indices() {
-        if escaped {
-            escaped = false;
+    let mut index = 0;
+    while index < selector.len() {
+        if selector.as_bytes()[index] == b'\\' {
+            index += css_escape_len(selector, index);
             continue;
         }
+        let Some(c) = selector[index..].chars().next() else {
+            break;
+        };
         match c {
-            '\\' => escaped = true,
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.saturating_sub(1),
             '>' if depth == 0 && direct.is_none() => direct = Some(index),
             c if depth == 0 && c.is_ascii_whitespace() && direct.is_none() => {
                 whitespace.get_or_insert(index);
             }
             _ => {}
         }
+        index += c.len_utf8();
     }
     if let Some(index) = direct {
         let ancestor = selector[..index].trim();
@@ -503,7 +368,7 @@ impl Subject<'_> {
             Self::PseudoElement => true,
             Self::Tag(tag) => !tag.eq_ignore_ascii_case(&el.tag),
             Self::Class(class) => {
-                !spread && classes.is_some_and(|s| !s.split_ascii_whitespace().any(|v| v == class))
+                classes.is_some_and(|s| !s.split_ascii_whitespace().any(|v| v == class))
             }
             Self::Attribute(key) => !spread && !el.props.contains_key(*key),
             Self::Id(id) => {
@@ -538,21 +403,7 @@ fn subject<'a>(file: &'a File, node: Ast<'_>) -> Subject<'a> {
                 let raw = file.text(n);
                 let condition = match (node.kind(), n.kind()) {
                     ("class_selector", "class_name") => {
-                        let mut class = String::new();
-                        let mut chars = raw.chars();
-                        while let Some(c) = chars.next() {
-                            if c == '\\' {
-                                let Some(escaped) =
-                                    chars.next().filter(|c| c.is_ascii_punctuation())
-                                else {
-                                    return Subject::Unknown;
-                                };
-                                class.push(escaped);
-                            } else {
-                                class.push(c);
-                            }
-                        }
-                        Subject::Class(class)
+                        css_ident(raw).map_or(Subject::Unknown, Subject::Class)
                     }
                     ("attribute_selector", "attribute_name")
                         if raw.starts_with("data-") && ident(raw) =>
@@ -560,6 +411,11 @@ fn subject<'a>(file: &'a File, node: Ast<'_>) -> Subject<'a> {
                         Subject::Attribute(raw)
                     }
                     ("id_selector", "id_name") if ident(raw) => Subject::Id(raw),
+                    ("pseudo_class_selector", "class_name")
+                        if matches!(raw, "before" | "after" | "first-line" | "first-letter") =>
+                    {
+                        Subject::PseudoElement
+                    }
                     ("pseudo_class_selector", "arguments")
                         if n.prev_named_sibling()
                             .is_some_and(|name| matches!(file.text(name), "is" | "where")) =>
@@ -606,21 +462,337 @@ fn ident(s: &str) -> bool {
 // error. These remain inside an intact rule; conditions stay unknown and values are parsed
 // from source. A genuinely broken rule or declaration still rejects the sheet.
 fn structural_error(f: &File, root: Ast<'_>) -> bool {
+    fn is_css_ident_start(c: char) -> bool {
+        c.is_ascii_alphabetic()
+            || c == '_'
+            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
+    }
+    fn is_css_ident_char(c: char) -> bool {
+        c.is_ascii_alphanumeric()
+            || matches!(c, '-' | '_')
+            || (!c.is_ascii() && !c.is_whitespace() && !c.is_control())
+    }
+    fn is_css_ident(s: &str) -> bool {
+        let rest = if let Some(rest) = s.strip_prefix("--") {
+            return !rest.is_empty() && rest.chars().all(is_css_ident_char);
+        } else if let Some(rest) = s.strip_prefix('-') {
+            rest
+        } else {
+            s
+        };
+        let mut chars = rest.chars();
+        chars.next().is_some_and(is_css_ident_start) && chars.all(is_css_ident_char)
+    }
+    fn is_container_name(s: &str) -> bool {
+        is_css_ident(s)
+            && !s.eq_ignore_ascii_case("none")
+            && !s.eq_ignore_ascii_case("and")
+            && !s.eq_ignore_ascii_case("or")
+            && !s.eq_ignore_ascii_case("not")
+    }
+    fn parse_format_after(src: &str, mut pos: usize) -> Option<(usize, usize)> {
+        let bytes = src.as_bytes();
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        if !src.get(pos..pos + 7)?.eq_ignore_ascii_case("format(") {
+            return None;
+        }
+        let fmt_open = pos + 6;
+        pos += 7;
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        let quote = *bytes.get(pos)?;
+        if !matches!(quote, b'"' | b'\'') {
+            return None;
+        }
+        pos += 1;
+        let content_start = pos;
+        let mut escaped = false;
+        while pos < bytes.len() {
+            let b = bytes[pos];
+            if escaped {
+                escaped = false;
+            } else if b == b'\\' {
+                escaped = true;
+            } else if b == quote {
+                break;
+            } else if matches!(b, b'\n' | b'\r') {
+                return None;
+            }
+            pos += 1;
+        }
+        if pos >= bytes.len() || bytes[pos] != quote || pos == content_start {
+            return None;
+        }
+        pos += 1;
+        while pos < bytes.len() && bytes[pos].is_ascii_whitespace() {
+            pos += 1;
+        }
+        if bytes.get(pos) != Some(&b')') {
+            return None;
+        }
+        Some((fmt_open, pos))
+    }
+    fn unquoted_url_error(f: &File, n: Ast<'_>, parent: Ast<'_>) -> bool {
+        let (decl, full_end, in_block) = match parent.kind() {
+            "declaration" => {
+                let mut end = parent.end_byte();
+                if let Some(next) = parent.next_sibling()
+                    && next.is_error()
+                    && f.text(next) == ")"
+                    && f.src[parent.end_byte()..next.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    end = next.end_byte();
+                }
+                (parent, end, false)
+            }
+            "binary_expression" => {
+                let Some(gp) = parent.parent().filter(|p| p.kind() == "declaration") else {
+                    return false;
+                };
+                let mut end = gp.end_byte();
+                if let Some(next) = gp.next_sibling()
+                    && next.is_error()
+                    && f.text(next) == ")"
+                    && f.src[gp.end_byte()..next.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    end = next.end_byte();
+                }
+                (gp, end, false)
+            }
+            "block" if f.text(n) == ")" => {
+                let Some(prev) = n.prev_sibling() else {
+                    return false;
+                };
+                if prev.kind() != "declaration"
+                    || !f.src[prev.end_byte()..n.start_byte()]
+                        .bytes()
+                        .all(|b| b.is_ascii_whitespace())
+                {
+                    return false;
+                }
+                (prev, n.end_byte(), true)
+            }
+            _ => return false,
+        };
+        let Some(value_start) = decl
+            .children(&mut decl.walk())
+            .find(|c| c.kind() == ":")
+            .map(|c| c.end_byte())
+        else {
+            return false;
+        };
+        let slice = &f.src[..full_end];
+        let bytes = slice.as_bytes();
+        let mut pos = value_start;
+        while pos < full_end {
+            match bytes[pos] {
+                b'"' | b'\'' => {
+                    let quote = bytes[pos];
+                    pos += 1;
+                    let mut escaped = false;
+                    while pos < full_end {
+                        let b = bytes[pos];
+                        if escaped {
+                            escaped = false;
+                        } else if b == b'\\' {
+                            escaped = true;
+                        } else if b == quote {
+                            pos += 1;
+                            break;
+                        }
+                        pos += 1;
+                    }
+                    continue;
+                }
+                b'/' if bytes.get(pos + 1) == Some(&b'*') => {
+                    pos += 2;
+                    while pos + 1 < full_end && !(bytes[pos] == b'*' && bytes[pos + 1] == b'/') {
+                        pos += 1;
+                    }
+                    pos = (pos + 2).min(full_end);
+                    continue;
+                }
+                _ => {}
+            }
+            let boundary = pos == value_start
+                || !(bytes[pos - 1].is_ascii_alphanumeric()
+                    || matches!(bytes[pos - 1], b'-' | b'_')
+                    || !bytes[pos - 1].is_ascii());
+            if boundary
+                && slice
+                    .get(pos..pos + 4)
+                    .is_some_and(|head| head.eq_ignore_ascii_case("url("))
+            {
+                let url_open = pos + 3;
+                let mut cursor = pos + 4;
+                while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
+                    cursor += 1;
+                }
+                if cursor < full_end && !matches!(bytes[cursor], b'"' | b'\'') {
+                    let body_start = cursor;
+                    while let Some(c) = slice[cursor..].chars().next() {
+                        if c.is_control()
+                            || c.is_whitespace()
+                            || matches!(c, '"' | '\'' | '(' | ')' | '\\' | '{' | '}' | ';')
+                        {
+                            break;
+                        }
+                        cursor += c.len_utf8();
+                    }
+                    let body_end = cursor;
+                    while cursor < full_end && bytes[cursor].is_ascii_whitespace() {
+                        cursor += 1;
+                    }
+                    if body_end > body_start && bytes.get(cursor) == Some(&b')') {
+                        let url_close = cursor;
+                        let fmt = parse_format_after(slice, url_close + 1);
+                        let start = n.start_byte();
+                        let end = n.end_byte();
+                        if in_block {
+                            let closing = fmt.map_or(url_close, |(_, fmt_close)| fmt_close);
+                            if start == closing && end == closing + 1 {
+                                return true;
+                            }
+                        } else if (start == url_open && end <= url_close)
+                            || (start == url_close && end == url_close + 1)
+                            || fmt.is_some_and(|(fmt_open, fmt_close)| {
+                                (start == url_close && end == fmt_open + 1)
+                                    || (start == fmt_close && end == fmt_close + 1)
+                            })
+                        {
+                            return true;
+                        }
+                        pos = fmt.map_or(url_close + 1, |(_, fmt_close)| fmt_close + 1);
+                        continue;
+                    }
+                }
+            }
+            pos += 1;
+        }
+        false
+    }
+    fn is_escaped_not_attr_open(text: &str) -> bool {
+        let Some((head, rest)) = text.split_at_checked(5) else {
+            return false;
+        };
+        if !head.eq_ignore_ascii_case("not([") {
+            return false;
+        }
+        ["*=", "^=", "$=", "~=", "|=", "="]
+            .into_iter()
+            .find_map(|op| rest.strip_suffix(op))
+            .is_some_and(is_css_ident)
+    }
+    fn is_escaped_not_attr_selector(f: &File, pseudo: Ast<'_>) -> bool {
+        if pseudo.kind() != "pseudo_class_selector" {
+            return false;
+        }
+        let count = pseudo.child_count();
+        if count < 3 {
+            return false;
+        }
+        let (Some(colon), Some(open), Some(val)) = (
+            pseudo.child(count - 3),
+            pseudo.child(count - 2),
+            pseudo.child(count - 1),
+        ) else {
+            return false;
+        };
+        if colon.kind() != ":" || !open.is_error() || val.is_error() || val.is_missing() {
+            return false;
+        }
+        if open.end_byte() != val.start_byte() {
+            return false;
+        }
+        let val_text = f.text(val);
+        is_escaped_not_attr_open(f.text(open))
+            && !val_text.is_empty()
+            && val_text.contains('\\')
+            && !val_text.contains(['{', '}', ';', '[', ']', '(', ')'])
+            && f.src[val.end_byte()..]
+                .trim_start_matches(|c: char| c.is_ascii_whitespace())
+                .starts_with("])")
+    }
     fn recoverable(f: &File, n: Ast<'_>) -> bool {
         if !n.is_error() {
             return false;
         }
+        let Some(parent) = n.parent() else {
+            return false;
+        };
         let text = f.text(n);
-        match n.parent().map(|p| p.kind()) {
-            Some("parenthesized_query") => {
+        match parent.kind() {
+            "parenthesized_query" => {
                 !text.contains(['{', '}', ';'])
                     && (text.starts_with("<=")
                         || text.starts_with(">=")
                         || text.starts_with('<')
                         || text.starts_with('>'))
             }
-            Some("arguments") => text == ",",
-            Some("at_rule") => text.starts_with("content ") && !text.contains(['{', '}', ';']),
+            "arguments" => text == ",",
+            "at_rule" => {
+                !text.contains(['{', '}', ';'])
+                    && (text.starts_with("content ")
+                        || parent.child(0).is_some_and(|kw| {
+                            kw.kind() == "at_keyword"
+                                && f.text(kw).eq_ignore_ascii_case("@container")
+                                && n.prev_sibling().is_some_and(|prev| prev.id() == kw.id())
+                        }) && is_container_name(text)
+                            && f.src[n.end_byte()..].starts_with(|c: char| c.is_ascii_whitespace())
+                            && n.next_sibling()
+                                .is_some_and(|next| next.kind().ends_with("_query")))
+            }
+            "declaration" | "binary_expression" | "block" => unquoted_url_error(f, n, parent),
+            "attribute_selector" => {
+                matches!(text, "i" | "I" | "s" | "S")
+                    && n.next_sibling()
+                        .is_some_and(|next| next.kind() == "]" && !next.is_missing())
+                    && n.prev_sibling().is_some_and(|prev| {
+                        matches!(prev.kind(), "plain_value" | "string_value")
+                            && !prev.is_missing()
+                            && prev.prev_sibling().is_some_and(|op| {
+                                matches!(op.kind(), "=" | "~=" | "|=" | "^=" | "$=" | "*=")
+                            })
+                    })
+            }
+            "pseudo_class_selector" => {
+                let count = parent.child_count();
+                count >= 3
+                    && parent
+                        .child(count - 2)
+                        .is_some_and(|open| open.id() == n.id())
+                    && is_escaped_not_attr_selector(f, parent)
+            }
+            "rule_set"
+            | "selectors"
+            | "descendant_selector"
+            | "child_selector"
+            | "sibling_selector"
+            | "adjacent_sibling_selector"
+                if text == "])" =>
+            {
+                let Some(mut cur) = n.prev_sibling() else {
+                    return false;
+                };
+                while cur.kind() != "pseudo_class_selector" {
+                    let Some(last) = cur.child_count().checked_sub(1).and_then(|i| cur.child(i))
+                    else {
+                        return false;
+                    };
+                    cur = last;
+                }
+                f.src[cur.end_byte()..n.start_byte()]
+                    .bytes()
+                    .all(|b| b.is_ascii_whitespace())
+                    && is_escaped_not_attr_selector(f, cur)
+            }
             _ => false,
         }
     }
@@ -640,754 +812,108 @@ fn structural_error(f: &File, root: Ast<'_>) -> bool {
     false
 }
 
-// Resolve a single pixel width constraint. Other media conditions keep their uncertainty.
-fn width_query(raw: &str, width: u32) -> Option<bool> {
-    // Minifiers also emit strict ranges as the negation of an inclusive range.
-    let raw = raw.trim();
-    let (query, negate) = raw
-        .strip_prefix("not all and ")
-        .map_or((raw, false), |q| (q.trim(), true));
-    let feature = query.strip_prefix('(')?.strip_suffix(')')?.trim();
-    let (op, length) = if let Some((name, length)) = feature.split_once(':') {
-        let op = match name.trim() {
-            "min-width" => ">=",
-            "max-width" => "<=",
-            "width" => "=",
-            _ => return None,
-        };
-        (op, length)
-    } else {
-        let range = feature.strip_prefix("width")?.trim_start();
-        [">=", "<=", ">", "<", "="]
-            .into_iter()
-            .find_map(|op| Some((op, range.strip_prefix(op)?)))?
-    };
-    let length = length.trim();
-    let scale = if length.ends_with("rem") || length.ends_with("em") {
-        16.
-    } else {
-        1.
-    };
-    let threshold = length
-        .strip_suffix("px")
-        .or_else(|| length.strip_suffix("rem"))
-        .or_else(|| length.strip_suffix("em"))
-        .or_else(|| (length == "0").then_some(length))?
-        .parse::<f64>()
-        .ok()
-        .filter(|v| v.is_finite() && *v >= 0.)?
-        * scale;
-    let width = f64::from(width);
-    let matched = match op {
-        ">=" => width >= threshold,
-        "<=" => width <= threshold,
-        ">" => width > threshold,
-        "<" => width < threshold,
-        _ => width == threshold,
-    };
-    Some(matched != negate)
-}
-
-fn merge_width_condition(base: Option<&m::Condition>, next: m::Condition) -> m::Condition {
-    let mut out = base.cloned().unwrap_or(m::Condition {
-        min_width: None,
-        max_width: None,
-        interaction: None,
-        color_scheme: None,
-        expr: None,
-        equals: None,
-    });
-    if let Some(width) = next.min_width {
-        out.min_width = Some(match out.min_width {
-            Some(current) if current.value >= width.value => current,
-            _ => width,
-        });
-    }
-    if let Some(width) = next.max_width {
-        out.max_width = Some(match out.max_width {
-            Some(current) if current.value <= width.value => current,
-            _ => width,
-        });
-    }
-    if out.color_scheme.is_none() {
-        out.color_scheme = next.color_scheme;
-    }
-    out
-}
-
-fn color_scheme_condition(raw: &str) -> Option<m::Condition> {
-    let feature = raw.trim().strip_prefix('(')?.strip_suffix(')')?.trim();
-    let (name, value) = feature.split_once(':')?;
-    if name.trim() != "prefers-color-scheme" {
-        return None;
-    }
-    let color_scheme = match value.trim() {
-        "dark" => m::ColorScheme::Dark,
-        "light" => m::ColorScheme::Light,
-        _ => return None,
-    };
-    Some(m::Condition {
-        min_width: None,
-        max_width: None,
-        interaction: None,
-        color_scheme: Some(color_scheme),
-        expr: None,
-        equals: None,
-    })
-}
-
-/// Parse a width-only media feature into the model's viewport condition. Unsupported logic stays
-/// uncertain; units remain symbolic so the renderer evaluates them against each logical card.
-pub(crate) fn width_condition(raw: &str) -> Option<m::Condition> {
-    let raw = raw.trim();
-    if raw.starts_with("not all and ") {
-        return None;
-    }
-    let feature = raw.strip_prefix('(')?.strip_suffix(')')?.trim();
-    let mut min_width = None;
-    let mut max_width = None;
-    if let Some((name, value)) = feature.split_once(':') {
-        let super::V::Length { value, unit } = super::length(value.trim())? else {
-            return None;
-        };
-        if value < 0.
-            || !matches!(
-                unit,
-                m::LengthUnit::Px | m::LengthUnit::Rem | m::LengthUnit::Em
-            )
-        {
-            return None;
-        }
-        let width = Some(m::Length { value, unit });
-        (min_width, max_width) = match name.trim() {
-            "min-width" => (width, None),
-            "max-width" => (None, width),
-            _ => return None,
-        };
-    } else if let Some(range) = feature.strip_prefix("width") {
-        let range = range.trim_start();
-        let (op, raw_length) = [">=", "<=", ">", "<", "="]
-            .into_iter()
-            .find_map(|op| Some((op, range.strip_prefix(op)?)))?;
-        let super::V::Length { mut value, unit } = super::length(raw_length.trim())? else {
-            return None;
-        };
-        if value < 0.
-            || !matches!(
-                unit,
-                m::LengthUnit::Px | m::LengthUnit::Rem | m::LengthUnit::Em
-            )
-        {
-            return None;
-        }
-        // v1 has inclusive width bounds only. Move strict bounds by the least representable
-        // epsilon; this preserves integer CSS-pixel boundary behavior such as 767/768/769
-        // while keeping the uncertainty-first representation for unknown widths.
-        match op {
-            ">=" => min_width = Some(m::Length { value, unit }),
-            "<=" => max_width = Some(m::Length { value, unit }),
-            ">" => {
-                value = value.next_up();
-                min_width = Some(m::Length { value, unit });
-            }
-            "<" => {
-                value = value.next_down();
-                max_width = Some(m::Length { value, unit });
-            }
-            "=" => {
-                min_width = Some(m::Length { value, unit });
-                max_width = Some(m::Length { value, unit });
-            }
-            _ => return None,
-        }
-    } else {
-        return None;
-    }
-    Some(m::Condition {
-        min_width,
-        max_width,
-        interaction: None,
-        color_scheme: None,
-        expr: None,
-        equals: None,
-    })
-}
-
-fn split_var_inner(inner: &str) -> Option<(&str, Option<&str>)> {
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, c) in inner.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            ',' if depth == 0 => {
-                return Some((inner[..index].trim(), Some(inner[index + 1..].trim())));
-            }
-            _ => {}
-        }
-    }
-    (quote.is_none()).then_some((inner.trim(), None))
-}
-
-fn split_var_argument(raw: &str) -> Option<(&str, Option<&str>)> {
-    let inner = raw.strip_prefix("var(")?.strip_suffix(')')?;
-    split_var_inner(inner)
-}
-
-/// Resolve one whole var() reference, preferring the custom property and using its fallback
-/// only when the property is absent or uncertain. Nested fallbacks remain source text, never guesses.
-fn resolved_var<'a>(
-    raw: &'a str,
-    vars: &BTreeMap<&'a str, Option<&'a str>>,
-    depth: usize,
-) -> Option<&'a str> {
-    if depth >= 8 {
-        return None;
-    }
-    let (name, fallback) = split_var_argument(raw)?;
-    if let Some(value) = vars.get(name).copied().flatten() {
-        // Theme variables commonly alias another variable (`--default-font-family:
-        // var(--font-sans)`). Follow that chain; a cycle or unknown link stays unresolved.
-        return if value.starts_with("var(") {
-            resolved_var(value, vars, depth + 1)
-        } else {
-            Some(value)
-        };
-    }
-    let fallback = fallback?;
-    if fallback.starts_with("var(") {
-        resolved_var(fallback, vars, depth + 1)
-    } else {
-        Some(fallback)
-    }
-}
-
-fn resolved_value_text<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str>>) -> &'a str {
-    if raw.starts_with("var(") {
-        resolved_var(raw, vars, 0).unwrap_or(raw)
-    } else {
-        raw
-    }
-}
-
-fn resolve_embedded_vars(
-    raw: &str,
-    vars: &BTreeMap<&str, Option<&str>>,
-    depth: usize,
-) -> Option<String> {
-    if depth >= 8 {
-        return None;
-    }
-    let mut out = String::new();
-    let mut pos = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    while pos < raw.len() {
-        let c = raw[pos..].chars().next()?;
-        if let Some(mark) = quote {
-            out.push(c);
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == mark {
-                quote = None;
-            }
-            pos += c.len_utf8();
-            continue;
-        }
-        if raw[pos..].starts_with("var(") {
-            let inner_start = pos + 4;
-            let mut cursor = inner_start;
-            let mut nesting = 1usize;
-            let mut inner_quote = None;
-            let mut inner_escaped = false;
-            let mut end = None;
-            while cursor < raw.len() {
-                let inner = raw[cursor..].chars().next()?;
-                if inner_escaped {
-                    inner_escaped = false;
-                } else if inner == '\\' {
-                    inner_escaped = true;
-                } else if let Some(mark) = inner_quote {
-                    if inner == mark {
-                        inner_quote = None;
-                    }
-                } else {
-                    match inner {
-                        '"' | '\'' => inner_quote = Some(inner),
-                        '(' => nesting += 1,
-                        ')' => {
-                            nesting = nesting.saturating_sub(1);
-                            if nesting == 0 {
-                                end = Some(cursor);
-                                break;
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                cursor += inner.len_utf8();
-            }
-            let end = end?;
-            let (name, fallback) = split_var_inner(&raw[inner_start..end])?;
-            let replacement = match vars.get(name).copied().flatten() {
-                Some(value) => value,
-                None => fallback?,
-            };
-            out.push_str(&resolve_embedded_vars(replacement, vars, depth + 1)?);
-            pos = end + 1;
-            continue;
-        }
-        if c == '"' || c == '\'' {
-            quote = Some(c);
-        }
-        out.push(c);
-        pos += c.len_utf8();
-    }
-    (quote.is_none()).then_some(out)
-}
-
-/// Resolve variables inside a box-shadow value. Tailwind-style custom properties set to the
-/// CSS-wide `initial` keyword are absent for this purpose when a var() fallback exists: an
-/// unregistered custom property has no usable initial value, and registered defaults that do
-/// exist are already present as ordinary declarations in the bundled reset.
-fn resolve_shadow_vars(
-    raw: &str,
-    vars: &BTreeMap<&str, Option<&str>>,
-    depth: usize,
-) -> Option<String> {
-    if depth >= 8 {
-        return None;
-    }
-    let mut out = String::new();
-    let mut pos = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    while pos < raw.len() {
-        let c = raw[pos..].chars().next()?;
-        if let Some(mark) = quote {
-            out.push(c);
-            if escaped {
-                escaped = false;
-            } else if c == '\\' {
-                escaped = true;
-            } else if c == mark {
-                quote = None;
-            }
-            pos += c.len_utf8();
-            continue;
-        }
-        if raw[pos..].starts_with("var(") {
-            let inner_start = pos + 4;
-            let mut cursor = inner_start;
-            let mut nesting = 1usize;
-            let mut inner_quote = None;
-            let mut inner_escaped = false;
-            let mut end = None;
-            while cursor < raw.len() {
-                let inner = raw[cursor..].chars().next()?;
-                if inner_escaped {
-                    inner_escaped = false;
-                } else if inner == '\\' {
-                    inner_escaped = true;
-                } else if let Some(mark) = inner_quote {
-                    if inner == mark {
-                        inner_quote = None;
-                    }
-                } else {
-                    match inner {
-                        '"' | '\'' => inner_quote = Some(inner),
-                        '(' => nesting += 1,
-                        ')' => {
-                            nesting = nesting.saturating_sub(1);
-                            if nesting == 0 {
-                                end = Some(cursor);
-                                break;
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                cursor += inner.len_utf8();
-            }
-            let end = end?;
-            let (name, fallback) = split_var_inner(&raw[inner_start..end])?;
-            let defined = vars.get(name).copied().flatten();
-            let replacement = match defined {
-                Some("initial") => fallback?,
-                Some(value) => value,
-                None => fallback?,
-            };
-            out.push_str(&resolve_shadow_vars(replacement, vars, depth + 1)?);
-            pos = end + 1;
-            continue;
-        }
-        if c == '"' || c == '\'' {
-            quote = Some(c);
-        }
-        out.push(c);
-        pos += c.len_utf8();
-    }
-    (quote.is_none()).then_some(out)
-}
-
-fn split_top_level(raw: &str, delimiter: char) -> Option<Vec<&str>> {
-    let mut out = Vec::new();
-    let mut start = 0usize;
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, c) in raw.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            c if c == delimiter && depth == 0 => {
-                out.push(raw[start..index].trim());
-                start = index + c.len_utf8();
-            }
-            _ => {}
-        }
-    }
-    if quote.is_some() || depth != 0 {
-        return None;
-    }
-    out.push(raw[start..].trim());
-    Some(out)
-}
-
-fn shadow_color(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<String> {
-    if raw.eq_ignore_ascii_case("currentcolor") {
-        return Some("currentcolor".into());
-    }
-    if raw.eq_ignore_ascii_case("transparent") {
-        return Some("#00000000".into());
-    }
-    let parsed = if raw.starts_with("color-mix(") {
-        alpha_mix(raw, vars)
-    } else {
-        super::color(raw)
-    }?;
-    let V::Color { value } = parsed else {
-        return None;
-    };
-    Some(value)
-}
-
-fn shadow_length(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<m::Length> {
-    let value = model_length(P::ShadowX, raw, vars)?;
-    let V::Length { value, unit } = value else {
-        return None;
-    };
-    (unit != m::LengthUnit::Percent && value.is_finite()).then_some(m::Length { value, unit })
-}
-
-fn canonical_length(length: m::Length) -> String {
-    let mut number = format!("{:.6}", length.value);
-    while number.contains('.') && number.ends_with('0') {
-        number.pop();
-    }
-    if number.ends_with('.') {
-        number.pop();
-    }
-    if number == "-0" {
-        number = "0".into();
-    }
-    let unit = match length.unit {
-        m::LengthUnit::Px => "px",
-        m::LengthUnit::Rem => "rem",
-        m::LengthUnit::Em => "em",
-        m::LengthUnit::Pt => "pt",
-        m::LengthUnit::Dp => "px",
-        m::LengthUnit::Vw => "vw",
-        m::LengthUnit::Vh => "vh",
-        m::LengthUnit::Svw => "svw",
-        m::LengthUnit::Svh => "svh",
-        m::LengthUnit::Lvw => "lvw",
-        m::LengthUnit::Lvh => "lvh",
-        m::LengthUnit::Dvw => "dvw",
-        m::LengthUnit::Dvh => "dvh",
-        m::LengthUnit::Vmin => "vmin",
-        m::LengthUnit::Vmax => "vmax",
-        m::LengthUnit::Percent => "%",
-    };
-    number + unit
-}
-
-/// Parse the complete CSS box-shadow list after resolving custom properties. Unknown grammar
-/// makes the whole property unresolved; dropping a layer or guessing a color would invent pixels.
-fn parse_box_shadow(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<String> {
-    let resolved = resolve_shadow_vars(raw, vars, 0)?;
-    let resolved = resolved.trim();
-    if resolved.eq_ignore_ascii_case("none") {
-        return Some("none".into());
-    }
-    let layers = split_top_level(resolved, ',')?;
-    if layers.is_empty() || layers.len() > 32 || layers.iter().any(|layer| layer.is_empty()) {
-        return None;
-    }
-    let mut serialized = Vec::new();
-    for layer in layers {
-        let mut inset = false;
-        let mut color = None;
-        let mut lengths = Vec::new();
-        for token in css_words(layer) {
-            if token.eq_ignore_ascii_case("inset") && !inset {
-                inset = true;
-                continue;
-            }
-            if color.is_none()
-                && lengths.len() < 2
-                && let Some(parsed) = shadow_color(token, vars)
-            {
-                color = Some(parsed);
-                continue;
-            }
-            if color.is_none()
-                && !token
-                    .bytes()
-                    .next()
-                    .is_some_and(|b| b.is_ascii_digit() || b == b'-' || b == b'+')
-                && let Some(parsed) = shadow_color(token, vars)
-            {
-                color = Some(parsed);
-                continue;
-            }
-            lengths.push(shadow_length(token, vars)?);
-        }
-        if !(2..=4).contains(&lengths.len()) {
-            return None;
-        }
-        while lengths.len() < 4 {
-            lengths.push(m::Length {
-                value: 0.,
-                unit: m::LengthUnit::Px,
-            });
-        }
-        if lengths[2].value < 0. {
-            return None;
-        }
-        if lengths[3].value == 0. && lengths[2].value == 0. {
-            lengths.truncate(2);
-        } else if lengths[3].value == 0. {
-            lengths.truncate(3);
-        }
-        let mut parts = Vec::new();
-        if inset {
-            parts.push("inset".into());
-        }
-        parts.extend(lengths.into_iter().map(canonical_length));
-        if let Some(color) = color {
-            parts.push(color);
-        }
-        serialized.push(parts.join(" "));
-    }
-    Some(serialized.join(", "))
-}
-
-fn valid_font_family(part: &str) -> bool {
-    let part = part.trim();
-    if part.is_empty() {
-        return false;
-    }
-    let mut chars = part.char_indices();
-    let Some((_, mark @ ('"' | '\''))) = chars.next() else {
-        return !part.chars().any(|c| {
-            c.is_control() || matches!(c, ',' | ';' | '{' | '}' | '(' | ')' | '"' | '\'')
-        });
-    };
-    let mut escaped = false;
-    for (index, c) in chars {
-        if escaped {
-            escaped = false;
-        } else if c == '\\' {
-            escaped = true;
-        } else if c == mark {
-            return part[index + c.len_utf8()..].trim().is_empty();
-        }
-    }
-    false
-}
-
-fn valid_font_family_list(raw: &str) -> bool {
-    let mut parts = 0usize;
-    let mut start = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    let mut valid = true;
-    for (index, c) in raw.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            ',' => {
-                parts += 1;
-                valid = valid && valid_font_family(&raw[start..index]);
-                start = index + 1;
-            }
-            _ => {}
-        }
-    }
-    quote.is_none() && valid && valid_font_family(&raw[start..]) && parts + 1 > 0
-}
-
-fn font_family_value(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<V> {
-    let resolved = resolve_embedded_vars(raw, vars, 0)?;
-    let resolved = resolved.trim();
-    valid_font_family_list(resolved).then(|| V::Keyword {
-        value: resolved.into(),
-    })
-}
-
-fn length_operand<'a>(
-    raw: &'a str,
-    vars: &BTreeMap<&'a str, Option<&'a str>>,
-) -> Option<m::Length> {
-    let raw = resolved_value_text(raw.trim(), vars);
-    if raw.starts_with("calc(") {
-        return calc_length(raw, vars);
-    }
-    super::numeric_length(raw)
-}
-
-fn calc_length<'a>(raw: &'a str, vars: &BTreeMap<&'a str, Option<&'a str>>) -> Option<m::Length> {
-    let inner = raw.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
-    let mut depth = 0usize;
-    let mut operator = None;
-    for (index, c) in inner.char_indices() {
-        match c {
-            '(' => depth += 1,
-            ')' => depth = depth.saturating_sub(1),
-            '+' | '-' | '*' if depth == 0 && index > 0 => operator = Some((index, c)),
-            _ => {}
-        }
-    }
-    let (index, op) = operator?;
-    let left = inner[..index].trim();
-    let right = inner[index + 1..].trim();
-    if op == '*' {
-        let number = left
-            .parse::<f64>()
-            .ok()
-            .filter(|n| n.is_finite())
-            .map(|n| (n, right))
-            .or_else(|| {
-                right
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|n| n.is_finite())
-                    .map(|n| (n, left))
-            })?;
-        let mut length = length_operand(number.1, vars)?;
-        length.value *= number.0;
-        return (length.value.is_finite()).then_some(length);
-    }
-    let mut left = length_operand(left, vars)?;
-    let mut right = length_operand(right, vars)?;
-    if left.unit != right.unit {
-        use m::LengthUnit as U;
-        match (left.unit, right.unit) {
-            (U::Rem, U::Px) => right.value /= 16.,
-            (U::Px, U::Rem) => right.value *= 16.,
-            _ => return None,
-        }
-        right.unit = left.unit;
-    }
-    match op {
-        '+' => left.value += right.value,
-        '-' => left.value -= right.value,
-        _ => return None,
-    }
-    (left.value.is_finite()).then_some(left)
-}
-
-fn numeric_calc(raw: &str) -> Option<f64> {
-    let inner = raw.trim().strip_prefix("calc(")?.strip_suffix(')')?.trim();
-    let (left, right) = inner.split_once('/')?;
-    let left = left.trim().parse::<f64>().ok()?;
-    let right = right.trim().parse::<f64>().ok()?;
-    (right != 0.)
-        .then_some(left / right)
-        .filter(|v| v.is_finite())
-}
-
-fn model_length<'a>(
-    property: P,
-    raw: &'a str,
-    vars: &BTreeMap<&'a str, Option<&'a str>>,
-) -> Option<V> {
-    let raw = resolved_value_text(raw.trim(), vars);
-    if raw.starts_with("calc(") {
-        if property == P::LineHeight
-            && let Some(value) = numeric_calc(raw).filter(|v| *v >= 0.)
-        {
-            return Some(V::Number { value });
-        }
-        let length = calc_length(raw, vars)?;
-        return Some(V::Length {
-            value: length.value,
-            unit: length.unit,
-        });
-    }
-    if property == P::LineHeight
-        && let Ok(value) = raw.parse::<f64>()
-        && value.is_finite()
-        && value >= 0.
-    {
-        return Some(V::Number { value });
-    }
-    super::length(raw)
-}
-
 struct ScopedStyle<'a> {
     vars: BTreeMap<&'a str, Option<&'a str>>,
     light_vars: Option<BTreeMap<&'a str, Option<&'a str>>>,
     dark_vars: Option<BTreeMap<&'a str, Option<&'a str>>>,
-    ancestor_classes: BTreeSet<String>,
-    ancestor_classes_complete: bool,
+    ancestors: Vec<StaticAncestor>,
+    ancestors_complete: bool,
+}
+
+#[derive(Clone)]
+struct StaticAncestor {
+    tag: String,
+    classes: Option<String>,
+    first_child: Option<bool>,
+    last_child: Option<bool>,
+}
+
+fn import_url<'a>(f: &'a File, node: Ast<'a>) -> Option<(&'a str, Ast<'a>)> {
+    fn quoted<'a>(f: &'a File, node: Ast<'a>) -> Option<(&'a str, Ast<'a>)> {
+        children(node)
+            .into_iter()
+            .find(|part| part.kind() == "string_content")
+            .map(|content| (f.text(content), content))
+    }
+
+    let part = first(node)?;
+    match part.kind() {
+        "string_value" => quoted(f, part),
+        "call_expression" => {
+            let parts = children(part);
+            if !parts.first().is_some_and(|name| {
+                name.kind() == "function_name" && f.text(*name).eq_ignore_ascii_case("url")
+            }) {
+                return None;
+            }
+            let arguments = parts
+                .iter()
+                .copied()
+                .find(|part| part.kind() == "arguments")?;
+            for value in children(arguments) {
+                match value.kind() {
+                    "plain_value" => return Some((f.text(value), value)),
+                    "string_value" => return quoted(f, value),
+                    _ => {}
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+fn remote_import(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("http:"))
+        || url
+            .get(..6)
+            .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https:"))
+}
+
+fn sibling_fill_context(f: &File, declaration: Ast<'_>) -> Option<String> {
+    let block = declaration.parent()?;
+    let mut fields: BTreeMap<&str, String> = BTreeMap::new();
+    for node in children(block) {
+        if node.kind() != "declaration" {
+            continue;
+        }
+        let parts = children(node);
+        let Some(name) = parts.first().map(|n| f.text(*n)) else {
+            continue;
+        };
+        let key = match name {
+            "background-image" => "image",
+            "background-size" => "size",
+            "background-position" => "position",
+            "background-repeat" => "repeat",
+            "background-origin" => "origin",
+            "background-clip" => "clip",
+            _ => continue,
+        };
+        let Some((_, raw)) = f.text(node).split_once(':') else {
+            continue;
+        };
+        let raw = raw.trim_end_matches(';').trim();
+        let raw = raw
+            .strip_suffix("!important")
+            .map(str::trim_end)
+            .unwrap_or(raw);
+        fields.insert(key, raw.replace(['\x1e', '\x1f'], " "));
+    }
+    if !fields.contains_key("image") {
+        return None;
+    }
+    let mut out = String::new();
+    for (name, value) in fields {
+        if !out.is_empty() {
+            out.push('\x1e');
+        }
+        out.push_str(name);
+        out.push('\x1f');
+        out.push_str(&value);
+    }
+    Some(out)
 }
 
 impl<'a> Sheet<'a> {
@@ -1418,13 +944,16 @@ impl<'a> Sheet<'a> {
             return Err(format!("Cannot parse built CSS: {}", f.path));
         }
         let mut sheet = Self {
+            cascade: super::cascade::parse_file(f),
             complete_bundle: require_bundle,
+            diagnostics: vec![],
             display_classes: if require_bundle {
                 crate::compiled_display::class_rules(f)
             } else {
                 vec![]
             },
             evaluate_width: width.is_some(),
+            viewport_width: width,
             document_vars: BTreeMap::new(),
             root_key: root_attribute.map(|(k, _)| k.to_owned()),
             root_value: root_attribute.map(|(_, v)| v.to_owned()),
@@ -1462,7 +991,17 @@ impl<'a> Sheet<'a> {
             match node.kind() {
                 "import_statement" => {
                     if require_bundle {
-                        return Err("Built CSS must include its imports in one bundle".into());
+                        let Some((url, url_node)) = import_url(f, node) else {
+                            return Err("Built CSS must include its imports in one bundle".into());
+                        };
+                        if !remote_import(url) {
+                            return Err("Built CSS must include its imports in one bundle".into());
+                        }
+                        sheet.diagnostics.push(m::Diagnostic {
+                            code: "remote-stylesheet-import".into(),
+                            message: url.into(),
+                            location: Some(f.loc(url_node)),
+                        });
                     }
                 }
                 "media_statement" => {
@@ -1523,12 +1062,14 @@ impl<'a> Sheet<'a> {
                             important,
                             name: prop,
                             value,
+                            fill_context: None,
                             theme_sensitive: false,
                             source: m::StyleSource {
                                 syntax: m::StyleSyntax::Stylesheet,
                                 text: f.text(node).into(),
                                 location: f.loc(node),
                             },
+                            cascade_order: usize::MAX,
                         });
                         let root = selector.split(',').map(str::trim).any(|s| s == ":root")
                             && selector
@@ -1600,12 +1141,26 @@ impl<'a> Sheet<'a> {
                                 when: when.clone(),
                                 name: prop,
                                 value,
+                                fill_context: if matches!(
+                                    prop,
+                                    "background-image"
+                                        | "background-size"
+                                        | "background-position"
+                                        | "background-repeat"
+                                        | "background-origin"
+                                        | "background-clip"
+                                ) {
+                                    sibling_fill_context(f, node)
+                                } else {
+                                    None
+                                },
                                 theme_sensitive: false,
                                 source: m::StyleSource {
                                     syntax: m::StyleSyntax::Stylesheet,
                                     text: f.text(node).into(),
                                     location: f.loc(node),
                                 },
+                                cascade_order: usize::MAX,
                             });
                         }
                     }
@@ -1613,9 +1168,9 @@ impl<'a> Sheet<'a> {
                 "keyframes_statement" => {}
                 "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@font-face") => {}
                 "at_rule" if parts.first().is_some_and(|p| f.text(*p) == "@property") => {
-                    // Registered custom properties have an engine-defined initial value even
-                    // when no element rule assigns them. Keep only a literal initial-value;
-                    // malformed or missing registrations stay absent so var() fallbacks decide.
+                    // The syntax and inherits descriptors make a registration valid. Keep the
+                    // inheritance behavior even without initial-value: an unregistered
+                    // custom property inherits, while a registered one often does not.
                     let text = f.text(node);
                     if let Some(body_start) = text.find('{')
                         && let Some(body_end) = text.rfind('}')
@@ -1623,19 +1178,41 @@ impl<'a> Sheet<'a> {
                     {
                         let name = text["@property".len()..body_start].trim();
                         if name.starts_with("--") {
+                            let mut syntax = false;
+                            let mut inherits = None;
+                            let mut initial_value = None;
                             for declaration in split_top_level(&text[body_start + 1..body_end], ';')
                                 .unwrap_or_default()
                             {
-                                if let Some(value) = declaration
-                                    .trim()
-                                    .strip_prefix("initial-value")
-                                    .and_then(|rest| rest.strip_prefix(':'))
-                                {
-                                    let value = value.trim();
-                                    if !value.is_empty() {
-                                        sheet.registered_vars.insert(name, value);
+                                let Some((property, value)) = declaration.split_once(':') else {
+                                    continue;
+                                };
+                                match property.trim() {
+                                    "syntax" => syntax = !value.trim().is_empty(),
+                                    "inherits" => {
+                                        inherits = match value.trim() {
+                                            "true" => Some(true),
+                                            "false" => Some(false),
+                                            _ => None,
+                                        };
                                     }
+                                    "initial-value" => {
+                                        let value = value.trim();
+                                        if !value.is_empty() {
+                                            initial_value = Some(value);
+                                        }
+                                    }
+                                    _ => {}
                                 }
+                            }
+                            if syntax && let Some(inherits) = inherits {
+                                sheet.registered_vars.insert(
+                                    name,
+                                    RegisteredVar {
+                                        initial_value,
+                                        inherits,
+                                    },
+                                );
                             }
                         }
                     }
@@ -1690,6 +1267,15 @@ impl<'a> Sheet<'a> {
                             .map(|p| (p, selector, layer, unknown, when.clone())),
                     );
                 }
+            }
+        }
+        for rules in sheet
+            .rules
+            .values_mut()
+            .chain(sheet.custom_rules.values_mut())
+        {
+            for (index, rule) in rules.iter_mut().enumerate() {
+                rule.cascade_order = index;
             }
         }
         for (property, rules) in &sheet.rules {
@@ -1788,50 +1374,60 @@ impl<'a> Sheet<'a> {
         for name in ambiguous_variables {
             sheet.vars.insert(name, None);
         }
-        for (name, value) in sheet.registered_vars.clone() {
-            let uncertain_copy_is_initial = sheet.custom_rules.get(name).is_some_and(|rules| {
-                let mut uncertain = rules.iter().filter(|rule| rule.uncertain);
-                let mut count = 0usize;
-                let same = uncertain.all(|rule| {
-                    count += 1;
-                    rule.value
-                        .split_ascii_whitespace()
-                        .eq(value.split_ascii_whitespace())
-                });
-                count != 0 && same
-            });
-            match sheet.vars.get(name) {
-                None => {
-                    sheet.vars.insert(name, Some(value));
-                }
-                Some(None) if uncertain_copy_is_initial => {
-                    sheet.vars.insert(name, Some(value));
-                }
-                _ => {}
-            }
-        }
-        sheet.document_vars = sheet.vars.clone();
-        for name in scoped_variables {
-            sheet.vars.insert(name, None);
-        }
-        sheet.collect_theme_vars();
-        for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
-            let themed = match scheme {
-                m::ColorScheme::Dark => &sheet.dark_vars,
-                m::ColorScheme::Light => &sheet.light_vars,
-            };
-            if themed.is_empty() {
-                continue;
-            }
-            let mut merged = sheet.document_vars.clone();
-            for (name, value) in themed {
-                merged.insert(name, *value);
-            }
-            match scheme {
-                m::ColorScheme::Dark => sheet.dark_document_vars = merged,
-                m::ColorScheme::Light => sheet.light_document_vars = merged,
-            }
-        }
+        let document_vars = sheet.document_custom_vars(None);
+        let dark_document_vars = sheet.document_custom_vars(Some(m::ColorScheme::Dark));
+        let light_document_vars = sheet.document_custom_vars(Some(m::ColorScheme::Light));
+        let names: BTreeSet<_> = document_vars
+            .keys()
+            .chain(dark_document_vars.keys())
+            .chain(light_document_vars.keys())
+            .copied()
+            .collect();
+        sheet.dark_vars = names
+            .iter()
+            .filter(|name| {
+                document_vars.get(**name).copied().unwrap_or(None)
+                    != dark_document_vars.get(**name).copied().unwrap_or(None)
+            })
+            .map(|name| {
+                (
+                    *name,
+                    dark_document_vars.get(*name).copied().unwrap_or(None),
+                )
+            })
+            .collect();
+        sheet.light_vars = names
+            .iter()
+            .filter(|name| {
+                document_vars.get(**name).copied().unwrap_or(None)
+                    != light_document_vars.get(**name).copied().unwrap_or(None)
+            })
+            .map(|name| {
+                (
+                    *name,
+                    light_document_vars.get(*name).copied().unwrap_or(None),
+                )
+            })
+            .collect();
+        sheet.vars = document_vars.clone();
+        sheet.document_vars = document_vars.clone();
+        let theme_evidence = sheet.custom_rules.values().flatten().any(|rule| {
+            rule.when
+                .as_ref()
+                .is_some_and(|when| when.color_scheme.is_some())
+                || (sheet.theme_classes.dark && theme_rule_selector(rule.selectors, "dark"))
+                || (sheet.theme_classes.light && theme_rule_selector(rule.selectors, "light"))
+        });
+        sheet.dark_document_vars = if theme_evidence {
+            dark_document_vars
+        } else {
+            BTreeMap::new()
+        };
+        sheet.light_document_vars = if theme_evidence {
+            light_document_vars
+        } else {
+            BTreeMap::new()
+        };
         let mut dependent: BTreeSet<String> = sheet
             .dark_vars
             .keys()
@@ -1888,47 +1484,561 @@ impl<'a> Sheet<'a> {
         (!vars.is_empty()).then_some(vars)
     }
 
-    fn collect_theme_vars(&mut self) {
-        let themes = [
-            (m::ColorScheme::Dark, self.theme_classes.dark, "dark"),
-            (m::ColorScheme::Light, self.theme_classes.light, "light"),
-        ];
-        let mut collected: [(bool, BTreeMap<&str, Option<&str>>); 2] = [
-            (themes[0].0 == m::ColorScheme::Dark, BTreeMap::new()),
-            (themes[1].0 == m::ColorScheme::Light, BTreeMap::new()),
-        ];
-        for (index, (scheme, enabled, class)) in themes.into_iter().enumerate() {
-            if !enabled {
+    fn custom_names(&self) -> BTreeSet<&'a str> {
+        self.custom_rules
+            .keys()
+            .chain(self.registered_vars.keys())
+            .copied()
+            .collect()
+    }
+
+    fn custom_initial(&self, name: &str) -> CustomOutcome<'a> {
+        self.registered_vars
+            .get(name)
+            .and_then(|registered| registered.initial_value)
+            .map_or(CustomOutcome::Missing, CustomOutcome::Value)
+    }
+
+    /// A custom property at the document root has no parent. CSS-wide inheritance keywords
+    /// therefore reduce to its initial value, and an absent property likewise uses the
+    /// registration initial when one exists.
+    fn root_custom_state(&self, name: &str, outcome: CustomOutcome<'a>) -> CustomOutcome<'a> {
+        let outcome = match outcome {
+            CustomOutcome::Missing => self.custom_initial(name),
+            outcome => outcome,
+        };
+        match outcome {
+            CustomOutcome::Value(value)
+                if value.eq_ignore_ascii_case("initial")
+                    || value.eq_ignore_ascii_case("inherit")
+                    || value.eq_ignore_ascii_case("unset") =>
+            {
+                self.custom_initial(name)
+            }
+            CustomOutcome::Value(value)
+                if value.eq_ignore_ascii_case("revert")
+                    || value.eq_ignore_ascii_case("revert-layer") =>
+            {
+                CustomOutcome::Unknown
+            }
+            outcome => outcome,
+        }
+    }
+
+    fn custom_condition(
+        &self,
+        when: Option<&m::Condition>,
+        scheme: Option<m::ColorScheme>,
+    ) -> ConditionState {
+        condition_state(when, scheme, self.viewport_width)
+    }
+
+    /// Cascade the declarations for one custom property directly on an element. Exact winners
+    /// use full layer/importance/specificity/source-order ranking; a potentially matching rule
+    /// can only disprove the winner when it does not rank below it.
+    fn direct_custom_value(
+        &self,
+        name: &str,
+        classes: Option<&str>,
+        el: &m::Element,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
+        spread: bool,
+        scheme: Option<m::ColorScheme>,
+    ) -> CustomOutcome<'a> {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return CustomOutcome::Missing;
+        };
+        let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
+        let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
+        for rule in rules.iter() {
+            let condition = self.custom_condition(rule.when.as_ref(), scheme);
+            if condition == ConditionState::No {
                 continue;
             }
-            for (name, rules) in &self.custom_rules {
-                let mut best: Option<((usize, bool, usize), Option<&'a str>)> = None;
-                for (order, rule) in rules.iter().enumerate() {
-                    let media_scheme = rule
-                        .when
-                        .as_ref()
-                        .is_some_and(|when| when.color_scheme == Some(scheme));
-                    if rule.uncertain
-                        || (rule.when.is_some() && !media_scheme)
-                        || !(theme_rule_selector(rule.selectors, class)
-                            || (media_scheme
-                                && matches!(rule.selectors, ":root" | "html" | ":host")))
-                    {
-                        continue;
-                    }
-                    let rank = (rule.layer, rule.important, order);
-                    if best.as_ref().is_none_or(|(old, _)| rank >= *old) {
-                        best = Some((rank, Some(rule.value)));
-                    }
+            let mut yes_weight = None;
+            let mut maybe_weight = None;
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                if selector.subject.excludes(classes, el, spread) {
+                    continue;
                 }
-                if let Some((_, value)) = best {
-                    collected[index].1.insert(name, value);
+                match contextual_specificity_in_chain(
+                    selector.text,
+                    classes,
+                    el,
+                    spread,
+                    ancestors,
+                    ancestors_complete,
+                ) {
+                    Some(Some(weight)) => {
+                        yes_weight = Some(yes_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                    Some(None) => {}
+                    None => {
+                        let weight = parsed_selector_specificity(selector.text).unwrap_or(u32::MAX);
+                        maybe_weight =
+                            Some(maybe_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
                 }
             }
-            let _ = scheme;
+            if let Some(weight) = yes_weight {
+                let rank = cascade_rank(rule, weight);
+                if condition == ConditionState::Yes && !rule.uncertain {
+                    exact.push((rank, rule.value));
+                } else {
+                    possible.push((rank, rule.value));
+                }
+            } else if let Some(weight) = maybe_weight {
+                possible.push((cascade_rank(rule, weight), rule.value));
+            }
         }
-        self.dark_vars = std::mem::take(&mut collected[0].1);
-        self.light_vars = std::mem::take(&mut collected[1].1);
+        if tied_best_value_conflict(&exact) {
+            return CustomOutcome::Unknown;
+        }
+        let best_exact = exact
+            .iter()
+            .max_by_key(|(rank, _)| *rank)
+            .map(|(rank, value)| (*rank, *value));
+        if let Some((rank, value)) = best_exact {
+            let effective = possible
+                .iter()
+                .filter(|(challenger, challenger_value)| {
+                    *challenger >= rank && *challenger_value != value
+                })
+                .count();
+            return if effective == 0 {
+                CustomOutcome::Value(value)
+            } else {
+                CustomOutcome::Unknown
+            };
+        }
+        if possible.is_empty() {
+            return CustomOutcome::Missing;
+        }
+        // When the only uncertainty is whether a reset declaration applies, the result can
+        // still be certain for a non-inherited registered property: applying the reset and
+        // omitting it both land on the same registration initial (or on no value when the
+        // reset is itself `initial` and the registration has no initial-value).
+        if self
+            .registered_vars
+            .get(name)
+            .is_some_and(|registered| !registered.inherits)
+        {
+            let baseline = self.custom_initial(name);
+            let mut states = possible.iter().map(|(_, value)| {
+                if value.eq_ignore_ascii_case("initial") {
+                    self.custom_initial(name)
+                } else {
+                    CustomOutcome::Value(value)
+                }
+            });
+            let all_same = states.clone().all(|state| state == baseline);
+            let any = states.next().is_some();
+            if all_same && any {
+                return baseline;
+            }
+        }
+        CustomOutcome::Unknown
+    }
+
+    fn virtual_theme_document_match(
+        selector: &str,
+        scheme: m::ColorScheme,
+    ) -> Option<DocumentMatch> {
+        let dark = theme_rule_selector(selector, "dark");
+        let light = theme_rule_selector(selector, "light");
+        if dark == light {
+            return None;
+        }
+        let selected = if dark {
+            m::ColorScheme::Dark
+        } else {
+            m::ColorScheme::Light
+        };
+        if selected != scheme {
+            return Some(DocumentMatch::No);
+        }
+        let weight = match (selector.trim(), selected) {
+            (".dark", m::ColorScheme::Dark) | (".light", m::ColorScheme::Light) => 1024,
+            ("[data-theme=dark]", m::ColorScheme::Dark)
+            | ("[data-theme=light]", m::ColorScheme::Light) => 1024,
+            ("html.dark", m::ColorScheme::Dark) | ("html.light", m::ColorScheme::Light) => 1025,
+            ("html[data-theme=dark]", m::ColorScheme::Dark)
+            | ("html[data-theme=light]", m::ColorScheme::Light) => 1025,
+            (":root.dark", m::ColorScheme::Dark) | (":root.light", m::ColorScheme::Light) => 2048,
+            (":root[data-theme=dark]", m::ColorScheme::Dark)
+            | (":root[data-theme=light]", m::ColorScheme::Light) => 2048,
+            (":host.dark", m::ColorScheme::Dark) | (":host.light", m::ColorScheme::Light) => 2048,
+            (":host[data-theme=dark]", m::ColorScheme::Dark)
+            | (":host[data-theme=light]", m::ColorScheme::Light) => 2048,
+            _ => 1024,
+        };
+        Some(DocumentMatch::Yes(weight))
+    }
+
+    /// Cascade a custom property as it applies to the document root, or to the virtual
+    /// theme boundary represented by a color-scheme refinement.
+    fn document_custom_value(
+        &self,
+        name: &str,
+        scheme: Option<m::ColorScheme>,
+    ) -> CustomOutcome<'a> {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return CustomOutcome::Missing;
+        };
+        let root_attribute = self.root_key.as_deref().zip(self.root_value.as_deref());
+        let mut exact: Vec<(CascadeRank, &'a str)> = Vec::new();
+        let mut possible: Vec<(CascadeRank, &'a str)> = Vec::new();
+        for rule in rules.iter() {
+            let condition = self.custom_condition(rule.when.as_ref(), scheme);
+            if condition == ConditionState::No {
+                continue;
+            }
+            // At the document root there is no inherited custom-property value. An
+            // uncertain reset to `initial` (the common Tailwind `@supports` guard)
+            // is therefore indistinguishable from the rule not matching at all and
+            // cannot disqualify a var() fallback.
+            if rule.uncertain
+                && matches!(
+                    rule.value.trim().to_ascii_lowercase().as_str(),
+                    "initial" | "inherit" | "unset"
+                )
+            {
+                continue;
+            }
+            let mut yes_weight = None;
+            let mut maybe_weight = None;
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                if scheme.is_none()
+                    && (theme_rule_selector(selector.text, "dark")
+                        || theme_rule_selector(selector.text, "light"))
+                {
+                    continue;
+                }
+                let virtual_match = scheme
+                    .and_then(|scheme| Self::virtual_theme_document_match(selector.text, scheme));
+                let result = virtual_match.unwrap_or_else(|| {
+                    document_selector(selector.text, DocumentTarget::Root, root_attribute, &[])
+                });
+                match result {
+                    DocumentMatch::Yes(weight) => {
+                        yes_weight = Some(yes_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                    DocumentMatch::No => {}
+                    DocumentMatch::Maybe(weight) => {
+                        maybe_weight =
+                            Some(maybe_weight.map_or(weight, |old: u32| old.max(weight)));
+                    }
+                }
+            }
+            if let Some(weight) = yes_weight {
+                let rank = cascade_rank(rule, weight);
+                if condition == ConditionState::Yes && !rule.uncertain {
+                    exact.push((rank, rule.value));
+                } else {
+                    possible.push((rank, rule.value));
+                }
+            } else if let Some(weight) = maybe_weight {
+                possible.push((cascade_rank(rule, weight), rule.value));
+            }
+        }
+        let best_exact = exact
+            .iter()
+            .max_by_key(|(rank, _)| *rank)
+            .map(|(rank, value)| (*rank, *value));
+        if let Some((rank, value)) = best_exact {
+            let effective = possible
+                .iter()
+                .filter(|(challenger, challenger_value)| {
+                    *challenger >= rank && *challenger_value != value
+                })
+                .count();
+            return if effective == 0 {
+                CustomOutcome::Value(value)
+            } else {
+                CustomOutcome::Unknown
+            };
+        }
+        if possible.is_empty() {
+            return CustomOutcome::Missing;
+        }
+        CustomOutcome::Unknown
+    }
+
+    fn document_custom_vars(
+        &self,
+        scheme: Option<m::ColorScheme>,
+    ) -> BTreeMap<&'a str, Option<&'a str>> {
+        let mut vars = BTreeMap::new();
+        for name in self.custom_names() {
+            let outcome = self.document_custom_value(name, scheme);
+            match self.root_custom_state(name, outcome) {
+                CustomOutcome::Value(value) => {
+                    vars.insert(name, Some(value));
+                }
+                CustomOutcome::Unknown => {
+                    vars.insert(name, None);
+                }
+                CustomOutcome::Missing => {}
+            }
+        }
+        vars
+    }
+
+    fn document_root_component(selector: &str) -> bool {
+        let Some(parts) = selector_parts(selector) else {
+            return false;
+        };
+        if parts.len() != 1 {
+            return false;
+        }
+        let subject = parts[0].0.trim();
+        subject == "html"
+            || subject == ":root"
+            || subject == ":host"
+            || subject.starts_with("html[")
+            || subject.starts_with("html.")
+            || subject.starts_with(":root[")
+            || subject.starts_with(":root.")
+            || subject.starts_with(":host[")
+            || subject.starts_with(":host.")
+    }
+
+    fn pseudo_element_component(selector: &str) -> bool {
+        let selector = selector.trim();
+        selector.starts_with("::")
+            || matches!(
+                selector,
+                ":before" | ":after" | ":first-line" | ":first-letter"
+            )
+    }
+
+    /// Whether a declaration could match an unproven element between the document root and
+    /// this component boundary. Universal rules need no such proof because the same match is
+    /// evaluated directly on the target; root-only and scheme-boundary rules are represented
+    /// by document_custom_value instead.
+    fn intermediate_override_possible(&self, name: &str, scheme: Option<m::ColorScheme>) -> bool {
+        let Some(rules) = self.custom_rules.get(name) else {
+            return false;
+        };
+        for rule in rules {
+            if self.custom_condition(rule.when.as_ref(), scheme) == ConditionState::No {
+                continue;
+            }
+            for selector in self.selectors.get(rule.selectors).into_iter().flatten() {
+                let text = selector.text.trim();
+                if text == "*"
+                    || Self::pseudo_element_component(text)
+                    || Self::document_root_component(text)
+                {
+                    continue;
+                }
+                let themed =
+                    theme_rule_selector(text, "dark") || theme_rule_selector(text, "light");
+                if themed {
+                    continue;
+                }
+                return true;
+            }
+        }
+        false
+    }
+
+    fn put_custom_state(
+        vars: &mut BTreeMap<&'a str, Option<&'a str>>,
+        name: &'a str,
+        state: CustomOutcome<'a>,
+    ) {
+        match state {
+            CustomOutcome::Value(value) => {
+                vars.insert(name, Some(value));
+            }
+            CustomOutcome::Unknown => {
+                vars.insert(name, None);
+            }
+            CustomOutcome::Missing => {}
+        }
+    }
+
+    /// Compute the effective custom-property environment at one element. The walk stops at
+    /// the first direct declaration because custom properties inherit as values, not as rule
+    /// sets. At an incomplete component boundary, a root value is inherited only when no
+    /// element-scoped rule could override it in the unproven gap.
+    fn element_custom_vars(
+        &self,
+        el: &m::Element,
+        classes: Option<&str>,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
+        spread: bool,
+        scheme: Option<m::ColorScheme>,
+    ) -> BTreeMap<&'a str, Option<&'a str>> {
+        let mut vars = BTreeMap::new();
+        for name in self.custom_names() {
+            let inherits = self
+                .registered_vars
+                .get(name)
+                .map_or(true, |registered| registered.inherits);
+            let mut forced_inherit = false;
+            let mut assigned = None;
+            for position in 0..=ancestors.len() {
+                let outcome = if position == 0 {
+                    self.direct_custom_value(
+                        name,
+                        classes,
+                        el,
+                        ancestors,
+                        ancestors_complete,
+                        spread,
+                        scheme,
+                    )
+                } else {
+                    let ancestor = &ancestors[position - 1];
+                    let ancestor_element = m::Element {
+                        prop_sources: vec![],
+                        id: String::new(),
+                        tag: ancestor.tag.clone(),
+                        role: None,
+                        module: None,
+                        package: None,
+                        props: BTreeMap::new(),
+                        class_evidence: None,
+                        style: vec![],
+                        unresolved_style: vec![],
+                        children: vec![],
+                        location: el.location.clone(),
+                    };
+                    self.direct_custom_value(
+                        name,
+                        ancestor.classes.as_deref(),
+                        &ancestor_element,
+                        &ancestors[position..],
+                        ancestors_complete,
+                        false,
+                        scheme,
+                    )
+                };
+                match outcome {
+                    CustomOutcome::Unknown => {
+                        assigned = Some(CustomOutcome::Unknown);
+                        break;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("initial") => {
+                        assigned = Some(self.custom_initial(name));
+                        break;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("inherit") => {
+                        forced_inherit = true;
+                    }
+                    CustomOutcome::Value(value) if value.eq_ignore_ascii_case("unset") => {
+                        if !inherits {
+                            assigned = Some(self.custom_initial(name));
+                            break;
+                        }
+                    }
+                    CustomOutcome::Value(value)
+                        if value.eq_ignore_ascii_case("revert")
+                            || value.eq_ignore_ascii_case("revert-layer") =>
+                    {
+                        assigned = Some(CustomOutcome::Unknown);
+                        break;
+                    }
+                    CustomOutcome::Value(value) => {
+                        assigned = Some(CustomOutcome::Value(value));
+                        break;
+                    }
+                    CustomOutcome::Missing if !inherits && !forced_inherit => {
+                        assigned = Some(self.custom_initial(name));
+                        break;
+                    }
+                    CustomOutcome::Missing => {}
+                }
+            }
+            let state = assigned.unwrap_or_else(|| {
+                if !ancestors_complete && self.intermediate_override_possible(name, scheme) {
+                    CustomOutcome::Unknown
+                } else {
+                    let root = self.document_custom_value(name, scheme);
+                    self.root_custom_state(name, root)
+                }
+            });
+            Self::put_custom_state(&mut vars, name, state);
+        }
+        vars
+    }
+
+    /// Assign cross-file cascade order and restore per-file source locations after parsing a
+    /// concatenated built stylesheet. Files whose relative order is unproven share one source-order
+    /// position. That deliberately loses even proven order inside that tied group; it is
+    /// conservative, deterministic, and never invents a winner.
+    pub(crate) fn finish_concatenated_files(
+        &mut self,
+        segments: &[crate::built_css::BuiltCssSegment],
+        line_maps: &[BTreeMap<usize, (u32, u32)>],
+    ) {
+        fn finish_rules<'a>(
+            rules: &mut Vec<Rule<'a>>,
+            segments: &[crate::built_css::BuiltCssSegment],
+        ) {
+            let groups: Vec<Option<(usize, bool, u32)>> = rules
+                .iter()
+                .map(|rule| {
+                    crate::built_css::segment_for(segments, rule.source.location.start).map(
+                        |index| {
+                            let segment = &segments[index];
+                            (index, segment.order_tied, segment.order_group)
+                        },
+                    )
+                })
+                .collect();
+            let mut tied_first = BTreeMap::new();
+            for (index, group) in groups.iter().enumerate() {
+                if let Some((_, true, order_group)) = group {
+                    tied_first.entry(*order_group).or_insert(index);
+                }
+            }
+            for (index, rule) in rules.iter_mut().enumerate() {
+                rule.cascade_order = match groups.get(index).copied().flatten() {
+                    Some((_, true, order_group)) => {
+                        tied_first.get(&order_group).copied().unwrap_or(index)
+                    }
+                    _ => index,
+                };
+            }
+        }
+        for rules in self.rules.values_mut() {
+            finish_rules(rules, segments);
+        }
+        for rules in self.custom_rules.values_mut() {
+            finish_rules(rules, segments);
+        }
+
+        let remap = |location: &mut m::Location| {
+            crate::built_css::remap_location(segments, location, line_maps);
+        };
+        for rules in self
+            .rules
+            .values_mut()
+            .chain(self.custom_rules.values_mut())
+        {
+            for rule in rules {
+                remap(&mut rule.source.location);
+            }
+        }
+        for diagnostic in &mut self.diagnostics {
+            if let Some(location) = &mut diagnostic.location {
+                remap(location);
+            }
+        }
+        for display in &mut self.display_classes {
+            remap(&mut display.declaration.from.location);
+        }
+
+        dui_css::finish_concatenated_cascade(&mut self.cascade, segments, line_maps);
+    }
+
+    pub(crate) fn diagnostics(&self) -> &[m::Diagnostic] {
+        &self.diagnostics
     }
 
     /// Effective typography on the document root and body, restricted to rules the
@@ -1947,8 +2057,11 @@ impl<'a> Sheet<'a> {
             },
             root,
             body,
+            root_font_size: None,
+            color_scheme: None,
             external_stylesheets: vec![],
             font_faces: vec![],
+            mount_ancestors: vec![],
         })
     }
 
@@ -1966,6 +2079,7 @@ impl<'a> Sheet<'a> {
             P::LetterSpacing,
             P::Color,
             P::Background,
+            P::ColorScheme,
             P::Width,
             P::MinWidth,
             P::MaxWidth,
@@ -1973,7 +2087,55 @@ impl<'a> Sheet<'a> {
             P::MinHeight,
             P::MaxHeight,
         ] {
-            if let Some(declaration) = self.document_declaration(target, property, root_classes) {
+            if let Some(declarations) = self.document_width_declarations_with(
+                target,
+                property,
+                &self.document_vars,
+                None,
+                root_classes,
+            ) {
+                let base_values: Vec<_> = declarations
+                    .iter()
+                    .map(|declaration| (declaration.when.clone(), declaration.value.clone()))
+                    .collect();
+                style.extend(declarations);
+                for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
+                    let Some(vars) = self.document_vars_for(scheme) else {
+                        continue;
+                    };
+                    let Some(themed_declarations) = self.document_width_declarations_with(
+                        target,
+                        property,
+                        vars,
+                        Some(scheme),
+                        root_classes,
+                    ) else {
+                        continue;
+                    };
+                    for themed in themed_declarations {
+                        let width_key = themed
+                            .when
+                            .as_ref()
+                            .map(|when| (when.min_width.clone(), when.max_width.clone()));
+                        let base_value = base_values.iter().find_map(|(when, value)| {
+                            (when
+                                .as_ref()
+                                .map(|when| (when.min_width.clone(), when.max_width.clone()))
+                                == width_key)
+                                .then_some(value)
+                        });
+                        if Some(&themed.value) != base_value
+                            && !style.iter().any(|existing: &m::StyleDeclaration| {
+                                existing.property == property && existing.when == themed.when
+                            })
+                        {
+                            style.push(themed);
+                        }
+                    }
+                }
+            } else if let Some(declaration) =
+                self.document_declaration(target, property, root_classes)
+            {
                 let base_value = declaration.value.clone();
                 style.push(declaration);
                 for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -2008,6 +2170,111 @@ impl<'a> Sheet<'a> {
         self.document_declaration_with(target, property, &self.document_vars, None, root_classes)
     }
 
+    fn document_width_declarations_with(
+        &self,
+        target: DocumentTarget,
+        property: P,
+        vars: &BTreeMap<&str, Option<&str>>,
+        color_scheme: Option<m::ColorScheme>,
+        root_classes: &[String],
+    ) -> Option<Vec<m::StyleDeclaration>> {
+        let rules = self.rules.get(&property)?;
+        fn width_condition(condition: &m::Condition) -> bool {
+            (condition.min_width.is_some() || condition.max_width.is_some())
+                && condition.interaction.is_none()
+                && condition.color_scheme.is_none()
+                && condition.expr.is_none()
+                && condition.equals.is_none()
+        }
+        let mut unconditional = Vec::new();
+        let mut conditional = Vec::new();
+        let mut possible = Vec::new();
+        for rule in rules.iter() {
+            let mut exact = None;
+            let mut maybe = None;
+            for selector in &self.selectors[rule.selectors] {
+                match document_selector(
+                    selector.text,
+                    target,
+                    self.root_key.as_deref().zip(self.root_value.as_deref()),
+                    root_classes,
+                ) {
+                    DocumentMatch::Yes(specificity) => {
+                        exact = Some(exact.map_or(specificity, |s: u32| s.max(specificity)));
+                    }
+                    DocumentMatch::Maybe(specificity) => {
+                        maybe = Some(maybe.map_or(specificity, |s: u32| s.max(specificity)));
+                    }
+                    DocumentMatch::No => {}
+                }
+            }
+            let width_dependent = rule.when.as_ref().is_some_and(width_condition);
+            if let Some(specificity) = exact {
+                let ranked = (cascade_rank(rule, specificity), rule);
+                if !rule.uncertain && width_dependent {
+                    conditional.push(ranked);
+                } else if !rule.uncertain && rule.when.is_none() {
+                    unconditional.push(ranked);
+                }
+            }
+            let potential = match (exact, maybe) {
+                (Some(exact), Some(maybe)) => Some(exact.max(maybe)),
+                (Some(specificity), None) | (None, Some(specificity)) => Some(specificity),
+                (None, None) => None,
+            };
+            let uncertain_match =
+                maybe.is_some() || rule.uncertain || (rule.when.is_some() && !width_dependent);
+            if let Some(specificity) = potential
+                && uncertain_match
+            {
+                possible.push((cascade_rank(rule, specificity), rule));
+            }
+        }
+        if conditional.is_empty() {
+            return None;
+        }
+        let best_unconditional = unconditional.into_iter().max_by_key(|(rank, _)| *rank);
+        let challenge = possible.into_iter().max_by_key(|(rank, _)| *rank);
+        if let Some((challenge_rank, _)) = challenge {
+            let Some((best_rank, _)) = best_unconditional else {
+                return None;
+            };
+            if challenge_rank > best_rank {
+                return None;
+            }
+        }
+        let mut winners = Vec::new();
+        if let Some(best) = best_unconditional {
+            winners.push(best);
+        }
+        winners.extend(conditional);
+        winners.sort_by_key(|(rank, _)| *rank);
+        let mut declarations = Vec::new();
+        for (_, rule) in winners {
+            let value = self
+                .value(property, rule, vars)
+                .map(|value| super::export_value(value, &rule.source.text))
+                .unwrap_or_else(|| V::Unresolved {
+                    text: rule.source.text.clone(),
+                    reason: "Cannot determine document style value from built CSS".into(),
+                    refinement: None,
+                });
+            let when = match (rule.when.clone(), color_scheme) {
+                (when, None) => when,
+                (when, Some(scheme)) => scheme_condition(when.as_ref(), scheme),
+            };
+            declarations.push(m::StyleDeclaration {
+                property,
+                value,
+                when,
+                provenance: None,
+                cascade: None,
+                from: rule.source.clone(),
+            });
+        }
+        Some(declarations)
+    }
+
     fn document_declaration_with(
         &self,
         target: DocumentTarget,
@@ -2018,17 +2285,17 @@ impl<'a> Sheet<'a> {
     ) -> Option<m::StyleDeclaration> {
         let rules = self.rules.get(&property)?;
         type Rank = (bool, usize, u32, usize);
-        fn rank(rule: &Rule<'_>, specificity: u32, order: usize) -> Rank {
+        fn rank(rule: &Rule<'_>, specificity: u32) -> Rank {
             let layer = if rule.important {
                 usize::MAX.saturating_sub(rule.layer.saturating_add(1))
             } else {
                 rule.layer
             };
-            (rule.important, layer, specificity, order)
+            (rule.important, layer, specificity, rule.cascade_order)
         }
         let mut certain = Vec::new();
         let mut possible = Vec::new();
-        for (order, rule) in rules.iter().enumerate() {
+        for rule in rules.iter() {
             let mut exact = None;
             let mut maybe = None;
             for selector in &self.selectors[rule.selectors] {
@@ -2051,7 +2318,7 @@ impl<'a> Sheet<'a> {
             if let Some(specificity) = exact
                 && !conditional
             {
-                certain.push((rank(rule, specificity, order), rule));
+                certain.push((rank(rule, specificity), rule));
             }
             let potential = match (exact, maybe) {
                 (Some(exact), Some(maybe)) => Some(exact.max(maybe)),
@@ -2061,8 +2328,11 @@ impl<'a> Sheet<'a> {
             if let Some(specificity) = potential
                 && (conditional || maybe.is_some())
             {
-                possible.push((rank(rule, specificity, order), rule));
+                possible.push((rank(rule, specificity), rule));
             }
+        }
+        if tied_best_rule_conflict(&certain) {
+            return None;
         }
         let best = certain.into_iter().max_by_key(|(rank, _)| *rank);
         let challenge = possible
@@ -2112,6 +2382,8 @@ impl<'a> Sheet<'a> {
                 expr: None,
                 equals: None,
             }),
+            provenance: None,
+            cascade: None,
             from: rule.source.clone(),
         })
     }
@@ -2122,24 +2394,86 @@ impl<'a> Sheet<'a> {
         rule: &Rule<'_>,
         vars: &BTreeMap<&str, Option<&str>>,
     ) -> Option<V> {
-        if property == P::FontFamily {
+        if property == P::FontFamily && rule.name != "font" {
             return font_family_value(rule.value, vars);
+        }
+        if property == P::FillLayers {
+            if rule.name == "background" {
+                let raw = if rule.value.contains("var(") {
+                    std::borrow::Cow::Owned(resolve_embedded_vars(rule.value, vars, 0)?)
+                } else {
+                    std::borrow::Cow::Borrowed(rule.value)
+                };
+                return super::fill::parse_shorthand(raw.as_ref())
+                    .map(|layers| V::FillLayers { layers });
+            }
+            if matches!(
+                rule.name,
+                "background-image"
+                    | "background-size"
+                    | "background-position"
+                    | "background-repeat"
+                    | "background-origin"
+                    | "background-clip"
+            ) {
+                let raw = rule.fill_context.as_deref().unwrap_or(rule.value);
+                let raw = if raw.contains("var(") {
+                    std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
+                } else {
+                    std::borrow::Cow::Borrowed(raw)
+                };
+                return super::fill::parse_context(raw.as_ref())
+                    .map(|layers| V::FillLayers { layers });
+            }
+            return None;
         }
         if rule.name == "box-shadow" && property == P::BoxShadow {
             return parse_box_shadow(rule.value, vars).map(|value| V::Keyword { value });
         }
         let raw = rule.value;
-        let raw = if raw.starts_with("var(") && raw.ends_with(')') {
-            resolved_var(raw, vars, 0)?
+        let raw = if raw.contains("var(") {
+            std::borrow::Cow::Owned(resolve_embedded_vars(raw, vars, 0)?)
         } else {
-            raw
+            std::borrow::Cow::Borrowed(raw)
         };
+        let raw = raw.as_ref();
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
+        }
+        if rule.name == "font" {
+            let font = parse_font_shorthand(raw)?;
+            return match property {
+                P::FontSize => super::length(font.size).or_else(|| {
+                    font_size_token(font.size).then(|| V::Keyword {
+                        value: font.size.into(),
+                    })
+                }),
+                P::LineHeight => model_length(property, font.line_height?, vars),
+                P::FontFamily => Some(V::Keyword {
+                    value: font.family.into(),
+                }),
+                P::FontWeight => {
+                    let weight = font.weight.unwrap_or("normal");
+                    let value = match weight {
+                        "normal" => 400.0,
+                        "bold" => 700.0,
+                        numeric => numeric.parse::<f64>().ok()?,
+                    };
+                    Some(V::Number { value })
+                }
+                _ => None,
+            };
         }
         if rule.name == "position" {
             return matches!(raw, "static" | "relative" | "absolute" | "fixed" | "sticky")
                 .then(|| V::Keyword { value: raw.into() });
+        }
+        if property == P::BoxSizing {
+            return matches!(raw, "content-box" | "border-box")
+                .then(|| V::Keyword { value: raw.into() });
+        }
+        if rule.name == "translate" && property == P::Transform {
+            return super::translate_value(raw, |part| length_operand(part, vars));
         }
         if rule.name == "z-index" {
             return if raw == "auto" {
@@ -2164,7 +2498,8 @@ impl<'a> Sheet<'a> {
             } else {
                 return None;
             };
-            return super::spacing_value("margin", token);
+            return model_length(property, token, vars)
+                .filter(|value| matches!(value, V::Length { .. } | V::Clamp { .. }));
         }
         if let Some(i) = [
             P::BorderTopLeftRadius,
@@ -2325,6 +2660,45 @@ impl<'a> Sheet<'a> {
             };
             return valid.then(|| V::Keyword { value: raw.into() });
         }
+        if matches!(property, P::TransformOriginX | P::TransformOriginY)
+            && rule.name == "transform-origin"
+        {
+            let (x, y) = super::transform_origin(raw)?;
+            return Some(if property == P::TransformOriginX {
+                x
+            } else {
+                y
+            });
+        }
+        if property == P::GridTemplateRows {
+            return super::grid_tracks(raw);
+        }
+        if matches!(
+            property,
+            P::GridColumnStart | P::GridColumnEnd | P::GridRowStart | P::GridRowEnd
+        ) {
+            let index = if property == P::GridRowStart {
+                0
+            } else if property == P::GridColumnStart {
+                1
+            } else if property == P::GridRowEnd {
+                2
+            } else {
+                3
+            };
+            let token = if rule.name == "grid-area" {
+                super::grid_area_lines(raw)?[index]
+            } else if matches!(
+                rule.name,
+                "grid-row-start" | "grid-column-start" | "grid-row-end" | "grid-column-end"
+            ) {
+                raw
+            } else {
+                return None;
+            };
+            let end = matches!(property, P::GridColumnEnd | P::GridRowEnd);
+            return super::grid_line_value(token, end);
+        }
         if property == P::GridColumnMinimum {
             let compact = raw.split_ascii_whitespace().collect::<String>();
             if compact == "minmax(0,1fr)" {
@@ -2368,6 +2742,7 @@ impl<'a> Sheet<'a> {
             return alpha_mix(raw, vars);
         }
         let keywords: &[&str] = match property {
+            P::ColorScheme => &["normal", "light", "dark"],
             P::BorderCollapse => &["collapse", "separate"],
             P::VerticalAlign => &[
                 "baseline",
@@ -2479,7 +2854,13 @@ impl<'a> Sheet<'a> {
         if property == P::BorderRadius && rule.name != "border-radius" {
             return None;
         }
-        if let Some(sides) = shorthand(name, raw) {
+        if let Some(sides) = super::alignment_shorthand(name, raw) {
+            return sides
+                .into_iter()
+                .find(|(p, _)| *p == property)
+                .map(|(_, v)| v);
+        }
+        if let Some(sides) = gap_shorthand(name, raw).or_else(|| shorthand(name, raw)) {
             return sides
                 .into_iter()
                 .find(|(p, _)| *p == property)
@@ -2540,6 +2921,7 @@ impl<'a> Sheet<'a> {
         open: Ast<'_>,
         el: &mut m::Element,
         classes: Option<&str>,
+        mut cascade_model: Option<&mut m::BuiltCssCascade>,
     ) {
         let mut tag = open;
         let document_scope = loop {
@@ -2582,6 +2964,7 @@ impl<'a> Sheet<'a> {
         let properties_started = std::time::Instant::now();
         for &(_, property) in DIRECT {
             self.apply_property(
+                cascade_model.as_deref_mut(),
                 property,
                 classes,
                 el,
@@ -2591,8 +2974,8 @@ impl<'a> Sheet<'a> {
                 &scoped.vars,
                 &scoped.light_vars,
                 &scoped.dark_vars,
-                &scoped.ancestor_classes,
-                scoped.ancestor_classes_complete,
+                &scoped.ancestors,
+                scoped.ancestors_complete,
             );
         }
         if trace {
@@ -2614,136 +2997,20 @@ impl<'a> Sheet<'a> {
         el: &m::Element,
         classes: Option<&str>,
     ) -> ScopedStyle<'a> {
-        let mut vars = self.vars.clone();
-        let mut ancestor_classes = BTreeSet::new();
-        let mut ancestor_classes_complete = true;
-        let mut chain = vec![(open, el.clone(), classes.map(str::to_owned))];
-        let mut tag = open;
-        loop {
-            let owner = if tag.kind() == "jsx_opening_element" {
-                tag.parent()
-            } else {
-                Some(tag)
-            };
-            let Some(parent) = owner.and_then(|n| n.parent()).and_then(|mut n| {
-                while !matches!(n.kind(), "jsx_element" | "jsx_self_closing_element") {
-                    n = n.parent()?;
-                }
-                n.child_by_field_name("open_tag")
-            }) else {
-                break;
-            };
-            let name = parent
-                .child_by_field_name("name")
-                .map(|n| file.text(n))
-                .unwrap_or("")
-                .to_owned();
-            let class = parent
-                .children_by_field_name("attribute", &mut parent.walk())
-                .find(|a| first(*a).is_some_and(|k| file.text(k) == "className"))
-                .and_then(|a| children(a).get(1).copied())
-                .and_then(|v| crate::literal(file, v))
-                .and_then(|v| v.as_str().map(str::to_owned));
-            let ancestor = m::Element {
-                id: String::new(),
-                tag: name,
-                module: None,
-                props: BTreeMap::new(),
-                style: vec![],
-                unresolved_style: vec![],
-                children: vec![],
-                location: file.loc(parent),
-            };
-            chain.push((parent, ancestor, class));
-            tag = parent;
-        }
-        chain.reverse();
-        for (index, (open, element, _)) in chain.iter().enumerate() {
-            if index + 1 == chain.len() {
-                continue;
-            }
-            if !element.tag.starts_with(|c: char| c.is_ascii_lowercase())
-                || children(*open).iter().any(|n| n.kind() == "jsx_expression")
-            {
-                ancestor_classes_complete = false;
-                continue;
-            }
-            let class_attribute = open
-                .children_by_field_name("attribute", &mut open.walk())
-                .find(|a| {
-                    a.kind() == "jsx_attribute"
-                        && first(*a).is_some_and(|k| file.text(k) == "className")
-                });
-            if let Some(attribute) = class_attribute {
-                if let Some(class) = children(attribute)
-                    .get(1)
-                    .and_then(|value| crate::literal(file, *value))
-                    .and_then(|value| value.as_str().map(str::to_owned))
-                {
-                    ancestor_classes.extend(class.split_ascii_whitespace().map(str::to_owned));
-                } else {
-                    ancestor_classes_complete = false;
-                }
-            }
-        }
-        for (open, element, classes) in chain {
-            let classes = classes.as_deref();
-            for (name, rules) in &self.custom_rules {
-                let mut best: Option<((usize, u32, usize), &str)> = None;
-                let mut candidate_indexes = Vec::new();
-                if classes.is_none() {
-                    candidate_indexes.extend(0..rules.len());
-                } else {
-                    if let Some(general) = self.custom_general_rules.get(name) {
-                        candidate_indexes.extend(general.iter().copied());
-                    }
-                    if let Some(classes) = classes
-                        && let Some(by_class) = self.custom_class_rules.get(name)
-                    {
-                        for class in classes.split_ascii_whitespace() {
-                            if let Some(indexes) = by_class.get(class) {
-                                candidate_indexes.extend(indexes.iter().copied());
-                            }
-                        }
-                    }
-                    candidate_indexes.sort_unstable();
-                    candidate_indexes.dedup();
-                }
-                for index in candidate_indexes {
-                    let (order, rule) = (index, &rules[index]);
-                    if rule.uncertain || rule.important || rule.when.is_some() {
-                        continue;
-                    }
-                    for selector in &self.selectors[rule.selectors] {
-                        if selector.subject.excludes(classes, &element, false) {
-                            continue;
-                        }
-                        if let Some(Some(specificity)) =
-                            contextual_specificity(selector.text, classes, &element, file, open)
-                        {
-                            let rank = (rule.layer, specificity, order);
-                            if best.as_ref().is_none_or(|(old, _)| rank >= *old) {
-                                best = Some((rank, rule.value));
-                            }
-                        }
-                    }
-                }
-                if let Some((_, value)) = best {
-                    vars.insert(name, Some(value));
-                }
-            }
-        }
+        let (ancestors, ancestors_complete) = static_ancestors(file, open);
+        let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
+        let vars =
+            self.element_custom_vars(el, classes, &ancestors, ancestors_complete, spread, None);
         let themed_scoped = |scheme| {
-            self.document_vars_for(scheme).map(|document_themed| {
-                let mut themed_vars = vars.clone();
-                for (name, value) in document_themed {
-                    let local_override =
-                        vars.contains_key(name) && !self.document_vars.contains_key(name);
-                    if !local_override {
-                        themed_vars.insert(name, *value);
-                    }
-                }
-                themed_vars
+            self.document_vars_for(scheme).map(|_| {
+                self.element_custom_vars(
+                    el,
+                    classes,
+                    &ancestors,
+                    ancestors_complete,
+                    spread,
+                    Some(scheme),
+                )
             })
         };
         let light_vars = themed_scoped(m::ColorScheme::Light);
@@ -2752,13 +3019,164 @@ impl<'a> Sheet<'a> {
             vars,
             light_vars,
             dark_vars,
-            ancestor_classes,
-            ancestor_classes_complete,
+            ancestors,
+            ancestors_complete,
         }
+    }
+
+    pub(crate) fn cascade_model(&self) -> m::BuiltCssCascade {
+        self.cascade.model.clone()
+    }
+
+    fn cascade_reference(
+        &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
+        property: P,
+        internal_rules: &[Rule<'_>],
+        candidate_indexes: &[usize],
+        classes: Option<&str>,
+        el: &m::Element,
+        spread: bool,
+        ancestors_complete: bool,
+    ) -> Option<m::BuiltCssCascadeReference> {
+        let css_property = super::cascade::css_property(property)?;
+        let cascade_model = cascade_model?;
+        if self.cascade.model.rules.is_empty() {
+            return None;
+        }
+        let pseudo_rule_ids: BTreeSet<&str> = self
+            .cascade
+            .model
+            .rules
+            .iter()
+            .filter(|rule| dui_css::rule_targets_pseudo_element(rule))
+            .map(|rule| rule.id.as_str())
+            .collect();
+        let mut candidates = Vec::new();
+        for index in candidate_indexes {
+            let rule = internal_rules.get(*index)?;
+            let key = (
+                rule.source.location.file.clone(),
+                rule.source.location.start,
+                rule.source.location.end,
+            );
+            if let Some(ids) = self.cascade.ids.get(&key) {
+                candidates.extend(
+                    ids.iter()
+                        .filter(|id| !pseudo_rule_ids.contains(id.as_str()))
+                        .cloned(),
+                );
+            }
+        }
+        candidates.sort();
+        candidates.dedup();
+        if candidates.is_empty() {
+            return None;
+        }
+        use m::BuiltCssCascadeIncompleteness as I;
+        let mut incompleteness = BTreeSet::new();
+        let mut has_outer_selector = !ancestors_complete;
+        for id in &candidates {
+            let Some(rule) = self.cascade.model.rules.iter().find(|rule| &rule.id == id) else {
+                continue;
+            };
+            has_outer_selector |= rule.selector_ast.compounds.len() > 1;
+            if !rule.when.is_empty() {
+                incompleteness.insert(I::Media);
+            }
+            for limit in &rule.match_limits {
+                if limit.starts_with('@') || limit.starts_with("media-") {
+                    incompleteness.insert(I::UnsupportedMedia);
+                } else {
+                    incompleteness.insert(I::UnsupportedSelector);
+                }
+            }
+            if rule.when.iter().any(|when| !when.unsupported.is_empty()) {
+                incompleteness.insert(I::UnsupportedMedia);
+            }
+            if rule
+                .declarations
+                .iter()
+                .flat_map(|declaration| declaration.longhands.iter())
+                .any(|longhand| matches!(&longhand.value, V::Unresolved { text, .. } if text.contains("var(")))
+                || rule
+                    .declarations
+                    .iter()
+                    .any(|declaration| declaration.from.text.contains("var("))
+            {
+                incompleteness.insert(I::CustomProperties);
+            }
+        }
+        if has_outer_selector {
+            incompleteness.insert(I::OuterAncestor);
+        }
+        if spread || classes.is_none() {
+            let mut conditional = spread;
+            let mut caller = spread;
+            fn walk(expr: &m::Expr, conditional: &mut bool, caller: &mut bool) {
+                match expr {
+                    m::Expr::Conditional {
+                        consequent,
+                        alternate,
+                        ..
+                    } => {
+                        *conditional = true;
+                        walk(consequent, conditional, caller);
+                        walk(alternate, conditional, caller);
+                    }
+                    m::Expr::Slot { .. } | m::Expr::Context { .. } => *caller = true,
+                    m::Expr::Opaque { reads, .. } => {
+                        *caller = true;
+                        for read in reads {
+                            walk(read, conditional, caller);
+                        }
+                    }
+                    m::Expr::Binary { left, right, .. } => {
+                        walk(left, conditional, caller);
+                        walk(right, conditional, caller);
+                    }
+                    m::Expr::Unary { value, .. } => walk(value, conditional, caller),
+                    m::Expr::Array { items } => {
+                        for item in items {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Object { properties } => {
+                        for item in properties.values() {
+                            walk(item, conditional, caller);
+                        }
+                    }
+                    m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+                        walk(object, conditional, caller);
+                        walk(key, conditional, caller);
+                    }
+                    _ => {}
+                }
+            }
+            if let Some(expr) = el.props.get("className") {
+                walk(expr, &mut conditional, &mut caller);
+            } else {
+                caller = true;
+            }
+            if conditional {
+                incompleteness.insert(I::ConditionalClasses);
+            }
+            if caller {
+                incompleteness.insert(I::CallerClasses);
+            }
+        }
+        let candidate_set_id = intern_candidate_set(cascade_model, candidates);
+        Some(m::BuiltCssCascadeReference {
+            candidate_set_id,
+            css_property: css_property.into(),
+            proof: m::BuiltCssCascadeProof::DefinitionLocalIncomplete,
+            incompleteness: incompleteness.into_iter().collect(),
+        })
     }
 
     fn apply_property(
         &self,
+        cascade_model: Option<&mut m::BuiltCssCascade>,
         property: P,
         classes: Option<&str>,
         el: &mut m::Element,
@@ -2768,9 +3186,15 @@ impl<'a> Sheet<'a> {
         scoped_vars: &BTreeMap<&'a str, Option<&'a str>>,
         light_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
         dark_scoped_vars: &Option<BTreeMap<&'a str, Option<&'a str>>>,
-        _ancestor_classes: &BTreeSet<String>,
-        _ancestor_classes_complete: bool,
+        ancestors: &[StaticAncestor],
+        ancestors_complete: bool,
     ) {
+        // `color-scheme` is document evidence in v1. Extracting it on ordinary
+        // elements would only repeat theme-cascade uncertainty on nodes that do
+        // not control the document scheme.
+        if property == P::ColorScheme && !document_scope {
+            return;
+        }
         let Some(rules) = self.rules.get(&property) else {
             return;
         };
@@ -2780,11 +3204,17 @@ impl<'a> Sheet<'a> {
             el.style
                 .retain(|d| d.property != property || d.from.syntax == m::StyleSyntax::Inline);
         }
-        let mut exact: Vec<((usize, u32, usize), &Rule<'_>)> = Vec::new();
+        let mut exact: Vec<(CascadeRank, &Rule<'_>)> = Vec::new();
         let mut unknown_rules = Vec::new();
         let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
         let mut candidate_indexes = Vec::new();
-        if spread || classes.is_none() {
+        let attribute_inputs_open = el.props.iter().any(|(name, expr)| {
+            !matches!(name.as_str(), "children" | "style" | "className" | "class")
+                && !name.starts_with("on")
+                && (name.starts_with("...") || !matches!(expr, m::Expr::Literal { .. }))
+        });
+        let selector_inputs_open = spread || classes.is_none() || attribute_inputs_open;
+        if selector_inputs_open {
             candidate_indexes.extend(0..rules.len());
         } else {
             if let Some(general) = self.general_rules.get(&property) {
@@ -2808,6 +3238,7 @@ impl<'a> Sheet<'a> {
             candidate_indexes.sort_unstable();
             candidate_indexes.dedup();
         }
+        let additive_candidate_indexes = candidate_indexes.clone();
         if std::env::var_os("DUI_HOT_STYLE_TRACE").is_some()
             && file.path.contains("features/errors")
         {
@@ -2826,13 +3257,10 @@ impl<'a> Sheet<'a> {
             );
         }
         for index in candidate_indexes {
-            let (order, rule) = (index, &rules[index]);
-            let mut rule_exact: Option<(usize, u32, usize)> = None;
+            let rule = &rules[index];
+            let mut rule_exact: Option<CascadeRank> = None;
             let mut rule_unknown = None;
             for selector in &self.selectors[rule.selectors] {
-                if interaction_selector(selector.text) {
-                    continue;
-                }
                 let mutable_root_attribute = document_scope
                     && (selector.text.starts_with("html[") || selector.text.starts_with(":root["));
                 let theme_class_match = theme_variant_class(selector.text).is_some_and(|class| {
@@ -2845,18 +3273,25 @@ impl<'a> Sheet<'a> {
                 {
                     continue;
                 }
-                match contextual_specificity(selector.text, classes, el, file, open) {
+                match contextual_specificity_in_chain(
+                    selector.text,
+                    classes,
+                    el,
+                    spread,
+                    ancestors,
+                    ancestors_complete,
+                ) {
                     Some(None) => {}
                     Some(Some(s)) if !rule.uncertain => {
-                        let candidate = (rule.layer, s, order);
+                        let candidate = cascade_rank(rule, s);
                         rule_exact = Some(rule_exact.map_or(candidate, |old| old.max(candidate)));
                     }
                     outcome => {
                         let weight = outcome
                             .flatten()
-                            .or_else(|| simple_selector_weight(selector.text))
+                            .or_else(|| parsed_selector_specificity(selector.text))
                             .unwrap_or(u32::MAX);
-                        let candidate = (rule.important, (rule.layer, weight, order));
+                        let candidate = cascade_rank(rule, weight);
                         if rule_unknown.is_none_or(|r| candidate >= r) {
                             rule_unknown = Some(candidate);
                         }
@@ -2870,30 +3305,25 @@ impl<'a> Sheet<'a> {
             }
         }
         let rank = exact.iter().map(|(rank, _)| *rank).max();
-        // Unknown selectors can only displace a normal winner in the same or a higher layer.
-        // With a proven class list, selectors whose outcome cannot be proven are almost always
-        // pseudo, responsive or content-dependent variants that do not apply to the resting card.
-        // Keep uncertainty only for dynamic class strings, where the base rule itself may exist.
+        // Unknown selectors can displace a winner only when their cascade rank is not lower.
+        // Importance is part of that rank, and important layer order is reversed. With a proven
+        // class list, selectors whose outcome cannot be proven are usually pseudo, responsive or
+        // content-dependent variants that do not apply to the resting card; retain them only when
+        // they can actually compete in the cascade.
         let mut unknown = None;
         let mut unknown_rank = None;
         for (candidate, rule) in unknown_rules {
-            let contextual = self.selectors[rule.selectors]
-                .iter()
-                .any(|selector| contextual_selector(selector.text));
-            let theme_class_match = self.selectors[rule.selectors].iter().any(|selector| {
-                theme_variant_class(selector.text).is_some_and(|class| {
-                    classes
-                        .is_some_and(|list| list.split_ascii_whitespace().any(|item| item == class))
-                })
-            });
-            let keep = theme_class_match
-                || (rule.uncertain && (rank.is_none() || rule.when.is_some()))
-                || ((contextual || document_scope) && (candidate.0 || Some(candidate.1) >= rank))
-                || (classes.is_none() && (candidate.0 || rank.is_none()));
-            if keep && unknown_rank.is_none_or(|current| candidate >= current) {
+            let can_challenge = rank.is_none_or(|winner| candidate >= winner);
+            if can_challenge && unknown_rank.is_none_or(|current| candidate >= current) {
                 unknown_rank = Some(candidate);
                 unknown = Some(rule);
             }
+        }
+        if tied_best_rule_conflict(&exact) && unknown.is_none() {
+            unknown = exact
+                .iter()
+                .max_by_key(|(rank, _)| *rank)
+                .map(|(_, rule)| *rule);
         }
         // Recomputing a stylesheet cascade may replace an earlier stylesheet fact (for
         // example when a caller-selected class is evaluated separately), but it must not
@@ -2967,6 +3397,8 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when,
+                    provenance: None,
+                    cascade: None,
                     from: rule.source.clone(),
                 }
             };
@@ -2988,6 +3420,8 @@ impl<'a> Sheet<'a> {
                         refinement: None,
                     },
                     when: None,
+                    provenance: None,
+                    cascade: None,
                     from: first.source.clone(),
                 });
             }
@@ -3024,6 +3458,8 @@ impl<'a> Sheet<'a> {
                     refinement: None,
                 },
                 when: None,
+                provenance: None,
+                cascade: None,
                 from: first.source.clone(),
             });
             let opaque_inline = el
@@ -3053,6 +3489,8 @@ impl<'a> Sheet<'a> {
                     property,
                     value: super::export_value(value, &rule.source.text),
                     when: rule.when.clone(),
+                    provenance: None,
+                    cascade: None,
                     from: rule.source.clone(),
                 });
             }
@@ -3062,6 +3500,18 @@ impl<'a> Sheet<'a> {
             .iter()
             .max_by_key(|(rank, _)| *rank)
             .map(|(_, rule)| *rule);
+        let physical_inline_side = best_exact.is_some_and(|rule| {
+            matches!(
+                rule.name,
+                "padding-left" | "padding-right" | "margin-left" | "margin-right"
+            ) && matches!(
+                property,
+                P::PaddingStart | P::PaddingEnd | P::MarginStart | P::MarginEnd
+            )
+        });
+        if unknown.is_none() && physical_inline_side {
+            unknown = best_exact;
+        }
         let Some(rule) = unknown.or(best_exact) else {
             return;
         };
@@ -3124,10 +3574,29 @@ impl<'a> Sheet<'a> {
                 || condition.equals.is_some()
         });
         let base_value = super::export_value(value, &rule.source.text);
+        let cascade = matches!(
+            &base_value,
+            V::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade"
+        )
+        .then(|| {
+            self.cascade_reference(
+                cascade_model,
+                property,
+                rules,
+                &additive_candidate_indexes,
+                classes,
+                el,
+                spread,
+                ancestors_complete,
+            )
+        })
+        .flatten();
         el.style.push(m::StyleDeclaration {
             property,
             value: base_value.clone(),
             when: base_when.clone(),
+            provenance: None,
+            cascade,
             from: rule.source.clone(),
         });
         for scheme in [m::ColorScheme::Light, m::ColorScheme::Dark] {
@@ -3173,6 +3642,8 @@ impl<'a> Sheet<'a> {
                             refinement: None,
                         },
                         when: Some(when),
+                        provenance: None,
+                        cascade: None,
                         from: themed_rule.source.clone(),
                     });
                 }
@@ -3190,6 +3661,8 @@ impl<'a> Sheet<'a> {
                 property,
                 value: themed_value,
                 when: Some(when),
+                provenance: None,
+                cascade: None,
                 from: themed_rule.source.clone(),
             });
         }
@@ -3331,7 +3804,15 @@ fn split_selector_list(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = 0;
     let mut depth = 0usize;
-    for (index, c) in text.char_indices() {
+    let mut index = 0;
+    while index < text.len() {
+        if text.as_bytes()[index] == b'\\' {
+            index += css_escape_len(text, index);
+            continue;
+        }
+        let Some(c) = text[index..].chars().next() else {
+            break;
+        };
         match c {
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
@@ -3341,6 +3822,7 @@ fn split_selector_list(text: &str) -> Vec<&str> {
             }
             _ => {}
         }
+        index += c.len_utf8();
     }
     out.push(text[start..].trim());
     out
@@ -3354,17 +3836,43 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
         Compound(String),
         Combinator(Combinator),
     }
+    fn unescaped_whitespace_end(text: &str, mut index: usize) -> usize {
+        while index < text.len() {
+            if text.as_bytes()[index] == b'\\' {
+                break;
+            }
+            let Some(c) = text[index..].chars().next() else {
+                break;
+            };
+            if !c.is_ascii_whitespace() {
+                break;
+            }
+            index += c.len_utf8();
+        }
+        index
+    }
     let mut tokens = Vec::new();
     let mut current = String::new();
     let mut depth = 0usize;
-    let mut chars = sel.trim().char_indices().peekable();
+    let trimmed = sel.trim();
     let flush = |current: &mut String, tokens: &mut Vec<Token>| {
         if !current.trim().is_empty() {
             tokens.push(Token::Compound(current.trim().to_owned()));
         }
         current.clear();
     };
-    while let Some((_, c)) = chars.next() {
+    let mut index = 0;
+    while index < trimmed.len() {
+        if trimmed.as_bytes()[index] == b'\\' {
+            let end = index + css_escape_len(trimmed, index);
+            current.push_str(&trimmed[index..end]);
+            index = end;
+            continue;
+        }
+        let Some(c) = trimmed[index..].chars().next() else {
+            break;
+        };
+        let len = c.len_utf8();
         match c {
             '(' | '[' => {
                 depth += 1;
@@ -3376,12 +3884,15 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
             }
             c if depth == 0 && c.is_ascii_whitespace() => {
                 flush(&mut current, &mut tokens);
-                while chars.peek().is_some_and(|(_, c)| c.is_ascii_whitespace()) {
-                    chars.next();
-                }
-                if !matches!(chars.peek(), Some((_, '>' | '+' | '~')) | None) {
+                let next = unescaped_whitespace_end(trimmed, index + len);
+                if !matches!(
+                    trimmed.as_bytes().get(next),
+                    Some(b'>') | Some(b'+') | Some(b'~') | None
+                ) {
                     tokens.push(Token::Combinator(Combinator::Descendant));
                 }
+                index = next;
+                continue;
             }
             '>' | '+' | '~' if depth == 0 => {
                 flush(&mut current, &mut tokens);
@@ -3390,12 +3901,12 @@ fn selector_parts(sel: &str) -> Option<Vec<(String, Option<Combinator>)>> {
                     '+' => Combinator::Adjacent,
                     _ => Combinator::Sibling,
                 }));
-                while chars.peek().is_some_and(|(_, c)| c.is_ascii_whitespace()) {
-                    chars.next();
-                }
+                index = unescaped_whitespace_end(trimmed, index + len);
+                continue;
             }
             _ => current.push(c),
         }
+        index += len;
     }
     flush(&mut current, &mut tokens);
     if tokens.len() % 2 == 0 || !matches!(tokens.first(), Some(Token::Compound(_))) {
@@ -3490,6 +4001,27 @@ fn pseudo_contents(rest: &str) -> Option<(String, Option<&str>, usize)> {
     None
 }
 
+fn document_ident(input: &str) -> Option<(&str, &str)> {
+    let mut end = 0;
+    while end < input.len() {
+        let ch = input[end..].chars().next()?;
+        if ch == '\\' {
+            end += ch.len_utf8();
+            let escaped = input.get(end..)?.chars().next()?;
+            end += escaped.len_utf8();
+        } else if ch.is_ascii_alphanumeric()
+            || ch == '-'
+            || ch == '_'
+            || (!ch.is_ascii() && !ch.is_whitespace() && !ch.is_control())
+        {
+            end += ch.len_utf8();
+        } else {
+            break;
+        }
+    }
+    (end > 0).then(|| input.split_at(end))
+}
+
 fn document_compound(
     raw: &str,
     target: DocumentTarget,
@@ -3518,29 +4050,35 @@ fn document_compound(
     }
     while !rest.is_empty() {
         if let Some(after) = rest.strip_prefix('.') {
-            let end = ident_end(after);
-            if end == 0 {
+            let Some((raw, tail)) = document_ident(after) else {
                 return DocumentMatch::Maybe(u32::MAX);
+            };
+            let Some(class) = css_ident(raw) else {
+                return DocumentMatch::Maybe(u32::MAX);
+            };
+            // The extracted root class list is the closed proof of classes that can
+            // be present on the document element. A different class cannot match,
+            // even when it is escaped as a generated utility selector such as
+            // `.text-\[17px\]`; it must not make the document cascade uncertain.
+            if !root_classes.iter().any(|known| known == &class) {
+                return DocumentMatch::No;
             }
-            let class = &after[..end];
-            if root_classes.iter().any(|known| known == class) {
-                if target == DocumentTarget::Body {
-                    return DocumentMatch::No;
-                }
-                anchored = true;
-            } else {
-                certain = false;
+            if target == DocumentTarget::Body {
+                return DocumentMatch::No;
             }
+            anchored = true;
             specificity = specificity.saturating_add(1024);
-            rest = &after[end..];
+            rest = tail;
         } else if let Some(after) = rest.strip_prefix('#') {
-            let end = ident_end(after);
-            if end == 0 {
+            let Some((raw, tail)) = document_ident(after) else {
+                return DocumentMatch::Maybe(u32::MAX);
+            };
+            if css_ident(raw).is_none() {
                 return DocumentMatch::Maybe(u32::MAX);
             }
             specificity = specificity.saturating_add(1_048_576);
             certain = false;
-            rest = &after[end..];
+            rest = tail;
         } else if rest.starts_with('[') {
             let Some(end) = rest.find(']') else {
                 return DocumentMatch::Maybe(u32::MAX);
@@ -3685,80 +4223,6 @@ fn document_selector(
     }
 }
 
-fn contextual_selector(sel: &str) -> bool {
-    let mut depth = 0usize;
-    let mut escaped = false;
-    for c in sel.chars() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        match c {
-            '\\' => escaped = true,
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            '>' | '+' | '~' if depth == 0 => return true,
-            c if c.is_ascii_whitespace() && depth == 0 => return true,
-            _ => {}
-        }
-    }
-    false
-}
-
-// Matching an ancestor can be uncertain while its selector weight is still exact.
-fn simple_selector_weight(sel: &str) -> Option<u32> {
-    sel.split(|c: char| c == '>' || c.is_ascii_whitespace())
-        .filter(|s| !s.is_empty())
-        .try_fold(0u32, |sum, token| {
-            let weight = if token == "*" {
-                0
-            } else if token.strip_prefix('.').is_some_and(ident) {
-                1024
-            } else if ident(token) {
-                1
-            } else {
-                return None;
-            };
-            sum.checked_add(weight)
-        })
-}
-
-fn interaction_selector(sel: &str) -> bool {
-    let mut escaped = false;
-    let mut chars = sel.chars().peekable();
-    while let Some(c) = chars.next() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if c != ':' {
-            continue;
-        }
-        let name: String = chars
-            .by_ref()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
-            .collect();
-        if matches!(
-            name.as_str(),
-            "hover"
-                | "active"
-                | "focus"
-                | "focus-visible"
-                | "focus-within"
-                | "disabled"
-                | "enabled"
-                | "checked"
-        ) {
-            return true;
-        }
-    }
-    false
-}
-
 // Unknown siblings (expressions, fragments or component instances) may emit elements.
 fn edge_child(file: &File, node: Ast<'_>, first_child: bool) -> Option<bool> {
     let parent = node.parent()?.child_by_field_name("open_tag")?;
@@ -3793,6 +4257,709 @@ fn edge_child(file: &File, node: Ast<'_>, first_child: bool) -> Option<bool> {
 
 // Walk only intrinsic JSX ancestors. A component or expression boundary can add
 // wrappers, so failure to prove a match beyond that boundary stays unknown.
+fn list_template_call(file: &File, call: Ast<'_>, target_start: usize) -> bool {
+    if call.kind() != "call_expression" {
+        return false;
+    }
+    let Some(function) = crate::syntax::field(call, "function") else {
+        return false;
+    };
+    if file.name(function, "property") != Some("map") {
+        return false;
+    }
+    let Some(arguments) = crate::syntax::field(call, "arguments") else {
+        return false;
+    };
+    let Some(callback) = children(arguments)
+        .first()
+        .copied()
+        .map(crate::syntax::unwrap_expr)
+    else {
+        return false;
+    };
+    callback.kind() == "arrow_function"
+        && target_start >= callback.start_byte()
+        && target_start < callback.end_byte()
+}
+
+fn inside_list_callback(file: &File, node: Ast<'_>, target_start: usize) -> bool {
+    let mut current = node;
+    loop {
+        let Some(parent) = current.parent() else {
+            return false;
+        };
+        match parent.kind() {
+            "arguments" => {
+                return parent
+                    .parent()
+                    .is_some_and(|call| list_template_call(file, call, target_start));
+            }
+            "parenthesized_expression"
+            | "as_expression"
+            | "satisfies_expression"
+            | "non_null_expression" => current = parent,
+            _ => return false,
+        }
+    }
+}
+
+fn implicit_html_parent() -> StaticAncestor {
+    StaticAncestor {
+        tag: "html".into(),
+        classes: None,
+        first_child: None,
+        last_child: None,
+    }
+}
+
+fn static_ancestors(file: &File, open: Ast<'_>) -> (Vec<StaticAncestor>, bool) {
+    let target = open.child_by_field_name("name").map(|name| file.text(name));
+    if target.is_some_and(|name| name.eq_ignore_ascii_case("html")) {
+        return (Vec::new(), true);
+    }
+    let current = if open.kind() == "jsx_opening_element" {
+        open.parent()
+    } else {
+        Some(open)
+    };
+    let target_start = open.start_byte();
+    let mut next = current.and_then(|node| node.parent());
+    let mut ancestors = Vec::new();
+    let mut body_without_html = target.is_some_and(|name| name.eq_ignore_ascii_case("body"));
+    while let Some(mut node) = next {
+        loop {
+            match node.kind() {
+                "jsx_element" | "jsx_self_closing_element" => break,
+                "jsx_expression"
+                | "jsx_fragment"
+                | "ternary_expression"
+                | "binary_expression"
+                | "parenthesized_expression"
+                | "return_statement"
+                | "statement_block"
+                | "if_statement"
+                | "else_clause"
+                | "for_statement"
+                | "for_in_statement"
+                | "for_of_statement"
+                | "while_statement"
+                | "do_statement"
+                | "switch_statement"
+                | "switch_case"
+                | "try_statement"
+                | "catch_clause"
+                | "finally_clause"
+                | "block"
+                | "expression_statement"
+                | "arguments"
+                | "array"
+                | "sequence_expression" => {}
+                "arrow_function" if inside_list_callback(file, node, target_start) => {}
+                "call_expression" if list_template_call(file, node, target_start) => {}
+                "function_declaration" | "method_definition" | "program" => {
+                    if body_without_html {
+                        ancestors.push(implicit_html_parent());
+                        return (ancestors, true);
+                    }
+                    return (ancestors, false);
+                }
+                _ => return (ancestors, false),
+            }
+            let Some(parent) = node.parent() else {
+                if body_without_html {
+                    ancestors.push(implicit_html_parent());
+                    return (ancestors, true);
+                }
+                return (ancestors, false);
+            };
+            node = parent;
+        }
+        let tag = node.child_by_field_name("open_tag").unwrap_or(node);
+        let Some(name) = tag.child_by_field_name("name").map(|n| file.text(n)) else {
+            return (ancestors, false);
+        };
+        if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
+            return (ancestors, false);
+        }
+        let mut classes = None;
+        let mut dynamic = false;
+        for attribute in tag.children_by_field_name("attribute", &mut tag.walk()) {
+            if attribute.kind() != "jsx_attribute" {
+                dynamic = true;
+                break;
+            }
+            if first(attribute).is_some_and(|key| file.text(key) == "className") {
+                classes = children(attribute)
+                    .get(1)
+                    .and_then(|value| crate::literal(file, *value))
+                    .and_then(|value| value.as_str().map(str::to_owned));
+                if classes.is_none() {
+                    dynamic = true;
+                    break;
+                }
+            }
+        }
+        if dynamic {
+            return (ancestors, false);
+        }
+        ancestors.push(StaticAncestor {
+            tag: name.into(),
+            classes: Some(classes.unwrap_or_default()),
+            first_child: edge_child(file, node, true),
+            last_child: edge_child(file, node, false),
+        });
+        if name.eq_ignore_ascii_case("html") {
+            return (ancestors, true);
+        }
+        if name.eq_ignore_ascii_case("body") {
+            body_without_html = true;
+        } else if body_without_html {
+            body_without_html = false;
+        }
+        next = node.parent();
+    }
+    if body_without_html {
+        ancestors.push(implicit_html_parent());
+        return (ancestors, true);
+    }
+    (ancestors, false)
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum SelectorState {
+    No,
+    Maybe,
+    Yes,
+}
+
+impl SelectorState {
+    fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::No, _) | (_, Self::No) => Self::No,
+            (Self::Yes, Self::Yes) => Self::Yes,
+            _ => Self::Maybe,
+        }
+    }
+
+    fn or(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Yes, _) | (_, Self::Yes) => Self::Yes,
+            (Self::No, Self::No) => Self::No,
+            _ => Self::Maybe,
+        }
+    }
+
+    fn not(self) -> Self {
+        match self {
+            Self::Yes => Self::No,
+            Self::No => Self::Yes,
+            Self::Maybe => Self::Maybe,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct SelectorElementEvidence {
+    tag: String,
+    classes: BTreeSet<String>,
+    classes_open: bool,
+    attrs: BTreeMap<String, Option<String>>,
+    attrs_open: bool,
+    first_child: Option<bool>,
+    last_child: Option<bool>,
+}
+
+fn scalar_attribute_text(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(value) => Some(value.clone()),
+        serde_json::Value::Number(value) => Some(value.to_string()),
+        serde_json::Value::Bool(true) => Some(String::new()),
+        serde_json::Value::Bool(false) => Some("false".into()),
+        _ => None,
+    }
+}
+
+fn target_selector_element(
+    classes: Option<&str>,
+    el: &m::Element,
+    spread: bool,
+) -> SelectorElementEvidence {
+    let mut attrs = BTreeMap::new();
+    for (name, expr) in &el.props {
+        if matches!(name.as_str(), "children" | "style" | "className" | "class")
+            || name.starts_with("on")
+            || name.starts_with("...")
+        {
+            continue;
+        }
+        let name = if name == "htmlFor" { "for" } else { name };
+        match expr {
+            m::Expr::Literal { value } => {
+                if !value.is_null() {
+                    attrs.insert(
+                        name.to_owned(),
+                        Some(scalar_attribute_text(value).unwrap_or_else(|| value.to_string())),
+                    );
+                }
+            }
+            _ => {
+                attrs.insert(name.to_owned(), None);
+            }
+        }
+    }
+    SelectorElementEvidence {
+        tag: el.tag.clone(),
+        classes: classes
+            .unwrap_or("")
+            .split_ascii_whitespace()
+            .map(str::to_owned)
+            .collect(),
+        classes_open: classes.is_none(),
+        attrs,
+        attrs_open: spread,
+        first_child: None,
+        last_child: None,
+    }
+}
+
+fn ancestor_selector_element(ancestor: &StaticAncestor) -> SelectorElementEvidence {
+    SelectorElementEvidence {
+        tag: ancestor.tag.clone(),
+        classes: ancestor
+            .classes
+            .as_deref()
+            .unwrap_or("")
+            .split_ascii_whitespace()
+            .map(str::to_owned)
+            .collect(),
+        classes_open: ancestor.classes.is_none(),
+        attrs: BTreeMap::new(),
+        attrs_open: true,
+        first_child: ancestor.first_child,
+        last_child: ancestor.last_child,
+    }
+}
+
+fn attribute_state(
+    element: &SelectorElementEvidence,
+    selector: &m::CssAttributeSelector,
+) -> SelectorState {
+    let actual = if selector.name == "class" {
+        if element.classes.is_empty() {
+            if element.classes_open {
+                return SelectorState::Maybe;
+            }
+            None
+        } else {
+            Some(
+                element
+                    .classes
+                    .iter()
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(" "),
+            )
+        }
+    } else {
+        match element.attrs.get(&selector.name) {
+            Some(Some(value)) => Some(value.clone()),
+            Some(None) => return SelectorState::Maybe,
+            None => None,
+        }
+    };
+    let Some(actual) = actual else {
+        return if element.attrs_open {
+            SelectorState::Maybe
+        } else {
+            SelectorState::No
+        };
+    };
+    let Some(operator) = selector.operator else {
+        return SelectorState::Yes;
+    };
+    let expected = selector.value.as_deref().unwrap_or("");
+    let (actual_text, expected_text) = if selector.case_insensitive {
+        (actual.to_ascii_lowercase(), expected.to_ascii_lowercase())
+    } else {
+        (actual, expected.to_owned())
+    };
+    let matched = match operator {
+        m::CssAttributeOperator::Equals => actual_text == expected_text,
+        m::CssAttributeOperator::Includes => {
+            !expected_text.is_empty()
+                && actual_text
+                    .split_ascii_whitespace()
+                    .any(|part| part == expected_text)
+        }
+        m::CssAttributeOperator::DashMatch => {
+            actual_text == expected_text
+                || actual_text
+                    .strip_prefix(&expected_text)
+                    .is_some_and(|rest| rest.starts_with('-'))
+        }
+        m::CssAttributeOperator::Prefix => {
+            !expected_text.is_empty() && actual_text.starts_with(&expected_text)
+        }
+        m::CssAttributeOperator::Suffix => {
+            !expected_text.is_empty() && actual_text.ends_with(&expected_text)
+        }
+        m::CssAttributeOperator::Substring => {
+            !expected_text.is_empty() && actual_text.contains(&expected_text)
+        }
+    };
+    if matched {
+        SelectorState::Yes
+    } else {
+        SelectorState::No
+    }
+}
+
+fn presence_attribute_state(element: &SelectorElementEvidence, name: &str) -> SelectorState {
+    attribute_state(
+        element,
+        &m::CssAttributeSelector {
+            name: name.into(),
+            operator: None,
+            value: None,
+            case_insensitive: false,
+        },
+    )
+}
+
+fn autofocus_evidence_state(element: &SelectorElementEvidence) -> SelectorState {
+    presence_attribute_state(element, "autofocus")
+        .or(presence_attribute_state(element, "autoFocus"))
+}
+
+fn match_selector_pseudo(
+    pseudo: &m::CssPseudoClass,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if pseudo.element
+        || matches!(
+            pseudo.name.as_str(),
+            "before" | "after" | "first-line" | "first-letter" | "selection" | "backdrop"
+        )
+    {
+        return SelectorState::No;
+    }
+    let element = &chain[position];
+    match pseudo.name.as_str() {
+        "host" => SelectorState::No,
+        "focus" => autofocus_evidence_state(element),
+        "focus-visible" => match autofocus_evidence_state(element) {
+            SelectorState::No => SelectorState::No,
+            _ => SelectorState::Maybe,
+        },
+        "focus-within" => SelectorState::Maybe,
+        "hover" | "active" | "target" | "visited" | "link" => SelectorState::No,
+        "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => SelectorState::No,
+        "root" => {
+            if element.tag.eq_ignore_ascii_case("html") {
+                SelectorState::Yes
+            } else {
+                SelectorState::No
+            }
+        }
+        "first-child" | "last-child" => {
+            let edge = if pseudo.name == "first-child" {
+                element.first_child
+            } else {
+                element.last_child
+            };
+            match edge {
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
+            }
+        }
+        "only-child" => {
+            let first = match element.first_child {
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
+            };
+            let last = match element.last_child {
+                Some(true) => SelectorState::Yes,
+                Some(false) => SelectorState::No,
+                None => SelectorState::Maybe,
+            };
+            first.and(last)
+        }
+        "disabled" | "enabled" => {
+            let disabled = presence_attribute_state(element, "disabled");
+            let supported = matches!(
+                element.tag.as_str(),
+                "button" | "input" | "select" | "textarea" | "option" | "optgroup" | "fieldset"
+            );
+            let state = if supported {
+                disabled
+            } else {
+                SelectorState::No
+            };
+            if pseudo.name == "disabled" {
+                state
+            } else {
+                state.not()
+            }
+        }
+        "checked" => presence_attribute_state(element, "checked"),
+        "is" | "where" => {
+            if pseudo.selectors.is_empty() {
+                return SelectorState::Maybe;
+            }
+            pseudo
+                .selectors
+                .iter()
+                .fold(SelectorState::No, |state, selector| {
+                    state.or(match_selector_complex(
+                        selector,
+                        chain,
+                        position,
+                        complete,
+                        depth + 1,
+                    ))
+                })
+        }
+        "not" => {
+            if pseudo.selectors.is_empty() {
+                return SelectorState::Maybe;
+            }
+            pseudo
+                .selectors
+                .iter()
+                .fold(SelectorState::No, |state, selector| {
+                    state.or(match_selector_complex(
+                        selector,
+                        chain,
+                        position,
+                        complete,
+                        depth + 1,
+                    ))
+                })
+                .not()
+        }
+        "has" => SelectorState::Maybe,
+        _ => SelectorState::Maybe,
+    }
+}
+
+fn match_selector_compound(
+    compound: &m::CssSelectorCompound,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 {
+        return SelectorState::Maybe;
+    }
+    let element = &chain[position];
+    let mut result = SelectorState::Yes;
+    if let Some(tag) = &compound.tag {
+        result = result.and(if element.tag.eq_ignore_ascii_case(tag) {
+            SelectorState::Yes
+        } else {
+            SelectorState::No
+        });
+    }
+    for class in &compound.classes {
+        result = result.and(if element.classes.contains(class) {
+            SelectorState::Yes
+        } else if element.classes_open {
+            SelectorState::Maybe
+        } else {
+            SelectorState::No
+        });
+    }
+    for id in &compound.ids {
+        result = result.and(attribute_state(
+            element,
+            &m::CssAttributeSelector {
+                name: "id".into(),
+                operator: Some(m::CssAttributeOperator::Equals),
+                value: Some(id.clone()),
+                case_insensitive: false,
+            },
+        ));
+    }
+    for attribute in &compound.attributes {
+        result = result.and(attribute_state(element, attribute));
+    }
+    for pseudo in &compound.pseudo_classes {
+        result = result.and(match_selector_pseudo(
+            pseudo,
+            chain,
+            position,
+            complete,
+            depth + 1,
+        ));
+    }
+    result
+}
+
+fn match_selector_left(
+    selector: &m::CssSelectorAst,
+    chain: &[SelectorElementEvidence],
+    complete: bool,
+    compound_index: usize,
+    ancestor_start: usize,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 {
+        return SelectorState::Maybe;
+    }
+    let Some(combinator) = selector.combinators.get(compound_index).copied() else {
+        return SelectorState::Maybe;
+    };
+    let compound = &selector.compounds[compound_index];
+    let rest = |position: usize,
+                chain: &[SelectorElementEvidence],
+                complete: bool,
+                depth: usize|
+     -> SelectorState {
+        if compound_index == 0 {
+            SelectorState::Yes
+        } else {
+            match_selector_left(
+                selector,
+                chain,
+                complete,
+                compound_index - 1,
+                position + 1,
+                depth + 1,
+            )
+        }
+    };
+    match combinator {
+        m::CssCombinator::Child => {
+            if ancestor_start >= chain.len() {
+                return if complete {
+                    SelectorState::No
+                } else {
+                    SelectorState::Maybe
+                };
+            }
+            let position = ancestor_start;
+            let own = match_selector_compound(compound, chain, position, complete, depth + 1);
+            if own == SelectorState::No {
+                return SelectorState::No;
+            }
+            own.and(rest(position, chain, complete, depth + 1))
+        }
+        m::CssCombinator::Descendant => {
+            let mut result = SelectorState::No;
+            for position in ancestor_start..chain.len() {
+                let own = match_selector_compound(compound, chain, position, complete, depth + 1);
+                if own == SelectorState::No {
+                    continue;
+                }
+                result = result.or(own.and(rest(position, chain, complete, depth + 1)));
+                if result == SelectorState::Yes {
+                    break;
+                }
+            }
+            if result != SelectorState::Yes && !complete {
+                result = result.or(SelectorState::Maybe);
+            }
+            result
+        }
+        m::CssCombinator::AdjacentSibling | m::CssCombinator::GeneralSibling => {
+            SelectorState::Maybe
+        }
+    }
+}
+
+fn match_selector_complex(
+    selector: &m::CssSelectorAst,
+    chain: &[SelectorElementEvidence],
+    position: usize,
+    complete: bool,
+    depth: usize,
+) -> SelectorState {
+    if depth > 24 || selector.parse_error || selector.compounds.is_empty() {
+        return SelectorState::Maybe;
+    }
+    let own = match_selector_compound(
+        selector
+            .compounds
+            .last()
+            .expect("nonempty selector has a subject"),
+        chain,
+        position,
+        complete,
+        depth + 1,
+    );
+    if own == SelectorState::No || selector.compounds.len() == 1 {
+        return own;
+    }
+    let rest = match_selector_left(
+        selector,
+        chain,
+        complete,
+        selector.compounds.len() - 2,
+        position + 1,
+        depth + 1,
+    );
+    own.and(rest)
+}
+
+type ParsedSelector = (m::CssSelectorAst, [u32; 3]);
+
+thread_local! {
+    static PARSED_SELECTORS: RefCell<BTreeMap<String, Rc<ParsedSelector>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+fn parsed_selector(sel: &str) -> Rc<ParsedSelector> {
+    PARSED_SELECTORS.with(|cache| {
+        if let Some(parsed) = cache.borrow().get(sel) {
+            return parsed.clone();
+        }
+        let (ast, specificity, _) = dui_css::parse_selector(sel);
+        let parsed = Rc::new((ast, specificity));
+        cache.borrow_mut().insert(sel.to_owned(), parsed.clone());
+        parsed
+    })
+}
+
+fn packed_specificity(parts: [u32; 3]) -> u32 {
+    parts[0]
+        .saturating_mul(1024 * 1024)
+        .saturating_add(parts[1].saturating_mul(1024))
+        .saturating_add(parts[2])
+}
+
+fn parsed_selector_specificity(sel: &str) -> Option<u32> {
+    let (ast, specificity) = &*parsed_selector(sel);
+    (!ast.parse_error).then_some(packed_specificity(*specificity))
+}
+
+fn contextual_specificity_in_chain(
+    sel: &str,
+    classes: Option<&str>,
+    el: &m::Element,
+    spread: bool,
+    ancestors: &[StaticAncestor],
+    ancestors_complete: bool,
+) -> Option<Option<u32>> {
+    let (ast, specificity) = &*parsed_selector(sel);
+    if ast.parse_error {
+        return None;
+    }
+    let mut chain = vec![target_selector_element(classes, el, spread)];
+    chain.extend(ancestors.iter().map(ancestor_selector_element));
+    match match_selector_complex(ast, &chain, 0, ancestors_complete, 0) {
+        SelectorState::Yes => Some(Some(packed_specificity(*specificity))),
+        SelectorState::No => Some(None),
+        SelectorState::Maybe => None,
+    }
+}
+
+#[cfg(test)]
 fn contextual_specificity(
     sel: &str,
     classes: Option<&str>,
@@ -3800,241 +4967,997 @@ fn contextual_specificity(
     file: &File,
     open: Ast<'_>,
 ) -> Option<Option<u32>> {
-    if let Some(result) = specificity(sel, classes, el) {
-        return Some(result);
+    let (ancestors, complete) = static_ancestors(file, open);
+    let spread = children(open).iter().any(|n| n.kind() == "jsx_expression");
+    contextual_specificity_in_chain(sel, classes, el, spread, &ancestors, complete)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Sheet, ThemeClasses};
+
+    fn parse_built(css: &str) -> Result<(), String> {
+        let mut parser = tree_sitter::Parser::new();
+        let file =
+            crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
+        Sheet::new(&file, None, None, ThemeClasses::default()).map(|_| ())
     }
-    let (ancestor, target, direct) = if let Some((a, b)) = sel.split_once('>') {
-        (a.trim(), b.trim(), true)
-    } else {
-        let mut tokens = sel.split_ascii_whitespace();
-        let pair = (tokens.next()?, tokens.next()?, false);
-        if tokens.next().is_some() {
-            return None;
+
+    fn assert_recovers(cases: &[&str]) {
+        for css in cases {
+            assert_eq!(parse_built(css), Ok(()), "expected recovery for: {css}");
         }
-        pair
-    };
-    let target_weight = match specificity(target, classes, el)? {
-        Some(w) => w,
-        None => return Some(None),
-    };
-    let (ancestor, edge) = if let Some(tag) = ancestor.strip_suffix(":last-child") {
-        (tag, Some(false))
-    } else if let Some(tag) = ancestor.strip_suffix(":first-child") {
-        (tag, Some(true))
-    } else {
-        (ancestor, None)
-    };
-    let class = ancestor.strip_prefix('.');
-    if !ident(class.unwrap_or(ancestor)) {
-        return None;
     }
-    let mut parent = if open.kind() == "jsx_opening_element" {
-        open.parent()?.parent()?
-    } else {
-        open.parent()?
-    };
-    loop {
-        if parent.kind() != "jsx_element" {
-            return None;
+
+    fn assert_parse_error(cases: &[&str]) {
+        for css in cases {
+            assert_eq!(
+                parse_built(css),
+                Err("Cannot parse built CSS: bundle.css".into()),
+                "expected parse rejection for: {css}"
+            );
         }
-        let tag = parent.child_by_field_name("open_tag")?;
-        let name = file.text(tag.child_by_field_name("name")?);
-        if !name.starts_with(|c: char| c.is_ascii_lowercase()) || !ident(name) {
-            return None;
-        }
-        let matched = if let Some(class) = class {
-            if children(tag).iter().any(|n| n.kind() == "jsx_expression") {
-                return None;
-            }
-            match children(tag).into_iter().find(|a| {
-                a.kind() == "jsx_attribute"
-                    && first(*a).is_some_and(|k| file.text(k) == "className")
-            }) {
-                Some(a) => crate::literal(file, *children(a).get(1)?)?
-                    .as_str()?
-                    .split_ascii_whitespace()
-                    .any(|s| s == class),
-                None => false,
-            }
-        } else {
-            name.eq_ignore_ascii_case(ancestor)
-        };
-        if matched
-            && match edge {
-                Some(first) => edge_child(file, parent, first)?,
-                None => true,
-            }
+    }
+
+    fn find_open<'tree>(
+        file: &crate::syntax::File,
+        node: tree_sitter::Node<'tree>,
+        name: &str,
+    ) -> Option<tree_sitter::Node<'tree>> {
+        if matches!(
+            node.kind(),
+            "jsx_opening_element" | "jsx_self_closing_element"
+        ) && node
+            .child_by_field_name("name")
+            .is_some_and(|n| file.text(n) == name)
         {
-            return Some(Some(
-                target_weight
-                    + if class.is_some() { 1024 } else { 1 }
-                    + if edge.is_some() { 1024 } else { 0 },
-            ));
+            return Some(node);
         }
-        if direct || (name == "body" && class.is_none() && ancestor != "html") {
-            return Some(None);
-        }
-        parent = parent.parent()?;
+        crate::syntax::children(node)
+            .into_iter()
+            .find_map(|child| find_open(file, child, name))
     }
-}
 
-pub(crate) fn css_ident(raw: &str) -> Option<String> {
-    let mut out = String::new();
-    let mut chars = raw.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            let escaped = chars.next()?;
-            if !escaped.is_ascii_punctuation() {
-                return None;
-            }
-            out.push(escaped);
-        } else {
-            out.push(c);
+    fn bare_element(tag: &str) -> dui_core::source_model::Element {
+        dui_core::source_model::Element {
+            id: String::new(),
+            tag: tag.into(),
+            role: None,
+            module: None,
+            package: None,
+            props: Default::default(),
+            prop_sources: vec![],
+            class_evidence: None,
+            style: vec![],
+            unresolved_style: vec![],
+            children: vec![],
+            location: dui_core::source_model::Location {
+                file: "component.tsx".into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 0,
+            },
         }
     }
-    (!out.is_empty()).then_some(out)
-}
 
-/// Match one compound selector (no combinators). This covers the common stylesheet form
-/// `.a.b`, `tag.a`, `#id.a` and data attributes without treating their conjunction as unknown.
-fn unescaped_end(text: &str) -> usize {
-    let mut escaped = false;
-    for (index, c) in text.char_indices() {
-        if escaped {
-            escaped = false;
-        } else if c == '\\' {
-            escaped = true;
-        } else if matches!(c, '.' | '#' | '[') {
-            return index;
-        }
+    fn parse_tsx(src: &str) -> crate::syntax::File {
+        let mut parser = tree_sitter::Parser::new();
+        crate::syntax::parse_file("component.tsx", src.to_owned(), &mut parser).expect("parse tsx")
     }
-    text.len()
-}
 
-fn compound_specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
-    if sel.is_empty() || sel.contains([' ', '>', '+', '~', ':']) {
-        return None;
+    #[test]
+    fn proves_descendant_and_child_combinators_from_static_ancestors() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main className="shell"><section className="panel"><div className="diff-toolbar-title"><h2>Hi</h2></div></section></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "h2").expect("h2");
+        let el = bare_element("h2");
+        let result = |selector| super::contextual_specificity(selector, Some(""), &el, &file, open);
+        assert_eq!(result(".diff-toolbar-title h2"), Some(Some(1025)));
+        assert_eq!(result(".shell .diff-toolbar-title h2"), Some(Some(2049)));
+        assert_eq!(result(".shell > section h2"), Some(Some(1026)));
+        assert_eq!(result("section.panel h2"), Some(Some(1026)));
+        assert_eq!(result(".diff-toolbar-title > h2"), Some(Some(1025)));
+        assert_eq!(result(".panel > h2"), Some(None));
+        assert_eq!(result(".missing h2"), None);
     }
-    let mut rest = sel;
-    let mut weight = 0u32;
-    let mut required_class = Vec::new();
-    if let Some(end) = rest.find(['.', '#', '[']) {
-        let tag = &rest[..end];
-        if !tag.is_empty() {
-            if tag == "*" {
-                // Universal selector.
-            } else if ident(tag) && tag.eq_ignore_ascii_case(&el.tag) {
-                weight += 1;
-            } else if ident(tag) {
-                return Some(None);
-            } else {
-                return None;
-            }
-        }
-        rest = &rest[end..];
-    } else if !rest.is_empty() {
-        if rest == "*" {
-            return Some(Some(0));
-        }
-        if !ident(rest) {
-            return None;
-        }
-        return Some(rest.eq_ignore_ascii_case(&el.tag).then_some(1));
-    }
-    while !rest.is_empty() {
-        if let Some(class) = rest.strip_prefix('.') {
-            let end = unescaped_end(class);
-            let raw = &class[..end];
-            if raw.is_empty() {
-                return None;
-            }
-            required_class.push(css_ident(raw)?);
-            weight += 1024;
-            rest = &class[end..];
-        } else if let Some(id) = rest.strip_prefix('#') {
-            let end = unescaped_end(id);
-            let raw = &id[..end];
-            if !ident(raw) {
-                return None;
-            }
-            let Some(m::Expr::Literal { value }) = el.props.get("id") else {
-                return Some(None);
-            };
-            if value.as_str() != Some(raw) {
-                return Some(None);
-            }
-            weight += 1024 * 1024;
-            rest = &id[end..];
-        } else if let Some(attribute) = rest.strip_prefix('[') {
-            let end = attribute.find(']')?;
-            let name = &attribute[..end];
-            if !name.starts_with("data-") || !ident(name) {
-                return None;
-            }
-            let present = match el.props.get(name) {
-                None => false,
-                Some(m::Expr::Literal { value }) => !value.is_null(),
-                Some(_) => return None,
-            };
-            if !present {
-                return Some(None);
-            }
-            weight += 1024;
-            rest = &attribute[end + 1..];
-        } else {
-            return None;
-        }
-    }
-    if required_class.is_empty() {
-        return Some(Some(weight));
-    }
-    let classes = classes?;
-    let matched = required_class.iter().all(|class| {
-        classes
-            .split_ascii_whitespace()
-            .any(|actual| actual == class)
-    });
-    Some(matched.then_some(weight))
-}
 
-// Outer None means the selector may match, but its outcome is unknown.
-fn specificity(sel: &str, classes: Option<&str>, el: &m::Element) -> Option<Option<u32>> {
-    if let Some(result) = compound_specificity(sel, classes, el) {
-        return Some(result);
-    }
-    if let Some((tag, class)) = sel.split_once('.')
-        && ident(tag)
-        && ident(class)
-    {
-        if !tag.eq_ignore_ascii_case(&el.tag) {
-            return Some(None);
-        }
-        return Some(
-            classes?
-                .split_ascii_whitespace()
-                .any(|c| c == class)
-                .then_some(1025),
+    #[test]
+    fn descendant_matching_backtracks_to_a_farther_candidate() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main className="a"><div className="b"><section><div className="b"><span /></div></section></div></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".a > .b span", Some(""), &el, &file, open),
+            Some(Some(2049))
         );
     }
-    let (matches, weight) = if let Some(class) = sel.strip_prefix('.').filter(|c| ident(c)) {
-        (classes?.split_ascii_whitespace().any(|v| v == class), 1024)
-    } else if let Some(attr) = sel
-        .strip_prefix('[')
-        .and_then(|s| s.strip_suffix(']'))
-        .filter(|s| s.starts_with("data-") && ident(s))
-    {
-        let present = match el.props.get(attr) {
-            None => false,
-            Some(m::Expr::Literal { value }) => !value.is_null(),
-            Some(_) => return None,
-        };
-        (present, 1024)
-    } else if sel == "*" {
-        (true, 0)
-    } else if ident(sel) {
-        (sel.eq_ignore_ascii_case(&el.tag), 1)
-    } else {
-        return None;
-    };
-    Some(matches.then_some(weight))
+
+    #[test]
+    fn follows_directly_embedded_list_templates_to_their_jsx_parent() {
+        let file = parse_tsx(
+            r#"export function A({ items }: { items: string[] }) {
+                return <ul className="panel">{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "li").expect("li");
+        let el = bare_element("li");
+        assert_eq!(
+            super::contextual_specificity(".panel li", Some(""), &el, &file, open),
+            Some(Some(1025))
+        );
+        assert_eq!(
+            super::contextual_specificity(".panel > li", Some(""), &el, &file, open),
+            Some(Some(1025))
+        );
+    }
+
+    #[test]
+    fn keeps_dynamic_ancestors_siblings_and_has_unknown() {
+        let dynamic = parse_tsx(
+            r#"export function A({ x }: { x: string }) {
+                return <div className={x}><span /></div>;
+            }"#,
+        );
+        let open = find_open(&dynamic, dynamic.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity("div span", Some(""), &el, &dynamic, open),
+            None
+        );
+
+        let component = parse_tsx(
+            r#"export function B() {
+                return <Button className="foo"><svg /></Button>;
+            }"#,
+        );
+        let open = find_open(&component, component.tree.root_node(), "svg").expect("svg");
+        let el = bare_element("svg");
+        for selector in [".foo svg", ".foo + svg", ".foo ~ svg", ".foo:has(svg) svg"] {
+            assert_eq!(
+                super::contextual_specificity(selector, Some(""), &el, &component, open),
+                None,
+                "{selector} must stay unknown"
+            );
+        }
+    }
+
+    #[test]
+    fn proves_escaped_tailwind_child_variants() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <div className="[&>*]:shrink-0"><span /></div>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(r".\[\&\>\*\]\:shrink-0>*", Some(""), &el, &file, open),
+            Some(Some(1024))
+        );
+        assert_eq!(super::css_ident(r"\31 23"), Some("123".into()));
+        assert_eq!(super::css_ident(r"\000026mic"), Some("&mic".into()));
+
+        let el = apply_built(
+            r".\[\&\>\*\]\:shrink-0>*{flex-shrink:0}",
+            r#"export function A() {
+                return <div className="[&>*]:shrink-0"><span /></div>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let shrink = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Shrink)
+            .map(|d| &d.value);
+        assert!(matches!(
+            shrink,
+            Some(dui_core::source_model::StyleValue::Number { value }) if *value == 0.
+        ));
+    }
+
+    #[test]
+    fn component_boundaries_keep_negative_descendant_proofs_unknown() {
+        let component = parse_tsx(
+            r#"export function A() {
+                return <div><span /></div>;
+            }"#,
+        );
+        let open = find_open(&component, component.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &component, open),
+            None
+        );
+
+        let nested = parse_tsx(
+            r#"export function B() {
+                return <Button><span /></Button>;
+            }"#,
+        );
+        let open = find_open(&nested, nested.tree.root_node(), "span").expect("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &nested, open),
+            None
+        );
+    }
+
+    #[test]
+    fn document_root_chain_allows_negative_descendant_proofs() {
+        let document = parse_tsx(
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+        );
+        let open = find_open(&document, document.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".missing span", Some(""), &el, &document, open),
+            Some(None)
+        );
+    }
+
+    #[test]
+    fn root_theme_context_keeps_descendant_outcome_unknown() {
+        let file = parse_tsx(
+            r#"export function A() {
+                return <main><span className="x" /></main>;
+            }"#,
+        );
+        let open = find_open(&file, file.tree.root_node(), "span").expect("span");
+        let el = bare_element("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &file, open),
+            None
+        );
+
+        let body_root = parse_tsx(
+            r#"export function Document() {
+                return <body><span className="x" /></body>;
+            }"#,
+        );
+        let open = find_open(&body_root, body_root.tree.root_node(), "span").expect("span");
+        assert_eq!(
+            super::contextual_specificity(".dark .x", Some("x"), &el, &body_root, open),
+            None
+        );
+    }
+
+    fn apply_built(
+        css: &str,
+        tsx: &str,
+        tag: &str,
+        classes: Option<&str>,
+    ) -> dui_core::source_model::Element {
+        let mut parser = tree_sitter::Parser::new();
+        let css_file =
+            crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser).expect("parse");
+        let sheet = Sheet::new(
+            &css_file,
+            None,
+            None,
+            ThemeClasses {
+                dark: true,
+                light: true,
+            },
+        )
+        .expect("sheet");
+        let file = parse_tsx(tsx);
+        let open = find_open(&file, file.tree.root_node(), tag).expect("tag");
+        let mut el = bare_element(tag);
+        sheet.apply_classes(&file, open, &mut el, classes, None);
+        el
+    }
+
+    #[test]
+    fn cascade_uses_negative_and_positive_combinator_proofs() {
+        let el = apply_built(
+            ".missing span{color:#ff0000}div span{color:#0000ff}",
+            r#"export function Document() {
+                return <html><body><div><span /></div></body></html>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        match color {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#0000ff")
+            }
+            other => panic!("expected resolved cascade color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn higher_specificity_outer_context_blocks_a_lower_positive_proof() {
+        let el = apply_built(
+            ".external div{color:#ff0000}main div{color:#0000ff}",
+            r#"export function A() {
+                return <main><div /></main>;
+            }"#,
+            "div",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        assert!(
+            matches!(
+                color,
+                Some(dui_core::source_model::StyleValue::Unresolved { reason, .. })
+                    if reason == "Cannot prove the winning built CSS cascade"
+            ),
+            "expected unresolved cascade color, got {color:?}"
+        );
+    }
+
+    #[test]
+    fn fully_in_component_positive_proof_still_resolves() {
+        let el = apply_built(
+            ".missing > span{color:#ff0000}div span{color:#0000ff}",
+            r#"export function A() {
+                return <div><span /></div>;
+            }"#,
+            "span",
+            Some(""),
+        );
+        let color = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| &d.value);
+        match color {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#0000ff")
+            }
+            other => panic!("expected resolved cascade color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn recovers_named_container_queries() {
+        assert_recovers(&[
+            "@container status (width>=88px){.note{display:block}}.card{color:#123456}",
+            "@container sidebar (min-width: 400px){.note{display:block}}",
+            "@container --panel-box (width>=88px) and (height>=40px){.note{display:block}}",
+            "@container _card_1 not (width>=88px){.note{display:block}}",
+            "@container content (width>=88px){.note{display:block}}",
+            "@container content (min-width: 1px){.note{display:block}}",
+        ]);
+        assert_parse_error(&[
+            "@container none (width>=88px){.note{display:block}}",
+            "@container NONE (width>=88px){.note{display:block}}",
+            "@container and (width>=88px){.note{display:block}}",
+            "@container or (width>=88px){.note{display:block}}",
+            "@container 123 (width>=88px){.note{display:block}}",
+            "@container status(width>=88px){.note{display:block}}",
+            "@container status (width>=88px{.note{display:block}}",
+            "@foo status (width>=88px){.note{display:block}}",
+            "@media status (width>=88px){.note{display:block}}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_unquoted_url_declarations() {
+        assert_recovers(&[
+            "@font-face{font-family:Sans;src:url(../media/font-abc123.woff2)format(\"woff2\");font-display:swap}.card{color:#112233}",
+            "@font-face{src:url(../media/font-abc123.woff2) format('woff2')}",
+            "@font-face{src:local(\"Sans\"),url(../media/a.woff2)format(\"woff2\"),url(../../media/b.woff)format(\"woff\")}",
+            ".icon{background-image:url(../media/icon-a.svg)}.card{padding:8px}",
+            ".icon{background-image:url(../media/icon-a.svg);color:#112233}",
+            ".icon{background-image:url(./icon-b.svg)}",
+            ".icon{background-image:url(../icon-c.svg) !important}",
+            ".icon{background-image:url( ../icon-d.svg )}",
+        ]);
+        assert_parse_error(&[
+            ".icon{background-image:url(../media/icon-a.svg}",
+            ".icon{background-image:url(../media/icon-a.svg;color:red}",
+            "@font-face{src:url(../media/font.woff2)format(\"woff2\"}",
+            "@font-face{src:url(../media/font.woff2)format(\"woff2\";font-weight:400}",
+            ".icon{background-image:url(../media/icon-a.svg))}",
+            ".icon{background-image:url(../media/icon-a.svg);)}",
+            ".icon{background-image:url(../media/icon-a.svg;)}",
+            ".icon{background-image:url (../media/icon-a.svg)}",
+            ".a{color:red)format(\"woff2\")}",
+            ".a{color:red;)}",
+            ".a{color:foo(../media/icon.svg)}",
+            ".a{background-image:url(\"../media/icon.svg\"}",
+            ".a{background-image:url(\"../media/icon.svg\") )}",
+            "@font-face{src:url(../media/font.woff2)bogus(\"woff2\")}",
+            ".a{background-image:url(../media/icon.svg) color:red}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_attribute_case_sensitivity_flags() {
+        assert_recovers(&[
+            ".prose :where(ol[type=A s]):not(:where([class~=not-prose] *)){list-style-type:upper-alpha}ol[type=a s]{list-style-type:lower-alpha}",
+            "ol[type=\"a\" i]{color:#112233}",
+            "ol[type=\"a\"i]{color:#112233}",
+            "ol[type=A S]{color:#445566}",
+            "ol[class*=item I]{color:#778899}",
+        ]);
+        assert_parse_error(&[
+            "ol[type=A bogus]{color:red}",
+            "ol[type=A s s]{color:red}",
+            "ol[type s]{color:red}",
+            "ol[type=A s{color:red}",
+        ]);
+    }
+
+    #[test]
+    fn recovers_escaped_space_in_not_attribute_selector() {
+        assert_recovers(&[
+            ".box[data-dir=vertical]:not([class^=h-]):not([class*=\\ h-]){align-self:stretch}.card{color:#123456}",
+            ":not([class*=\\ h-]){height:10px}",
+            ".a:not([class*=\\ h-]) .b{height:10px}",
+            ".a:not([class*=\\ h-]),.b{height:10px}",
+            ".a:not([data-tag=\\ lead]){height:10px}",
+            ".a:not([class*=\\20 h-]){height:10px}",
+        ]);
+        assert_parse_error(&[
+            ".a]){color:red}",
+            ".a:hover]){color:red}",
+            ".a:not(.b)]){color:red}",
+            ".a:not([class*=\\ h-){height:10px}",
+            ".a:not([class*=\\ h-]{height:10px}",
+            ".a:not([class*=\\ h-])]){height:10px}",
+            ".a:foo([class*=\\ h-]){height:10px}",
+            ".a:not([class*=\\ h-;]){height:10px}",
+        ]);
+    }
+
+    #[test]
+    fn skips_remote_imports_and_records_diagnostics() {
+        for (css, url, start, column) in [
+            (
+                "@import \"https://cdn.example.com/font.css\";.card{color:#123456}",
+                "https://cdn.example.com/font.css",
+                9,
+                10,
+            ),
+            (
+                "@import url(http://cdn.example.com/font.css);.card{color:#123456}",
+                "http://cdn.example.com/font.css",
+                12,
+                13,
+            ),
+        ] {
+            let mut parser = tree_sitter::Parser::new();
+            let file = crate::syntax::parse_file("bundle.css", css.to_owned(), &mut parser)
+                .expect("parse");
+            let sheet = Sheet::new(&file, None, None, ThemeClasses::default())
+                .expect("remote import must not reject the bundle");
+            assert_eq!(sheet.diagnostics().len(), 1);
+            let diagnostic = &sheet.diagnostics()[0];
+            assert_eq!(diagnostic.code, "remote-stylesheet-import");
+            assert_eq!(diagnostic.message, url);
+            let location = diagnostic.location.as_ref().expect("import location");
+            assert_eq!(location.file, "bundle.css");
+            assert_eq!(location.line, 1);
+            assert_eq!(location.column, column);
+            assert_eq!(location.start, start);
+        }
+    }
+
+    fn resolved_color(
+        el: &dui_core::source_model::Element,
+    ) -> Option<dui_core::source_model::StyleValue> {
+        el.style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .map(|d| d.value.clone())
+    }
+
+    #[test]
+    fn custom_property_registered_initial_resolves_var() {
+        let el = apply_built(
+            "@property --accent{syntax:\"<color>\";inherits:false;initial-value:#336699}.x{color:var(--accent)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#336699")
+            }
+            other => panic!("expected registered initial color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn universal_custom_property_participates_with_zero_specificity() {
+        let el = apply_built(
+            "*{--accent:#ff0000}.x{--accent:#00ff00;color:var(--accent)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected class custom property to beat universal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn nested_and_embedded_vars_resolve_through_root_inheritance() {
+        let el = apply_built(
+            ":root{--pad:8px;--twice:calc(var(--pad) * 2)}.x{padding-top:var(--twice)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let padding = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::PaddingTop)
+            .map(|d| &d.value);
+        match padding {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(*value, 16.0)
+            }
+            other => panic!("expected nested root custom property length, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn var_fallback_is_not_used_when_the_cascade_is_uncertain() {
+        let el = apply_built(
+            ".maybe{--accent:#ff0000}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Unresolved { reason, .. }) => {
+                assert_eq!(reason, "Cannot determine style value from built CSS")
+            }
+            other => panic!("expected uncertain custom property to stay unresolved, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn initial_custom_property_uses_var_fallback() {
+        let el = apply_built(
+            "*{--accent:initial}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected initial custom property fallback color, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn root_theme_custom_properties_are_strict_in_base_and_resolved_in_scheme_states() {
+        let el = apply_built(
+            ":root,.dark{--fg:#ffffff}.light{--fg:#000000}.x{color:var(--fg)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let colors: Vec<_> = el
+            .style
+            .iter()
+            .filter(|d| d.property == dui_core::source_model::StyleProperty::Color)
+            .collect();
+        assert!(
+            colors.iter().any(|d| {
+                d.when.is_none()
+                    && matches!(
+                        &d.value,
+                        dui_core::source_model::StyleValue::Color { value } if value == "#ffffff"
+                    )
+            }),
+            "expected unconditional root dark base color, got {colors:?}"
+        );
+        for (scheme, hex) in [(dui_core::source_model::ColorScheme::Light, "#000000")] {
+            assert!(
+                colors.iter().any(|d| {
+                    d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+                        && matches!(
+                            &d.value,
+                            dui_core::source_model::StyleValue::Color { value } if value == hex
+                        )
+                }),
+                "expected {scheme:?} themed color {hex}, got {colors:?}"
+            );
+        }
+    }
+
+    fn length_declaration(
+        el: &dui_core::source_model::Element,
+        property: dui_core::source_model::StyleProperty,
+    ) -> Option<dui_core::source_model::StyleValue> {
+        el.style
+            .iter()
+            .find(|d| d.property == property)
+            .map(|d| d.value.clone())
+    }
+
+    #[test]
+    fn grid_template_rows_parse_literal_tracks() {
+        let el = apply_built(
+            ".x{display:grid;grid-template-rows:minmax(0,1fr) auto auto}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::GridTemplateRows) {
+            Some(dui_core::source_model::StyleValue::Tracks { tracks }) => {
+                assert_eq!(tracks.len(), 3);
+                assert!(matches!(
+                    tracks[0],
+                    dui_core::source_model::GridTrack::MinMax(_)
+                ));
+                assert!(matches!(
+                    tracks[1],
+                    dui_core::source_model::GridTrack::Keyword(
+                        dui_core::source_model::GridTrackKeyword::Auto
+                    )
+                ));
+                assert!(matches!(
+                    tracks[2],
+                    dui_core::source_model::GridTrack::Keyword(
+                        dui_core::source_model::GridTrackKeyword::Auto
+                    )
+                ));
+            }
+            other => panic!("expected literal grid row tracks, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn grid_area_parse_numeric_lines_and_negative_end() {
+        let el = apply_built(
+            ".x{grid-area:1/1/-1}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        let value = |property| length_declaration(&el, property);
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridRowStart),
+            Some(dui_core::source_model::StyleValue::Number { value: 1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridColumnStart),
+            Some(dui_core::source_model::StyleValue::Number { value: 1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridRowEnd),
+            Some(dui_core::source_model::StyleValue::Number { value: -1. })
+        );
+        assert_eq!(
+            value(dui_core::source_model::StyleProperty::GridColumnEnd),
+            Some(dui_core::source_model::StyleValue::Keyword {
+                value: "auto".into()
+            })
+        );
+    }
+
+    #[test]
+    fn transform_origin_parse_zero_lengths() {
+        let el = apply_built(
+            ".x{translate:1px;transform-origin:0 0}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        for property in [
+            dui_core::source_model::StyleProperty::TransformOriginX,
+            dui_core::source_model::StyleProperty::TransformOriginY,
+        ] {
+            assert_eq!(
+                length_declaration(&el, property),
+                Some(dui_core::source_model::StyleValue::Length {
+                    value: 0.,
+                    unit: dui_core::source_model::LengthUnit::Px,
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn transform_origin_extracts_keyword_percentage_and_validated_three_value_forms() {
+        let el = apply_built(
+            ".x{transform-origin:right 20% 5px}",
+            r#"export function A() {
+                return <div className="x" />;
+            }"#,
+            "div",
+            Some("x"),
+        );
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::TransformOriginX),
+            Some(dui_core::source_model::StyleValue::Length {
+                value: 100.,
+                unit: dui_core::source_model::LengthUnit::Percent,
+            })
+        );
+        assert_eq!(
+            length_declaration(&el, dui_core::source_model::StyleProperty::TransformOriginY),
+            Some(dui_core::source_model::StyleValue::Length {
+                value: 20.,
+                unit: dui_core::source_model::LengthUnit::Percent,
+            })
+        );
+    }
+
+    #[test]
+    fn universal_preflight_uses_zero_specificity_and_layer_order() {
+        let css = "@layer base{*,:before,:after,::backdrop{border-width:0;border-style:solid}}@layer utilities{.x{border-width:2px}}";
+        let utility = apply_built(
+            css,
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&utility, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 2.0)
+            }
+            other => panic!("expected utility border width to beat preflight, got {other:?}"),
+        }
+        let plain = apply_built(
+            css,
+            r#"export function A() {
+                return <span />;
+            }"#,
+            "span",
+            Some(""),
+        );
+        match length_declaration(&plain, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 0.0)
+            }
+            other => panic!("expected universal preflight border width, got {other:?}"),
+        }
+        match length_declaration(&plain, dui_core::source_model::StyleProperty::BorderStyle) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "solid")
+            }
+            other => panic!("expected universal preflight border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn universal_preflight_box_sizing_is_a_stylesheet_declaration() {
+        let el = apply_built(
+            "@layer base{*,::before,::after{box-sizing:border-box}}",
+            r#"export function A() {
+                return <span />;
+            }"#,
+            "span",
+            Some(""),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected universal preflight box sizing, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn box_sizing_parses_before_following_declarations() {
+        let el = apply_built(
+            ".x,.y{box-sizing:border-box;position:absolute}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BoxSizing) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "border-box")
+            }
+            other => panic!("expected box sizing before another declaration, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn important_declarations_reverse_layer_order() {
+        let el = apply_built(
+            "@layer base{.x{border-width:3px !important}}@layer utilities{.x{border-width:2px !important}}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::BorderWidth) {
+            Some(dui_core::source_model::StyleValue::Length { value, .. }) => {
+                assert_eq!(value, 3.0)
+            }
+            other => panic!("expected first-layer important width, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_supports_reset_is_indifferent_when_it_matches_registration_initial() {
+        let el = apply_built(
+            "@property --tw-leading{syntax:\"*\";inherits:false}@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-leading:initial}}}.x{line-height:var(--tw-leading,1.25)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        let line_height = el
+            .style
+            .iter()
+            .find(|d| d.property == dui_core::source_model::StyleProperty::LineHeight)
+            .map(|d| &d.value);
+        match line_height {
+            Some(dui_core::source_model::StyleValue::Number { value }) => {
+                assert_eq!(*value, 1.25)
+            }
+            other => panic!("expected Tailwind initial reset fallback, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn invalid_nested_var_uses_the_outer_fallback() {
+        let el = apply_built(
+            ":root{--accent:var(--missing)}.x{color:var(--accent,#00ff00)}",
+            r#"export function A() {
+                return <span className="x" />;
+            }"#,
+            "span",
+            Some("x"),
+        );
+        match resolved_color(&el) {
+            Some(dui_core::source_model::StyleValue::Color { value }) => {
+                assert_eq!(value, "#00ff00")
+            }
+            other => panic!("expected outer fallback after invalid nested var, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_registered_reset_supplies_border_style() {
+        let el = apply_built(
+            "@property --tw-border-style{syntax:\"*\";inherits:false;initial-value:solid}@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-border-style:solid}}}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}",
+            r#"export function A() {
+                return <label className="border-b" />;
+            }"#,
+            "label",
+            Some("border-b"),
+        );
+        match length_declaration(
+            &el,
+            dui_core::source_model::StyleProperty::BorderBottomStyle,
+        ) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "solid")
+            }
+            other => panic!("expected Tailwind registered border style, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_spacing_calc_resolves_a_logical_side() {
+        let el = apply_built(
+            ":root{--spacing:.25rem}.x{right:calc(var(--spacing) * 2.5)}",
+            r#"export function A() {
+                return <svg className="x" />;
+            }"#,
+            "svg",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Right) {
+            Some(dui_core::source_model::StyleValue::Length { value, unit }) => {
+                assert_eq!(value, 0.625);
+                assert_eq!(unit, dui_core::source_model::LengthUnit::Rem);
+            }
+            other => panic!("expected calc right offset, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn built_appearance_none_is_a_stylesheet_declaration() {
+        let el = apply_built(
+            ".appearance-none{appearance:none}",
+            r#"export function A() {
+                return <select className="appearance-none" />;
+            }"#,
+            "select",
+            Some("appearance-none"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Appearance) {
+            Some(dui_core::source_model::StyleValue::Keyword { value }) => {
+                assert_eq!(value, "none")
+            }
+            other => panic!("expected appearance:none, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn tailwind_translate_calc_becomes_a_translate_transform() {
+        let el = apply_built(
+            ".x{--tw-translate-y:calc(calc(1 / 2 * 100%) * -1);translate:0 var(--tw-translate-y)}",
+            r#"export function A() {
+                return <svg className="x" />;
+            }"#,
+            "svg",
+            Some("x"),
+        );
+        match length_declaration(&el, dui_core::source_model::StyleProperty::Transform) {
+            Some(dui_core::source_model::StyleValue::Transforms { operations }) => {
+                let [dui_core::source_model::TransformOperation::Translate(translate)] =
+                    operations.as_slice()
+                else {
+                    panic!("expected one translate operation, got {operations:?}")
+                };
+                assert_eq!(translate.translate.x.value, 0.0);
+                assert_eq!(translate.translate.y.value, -50.0);
+                assert_eq!(
+                    translate.translate.y.unit,
+                    dui_core::source_model::LengthUnit::Percent
+                );
+            }
+            other => panic!("expected translate transform, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn rejects_broken_rules_declarations_and_unbundled_imports() {
+        assert_parse_error(&[
+            ".card{color:#123456",
+            ".card{color:}",
+            "@container status (width>=88px){.note{color:}}",
+            ".card{color:#123456;broken}",
+        ]);
+        for css in [
+            "@import \"./missing.css\";@container status (width>=88px){.note{display:block}}",
+            "@import url('../missing.css');.card{color:#123456}",
+        ] {
+            assert_eq!(
+                parse_built(css),
+                Err("Built CSS must include its imports in one bundle".into())
+            );
+        }
+    }
 }

@@ -1,0 +1,8 @@
+{
+  "compared": 10,
+  "swiftuiOnly": [
+    "button-text",
+    "wrap-text"
+  ],
+  "differing": []
+}

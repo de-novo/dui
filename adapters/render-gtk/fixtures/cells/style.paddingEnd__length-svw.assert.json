@@ -1,0 +1,72 @@
+{
+  "cell": "style.paddingEnd=length:svw",
+  "mapping": "GTK 4 native layout: Gtk.CssProvider applies GTK CSS padding and Gtk.Box positions the child inside the padding. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 39,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 40,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 195,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 196,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 39,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 40,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 615,
+          "y": 22,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 616,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

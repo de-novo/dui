@@ -1,0 +1,311 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "dui-render-gtk-cell-fixture",
+    "version": "0.2.0"
+  },
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "language": "typescript",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "components": [
+    {
+      "id": "component:App",
+      "name": "App",
+      "location": {
+        "file": "src/App.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      },
+      "root": {
+        "kind": "element",
+        "id": "node:root",
+        "tag": "div",
+        "location": {
+          "file": "src/App.tsx",
+          "line": 1,
+          "column": 1,
+          "start": 0,
+          "end": 1
+        },
+        "role": "container",
+        "style": [
+          {
+            "property": "display",
+            "value": {
+              "kind": "keyword",
+              "value": "flex"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "display: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "direction",
+            "value": {
+              "kind": "keyword",
+              "value": "column"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "direction: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "width",
+            "value": {
+              "kind": "keyword",
+              "value": "fill"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "width: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "keyword",
+              "value": "fill"
+            },
+            "from": {
+              "syntax": "inline",
+              "text": "height: fixture",
+              "location": {
+                "file": "src/App.tsx",
+                "line": 1,
+                "column": 1,
+                "start": 0,
+                "end": 1
+              }
+            }
+          }
+        ],
+        "children": [
+          {
+            "kind": "element",
+            "id": "node:target",
+            "tag": "div",
+            "location": {
+              "file": "src/App.tsx",
+              "line": 1,
+              "column": 1,
+              "start": 0,
+              "end": 1
+            },
+            "role": "container",
+            "style": [
+              {
+                "property": "boxSizing",
+                "value": {
+                  "kind": "keyword",
+                  "value": "border-box"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "boxSizing: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "width",
+                "value": {
+                  "kind": "length",
+                  "value": 80,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "width: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "height",
+                "value": {
+                  "kind": "length",
+                  "value": 60,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "height: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderLeftWidth",
+                "value": {
+                  "kind": "clamp",
+                  "min": {
+                    "value": 4,
+                    "unit": "px"
+                  },
+                  "preferred": {
+                    "value": 12,
+                    "unit": "px"
+                  },
+                  "max": {
+                    "value": 20,
+                    "unit": "px"
+                  }
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderLeftWidth: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderColor",
+                "value": {
+                  "kind": "color",
+                  "value": "#123456"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderColor: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "borderStyle",
+                "value": {
+                  "kind": "keyword",
+                  "value": "solid"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "borderStyle: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "marginStart",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "marginStart: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              },
+              {
+                "property": "marginTop",
+                "value": {
+                  "kind": "length",
+                  "value": 20,
+                  "unit": "px"
+                },
+                "from": {
+                  "syntax": "inline",
+                  "text": "marginTop: fixture",
+                  "location": {
+                    "file": "src/App.tsx",
+                    "line": 1,
+                    "column": 1,
+                    "start": 0,
+                    "end": 1
+                  }
+                }
+              }
+            ],
+            "children": []
+          }
+        ]
+      }
+    }
+  ],
+  "screens": [
+    {
+      "id": "screen:app",
+      "name": "App",
+      "component": "component:App",
+      "origin": "syntax",
+      "location": {
+        "file": "src/App.tsx",
+        "line": 1,
+        "column": 1,
+        "start": 0,
+        "end": 1
+      }
+    }
+  ],
+  "itemSchemas": [],
+  "tokens": [],
+  "edges": [],
+  "diagnostics": [],
+  "motion": []
+}

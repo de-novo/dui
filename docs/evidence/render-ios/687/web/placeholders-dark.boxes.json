@@ -1,0 +1,20 @@
+[
+  {
+    "id": "root",
+    "tag": "div",
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844,
+    "visible": true
+  },
+  {
+    "id": "case",
+    "tag": "div",
+    "x": 24,
+    "y": 30,
+    "width": 280,
+    "height": 140,
+    "visible": true
+  }
+]

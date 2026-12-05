@@ -5,6 +5,18 @@ use crate::m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
+pub(super) fn media_expr_for_query(query: &str) -> m::Expr {
+    if let Some(condition) = super::style::built::width_condition(query) {
+        return m::Expr::ViewportMatches {
+            min_width: condition.min_width,
+            max_width: condition.max_width,
+        };
+    }
+    m::Expr::ViewportMedia {
+        query: query.to_owned(),
+    }
+}
+
 /// Lower `useState(() => matchMedia("(max-width: 720px)").matches)` when the
 /// callee is the unshadowed React binding and the query is a literal width.
 pub(crate) fn lazy_initializer(
@@ -21,11 +33,126 @@ pub(crate) fn lazy_initializer(
     }
     let body = field(initializer, "body")?;
     let expr = returned_expression(body)?;
-    let condition = media_matches(file, component, expr)?;
-    Some(m::Expr::ViewportMatches {
-        min_width: condition.min_width,
-        max_width: condition.max_width,
-    })
+    media_expr(file, component, expr)
+}
+
+/// Lower a parameterless lazy initializer while preserving runtime reads as opaque
+/// operands. Unlike the direct fast path above, media queries nested inside boolean
+/// fallback logic still become viewport expressions; shadowing is checked at every leaf.
+pub(super) fn initializer_expression(
+    file: &File,
+    component: Ast<'_>,
+    slots: &[m::Slot],
+    props_object: Option<&str>,
+    callee: Ast<'_>,
+    initializer: Ast<'_>,
+) -> Option<m::Expr> {
+    if react_callee_shadowed(file, component, callee) || !synchronous_parameterless(initializer) {
+        return None;
+    }
+    let expression = returned_expression(field(initializer, "body")?)?;
+    let lowered = lower_expression(file, component, slots, props_object, expression, 0);
+    // This media-query lowering is narrower than the general pure initializer. When the
+    // whole result is opaque, decline it so constructors and other bounded values can be
+    // compiled by that general path instead of being swallowed here.
+    if matches!(lowered, m::Expr::Opaque { .. }) {
+        return None;
+    }
+    Some(lowered)
+}
+
+fn lower_expression(
+    file: &File,
+    component: Ast<'_>,
+    slots: &[m::Slot],
+    props_object: Option<&str>,
+    node: Ast<'_>,
+    depth: usize,
+) -> m::Expr {
+    let node = unwrap_expr(node);
+    if let Some(host) = host_expr(file, component, node) {
+        return host;
+    }
+    if node.kind() == "ternary_expression"
+        && let (Some(condition), Some(consequence), Some(alternative)) = (
+            field(node, "condition"),
+            field(node, "consequence"),
+            field(node, "alternative"),
+        )
+    {
+        return m::Expr::Conditional {
+            condition: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                condition,
+                depth + 1,
+            )),
+            consequent: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                consequence,
+                depth + 1,
+            )),
+            alternate: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                alternative,
+                depth + 1,
+            )),
+        };
+    }
+    if node.kind() == "unary_expression"
+        && file.name(node, "operator") == Some("!")
+        && let Some(argument) = field(node, "argument")
+    {
+        return m::Expr::Unary {
+            operator: "!".into(),
+            value: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                argument,
+                depth + 1,
+            )),
+        };
+    }
+    if node.kind() == "binary_expression"
+        && let Some(operator) = file.name(node, "operator")
+        && matches!(
+            operator,
+            "&&" | "||" | "??" | "+" | "===" | "!==" | ">" | ">=" | "<" | "<="
+        )
+        && let (Some(left), Some(right)) = (field(node, "left"), field(node, "right"))
+    {
+        return m::Expr::Binary {
+            operator: operator.into(),
+            left: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                left,
+                depth + 1,
+            )),
+            right: Box::new(lower_expression(
+                file,
+                component,
+                slots,
+                props_object,
+                right,
+                depth + 1,
+            )),
+        };
+    }
+    super::derived_expr(file, slots, props_object, node, depth)
+        .unwrap_or_else(|| super::unresolved_operand(file, slots, props_object, node, depth))
 }
 
 fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bool {
@@ -45,7 +172,7 @@ fn react_callee_shadowed(file: &File, component: Ast<'_>, callee: Ast<'_>) -> bo
     locally_bound(file, component, callee, bound)
 }
 
-fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
+pub(super) fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
     let body = unwrap_expr(body);
     if body.kind() != "statement_block" {
         return Some(body);
@@ -60,7 +187,7 @@ fn returned_expression(body: Ast<'_>) -> Option<Ast<'_>> {
     first(*statement).map(unwrap_expr)
 }
 
-fn media_matches(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Condition> {
+pub(super) fn media_expr(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
     let expr = unwrap_expr(expr);
     if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
         return None;
@@ -81,7 +208,51 @@ fn media_matches(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Co
         return None;
     };
     let text = literal(file, *query)?.as_str()?.to_owned();
-    super::style::built::width_condition(&text)
+    Some(media_expr_for_query(&text))
+}
+
+pub(super) fn host_expr(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
+    if let Some(media) = media_expr(file, component, expr) {
+        return Some(media);
+    }
+    if let Some(size) = viewport_size(file, component, expr) {
+        return Some(size);
+    }
+    let expr = unwrap_expr(expr);
+    if expr.kind() == "unary_expression"
+        && file.name(expr, "operator") == Some("typeof")
+        && field(expr, "argument").is_some_and(|argument| {
+            argument.kind() == "identifier"
+                && matches!(file.text(argument), "window" | "globalThis")
+                && !global_hidden(file, component, argument, file.text(argument))
+        })
+    {
+        return Some(m::Expr::Literal {
+            value: "object".into(),
+        });
+    }
+    None
+}
+
+fn viewport_size(file: &File, component: Ast<'_>, expr: Ast<'_>) -> Option<m::Expr> {
+    let expr = unwrap_expr(expr);
+    if expr.kind() != "member_expression" || field(expr, "optional_chain").is_some() {
+        return None;
+    }
+    let property = file.name(expr, "property")?;
+    let object = field(expr, "object")?;
+    if object.kind() != "identifier" {
+        return None;
+    }
+    let name = file.text(object);
+    if !matches!(name, "window" | "globalThis") || global_hidden(file, component, object, name) {
+        return None;
+    }
+    match property {
+        "innerWidth" => Some(m::Expr::ViewportWidth),
+        "innerHeight" => Some(m::Expr::ViewportHeight),
+        _ => None,
+    }
 }
 
 fn unshadowed_match_media(file: &File, component: Ast<'_>, function: Ast<'_>) -> bool {
@@ -113,7 +284,7 @@ fn global_hidden(file: &File, component: Ast<'_>, site: Ast<'_>, name: &str) -> 
 
 /// An async initializer's return value is a Promise, and any formal parameter,
 /// including a nameless destructuring default, runs when React calls it.
-fn synchronous_parameterless(function: Ast<'_>) -> bool {
+pub(super) fn synchronous_parameterless(function: Ast<'_>) -> bool {
     if !matches!(function.kind(), "arrow_function" | "function_expression") || is_async(function) {
         return false;
     }

@@ -5,6 +5,7 @@ use super::{
     BlobId, CacheOutcome, CellId, CommitId, DomainError, EdgeId, EvidenceId, NonEmptyText,
     ProjectId, RunId, ScreenId, StateId, Width, WorktreeId,
 };
+use crate::source_model::LanguageSource;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -112,6 +113,12 @@ pub struct RunEnvironment {
     pub renderer: Option<String>,
     pub dui_version: String,
     pub versions: BTreeMap<String, String>,
+    /// Language recorded by expansion, or null when unknown.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Provenance of `language`; absent only in records written before language provenance existed.
+    #[serde(default)]
+    pub language_source: Option<LanguageSource>,
 }
 
 /// Immutable run header owned by `RunAggregate`.

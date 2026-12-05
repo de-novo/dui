@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "threshold": 2.0,
+  "matched": 1,
+  "total": 1,
+  "webOnly": [],
+  "gtkOnly": [],
+  "worst": [
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 120,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 120.0,
+        "height": 80.0
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 120,
+        "height": 80,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 120.0,
+        "height": 80.0
+      }
+    }
+  ]
+}

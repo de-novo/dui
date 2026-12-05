@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "extractor": {
+    "name": "gtk-schema-catchup-fixture",
+    "version": "1"
+  },
+  "components": [
+    {
+      "id": "fixture#Component",
+      "root": {
+        "kind": "element",
+        "id": "dui-expand/root",
+        "tag": "main",
+        "style": [
+          {
+            "property": "width",
+            "value": {
+              "kind": "length",
+              "value": 120,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "width"
+            }
+          },
+          {
+            "property": "height",
+            "value": {
+              "kind": "length",
+              "value": 80,
+              "unit": "px"
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "height"
+            }
+          },
+          {
+            "property": "fillLayers",
+            "value": {
+              "kind": "fillLayers",
+              "layers": [
+                {
+                  "paint": {
+                    "kind": "solid",
+                    "color": "#ff0000"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "linearGradient",
+                    "angle": 90,
+                    "stops": [
+                      {
+                        "color": "#0000ff80"
+                      },
+                      {
+                        "color": "#0000ff00"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "kind": "length",
+                      "value": 60,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "kind": "length",
+                      "value": 80,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 0
+                    },
+                    "y": {
+                      "alignment": 0
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "radialGradient",
+                    "shape": "circle",
+                    "extent": "farthestSide",
+                    "center": {
+                      "x": {
+                        "alignment": 0.5
+                      },
+                      "y": {
+                        "alignment": 0.5
+                      }
+                    },
+                    "stops": [
+                      {
+                        "color": "#00ff0080"
+                      },
+                      {
+                        "color": "#00ff0000"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "kind": "length",
+                      "value": 40,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "kind": "length",
+                      "value": 40,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 1
+                    },
+                    "y": {
+                      "alignment": 1
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                },
+                {
+                  "paint": {
+                    "kind": "image",
+                    "reference": {
+                      "kind": "external",
+                      "url": "https://raw.githubusercontent.com/github/explore/main/topics/python/python.png"
+                    }
+                  },
+                  "size": {
+                    "kind": "explicit",
+                    "width": {
+                      "kind": "length",
+                      "value": 16,
+                      "unit": "px"
+                    },
+                    "height": {
+                      "kind": "length",
+                      "value": 16,
+                      "unit": "px"
+                    }
+                  },
+                  "position": {
+                    "x": {
+                      "alignment": 0.5
+                    },
+                    "y": {
+                      "alignment": 0.5
+                    }
+                  },
+                  "repeat": {
+                    "x": "noRepeat",
+                    "y": "noRepeat"
+                  }
+                }
+              ]
+            },
+            "from": {
+              "syntax": "fixture",
+              "text": "fillLayers"
+            }
+          }
+        ],
+        "children": []
+      }
+    }
+  ],
+  "documentStyle": {
+    "rootFontSize": {
+      "value": 16,
+      "unit": "px"
+    },
+    "colorScheme": "light"
+  },
+  "tokens": []
+}

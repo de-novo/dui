@@ -1,0 +1,316 @@
+{
+  "expansion": "PR branch dui expand",
+  "extraction": "origin/main aa01a895318ec453ba0496b79d0c7ceffd3e768d built in a pristine archive copy",
+  "rows": [
+    {
+      "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+      "expandedNodeCensus": {
+        "element": 21,
+        "placeholder": 4,
+        "text": 9
+      },
+      "expandedStyles": {
+        "declarations": 869,
+        "unresolved": 224,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 114,
+          "Cannot prove the winning built CSS cascade": 109,
+          "Viewport or clamp length is only available as a typed refinement": 1
+        }
+      },
+      "oboraLoginReachable": {
+        "components": 22,
+        "nodeCensus": {
+          "branch": 23,
+          "element": 65,
+          "fragment": 7,
+          "instance": 26,
+          "outlet": 4,
+          "placeholder": 1,
+          "text": 44
+        }
+      },
+      "product": "obora",
+      "refinementKeysInExpandedModel": 0,
+      "refinementValuesPainted": 0,
+      "report": {
+        "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+        "expandedBranches": 6,
+        "expandedInstances": 12,
+        "expandedInvocations": 0,
+        "expandedLists": 0,
+        "expandedOutlets": 2,
+        "placeholders": 4,
+        "placeholdersByReason": {
+          "captcha - unproven: external value captcha reads bag.siteKey ? ( <TurnstileWidget siteKey={bag.siteKey} locale={bag.locale} resetSig…, which is not proven": 1,
+          "element - unproven: external value element reads useRender({ defaultTagName: \"button\", render, ref, state: { disabled, pending }, pr…, which is not proven": 2,
+          "error - unproven: opaque expression error has no proven input in the selected state": 1
+        },
+        "refinementValuesRemoved": 36,
+        "syntheticRoot": false,
+        "unresolvedDeclarationsByReason": {
+          "Cannot determine style value from built CSS": 114,
+          "Cannot prove the effective document style from built CSS": 28,
+          "Cannot prove the winning built CSS cascade": 109,
+          "Viewport or clamp length is only available as a typed refinement": 1
+        },
+        "unresolvedStyleEntriesByReason": {
+          "Unsupported style syntax": 32
+        }
+      },
+      "sourceNodeCensus": {
+        "branch": 1344,
+        "element": 2182,
+        "fragment": 124,
+        "instance": 1897,
+        "invoke": 30,
+        "list": 241,
+        "outlet": 64,
+        "placeholder": 49,
+        "text": 2597
+      },
+      "sourceStyles": {
+        "declarations": 85166,
+        "unresolved": 20688,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 12245,
+          "Cannot prove the winning built CSS cascade": 8396,
+          "Unsupported CSS value": 18,
+          "Unsupported size value": 17,
+          "Viewport or clamp length is only available as a typed refinement": 12
+        }
+      },
+      "width": 390
+    },
+    {
+      "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+      "expandedNodeCensus": {
+        "element": 21,
+        "placeholder": 4,
+        "text": 9
+      },
+      "expandedStyles": {
+        "declarations": 869,
+        "unresolved": 224,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 114,
+          "Cannot prove the winning built CSS cascade": 109,
+          "Viewport or clamp length is only available as a typed refinement": 1
+        }
+      },
+      "product": "obora",
+      "refinementKeysInExpandedModel": 0,
+      "refinementValuesPainted": 0,
+      "report": {
+        "component": "apps/obora-web/src/routes/login.tsx#LoginPage",
+        "expandedBranches": 6,
+        "expandedInstances": 12,
+        "expandedInvocations": 0,
+        "expandedLists": 0,
+        "expandedOutlets": 2,
+        "placeholders": 4,
+        "placeholdersByReason": {
+          "captcha - unproven: external value captcha reads bag.siteKey ? ( <TurnstileWidget siteKey={bag.siteKey} locale={bag.locale} resetSig…, which is not proven": 1,
+          "element - unproven: external value element reads useRender({ defaultTagName: \"button\", render, ref, state: { disabled, pending }, pr…, which is not proven": 2,
+          "error - unproven: opaque expression error has no proven input in the selected state": 1
+        },
+        "refinementValuesRemoved": 36,
+        "syntheticRoot": false,
+        "unresolvedDeclarationsByReason": {
+          "Cannot determine style value from built CSS": 114,
+          "Cannot prove the effective document style from built CSS": 28,
+          "Cannot prove the winning built CSS cascade": 109,
+          "Viewport or clamp length is only available as a typed refinement": 1
+        },
+        "unresolvedStyleEntriesByReason": {
+          "Unsupported style syntax": 32
+        }
+      },
+      "sourceNodeCensus": {
+        "branch": 1344,
+        "element": 2182,
+        "fragment": 124,
+        "instance": 1897,
+        "invoke": 30,
+        "list": 241,
+        "outlet": 64,
+        "placeholder": 49,
+        "text": 2597
+      },
+      "sourceStyles": {
+        "declarations": 85166,
+        "unresolved": 20688,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 12245,
+          "Cannot prove the winning built CSS cascade": 8396,
+          "Unsupported CSS value": 18,
+          "Unsupported size value": 17,
+          "Viewport or clamp length is only available as a typed refinement": 12
+        }
+      },
+      "width": 1440
+    },
+    {
+      "component": "src/preview.tsx#Viewer",
+      "expandedNodeCensus": {
+        "element": 31,
+        "placeholder": 12,
+        "text": 4
+      },
+      "expandedStyles": {
+        "declarations": 763,
+        "unresolved": 470,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 82,
+          "Cannot prove the winning built CSS cascade": 384,
+          "Unsupported CSS value": 2,
+          "Viewport or clamp length is only available as a typed refinement": 2
+        }
+      },
+      "product": "demo",
+      "refinementKeysInExpandedModel": 0,
+      "refinementValuesPainted": 0,
+      "report": {
+        "component": "src/preview.tsx#Viewer",
+        "expandedBranches": 5,
+        "expandedInstances": 7,
+        "expandedInvocations": 0,
+        "expandedLists": 1,
+        "expandedOutlets": 1,
+        "placeholders": 12,
+        "placeholdersByReason": {
+          "Unresolved component": 2,
+          "[run.branch, run.version.split(\"-\").at(-1… - unproven: opaque expression [run.branch, run.version.split(\"-\").at(-1)].filter(Boolean).join(\" · \") has no proven input in the selected state": 1,
+          "isDiffView&&diffBefore&&diffAfter - unproven: its left operand is unproven (its left operand is unproven (external value isDiffView reads params.get(\"view\") === \"diff\", which is not proven))": 1,
+          "run - unproven: external value run reads runs.find((r) => r.key === key), which is not proven": 1,
+          "run[\"project\"]??t.selectWorkspace - unproven: its right operand is unproven (external value t reads useI18n(), which is not proven)": 1,
+          "staticDemo - unproven: external value staticDemo reads isStaticArchiveMode(), which is not proven": 1,
+          "t.collapseRail - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.selectWorkspace - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeDark - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeLight - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeSystem - unproven: external value t reads useI18n(), which is not proven": 1
+        },
+        "refinementValuesRemoved": 168,
+        "syntheticRoot": false,
+        "unresolvedDeclarationsByReason": {
+          "Cannot determine document style value from built CSS": 5,
+          "Cannot determine style value from built CSS": 82,
+          "Cannot prove the effective document style from built CSS": 3,
+          "Cannot prove the winning built CSS cascade": 384,
+          "Unsupported CSS value": 2,
+          "Viewport or clamp length is only available as a typed refinement": 4
+        },
+        "unresolvedStyleEntriesByReason": {
+          "Unsupported style syntax": 15
+        }
+      },
+      "sourceNodeCensus": {
+        "branch": 200,
+        "element": 519,
+        "fragment": 26,
+        "instance": 74,
+        "invoke": 22,
+        "list": 34,
+        "outlet": 3,
+        "placeholder": 19,
+        "text": 418
+      },
+      "sourceStyles": {
+        "declarations": 17914,
+        "unresolved": 9128,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 2852,
+          "Cannot prove the winning built CSS cascade": 5895,
+          "Unsupported CSS value": 48,
+          "Unsupported flex layout value": 1,
+          "Unsupported size value": 15,
+          "Viewport or clamp length is only available as a typed refinement": 3,
+          "Viewport width is unknown; media-dependent built CSS cannot be proven": 314
+        }
+      },
+      "width": 390
+    },
+    {
+      "component": "src/preview.tsx#Viewer",
+      "expandedNodeCensus": {
+        "element": 31,
+        "placeholder": 12,
+        "text": 4
+      },
+      "expandedStyles": {
+        "declarations": 763,
+        "unresolved": 470,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 82,
+          "Cannot prove the winning built CSS cascade": 384,
+          "Unsupported CSS value": 2,
+          "Viewport or clamp length is only available as a typed refinement": 2
+        }
+      },
+      "product": "demo",
+      "refinementKeysInExpandedModel": 0,
+      "refinementValuesPainted": 0,
+      "report": {
+        "component": "src/preview.tsx#Viewer",
+        "expandedBranches": 5,
+        "expandedInstances": 7,
+        "expandedInvocations": 0,
+        "expandedLists": 1,
+        "expandedOutlets": 1,
+        "placeholders": 12,
+        "placeholdersByReason": {
+          "Unresolved component": 2,
+          "[run.branch, run.version.split(\"-\").at(-1… - unproven: opaque expression [run.branch, run.version.split(\"-\").at(-1)].filter(Boolean).join(\" · \") has no proven input in the selected state": 1,
+          "isDiffView&&diffBefore&&diffAfter - unproven: its left operand is unproven (its left operand is unproven (external value isDiffView reads params.get(\"view\") === \"diff\", which is not proven))": 1,
+          "run - unproven: external value run reads runs.find((r) => r.key === key), which is not proven": 1,
+          "run[\"project\"]??t.selectWorkspace - unproven: its right operand is unproven (external value t reads useI18n(), which is not proven)": 1,
+          "staticDemo - unproven: external value staticDemo reads isStaticArchiveMode(), which is not proven": 1,
+          "t.collapseRail - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.selectWorkspace - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeDark - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeLight - unproven: external value t reads useI18n(), which is not proven": 1,
+          "t.themeSystem - unproven: external value t reads useI18n(), which is not proven": 1
+        },
+        "refinementValuesRemoved": 168,
+        "syntheticRoot": false,
+        "unresolvedDeclarationsByReason": {
+          "Cannot determine document style value from built CSS": 5,
+          "Cannot determine style value from built CSS": 82,
+          "Cannot prove the effective document style from built CSS": 3,
+          "Cannot prove the winning built CSS cascade": 384,
+          "Unsupported CSS value": 2,
+          "Viewport or clamp length is only available as a typed refinement": 4
+        },
+        "unresolvedStyleEntriesByReason": {
+          "Unsupported style syntax": 15
+        }
+      },
+      "sourceNodeCensus": {
+        "branch": 200,
+        "element": 519,
+        "fragment": 26,
+        "instance": 74,
+        "invoke": 22,
+        "list": 34,
+        "outlet": 3,
+        "placeholder": 19,
+        "text": 418
+      },
+      "sourceStyles": {
+        "declarations": 17914,
+        "unresolved": 9128,
+        "unresolvedByReason": {
+          "Cannot determine style value from built CSS": 2852,
+          "Cannot prove the winning built CSS cascade": 5895,
+          "Unsupported CSS value": 48,
+          "Unsupported flex layout value": 1,
+          "Unsupported size value": 15,
+          "Viewport or clamp length is only available as a typed refinement": 3,
+          "Viewport width is unknown; media-dependent built CSS cannot be proven": 314
+        }
+      },
+      "width": 1440
+    }
+  ]
+}

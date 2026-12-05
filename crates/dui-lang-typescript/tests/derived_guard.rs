@@ -230,16 +230,40 @@ fn equality_orders_and_opposites_fold_only_when_both_values_are_known() {
 }
 
 #[test]
-fn unresolved_call_is_not_a_compile_time_strict_equality() {
+fn unresolved_call_in_strict_equality_is_preserved_but_not_evaluated() {
     let model = model_from(&guard_source("needsReview(record) !== null"));
-    let guard = slot(access(&model), "needsPrompt");
+    let component = access(&model);
+    let guard = slot(component, "needsPrompt");
+    let Some(m::Expr::Binary {
+        operator,
+        left,
+        right,
+    }) = &guard.initial
+    else {
+        panic!(
+            "strict equality must preserve its operands: {:#?}",
+            guard.initial
+        );
+    };
+    assert_eq!(operator, "!==");
     assert!(
-        !matches!(
-            guard.initial,
-            Some(m::Expr::Literal { .. }) | Some(m::Expr::Binary { .. })
-        ),
-        "strict equality needs two derived operands: {:#?}",
-        guard.initial
+        matches!(left.as_ref(), m::Expr::Opaque { text, .. } if text == "needsReview(record)"),
+        "the runtime call stays an opaque operand: {left:#?}"
+    );
+    assert!(
+        matches!(right.as_ref(), m::Expr::Literal { value } if value.is_null()),
+        "the literal operand stays literal: {right:#?}"
+    );
+    assert!(
+        !settle(component, &BTreeMap::new(), &BTreeMap::new()).contains_key(&guard.id),
+        "an unresolved call must not decide strict equality"
+    );
+    let mut expressions = BTreeMap::new();
+    expressions.insert("needsReview(record)".to_owned(), Value::Null);
+    assert_eq!(
+        settle(component, &BTreeMap::new(), &expressions).get(&guard.id),
+        Some(&json!(false)),
+        "only an explicit input may decide the preserved comparison"
     );
 }
 

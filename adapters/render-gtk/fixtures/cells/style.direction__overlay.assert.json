@@ -1,0 +1,60 @@
+{
+  "cell": "style.direction=overlay",
+  "mapping": "GTK 4 native layout: Gtk.Overlay.set_child and Gtk.Overlay.add_overlay stack children in source order.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 25,
+          "y": 25,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 55,
+          "y": 25,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 65,
+          "y": 65,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 25,
+          "y": 25,
+          "rgb": "#2563eb",
+          "tolerance": 2
+        },
+        {
+          "x": 55,
+          "y": 25,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 65,
+          "y": 65,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

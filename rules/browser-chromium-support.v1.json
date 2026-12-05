@@ -1,0 +1,26 @@
+{
+  "engine": "chromium",
+  "dataVersion": "chromium-support-v1.2026-12-03",
+  "baseline": "current Chromium stable, measured 2026-12-03",
+  "declarations": {
+    "color:color-mix(in lab,red,red)": true,
+    "color:rgb(from red r g b)": true,
+    "background-image:linear-gradient(in lab,red,red)": true,
+    "color:lab(from red l a b)": true,
+    "contain-intrinsic-size:1px": true,
+    "corner-shape:squircle": true,
+    "display:grid": true,
+    "margin-trim:block": true,
+    "margin-trim:inline": false,
+    "-webkit-appearance:-apple-pay-button": false,
+    "-webkit-touch-callout:none": false,
+    "-webkit-hyphens:none": false,
+    "-moz-orient:inline": false
+  },
+  "selectors": {
+    "::-webkit-scrollbar": true,
+    "::backdrop": true,
+    "::file-selector-button": true,
+    "::placeholder": true
+  }
+}

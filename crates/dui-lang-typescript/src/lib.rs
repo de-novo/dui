@@ -1,30 +1,47 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
+mod built_css;
+mod canvas_camera;
 mod catalog;
 mod catalog_preview;
 mod class_initial_state;
 mod class_view;
 mod compiled_display;
+mod measurement;
+mod message_namespace;
+mod module_state;
 pub use compiled_display::attach as attach_next_display_styles;
+mod document_mount;
+mod external_store;
 mod fonts;
 mod hash_routes;
+mod hook_record;
+mod hook_scalar;
+mod image;
 mod initial_media_query;
 mod jsx_locals;
 mod provider;
+mod pure;
 mod query_samples;
 mod query_views;
+mod registry_package;
 mod render;
 mod root_classes;
 mod routes;
+mod static_selection;
 mod style;
 mod syntax;
 mod workspace_package;
+mod workspace_scope;
+mod zustand;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
+    io::Write,
     path::{Path, PathBuf},
     sync::Arc,
     time::{Instant, SystemTime, UNIX_EPOCH},
@@ -32,6 +49,7 @@ use std::{
 use syntax::{File, children, field, first, unwrap_expr};
 pub use syntax::{LoadStats, ParseCache};
 use tree_sitter::Node as Ast;
+pub use workspace_scope::source_workspace;
 
 type Files = BTreeMap<String, Arc<File>>;
 fn export_text(text: &str) -> &str {
@@ -103,6 +121,14 @@ fn reexported_symbol<'a>(
 }
 fn symbol<'a>(files: &'a Files, file: &'a File, name: &'a str) -> Option<(&'a File, &'a str)> {
     if let Some((module, export)) = file.bindings.get(name) {
+        let (module, export) = if files.contains_key(module) {
+            (module, export)
+        } else {
+            file.binding_resolutions
+                .get(name)
+                .map(|(module, export)| (module, export))
+                .unwrap_or((module, export))
+        };
         let target = files.get(module)?;
         if let Some(export) = target.exported(export) {
             return Some((target, export));
@@ -151,10 +177,15 @@ fn type_ref(files: &Files, file: &File, node: Option<Ast<'_>>) -> m::TypeRef {
                 text: Some(text.into()),
             }
         }
+        (_, "ReactNode" | "React.ReactNode" | "JSX.Element") => m::TypeRef::Node,
         ("type_identifier", _) => {
             if let Some((f, name)) = symbol(files, file, text)
                 && f.declarations().iter().any(|d| {
-                    d.kind() == "interface_declaration" && f.name(*d, "name") == Some(name)
+                    (d.kind() == "interface_declaration"
+                        || (d.kind() == "type_alias_declaration"
+                            && field(*d, "value")
+                                .is_some_and(|value| unwrap_expr(value).kind() == "object_type")))
+                        && f.name(*d, "name") == Some(name)
                 })
             {
                 return m::TypeRef::Object {
@@ -173,11 +204,15 @@ fn type_ref(files: &Files, file: &File, node: Option<Ast<'_>>) -> m::TypeRef {
 fn fields(files: &Files, file: &File, body: Ast<'_>) -> Vec<m::Field> {
     children(body)
         .into_iter()
-        .filter(|c| c.kind() == "property_signature")
+        .filter(|c| matches!(c.kind(), "property_signature" | "method_signature"))
         .filter_map(|c| {
             Some(m::Field {
                 name: file.name(c, "name")?.into(),
-                ty: type_ref(files, file, field(c, "type")),
+                ty: if c.kind() == "method_signature" {
+                    m::TypeRef::Function
+                } else {
+                    type_ref(files, file, field(c, "type"))
+                },
                 optional: c.children(&mut c.walk()).any(|n| n.kind() == "?"),
             })
         })
@@ -366,6 +401,84 @@ fn derived_chain(
     Some(expr)
 }
 
+fn literal_object_empty(expr: Option<&m::Expr>) -> bool {
+    match expr {
+        Some(m::Expr::Literal { value }) => {
+            value.as_object().is_some_and(|object| object.is_empty())
+        }
+        Some(m::Expr::Object { properties }) => properties.is_empty(),
+        _ => false,
+    }
+}
+
+/// `Object.values({}).slice(...)` is the empty array for every slice argument list.
+/// Only a source-proven empty object is used here: key order is observable for larger objects,
+/// and JSON object storage is not evidence for JavaScript insertion order.
+fn empty_object_values_slice(file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let n = unwrap_expr(node);
+    if n.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(n, "function")?;
+    if file.name(function, "property") != Some("slice") {
+        return None;
+    }
+    let receiver = unwrap_expr(field(function, "object")?);
+    if receiver.kind() != "call_expression" {
+        return None;
+    }
+    let values = field(receiver, "function")?;
+    if file.name(values, "property") != Some("values")
+        || field(values, "object").is_none_or(|object| file.text(object) != "Object")
+    {
+        return None;
+    }
+    let argument = unwrap_expr(first(field(receiver, "arguments")?)?);
+    let direct = match argument.kind() {
+        "object" => children(argument).is_empty(),
+        _ => false,
+    };
+    let through_slot = if matches!(
+        argument.kind(),
+        "identifier" | "shorthand_property_identifier"
+    ) {
+        slots
+            .iter()
+            .find(|slot| slot.name == file.text(argument))
+            .is_some_and(|slot| literal_object_empty(slot.initial.as_ref()))
+    } else {
+        false
+    };
+    (direct || through_slot).then_some(m::Expr::Literal {
+        value: serde_json::json!([]),
+    })
+}
+
+fn pure_slot_expr(files: &Files, file: &File, slots: &[m::Slot], node: Ast<'_>) -> Option<m::Expr> {
+    let mut names = BTreeMap::new();
+    for slot in slots {
+        names.insert(
+            slot.name.clone(),
+            m::Expr::Slot {
+                slot: slot.id.clone(),
+                path: vec![],
+            },
+        );
+    }
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    if node.kind() == "call_expression" {
+        compiler.compile_render_call(file, node)
+    } else {
+        compiler.compile_expression(file, node)
+    }
+}
+
 fn derived_expr(
     file: &File,
     slots: &[m::Slot],
@@ -379,6 +492,9 @@ fn derived_expr(
     let n = unwrap_expr(node);
     if let Some(value) = render::static_literal(file, n) {
         return Some(m::Expr::Literal { value });
+    }
+    if let Some(value) = empty_object_values_slice(file, slots, n) {
+        return Some(value);
     }
     for (suffix, path) in [
         (".getPageCount()", &["pageCount"][..]),
@@ -470,23 +586,26 @@ fn derived_expr(
                 )),
             });
         }
-        if matches!(operator, "+" | "===" | "!==" | ">" | ">=" | "<" | "<=") {
+        if matches!(
+            operator,
+            "+" | "===" | "!==" | "==" | "!=" | ">" | ">=" | "<" | "<="
+        ) {
             return Some(m::Expr::Binary {
                 operator: operator.into(),
-                left: Box::new(derived_expr(
+                left: Box::new(derived_or_unresolved(
                     file,
                     slots,
                     props_object,
                     field(n, "left")?,
                     depth + 1,
-                )?),
-                right: Box::new(derived_expr(
+                )),
+                right: Box::new(derived_or_unresolved(
                     file,
                     slots,
                     props_object,
                     field(n, "right")?,
                     depth + 1,
-                )?),
+                )),
             });
         }
     }
@@ -647,6 +766,493 @@ fn returns_query_result(files: &Files, file: &File, callee: &str) -> bool {
             })
 }
 
+/// Lower a closed syntax object as a model expression. Functions and open/computed parts stay
+/// opaque expressions inside the object; no application code is executed.
+fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -> Option<m::Expr> {
+    if depth > 64 {
+        return None;
+    }
+    let n = unwrap_expr(node);
+    if let Some(value) = literal(file, n) {
+        return Some(m::Expr::Literal { value });
+    }
+    match n.kind() {
+        "template_string" if !file.text(n).contains("${") => {
+            let text = file.text(n);
+            Some(m::Expr::Literal {
+                value: text.trim_start_matches('`').trim_end_matches('`').into(),
+            })
+        }
+        "object" => {
+            let mut properties = BTreeMap::new();
+            for child in children(n) {
+                match child.kind() {
+                    "pair" => {
+                        let key =
+                            field(child, "key").and_then(|key| render::object_key(file, key))?;
+                        let value = field(child, "value")?;
+                        properties.insert(
+                            key,
+                            closed_syntax_expr(files, file, value, depth + 1).unwrap_or_else(
+                                || m::Expr::Opaque {
+                                    text: file.text(value).into(),
+                                    reads: vec![],
+                                },
+                            ),
+                        );
+                    }
+                    "shorthand_property_identifier" => {
+                        let name = file.text(child);
+                        properties.insert(
+                            name.into(),
+                            m::Expr::Opaque {
+                                text: name.into(),
+                                reads: vec![],
+                            },
+                        );
+                    }
+                    "method_definition" | "arrow_function" | "function_expression" => {
+                        if let Some(key) = child
+                            .child_by_field_name("name")
+                            .and_then(|key| render::object_key(file, key))
+                        {
+                            properties.insert(
+                                key,
+                                m::Expr::Opaque {
+                                    text: file.text(child).into(),
+                                    reads: vec![],
+                                },
+                            );
+                        }
+                    }
+                    _ => return None,
+                }
+            }
+            Some(m::Expr::Object { properties })
+        }
+        "array" => render::static_literal(file, n).map(|value| m::Expr::Literal { value }),
+        "arrow_function" | "function_expression" => {
+            let mut compiler = pure::Compiler::new(files, None);
+            compiler.compile_render_expression(file, n).or_else(|| {
+                Some(m::Expr::Opaque {
+                    text: file.text(n).into(),
+                    reads: vec![],
+                })
+            })
+        }
+        _ => None,
+    }
+}
+
+fn const_object_expr(files: &Files, file: &File, name: &str) -> Option<m::Expr> {
+    let (target, export) = symbol(files, file, name)?;
+    let declaration = target
+        .declarations()
+        .into_iter()
+        .find(|node| target.name(*node, "name") == Some(export))?;
+    if declaration.kind() != "variable_declarator"
+        || !declaration
+            .parent()
+            .is_some_and(|parent| target.text(parent).starts_with("const "))
+    {
+        return None;
+    }
+    closed_syntax_expr(files, target, field(declaration, "value")?, 0)
+}
+
+/// Project the object passed to a React context provider when a custom hook is exactly
+/// `useContext(thatContext)`. This is deliberately small syntax evidence: it reads the provider's
+/// object literal and constant catalogs, but never evaluates the hook or provider.
+
+/// Literal string properties in the sole `createContext` default object in a hook module.
+/// The provider value remains authoritative; this is only the source-declared fallback
+/// used when the provider's runtime initializer cannot be proven.
+fn create_context_default_string(file: &File, wanted: &str) -> Option<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![file.tree.root_node()];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "call_expression"
+            && let Some(function) = field(node, "function").map(unwrap_expr)
+        {
+            let is_create = if function.kind() == "identifier" {
+                file.text(function) == "createContext"
+            } else {
+                function.kind() == "member_expression"
+                    && file.name(function, "property") == Some("createContext")
+            };
+            if is_create
+                && let Some(arguments) = field(node, "arguments")
+                && let Some(first) = children(arguments).first()
+                && unwrap_expr(*first).kind() == "object"
+            {
+                found.push(unwrap_expr(*first));
+            }
+        }
+        pending.extend(children(node));
+    }
+    let [object] = found.as_slice() else {
+        return None;
+    };
+    for pair in children(*object) {
+        if pair.kind() != "pair" {
+            continue;
+        }
+        if field(pair, "key").and_then(|key| render::object_key(file, key)) != Some(wanted.into()) {
+            continue;
+        }
+        let value = field(pair, "value").map(unwrap_expr)?;
+        return literal(file, value)?.as_str().map(str::to_owned);
+    }
+    None
+}
+
+fn provider_state_initial(
+    files: &Files,
+    file: &File,
+    object: Ast<'_>,
+    name: &str,
+) -> Option<m::Expr> {
+    let mut cursor = object.parent();
+    let owner = loop {
+        let node = cursor?;
+        if matches!(
+            node.kind(),
+            "function_declaration" | "function_expression" | "arrow_function"
+        ) {
+            break node;
+        }
+        cursor = node.parent();
+    };
+    let body = field(owner, "body")?;
+    for statement in children(body) {
+        if statement.start_byte() >= object.start_byte() {
+            break;
+        }
+        if !matches!(
+            statement.kind(),
+            "lexical_declaration" | "variable_declaration"
+        ) {
+            continue;
+        }
+        for declarator in children(statement) {
+            if declarator.kind() != "variable_declarator" {
+                continue;
+            }
+            let Some(pattern) = field(declarator, "name") else {
+                continue;
+            };
+            if pattern.kind() != "array_pattern" {
+                continue;
+            }
+            let Some(state) = children(pattern)
+                .into_iter()
+                .find(|child| child.kind() == "identifier")
+            else {
+                continue;
+            };
+            if file.text(state) != name {
+                continue;
+            }
+            let value = field(declarator, "value").map(unwrap_expr)?;
+            if !pure::react_hook_call(file, value, &["useState"]) {
+                return None;
+            }
+            let initial = field(value, "arguments").and_then(first)?;
+            if let Some(expr) = pure_zero_arg_initializer(files, file, &[], initial) {
+                return Some(expr);
+            }
+            if let Some(value) = render::static_literal(file, initial) {
+                return Some(m::Expr::Literal { value });
+            }
+            return closed_syntax_expr(files, file, initial, 0);
+        }
+    }
+    None
+}
+
+fn context_object_initial(
+    files: &Files,
+    file: &File,
+    call: Ast<'_>,
+    component_id: &str,
+    destructured: &[String],
+) -> BTreeMap<String, m::Expr> {
+    let mut out = BTreeMap::new();
+    let Some(callee) = field(call, "function").filter(|node| node.kind() == "identifier") else {
+        return out;
+    };
+    let Some((hook_file, hook_name)) = symbol(files, file, file.text(callee)) else {
+        return out;
+    };
+    let Some(hook) = hook_file
+        .declarations()
+        .into_iter()
+        .find(|node| hook_file.name(*node, "name") == Some(hook_name))
+    else {
+        return out;
+    };
+    let Some(body) = crate::returned(hook).filter(|node| node.kind() == "call_expression") else {
+        return out;
+    };
+    let use_context = field(body, "function").is_some_and(|function| {
+        hook_file
+            .bindings
+            .get(hook_file.text(function))
+            .is_some_and(|(module, export)| module == "react" && export == "useContext")
+            || (function.kind() == "member_expression"
+                && hook_file.name(function, "property") == Some("useContext"))
+    });
+    if !use_context {
+        return out;
+    }
+    let Some(context_node) = field(body, "arguments").and_then(first) else {
+        return out;
+    };
+    let context_name = hook_file.text(context_node);
+    if provider::identity(files, hook_file, context_name).is_none() {
+        return out;
+    }
+    let provider_tag = format!("{context_name}.Provider");
+    let mut pending = vec![hook_file.tree.root_node()];
+    let mut provider_object = None;
+    while let Some(node) = pending.pop() {
+        if matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
+            let open = if node.kind() == "jsx_element" {
+                field(node, "open_tag").unwrap_or(node)
+            } else {
+                node
+            };
+            if hook_file.name(open, "name") == Some(provider_tag.as_str()) {
+                for attribute in open.children_by_field_name("attribute", &mut open.walk()) {
+                    let parts = children(attribute);
+                    if parts
+                        .first()
+                        .is_some_and(|key| hook_file.text(*key) == "value")
+                        && let Some(value) = parts.get(1).map(|node| unwrap_expr(*node))
+                    {
+                        if provider_object.is_some() {
+                            return out;
+                        }
+                        provider_object = Some(value);
+                    }
+                }
+            }
+        }
+        pending.extend(children(node));
+    }
+    let Some(object) = provider_object.filter(|node| unwrap_expr(*node).kind() == "object") else {
+        return out;
+    };
+    let default_locale = create_context_default_string(hook_file, "locale");
+    for pair in children(unwrap_expr(object)) {
+        let shorthand = pair.kind() == "shorthand_property_identifier";
+        if pair.kind() != "pair" && !shorthand {
+            continue;
+        }
+        let Some(key) = (if shorthand {
+            Some(hook_file.text(pair).to_owned())
+        } else {
+            field(pair, "key").and_then(|node| render::object_key(hook_file, node))
+        }) else {
+            continue;
+        };
+        if !destructured.iter().any(|name| name == &key) {
+            continue;
+        }
+        let value = if shorthand {
+            Some(pair)
+        } else {
+            field(pair, "value").map(unwrap_expr)
+        };
+        let initial = value
+            .and_then(|value| {
+                if value.kind() == "identifier" || value.kind() == "shorthand_property_identifier" {
+                    if let Some(initial) =
+                        provider_state_initial(files, hook_file, object, hook_file.text(value))
+                    {
+                        return Some(initial);
+                    }
+                }
+                if value.kind() == "subscript_expression" {
+                    let object_name =
+                        field(value, "object").filter(|node| node.kind() == "identifier")?;
+                    let index = field(value, "index").filter(|node| node.kind() == "identifier")?;
+                    let catalog = const_object_expr(files, hook_file, hook_file.text(object_name))?;
+                    let index_name = hook_file.text(index);
+                    let key = if destructured.iter().any(|name| name == index_name) {
+                        m::Expr::Slot {
+                            slot: format!("{component_id}.{index_name}"),
+                            path: Vec::new(),
+                        }
+                    } else if let Some(initial) =
+                        provider_state_initial(files, hook_file, object, index_name)
+                    {
+                        initial
+                    } else if index_name == "locale"
+                        && let Some(locale) = &default_locale
+                    {
+                        m::Expr::Literal {
+                            value: json!(locale),
+                        }
+                    } else {
+                        m::Expr::Opaque {
+                            text: index_name.into(),
+                            reads: vec![],
+                        }
+                    };
+                    Some(m::Expr::Index {
+                        object: Box::new(catalog),
+                        key: Box::new(key),
+                    })
+                } else {
+                    closed_syntax_expr(files, hook_file, value, 0)
+                }
+            })
+            .or_else(|| {
+                if key == "locale"
+                    && let Some(locale) = &default_locale
+                {
+                    return Some(m::Expr::Literal {
+                        value: json!(locale),
+                    });
+                }
+                value.map(|value| m::Expr::Opaque {
+                    text: hook_file.text(value).into(),
+                    reads: vec![],
+                })
+            });
+        if let Some(initial) = initial {
+            out.insert(key, initial);
+        }
+    }
+    out
+}
+
+fn url_search_params_names(file: &File, body: Ast<'_>) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    for var in children(body)
+        .into_iter()
+        .filter(|d| matches!(d.kind(), "lexical_declaration" | "variable_declaration"))
+        .flat_map(children)
+    {
+        let (Some(name), Some(value)) = (file.name(var, "name"), field(var, "value")) else {
+            continue;
+        };
+        let value = unwrap_expr(value);
+        if value.kind() == "new_expression"
+            && field(value, "constructor")
+                .is_some_and(|constructor| file.text(constructor) == "URLSearchParams")
+        {
+            out.insert(name.to_owned());
+        }
+    }
+    out
+}
+
+fn url_query_get(file: &File, node: Ast<'_>, params: &BTreeSet<String>) -> Option<String> {
+    let node = unwrap_expr(node);
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    if function.kind() != "member_expression" || file.name(function, "property") != Some("get") {
+        return None;
+    }
+    let object = unwrap_expr(field(function, "object")?);
+    if object.kind() != "identifier" || !params.contains(file.text(object)) {
+        return None;
+    }
+    literal(file, field(node, "arguments").and_then(first)?)?
+        .as_str()
+        .map(str::to_owned)
+}
+
+/// Initial URL query reads are inputs, not static answers. A `.get(key)` equality becomes a
+/// boolean derivation over an explicit nullable query slot; interactions may later replace the
+/// state, which is outside this initial model.
+fn apply_url_query_comparisons(file: &File, body: Ast<'_>, id: &str, slots: &mut Vec<m::Slot>) {
+    let params = url_search_params_names(file, body);
+    if params.is_empty() {
+        return;
+    }
+    let mut needed = BTreeSet::new();
+    for var in children(body)
+        .into_iter()
+        .filter(|d| matches!(d.kind(), "lexical_declaration" | "variable_declaration"))
+        .flat_map(children)
+    {
+        let (Some(name), Some(value)) = (file.name(var, "name"), field(var, "value")) else {
+            continue;
+        };
+        let value = unwrap_expr(value);
+        if value.kind() != "binary_expression"
+            || !matches!(file.name(value, "operator"), Some("===" | "=="))
+        {
+            continue;
+        }
+        let left = field(value, "left").map(unwrap_expr);
+        let right = field(value, "right").map(unwrap_expr);
+        let mut pair = None;
+        for (query_side, literal_side, flipped) in [(left, right, false), (right, left, true)] {
+            let Some(query_side) = query_side else {
+                continue;
+            };
+            let Some(param) = url_query_get(file, query_side, &params) else {
+                continue;
+            };
+            let Some(expected) = literal_side.and_then(|node| literal(file, node)) else {
+                continue;
+            };
+            pair = Some((param, expected, flipped));
+            break;
+        }
+        let Some((param, expected, flipped)) = pair else {
+            continue;
+        };
+        let query_name = format!("search.{param}");
+        let query_id = format!("{id}.{query_name}");
+        needed.insert((query_name, param));
+        let query = m::Expr::Slot {
+            slot: query_id,
+            path: vec![],
+        };
+        let expected = m::Expr::Literal { value: expected };
+        let (left, right) = if flipped {
+            (expected, query)
+        } else {
+            (query, expected)
+        };
+        if let Some(slot) = slots.iter_mut().find(|slot| slot.name == name) {
+            slot.initial = Some(m::Expr::Binary {
+                operator: file.name(value, "operator").unwrap_or("===").into(),
+                left: Box::new(left),
+                right: Box::new(right),
+            });
+        }
+    }
+    for (query_name, param) in needed {
+        if slots.iter().any(|slot| slot.name == query_name) {
+            continue;
+        }
+        slots.insert(
+            0,
+            m::Slot {
+                id: format!("{id}.{query_name}"),
+                name: query_name,
+                kind: m::SlotKind::Query,
+                ty: m::TypeRef::String,
+                optional: true,
+                initial: Some(m::Expr::Literal { value: Value::Null }),
+                first_visit: None,
+                measurement: None,
+                source: Some(param),
+                origin: m::Origin::Syntax,
+                location: file.loc(body),
+            },
+        );
+    }
+}
+
 fn slots(
     files: &Files,
     file: &File,
@@ -654,6 +1260,7 @@ fn slots(
     id: &str,
     sample_diagnostics: &mut Vec<m::Diagnostic>,
     public_names: &mut BTreeMap<String, String>,
+    registry: &registry_package::RegistryPackages,
 ) -> Vec<m::Slot> {
     if f.kind() == "method_definition" {
         let mut slots = class_view::props(file, f, id);
@@ -669,7 +1276,7 @@ fn slots(
     {
         let props = field(param, "type")
             .map(unwrap_expr)
-            .map(|n| fields(files, file, n))
+            .map(|n| object_type_fields(files, file, n))
             .unwrap_or_default();
         for bind in children(pat) {
             if bind.kind() == "rest_pattern"
@@ -687,6 +1294,8 @@ fn slots(
                     },
                     optional: true,
                     initial: None,
+                    first_visit: None,
+                    measurement: None,
                     source: None,
                     origin: m::Origin::Syntax,
                     location: file.loc(rest),
@@ -699,6 +1308,8 @@ fn slots(
                         ty: m::TypeRef::Node,
                         optional: true,
                         initial: None,
+                        first_visit: None,
+                        measurement: None,
                         source: None,
                         origin: m::Origin::Syntax,
                         location: file.loc(rest),
@@ -757,6 +1368,8 @@ fn slots(
                 ty,
                 optional: prop.is_some_and(|p| p.optional) || default.is_some(),
                 initial: default.map(|n| default_expr(file, &out, props_object, n)),
+                first_visit: None,
+                measurement: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(name_node),
@@ -782,6 +1395,8 @@ fn slots(
                 ty,
                 optional: prop.optional,
                 initial: None,
+                first_visit: None,
+                measurement: None,
                 source: None,
                 origin: m::Origin::Syntax,
                 location: file.loc(pattern),
@@ -823,6 +1438,8 @@ fn slots(
                             ty: unknown(),
                             optional: initial.is_some(),
                             initial: initial.clone(),
+                            first_visit: None,
+                            measurement: None,
                             source: None,
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -839,6 +1456,8 @@ fn slots(
                                 slot: prop_id,
                                 path: vec![],
                             }),
+                            first_visit: None,
+                            measurement: None,
                             source: Some(file.text(bind).into()),
                             origin: m::Origin::Syntax,
                             location: file.loc(bind),
@@ -847,7 +1466,95 @@ fn slots(
                 }
                 continue;
             }
+            if pat.kind() == "object_pattern" && value.kind() == "identifier" {
+                let source_name = file.text(value);
+                if let Some(source_slot) = out.iter().find(|slot| slot.name == source_name).cloned()
+                {
+                    for (prop, local, default, bind) in destructured_props(file, pat) {
+                        let base = m::Expr::Slot {
+                            slot: source_slot.id.clone(),
+                            path: vec![prop],
+                        };
+                        let initial = if let Some(default) = default {
+                            m::Expr::Conditional {
+                                condition: Box::new(m::Expr::Binary {
+                                    operator: "===".into(),
+                                    left: Box::new(base.clone()),
+                                    right: Box::new(m::Expr::Undefined),
+                                }),
+                                consequent: Box::new(default_expr(
+                                    file,
+                                    &out,
+                                    props_object,
+                                    default,
+                                )),
+                                alternate: Box::new(base),
+                            }
+                        } else {
+                            base
+                        };
+                        if !out.iter().any(|slot| slot.name == local) {
+                            out.push(m::Slot {
+                                id: format!("{id}.{local}"),
+                                name: local.clone(),
+                                kind: m::SlotKind::External,
+                                ty: unknown(),
+                                optional: true,
+                                initial: Some(initial),
+                                first_visit: None,
+                                measurement: None,
+                                source: Some(file.text(bind).into()),
+                                origin: m::Origin::Syntax,
+                                location: file.loc(bind),
+                            });
+                        }
+                    }
+                }
+                continue;
+            }
             if pat.kind() == "identifier" && jsx_locals::declaration_is_proven_jsx(file, var) {
+                continue;
+            }
+            if pat.kind() == "object_pattern"
+                && value.kind() != "identifier"
+                && let Some(base) = derived_expr(file, &out, props_object, value, 0)
+                    .or_else(|| pure_slot_expr(files, file, &out, value))
+            {
+                for (prop, local, default, bind) in destructured_props(file, pat) {
+                    if out.iter().any(|slot| slot.name == local) {
+                        continue;
+                    }
+                    let indexed = m::Expr::Index {
+                        object: Box::new(base.clone()),
+                        key: Box::new(m::Expr::Literal { value: prop.into() }),
+                    };
+                    let initial = if let Some(default) = default {
+                        m::Expr::Conditional {
+                            condition: Box::new(m::Expr::Binary {
+                                operator: "===".into(),
+                                left: Box::new(indexed.clone()),
+                                right: Box::new(m::Expr::Undefined),
+                            }),
+                            consequent: Box::new(default_expr(file, &out, props_object, default)),
+                            alternate: Box::new(indexed),
+                        }
+                    } else {
+                        indexed
+                    };
+                    out.push(m::Slot {
+                        id: format!("{id}.{local}"),
+                        name: local.clone(),
+                        kind: m::SlotKind::External,
+                        ty: unknown(),
+                        optional: true,
+                        initial: Some(initial),
+                        first_visit: None,
+                        measurement: None,
+                        source: Some(file.text(bind).into()),
+                        origin: m::Origin::Syntax,
+                        location: file.loc(bind),
+                    });
+                }
                 continue;
             }
             if pat.kind() == "identifier"
@@ -867,7 +1574,10 @@ fn slots(
                     kind: m::SlotKind::External,
                     ty: unknown(),
                     optional: true,
-                    initial: derived_expr(file, &out, props_object, value, 0),
+                    initial: derived_expr(file, &out, props_object, value, 0)
+                        .or_else(|| pure_slot_expr(files, file, &out, value)),
+                    first_visit: None,
+                    measurement: measurement::evidence(files, file, &out, props_object, value),
                     source: Some(file.text(value).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(var),
@@ -902,6 +1612,19 @@ fn slots(
                     || returns_query_result(files, file, text)
             });
         if !local && pat.kind() == "object_pattern" {
+            let destructured = children(pat)
+                .into_iter()
+                .filter_map(|bind| match bind.kind() {
+                    "shorthand_property_identifier_pattern" => Some(file.text(bind).to_owned()),
+                    "pair_pattern" => {
+                        field(bind, "key").and_then(|key| render::object_key(file, key))
+                    }
+                    _ => None,
+                })
+                .collect::<Vec<_>>();
+            let context_initials = context_object_initial(files, file, call, id, &destructured);
+            let record_initial = hook_record::initial(files, file, f, call, id, &out);
+            let pure_initial = pure_slot_expr(files, file, &out, call);
             for bind in children(pat) {
                 let name_node = match bind.kind() {
                     "shorthand_property_identifier_pattern" => Some(bind),
@@ -921,6 +1644,20 @@ fn slots(
                 };
                 let Some(name_node) = name_node else { continue };
                 let name = file.text(name_node);
+                let key = match bind.kind() {
+                    "shorthand_property_identifier_pattern" => Some(file.text(bind).to_owned()),
+                    "pair_pattern" | "object_assignment_pattern" => field(bind, "key")
+                        .and_then(|key| render::object_key(file, key))
+                        .or_else(|| Some(name.into())),
+                    _ => Some(name.into()),
+                };
+                let record_field = key.as_deref().and_then(|key| {
+                    if let Some(m::Expr::Record { fields, .. }) = &record_initial {
+                        fields.get(key).cloned()
+                    } else {
+                        None
+                    }
+                });
                 out.push(m::Slot {
                     id: format!("{id}.{name}"),
                     name: name.into(),
@@ -931,7 +1668,20 @@ fn slots(
                     },
                     ty: unknown(),
                     optional: false,
-                    initial: None,
+                    initial: context_initials
+                        .get(name)
+                        .cloned()
+                        .or(record_field)
+                        .or_else(|| {
+                            key.as_deref().and_then(|key| {
+                                pure_initial.as_ref().map(|base| m::Expr::Index {
+                                    object: Box::new(base.clone()),
+                                    key: Box::new(m::Expr::Literal { value: key.into() }),
+                                })
+                            })
+                        }),
+                    first_visit: None,
+                    measurement: None,
                     source: Some(file.text(call).into()),
                     origin: m::Origin::Syntax,
                     location: file.loc(name_node),
@@ -949,44 +1699,85 @@ fn slots(
         let Some(bind) = binding else { continue };
         let name = file.text(bind);
         let arg = field(call, "arguments").and_then(first);
-        let initial = if local {
-            arg.map(|n| {
-                if let Some(callee_node) = function_node
-                    && let Some(value) =
-                        initial_media_query::lazy_initializer(file, f, callee_node, n)
-                {
-                    return value;
-                }
-                if n.kind() == "arrow_function"
-                    && field(n, "parameters").is_some_and(|p| children(p).is_empty())
-                    && let Some(value) =
-                        field(n, "body").and_then(|body| provider::initial(files, file, body, &out))
-                {
-                    return value;
-                }
-                render::static_literal(file, n)
-                    .map(|value| m::Expr::Literal { value })
-                    .unwrap_or_else(|| m::Expr::Opaque {
-                        text: file.text(n).into(),
-                        reads: vec![],
-                    })
+        let first_visit = (!local)
+            .then(|| {
+                external_store::first_visit_expr(files, file, call)
+                    .or_else(|| zustand::first_visit_expr(files, file, call, registry))
             })
+            .flatten();
+        let initial = if local {
+            Some(
+                arg.map(|n| {
+                    if let Some(callee_node) = function_node
+                        && let Some(value) =
+                            initial_media_query::lazy_initializer(file, f, callee_node, n)
+                    {
+                        return value;
+                    }
+                    if n.kind() == "arrow_function"
+                        && field(n, "parameters").is_some_and(|p| children(p).is_empty())
+                        && let Some(value) = field(n, "body")
+                            .and_then(|body| provider::initial(files, file, body, &out))
+                    {
+                        return value;
+                    }
+                    if matches!(n.kind(), "arrow_function" | "function_expression")
+                        && let Some(callee_node) = function_node
+                        && let Some(value) = initial_media_query::initializer_expression(
+                            file,
+                            f,
+                            &out,
+                            props_object,
+                            callee_node,
+                            n,
+                        )
+                    {
+                        return value;
+                    }
+                    if let Some(value) = pure_zero_arg_initializer(files, file, &out, n) {
+                        return value;
+                    }
+                    render::static_literal(file, n)
+                        .map(|value| m::Expr::Literal { value })
+                        .or_else(|| derived_expr(file, &out, props_object, n, 0))
+                        .unwrap_or_else(|| m::Expr::Opaque {
+                            text: file.text(n).into(),
+                            reads: vec![],
+                        })
+                })
+                .unwrap_or(m::Expr::Undefined),
+            )
         } else if file
             .bindings
             .get(callee)
             .is_some_and(|(module, name)| module == "react" && name == "useMemo")
         {
-            // Only lower a parameterless, expression-bodied callback. Block bodies
-            // may introduce local bindings or execute effects before returning.
+            // A parameterless useMemo callback runs once before the first render completes.
+            // Expression bodies keep the historical direct projection; block bodies are
+            // admitted only when the bounded pure compiler can account for every statement.
             arg.filter(|callback| {
                 callback.kind() == "arrow_function"
                     && field(*callback, "parameters").is_some_and(|p| children(p).is_empty())
             })
-            .and_then(|callback| field(callback, "body"))
-            .filter(|body| body.kind() != "statement_block")
-            .and_then(|body| derived_expr(file, &out, props_object, body, 0))
+            .and_then(|callback| {
+                let body = field(callback, "body")?;
+                if body.kind() == "statement_block" {
+                    pure_zero_arg_initializer(files, file, &out, callback)
+                } else {
+                    derived_expr(file, &out, props_object, body, 0)
+                        .or_else(|| pure_slot_expr(files, file, &out, body))
+                }
+            })
         } else {
-            compiled_display::hook(files, file, call)
+            hook_record::initial(files, file, f, call, id, &out)
+                .or_else(|| first_visit_hook_expression(files, file, &out, call))
+                .or_else(|| empty_object_values_slice(file, &out, call))
+                .or_else(|| pure_slot_expr(files, file, &out, call))
+                .or_else(|| compiled_display::hook(files, file, call))
+                .or_else(|| {
+                    measurement::measurement_call_expr(files, file, call, &out, props_object)
+                })
+                .or_else(|| hook_scalar::initial(files, file, call, 0))
                 .or_else(|| derived_expr(file, &out, props_object, call, 0))
                 .or_else(|| provider::consumer(files, file, call, &out))
         };
@@ -1012,8 +1803,16 @@ fn slots(
         if local {
             ty = if let Some(t) = field(call, "type_arguments").and_then(first) {
                 type_ref(files, file, Some(t))
-            } else if matches!(initial, Some(m::Expr::ViewportMatches { .. })) {
+            } else if matches!(
+                initial,
+                Some(m::Expr::ViewportMatches { .. } | m::Expr::ViewportMedia { .. })
+            ) {
                 m::TypeRef::Boolean
+            } else if matches!(
+                initial,
+                Some(m::Expr::ViewportWidth | m::Expr::ViewportHeight)
+            ) {
+                m::TypeRef::Number
             } else {
                 match arg.and_then(|n| literal(file, n)) {
                     Some(Value::Bool(_)) => m::TypeRef::Boolean,
@@ -1044,14 +1843,102 @@ fn slots(
             ty,
             optional: false,
             initial,
+            first_visit,
+            measurement: measurement::evidence(files, file, &out, props_object, call),
             source: (!local).then(|| file.text(call).into()),
             origin,
             location: file.loc(var),
         });
     }
+    out.extend(module_state::render_call_slots(files, file, f, id));
+    apply_url_query_comparisons(file, body, id, &mut out);
     let mut seen = std::collections::BTreeSet::new();
     out.retain(|slot| seen.insert((slot.id.clone(), slot.name.clone())));
     out
+}
+
+fn first_visit_hook_expression(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+) -> Option<m::Expr> {
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let function = field(node, "function")?;
+    if function.kind() != "identifier" {
+        return None;
+    }
+    let name = file.text(function);
+    let mut chars = name.chars();
+    if chars.next() != Some('u')
+        || chars.next() != Some('s')
+        || chars.next() != Some('e')
+        || !chars.next().is_some_and(|next| next.is_ascii_uppercase())
+    {
+        return None;
+    }
+    let names = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            )
+        })
+        .collect();
+    let mut compiler = pure::Compiler::new_first_visit_hook(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    compiler.compile_render_call(file, node)
+}
+
+fn pure_zero_arg_initializer(
+    files: &Files,
+    file: &File,
+    slots: &[m::Slot],
+    node: Ast<'_>,
+) -> Option<m::Expr> {
+    if !matches!(
+        node.kind(),
+        "arrow_function" | "function_expression" | "identifier"
+    ) || (!matches!(node.kind(), "identifier")
+        && field(node, "parameters").is_none_or(|parameters| !children(parameters).is_empty()))
+    {
+        return None;
+    }
+    let names = slots
+        .iter()
+        .map(|slot| {
+            (
+                slot.name.clone(),
+                m::Expr::Slot {
+                    slot: slot.id.clone(),
+                    path: vec![],
+                },
+            )
+        })
+        .collect();
+    let mut compiler = pure::Compiler::new(
+        files,
+        Some(pure::HostScope {
+            path: file.path.clone(),
+            names,
+        }),
+    );
+    let function = compiler.compile_state_initializer_reference(file, node)?;
+    Some(m::Expr::Call {
+        callee: Box::new(function),
+        arguments: vec![],
+    })
 }
 
 fn props_object_name<'a>(file: &'a File, f: Ast<'_>) -> Option<&'a str> {
@@ -1308,6 +2195,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             });
@@ -1316,6 +2204,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
         return m::Node::Placeholder(m::Placeholder {
             id,
             reason: "Unsupported component body".into(),
+            subject: None,
             location: cx.file.loc(f),
         });
     };
@@ -1329,6 +2218,7 @@ fn component_root(cx: &mut render::Context<'_>, f: Ast<'_>, id: String) -> m::No
                 m::Node::Placeholder(m::Placeholder {
                     id,
                     reason: "Unsupported component body".into(),
+                    subject: None,
                     location: cx.file.loc(f),
                 })
             })
@@ -1546,7 +2436,9 @@ fn lower_table_template(
     let parameter = field(function, "parameter").or_else(|| field(function, "parameters"));
     let mut cx = render::Context {
         catalog_preview: None,
+        message_catalog: None,
         file,
+        component: Some(function),
         files,
         slots: &[],
         props_object: None,
@@ -1557,11 +2449,14 @@ fn lower_table_template(
         modules: modules.bindings(file, function),
         signatures,
         items: vec![],
+        item_types: BTreeMap::new(),
         table_template: true,
         bindings: vec![binding_names(file, parameter)],
         constants: BTreeMap::new(),
         jsx_const_uses: Vec::new(),
         model,
+        registry: None,
+        use_render_rule: None,
     };
     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
 }
@@ -1681,7 +2576,9 @@ fn materialize_tanstack_tables(
                 .unwrap_or(&component.slots);
             let owner = render::Context {
                 catalog_preview: None,
+                message_catalog: None,
                 file,
+                component: Some(component_function),
                 files,
                 slots: local_slots,
                 props_object: props_object_name(file, component_function),
@@ -1692,11 +2589,14 @@ fn materialize_tanstack_tables(
                 modules: modules.bindings(file, component_function),
                 signatures,
                 items: vec![],
+                item_types: BTreeMap::new(),
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, component_function, local_slots),
                 jsx_const_uses: Vec::new(),
                 model,
+                registry: None,
+                use_render_rule: None,
             };
             let data = owner.expr(data_node);
             let unknown_data = matches!(data, m::Expr::Opaque { .. });
@@ -1864,6 +2764,9 @@ fn materialize_tanstack_tables(
                         id: format!("{}.{}.cell", slot.id, id),
                         parameters: vec![m::BindingPattern::Object {
                             properties: BTreeMap::from([("row".into(), "row".into())]),
+                            rest: None,
+                            defaults: BTreeMap::new(),
+                            unsupported_defaults: Default::default(),
                         }],
                         children: vec![m::Node::Text(m::Text {
                             id: format!("{}.{}.cell.0", slot.id, id),
@@ -1917,38 +2820,28 @@ fn materialize_tanstack_tables(
     }
 }
 
-fn discover_built_css(project: &Path) -> Option<std::path::PathBuf> {
-    for directory in ["dist", "build"] {
-        let root = project.join(directory);
-        if !root.is_dir() {
-            continue;
+fn discover_built_css(project: &Path) -> Option<built_css::BuiltCssInput> {
+    built_css::discover(project)
+}
+
+fn discover_built_css_for_cache(
+    project: &Path,
+    cache: &ParseCache,
+) -> Option<built_css::BuiltCssInput> {
+    if let Some(member) = cache.member() {
+        let member = member.strip_prefix(project).ok()?;
+        let mut discovered = discover_built_css(&project.join(member))?;
+        for file in &mut discovered.files {
+            file.path = member.join(&file.path);
         }
-        let mut pending = vec![root];
-        let mut found = Vec::new();
-        while let Some(dir) = pending.pop() {
-            let Ok(entries) = std::fs::read_dir(dir) else {
-                continue;
-            };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                    pending.push(path);
-                } else if path.extension().is_some_and(|ext| ext == "css") {
-                    found.push(path);
-                }
-            }
-        }
-        found.sort();
-        if let [path] = found.as_slice() {
-            return path.strip_prefix(project).ok().map(|p| p.to_path_buf());
-        }
+        return Some(discovered);
     }
-    None
+    discover_built_css(project)
 }
 
 pub fn extract(project: &Path, entry: &Path) -> Result<m::SourceModel, String> {
     let built = discover_built_css(project);
-    extract_with_css(project, entry, built.as_deref())
+    extract_with_css_input(project, entry, built.as_ref())
 }
 
 pub fn extract_with_css(
@@ -1957,6 +2850,14 @@ pub fn extract_with_css(
     built_css: Option<&Path>,
 ) -> Result<m::SourceModel, String> {
     extract_at_width(project, entry, built_css, None)
+}
+
+fn extract_with_css_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
+) -> Result<m::SourceModel, String> {
+    extract_at_width_input(project, entry, built_css, None)
 }
 
 pub fn extract_at_width(
@@ -1968,10 +2869,30 @@ pub fn extract_at_width(
     extract_in_context(project, entry, built_css, width, None)
 }
 
+fn extract_at_width_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
+    width: Option<u32>,
+) -> Result<m::SourceModel, String> {
+    extract_in_context_input(project, entry, built_css, width, None)
+}
+
 pub fn extract_in_context(
     project: &Path,
     entry: &Path,
     built_css: Option<&Path>,
+    width: Option<u32>,
+    root_attribute: Option<(&str, &str)>,
+) -> Result<m::SourceModel, String> {
+    let input = built_css.map(built_css::BuiltCssInput::single);
+    extract_in_context_input(project, entry, input.as_ref(), width, root_attribute)
+}
+
+fn extract_in_context_input(
+    project: &Path,
+    entry: &Path,
+    built_css: Option<&built_css::BuiltCssInput>,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
 ) -> Result<m::SourceModel, String> {
@@ -1996,8 +2917,8 @@ pub fn extract_incremental(
     entry: &Path,
     cache: &mut ParseCache,
 ) -> Result<(m::SourceModel, LoadStats), String> {
-    let built = discover_built_css(project);
-    extract_in_context_impl(project, entry, built.as_deref(), None, None, cache, true)
+    let built = discover_built_css_for_cache(project, cache);
+    extract_in_context_impl(project, entry, built.as_ref(), None, None, cache, true)
 }
 
 /// Extract through a watcher that can prove whether module-resolution structure changed.
@@ -2011,11 +2932,11 @@ pub fn extract_incremental_watched(
     cache: &mut ParseCache,
     dependency_structure_changed: bool,
 ) -> Result<(m::SourceModel, LoadStats), String> {
-    let built = discover_built_css(project);
+    let built = discover_built_css_for_cache(project, cache);
     extract_in_context_impl(
         project,
         entry,
-        built.as_deref(),
+        built.as_ref(),
         None,
         None,
         cache,
@@ -2033,15 +2954,38 @@ fn timing_wall_ms() -> u128 {
         .map_or(0, |duration| duration.as_millis())
 }
 
+thread_local! {
+    static PHASE_LOG: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+}
+
+/// Append extract phase lines to `path` for one measurement. `None` stops recording.
+#[doc(hidden)]
+pub fn set_extract_phase_log(path: Option<PathBuf>) {
+    PHASE_LOG.with(|slot| *slot.borrow_mut() = path);
+}
+
 fn log_extract_phase(phase: &str, start: Instant) {
-    if timing_enabled() {
-        eprintln!(
-            "{{\"kind\":\"extract-phase\",\"phase\":\"{}\",\"ms\":{:.3},\"wallMs\":{}}}",
-            phase,
-            start.elapsed().as_secs_f64() * 1000.0,
-            timing_wall_ms()
-        );
+    record_phase(phase, start, true);
+}
+
+fn record_phase(phase: &str, start: Instant, emit: bool) {
+    let line = format!(
+        "{{\"kind\":\"extract-phase\",\"phase\":\"{}\",\"ms\":{:.3},\"wallMs\":{}}}",
+        phase,
+        start.elapsed().as_secs_f64() * 1000.0,
+        timing_wall_ms()
+    );
+    if emit && timing_enabled() {
+        eprintln!("{line}");
     }
+    PHASE_LOG.with(|slot| {
+        let Some(path) = slot.borrow().clone() else {
+            return;
+        };
+        if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "{line}");
+        }
+    });
 }
 
 fn log_render_file(path: &str, cached: bool, start: Instant) {
@@ -2164,7 +3108,7 @@ fn semantic_fingerprint(
     files: &Files,
     dependency_hash: &str,
     entry: &str,
-    artifact: Option<&str>,
+    artifact: &[String],
     sheet_order: &[String],
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
@@ -2181,7 +3125,10 @@ fn semantic_fingerprint(
     // The source keyword `undefined` is a proven value, distinct from opaque text.
     hash_part(&mut hasher, "source-proven-undefined");
     hash_part(&mut hasher, entry);
-    hash_part(&mut hasher, artifact.unwrap_or(""));
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for path in artifact {
+        hash_part(&mut hasher, path);
+    }
     hash_part(
         &mut hasher,
         &width.map_or(String::new(), |width| width.to_string()),
@@ -2212,12 +3159,15 @@ fn semantic_fingerprint(
 
 fn font_intake_key(
     files: &Files,
-    artifact: Option<&str>,
+    artifact: &[String],
     resources: &fonts::DocumentResources,
 ) -> String {
     let mut hasher = Sha256::new();
     hash_part(&mut hasher, "font-intake-v1");
-    hash_part(&mut hasher, artifact.unwrap_or(""));
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for path in artifact {
+        hash_part(&mut hasher, path);
+    }
     for file in files.values().filter(|file| file.path.ends_with(".css")) {
         hash_part(&mut hasher, &file.path);
         hash_part(&mut hasher, &file.sha256);
@@ -2252,15 +3202,62 @@ fn cached_font_inputs_current(project: &Path, intake: &fonts::FontIntake) -> boo
     })
 }
 
+fn document_supplement_key(
+    files: &Files,
+    order: &[String],
+    artifact: &[String],
+    bundle: bool,
+    base: Option<&m::DocumentStyle>,
+) -> String {
+    let mut hasher = Sha256::new();
+    hash_part(&mut hasher, "document-supplement-v1");
+    hash_part(&mut hasher, if bundle { "bundle" } else { "source" });
+    hash_part(&mut hasher, &artifact.len().to_string());
+    for artifact_path in artifact {
+        hash_part(&mut hasher, artifact_path);
+    }
+    for path in order {
+        if artifact.iter().any(|built| built == path)
+            || !path.ends_with(".css")
+            || path.ends_with(".module.css")
+        {
+            continue;
+        }
+        let Some(file) = files.get(path) else {
+            continue;
+        };
+        hash_part(&mut hasher, path);
+        hash_part(&mut hasher, &file.sha256);
+    }
+    hash_part(
+        &mut hasher,
+        &serde_json::to_string(&base).unwrap_or_default(),
+    );
+    format!("{:x}", hasher.finalize())
+}
+
 fn built_sheet_key(
     file: &File,
+    input: &built_css::BuiltCssInput,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     theme_classes: style::built::ThemeClasses,
 ) -> String {
     let mut hasher = Sha256::new();
-    hash_part(&mut hasher, "built-sheet-v1");
+    hash_part(&mut hasher, "built-sheet-v2");
     hash_part(&mut hasher, &file.sha256);
+    for ordered in &input.files {
+        hash_part(&mut hasher, &ordered.path.to_string_lossy());
+        hash_part(&mut hasher, &ordered.order_group.to_string());
+        hash_part(
+            &mut hasher,
+            if ordered.order_tied {
+                "tied"
+            } else {
+                "ordered"
+            },
+        );
+    }
     hash_part(
         &mut hasher,
         &width.map_or(String::new(), |width| width.to_string()),
@@ -2272,6 +3269,566 @@ fn built_sheet_key(
     hash_part(&mut hasher, if theme_classes.dark { "dark" } else { "" });
     hash_part(&mut hasher, if theme_classes.light { "light" } else { "" });
     format!("{:x}", hasher.finalize())
+}
+
+fn collect_program_cascade_set_ids(statements: &[m::ProgramStatement], ids: &mut BTreeSet<String>) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => collect_expr_cascade_set_ids(value, ids),
+            m::ProgramStatement::Evaluate { expression } => {
+                collect_expr_cascade_set_ids(expression, ids)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                collect_expr_cascade_set_ids(condition, ids);
+                collect_program_cascade_set_ids(consequent, ids);
+                collect_program_cascade_set_ids(alternate, ids);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                collect_expr_cascade_set_ids(source, ids);
+                collect_program_cascade_set_ids(body, ids);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                collect_program_cascade_set_ids(init, ids);
+                if let Some(condition) = condition {
+                    collect_expr_cascade_set_ids(condition, ids);
+                }
+                collect_program_cascade_set_ids(update, ids);
+                collect_program_cascade_set_ids(body, ids);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                collect_expr_cascade_set_ids(target, ids);
+                for value in values {
+                    collect_expr_cascade_set_ids(value, ids);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                collect_expr_cascade_set_ids(target, ids);
+                collect_expr_cascade_set_ids(value, ids);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                collect_expr_cascade_set_ids(target, ids);
+                collect_expr_cascade_set_ids(key, ids);
+                collect_expr_cascade_set_ids(value, ids);
+            }
+        }
+    }
+}
+
+fn collect_expr_cascade_set_ids(expr: &m::Expr, ids: &mut BTreeSet<String>) {
+    match expr {
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                collect_expr_cascade_set_ids(base, ids);
+            }
+            for value in fields.values() {
+                collect_expr_cascade_set_ids(value, ids);
+            }
+        }
+        m::Expr::Array { items } => {
+            for item in items {
+                collect_expr_cascade_set_ids(item, ids);
+            }
+        }
+        m::Expr::Project { source, body, .. } => {
+            collect_expr_cascade_set_ids(source, ids);
+            collect_expr_cascade_set_ids(body, ids);
+        }
+        m::Expr::SelectRows { source, equals, .. } => {
+            collect_expr_cascade_set_ids(source, ids);
+            collect_expr_cascade_set_ids(equals, ids);
+        }
+        m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
+            collect_expr_cascade_set_ids(source, ids);
+        }
+        m::Expr::Function { body, .. } => collect_expr_cascade_set_ids(body, ids),
+        m::Expr::Program { statements } => collect_program_cascade_set_ids(statements, ids),
+        m::Expr::Call { callee, arguments } => {
+            collect_expr_cascade_set_ids(callee, ids);
+            for argument in arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
+        m::Expr::Template { node } | m::Expr::NodeValue { node } => {
+            collect_cascade_set_ids(node, ids);
+        }
+        m::Expr::Object { properties } => {
+            for value in properties.values() {
+                collect_expr_cascade_set_ids(value, ids);
+            }
+        }
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            collect_expr_cascade_set_ids(object, ids);
+            collect_expr_cascade_set_ids(key, ids);
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            collect_expr_cascade_set_ids(condition, ids);
+            collect_expr_cascade_set_ids(consequent, ids);
+            collect_expr_cascade_set_ids(alternate, ids);
+        }
+        m::Expr::Unary { value, .. } => collect_expr_cascade_set_ids(value, ids),
+        m::Expr::Binary { left, right, .. } => {
+            collect_expr_cascade_set_ids(left, ids);
+            collect_expr_cascade_set_ids(right, ids);
+        }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &registry_class.arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
+        m::Expr::Opaque { reads, .. } => {
+            for read in reads {
+                collect_expr_cascade_set_ids(read, ids);
+            }
+        }
+        m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
+        | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
+        | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
+        | m::Expr::Slot { .. }
+        | m::Expr::Item { .. }
+        | m::Expr::Binding { .. }
+        | m::Expr::Undefined => {}
+    }
+}
+
+fn collect_cascade_set_ids(node: &m::Node, ids: &mut BTreeSet<String>) {
+    let mut children: &[m::Node] = &[];
+    match node {
+        m::Node::Fragment(fragment) => {
+            if let Some(provides) = &fragment.provides {
+                collect_expr_cascade_set_ids(&provides.value, ids);
+            }
+            children = &fragment.children;
+        }
+        m::Node::Element(element) => {
+            for declaration in &element.style {
+                if let Some(cascade) = &declaration.cascade {
+                    ids.insert(cascade.candidate_set_id.clone());
+                }
+            }
+            for expr in element.props.values() {
+                collect_expr_cascade_set_ids(expr, ids);
+            }
+            children = &element.children;
+        }
+        m::Node::Layer(layer) => {
+            for declaration in &layer.style {
+                if let Some(cascade) = &declaration.cascade {
+                    ids.insert(cascade.candidate_set_id.clone());
+                }
+            }
+            children = &layer.children;
+        }
+        m::Node::Instance(instance) => {
+            for expr in instance.prop_sources.iter().chain(instance.props.values()) {
+                collect_expr_cascade_set_ids(expr, ids);
+            }
+            children = &instance.children;
+        }
+        m::Node::Branch(branch) => {
+            collect_expr_cascade_set_ids(&branch.on, ids);
+            for arm in &branch.arms {
+                for child in &arm.children {
+                    collect_cascade_set_ids(child, ids);
+                }
+            }
+        }
+        m::Node::List(list) => {
+            collect_expr_cascade_set_ids(&list.source, ids);
+            if let Some(key) = &list.key {
+                collect_expr_cascade_set_ids(key, ids);
+            }
+            children = &list.children;
+        }
+        m::Node::RenderFunction(function) => children = &function.children,
+        m::Node::CreateElement(create) => {
+            collect_expr_cascade_set_ids(&create.tag, ids);
+            for expr in create.props.values() {
+                collect_expr_cascade_set_ids(expr, ids);
+            }
+            children = &create.children;
+        }
+        m::Node::Text(text) => {
+            for part in &text.parts {
+                collect_expr_cascade_set_ids(part, ids);
+            }
+        }
+        m::Node::Invoke(invoke) => {
+            collect_expr_cascade_set_ids(&invoke.callee, ids);
+            for argument in &invoke.arguments {
+                collect_expr_cascade_set_ids(argument, ids);
+            }
+        }
+        m::Node::Outlet(_) | m::Node::Placeholder(_) => {}
+    }
+    for child in children {
+        collect_cascade_set_ids(child, ids);
+    }
+}
+
+fn cascade_candidate_sets_for(
+    model: &m::SourceModel,
+    components: &[m::Component],
+) -> Vec<m::BuiltCssCandidateSet> {
+    let mut ids = BTreeSet::new();
+    for component in components {
+        for slot in &component.slots {
+            if let Some(initial) = &slot.initial {
+                collect_expr_cascade_set_ids(initial, &mut ids);
+            }
+        }
+        collect_cascade_set_ids(&component.root, &mut ids);
+    }
+    model
+        .built_css_cascade
+        .as_ref()
+        .map(|table| {
+            table
+                .candidate_sets
+                .iter()
+                .filter(|set| ids.contains(&set.id))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn for_each_program_cascade_reference_mut(
+    statements: &mut [m::ProgramStatement],
+    visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
+) {
+    for statement in statements {
+        match statement {
+            m::ProgramStatement::Declare { value, .. } => {
+                if let Some(value) = value {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::Assign { value, .. } => {
+                for_each_expr_cascade_reference_mut(value, visit)
+            }
+            m::ProgramStatement::Evaluate { expression } => {
+                for_each_expr_cascade_reference_mut(expression, visit)
+            }
+            m::ProgramStatement::If {
+                condition,
+                consequent,
+                alternate,
+            } => {
+                for_each_expr_cascade_reference_mut(condition, visit);
+                for_each_program_cascade_reference_mut(consequent, visit);
+                for_each_program_cascade_reference_mut(alternate, visit);
+            }
+            m::ProgramStatement::ForOf { source, body, .. } => {
+                for_each_expr_cascade_reference_mut(source, visit);
+                for_each_program_cascade_reference_mut(body, visit);
+            }
+            m::ProgramStatement::For {
+                init,
+                condition,
+                update,
+                body,
+            } => {
+                for_each_program_cascade_reference_mut(init, visit);
+                if let Some(condition) = condition {
+                    for_each_expr_cascade_reference_mut(condition, visit);
+                }
+                for_each_program_cascade_reference_mut(update, visit);
+                for_each_program_cascade_reference_mut(body, visit);
+            }
+            m::ProgramStatement::Continue | m::ProgramStatement::Break => {}
+            m::ProgramStatement::Return { value } => {
+                if let Some(value) = value {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::Push { target, values } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for value in values {
+                    for_each_expr_cascade_reference_mut(value, visit);
+                }
+            }
+            m::ProgramStatement::SetAdd { target, value } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+            m::ProgramStatement::MapSet { target, key, value } => {
+                for_each_expr_cascade_reference_mut(target, visit);
+                for_each_expr_cascade_reference_mut(key, visit);
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+        }
+    }
+}
+
+fn for_each_expr_cascade_reference_mut(
+    expr: &mut m::Expr,
+    visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
+) {
+    match expr {
+        m::Expr::Record { base, fields } => {
+            if let Some(base) = base {
+                for_each_expr_cascade_reference_mut(base, visit);
+            }
+            for value in fields.values_mut() {
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+        }
+        m::Expr::Array { items } => {
+            for item in items {
+                for_each_expr_cascade_reference_mut(item, visit);
+            }
+        }
+        m::Expr::Project { source, body, .. } => {
+            for_each_expr_cascade_reference_mut(source, visit);
+            for_each_expr_cascade_reference_mut(body, visit);
+        }
+        m::Expr::SelectRows { source, equals, .. } => {
+            for_each_expr_cascade_reference_mut(source, visit);
+            for_each_expr_cascade_reference_mut(equals, visit);
+        }
+        m::Expr::MapPairs { source } | m::Expr::Entries { source } => {
+            for_each_expr_cascade_reference_mut(source, visit);
+        }
+        m::Expr::Function { body, .. } => for_each_expr_cascade_reference_mut(body, visit),
+        m::Expr::Program { statements } => {
+            for_each_program_cascade_reference_mut(statements, visit)
+        }
+        m::Expr::Call { callee, arguments } => {
+            for_each_expr_cascade_reference_mut(callee, visit);
+            for argument in arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
+        }
+        m::Expr::Builtin { arguments, .. } => {
+            for argument in arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
+        }
+        m::Expr::Template { node } | m::Expr::NodeValue { node } => {
+            for_each_cascade_reference_mut(node, visit);
+        }
+        m::Expr::Object { properties } => {
+            for value in properties.values_mut() {
+                for_each_expr_cascade_reference_mut(value, visit);
+            }
+        }
+        m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+            for_each_expr_cascade_reference_mut(object, visit);
+            for_each_expr_cascade_reference_mut(key, visit);
+        }
+        m::Expr::Conditional {
+            condition,
+            consequent,
+            alternate,
+        } => {
+            for_each_expr_cascade_reference_mut(condition, visit);
+            for_each_expr_cascade_reference_mut(consequent, visit);
+            for_each_expr_cascade_reference_mut(alternate, visit);
+        }
+        m::Expr::Unary { value, .. } => for_each_expr_cascade_reference_mut(value, visit),
+        m::Expr::Binary { left, right, .. } => {
+            for_each_expr_cascade_reference_mut(left, visit);
+            for_each_expr_cascade_reference_mut(right, visit);
+        }
+        m::Expr::RegistryClass { registry_class } => {
+            for argument in &mut registry_class.arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
+        }
+        m::Expr::Opaque { reads, .. } => {
+            for read in reads {
+                for_each_expr_cascade_reference_mut(read, visit);
+            }
+        }
+        m::Expr::Context { .. }
+        | m::Expr::Environment { .. }
+        | m::Expr::Literal { .. }
+        | m::Expr::StaticAsset { .. }
+        | m::Expr::ViewportMatches { .. }
+        | m::Expr::ViewportMedia { .. }
+        | m::Expr::ViewportWidth
+        | m::Expr::ViewportHeight
+        | m::Expr::Slot { .. }
+        | m::Expr::Item { .. }
+        | m::Expr::Binding { .. }
+        | m::Expr::Undefined => {}
+    }
+}
+
+fn for_each_cascade_reference_mut(
+    node: &mut m::Node,
+    visit: &mut impl FnMut(&mut m::BuiltCssCascadeReference),
+) {
+    let mut children: &mut [m::Node] = &mut [];
+    match node {
+        m::Node::Fragment(fragment) => {
+            if let Some(provides) = &mut fragment.provides {
+                for_each_expr_cascade_reference_mut(&mut provides.value, visit);
+            }
+            children = &mut fragment.children;
+        }
+        m::Node::Element(element) => {
+            for declaration in &mut element.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    visit(cascade);
+                }
+            }
+            for expr in element.props.values_mut() {
+                for_each_expr_cascade_reference_mut(expr, visit);
+            }
+            children = &mut element.children;
+        }
+        m::Node::Layer(layer) => {
+            for declaration in &mut layer.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    visit(cascade);
+                }
+            }
+            children = &mut layer.children;
+        }
+        m::Node::Instance(instance) => {
+            for expr in instance
+                .prop_sources
+                .iter_mut()
+                .chain(instance.props.values_mut())
+            {
+                for_each_expr_cascade_reference_mut(expr, visit);
+            }
+            children = &mut instance.children;
+        }
+        m::Node::Branch(branch) => {
+            for_each_expr_cascade_reference_mut(&mut branch.on, visit);
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    for_each_cascade_reference_mut(child, visit);
+                }
+            }
+        }
+        m::Node::List(list) => {
+            for_each_expr_cascade_reference_mut(&mut list.source, visit);
+            if let Some(key) = &mut list.key {
+                for_each_expr_cascade_reference_mut(key, visit);
+            }
+            children = &mut list.children;
+        }
+        m::Node::RenderFunction(function) => children = &mut function.children,
+        m::Node::CreateElement(create) => {
+            for_each_expr_cascade_reference_mut(&mut create.tag, visit);
+            for expr in create.props.values_mut() {
+                for_each_expr_cascade_reference_mut(expr, visit);
+            }
+            children = &mut create.children;
+        }
+        m::Node::Text(text) => {
+            for part in &mut text.parts {
+                for_each_expr_cascade_reference_mut(part, visit);
+            }
+        }
+        m::Node::Invoke(invoke) => {
+            for_each_expr_cascade_reference_mut(&mut invoke.callee, visit);
+            for argument in &mut invoke.arguments {
+                for_each_expr_cascade_reference_mut(argument, visit);
+            }
+        }
+        m::Node::Outlet(_) | m::Node::Placeholder(_) => {}
+    }
+    for child in children {
+        for_each_cascade_reference_mut(child, visit);
+    }
+}
+
+fn canonicalize_cascade_candidate_sets(model: &mut m::SourceModel) {
+    let Some(table) = model.built_css_cascade.as_mut() else {
+        return;
+    };
+    let known: BTreeMap<String, Vec<String>> = table
+        .candidate_sets
+        .iter()
+        .map(|set| (set.id.clone(), set.rule_ids.clone()))
+        .collect();
+    let mut canonical_ids: BTreeMap<Vec<String>, String> = BTreeMap::new();
+    let mut canonical_sets: Vec<m::BuiltCssCandidateSet> = Vec::new();
+    let mut rewrite = |reference: &mut m::BuiltCssCascadeReference| {
+        let Some(rule_ids) = known.get(&reference.candidate_set_id).cloned() else {
+            return;
+        };
+        let id = if let Some(id) = canonical_ids.get(&rule_ids) {
+            id.clone()
+        } else {
+            let id = format!("c{:06}", canonical_sets.len() + 1);
+            canonical_ids.insert(rule_ids.clone(), id.clone());
+            canonical_sets.push(m::BuiltCssCandidateSet {
+                id: id.clone(),
+                rule_ids,
+            });
+            id
+        };
+        reference.candidate_set_id = id;
+    };
+    for component in &mut model.components {
+        for slot in &mut component.slots {
+            if let Some(initial) = &mut slot.initial {
+                for_each_expr_cascade_reference_mut(initial, &mut rewrite);
+            }
+        }
+        for_each_cascade_reference_mut(&mut component.root, &mut rewrite);
+    }
+    if let Some(document) = model.document_style.as_mut() {
+        for declarations in document.display_classes.values_mut() {
+            for class in declarations {
+                if let Some(cascade) = &mut class.declaration.cascade {
+                    rewrite(cascade);
+                }
+            }
+        }
+        for part in [&mut document.root, &mut document.body]
+            .into_iter()
+            .filter_map(Option::as_mut)
+        {
+            for declaration in &mut part.style {
+                if let Some(cascade) = &mut declaration.cascade {
+                    rewrite(cascade);
+                }
+            }
+        }
+    }
+    if let Some(table) = model.built_css_cascade.as_mut() {
+        table.candidate_sets = canonical_sets;
+    }
 }
 
 fn merge_unique<T: Clone>(target: &mut Vec<T>, incoming: &[T], key: impl Fn(&T) -> &str) {
@@ -2287,7 +3844,32 @@ fn merge_unique<T: Clone>(target: &mut Vec<T>, incoming: &[T], key: impl Fn(&T) 
 fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
     merge_unique(&mut target.files, &incoming.files, |file| &file.path);
     merge_unique(&mut target.screens, &incoming.screens, |screen| &screen.id);
-    merge_unique(&mut target.components, &incoming.components, |component| {
+    let mut incoming_components = incoming.components.clone();
+    if target.built_css_cascade.is_some() && incoming.built_css_cascade.is_some() {
+        let mut remapped = BTreeMap::new();
+        if let (Some(target_table), Some(incoming_table)) = (
+            target.built_css_cascade.as_mut(),
+            incoming.built_css_cascade.as_ref(),
+        ) {
+            for set in &incoming_table.candidate_sets {
+                let scratch =
+                    style::built::intern_candidate_set(target_table, set.rule_ids.clone());
+                remapped.insert(set.id.clone(), scratch);
+            }
+        }
+        for component in &mut incoming_components {
+            for_each_cascade_reference_mut(&mut component.root, &mut |reference| {
+                if let Some(id) = remapped.get(&reference.candidate_set_id) {
+                    reference.candidate_set_id = id.clone();
+                }
+            });
+        }
+    } else if target.built_css_cascade.is_none() {
+        target
+            .built_css_cascade
+            .clone_from(&incoming.built_css_cascade);
+    }
+    merge_unique(&mut target.components, &incoming_components, |component| {
         &component.id
     });
     merge_unique(&mut target.item_schemas, &incoming.item_schemas, |schema| {
@@ -2297,6 +3879,11 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
     merge_unique(&mut target.edges, &incoming.edges, |edge| &edge.id);
     if target.document_style.is_none() {
         target.document_style.clone_from(&incoming.document_style);
+    }
+    if target.built_css_cascade.is_none() {
+        target
+            .built_css_cascade
+            .clone_from(&incoming.built_css_cascade);
     }
     for diagnostic in &incoming.diagnostics {
         if !target.diagnostics.contains(diagnostic) {
@@ -2354,7 +3941,7 @@ pub fn extract_entries_watched(
             .models
             .retain(|_, model| !model.files.iter().any(|file| changed.contains(&file.path)));
     }
-    let built = discover_built_css(project);
+    let built = discover_built_css_for_cache(project, cache);
     let mut merged = None;
     let mut stats = LoadStats::default();
     for entry in entries {
@@ -2370,7 +3957,7 @@ pub fn extract_entries_watched(
                 let (model, next) = extract_in_context_impl(
                     project,
                     entry,
-                    built.as_deref(),
+                    built.as_ref(),
                     None,
                     None,
                     cache,
@@ -2400,6 +3987,7 @@ pub fn extract_entries_watched(
     stats.parsed.dedup();
     stats.reused.sort();
     stats.reused.dedup();
+    canonicalize_cascade_candidate_sets(&mut merged);
     m::validate(&merged).map_err(|errs| format!("invalid merged source model: {errs:?}"))?;
     Ok((merged, stats))
 }
@@ -2409,10 +3997,25 @@ pub fn extract_entries(project: &Path, entries: &[PathBuf]) -> Result<m::SourceM
     extract_entries_incremental(project, entries, &mut cache, true).map(|(model, _)| model)
 }
 
+fn remove_outer_ancestor_incompleteness(node: &mut m::Node) {
+    if let m::Node::Element(element) = node {
+        for declaration in &mut element.style {
+            if let Some(cascade) = &mut declaration.cascade {
+                cascade
+                    .incompleteness
+                    .retain(|item| item != &m::BuiltCssCascadeIncompleteness::OuterAncestor);
+            }
+        }
+    }
+    for child in node.children_mut() {
+        remove_outer_ancestor_incompleteness(child);
+    }
+}
+
 fn extract_in_context_impl(
     project: &Path,
     entry: &Path,
-    built_css: Option<&Path>,
+    built_css: Option<&built_css::BuiltCssInput>,
     width: Option<u32>,
     root_attribute: Option<(&str, &str)>,
     cache: &mut ParseCache,
@@ -2438,6 +4041,10 @@ fn extract_in_context_impl(
     }
     let extract_start = Instant::now();
     let mut diagnostics = Vec::new();
+    if let Some(input) = built_css {
+        diagnostics.extend(input.diagnostics.iter().cloned());
+    }
+    let built_paths = built_css.map_or_else(Vec::new, |input| input.paths());
     let load_cached_start = Instant::now();
     let (
         syntax::Sources {
@@ -2449,7 +4056,7 @@ fn extract_in_context_impl(
     ) = syntax::load_cached(
         project,
         entry,
-        built_css,
+        &built_paths,
         &mut diagnostics,
         cache,
         refresh_imports,
@@ -2460,11 +4067,19 @@ fn extract_in_context_impl(
         dark: true,
         light: true,
     };
-    let built_sheet = artifact
+    let built_bundle = if artifact.is_empty() {
+        None
+    } else {
+        built_css
+            .map(|input| built_css::concatenate(&files, input))
+            .transpose()?
+    };
+    let built_sheet = built_bundle
         .as_ref()
-        .map(|path| {
-            let file = files[path].clone();
-            let key = built_sheet_key(&file, width, root_attribute, theme_classes);
+        .zip(built_css)
+        .map(|(bundle, input)| {
+            let file = bundle.file.clone();
+            let key = built_sheet_key(&file, input, width, root_attribute, theme_classes);
             if let Some(cached) = cache
                 .built_sheet
                 .as_ref()
@@ -2475,7 +4090,10 @@ fn extract_in_context_impl(
             let sheet = syntax::CachedSheetTryBuilder {
                 file,
                 sheet_builder: |file| {
-                    style::built::Sheet::new(file, width, root_attribute, theme_classes)
+                    let mut sheet =
+                        style::built::Sheet::new(file, width, root_attribute, theme_classes)?;
+                    sheet.finish_concatenated_files(&bundle.segments, &bundle.line_maps);
+                    Ok::<_, String>(sheet)
                 },
             }
             .try_build()
@@ -2494,12 +4112,12 @@ fn extract_in_context_impl(
     let sheet_order = stylesheet_order(&files, &entry);
     let source_sheets: Vec<_> = sheet_order
         .iter()
-        .cloned()
         .filter(|path| {
             path.ends_with(".css")
                 && !path.ends_with(".module.css")
-                && artifact.as_ref() != Some(path)
+                && !artifact.iter().any(|built| built == *path)
         })
+        .cloned()
         .filter_map(|path| {
             let file = files.get(&path)?;
             match style::built::Sheet::source(file) {
@@ -2527,11 +4145,21 @@ fn extract_in_context_impl(
         screens: vec![],
         components: vec![],
         document_style: None,
+        built_css_cascade: built.map(|sheet| sheet.cascade_model()),
+        motion: vec![],
         item_schemas: vec![],
         tokens: vec![],
         edges: vec![],
         diagnostics,
+        mock_values: Vec::new(),
+        viewport_values: Vec::new(),
+        environment: None,
     };
+    if let Some(sheet) = built {
+        model
+            .diagnostics
+            .extend(sheet.diagnostics().iter().cloned());
+    }
     model.diagnostics.extend(sheet_diagnostics);
     let dependency_closures = dependency_closures(&files);
     let dependency_hashes: BTreeMap<String, String> = dependency_closures
@@ -2550,6 +4178,7 @@ fn extract_in_context_impl(
             imports: Vec::new(),
         });
     }
+    let registry_packages = registry_package::RegistryPackages::load(project, &files);
     let mut signatures = BTreeMap::new();
     let mut binding_signatures = BTreeMap::new();
     for file in files.values() {
@@ -2571,7 +4200,11 @@ fn extract_in_context_impl(
                 .into_iter()
                 .collect(),
         });
-        let dependency_hash = dependency_hashes[&file.path].clone();
+        let dependency_hash = format!(
+            "{}{}",
+            dependency_hashes[&file.path],
+            registry_packages.fingerprint(&file.path)
+        );
         let facts = if let Some((key, facts)) = cache.facts.get(&file.path) {
             (*key == dependency_hash).then(|| (key.clone(), facts.clone()))
         } else {
@@ -2585,12 +4218,17 @@ fn extract_in_context_impl(
             if css {
                 tokens.extend(style::theme(file));
             } else {
-                for n in file
-                    .declarations()
-                    .into_iter()
-                    .filter(|n| n.kind() == "interface_declaration")
-                {
-                    if let (Some(name), Some(body)) = (file.name(n, "name"), field(n, "body")) {
+                for n in file.declarations().into_iter().filter(|n| {
+                    n.kind() == "interface_declaration"
+                        || (n.kind() == "type_alias_declaration"
+                            && field(*n, "value").is_some_and(|value| unwrap_expr(value).kind() == "object_type"))
+                }) {
+                    let body = if n.kind() == "interface_declaration" {
+                        field(n, "body")
+                    } else {
+                        field(n, "value").map(unwrap_expr)
+                    };
+                    if let (Some(name), Some(body)) = (file.name(n, "name"), body) {
                         item_schemas.push(m::ItemSchema {
                             id: format!("{}#{name}", file.path),
                             name: name.into(),
@@ -2611,6 +4249,7 @@ fn extract_in_context_impl(
                             &id,
                             &mut sample_diagnostics,
                             &mut public_names,
+                            &registry_packages,
                         );
                         if !public_names.is_empty() {
                             let mut keys = std::collections::BTreeSet::new();
@@ -2711,12 +4350,27 @@ fn extract_in_context_impl(
             }
         }
     }
+    let message_catalogs = message_namespace::Catalog::reachable(project, &files);
+    for catalog in &message_catalogs {
+        for (path, hash) in &catalog.files {
+            if !path.ends_with(".json") || model.files.iter().any(|file| file.path == *path) {
+                continue;
+            }
+            model.files.push(m::SourceFile {
+                path: path.clone(),
+                sha256: hash.clone(),
+                language: m::Language::Json,
+                imports: vec![],
+            });
+        }
+    }
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;
     for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
+        let messages = message_namespace::Catalog::for_file(&message_catalogs, &files, file);
         // Locale catalog bytes are not part of the file fingerprint. A component records the
         // static keys it rendered and stays cached until one of those values, including
         // presence, changes. A non-literal key is an opaque unresolved translation and does
@@ -2734,7 +4388,7 @@ fn extract_in_context_impl(
             &files,
             &dependency_hash,
             &entry,
-            artifact.as_deref(),
+            &artifact,
             &sheet_order,
             width,
             root_attribute,
@@ -2756,6 +4410,24 @@ fn extract_in_context_impl(
                 owner.imports.dedup();
             }
         }
+        if let Some(catalog) = messages {
+            fingerprint.push_str("paraglide-message-catalog");
+            for hash in catalog.files.values() {
+                fingerprint.push_str(hash);
+            }
+            if let Some(owner) = model.files.iter_mut().find(|item| item.path == file.path) {
+                owner.imports.extend(
+                    catalog
+                        .files
+                        .keys()
+                        .filter(|path| path.ends_with(".json") && *path != &file.path)
+                        .cloned(),
+                );
+                owner.imports.sort();
+                owner.imports.dedup();
+            }
+        }
+        fingerprint.push_str(&registry_packages.fingerprint(&file.path));
         let mut parts = Vec::new();
         let mut saw_screen = false;
         let mut file_reused = 0u64;
@@ -2776,6 +4448,17 @@ fn extract_in_context_impl(
                     .cloned()
             });
             if let Some(part) = reused {
+                if let Some(table) = model.built_css_cascade.as_mut() {
+                    for set in &part.cascade_candidate_sets {
+                        if !table
+                            .candidate_sets
+                            .iter()
+                            .any(|existing| existing.id == set.id)
+                        {
+                            table.candidate_sets.push(set.clone());
+                        }
+                    }
+                }
                 model.components.extend(part.components.iter().cloned());
                 model.edges.extend(part.edges.iter().cloned());
                 model.diagnostics.extend(part.diagnostics.iter().cloned());
@@ -2802,10 +4485,29 @@ fn extract_in_context_impl(
                 slot_values.push(p.slot(file, f, &id));
                 p.diagnostics(file, f, &slot_values, &mut model.diagnostics);
             }
+            let referenced = render::Context::referenced_factories(file, f, &slot_values);
+            if let Some(catalog) = messages {
+                let calls = catalog.component_calls(&files, file, f, referenced.direct_calls());
+                if catalog.declares(&files, file, &calls)
+                    && !slot_values.iter().any(|slot| slot.name == "$previewLocale")
+                {
+                    slot_values.push(catalog.slot(file, f, &id));
+                }
+                catalog.diagnostics(
+                    &files,
+                    file,
+                    f,
+                    &calls,
+                    &slot_values,
+                    &mut model.diagnostics,
+                );
+            }
             let slot = &slot_values;
             let mut cx = render::Context {
                 catalog_preview: preview,
+                message_catalog: messages,
                 file,
+                component: Some(f),
                 files: &files,
                 slots: slot,
                 props_object: props_object_name(file, f),
@@ -2816,15 +4518,21 @@ fn extract_in_context_impl(
                 modules: modules.bindings(file, f),
                 signatures: &signatures,
                 items: vec![],
+                item_types: BTreeMap::new(),
                 table_template: false,
                 bindings: vec![],
                 constants: constant_env(file, f, slot),
                 jsx_const_uses: Vec::new(),
                 model: &mut model,
+                registry: Some(&registry_packages),
+                use_render_rule: registry_packages
+                    .render_rule(&file.path)
+                    .map(|(rule, _)| rule.to_owned()),
             };
-            let root = component_root(&mut cx, f, format!("{id}@0"));
+            let mut root = component_root(&mut cx, f, format!("{id}@0"));
+            canvas_camera::apply(&cx, f, &mut root);
             let mut initials = cx.collection_initials(f);
-            let mut factories = cx.factory_initials(f);
+            let mut factories = cx.factory_initials(referenced);
             for slot in &mut slot_values {
                 if let Some(initial) = initials.remove(&slot.id) {
                     slot.initial = Some(initial);
@@ -2853,10 +4561,13 @@ fn extract_in_context_impl(
                 Some(preview) => preview.dependency(&preview.snapshot_use()),
                 None => catalog_preview::CatalogDependency::None,
             };
+            let cascade_candidate_sets =
+                cascade_candidate_sets_for(&model, &model.components[component_start..]);
             parts.push(syntax::RenderedPart {
                 components: model.components[component_start..].to_vec(),
                 edges: model.edges[edge_start..].to_vec(),
                 diagnostics: model.diagnostics[diagnostic_start..].to_vec(),
+                cascade_candidate_sets,
                 catalog,
             });
             file_fresh += 1;
@@ -2957,17 +4668,60 @@ fn extract_in_context_impl(
             .rev()
             .find_map(|sheet| sheet.document_style(&root_classes));
     }
+    let supplement_key = document_supplement_key(
+        &files,
+        &sheet_order,
+        &artifact,
+        built.is_some(),
+        model.document_style.as_ref(),
+    );
+    let supplement_start = Instant::now();
+    if let Some(cached) = cache
+        .document_supplement
+        .as_ref()
+        .filter(|cached| cached.key == supplement_key)
+    {
+        model.document_style.clone_from(&cached.style);
+    } else {
+        model.document_style = style::document::supplement(
+            model.document_style,
+            &files,
+            &sheet_order,
+            &artifact,
+            built.is_some(),
+        );
+        cache.document_supplement = Some(syntax::CachedDocumentSupplement {
+            key: supplement_key,
+            style: model.document_style.clone(),
+        });
+    }
+    record_phase("document_style_supplement", supplement_start, false);
     log_extract_phase("document_style", document_style_start);
     let external_stylesheet_start = Instant::now();
-    let resources = fonts::document_resources(project, artifact.as_deref().map(Path::new));
+    let resources = fonts::document_resources(project, artifact.first().map(Path::new));
     log_extract_phase("external_stylesheet_scan", external_stylesheet_start);
+    if let Some(html) = &resources.html_file
+        && let Ok(html_src) = fs::read_to_string(project.join(&html.path))
+        && let Some(entry_file) = files.get(&entry)
+    {
+        let mount_ancestors = document_mount::mount_ancestors(&html.path, &html_src, entry_file);
+        if !mount_ancestors.is_empty() {
+            model
+                .document_style
+                .get_or_insert_with(m::DocumentStyle::default)
+                .mount_ancestors = mount_ancestors;
+            for component in &mut model.components {
+                remove_outer_ancestor_incompleteness(&mut component.root);
+            }
+        }
+    }
     let font_face_start = Instant::now();
     if let Some(html) = resources.html_file.clone()
         && !model.files.iter().any(|file| file.path == html.path)
     {
         model.files.push(html);
     }
-    let font_key = font_intake_key(&files, artifact.as_deref(), &resources);
+    let font_key = font_intake_key(&files, &artifact, &resources);
     let intake = if let Some(cached) = cache.fonts.as_ref().filter(|cached| {
         cached.key == font_key && cached_font_inputs_current(project, &cached.intake)
     }) {
@@ -2977,7 +4731,7 @@ fn extract_in_context_impl(
         let intake = fonts::font_faces(
             project,
             &files,
-            artifact.as_deref(),
+            &artifact,
             &resources,
             &mut model.diagnostics,
         );
@@ -3008,13 +4762,21 @@ fn extract_in_context_impl(
                 display_classes: Default::default(),
                 root: None,
                 body: None,
+                root_font_size: None,
+                color_scheme: None,
                 external_stylesheets: vec![],
                 font_faces: vec![],
+                mount_ancestors: vec![],
             });
         document.external_stylesheets = resources.external_stylesheets;
         document.font_faces = intake.faces;
     }
     log_extract_phase("font_face_scan", font_face_start);
+    static_selection::apply(project, &files, &mut model);
+    image::apply(project, &mut model);
+    model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    model.components.sort_by(|a, b| a.id.cmp(&b.id));
+    canonicalize_cascade_candidate_sets(&mut model);
     let validate_start = Instant::now();
     m::validate(&model).map_err(|errs| format!("invalid source model: {errs:?}"))?;
     log_extract_phase("validate_model", validate_start);

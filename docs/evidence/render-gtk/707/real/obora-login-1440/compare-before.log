@@ -1,0 +1,11 @@
+geometry compared 25/25; within 2px all 100.0% (x 100.0%, y 100.0%, width 100.0%, height 100.0%); within 4px all 100.0%; root causes 0; inherited drift 0; paired 27/27; tag mismatches 0; low confidence 3
+worst span dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/26: max 1.09px deltas={"x":-0.375,"y":0.125,"width":1.09375,"height":1}
+worst a dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/24: max 1.00px deltas={"x":-0.03125,"y":0.125,"width":0.65625,"height":1}
+worst a dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/28: max 1.00px deltas={"x":0.71875,"y":0.125,"width":0.3125,"height":1}
+worst span dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/7: max 0.94px deltas={"x":-0.9375,"y":0.25,"width":0.625,"height":0}
+worst form dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/1: max 0.75px deltas={"x":0,"y":0.125,"width":0,"height":0.75}
+worst button dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/6: max 0.75px deltas={"x":0,"y":-0.125,"width":0,"height":0.75}
+worst p dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/10: max 0.75px deltas={"x":0,"y":0.375,"width":0,"height":0.75}
+worst span dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/11: max 0.75px deltas={"x":0,"y":0.75,"width":0.59375,"height":0}
+worst span dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/13: max 0.75px deltas={"x":0.421875,"y":0.75,"width":0.578125,"height":0}
+worst input dui-expand/apps/obora-web/src/routes/login.tsx#LoginPage/17: max 0.75px deltas={"x":0,"y":-0.625,"width":0,"height":0.75}

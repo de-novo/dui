@@ -1,0 +1,21 @@
+geometry compared 187/187; within 2px all 30.5% (x 83.4%, y 52.4%, width 70.1%, height 95.2%); within 4px all 34.2%; root causes 28; inherited drift 92; paired 190/192; tag mismatches 0; low confidence 0
+root p dui-expand/index.html#document/65: local max 94.69px deltas={"x":0,"y":-0.1875,"width":94.6875,"height":0.3125} text="Today planning documents, Figma designs, and code drift apart. dui generates the screen map from the code, and UI edits "
+root section dui-expand/index.html#document/209: local max 22.73px deltas={"x":0,"y":1.09375,"width":0,"height":22.734375} text="Browse 6 trending open-source apps live in dui Every project below is a real MIT-licensed open-source app captured with "
+root div dui-expand/index.html#document/238: local max 22.70px deltas={"x":0,"y":1.40625,"width":0,"height":22.703125} text="MIT License ★ 16.9k satnaing/shadcn-admin React 19 · Vite 8 · TanStack Router · Tailwind v4 Modern SaaS admin dashboard "
+root p dui-expand/index.html#document/254: local max 22.31px deltas={"x":0,"y":1.5625,"width":0.671875,"height":22.3125} text="React 19 · Vite 8 · TanStack Router · Tailwind v4"
+root article dui-expand/index.html#document/240: local max 22.09px deltas={"x":0,"y":1.40625,"width":0.671875,"height":22.09375} text="MIT License ★ 16.9k satnaing/shadcn-admin React 19 · Vite 8 · TanStack Router · Tailwind v4 Modern SaaS admin dashboard "
+root main dui-expand/index.html#document/55: local max 21.81px deltas={"x":0,"y":0,"width":0,"height":21.8125} text="Rust 2024 · Fact-only UI verification Make the code the single source of truth for development and UI. Today planning do"
+root select dui-expand/index.html#document/37: local max 21.00px deltas={"x":21.109375,"y":0,"width":-21,"height":0} text="EN 한국어 简体中文"
+root div dui-expand/index.html#document/225: local max 18.06px deltas={"x":0,"y":1.40625,"width":18.0625,"height":0} text="SwiftUI & Compose source map → Try 2D Inline Diff → Open Canvas Demo →"
+root strong dui-expand/index.html#document/423: local max 11.59px deltas={"x":11.59375,"y":23.109375,"width":3.71875,"height":0} text="MIT License"
+root span dui-expand/index.html#document/544: local max 9.42px deltas={"x":0,"y":21.890625,"width":9.421875,"height":0.859375} text="dui · Apache-2.0 · Built in Rust 2024"
+worst p dui-expand/index.html#document/65: max 94.69px deltas={"x":0,"y":-0.1875,"width":94.6875,"height":0.3125}
+worst a dui-expand/index.html#document/426: max 42.58px deltas={"x":0,"y":23.109375,"width":42.578125,"height":-0.140625}
+worst p dui-expand/index.html#document/344: max 23.86px deltas={"x":0,"y":23.859375,"width":0.671875,"height":0.625}
+worst p dui-expand/index.html#document/374: max 23.86px deltas={"x":-0.328125,"y":23.859375,"width":0.671875,"height":0.3125}
+worst span dui-expand/index.html#document/337: max 23.67px deltas={"x":-1.34375,"y":23.671875,"width":2.015625,"height":0.625}
+worst span dui-expand/index.html#document/367: max 23.67px deltas={"x":-1.515625,"y":23.671875,"width":1.859375,"height":0.625}
+worst span dui-expand/index.html#document/397: max 23.67px deltas={"x":-1.296875,"y":23.671875,"width":1.296875,"height":0.625}
+worst p dui-expand/index.html#document/404: max 23.66px deltas={"x":0.34375,"y":23.65625,"width":0.65625,"height":0.625}
+worst div dui-expand/index.html#document/260: max 23.50px deltas={"x":0,"y":23.5,"width":0.671875,"height":0}
+worst a dui-expand/index.html#document/262: max 23.50px deltas={"x":0,"y":23.5,"width":4.09375,"height":0}

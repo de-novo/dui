@@ -1,0 +1,509 @@
+#!/usr/bin/env node
+// Compare render-web geometry with a Chrome oracle dump for one expanded component.
+// Usage:
+//   node scripts/compare-geometry.mts --model expanded.json --component COMPONENT \
+//     --chrome chrome.json [--out report.json] [--boxes-out boxes.json] \
+//     [--width PX] [--height PX] [--alignment identity|order] [--boxes boxes.json]
+// The script builds adapters/render-web when needed, renders the expanded model in
+// Chrome as an explicit verification step, exports every [data-dui-node] box, pairs
+// model and oracle elements with the shared identity aligner, and reports per-axis
+// shares within 2px and 4px plus the worst offenders. `--alignment order` keeps the
+// old document-order pairing for comparison.
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  alignElements,
+  bodySubtreeElements,
+  chromeAlignmentElements,
+  collectModelElements,
+  modelAlignmentElements,
+  type Json,
+} from "./oracle-alignment.mts";
+import { analyzeGeometry, type GeometryInput, type Rect } from "./geometry-root-causes.mts";
+
+type Args = Record<string, string> & { alignment?: "identity" | "order" };
+
+function args(argv: string[]): Args {
+  const out: Args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (!arg.startsWith("--")) continue;
+    out[arg.slice(2)] = argv[++i];
+  }
+  return out;
+}
+
+function readJson(path: string): Json {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv): void {
+  const result = spawnSync(command, args, { cwd, env, encoding: "utf8" });
+  if (result.status !== 0) {
+    throw new Error(
+      `${command} ${args.join(" ")} failed (${result.status})\n${result.stdout}\n${result.stderr}`,
+    );
+  }
+}
+
+function numeric(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function rectFrom(value: Json | undefined): Rect {
+  return {
+    x: numeric(value?.x),
+    y: numeric(value?.y),
+    width: numeric(value?.width),
+    height: numeric(value?.height),
+  };
+}
+
+function visibleRect(rect: Rect): boolean {
+  return rect.width > 0 && rect.height > 0;
+}
+
+function isModelElement(node: Json): boolean {
+  return node.kind === "element" || (typeof node.tag === "string" && Array.isArray(node.style));
+}
+
+function insideSvg(element: Json): boolean {
+  let current = element.__parent;
+  while (current) {
+    if (String(current.tag ?? "").toLowerCase() === "svg") return true;
+    current = current.__parent;
+  }
+  return false;
+}
+
+function previousModelElement(element: Json): Json | undefined {
+  const parent = element.__parent;
+  if (!parent) return undefined;
+  const siblings = (parent.children ?? []).filter((child: Json) => isModelElement(child));
+  const index = siblings.indexOf(element);
+  return index > 0 ? siblings[index - 1] : undefined;
+}
+
+function xpathParentPath(xpath: unknown): string | undefined {
+  const value = String(xpath ?? "");
+  const index = value.lastIndexOf("/");
+  return index > 0 ? value.slice(0, index) : undefined;
+}
+
+function chromeRelations(chrome: Json, oracle: Json): { parent?: Json; previousSibling?: Json } {
+  const elements = chrome.elements ?? [];
+  const byXpath = new Map<string, Json>(
+    elements.map((element: Json) => [String(element.xpath ?? ""), element]),
+  );
+  const parentPath = xpathParentPath(oracle.xpath);
+  const parent = parentPath ? byXpath.get(parentPath) : undefined;
+  const positions = new Map<number, number>(
+    elements.map((element: Json, index: number) => [Number(element.index), index]),
+  );
+  let previousSibling: Json | undefined;
+  const oraclePosition = positions.get(Number(oracle.index ?? -1)) ?? -1;
+  for (let index = oraclePosition - 1; index >= 0; index -= 1) {
+    const candidate = elements[index];
+    if (!candidate || xpathParentPath(candidate.xpath) !== parentPath) continue;
+    const rect = rectFrom(candidate.rect);
+    if (candidate.rendered === true && visibleRect(rect)) {
+      previousSibling = candidate;
+      break;
+    }
+  }
+  return { parent, previousSibling };
+}
+
+function textSnippet(value: unknown, length = 120): string {
+  return String(value ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, length);
+}
+
+function splitCssList(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote: string | undefined;
+  let start = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quote) {
+      if (char === quote && text[index - 1] !== "\\") quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") quote = char;
+    else if (char === "(") depth += 1;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    else if (char === "," && depth === 0) {
+      parts.push(text.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function normalizeBackgroundPart(property: string, text: string): string {
+  let normalized = text.trim().replace(/\s+/g, " ").toLowerCase();
+  if (property === "position") {
+    normalized = normalized
+      .split(" ")
+      .map((part) => (part === "0px" ? "0%" : part))
+      .join(" ");
+  }
+  if ((property === "repeat" || property === "size") && /^([^ ]+) \1$/.test(normalized)) {
+    normalized = normalized.split(" ")[0];
+  }
+  return normalized;
+}
+
+function repeatedCssParts(text: string, count: number): string[] {
+  const parts = splitCssList(text);
+  if (!parts.length) return [];
+  return Array.from({ length: count }, (_, index) => parts[index % parts.length]);
+}
+
+function backgroundComparison(
+  actual: Json | undefined,
+  expected: Json | undefined,
+): Json | undefined {
+  if (!actual || !expected) return undefined;
+  const layered = [
+    ["image", "backgroundImage"],
+    ["size", "backgroundSize"],
+    ["position", "backgroundPosition"],
+    ["repeat", "backgroundRepeat"],
+    ["origin", "backgroundOrigin"],
+    ["clip", "backgroundClip"],
+  ] as const;
+  const mismatches: string[] = [];
+  const details: Json = {};
+  const actualImages = splitCssList(String(actual.image ?? ""));
+  const expectedImages = splitCssList(String(expected.backgroundImage ?? ""));
+  const layerCount = Math.max(actualImages.length, expectedImages.length, 1);
+  for (const [key, chromeProperty] of layered) {
+    const actualParts = repeatedCssParts(String(actual[key] ?? ""), layerCount);
+    const expectedParts = repeatedCssParts(String(expected[chromeProperty] ?? ""), layerCount);
+    const equal =
+      actualParts.length === expectedParts.length &&
+      actualParts.every(
+        (part, index) =>
+          normalizeBackgroundPart(key, part) === normalizeBackgroundPart(key, expectedParts[index]),
+      );
+    details[key] = { actual: actualParts, expected: expectedParts, equal };
+    if (!equal) mismatches.push(key);
+  }
+  const colorEqual =
+    normalizeBackgroundPart("color", String(actual.color ?? "")) ===
+    normalizeBackgroundPart("color", String(expected.backgroundColor ?? ""));
+  details.color = { actual: actual.color, expected: expected.backgroundColor, equal: colorEqual };
+  if (!colorEqual) mismatches.push("color");
+  return { equal: mismatches.length === 0, mismatches, details };
+}
+
+function main(): void {
+  const options = args(process.argv.slice(2));
+  if (!options.model || !options.component || !options.chrome) {
+    console.error(
+      "usage: node scripts/compare-geometry.mts --model expanded.json --component COMPONENT --chrome chrome.json [--out report.json] [--boxes-out boxes.json] [--boxes boxes.json] [--width PX] [--height PX] [--alignment identity|order]",
+    );
+    process.exit(2);
+  }
+  const repoRoot = resolve(import.meta.dirname, "..");
+  const adapterRoot = resolve(repoRoot, "adapters/render-web");
+  const renderer = resolve(adapterRoot, "dist/render-model.js");
+  const env = {
+    ...process.env,
+    DUI_CHROME: process.env.DUI_CHROME ?? process.env.DUI_CHROMIUM ?? process.env.CHROME_PATH,
+  };
+  const precomputedBoxes = options.boxes ? resolve(options.boxes) : undefined;
+  if (!precomputedBoxes && !existsSync(renderer)) run("npm", ["run", "build"], adapterRoot, env);
+
+  const model = readJson(options.model);
+  const chrome = readJson(options.chrome);
+  const component = (model.components ?? []).find((item: Json) => item.id === options.component);
+  if (!component) throw new Error(`component not found: ${options.component}`);
+  const width = Number(options.width ?? chrome.viewport?.width ?? 390);
+  const height = Number(options.height ?? chrome.viewport?.height ?? 844);
+
+  const temp = mkdtempSync(join(tmpdir(), "dui-geometry-"));
+  try {
+    const renderedPng = join(temp, "render.png");
+    const tempBoxes = join(temp, "boxes.json");
+    if (!precomputedBoxes) {
+      run(
+        process.execPath,
+        [
+          renderer,
+          "--model",
+          resolve(options.model),
+          "--component",
+          options.component,
+          "--width",
+          String(width),
+          "--height",
+          String(height),
+          "--out",
+          renderedPng,
+          "--boxes-out",
+          tempBoxes,
+        ],
+        repoRoot,
+        env,
+      );
+    }
+    const boxesOut =
+      precomputedBoxes ??
+      resolve(
+        options["boxes-out"] ??
+          (options.out
+            ? options.out.replace(/\.json$/i, "") + ".boxes.json"
+            : `${options.model}.render-boxes.json`),
+      );
+    if (!precomputedBoxes) copyFileSync(tempBoxes, boxesOut);
+    const boxes = readJson(precomputedBoxes ?? tempBoxes) as unknown as Json[];
+    const boxById = new Map<string, Json>(
+      (Array.isArray(boxes) ? boxes : []).map((box: Json) => [String(box.id), box]),
+    );
+
+    const modelElements = collectModelElements(component.root);
+    const chromeElements = bodySubtreeElements(
+      chrome,
+      (options.alignment ?? "identity") === "identity",
+    ).filter((element: Json) => element.rendered === true);
+    const modelAlignment = modelAlignmentElements(modelElements);
+    const alignment = alignElements(
+      modelAlignment,
+      chromeAlignmentElements(chromeElements),
+      options.alignment ?? "identity",
+    );
+    const rows: Json[] = [];
+    const geometryInputs = new Map<string, GeometryInput>();
+    const oracleByModelId = new Map<string, Json>();
+    for (const pair of alignment.pairs) {
+      if (!pair.tagMatch) continue;
+      const element = modelElements[pair.modelIndex];
+      oracleByModelId.set(String(element.id), chromeElements[pair.chromeIndex]);
+    }
+    let rendererMissing = 0;
+    for (const pair of alignment.pairs) {
+      if (!pair.tagMatch) continue;
+      const element = modelElements[pair.modelIndex];
+      const oracle = chromeElements[pair.chromeIndex];
+      const oracleRect = oracle.rect ?? {};
+      const oracleVisible =
+        oracle.rendered === true && numeric(oracleRect.width) > 0 && numeric(oracleRect.height) > 0;
+      if (!oracleVisible) continue;
+      const actual = boxById.get(String(element.id));
+      if (!actual) {
+        rendererMissing += 1;
+        rows.push({
+          nodeId: element.id,
+          tag: element.tag,
+          missingRendererBox: true,
+          oracle: oracleRect,
+          alignmentConfidence: pair.confidence,
+        });
+        continue;
+      }
+      const deltas = Object.fromEntries(
+        ["x", "y", "width", "height"].map((axis) => [
+          axis,
+          numeric(actual[axis]) - numeric(oracleRect[axis]),
+        ]),
+      );
+      const maxAbsDelta = Math.max(
+        ...Object.values(deltas).map((value) => Math.abs(value as number)),
+      );
+      const parent = element.__parent;
+      const previousSibling = previousModelElement(element);
+      const oracleRelations = chromeRelations(chrome, oracle);
+      const parentKey = parent?.id === undefined ? undefined : String(parent.id);
+      const previousSiblingKey =
+        previousSibling?.id === undefined ? undefined : String(previousSibling.id);
+      const actualParent = parentKey ? boxById.get(parentKey) : undefined;
+      const actualPreviousSibling = previousSiblingKey
+        ? boxById.get(previousSiblingKey)
+        : undefined;
+      const rendererRect = rectFrom(actual);
+      const expectedRect = rectFrom(oracleRect);
+      const pairedOracleParent = parentKey ? oracleByModelId.get(parentKey) : undefined;
+      const pairedOraclePreviousSibling = previousSiblingKey
+        ? oracleByModelId.get(previousSiblingKey)
+        : undefined;
+      const expectedParentRect = pairedOracleParent?.rect ?? oracleRelations.parent?.rect;
+      const expectedPreviousSiblingRect =
+        pairedOraclePreviousSibling?.rect ?? oracleRelations.previousSibling?.rect;
+      const text = modelAlignment[pair.modelIndex];
+      const snippet = textSnippet(text?.ownText || text?.innerText);
+      geometryInputs.set(String(element.id), {
+        key: String(element.id),
+        actual: rendererRect,
+        expected: expectedRect,
+        parentKey,
+        previousSiblingKey,
+        actualParent: actualParent ? rectFrom(actualParent) : undefined,
+        expectedParent: expectedParentRect ? rectFrom(expectedParentRect) : undefined,
+        actualPreviousSibling: actualPreviousSibling ? rectFrom(actualPreviousSibling) : undefined,
+        expectedPreviousSibling: expectedPreviousSiblingRect
+          ? rectFrom(expectedPreviousSiblingRect)
+          : undefined,
+        independentParentFrame: insideSvg(element) && parent !== undefined ? true : undefined,
+      });
+      const renderedBackground = backgroundComparison(actual.background, oracle.computed);
+      rows.push({
+        nodeId: element.id,
+        tag: element.tag,
+        modelIndex: pair.modelIndex,
+        chromeIndex: oracle.index,
+        parentNodeId: parentKey,
+        previousSiblingNodeId: previousSiblingKey,
+        textSnippet: snippet,
+        deltas,
+        maxAbsDelta,
+        within2px: maxAbsDelta <= 2,
+        within4px: maxAbsDelta <= 4,
+        renderer: { x: actual.x, y: actual.y, width: actual.width, height: actual.height },
+        oracle: oracleRect,
+        background: renderedBackground,
+        alignmentConfidence: pair.confidence,
+      });
+    }
+    const compared = rows.filter((row) => !row.missingRendererBox);
+    const geometryAnalyses = analyzeGeometry(
+      compared
+        .map((row) => geometryInputs.get(String(row.nodeId)))
+        .filter((input) => input !== undefined),
+      4,
+    );
+    const geometryByKey = new Map(geometryAnalyses.map((analysis) => [analysis.key, analysis]));
+    for (const row of compared) {
+      const analysis = geometryByKey.get(String(row.nodeId));
+      if (!analysis) continue;
+      row.geometryClassification = analysis.classification;
+      row.localMaxAbsDelta = analysis.localMaxAbsDelta;
+      row.relativeToParent = analysis.relativeToParent;
+      row.previousSiblingOffset = analysis.previousSiblingOffset;
+      row.parentWithinThreshold = analysis.parentWithinThreshold;
+      row.previousSiblingWithinThreshold = analysis.previousSiblingWithinThreshold;
+      row.independentParentFrame = analysis.independentParentFrame;
+    }
+    const axisShare = (threshold: number) => {
+      const out: Json = {};
+      for (const axis of ["x", "y", "width", "height"]) {
+        const count = compared.filter((row) => Math.abs(row.deltas[axis]) <= threshold).length;
+        out[axis] = { count, share: compared.length ? count / compared.length : 0 };
+      }
+      const all = compared.filter((row) => row.maxAbsDelta <= threshold).length;
+      out.all = { count: all, share: compared.length ? all / compared.length : 0 };
+      return out;
+    };
+    const worst = [...compared]
+      .sort((a, b) => b.maxAbsDelta - a.maxAbsDelta)
+      .slice(0, 20)
+      .map((row) => ({
+        nodeId: row.nodeId,
+        tag: row.tag,
+        maxAbsDelta: row.maxAbsDelta,
+        deltas: row.deltas,
+        renderer: row.renderer,
+        oracle: row.oracle,
+      }));
+    const backgroundRows = compared.filter((row) => row.background !== undefined);
+    const backgroundMismatches = backgroundRows.filter((row) => row.background?.equal === false);
+    const backgroundPropertyCounts: Json = {};
+    for (const row of backgroundMismatches) {
+      for (const property of row.background?.mismatches ?? []) {
+        backgroundPropertyCounts[property] = (backgroundPropertyCounts[property] ?? 0) + 1;
+      }
+    }
+    const rootCauseRows = compared.filter((row) => row.geometryClassification === "root-cause");
+    const inheritedDriftRows = compared.filter(
+      (row) => row.geometryClassification === "inherited-drift",
+    );
+    const unclassifiedRows = compared.filter(
+      (row) => row.geometryClassification === "unclassified",
+    );
+    const topRootCauses = [...rootCauseRows]
+      .sort((a, b) => b.localMaxAbsDelta - a.localMaxAbsDelta)
+      .slice(0, 20)
+      .map((row) => ({
+        nodeId: row.nodeId,
+        tag: row.tag,
+        textSnippet: row.textSnippet,
+        deltas: row.deltas,
+        maxAbsDelta: row.maxAbsDelta,
+        localMaxAbsDelta: row.localMaxAbsDelta,
+        relativeToParentDeltas: row.relativeToParent?.deltas,
+        previousSiblingOffsetDeltas: row.previousSiblingOffset?.deltas,
+        independentParentFrame: row.independentParentFrame,
+      }));
+    const report = {
+      model: options.model,
+      chrome: options.chrome,
+      component: options.component,
+      viewport: { width, height },
+      boxes: boxesOut,
+      alignment: {
+        mode: alignment.mode,
+        modelElements: alignment.modelElements,
+        chromeElements: alignment.chromeElements,
+        paired: alignment.paired,
+        unpairedModel: alignment.unpairedModel,
+        unpairedChrome: alignment.unpairedChrome,
+        tagMismatches: alignment.tagMismatches.length,
+        lowConfidence: alignment.lowConfidence.length,
+        meanConfidence: alignment.meanConfidence,
+      },
+      summary: {
+        visibleOracleElements: rows.length,
+        compared: compared.length,
+        rendererMissing,
+        within2px: axisShare(2),
+        within4px: axisShare(4),
+        rootCauseCount: rootCauseRows.length,
+        inheritedDriftCount: inheritedDriftRows.length,
+        unclassifiedCount: unclassifiedRows.length,
+        background: {
+          compared: backgroundRows.length,
+          matching: backgroundRows.length - backgroundMismatches.length,
+          mismatched: backgroundMismatches.length,
+          properties: backgroundPropertyCounts,
+        },
+      },
+      topRootCauses,
+      worst,
+      rows,
+    };
+    const output = JSON.stringify(report, null, 2);
+    if (options.out) writeFileSync(options.out, `${output}\n`);
+    const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
+    console.log(
+      `geometry compared ${compared.length}/${rows.length}; within 2px all ${pct(report.summary.within2px.all.share)} (x ${pct(report.summary.within2px.x.share)}, y ${pct(report.summary.within2px.y.share)}, width ${pct(report.summary.within2px.width.share)}, height ${pct(report.summary.within2px.height.share)}); within 4px all ${pct(report.summary.within4px.all.share)}; root causes ${rootCauseRows.length}; inherited drift ${inheritedDriftRows.length}; backgrounds matching ${backgroundRows.length - backgroundMismatches.length}/${backgroundRows.length}; paired ${alignment.paired}/${alignment.modelElements}; tag mismatches ${alignment.tagMismatches.length}; low confidence ${alignment.lowConfidence.length}`,
+    );
+    for (const row of topRootCauses.slice(0, 10)) {
+      console.log(
+        `root ${row.tag} ${row.nodeId}: local max ${row.localMaxAbsDelta.toFixed(2)}px deltas=${JSON.stringify(row.deltas)} text=${JSON.stringify(row.textSnippet)}`,
+      );
+    }
+    for (const row of worst.slice(0, 10)) {
+      console.log(
+        `worst ${row.tag} ${row.nodeId}: max ${row.maxAbsDelta.toFixed(2)}px deltas=${JSON.stringify(row.deltas)}`,
+      );
+    }
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+main();

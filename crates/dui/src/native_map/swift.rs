@@ -53,6 +53,8 @@ pub(crate) fn detect(app: &Path, profile: &Value) -> Result<Option<Project>, Err
 fn limited(reason: String) -> Inventory {
     Inventory {
         screens: vec![],
+        edges: vec![],
+        unresolved_edges: vec![],
         limitations: vec![reason],
     }
 }
@@ -139,6 +141,8 @@ impl Project {
             limitations.push("The build produced no index store.".into());
             return Ok(Inventory {
                 screens: vec![],
+                edges: vec![],
+                unresolved_edges: vec![],
                 limitations,
             });
         }

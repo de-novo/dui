@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -411,6 +412,228 @@ export class Filter extends UI.Component {
     }),
   ) as { screenDiscovery?: { kind?: string } };
   assert.equal(hybridReport.screenDiscovery?.kind, "html-source");
+
+  // Declared non-conventional TSX entry resolution (#435): bare `dui map` matches explicit
+  // `--entry js/app.tsx` byte-for-byte without Vite, Node, or Chromium.
+  const declaredFixture = join(root, "fixtures/declared-entry");
+  const declaredBare = JSON.parse(
+    execFileSync(binary, ["map", declaredFixture], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: join(stage, "declared-bare"),
+        PATH: "",
+        DUI_CHROMIUM: "/absent",
+      },
+    }),
+  ) as Report & {
+    sourceEntry: string;
+    screenDiscovery: { kind: string; declared: number; resolvedRelations: number };
+  };
+  const declaredExplicit = JSON.parse(
+    execFileSync(binary, ["map", declaredFixture, "--entry", "js/app.tsx"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: join(stage, "declared-explicit"),
+        PATH: "",
+        DUI_CHROMIUM: "/absent",
+      },
+    }),
+  ) as Report & { sourceEntry: string };
+  assert.equal(declaredBare.browser, null);
+  assert.equal(declaredBare.sourceEntry, "js/app.tsx");
+  assert.equal(declaredExplicit.sourceEntry, "js/app.tsx");
+  assert.equal(declaredBare.screenDiscovery.kind, "tsx-source");
+  assert.equal(declaredBare.screenDiscovery.declared, 3);
+  assert.equal(declaredBare.screenDiscovery.resolvedRelations, 9);
+  const declaredBareModel = readFileSync(join(declaredBare.output, "source-model.json"), "utf8");
+  const declaredExplicitModel = readFileSync(
+    join(declaredExplicit.output, "source-model.json"),
+    "utf8",
+  );
+  assert.equal(declaredBareModel, declaredExplicitModel);
+  const declaredBareGraph = readFileSync(join(declaredBare.output, "graph.json"), "utf8");
+  const declaredExplicitGraph = readFileSync(join(declaredExplicit.output, "graph.json"), "utf8");
+  assert.equal(declaredBareGraph, declaredExplicitGraph);
+  const declaredEdges = (
+    JSON.parse(declaredBareGraph) as { edges: { source: string; target: string }[] }
+  ).edges;
+  assert.equal(
+    declaredEdges.filter((edge) => edge.source !== edge.target).length,
+    6,
+    "expected six directed cross-screen transitions",
+  );
+
+  // Bootstrap-only discovery when package.json has no bundler build script (#435).
+  const bootstrapOnly = join(stage, "declared-bootstrap-only");
+  cpSync(declaredFixture, bootstrapOnly, { recursive: true });
+  rmSync(join(bootstrapOnly, "package.json"));
+  rmSync(join(bootstrapOnly, "package-lock.json"));
+  const bootstrapReport = JSON.parse(
+    execFileSync(binary, ["map", bootstrapOnly], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: join(stage, "bootstrap-only-home"),
+        PATH: "",
+        DUI_CHROMIUM: "/absent",
+      },
+    }),
+  ) as Report & { sourceEntry: string };
+  assert.equal(bootstrapReport.sourceEntry, "js/app.tsx");
+  assert.equal(
+    readFileSync(join(bootstrapReport.output, "source-model.json"), "utf8"),
+    declaredExplicitModel,
+  );
+
+  // Ambiguous bootstrap entries must fail with an actionable `--entry` diagnostic before falling
+  // back to `index.html` or requiring Vite (#435).
+  const ambiguousApp = join(stage, "declared-ambiguous");
+  cpSync(bootstrapOnly, ambiguousApp, { recursive: true });
+  writeFileSync(
+    join(ambiguousApp, "js/admin.tsx"),
+    'import { createRoot } from "react-dom/client";\nexport function Admin(){return <main/>;}\ncreateRoot(document.body).render(<Admin/>);\n',
+  );
+  const ambiguousRes = spawnSync(binary, ["map", ambiguousApp], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      HOME: join(stage, "ambiguous-home"),
+      PATH: "",
+      DUI_CHROMIUM: "/absent",
+    },
+  });
+  assert.equal(ambiguousRes.status, 2, `${ambiguousRes.stderr}\n${ambiguousRes.stdout}`);
+  const ambiguousBody = JSON.parse(ambiguousRes.stdout) as {
+    status: string;
+    reason: string;
+    candidates?: string[];
+  };
+  assert.equal(ambiguousBody.status, "error");
+  assert.deepEqual(ambiguousBody.candidates, ["js/admin.tsx", "js/app.tsx"]);
+  assert.match(ambiguousBody.reason, /--entry/);
+  assert.match(ambiguousBody.reason, /js\/admin\.tsx/);
+  assert.match(ambiguousBody.reason, /js\/app\.tsx/);
+
+  // Negative control: unrelated TSX files without metadata or mount bootstrap must not hijack a
+  // static HTML project (#435).
+  const htmlWithUnrelatedTsx = join(stage, "html-unrelated-tsx");
+  mkdirSync(join(htmlWithUnrelatedTsx, "docs"), { recursive: true });
+  mkdirSync(join(htmlWithUnrelatedTsx, "js"), { recursive: true });
+  writeFileSync(
+    join(htmlWithUnrelatedTsx, "index.html"),
+    "<!doctype html><html><body><h1>Static Docs</h1></body></html>",
+  );
+  writeFileSync(
+    join(htmlWithUnrelatedTsx, "docs/Snippet.tsx"),
+    "export function Snippet(){return <p>Unrelated</p>;}",
+  );
+  writeFileSync(
+    join(htmlWithUnrelatedTsx, "js/app.test.tsx"),
+    'import { createRoot } from "react-dom/client";\ncreateRoot(document.body).render(<div/>);\n',
+  );
+  const unrelatedReport = JSON.parse(
+    execFileSync(binary, ["map", htmlWithUnrelatedTsx], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: join(stage, "unrelated-tsx-home"),
+        PATH: "",
+        DUI_CHROMIUM: "/absent",
+      },
+    }),
+  ) as { sourceEntry?: string; screenDiscovery?: { kind?: string } };
+  assert.equal(unrelatedReport.screenDiscovery?.kind, "html-source");
+  assert.equal(unrelatedReport.sourceEntry, "index.html");
+
+  // Electron apps with static renderer roots map both pages and reciprocal links via the
+  // browserless HTML path without requiring Chromium, while keeping `--capture` opt-in (#433).
+  const electronApp = join(stage, "electron-static");
+  mkdirSync(join(electronApp, "out", "renderer"), { recursive: true });
+  writeFileSync(
+    join(electronApp, "out", "renderer", "index.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Electron Desktop</title></head><body>
+<h1>Workspace Studio</h1>
+<p id="version">loading...</p>
+<nav><a href="/preferences.html">Preferences</a></nav>
+<script>window.electronAPI.getAppVersion().then((v) => { document.getElementById("version").textContent = "Electron " + v; });</script>
+</body></html>`,
+  );
+  writeFileSync(
+    join(electronApp, "out", "renderer", "preferences.html"),
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Preferences</title></head><body>
+<h1>Desktop Preferences</h1>
+<a href="/">Back to Workspace</a>
+</body></html>`,
+  );
+  writeFileSync(
+    join(electronApp, "dui.json"),
+    JSON.stringify({
+      host: "electron",
+      rendererRoot: "out/renderer",
+      widths: [1024, 1440],
+      routeSelector: "a[href]",
+      ipcMocks: { getAppVersion: "45.0.0" },
+    }),
+  );
+  const electronMapped = await map([electronApp], "home-electron");
+  assert.equal(electronMapped.report.browser, null);
+  assert.deepEqual(electronMapped.report.discoveredRoutes, ["/preferences.html"]);
+  assert.equal(electronMapped.report.coverage.planned, 4);
+  assert.equal(electronMapped.report.coverage.captured, 0);
+  assert.ok(
+    electronMapped.report.cells.every(
+      (c) => c.status === "unverified" && c.reason === "not-rendered" && !c.image,
+    ),
+  );
+  assert.ok(
+    electronMapped.report.screenDiscovery.limitations?.some((l) =>
+      /Electron main process/i.test(l),
+    ),
+  );
+  const electronGraph = JSON.parse(
+    readFileSync(join(electronMapped.report.output, "graph.json"), "utf8"),
+  ) as {
+    sourceModel?: string;
+    nodes: { id: string; kind: string }[];
+    edges: { source: string; target: string; kind: string }[];
+  };
+  assert.equal(electronGraph.sourceModel, "source-model.json");
+  assert.deepEqual(
+    electronGraph.nodes
+      .filter((n) => n.kind === "screen")
+      .map((n) => n.id)
+      .sort(),
+    ["route:/", "route:/preferences.html"],
+  );
+  assert.deepEqual(
+    electronGraph.edges
+      .filter((e) => e.kind === "linksTo")
+      .map((e) => [e.source, e.target])
+      .sort(),
+    [
+      ["route:/", "route:/preferences.html"],
+      ["route:/preferences.html", "route:/"],
+    ],
+  );
+  const electronCaptureMissing = spawnSync(binary, ["map", electronApp, "--capture"], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      HOME: join(stage, "home-electron"),
+      DUI_CHROMIUM: join(stage, "no-browser"),
+    },
+  });
+  assert.equal(electronCaptureMissing.status, 5, electronCaptureMissing.stderr);
+  const electronCaptureReply = JSON.parse(electronCaptureMissing.stdout) as {
+    status: string;
+    surface: string;
+    reason: string;
+  };
+  assert.equal(electronCaptureReply.status, "unrenderable");
+  assert.equal(electronCaptureReply.surface, "electron-desktop");
+  assert.equal(electronCaptureReply.reason, "no-browser");
 
   console.log(
     JSON.stringify({ ok: true, buildDirMs: built.ms, buildDirAgainMs: again.ms, urlMs: url.ms }),

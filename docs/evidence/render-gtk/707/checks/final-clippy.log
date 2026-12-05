@@ -1,0 +1,2298 @@
+warning: this `if` statement can be collapsed
+   --> crates/dui-core/src/source_model/validate.rs:658:21
+    |
+658 | /                     if let Some(length) = length {
+659 | |                         if !length.value.is_finite() {
+660 | |                             check.error(
+661 | |                                 format!("{stop_pointer}/{name}/value"),
+...   |
+665 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+658 ~                     if let Some(length) = length
+659 ~                         && !length.value.is_finite() {
+660 |                             check.error(
+...
+663 |                             );
+664 ~                         }
+    |
+
+warning: this `if let` can be collapsed into the outer `if let`
+   --> crates/dui-core/src/source_model/validate.rs:742:13
+    |
+742 | /             if let FillSize::Explicit { width, height } = size {
+743 | |                 if width.is_none() && height.is_none() {
+744 | |                     self.error(
+745 | |                         format!("{pointer}/size"),
+...   |
+759 | |             }
+    | |_____________^
+    |
+help: the outer pattern can be modified to include the inner pattern
+   --> crates/dui-core/src/source_model/validate.rs:741:21
+    |
+741 |         if let Some(size) = &layer.size {
+    |                     ^^^^ replace this binding
+742 |             if let FillSize::Explicit { width, height } = size {
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ with this pattern
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_match
+    = note: `#[warn(clippy::collapsible_match)]` on by default
+
+warning: this `if` statement can be collapsed
+   --> crates/dui-core/src/source_model/validate.rs:741:9
+    |
+741 | /         if let Some(size) = &layer.size {
+742 | |             if let FillSize::Explicit { width, height } = size {
+743 | |                 if width.is_none() && height.is_none() {
+744 | |                     self.error(
+...   |
+760 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+741 ~         if let Some(size) = &layer.size
+742 ~             && let FillSize::Explicit { width, height } = size {
+743 |                 if width.is_none() && height.is_none() {
+...
+758 |                 }
+759 ~             }
+    |
+
+warning: this `if` statement can be collapsed
+   --> crates/dui-core/src/source_model/validate.rs:750:21
+    |
+750 | /                     if let Some(length) = length {
+751 | |                         if !length.value.is_finite() || length.value < 0.0 {
+752 | |                             self.error(
+753 | |                                 format!("{pointer}/size/{name}/value"),
+...   |
+757 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+750 ~                     if let Some(length) = length
+751 ~                         && (!length.value.is_finite() || length.value < 0.0) {
+752 |                             self.error(
+...
+755 |                             );
+756 ~                         }
+    |
+
+warning: `dui-core` (lib) generated 4 warnings (run `cargo clippy --fix --lib -p dui-core -- ` to apply 3 suggestions)
+    Checking dui-css v0.2.0 (/home/user/dui/crates/dui-css)
+warning: `dui-core` (lib) generated 4 warnings (4 duplicates)
+    Checking dui-layout v0.2.0 (/home/user/dui/crates/dui-layout)
+   Compiling dui v0.2.0 (/home/user/dui/crates/dui)
+warning: using `contains()` instead of `iter().any()` is more efficient
+   --> crates/dui-css/src/cascade.rs:278:20
+    |
+278 |                   if ast
+    |  ____________________^
+279 | |                     .combinators
+280 | |                     .iter()
+281 | |                     .any(|c| *c == m::CssCombinator::AdjacentSibling)
+    | |_____________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_contains
+    = note: `#[warn(clippy::manual_contains)]` on by default
+help: try
+    |
+278 ~                 if ast
+279 +                     .combinators.contains(&m::CssCombinator::AdjacentSibling)
+    |
+
+warning: using `contains()` instead of `iter().any()` is more efficient
+   --> crates/dui-css/src/cascade.rs:285:20
+    |
+285 |                   if ast
+    |  ____________________^
+286 | |                     .combinators
+287 | |                     .iter()
+288 | |                     .any(|c| *c == m::CssCombinator::GeneralSibling)
+    | |____________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_contains
+help: try
+    |
+285 ~                 if ast
+286 +                     .combinators.contains(&m::CssCombinator::GeneralSibling)
+    |
+
+warning: this `if` statement can be collapsed
+   --> crates/dui-css/src/cascade.rs:719:5
+    |
+719 | /     if let Some(raw) = value {
+720 | |         if let Some(flag) = raw.split_whitespace().last()
+721 | |             && matches!(flag, "i" | "I" | "s" | "S")
+722 | |             && raw.len() > flag.len()
+...   |
+727 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+719 ~     if let Some(raw) = value
+720 ~         && let Some(flag) = raw.split_whitespace().last()
+721 |             && matches!(flag, "i" | "I" | "s" | "S")
+...
+725 |             value = Some(raw[..raw.len() - flag.len()].trim());
+726 ~         }
+    |
+
+warning: length comparison to zero
+   --> crates/dui-css/src/cascade.rs:867:20
+    |
+867 |                 if selector[start..pos].trim().len() > 0 {
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!selector[start..pos].trim().is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#len_zero
+    = note: `#[warn(clippy::len_zero)]` on by default
+
+warning: length comparison to zero
+   --> crates/dui-css/src/cascade.rs:889:20
+    |
+889 |                 if selector[start..pos].trim().len() > 0 {
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!selector[start..pos].trim().is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#len_zero
+
+warning: length comparison to zero
+   --> crates/dui-css/src/cascade.rs:909:8
+    |
+909 |     if selector[start..].trim().len() > 0 {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: using `!is_empty` is clearer and more explicit: `!selector[start..].trim().is_empty()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#len_zero
+
+warning: this function has too many arguments (12/7)
+    --> crates/dui-layout/src/engine.rs:1710:5
+     |
+1710 | /     fn leaf(
+1711 | |         &mut self,
+1712 | |         id: String,
+1713 | |         kind: String,
+...    |
+1722 | |         parent: Option<NodeId>,
+1723 | |     ) -> NodeId {
+     | |_______________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+     = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: this function has too many arguments (13/7)
+    --> crates/dui-layout/src/engine.rs:1743:5
+     |
+1743 | /     fn leaf_with_measure_insets(
+1744 | |         &mut self,
+1745 | |         id: String,
+1746 | |         kind: String,
+...    |
+1756 | |         measure_insets: Size<f64>,
+1757 | |     ) -> NodeId {
+     | |_______________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: useless conversion to the same type: `std::string::String`
+    --> crates/dui-css/src/cascade.rs:1049:20
+     |
+1049 |             value: raw.split_whitespace().collect::<Vec<_>>().join(" ").into(),
+     |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider removing `.into()`: `raw.split_whitespace().collect::<Vec<_>>().join(" ")`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+     = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: the following explicit lifetimes could be elided: 'a
+    --> crates/dui-css/src/cascade.rs:1378:15
+     |
+1378 | fn parse_flex<'a>(raw: &'a str) -> Option<[&'a str; 3]> {
+     |               ^^        ^^                  ^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+     = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+     |
+1378 - fn parse_flex<'a>(raw: &'a str) -> Option<[&'a str; 3]> {
+1378 + fn parse_flex(raw: &str) -> Option<[&str; 3]> {
+     |
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-css/src/cascade.rs:1469:13
+     |
+1469 | /             if lower == "italic" || lower == "oblique" {
+1470 | |                 if style.replace(word).is_some() {
+1471 | |                     return None;
+1472 | |                 }
+1473 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+1469 ~             if (lower == "italic" || lower == "oblique") {
+1470 ~                 && style.replace(word).is_some() {
+1471 |                     return None;
+1472 ~                 }
+     |
+
+warning: using `contains()` instead of `iter().any()` is more efficient
+    --> crates/dui-css/src/cascade.rs:1549:16
+     |
+1549 |             if line.iter().any(|old| *old == lower) {
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `line.contains(&lower)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_contains
+
+warning: this `if` has identical blocks
+    --> crates/dui-css/src/cascade.rs:1822:59
+     |
+1822 |                   let property = if name.contains("inline") {
+     |  ___________________________________________________________^
+1823 | |                     format!("{base}-{part}")
+1824 | |                 } else {
+     | |_________________^
+     |
+note: same as this
+    --> crates/dui-css/src/cascade.rs:1824:24
+     |
+1824 |                   } else {
+     |  ________________________^
+1825 | |                     format!("{base}-{part}")
+1826 | |                 };
+     | |_________________^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+     = note: `#[warn(clippy::if_same_then_else)]` on by default
+
+warning: this block may be rewritten with the `?` operator
+   --> crates/dui-css/src/evaluation.rs:131:12
+    |
+131 |       } else if let Some(range) = feature.strip_prefix("width") {
+    |  ____________^
+132 | |         let range = range.trim_start();
+133 | |         let (op, raw_length) = [">=", "<=", ">", "<", "="]
+134 | |             .into_iter()
+...   |
+168 | |         return None;
+169 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+    = note: `#[warn(clippy::question_mark)]` on by default
+help: replace it with
+    |
+131 ~     } else {
+132 +         let range = feature.strip_prefix("width")?;
+133 +         let range = range.trim_start();
+134 +         let (op, raw_length) = [">=", "<=", ">", "<", "="]
+135 +             .into_iter()
+136 +             .find_map(|op| Some((op, range.strip_prefix(op)?)))?;
+137 +         let V::Length { mut value, unit } = crate::value::length(raw_length.trim())? else {
+138 +             return None;
+139 +         };
+140 +         if value < 0.
+141 +             || !matches!(
+142 +                 unit,
+143 +                 m::LengthUnit::Px | m::LengthUnit::Rem | m::LengthUnit::Em
+144 +             )
+145 +         {
+146 +             return None;
+147 +         }
+148 +         // v1 has inclusive width bounds only. Move strict bounds by the least representable
+149 +         // epsilon; this preserves integer CSS-pixel boundary behavior such as 767/768/769
+150 +         // while keeping the uncertainty-first representation for unknown widths.
+151 +         match op {
+152 +             ">=" => min_width = Some(m::Length { value, unit }),
+153 +             "<=" => max_width = Some(m::Length { value, unit }),
+154 +             ">" => {
+155 +                 value = value.next_up();
+156 +                 min_width = Some(m::Length { value, unit });
+157 +             }
+158 +             "<" => {
+159 +                 value = value.next_down();
+160 +                 max_width = Some(m::Length { value, unit });
+161 +             }
+162 +             "=" => {
+163 +                 min_width = Some(m::Length { value, unit });
+164 +                 max_width = Some(m::Length { value, unit });
+165 +             }
+166 +             _ => return None,
+167 +         }
+168 +     }
+    |
+
+warning: `dui-layout` (lib test) generated 2 warnings
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:553:66
+    |
+553 |             if paint.is_none() && token != "none" && parse_paint(&token).is_some() {
+    |                                                                  ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:554:42
+    |
+554 |                 paint = Some(parse_paint(&token)?);
+    |                                          ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:557:52
+    |
+557 |             if color_seen.is_none() && parse_color(&token).is_some() {
+    |                                                    ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:558:42
+    |
+558 |                 color_seen = parse_color(&token);
+    |                                          ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:561:47
+    |
+561 |             if let Some(value) = parse_repeat(&token) {
+    |                                               ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-css/src/fill.rs:565:44
+    |
+565 |             if let Some(value) = parse_box(&token) {
+    |                                            ^^^^^^ help: change this to: `token`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: `dui-layout` (lib) generated 2 warnings (2 duplicates)
+warning: `dui-css` (lib) generated 18 warnings (run `cargo clippy --fix --lib -p dui-css -- ` to apply 17 suggestions)
+    Checking dui-expand v0.2.0 (/home/user/dui/crates/dui-expand)
+warning: for loop over a single element
+    --> crates/dui-css/src/cascade.rs:2330:9
+     |
+2330 | /         for property in ["grid-template-rows"] {
+2331 | |             let declaration = expand_declaration(
+2332 | |                 property,
+2333 | |                 "minmax(0,1fr) auto auto",
+...    |
+2347 | |             assert!(matches!(tracks[0], m::GridTrack::MinMax(_)));
+2348 | |         }
+     | |_________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_element_loop
+     = note: `#[warn(clippy::single_element_loop)]` on by default
+help: try
+     |
+2330 ~         {
+2331 +             let property = "grid-template-rows";
+2332 +             let declaration = expand_declaration(
+2333 +                 property,
+2334 +                 "minmax(0,1fr) auto auto",
+2335 +                 false,
+2336 +                 source(&format!("{property}: minmax(0,1fr) auto auto;")),
+2337 +             );
+2338 +             let value = &declaration
+2339 +                 .longhands
+2340 +                 .iter()
+2341 +                 .find(|longhand| longhand.css_property == property)
+2342 +                 .expect(property)
+2343 +                 .value;
+2344 +             let m::StyleValue::Tracks { tracks } = value else {
+2345 +                 panic!("expected grid tracks for {property}, got {value:?}")
+2346 +             };
+2347 +             assert_eq!(tracks.len(), 3);
+2348 +             assert!(matches!(tracks[0], m::GridTrack::MinMax(_)));
+2349 +         }
+     |
+
+warning: `dui-css` (lib test) generated 19 warnings (18 duplicates) (run `cargo clippy --fix --lib -p dui-css --tests -- ` to apply 1 suggestion)
+    Checking dui-lang-typescript v0.2.0 (/home/user/dui/crates/dui-lang-typescript)
+    Checking dui-lang-html v0.2.0 (/home/user/dui/crates/dui-lang-html)
+warning: this `if` statement can be collapsed
+   --> crates/dui-expand/src/cascade.rs:448:9
+    |
+448 | /         if let sm::Node::Element(element) = node {
+449 | |             if element.tag.eq_ignore_ascii_case(tag) {
+450 | |                 let (classes, attrs, unknown_attrs, open) = element_facts(element, Some(node));
+451 | |                 if !open {
+...   |
+462 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+448 ~         if let sm::Node::Element(element) = node
+449 ~             && element.tag.eq_ignore_ascii_case(tag) {
+450 |                 let (classes, attrs, unknown_attrs, open) = element_facts(element, Some(node));
+...
+460 |                 return (classes, attrs, unknown_attrs, open);
+461 ~             }
+    |
+
+warning: this block may be rewritten with the `?` operator
+    --> crates/dui-expand/src/cascade.rs:1687:12
+     |
+1687 |       } else if let Some(rest) = inner.strip_prefix('<') {
+     |  ____________^
+1688 | |         ("<", rest)
+1689 | |     } else {
+1690 | |         return None;
+1691 | |     };
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+     = note: `#[warn(clippy::question_mark)]` on by default
+help: replace it with
+     |
+1687 ~     } else {
+1688 +         let rest = inner.strip_prefix('<')?;
+1689 +         ("<", rest)
+1690 ~     };
+     |
+
+warning: initializer for `thread_local` value can be made `const`
+    --> crates/dui-expand/src/cascade.rs:2208:9
+     |
+2208 |         RefCell::new(BTreeMap::new());
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `const { RefCell::new(BTreeMap::new()) }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#missing_const_for_thread_local
+     = note: `#[warn(clippy::missing_const_for_thread_local)]` on by default
+
+warning: this function has too many arguments (9/7)
+    --> crates/dui-expand/src/cascade.rs:2211:1
+     |
+2211 | / fn decide_simple(
+2212 | |     table: &sm::BuiltCssCascade,
+2213 | |     set: &sm::BuiltCssCandidateSet,
+2214 | |     css_properties: &BTreeSet<String>,
+...    |
+2220 | |     color_scheme: Option<sm::ColorScheme>,
+2221 | | ) -> Decision {
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+     = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-expand/src/cascade.rs:2367:1
+     |
+2367 | / fn inherited_keyword(
+2368 | |     table: &sm::BuiltCssCascade,
+2369 | |     rule_ids: BTreeSet<String>,
+2370 | |     tree: &ElementTree,
+...    |
+2375 | |     depth: usize,
+2376 | | ) -> InheritedKeyword {
+     | |_____________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-expand/src/cascade.rs:2794:1
+     |
+2794 | / fn decide_custom_local(
+2795 | |     table: &sm::BuiltCssCascade,
+2796 | |     set: &sm::BuiltCssCandidateSet,
+2797 | |     name: &str,
+...    |
+2802 | |     registration: RegistrationSemantics<'_>,
+2803 | | ) -> Decision {
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: initializer for `thread_local` value can be made `const`
+    --> crates/dui-expand/src/cascade.rs:2920:9
+     |
+2920 |     > = RefCell::new(BTreeMap::new());
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace with: `const { RefCell::new(BTreeMap::new()) }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#missing_const_for_thread_local
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-expand/src/cascade.rs:3081:1
+     |
+3081 | / fn substitute_vars(
+3082 | |     text: &str,
+3083 | |     table: &sm::BuiltCssCascade,
+3084 | |     tree: &ElementTree,
+...    |
+3089 | |     depth: usize,
+3090 | | ) -> Substitution {
+     | |_________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this block may be rewritten with the `?` operator
+    --> crates/dui-expand/src/cascade.rs:3871:17
+     |
+3871 | /                 if color.is_none() {
+3872 | |                     return None;
+3873 | |                 }
+     | |_________________^ help: replace it with: `color.as_ref()?;`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-expand/src/cascade.rs:4108:1
+     |
+4108 | / fn resolve_custom_properties(
+4109 | |     decision: Decision,
+4110 | |     property: sm::StyleProperty,
+4111 | |     css_properties: &BTreeSet<String>,
+...    |
+4116 | |     color_scheme: Option<sm::ColorScheme>,
+4117 | | ) -> Decision {
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (10/7)
+    --> crates/dui-expand/src/cascade.rs:4837:1
+     |
+4837 | / fn decide_declaration(
+4838 | |     table: &sm::BuiltCssCascade,
+4839 | |     direction_rule_ids: BTreeSet<String>,
+4840 | |     writing_mode_rule_ids: BTreeSet<String>,
+...    |
+4847 | |     color_scheme: Option<sm::ColorScheme>,
+4848 | | ) -> Decision {
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (11/7)
+    --> crates/dui-expand/src/cascade.rs:5009:1
+     |
+5009 | / fn collect_decisions(
+5010 | |     node: &sm::Node,
+5011 | |     table: &sm::BuiltCssCascade,
+5012 | |     direction_rule_ids: BTreeSet<String>,
+...    |
+5020 | |     residue: &mut BTreeMap<String, u64>,
+5021 | | ) {
+     | |_^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-expand/src/cascade.rs:5022:5
+     |
+5022 | /     if let sm::Node::Element(element) = node {
+5023 | |         if let Some(element_index) = tree.by_id.get(&element.id).copied() {
+5024 | |             let closed_classes = match &tree.element(element_index).classes {
+5025 | |                 ClassEvidence::Closed(classes) => Some(classes),
+...    |
+5181 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+5022 ~     if let sm::Node::Element(element) = node
+5023 ~         && let Some(element_index) = tree.by_id.get(&element.id).copied() {
+5024 |             let closed_classes = match &tree.element(element_index).classes {
+ ...
+5179 |             }
+5180 ~         }
+     |
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-expand/src/cascade.rs:5298:68
+     |
+5298 |                 has_possible && user_agent_has_important_candidate(&css_property);
+     |                                                                    ^^^^^^^^^^^^^ help: change this to: `css_property`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+     = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-expand/src/cascade.rs:5302:63
+     |
+5302 |             let rule_ids = inferred_candidate_rule_ids(table, &css_property);
+     |                                                               ^^^^^^^^^^^^^ help: change this to: `css_property`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-expand/src/cascade.rs:5601:1
+     |
+5601 | / fn inherited_seed_value(
+5602 | |     table: &sm::BuiltCssCascade,
+5603 | |     tree: &ElementTree,
+5604 | |     element: usize,
+...    |
+5609 | |     depth: usize,
+5610 | | ) -> Option<sm::StyleValue> {
+     | |___________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: parameter is only used in recursion
+   --> crates/dui-expand/src/class_expr.rs:420:44
+    |
+420 |     fn clsx_json(&mut self, value: &Value, scope: &Scope, budget: &mut usize) -> ClassText {
+    |                                            ^^^^^ help: if this is intentional, prefix it with an underscore: `_scope`
+    |
+note: parameter used here
+   --> crates/dui-expand/src/class_expr.rs:439:66
+    |
+439 |                     out = out.join_classes(&self.clsx_json(item, scope, budget));
+    |                                                                  ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+    = note: `#[warn(clippy::only_used_in_recursion)]` on by default
+
+warning: parameter is only used in recursion
+   --> crates/dui-expand/src/class_expr.rs:420:59
+    |
+420 |     fn clsx_json(&mut self, value: &Value, scope: &Scope, budget: &mut usize) -> ClassText {
+    |                                                           ^^^^^^ help: if this is intentional, prefix it with an underscore: `_budget`
+    |
+note: parameter used here
+   --> crates/dui-expand/src/class_expr.rs:439:73
+    |
+439 |                     out = out.join_classes(&self.clsx_json(item, scope, budget));
+    |                                                                         ^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: parameter is only used in recursion
+   --> crates/dui-expand/src/class_expr.rs:459:9
+    |
+459 |         scope: &Scope,
+    |         ^^^^^ help: if this is intentional, prefix it with an underscore: `_scope`
+    |
+note: parameter used here
+   --> crates/dui-expand/src/class_expr.rs:480:70
+    |
+480 |                     out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+    |                                                                      ^^^^^
+...
+487 |                     out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+    |                                                                      ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: parameter is only used in recursion
+   --> crates/dui-expand/src/class_expr.rs:460:9
+    |
+460 |         budget: &mut usize,
+    |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_budget`
+    |
+note: parameter used here
+   --> crates/dui-expand/src/class_expr.rs:480:77
+    |
+480 |                     out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+    |                                                                             ^^^^^^
+...
+487 |                     out = out.join_classes(&self.clsx_runtime(&item, scope, budget));
+    |                                                                             ^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: returning the result of a `let` binding from a block
+   --> crates/dui-expand/src/class_expr.rs:823:17
+    |
+822 |                 let old = self.eval_parsed_class(expr, reads, scope, false, budget);
+    |                 -------------------------------------------------------------------- unnecessary `let` binding
+823 |                 old
+    |                 ^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#let_and_return
+    = note: `#[warn(clippy::let_and_return)]` on by default
+help: return the expression directly
+    |
+822 ~                 
+823 ~                 self.eval_parsed_class(expr, reads, scope, false, budget)
+    |
+
+warning: stripping a prefix manually
+    --> crates/dui-expand/src/class_expr.rs:1223:26
+     |
+1223 |             let suffix = &base[5..];
+     |                          ^^^^^^^^^^
+     |
+note: the prefix was tested here
+    --> crates/dui-expand/src/class_expr.rs:1209:5
+     |
+1209 |     if base.starts_with("text-") {
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_strip
+     = note: `#[warn(clippy::manual_strip)]` on by default
+help: try using the `strip_prefix` method
+     |
+1209 ~     if let Some(suffix) = base.strip_prefix("text-") {
+1210 |         if matches!(
+ ...
+1222 |         if let Some(theme) = theme {
+1223 ~             if theme
+     |
+
+warning: this loop could be written as a `while let` loop
+    --> crates/dui-expand/src/class_expr.rs:1708:9
+     |
+1708 | /         loop {
+1709 | |             let Some(Tok::Op(op)) = self.peek() else {
+1710 | |                 break;
+1711 | |             };
+...    |
+1726 | |             left = PExpr::Binary(op.into(), Box::new(left), Box::new(right));
+1727 | |         }
+     | |_________^ help: try: `while let Some(Tok::Op(op)) = self.peek() { .. }`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#while_let_loop
+     = note: `#[warn(clippy::while_let_loop)]` on by default
+
+warning: useless conversion to the same type: `std::string::String`
+    --> crates/dui-expand/src/class_expr.rs:1726:34
+     |
+1726 |             left = PExpr::Binary(op.into(), Box::new(left), Box::new(right));
+     |                                  ^^^^^^^^^ help: consider removing `.into()`: `op`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+     = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: this `let...else` may be rewritten with the `?` operator
+    --> crates/dui-expand/src/lib.rs:4145:13
+     |
+4145 | /             let Some(open) = part.find('(') else {
+4146 | |                 return None;
+4147 | |             };
+     | |______________^ help: replace it with: `let open = part.find('(')?;`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: this manual char comparison can be written more succinctly
+    --> crates/dui-expand/src/lib.rs:4150:24
+     |
+4150 |                 .split(|c| c == ',' || c == ' ')
+     |                        ^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using an array of `char`: `[',', ' ']`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_pattern_char_comparison
+     = note: `#[warn(clippy::manual_pattern_char_comparison)]` on by default
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-expand/src/lib.rs:4248:13
+     |
+4248 | /             if let Some(existing) = style
+4249 | |                 .iter_mut()
+4250 | |                 .find(|declaration| declaration.property == property)
+...    |
+4257 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+4250 ~                 .find(|declaration| declaration.property == property)
+4251 ~                 && matches!(existing.value, sm::StyleValue::Unresolved { .. }) {
+4252 |                     existing.value = value;
+4253 |                     existing.cascade = None;
+4254 |                     continue;
+4255 ~                 }
+     |
+
+warning: the following explicit lifetimes could be elided: 'a
+    --> crates/dui-lang-html/src/lib.rs:1832:26
+     |
+1832 |     fn cascade_reference<'a>(
+     |                          ^^
+1833 |         element: &'a m::Element,
+     |                   ^^
+1834 |         property: m::StyleProperty,
+1835 |     ) -> Option<&'a m::BuiltCssCascadeReference> {
+     |                  ^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+     = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+     |
+1832 ~     fn cascade_reference(
+1833 ~         element: &m::Element,
+1834 |         property: m::StyleProperty,
+1835 ~     ) -> Option<&m::BuiltCssCascadeReference> {
+     |
+
+warning: using `Option.and_then(|x| Some(y))`, which is more succinctly expressed as `map(|x| y)`
+    --> crates/dui-expand/src/lib.rs:5526:33
+     |
+5526 |           sm::LengthUnit::Vmin => viewport.and_then(|viewport| {
+     |  _________________________________^
+5527 | |             let height = viewport.height.unwrap_or(viewport.width);
+5528 | |             Some(length.value * viewport.width.min(height) / 100.0)
+5529 | |         }),
+     | |__________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#bind_instead_of_map
+     = note: `#[warn(clippy::bind_instead_of_map)]` on by default
+help: use `map` instead
+     |
+5526 ~         sm::LengthUnit::Vmin => viewport.map(|viewport| {
+5527 |             let height = viewport.height.unwrap_or(viewport.width);
+5528 ~             length.value * viewport.width.min(height) / 100.0
+     |
+
+warning: using `Option.and_then(|x| Some(y))`, which is more succinctly expressed as `map(|x| y)`
+    --> crates/dui-expand/src/lib.rs:5530:33
+     |
+5530 |           sm::LengthUnit::Vmax => viewport.and_then(|viewport| {
+     |  _________________________________^
+5531 | |             let height = viewport.height.unwrap_or(viewport.width);
+5532 | |             Some(length.value * viewport.width.max(height) / 100.0)
+5533 | |         }),
+     | |__________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#bind_instead_of_map
+help: use `map` instead
+     |
+5530 ~         sm::LengthUnit::Vmax => viewport.map(|viewport| {
+5531 |             let height = viewport.height.unwrap_or(viewport.width);
+5532 ~             length.value * viewport.width.max(height) / 100.0
+     |
+
+warning: `dui-lang-html` (lib test) generated 1 warning (run `cargo clippy --fix --lib -p dui-lang-html --tests -- ` to apply 1 suggestion)
+warning: `dui-expand` (lib) generated 29 warnings (run `cargo clippy --fix --lib -p dui-expand -- ` to apply 15 suggestions)
+warning: empty line after doc comment
+   --> crates/dui-lang-typescript/src/lib.rs:852:1
+    |
+852 | / /// object literal and constant catalogs, but never evaluates the hook or provider.
+853 | |
+    | |_^
+...
+857 |   fn create_context_default_string(file: &File, wanted: &str) -> Option<String> {
+    |   -------------------------------- the comment documents this function
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#empty_line_after_doc_comments
+    = note: `#[warn(clippy::empty_line_after_doc_comments)]` on by default
+    = help: if the empty line is unintentional, remove it
+help: if the documentation should include the empty line include it in the comment
+    |
+853 | ///
+    |
+
+warning: `dui-expand` (lib test) generated 29 warnings (29 duplicates)
+warning: this function has too many arguments (10/7)
+  --> crates/dui-expand/tests/cascade.rs:27:1
+   |
+27 | / fn rule(
+28 | |     id: &str,
+29 | |     selector: &str,
+30 | |     ast: Value,
+...  |
+37 | |     value: Value,
+38 | | ) -> Value {
+   | |__________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+   = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: the following explicit lifetimes could be elided: 'a
+    --> crates/dui-expand/tests/cascade.rs:1052:17
+     |
+1052 | fn border_value<'a>(
+     |                 ^^
+1053 |     target: &'a sm::Element,
+     |              ^^
+1054 |     property: sm::StyleProperty,
+1055 | ) -> Option<&'a sm::StyleValue> {
+     |              ^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+     = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+     |
+1052 ~ fn border_value(
+1053 ~     target: &sm::Element,
+1054 |     property: sm::StyleProperty,
+1055 ~ ) -> Option<&sm::StyleValue> {
+     |
+
+warning: `dui-expand` (test "cascade") generated 2 warnings (run `cargo clippy --fix --test "cascade" -p dui-expand -- ` to apply 1 suggestion)
+warning: `dui-core` (lib test) generated 4 warnings (4 duplicates)
+warning: unused variable: `arguments`
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:424:38
+    |
+424 |             m::Expr::Builtin { name, arguments } if name == "elementRect" => rect_object(),
+    |                                      ^^^^^^^^^ help: try ignoring the field: `arguments: _`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `row`
+    --> crates/dui-lang-typescript/src/static_selection.rs:1090:18
+     |
+1090 |             Some(row) if default_is_index_zero => m::Expr::Index {
+     |                  ^^^ help: if this is intentional, prefix it with an underscore: `_row`
+
+warning: unused variable: `certain_rule`
+    --> crates/dui-lang-typescript/src/style/built.rs:2346:31
+     |
+2346 |             (Some((best_rank, certain_rule)), Some((challenge_rank, possible_rule)))
+     |                               ^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_certain_rule`
+
+warning: field `file` is never read
+    --> crates/dui-lang-typescript/src/syntax.rs:1077:5
+     |
+1074 | #[ouroboros::self_referencing(pub_extras)]
+     | ------------------------------------------ field in this struct
+...
+1077 |     file: Arc<File>,
+     |     ^^^^
+     |
+     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: usage of an `Arc` that is not `Send` and `Sync`
+   --> crates/dui-lang-typescript/src/built_css.rs:761:15
+    |
+761 |         file: std::sync::Arc::new(file),
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `Arc<File>` is not `Send` and `Sync` as `File` is not `Sync`
+    = help: if the `Arc` will not be used across threads replace it with an `Rc`
+    = help: otherwise make `File` `Send` and `Sync` or consider a wrapper type such as `Mutex`
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#arc_with_non_send_sync
+    = note: `#[warn(clippy::arc_with_non_send_sync)]` on by default
+
+warning: this manual char comparison can be written more succinctly
+  --> crates/dui-lang-typescript/src/canvas_camera.rs:26:35
+   |
+26 |     let mut parts = version.split(|c: char| c == '.' || c == '-' || c == '+');
+   |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using an array of `char`: `['.', '-', '+']`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_pattern_char_comparison
+   = note: `#[warn(clippy::manual_pattern_char_comparison)]` on by default
+
+warning: parameter is only used in recursion
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:137:28
+    |
+137 | fn function_reads_viewport(files: &Files, file: &File, function: Ast<'_>, depth: usize) -> bool {
+    |                            ^^^^^ help: if this is intentional, prefix it with an underscore: `_files`
+    |
+note: parameter used here
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:166:40
+    |
+166 |             && function_reads_viewport(files, file, target, depth + 1)
+    |                                        ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+    = note: `#[warn(clippy::only_used_in_recursion)]` on by default
+
+warning: parameter is only used in recursion
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:422:27
+    |
+422 |     fn map(expr: m::Expr, f: &mut dyn FnMut(m::Expr) -> m::Expr) -> m::Expr {
+    |                           ^ help: if this is intentional, prefix it with an underscore: `_f`
+    |
+note: parameter used here
+   --> crates/dui-lang-typescript/src/canvas_camera.rs:427:65
+    |
+427 |                 arguments: arguments.into_iter().map(|a| map(a, f)).collect(),
+    |                                                                 ^
+...
+430 |                 callee: Box::new(map(*callee, f)),
+    |                                               ^
+431 |                 arguments: arguments.into_iter().map(|a| map(a, f)).collect(),
+    |                                                                 ^
+...
+434 |                 items: items.into_iter().map(|a| map(a, f)).collect(),
+    |                                                         ^
+...
+439 |                     .map(|(k, v)| (k, map(v, f)))
+    |                                              ^
+...
+443 |                 object: Box::new(map(*object, f)),
+    |                                               ^
+444 |                 key: Box::new(map(*key, f)),
+    |                                         ^
+...
+447 |                 object: Box::new(map(*object, f)),
+    |                                               ^
+448 |                 key: Box::new(map(*key, f)),
+    |                                         ^
+...
+455 |                 condition: Box::new(map(*condition, f)),
+    |                                                     ^
+456 |                 consequent: Box::new(map(*consequent, f)),
+    |                                                       ^
+457 |                 alternate: Box::new(map(*alternate, f)),
+    |                                                     ^
+...
+461 |                 value: Box::new(map(*value, f)),
+    |                                             ^
+...
+469 |                 left: Box::new(map(*left, f)),
+    |                                           ^
+470 |                 right: Box::new(map(*right, f)),
+    |                                             ^
+...
+474 |                 body: Box::new(map(*body, f)),
+    |                                           ^
+...
+477 |                 base: base.map(|base| Box::new(map(*base, f))),
+    |                                                           ^
+478 |                 fields: fields.into_iter().map(|(k, v)| (k, map(v, f))).collect(),
+    |                                                                    ^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: match expression looks like `matches!` macro
+   --> crates/dui-lang-typescript/src/class_initial_state.rs:404:5
+    |
+404 | /     match value {
+405 | |         Value::Object(_) | Value::Array(_) => true,
+406 | |         _ => false,
+407 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#match_like_matches_macro
+    = note: `#[warn(clippy::match_like_matches_macro)]` on by default
+help: use `matches!` directly
+    |
+404 -     match value {
+405 -         Value::Object(_) | Value::Array(_) => true,
+406 -         _ => false,
+407 -     }
+404 +     matches!(value, Value::Object(_) | Value::Array(_))
+    |
+
+warning: this `let...else` may be rewritten with the `?` operator
+   --> crates/dui-lang-typescript/src/message_namespace.rs:170:13
+    |
+170 | /             let Some(relative) = catalog_file(&project_dir, &pattern, locale) else {
+171 | |                 return None;
+172 | |             };
+    | |______________^ help: replace it with: `let relative = catalog_file(&project_dir, &pattern, locale)?;`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+    = note: `#[warn(clippy::question_mark)]` on by default
+
+warning: the following explicit lifetimes could be elided: 'a
+  --> crates/dui-lang-typescript/src/document_mount.rs:26:19
+   |
+26 | fn first_argument<'a>(src: &'a str, open: usize) -> Option<&'a str> {
+   |                   ^^        ^^                              ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+   = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+   |
+26 - fn first_argument<'a>(src: &'a str, open: usize) -> Option<&'a str> {
+26 + fn first_argument(src: &str, open: usize) -> Option<&str> {
+   |
+
+warning: this function has too many arguments (9/7)
+   --> crates/dui-lang-typescript/src/fonts.rs:876:1
+    |
+876 | / fn local_font_source(
+877 | |     project: &Path,
+878 | |     project_root: &Path,
+879 | |     css_path: &str,
+...   |
+885 | |     total_bytes: &mut u64,
+886 | | ) -> Option<m::FontSource> {
+    | |__________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-lang-typescript/src/fonts.rs:1210:24
+     |
+1210 |                   } else if let Some(source) = local_font_source(
+     |  ________________________^
+1211 | |                     project,
+1212 | |                     project_root,
+1213 | |                     &sheet.id,
+...    |
+1224 | |                 }
+     | |_________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+     = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+     |
+1220 ~                 )
+1221 ~                     && !sources.contains(&source) {
+1222 |                         sources.push(source);
+1223 ~                     }
+     |
+
+warning: useless conversion to the same type: `std::string::String`
+   --> crates/dui-lang-typescript/src/pure.rs:99:15
+    |
+ 99 |           text: statements
+    |  _______________^
+100 | |             .iter()
+101 | |             .map(|statement| file.text(*statement))
+102 | |             .collect::<Vec<_>>()
+103 | |             .join("\n")
+104 | |             .into(),
+    | |___________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+    = note: `#[warn(clippy::useless_conversion)]` on by default
+help: consider removing `.into()`
+    |
+ 99 ~         text: statements
+100 +             .iter()
+101 +             .map(|statement| file.text(*statement))
+102 +             .collect::<Vec<_>>()
+103 ~             .join("\n"),
+    |
+
+warning: parameter is only used in recursion
+   --> crates/dui-lang-typescript/src/pure.rs:466:47
+    |
+466 | fn opaque_allowed_in_lazy_arm(expr: &m::Expr, active: &BTreeSet<String>) -> bool {
+    |                                               ^^^^^^ help: if this is intentional, prefix it with an underscore: `_active`
+    |
+note: parameter used here
+   --> crates/dui-lang-typescript/src/pure.rs:471:76
+    |
+471 |         m::Expr::Function { body, .. } => opaque_allowed_in_lazy_arm(body, active),
+    |                                                                            ^^^^^^
+...
+474 |             opaque_allowed_in_lazy_arm(callee, active)
+    |                                                ^^^^^^
+...
+477 |                     .all(|a| opaque_allowed_in_lazy_arm(a, active))
+    |                                                            ^^^^^^
+...
+481 |             .all(|a| opaque_allowed_in_lazy_arm(a, active)),
+    |                                                    ^^^^^^
+482 |         m::Expr::Array { items } => items.iter().all(|a| opaque_allowed_in_lazy_arm(a, active)),
+    |                                                                                        ^^^^^^
+...
+485 |             .all(|a| opaque_allowed_in_lazy_arm(a, active)),
+    |                                                    ^^^^^^
+486 |         m::Expr::Index { object, key } | m::Expr::OptionalIndex { object, key } => {
+487 |             opaque_allowed_in_lazy_arm(object, active) && opaque_allowed_in_lazy_arm(key, active)
+    |                                                ^^^^^^                                     ^^^^^^
+...
+494 |             opaque_allowed_in_lazy_arm(condition, active)
+    |                                                   ^^^^^^
+495 |                 && opaque_allowed_in_lazy_arm(consequent, active)
+    |                                                           ^^^^^^
+496 |                 && opaque_allowed_in_lazy_arm(alternate, active)
+    |                                                          ^^^^^^
+497 |         }
+498 |         m::Expr::Unary { value, .. } => opaque_allowed_in_lazy_arm(value, active),
+    |                                                                           ^^^^^^
+499 |         m::Expr::Binary { left, right, .. } => {
+500 |             opaque_allowed_in_lazy_arm(left, active) && opaque_allowed_in_lazy_arm(right, active)
+    |                                              ^^^^^^                                       ^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: this `let...else` may be rewritten with the `?` operator
+    --> crates/dui-lang-typescript/src/pure.rs:2344:25
+     |
+2344 | /                         let Some(state) = children(name)
+2345 | |                             .into_iter()
+2346 | |                             .find(|child| child.kind() == "identifier")
+2347 | |                         else {
+2348 | |                             return None;
+2349 | |                         };
+     | |__________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+help: replace it with
+     |
+2344 ~                         let state = children(name)
+2345 +                             .into_iter()
+2346 +                             .find(|child| child.kind() == "identifier")?;
+     |
+
+warning: this `if` has identical blocks
+   --> crates/dui-lang-typescript/src/query_views.rs:144:49
+    |
+144 |               if p.kind() == "required_parameter" {
+    |  _________________________________________________^
+145 | |                 field(p, "pattern").unwrap_or(p)
+146 | |             } else {
+    | |_____________^
+    |
+note: same as this
+   --> crates/dui-lang-typescript/src/query_views.rs:146:20
+    |
+146 |               } else {
+    |  ____________________^
+147 | |                 field(p, "pattern").unwrap_or(p)
+148 | |             }
+    | |_____________^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#if_same_then_else
+    = note: `#[warn(clippy::if_same_then_else)]` on by default
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/dui-lang-typescript/src/render.rs:571:6
+    |
+571 | ) -> Option<(Vec<(String, bool, bool)>, Ast<'a>)> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+    = note: `#[warn(clippy::type_complexity)]` on by default
+
+warning: unnecessary use of `get(local).is_some()`
+   --> crates/dui-lang-typescript/src/render.rs:719:22
+    |
+719 |     if file.bindings.get(local).is_some() {
+    |                      ^^^^^^^^^^^^^^^^^^^^ help: replace it with: `contains_key(local)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+    = note: `#[warn(clippy::unnecessary_get_then_check)]` on by default
+
+warning: unnecessary use of `get(local).is_some()`
+   --> crates/dui-lang-typescript/src/render.rs:846:22
+    |
+846 |     if file.bindings.get(local).is_some() {
+    |                      ^^^^^^^^^^^^^^^^^^^^ help: replace it with: `contains_key(local)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: this `let...else` may be rewritten with the `?` operator
+   --> crates/dui-lang-typescript/src/render_callbacks.rs:685:13
+    |
+685 | /             let Some(value) = field(declarator, "value") else {
+686 | |                 return None;
+687 | |             };
+    | |______________^ help: replace it with: `let value = field(declarator, "value")?;`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: unnecessary use of `get(local).is_some()`
+    --> crates/dui-lang-typescript/src/render.rs:1649:22
+     |
+1649 |     if file.bindings.get(local).is_some() {
+     |                      ^^^^^^^^^^^^^^^^^^^^ help: replace it with: `contains_key(local)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-lang-typescript/src/render.rs:1754:5
+     |
+1754 | /     if matches!(
+1755 | |         node.kind(),
+1756 | |         "arrow_function" | "function_expression" | "function_declaration"
+1757 | |     ) {
+...    |
+1770 | |     }
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+1757 ~     )
+1758 ~         && let Some(parameters) = field(node, "parameters").or_else(|| field(node, "parameter")) {
+1759 |             let nodes = if parameters.kind() == "formal_parameters" {
+ ...
+1768 |             }
+1769 ~         }
+     |
+
+warning: unnecessary use of `get(self.file.text(function)).is_some()`
+    --> crates/dui-lang-typescript/src/render.rs:2001:35
+     |
+2001 |             || self.file.bindings.get(self.file.text(function)).is_some()
+     |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace it with: `contains_key(self.file.text(function))`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: unnecessary use of `get(local).is_some()`
+    --> crates/dui-lang-typescript/src/render.rs:2069:45
+     |
+2069 |         if depth >= 5 || self.file.bindings.get(local).is_some() {
+     |                                             ^^^^^^^^^^^^^^^^^^^^ help: replace it with: `contains_key(local)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: unnecessary use of `get(local).is_none()`
+    --> crates/dui-lang-typescript/src/render.rs:2131:31
+     |
+2131 |         if self.file.bindings.get(local).is_none()
+     |            -------------------^^^^^^^^^^^^^^^^^^^^
+     |            |
+     |            help: replace it with: `!self.file.bindings.contains_key(local)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: this `let...else` may be rewritten with the `?` operator
+    --> crates/dui-lang-typescript/src/render.rs:2654:17
+     |
+2654 | /                 let Some(slot) = self
+2655 | |                     .slots
+2656 | |                     .iter()
+2657 | |                     .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)
+2658 | |                 else {
+2659 | |                     return None;
+2660 | |                 };
+     | |__________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+help: replace it with
+     |
+2654 ~                 let slot = self
+2655 +                     .slots
+2656 +                     .iter()
+2657 +                     .find(|slot| slot.name == "state" && slot.kind == m::SlotKind::Local)?;
+     |
+
+warning: unnecessary use of `get(local).is_none()`
+    --> crates/dui-lang-typescript/src/render.rs:2852:39
+     |
+2852 |                 if self.file.bindings.get(local).is_none()
+     |                    -------------------^^^^^^^^^^^^^^^^^^^^
+     |                    |
+     |                    help: replace it with: `!self.file.bindings.contains_key(local)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_get_then_check
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-lang-typescript/src/render.rs:4081:17
+     |
+4081 |                 &mut el,
+     |                 ^^^^^^^ help: change this to: `el`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+     = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-lang-typescript/src/render.rs:4104:17
+     |
+4104 |                 &mut el,
+     |                 ^^^^^^^ help: change this to: `el`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-lang-typescript/src/render.rs:4120:42
+     |
+4120 |             self.ensure_unresolved_class(&mut el, &text, location);
+     |                                          ^^^^^^^ help: change this to: `el`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this `if` statement can be collapsed
+    --> crates/dui-lang-typescript/src/render.rs:5382:32
+     |
+5382 |                           } else if attribute.kind() == "jsx_attribute"
+     |  ________________________________^
+5383 | |                             && first(attribute).is_some_and(|k| self.file.text(k) == "value")
+5384 | |                         {
+5385 | |                             if let Some(node) = children(attribute).get(1).copied() {
+...    |
+5392 | |                         }
+     | |_________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+     |
+5383 ~                             && first(attribute).is_some_and(|k| self.file.text(k) == "value")
+5384 ~                             && let Some(node) = children(attribute).get(1).copied() {
+5385 |                                 value = self.expr(if node.kind() == "jsx_expression" {
+ ...
+5389 |                                 });
+5390 ~                             }
+     |
+
+warning: useless conversion to the same type: `std::string::String`
+    --> crates/dui-lang-typescript/src/render.rs:5581:41
+     |
+5581 | ...                   slot.name.clone().into(),
+     |                       ^^^^^^^^^^^^^^^^^^^^^^^^ help: consider removing `.into()`: `slot.name.clone()`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#useless_conversion
+
+warning: using `contains()` instead of `iter().any()` is more efficient
+    --> crates/dui-lang-typescript/src/render.rs:5795:28
+     |
+5795 |                         if el.style.iter().any(|existing| *existing == declaration) {
+     |                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `el.style.contains(&declaration)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_contains
+     = note: `#[warn(clippy::manual_contains)]` on by default
+
+warning: unnecessary closure used to substitute value for `Option::None`
+    --> crates/dui-lang-typescript/src/render.rs:5865:13
+     |
+5865 | /             self.base_ui_dialog_node(open, &el)
+5866 | |                 .unwrap_or_else(|| m::Node::Element(el))
+     | |________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+     = note: `#[warn(clippy::unnecessary_lazy_evaluations)]` on by default
+help: use `unwrap_or` instead
+     |
+5866 -                 .unwrap_or_else(|| m::Node::Element(el))
+5866 +                 .unwrap_or(m::Node::Element(el))
+     |
+
+warning: unnecessary closure used with `bool::then`
+   --> crates/dui-lang-typescript/src/static_archive.rs:126:5
+    |
+126 |     (!nodes.is_empty()).then(|| Value::Array(nodes))
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_lazy_evaluations
+help: use `then_some` instead
+    |
+126 -     (!nodes.is_empty()).then(|| Value::Array(nodes))
+126 +     (!nodes.is_empty()).then_some(Value::Array(nodes))
+    |
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates/dui-lang-typescript/src/static_selection.rs:162:50
+    |
+162 |         let Some(component) = component_id(file, &tag) else {
+    |                                                  ^^^^ help: change this to: `tag`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this function has too many arguments (11/7)
+   --> crates/dui-lang-typescript/src/static_selection.rs:249:1
+    |
+249 | / fn link_props(
+250 | |     project: &Path,
+251 | |     model: &mut m::SourceModel,
+252 | |     file: &File,
+...   |
+260 | |     manifest: &Manifest,
+261 | | ) -> bool {
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: the function `eval_static_value` doesn't need a mutable reference
+   --> crates/dui-lang-typescript/src/static_selection.rs:701:53
+    |
+701 |         return eval_static_value(files, file, body, &mut env, html, depth + 1);
+    |                                                     ^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_mut_passed
+    = note: `#[warn(clippy::unnecessary_mut_passed)]` on by default
+help: remove this `mut`
+    |
+701 -         return eval_static_value(files, file, body, &mut env, html, depth + 1);
+701 +         return eval_static_value(files, file, body, &env, html, depth + 1);
+    |
+
+warning: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/dui-lang-typescript/src/static_selection.rs:941:6
+    |
+941 | ) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
+    |      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#type_complexity
+
+warning: this function has too many arguments (11/7)
+   --> crates/dui-lang-typescript/src/static_selection.rs:929:1
+    |
+929 | / fn static_archive_expr(
+930 | |     project: &Path,
+931 | |     file: &File,
+932 | |     files: &Files,
+...   |
+940 | |     _manifest: &Manifest,
+941 | | ) -> Option<(String, m::Expr, Vec<(String, String)>, bool, bool)> {
+    | |_________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: using `contains()` instead of `iter().any()` is more efficient
+    --> crates/dui-lang-typescript/src/static_selection.rs:1958:12
+     |
+1958 |         if children(body).iter().any(|child| *child == ret) {
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `children(body).contains(&ret)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_contains
+
+warning: this `let...else` may be rewritten with the `?` operator
+   --> crates/dui-lang-typescript/src/style/built.rs:111:9
+    |
+111 | /         let Some(width) = width else {
+112 | |             return None;
+113 | |         };
+    | |__________^ help: replace it with: `let width = width?;`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: the variable `digits` is used as a loop counter
+   --> crates/dui-lang-typescript/src/style/built.rs:246:5
+    |
+246 |     for c in rest[1..].chars() {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^ help: consider using: `for (digits, c) in rest[1..].chars().enumerate()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#explicit_counter_loop
+    = note: `#[warn(clippy::explicit_counter_loop)]` on by default
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-lang-typescript/src/style/built.rs:1539:5
+     |
+1539 | /     fn direct_custom_value(
+1540 | |         &self,
+1541 | |         name: &str,
+1542 | |         classes: Option<&str>,
+...    |
+1547 | |         scheme: Option<m::ColorScheme>,
+1548 | |     ) -> CustomOutcome<'a> {
+     | |__________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this `map_or` can be simplified
+    --> crates/dui-lang-typescript/src/style/built.rs:1878:28
+     |
+1878 |               let inherits = self
+     |  ____________________________^
+1879 | |                 .registered_vars
+1880 | |                 .get(name)
+1881 | |                 .map_or(true, |registered| registered.inherits);
+     | |_______________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_map_or
+     = note: `#[warn(clippy::unnecessary_map_or)]` on by default
+help: use `is_none_or` instead
+     |
+1881 -                 .map_or(true, |registered| registered.inherits);
+1881 +                 .is_none_or(|registered| registered.inherits);
+     |
+
+warning: this `let...else` may be rewritten with the `?` operator
+    --> crates/dui-lang-typescript/src/style/built.rs:2239:13
+     |
+2239 | /             let Some((best_rank, _)) = best_unconditional else {
+2240 | |                 return None;
+2241 | |             };
+     | |______________^ help: replace it with: `let (best_rank, _) = best_unconditional?;`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: this function has too many arguments (9/7)
+    --> crates/dui-lang-typescript/src/style/built.rs:3031:5
+     |
+3031 | /     fn cascade_reference(
+3032 | |         &self,
+3033 | |         cascade_model: Option<&mut m::BuiltCssCascade>,
+3034 | |         property: P,
+...    |
+3040 | |         ancestors_complete: bool,
+3041 | |     ) -> Option<m::BuiltCssCascadeReference> {
+     | |____________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this function has too many arguments (13/7)
+    --> crates/dui-lang-typescript/src/style/built.rs:3177:5
+     |
+3177 | /     fn apply_property(
+3178 | |         &self,
+3179 | |         cascade_model: Option<&mut m::BuiltCssCascade>,
+3180 | |         property: P,
+...    |
+3190 | |         ancestors_complete: bool,
+3191 | |     ) {
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+    --> crates/dui-lang-typescript/src/style/built.rs:3628:60
+     |
+3628 |                 .then(|| self.value(property, themed_rule, &themed_vars))
+     |                                                            ^^^^^^^^^^^^ help: change this to: `themed_vars`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrow
+
+warning: this block may be rewritten with the `?` operator
+    --> crates/dui-lang-typescript/src/style/built.rs:3686:5
+     |
+3686 | /     if selector_theme_scope(selector).is_none() {
+3687 | |         return None;
+3688 | |     }
+     | |_____^ help: replace it with: `selector_theme_scope(selector)?;`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+
+warning: manual implementation of `err`
+   --> crates/dui-lang-typescript/src/style/document.rs:405:5
+    |
+405 | /     match resolve_text(&fact.raw, fact.target, vars, false, &mut stack, 0) {
+406 | |         Err(error) => Some(error),
+407 | |         Ok(_) => None,
+408 | |     }
+    | |_____^ help: replace with: `resolve_text(&fact.raw, fact.target, vars, false, &mut stack, 0).err()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#manual_ok_err
+    = note: `#[warn(clippy::manual_ok_err)]` on by default
+
+warning: the following explicit lifetimes could be elided: 'a
+   --> crates/dui-lang-typescript/src/style/document.rs:486:13
+    |
+486 | fn facts_on<'a>(
+    |             ^^
+487 |     collected: &'a Collected,
+    |                 ^^
+...
+490 | ) -> Vec<&'a VarFact> {
+    |           ^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+help: elide the lifetimes
+    |
+486 ~ fn facts_on(
+487 ~     collected: &Collected,
+488 |     element: Target,
+489 |     scheme: Option<Scope>,
+490 ~ ) -> Vec<&VarFact> {
+    |
+
+warning: this function has too many arguments (13/7)
+    --> crates/dui-lang-typescript/src/style/document.rs:1112:1
+     |
+1112 | / fn push_decl(
+1113 | |     file: &File,
+1114 | |     node: Ast<'_>,
+1115 | |     frame: &Frame,
+...    |
+1125 | |     scheme: Option<m::ColorScheme>,
+1126 | | ) {
+     | |_^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: this block may be rewritten with the `?` operator
+    --> crates/dui-lang-typescript/src/style/document.rs:1169:12
+     |
+1169 |       } else if let Some(name) = class.strip_prefix("text-") {
+     |  ____________^
+1170 | |         if reserved_text(name) {
+1171 | |             return None;
+...    |
+1175 | |         return None;
+1176 | |     };
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#question_mark
+help: replace it with
+     |
+1169 ~     } else {
+1170 +         let name = class.strip_prefix("text-")?;
+1171 +         if reserved_text(name) {
+1172 +             return None;
+1173 +         }
+1174 +         (P::Color, name)
+1175 ~     };
+     |
+
+warning: this `if` statement can be collapsed
+   --> crates/dui-lang-typescript/src/style.rs:481:9
+    |
+481 | /         if key == "md" {
+482 | |             if let Some(base) = unique_token(tokens, "--radius") {
+483 | |                 return Some((props.into(), token_value(base)));
+484 | |             }
+485 | |         }
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+help: collapse nested if block
+    |
+481 ~         if key == "md"
+482 ~             && let Some(base) = unique_token(tokens, "--radius") {
+483 |                 return Some((props.into(), token_value(base)));
+484 ~             }
+    |
+
+warning: this function has too many arguments (8/7)
+   --> crates/dui-lang-typescript/src/style.rs:689:1
+    |
+689 | / pub(crate) fn value_attribute(
+690 | |     f: &File,
+691 | |     class: bool,
+692 | |     value: Option<Ast<'_>>,
+...   |
+697 | |     element: &mut m::Element,
+698 | | ) {
+    | |_^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: for loop over a single element
+    --> crates/dui-lang-typescript/src/style/built.rs:5586:9
+     |
+5586 | /         for (scheme, hex) in [(dui_core::source_model::ColorScheme::Light, "#000000")] {
+5587 | |             assert!(
+5588 | |                 colors.iter().any(|d| {
+5589 | |                     d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+...    |
+5596 | |             );
+5597 | |         }
+     | |_________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#single_element_loop
+     = note: `#[warn(clippy::single_element_loop)]` on by default
+help: try
+     |
+5586 ~         {
+5587 +             let (scheme, hex) = (dui_core::source_model::ColorScheme::Light, "#000000");
+5588 +             assert!(
+5589 +                 colors.iter().any(|d| {
+5590 +                     d.when.as_ref().and_then(|when| when.color_scheme) == Some(scheme)
+5591 +                         && matches!(
+5592 +                             &d.value,
+5593 +                             dui_core::source_model::StyleValue::Color { value } if value == hex
+5594 +                         )
+5595 +                 }),
+5596 +                 "expected {scheme:?} themed color {hex}, got {colors:?}"
+5597 +             );
+5598 +         }
+     |
+
+warning: usage of an `Arc` that is not `Send` and `Sync`
+    --> crates/dui-lang-typescript/src/syntax.rs:1276:35
+     |
+1276 | ...                   file: Arc::new(parsed.clone()),
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: `Arc<File>` is not `Send` and `Sync` as `File` is not `Sync`
+     = help: if the `Arc` will not be used across threads replace it with an `Rc`
+     = help: otherwise make `File` `Send` and `Sync` or consider a wrapper type such as `Mutex`
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#arc_with_non_send_sync
+
+warning: usage of an `Arc` that is not `Send` and `Sync`
+    --> crates/dui-lang-typescript/src/syntax.rs:1280:17
+     |
+1280 |                 Arc::new(parsed)
+     |                 ^^^^^^^^^^^^^^^^
+     |
+     = note: `Arc<File>` is not `Send` and `Sync` as `File` is not `Sync`
+     = help: if the `Arc` will not be used across threads replace it with an `Rc`
+     = help: otherwise make `File` `Send` and `Sync` or consider a wrapper type such as `Mutex`
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#arc_with_non_send_sync
+
+warning: usage of an `Arc` that is not `Send` and `Sync`
+    --> crates/dui-lang-typescript/src/syntax.rs:1309:24
+     |
+1309 |                 file = Arc::new(updated);
+     |                        ^^^^^^^^^^^^^^^^^
+     |
+     = note: `Arc<File>` is not `Send` and `Sync` as `File` is not `Sync`
+     = help: if the `Arc` will not be used across threads replace it with an `Rc`
+     = help: otherwise make `File` `Send` and `Sync` or consider a wrapper type such as `Mutex`
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#arc_with_non_send_sync
+
+warning: unneeded `return` statement
+   --> crates/dui-lang-typescript/src/lib.rs:128:9
+    |
+128 |         return reexported_symbol(files, target, export, 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_return
+    = note: `#[warn(clippy::needless_return)]` on by default
+help: remove `return`
+    |
+128 -         return reexported_symbol(files, target, export, 0);
+128 +         reexported_symbol(files, target, export, 0)
+    |
+
+warning: parameter is only used in recursion
+   --> crates/dui-lang-typescript/src/lib.rs:763:23
+    |
+763 | fn closed_syntax_expr(files: &Files, file: &File, node: Ast<'_>, depth: usize) -> Option<m::Expr> {
+    |                       ^^^^^ help: if this is intentional, prefix it with an underscore: `_files`
+    |
+note: parameter used here
+   --> crates/dui-lang-typescript/src/lib.rs:788:48
+    |
+788 | ...                   closed_syntax_expr(files, file, value, depth + 1).unwrap_or_else(
+    |                                          ^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#only_used_in_recursion
+
+warning: this function has too many arguments (10/7)
+    --> crates/dui-lang-typescript/src/lib.rs:2333:1
+     |
+2333 | / fn lower_table_template(
+2334 | |     files: &Files,
+2335 | |     file: &File,
+2336 | |     function: Ast<'_>,
+...    |
+2343 | |     model: &mut m::SourceModel,
+2344 | | ) -> Option<Value> {
+     | |__________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: enclosing `Some` and `?` operator are unneeded
+    --> crates/dui-lang-typescript/src/lib.rs:2370:5
+     |
+2370 |     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_question_mark
+     = note: `#[warn(clippy::needless_question_mark)]` on by default
+help: remove the enclosing `Some` and `?` operator
+     |
+2370 -     Some(serde_json::to_value(cx.render_function(function, id)).ok()?)
+2370 +     serde_json::to_value(cx.render_function(function, id)).ok()
+     |
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui-lang-typescript/src/lib.rs:2384:1
+     |
+2384 | / fn materialize_tanstack_tables(
+2385 | |     files: &Files,
+2386 | |     model: &mut m::SourceModel,
+2387 | |     signatures: &BTreeMap<String, Vec<m::Slot>>,
+...    |
+2392 | |     sources: &[style::built::Sheet<'_>],
+2393 | | ) {
+     | |_^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: called `.nth(0)` on a `std::iter::Iterator`, when `.next()` is equivalent
+    --> crates/dui-lang-typescript/src/lib.rs:2544:28
+     |
+2544 |                   let body = text
+     |  ____________________________^
+2545 | |                     .rsplit("=>")
+2546 | |                     .nth(0)?
+     | |___________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#iter_nth_zero
+     = note: `#[warn(clippy::iter_nth_zero)]` on by default
+help: try calling `.next()` instead of `.nth(0)`
+     |
+2544 ~                 let body = text
+2545 ~                     .rsplit("=>").next()?
+     |
+
+warning: replacing text with itself
+    --> crates/dui-lang-typescript/src/lib.rs:2901:13
+     |
+2901 |             path.replace('\\', "\\").replace('"', "\""),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#no_effect_replace
+     = note: `#[warn(clippy::no_effect_replace)]` on by default
+
+warning: replacing text with itself
+    --> crates/dui-lang-typescript/src/lib.rs:2901:13
+     |
+2901 |             path.replace('\\', "\\").replace('"', "\""),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#no_effect_replace
+
+warning: this function has too many arguments (9/7)
+    --> crates/dui-lang-typescript/src/lib.rs:3013:1
+     |
+3013 | / fn semantic_fingerprint(
+3014 | |     files: &Files,
+3015 | |     dependency_hash: &str,
+3016 | |     entry: &str,
+...    |
+3022 | |     tailwind: bool,
+3023 | | ) -> String {
+     | |___________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: `dui-lang-typescript` (lib) generated 70 warnings (35 duplicates) (run `cargo clippy --fix --lib -p dui-lang-typescript -- ` to apply 14 suggestions)
+warning: `dui-lang-typescript` (lib test) generated 71 warnings (35 duplicates) (run `cargo clippy --fix --lib -p dui-lang-typescript --tests -- ` to apply 16 suggestions)
+warning: the following explicit lifetimes could be elided: 'a
+  --> crates/dui-lang-typescript/tests/paraglide.rs:60:14
+   |
+60 | fn component<'a>(model: &'a m::SourceModel) -> &'a m::Component {
+   |              ^^          ^^                     ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+   = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+   |
+60 - fn component<'a>(model: &'a m::SourceModel) -> &'a m::Component {
+60 + fn component(model: &m::SourceModel) -> &m::Component {
+   |
+
+warning: the following explicit lifetimes could be elided: 'a
+  --> crates/dui-lang-typescript/tests/paraglide.rs:72:9
+   |
+72 | fn slot<'a>(model: &'a m::SourceModel) -> &'a m::Slot {
+   |         ^^          ^^                     ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+help: elide the lifetimes
+   |
+72 - fn slot<'a>(model: &'a m::SourceModel) -> &'a m::Slot {
+72 + fn slot(model: &m::SourceModel) -> &m::Slot {
+   |
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:121:9
+    |
+121 | /         &picker_source(
+122 | |             r#"item === null ? rows.find((row) => row.key === "cedar") : rows.find((row) => row.key === item)"#,
+123 | |         ),
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+    = note: `#[warn(clippy::needless_borrows_for_generic_args)]` on by default
+help: change this to
+    |
+121 ~         picker_source(
+122 +             r#"item === null ? rows.find((row) => row.key === "cedar") : rows.find((row) => row.key === item)"#,
+123 ~         ),
+    |
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:186:9
+    |
+186 | /         &picker_source(
+187 | |             r#"item === null ? rows.find((row) => row.key === "birch") : rows.find((row) => row.key === item)"#,
+188 | |         ),
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+help: change this to
+    |
+186 ~         picker_source(
+187 +             r#"item === null ? rows.find((row) => row.key === "birch") : rows.find((row) => row.key === item)"#,
+188 ~         ),
+    |
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:279:9
+    |
+279 |         &source.replace("\"cedar\"", "\"slate\""),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `source.replace("\"cedar\"", "\"slate\"")`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:329:9
+    |
+329 |         &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:357:9
+    |
+357 | /         &picker_source_named(
+358 | |             "key",
+359 | |             "item",
+360 | |             r#"key === null ? rows[0] : rows.find((row) => row.key === key)"#,
+361 | |         ),
+    | |_________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+help: change this to
+    |
+357 ~         picker_source_named(
+358 +             "key",
+359 +             "item",
+360 +             r#"key === null ? rows[0] : rows.find((row) => row.key === key)"#,
+361 ~         ),
+    |
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:661:9
+    |
+661 |         &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:749:13
+    |
+749 |             &picker.replace("json(runsIndexUrl())", &format!("json({request:?})")),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `picker.replace("json(runsIndexUrl())", &format!("json({request:?})"))`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:802:13
+    |
+802 |             &picker.replace("../archive/runs.json?run=other.json", spec),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: change this to: `picker.replace("../archive/runs.json?run=other.json", spec)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui-lang-typescript/tests/static_selection.rs:959:9
+    |
+959 | /         &picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
+960 | |             .replace("\"/archive/runs.json\"", "\"/data/rows.json\"")
+961 | |             .replace("`${base}/runs.json`", "`${base}/data/rows.json`"),
+    | |_______________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+help: change this to
+    |
+959 ~         picker_source(r#"item === null ? rows[0] : rows.find((row) => row.key === item)"#)
+960 +             .replace("\"/archive/runs.json\"", "\"/data/rows.json\"")
+961 ~             .replace("`${base}/runs.json`", "`${base}/data/rows.json`"),
+    |
+
+warning: `dui-lang-typescript` (test "paraglide") generated 2 warnings (run `cargo clippy --fix --test "paraglide" -p dui-lang-typescript -- ` to apply 2 suggestions)
+warning: `dui-lang-typescript` (test "static_selection") generated 9 warnings (run `cargo clippy --fix --test "static_selection" -p dui-lang-typescript -- ` to apply 9 suggestions)
+warning: the following explicit lifetimes could be elided: 'm
+   --> crates/dui-lang-typescript/tests/canvas_camera.rs:324:18
+    |
+324 | fn expanded_root<'m>(expanded: &'m dui_expand::ExpandedModel) -> &'m m::Node {
+    |                  ^^             ^^                                ^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+    = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+    |
+324 - fn expanded_root<'m>(expanded: &'m dui_expand::ExpandedModel) -> &'m m::Node {
+324 + fn expanded_root(expanded: &dui_expand::ExpandedModel) -> &m::Node {
+    |
+
+warning: `dui-lang-typescript` (test "canvas_camera") generated 1 warning (run `cargo clippy --fix --test "canvas_camera" -p dui-lang-typescript -- ` to apply 1 suggestion)
+warning: the following explicit lifetimes could be elided: 'a
+  --> crates/dui-lang-typescript/tests/module_state.rs:14:11
+   |
+14 | fn binary<'a>(expr: &'a m::Expr) -> (&'a str, &'a m::Expr, &'a m::Expr) {
+   |           ^^         ^^               ^^       ^^           ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+   = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+   |
+14 - fn binary<'a>(expr: &'a m::Expr) -> (&'a str, &'a m::Expr, &'a m::Expr) {
+14 + fn binary(expr: &m::Expr) -> (&str, &m::Expr, &m::Expr) {
+   |
+
+warning: `dui-lang-typescript` (test "module_state") generated 1 warning (run `cargo clippy --fix --test "module_state" -p dui-lang-typescript -- ` to apply 1 suggestion)
+warning: this `if` statement can be collapsed
+   --> crates/dui-lang-typescript/tests/workspace_exports.rs:429:17
+    |
+429 | /                 if let dui_core::source_model::Node::Element(element) = node {
+430 | |                     if element.tag == "svg" {
+431 | |                         out.push(element);
+432 | |                     }
+433 | |                 }
+    | |_________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+429 ~                 if let dui_core::source_model::Node::Element(element) = node
+430 ~                     && element.tag == "svg" {
+431 |                         out.push(element);
+432 ~                     }
+    |
+
+warning: `dui-lang-typescript` (test "workspace_exports") generated 1 warning (run `cargo clippy --fix --test "workspace_exports" -p dui-lang-typescript -- ` to apply 1 suggestion)
+warning: the following explicit lifetimes could be elided: 'a
+   --> crates/dui-lang-typescript/tests/document_style.rs:971:17
+    |
+971 | fn declarations<'a>(
+    |                 ^^
+972 |     style: &'a m::DocumentElementStyle,
+    |             ^^
+973 |     property: P,
+974 | ) -> Vec<&'a m::StyleDeclaration> {
+    |           ^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+    = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+    |
+971 ~ fn declarations(
+972 ~     style: &m::DocumentElementStyle,
+973 |     property: P,
+974 ~ ) -> Vec<&m::StyleDeclaration> {
+    |
+
+warning: equality checks against false can be replaced by a negation
+   --> crates/dui-lang-typescript/tests/pure_expressions.rs:494:17
+    |
+494 |         assert!(text.contains("viewFor") == false, "{name}: {text}");
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `!text.contains("viewFor")`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#bool_comparison
+    = note: `#[warn(clippy::bool_comparison)]` on by default
+
+warning: `dui-lang-typescript` (test "document_style") generated 1 warning (run `cargo clippy --fix --test "document_style" -p dui-lang-typescript -- ` to apply 1 suggestion)
+warning: `dui-lang-typescript` (test "pure_expressions") generated 1 warning (run `cargo clippy --fix --test "pure_expressions" -p dui-lang-typescript -- ` to apply 1 suggestion)
+warning: the following explicit lifetimes could be elided: 'a
+  --> crates/dui-lang-typescript/tests/factory_defaults.rs:28:18
+   |
+28 | fn object_fields<'a>(expr: &'a m::Expr) -> &'a std::collections::BTreeMap<String, m::Expr> {
+   |                  ^^         ^^              ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+   = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+   |
+28 - fn object_fields<'a>(expr: &'a m::Expr) -> &'a std::collections::BTreeMap<String, m::Expr> {
+28 + fn object_fields(expr: &m::Expr) -> &std::collections::BTreeMap<String, m::Expr> {
+   |
+
+warning: the following explicit lifetimes could be elided: 'a
+   --> crates/dui-lang-typescript/tests/factory_defaults.rs:354:17
+    |
+354 | fn index_fields<'a>(slot_value: &'a m::Slot) -> &'a std::collections::BTreeMap<String, m::Expr> {
+    |                 ^^               ^^              ^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_lifetimes
+help: elide the lifetimes
+    |
+354 - fn index_fields<'a>(slot_value: &'a m::Slot) -> &'a std::collections::BTreeMap<String, m::Expr> {
+354 + fn index_fields(slot_value: &m::Slot) -> &std::collections::BTreeMap<String, m::Expr> {
+    |
+
+warning: `dui-lang-typescript` (test "factory_defaults") generated 2 warnings (run `cargo clippy --fix --test "factory_defaults" -p dui-lang-typescript -- ` to apply 2 suggestions)
+warning: called `map(f)` on an `Option` value where `f` is a closure that returns the unit type `()`
+   --> crates/dui/src/astro_map.rs:163:5
+    |
+163 | /     spec.as_object_mut().map(|fields| {
+164 | |         if let Some(first) = screen(entry_path).as_object() {
+165 | |             for (key, value) in first {
+166 | |                 fields.insert(key.clone(), value.clone());
+...   |
+169 | |     });
+    | |______^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#option_map_unit_fn
+    = note: `#[warn(clippy::option_map_unit_fn)]` on by default
+help: use `if let` instead
+    |
+163 -     spec.as_object_mut().map(|fields| {
+164 -         if let Some(first) = screen(entry_path).as_object() {
+165 -             for (key, value) in first {
+166 -                 fields.insert(key.clone(), value.clone());
+167 -             }
+168 -         }
+169 -     });
+163 +     if let Some(fields) = spec.as_object_mut() { ... }
+    |
+
+warning: consider using `sort_by_key`
+   --> crates/dui/src/chromium.rs:117:9
+    |
+117 |         found.sort_by(|a, b| b.0.cmp(&a.0));
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_sort_by
+    = note: `#[warn(clippy::unnecessary_sort_by)]` on by default
+help: try
+    |
+117 -         found.sort_by(|a, b| b.0.cmp(&a.0));
+117 +         found.sort_by_key(|b| std::cmp::Reverse(b.0));
+    |
+
+warning: consider using `sort_by_key`
+   --> crates/dui/src/source_inputs.rs:879:5
+    |
+879 |     out.sort_by(|left, right| right.measured_control.cmp(&left.measured_control));
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#unnecessary_sort_by
+help: try
+    |
+879 -     out.sort_by(|left, right| right.measured_control.cmp(&left.measured_control));
+879 +     out.sort_by_key(|right| std::cmp::Reverse(right.measured_control));
+    |
+
+warning: this function has too many arguments (8/7)
+    --> crates/dui/src/source_inputs.rs:1624:1
+     |
+1624 | / fn insert_state_value(
+1625 | |     slots: &mut Map<String, Value>,
+1626 | |     expressions: &mut Map<String, Value>,
+1627 | |     slot_provenance: &mut Map<String, Value>,
+...    |
+1632 | |     provenance: String,
+1633 | | ) {
+     | |_^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+     = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: this `if` can be collapsed into the outer `match`
+   --> crates/dui/src/tsx_map.rs:693:17
+    |
+693 | /                 if rest.get(1).is_some_and(|next| next == "exec") {
+694 | |                     rest = &rest[2..];
+695 | |                 } else {
+696 | |                     return rest;
+697 | |                 }
+    | |_________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_match
+    = note: `#[warn(clippy::collapsible_match)]` on by default
+help: collapse nested if block
+    |
+692 ~             "pnpm" | "yarn" | "bun"
+693 ~                 if rest.get(1).is_some_and(|next| next == "exec") => {
+694 |                     rest = &rest[2..];
+695 ~                 }
+    |
+
+warning: this `if` statement can be collapsed
+   --> crates/dui/src/viewer/hot_reload.rs:437:13
+    |
+437 | /             if let Ok(relative) = path.strip_prefix(root) {
+438 | |                 if let Some(path) = relative.to_str() {
+439 | |                     out.insert(
+440 | |                         path.replace(std::path::MAIN_SEPARATOR, "/"),
+...   |
+444 | |             }
+    | |_____________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+437 ~             if let Ok(relative) = path.strip_prefix(root)
+438 ~                 && let Some(path) = relative.to_str() {
+439 |                     out.insert(
+...
+442 |                     );
+443 ~                 }
+    |
+
+warning: this function has too many arguments (8/7)
+   --> crates/dui/src/viewer/hot_reload.rs:668:1
+    |
+668 | / fn extract_current(
+669 | |     project: &Path,
+670 | |     entries: &[PathBuf],
+671 | |     cache: &mut ParseCache,
+...   |
+676 | |     astro_state: &mut Option<Value>,
+677 | | ) -> Result<(SourceModel, dui_lang_typescript::LoadStats), String> {
+    | |__________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#too_many_arguments
+
+warning: the borrowed expression implements the required traits
+   --> crates/dui/src/viewer.rs:404:39
+    |
+404 |             for entry in fs::read_dir(&root).into_iter().flatten().flatten() {
+    |                                       ^^^^^ help: change this to: `root`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.97.0/index.html#needless_borrows_for_generic_args
+    = note: `#[warn(clippy::needless_borrows_for_generic_args)]` on by default
+
+warning: `dui` (bin "dui") generated 8 warnings (run `cargo clippy --fix --bin "dui" -p dui -- ` to apply 3 suggestions)
+warning: `dui` (bin "dui" test) generated 8 warnings (8 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 30.24s

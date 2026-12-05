@@ -13,6 +13,12 @@
 
 mod validate;
 
+/// Returns whether a typed style value is representable for a model property.
+/// Expansion uses this before replacing an unresolved cascade declaration.
+pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool {
+    validate::accepts(property, value)
+}
+
 #[cfg(test)]
 mod tests;
 
@@ -38,6 +44,14 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Shared built-CSS cascade evidence used by expansion-time per-instance proofs.
+    /// Rules are stored once here and declarations reference them by id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub built_css_cascade: Option<BuiltCssCascade>,
+    /// Declared motion timelines and bindings. Playback inputs such as clocks and gesture
+    /// velocity remain outside the source model.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub motion: Vec<Motion>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub item_schemas: Vec<ItemSchema>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -46,6 +60,51 @@ pub struct SourceModel {
     pub edges: Vec<Edge>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub diagnostics: Vec<Diagnostic>,
+    /// Input values selected from type-derived mocks by expansion. Source extraction never
+    /// writes this field; it exists only in expanded artifacts so renderers can label them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mock_values: Vec<MockValue>,
+    /// Host viewport values selected by expansion. Source extraction never writes this field;
+    /// it exists only in expanded artifacts so renderers can label viewport-proven values.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub viewport_values: Vec<MockValue>,
+    /// Expansion environment facts resolved by the CLI shell and passed through the pure core.
+    /// Source extraction leaves this absent; expansion writes it even when the language is unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<ExpansionEnvironment>,
+}
+
+/// One JSON input value whose provenance is a type-derived mock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MockValue {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<String>,
+    pub value: Value,
+    pub provenance: String,
+}
+
+/// Where the expansion language came from. The CLI shell is the only component allowed to
+/// read the OS preference; the pure core receives the result as input.
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LanguageSource {
+    Cli,
+    State,
+    Os,
+    #[default]
+    Unknown,
+}
+
+/// Environment facts recorded in an expanded artifact.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpansionEnvironment {
+    /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
+    pub language: Option<String>,
+    pub language_source: LanguageSource,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -129,6 +188,27 @@ pub struct Component {
     pub root: Node,
 }
 
+/// The runtime measurement family recorded for a slot. Element measurements are values
+/// observed from laid-out elements rather than from the logical viewport.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MeasurementKind {
+    Element,
+}
+
+/// Additive evidence that a slot is read from, or deterministically derived from, a runtime
+/// measurement. `depends_on` names the measured slots read by the derivation. `first_render`
+/// is present only when bounded source projection proves the first client render value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Measurement {
+    pub kind: MeasurementKind,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_render: Option<Expr>,
+}
+
 /// A value the component reads that a reviewer may set: a prop, declared local state,
 /// or data from a store, context, route, query or other external call.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -144,6 +224,13 @@ pub struct Slot {
     /// Initial value of local state, or the default of a prop.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub initial: Option<Expr>,
+    /// Source-proven first-client-render value of an external-store snapshot. This is not
+    /// a universal initial: expansion input generation may place it only in the first-visit layer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_visit: Option<Expr>,
+    /// Runtime-measurement evidence for element-measured reads and finite derivations.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measurement: Option<Measurement>,
     /// Source text of the read for store, context, route, query and external slots.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
@@ -189,14 +276,90 @@ pub enum TypeRef {
     },
 }
 
+/// A documented registry class-helper rule applied because the package is installed in the
+/// selected project. `rule` and `package` carry versioned provenance, for example
+/// `clsx-2` and `clsx@2.1.1`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegistryClass {
+    pub rule: String,
+    pub package: String,
+    pub helper: RegistryClassHelper,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub arguments: Vec<Expr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub config: Option<RegistryClassConfig>,
+}
+
+/// Documented registry class helpers with versioned clean-room semantics.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RegistryClassHelper {
+    Clsx,
+    Cva,
+    #[serde(rename = "tailwindMerge")]
+    TailwindMerge,
+    Cn,
+}
+
+/// Static helper configuration extracted from project source. Values are limited to
+/// documented string shapes; unsupported dynamic configuration leaves the call opaque.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum RegistryClassConfig {
+    #[serde(rename_all = "camelCase")]
+    Cva {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        base: Option<String>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        variants: BTreeMap<String, BTreeMap<String, String>>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        default_variants: BTreeMap<String, String>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        compound_variants: Vec<RegistryCvaCompoundVariant>,
+    },
+    #[serde(rename_all = "camelCase")]
+    TailwindMerge {
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        theme: BTreeMap<String, Vec<String>>,
+    },
+}
+
+/// A documented cva compound variant. Every variant value is a finite set because cva
+/// accepts one value or an array of values for each compound condition.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegistryCvaCompoundVariant {
+    pub variants: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EnvironmentFact {
+    Language,
+    Languages,
+    ResourceAvailability,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Expr {
+    Environment {
+        fact: EnvironmentFact,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        resource: Option<String>,
+    },
     /// A value supplied by the nearest enclosing provider, across component outlets.
     Context {
         context: String,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         path: Vec<String>,
+        /// The `createContext` fallback used when no provider encloses the read.
+        /// Absent means the fallback is outside the bounded proof subset.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        default: Option<Box<Expr>>,
     },
     /// Own fields of a record. Unresolved properties remain unknown independently.
     Record {
@@ -207,6 +370,13 @@ pub enum Expr {
     Literal {
         value: Value,
     },
+    /// JSON data shipped as a project file. The expression carries provenance only;
+    /// expansion receives the bounded bytes through source inputs, keyed by `sha256`.
+    #[serde(rename_all = "camelCase")]
+    StaticAsset {
+        path: String,
+        sha256: String,
+    },
     /// A source-proven width query evaluated against the logical screen viewport.
     #[serde(rename_all = "camelCase")]
     ViewportMatches {
@@ -215,6 +385,15 @@ pub enum Expr {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_width: Option<Length>,
     },
+    /// A literal media query evaluated by expansion against the logical viewport and
+    /// proven document colour scheme. Unsupported features remain unresolved.
+    ViewportMedia {
+        query: String,
+    },
+    /// The logical viewport width in CSS pixels, known only to expansion.
+    ViewportWidth,
+    /// The logical viewport height in CSS pixels, known only to expansion.
+    ViewportHeight,
     /// A read of a slot of the enclosing component, optionally a field path into it.
     Slot {
         slot: String,
@@ -242,6 +421,17 @@ pub enum Expr {
         source: Box<Expr>,
         parameter: String,
         body: Box<Expr>,
+    },
+    /// Select the first or all rows with a known scalar field strictly equal to the comparison value.
+    SelectRows {
+        source: Box<Expr>,
+        field: String,
+        equals: Box<Expr>,
+        first: bool,
+    },
+    /// Iterate a source-constructed map in insertion order, retaining the last value for duplicate keys.
+    MapPairs {
+        source: Box<Expr>,
     },
     /// Build a string-keyed lookup from an array of [key, value] pairs.
     Entries {
@@ -289,6 +479,36 @@ pub enum Expr {
         left: Box<Expr>,
         right: Box<Expr>,
     },
+    /// A versioned registry class-helper invocation recorded only when the installed
+    /// package version is inside the documented rule range.
+    #[serde(rename_all = "camelCase")]
+    RegistryClass {
+        registry_class: Box<RegistryClass>,
+    },
+    /// A pure project function or closure. The body is already lowered to model expressions;
+    /// expansion binds positional arguments in the captured lexical scope and never executes source code.
+    Function {
+        parameters: Vec<BindingPattern>,
+        body: Box<Expr>,
+    },
+    /// A bounded call of a pure project function value with positional arguments.
+    Call {
+        callee: Box<Expr>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Expr>,
+    },
+    /// A bounded function body with lexical locals, loops and mutation confined to values
+    /// created inside that evaluation. Evaluation is deterministic and step-bounded.
+    Program {
+        statements: Vec<ProgramStatement>,
+    },
+    /// A documented pure built-in operation. `name` is a closed adapter-written operation id,
+    /// never arbitrary source text.
+    Builtin {
+        name: String,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        arguments: Vec<Expr>,
+    },
     /// The source keyword `undefined`. This is a known undefined value.
     /// An opaque expression whose text is the same word stays unresolved.
     Undefined,
@@ -305,6 +525,8 @@ pub enum Expr {
 pub enum Node {
     Fragment(Fragment),
     Element(Element),
+    /// A one-child ordered wrapper. Nesting layers reproduces modifier order exactly.
+    Layer(Layer),
     Instance(Instance),
     Text(Text),
     Branch(Branch),
@@ -337,22 +559,106 @@ pub struct Fragment {
     pub location: Location,
 }
 
+/// Expansion-time tri-state evidence for one class token. `maybe` means the token is
+/// present in some but not every finite interpretation of the source expression.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ElementClassPresence {
+    Present,
+    Maybe,
+}
+
+/// The component instance and prop that supplied a class token while expansion inlined
+/// the caller chain. The location is the instance's source location.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CallerClassSource {
+    pub instance: String,
+    pub prop: String,
+    pub location: Location,
+}
+
+/// One class token in expansion-time element class evidence.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementClassFact {
+    pub name: String,
+    pub presence: ElementClassPresence,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<CallerClassSource>,
+}
+
+/// Expansion-time evidence for an element's class set. When `closed` is false an opaque
+/// runtime string can add classes outside this list, so absence of a token is not a proof.
+/// When it is true, tokens not listed are absent; `maybe` tokens are the only uncertain ones.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ElementClassEvidence {
+    pub closed: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<ElementClassFact>,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Element {
+    /// Records applied in source order before the trailing named props and children.
+    /// Spread records use the same merge semantics as component-instance `propSources`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub prop_sources: Vec<Expr>,
     pub id: String,
     pub tag: String,
+    /// Platform-neutral element kind. `tag` remains the source spelling.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<ElementRole>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
+    /// Installed `package@version` evidence that supplied static data for an intrinsic element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, Expr>,
+    /// Expansion-only tri-state class evidence and caller-class provenance. Source
+    /// extraction leaves this absent; `dui expand` writes it only when it adds evidence
+    /// beyond the literal class attribute.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub class_evidence: Option<ElementClassEvidence>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub style: Vec<StyleDeclaration>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unresolved_style: Vec<UnresolvedStyle>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<Node>,
+    pub location: Location,
+}
+
+/// A platform-neutral element kind, independent of the source tag spelling.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ElementRole {
+    Container,
+    Text,
+    Image,
+    Button,
+    TextField,
+    List,
+    ListItem,
+    Scroll,
+    Link,
+}
+
+/// A box that wraps exactly one child. Outer layers apply before inner layers so
+/// ordered modifiers such as padding-then-background and background-then-padding stay distinct.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Layer {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub style: Vec<StyleDeclaration>,
+    /// The source modifier or style operation this layer preserves.
+    pub from: StyleSource,
     pub children: Vec<Node>,
     pub location: Location,
 }
@@ -431,6 +737,66 @@ pub struct Outlet {
     pub location: Location,
 }
 
+/// One statement in a bounded local function body. Mutation statements are explicit so
+/// evaluation can reject writes to values not created by the current function-body evaluation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ProgramStatement {
+    Declare {
+        pattern: BindingPattern,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Expr>,
+        mutable: bool,
+    },
+    Assign {
+        name: String,
+        value: Expr,
+    },
+    Evaluate {
+        expression: Expr,
+    },
+    If {
+        condition: Expr,
+        consequent: Vec<ProgramStatement>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        alternate: Vec<ProgramStatement>,
+    },
+    ForOf {
+        pattern: BindingPattern,
+        source: Expr,
+        body: Vec<ProgramStatement>,
+    },
+    /// A bounded classic `for` loop. `init` and `update` use the same statement forms as
+    /// the enclosing program; evaluation rejects control-flow statements in either part.
+    For {
+        init: Vec<ProgramStatement>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        condition: Option<Expr>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        update: Vec<ProgramStatement>,
+        body: Vec<ProgramStatement>,
+    },
+    Continue,
+    Break,
+    Return {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        value: Option<Expr>,
+    },
+    Push {
+        target: Expr,
+        values: Vec<Expr>,
+    },
+    SetAdd {
+        target: Expr,
+        value: Expr,
+    },
+    MapSet {
+        target: Expr,
+        key: Expr,
+        value: Expr,
+    },
+}
+
 /// A positional render-function parameter. Object patterns are bounded to one level of
 /// `key: localName` destructuring; anything else stays a placeholder in the adapter.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -441,6 +807,36 @@ pub enum BindingPattern {
     },
     Object {
         properties: BTreeMap<String, String>,
+        /// Remaining own properties not named in `properties`, bound as a new object.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rest: Option<String>,
+        /// Closed literal default initializers keyed by the public property name. They are
+        /// used only when the property is absent or `undefined`.
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        defaults: BTreeMap<String, Value>,
+        /// Properties whose default initializer is outside the closed literal subset. When
+        /// such a property is absent or `undefined`, its binding stays unknown.
+        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        unsupported_defaults: BTreeSet<String>,
+    },
+    /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives
+    /// the remaining elements as a new array.
+    Array {
+        items: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        rest: Option<String>,
+    },
+    /// A parameter or local destructuring default. `default` is present only for a closed
+    /// literal initializer; `null` means the initializer is outside the bounded proof subset,
+    /// so an absent input keeps the binding unknown rather than receiving a guessed value.
+    Default {
+        pattern: Box<BindingPattern>,
+        default: Option<Value>,
+    },
+    /// A final function rest parameter. Expansion collects all remaining positional arguments
+    /// into a new array; it never guesses a value for an omitted earlier argument.
+    Rest {
+        name: String,
     },
 }
 
@@ -474,6 +870,10 @@ pub struct Invoke {
 pub struct CreateElement {
     pub id: String,
     pub tag: Expr,
+    /// The tag expression is a supplied React element and `props` are delegated onto it
+    /// by a documented render-delegation rule rather than by `React.createElement`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub render_delegate: bool,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub props: BTreeMap<String, Expr>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -487,6 +887,10 @@ pub struct CreateElement {
 pub struct Placeholder {
     pub id: String,
     pub reason: String,
+    /// Short renderer-facing label for the unresolved input or expression head.
+    /// The full reason remains the diagnostic text and is never re-parsed for display.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
     pub location: Location,
 }
 
@@ -503,6 +907,16 @@ pub struct DocumentStyle {
     /// Declarations effective on the document body element.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<DocumentElementStyle>,
+    /// Root font size selected by expansion for the target viewport. Renderers use this
+    /// proven value for `rem` and the initial `em`; when it is absent the root font size
+    /// is unproven and the renderer fallback must remain visibly marked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub root_font_size: Option<Length>,
+    /// Document colour scheme selected by expansion from proven root `colorScheme`
+    /// declarations. When it is absent the scheme is unproven and renderer fallbacks
+    /// must remain visibly marked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<ColorScheme>,
     /// External stylesheets declared by the document HTML. These are facts needed for
     /// resources such as web fonts; the renderer must not execute the document.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -511,6 +925,24 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// Static mount ancestor chain from the entry HTML document, ordered outermost-first
+    /// from `html` through the element passed to the UI root mount. Absent means the chain
+    /// is unproven; present entries are closed facts of the parsed document.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mount_ancestors: Vec<DocumentElementFacts>,
+}
+
+/// Static facts of one element in the entry HTML document. `classes` is the parsed class
+/// attribute as a set; `attributes` includes every static attribute, including `class`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentElementFacts {
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attributes: BTreeMap<String, String>,
+    pub location: Location,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -598,6 +1030,280 @@ pub struct DocumentElementStyle {
     pub style: Vec<StyleDeclaration>,
 }
 
+/// Shared cascade evidence for one built stylesheet. The table is data only: evaluating
+/// it is a pure consumer decision and unsupported matching features stay explicit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCascade {
+    pub version: u32,
+    /// Fixed browser-engine support baseline used to evaluate engine-dependent
+    /// `@supports` evidence. Absent in models written before this additive field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub support_baseline: Option<BuiltCssSupportBaseline>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<BuiltCssLayer>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<BuiltCssRule>,
+    /// Valid `@property` registrations. Values stay raw token text because custom
+    /// properties do not have a platform style type of their own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub registered_properties: Vec<BuiltCssRegisteredProperty>,
+    /// Interned ordered candidate-rule sets referenced by declaration cascade evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub candidate_sets: Vec<BuiltCssCandidateSet>,
+    /// Union of every unsupported selector, media or at-rule feature in the table.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_limits: Vec<String>,
+}
+
+/// Browser engine whose versioned clean-room support data proved or disproved
+/// engine-dependent CSS feature queries. Other engines are future additive states.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssSupportEngine {
+    Chromium,
+}
+
+/// Versioned support-data provenance for cascade evaluation. The data is built into
+/// the extractor; consumers never fetch or execute a browser to establish it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssSupportBaseline {
+    pub engine: BuiltCssSupportEngine,
+    pub data_version: String,
+}
+
+/// A valid CSS `@property` registration. `syntax` is the descriptor string contents,
+/// not a model type; consumers either prove the parts they support or leave the value unknown.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssRegisteredProperty {
+    pub name: String,
+    pub syntax: String,
+    pub inherits: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initial_value: Option<String>,
+    pub location: Location,
+}
+
+/// One interned ordered set of rule ids. Identical sets are stored once so declaration
+/// evidence can carry a small reference instead of repeating every rule id.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCandidateSet {
+    pub id: String,
+    pub rule_ids: Vec<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssLayer {
+    pub name: String,
+    pub order: u32,
+}
+
+/// One selector/importance participant in the built-CSS cascade. When a source rule has
+/// a selector list or mixed declaration importance, it is represented by one participant
+/// per alternative/importance group so the cascade fields remain exact.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssRule {
+    pub id: String,
+    /// Selector text exactly as written for this alternative.
+    pub selector: String,
+    pub selector_ast: CssSelectorAst,
+    /// CSS specificity as `(id, class, type)` counts.
+    pub specificity: [u32; 3],
+    /// Cascade layer name. Absent means unlayered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
+    pub source_order: u32,
+    pub important: bool,
+    /// Nested media/query conditions that all must hold.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<BuiltCssMediaCondition>,
+    /// Unsupported matching facts for this rule. Their absence can never mean certainty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_limits: Vec<String>,
+    pub declarations: Vec<BuiltCssDeclaration>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaHover {
+    None,
+    Hover,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaPointer {
+    None,
+    Coarse,
+    Fine,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MediaReducedMotion {
+    NoPreference,
+    Reduce,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssMediaCondition {
+    /// Exact media query text after `@media`, preserved for provenance.
+    pub query: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_width: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_width: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_height: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_height: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<ColorScheme>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hover: Option<MediaHover>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pointer: Option<MediaPointer>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefers_reduced_motion: Option<MediaReducedMotion>,
+    /// Media logic/features that were recognized but are not compile-time proof input.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unsupported: Vec<String>,
+}
+
+/// A small data representation of one complex selector. Compounds are in source order;
+/// `combinators[i]` connects `compounds[i]` to `compounds[i + 1]`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssSelectorAst {
+    pub compounds: Vec<CssSelectorCompound>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combinators: Vec<CssCombinator>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub parse_error: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CssCombinator {
+    Descendant,
+    Child,
+    AdjacentSibling,
+    GeneralSibling,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssSelectorCompound {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub universal: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub classes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<CssAttributeSelector>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pseudo_classes: Vec<CssPseudoClass>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssAttributeSelector {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operator: Option<CssAttributeOperator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub case_insensitive: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum CssAttributeOperator {
+    Equals,
+    Includes,
+    DashMatch,
+    Prefix,
+    Suffix,
+    Substring,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CssPseudoClass {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub argument: Option<String>,
+    /// Pseudo-elements do not style their originating element, but remain explicit data.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub element: bool,
+    /// Selector arguments for `is`, `where`, `not`, `has` and similar functional forms.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub selectors: Vec<CssSelectorAst>,
+}
+
+/// One source declaration with its longhand expansion. Values are typed where the
+/// extractor proves them locally; otherwise the raw text stays in an unresolved value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssDeclaration {
+    /// Declaration property as written in CSS, lowercase. This may be a shorthand.
+    pub css_property: String,
+    /// Important is repeated at declaration level because CSS importance is per declaration.
+    pub important: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub longhands: Vec<BuiltCssLonghand>,
+    /// Initial-value resets implied by a shorthand when a subvalue is omitted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omitted_longhand_resets: Vec<BuiltCssLonghand>,
+    pub from: StyleSource,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssLonghand {
+    pub css_property: String,
+    pub value: StyleValue,
+}
+
+/// References the interned candidate rules that can participate in one unresolved declaration.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssCascadeReference {
+    pub candidate_set_id: String,
+    pub css_property: String,
+    pub proof: BuiltCssCascadeProof,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incompleteness: Vec<BuiltCssCascadeIncompleteness>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssCascadeProof {
+    DefinitionLocalIncomplete,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BuiltCssCascadeIncompleteness {
+    OuterAncestor,
+    CallerClasses,
+    ConditionalClasses,
+    Media,
+    UnsupportedSelector,
+    UnsupportedMedia,
+    CustomProperties,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StyleDeclaration {
@@ -605,7 +1311,21 @@ pub struct StyleDeclaration {
     pub value: StyleValue,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<Condition>,
+    /// Expansion-only evidence for a value evaluated exactly from the expansion
+    /// environment. Source extraction leaves this absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<StyleDeclarationProvenance>,
+    /// Candidate built-CSS rules for a definition-local cascade proof that stayed incomplete.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cascade: Option<BuiltCssCascadeReference>,
     pub from: StyleSource,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StyleDeclarationProvenance {
+    /// The value was evaluated exactly from the expansion viewport and proven root font size.
+    Viewport,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -629,6 +1349,8 @@ pub enum StyleSyntax {
     Stylesheet,
     /// Theme objects and design-token files.
     Theme,
+    /// User-agent declarations supplied by the embedding engine rather than the project.
+    UserAgent,
 }
 
 /// Style the adapter saw but could not map onto neutral properties.
@@ -675,6 +1397,8 @@ pub enum StyleProperty {
     MaxWidth,
     MinHeight,
     MaxHeight,
+    /// Preferred width-to-height ratio, following CSS Box Sizing aspect-ratio.
+    AspectRatio,
     // Color
     Color,
     Background,
@@ -733,6 +1457,34 @@ pub enum StyleProperty {
     // Radius and border
     BorderRadius,
     BorderWidth,
+
+    // Additive schema-v1 style properties.
+    OverflowY,
+    WritingDirection,
+    BoxSizing,
+    GridTemplateColumns,
+    GridTemplateRows,
+    GridColumnStart,
+    GridColumnEnd,
+    GridColumnSpan,
+    GridRowStart,
+    GridRowEnd,
+    GridRowSpan,
+    Transform,
+    TransformOriginX,
+    TransformOriginY,
+    Isolation,
+    FontOpticalSize,
+    LineSpacing,
+    ColorScheme,
+    JustifyItems,
+    JustifySelf,
+    AlignSelf,
+    AlignContent,
+    /// Ordered background fill layers painted behind content.
+    FillLayers,
+    /// CSS appearance control for native form controls.
+    Appearance,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -760,6 +1512,20 @@ pub enum StyleValue {
     Keyword {
         value: String,
     },
+    /// Ordered grid track definitions.
+    Tracks {
+        tracks: Vec<GridTrack>,
+    },
+    /// Ordered paint-time transform operations. They do not move the layout box.
+    Transforms {
+        operations: Vec<TransformOperation>,
+    },
+    /// Ordered background fill layers in painter order: the first layer is farthest
+    /// back and the last layer is closest to the content. An empty list is an explicit
+    /// empty fill and resets earlier layers.
+    FillLayers {
+        layers: Vec<FillLayer>,
+    },
     /// A design token, with its value when the adapter resolved it.
     Token {
         token: String,
@@ -774,6 +1540,250 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One grid track in a `tracks` value.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum GridTrack {
+    Length(Length),
+    Fraction(FractionTrack),
+    Keyword(GridTrackKeyword),
+    MinMax(MinMaxTrack),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FractionTrack {
+    #[serde(serialize_with = "number")]
+    pub fr: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum GridTrackKeyword {
+    Auto,
+    MinContent,
+    MaxContent,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MinMaxTrack {
+    pub min: Box<GridTrack>,
+    pub max: Box<GridTrack>,
+}
+
+/// One ordered paint-time transform operation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum TransformOperation {
+    Translate(TranslateOperation),
+    Scale(ScaleOperation),
+    Rotate(RotateOperation),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TranslateOperation {
+    pub translate: TranslateAxes,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TranslateAxes {
+    pub x: Length,
+    pub y: Length,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScaleOperation {
+    pub scale: ScaleAxes,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScaleAxes {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RotateOperation {
+    pub rotate: RotateDegrees,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RotateDegrees {
+    #[serde(serialize_with = "number")]
+    pub degrees: f64,
+}
+
+/// One background fill layer. Geometry fields are optional because they are meaningful
+/// for image and gradient tiles but usually meaningless for a solid fill.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillLayer {
+    pub paint: FillPaint,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<FillSize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<FillPosition>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<FillRepeat>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clip: Option<FillBox>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<FillBox>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillPaint {
+    /// A uniform colour over the layer's clip area.
+    Solid { color: String },
+    /// A linear colour interpolation. `angle` is degrees clockwise from upward.
+    LinearGradient {
+        #[serde(serialize_with = "number")]
+        angle: f64,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// A radial colour interpolation around `center`.
+    RadialGradient {
+        shape: FillRadialShape,
+        extent: FillRadialExtent,
+        center: FillPosition,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// A conic colour interpolation around `center`, starting at `from_angle` degrees
+    /// clockwise from upward.
+    ConicGradient {
+        #[serde(serialize_with = "number")]
+        from_angle: f64,
+        center: FillPosition,
+        stops: Vec<FillColorStop>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        repeating: bool,
+    },
+    /// An image resource. Project assets remain source references; materialized archive
+    /// bytes use the content-addressed `asset` form.
+    Image { reference: FillImageReference },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRadialShape {
+    Circle,
+    Ellipse,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRadialExtent {
+    ClosestSide,
+    FarthestSide,
+    ClosestCorner,
+    FarthestCorner,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillImageReference {
+    /// A project-relative asset path. Readers that cannot access project bytes keep it unrendered.
+    Project { path: String },
+    /// A content-addressed archive asset `asset-<sha256>.<extension>`.
+    Asset {
+        asset: String,
+        sha256: String,
+        bytes: u64,
+    },
+    /// A remote URL declared by source. Archive rendering must not fetch it.
+    External { url: String },
+}
+
+/// One colour stop. Positions are lengths along the gradient line; percentages are
+/// proportional to that line. Missing positions participate in even distribution.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillColorStop {
+    /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
+    pub color: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<Length>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<Length>,
+}
+
+/// The tile size of one fill layer.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FillSize {
+    /// Use the paint's intrinsic size when it has one.
+    Auto,
+    /// Scale proportionally until the paint covers the positioning area.
+    Cover,
+    /// Scale proportionally until the whole paint fits inside the positioning area.
+    Contain,
+    /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
+    Explicit {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<Length>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<Length>,
+    },
+}
+
+/// A position inside the positioning area. `alignment` is the fraction of leftover free
+/// space placed before the paint (0 start, 0.5 centre, 1 end), plus an optional offset.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillPosition {
+    pub x: FillAxisPosition,
+    pub y: FillAxisPosition,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillAxisPosition {
+    #[serde(serialize_with = "number")]
+    pub alignment: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<Length>,
+}
+
+/// How one fill layer tiles on each axis.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FillRepeat {
+    pub x: FillRepeatMode,
+    pub y: FillRepeatMode,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillRepeatMode {
+    Repeat,
+    NoRepeat,
+    Space,
+    Round,
+}
+
+/// The element box used for positioning/origin or clipping.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillBox {
+    BorderBox,
+    PaddingBox,
+    ContentBox,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -792,9 +1802,16 @@ pub enum LengthUnit {
     Px,
     Rem,
     Em,
+    Ch,
+    Ex,
+    Cap,
+    Ic,
+    Lh,
+    Rlh,
     Percent,
     Pt,
     Dp,
+    Sp,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -803,6 +1820,93 @@ pub struct Length {
     #[serde(serialize_with = "number")]
     pub value: f64,
     pub unit: LengthUnit,
+}
+
+/// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
+/// none of these features; existing strict readers reject documents that carry them.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub enum ReaderFeature {
+    StyleProperty(StyleProperty),
+    SpLength,
+    FontRelativeLength,
+    TracksValue,
+    TransformsValue,
+    LayerNode,
+    ElementRole,
+    Motion,
+    BuiltCssCascade,
+    PlaceholderSubject,
+    ElementPropSources,
+    LocalProgram,
+    ExpansionEnvironment,
+}
+
+/// Reader-declared support for additive schema-v1 features.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReaderCapabilities {
+    features: BTreeSet<ReaderFeature>,
+}
+
+impl ReaderCapabilities {
+    /// The strict base-v1 feature set: none of the additive features.
+    pub fn base() -> Self {
+        Self::default()
+    }
+
+    /// Every additive feature known to this crate.
+    pub fn current() -> Self {
+        let mut capabilities = Self::base();
+        for feature in [
+            ReaderFeature::StyleProperty(StyleProperty::OverflowY),
+            ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
+            ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
+            ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+            ReaderFeature::StyleProperty(StyleProperty::GridTemplateRows),
+            ReaderFeature::StyleProperty(StyleProperty::GridColumnStart),
+            ReaderFeature::StyleProperty(StyleProperty::GridColumnEnd),
+            ReaderFeature::StyleProperty(StyleProperty::GridColumnSpan),
+            ReaderFeature::StyleProperty(StyleProperty::GridRowStart),
+            ReaderFeature::StyleProperty(StyleProperty::GridRowEnd),
+            ReaderFeature::StyleProperty(StyleProperty::GridRowSpan),
+            ReaderFeature::StyleProperty(StyleProperty::Transform),
+            ReaderFeature::StyleProperty(StyleProperty::TransformOriginX),
+            ReaderFeature::StyleProperty(StyleProperty::TransformOriginY),
+            ReaderFeature::StyleProperty(StyleProperty::Isolation),
+            ReaderFeature::StyleProperty(StyleProperty::FontOpticalSize),
+            ReaderFeature::StyleProperty(StyleProperty::LineSpacing),
+            ReaderFeature::StyleProperty(StyleProperty::ColorScheme),
+            ReaderFeature::StyleProperty(StyleProperty::JustifyItems),
+            ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
+            ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+            ReaderFeature::StyleProperty(StyleProperty::FillLayers),
+            ReaderFeature::SpLength,
+            ReaderFeature::FontRelativeLength,
+            ReaderFeature::TracksValue,
+            ReaderFeature::TransformsValue,
+            ReaderFeature::LayerNode,
+            ReaderFeature::ElementRole,
+            ReaderFeature::Motion,
+            ReaderFeature::BuiltCssCascade,
+            ReaderFeature::PlaceholderSubject,
+            ReaderFeature::ElementPropSources,
+            ReaderFeature::LocalProgram,
+            ReaderFeature::ExpansionEnvironment,
+        ] {
+            capabilities.features.insert(feature);
+        }
+        capabilities
+    }
+
+    /// Returns this set with one additional declared feature.
+    pub fn with_feature(mut self, feature: ReaderFeature) -> Self {
+        self.features.insert(feature);
+        self
+    }
+
+    pub fn supports(&self, feature: ReaderFeature) -> bool {
+        self.features.contains(&feature)
+    }
 }
 
 /// When a declaration applies. All present fields must hold.
@@ -838,6 +1942,78 @@ pub enum Interaction {
 pub enum ColorScheme {
     Light,
     Dark,
+}
+
+/// A declared motion item. `from` and `to` are endpoints of one style property; playback
+/// supplies clocks, gesture samples and scroll progress.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Motion {
+    pub id: String,
+    /// Existing node whose property changes.
+    pub target: String,
+    pub property: StyleProperty,
+    pub trigger: MotionTrigger,
+    pub from: StyleValue,
+    pub to: StyleValue,
+    #[serde(serialize_with = "number")]
+    pub duration_ms: f64,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub delay_ms: Option<f64>,
+    pub easing: MotionEasing,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub iterations: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reduced_motion: Option<ReducedMotion>,
+    pub location: Location,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum MotionTrigger {
+    State { condition: Condition },
+    Presence { phase: PresencePhase },
+    Gesture,
+    Scroll,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PresencePhase {
+    Enter,
+    Exit,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", deny_unknown_fields)]
+pub enum MotionEasing {
+    #[serde(rename = "linear")]
+    Linear,
+    #[serde(rename = "ease")]
+    Ease,
+    #[serde(rename = "ease-in")]
+    EaseIn,
+    #[serde(rename = "ease-out")]
+    EaseOut,
+    #[serde(rename = "ease-in-out")]
+    EaseInOut,
+    #[serde(rename = "cubicBezier")]
+    CubicBezier { points: [f64; 4] },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ReducedMotion {
+    None,
+    Replacement { value: StyleValue },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -940,6 +2116,16 @@ pub struct Diagnostic {
 
 /// Writes whole numbers without a fraction (`600`, not `600.0`) so the canonical text
 /// matches what other JSON writers produce.
+fn optional_number<S: serde::Serializer>(
+    value: &Option<f64>,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    match value {
+        Some(value) => number(value, serializer),
+        None => serializer.serialize_none(),
+    }
+}
+
 fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
     const EXACT: f64 = 9_007_199_254_740_992.0;
     if value.fract() == 0.0 && value.abs() < EXACT {
@@ -952,8 +2138,19 @@ fn number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::
 }
 
 impl SourceModel {
-    /// Parses and validates a model document.
+    /// Parses and validates a model document for a reader that supports every v1 addition
+    /// known to this crate.
     pub fn from_json(text: &str) -> Result<Self, Vec<ModelError>> {
+        Self::from_json_with_capabilities(text, &ReaderCapabilities::current())
+    }
+
+    /// Parses and validates a model document, then rejects additive v1 features the reader
+    /// did not declare. Readers built before an addition already reject it through strict
+    /// deserialization; this negotiation gives newer readers the same explicit boundary.
+    pub fn from_json_with_capabilities(
+        text: &str,
+        capabilities: &ReaderCapabilities,
+    ) -> Result<Self, Vec<ModelError>> {
         let model: Self = serde_json::from_str(text).map_err(|error| {
             vec![ModelError {
                 pointer: String::new(),
@@ -961,7 +2158,21 @@ impl SourceModel {
             }]
         })?;
         validate(&model)?;
+        model.validate_reader_capabilities(capabilities)?;
         Ok(model)
+    }
+
+    /// Additive v1 features this document uses.
+    pub fn required_features(&self) -> BTreeSet<ReaderFeature> {
+        validate::required_features(self)
+    }
+
+    /// Checks whether this reader declared every additive feature used by the document.
+    pub fn validate_reader_capabilities(
+        &self,
+        capabilities: &ReaderCapabilities,
+    ) -> Result<(), Vec<ModelError>> {
+        validate::validate_reader_capabilities(self, capabilities)
     }
 
     /// Canonical JSON text: two-space indentation and a trailing newline.
@@ -1033,6 +2244,7 @@ impl Node {
         match self {
             Self::Fragment(node) => &node.id,
             Self::Element(node) => &node.id,
+            Self::Layer(node) => &node.id,
             Self::Instance(node) => &node.id,
             Self::Text(node) => &node.id,
             Self::Branch(node) => &node.id,
@@ -1049,6 +2261,7 @@ impl Node {
         match self {
             Self::Fragment(node) => &node.location,
             Self::Element(node) => &node.location,
+            Self::Layer(node) => &node.location,
             Self::Instance(node) => &node.location,
             Self::Text(node) => &node.location,
             Self::Branch(node) => &node.location,
@@ -1066,11 +2279,31 @@ impl Node {
         match self {
             Self::Fragment(node) => node.children.iter().collect(),
             Self::Element(node) => node.children.iter().collect(),
+            Self::Layer(node) => node.children.iter().collect(),
             Self::Instance(node) => node.children.iter().collect(),
             Self::List(node) => node.children.iter().collect(),
             Self::Branch(node) => node.arms.iter().flat_map(|arm| &arm.children).collect(),
             Self::RenderFunction(node) => node.children.iter().collect(),
             Self::CreateElement(node) => node.children.iter().collect(),
+            Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+
+    /// Mutable direct child nodes, including every branch arm.
+    pub fn children_mut(&mut self) -> Vec<&mut Node> {
+        match self {
+            Self::Fragment(node) => node.children.iter_mut().collect(),
+            Self::Element(node) => node.children.iter_mut().collect(),
+            Self::Layer(node) => node.children.iter_mut().collect(),
+            Self::Instance(node) => node.children.iter_mut().collect(),
+            Self::List(node) => node.children.iter_mut().collect(),
+            Self::Branch(node) => node
+                .arms
+                .iter_mut()
+                .flat_map(|arm| &mut arm.children)
+                .collect(),
+            Self::RenderFunction(node) => node.children.iter_mut().collect(),
+            Self::CreateElement(node) => node.children.iter_mut().collect(),
             Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
         }
     }

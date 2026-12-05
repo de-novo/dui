@@ -1,0 +1,5 @@
+# RFC: 컴파일러 우선 TypeScript 추출
+
+[English](../en/rfc-compiler-first-typescript.md) | [简体中文](../zh-CN/rfc-compiler-first-typescript.md) | 한국어
+
+> **오래됨/번역되지 않음**: 새로운 영어 RFC 초안이다. 한국어 번역은 아직 없으므로 [영어판](../en/rfc-compiler-first-typescript.md)이 기준이다.

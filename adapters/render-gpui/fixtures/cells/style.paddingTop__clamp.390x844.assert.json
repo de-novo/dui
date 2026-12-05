@@ -1,0 +1,30 @@
+{
+  "width": 780,
+  "height": 1688,
+  "samples": [
+    {
+      "x": 44,
+      "y": 39,
+      "rgb": "#ffffff",
+      "tolerance": 2
+    },
+    {
+      "x": 44,
+      "y": 40,
+      "rgb": "#2563eb",
+      "tolerance": 2
+    },
+    {
+      "x": 44,
+      "y": 135,
+      "rgb": "#2563eb",
+      "tolerance": 2
+    },
+    {
+      "x": 44,
+      "y": 136,
+      "rgb": "#123456",
+      "tolerance": 2
+    }
+  ]
+}

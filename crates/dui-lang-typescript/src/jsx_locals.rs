@@ -1,7 +1,7 @@
 //! Function-local immutable JSX and fragment constants.
 //!
-//! A `const` initializer that is a JSX element, a fragment, or a chain of such
-//! consts is source structure. A use in a JSX expression or a conditional render
+//! A `const` initializer that is a JSX element, a fragment, a conditional whose
+//! arms are JSX, or a chain of such consts is source structure. A use in a JSX expression or a conditional render
 //! arm lowers that initializer through the ordinary element path, so outlets,
 //! locations, and per-use node ids stay the same as inline JSX. Functions are
 //! not called. A mutable binding, a use before the declaration, a same-block
@@ -37,31 +37,21 @@ pub(crate) fn declaration_is_proven_jsx(file: &File, declarator: Ast<'_>) -> boo
         return false;
     };
     let value = unwrap_expr(value);
-    if !is_jsx(value) && value.kind() != "identifier" {
+    if !is_jsx(value) && !matches!(value.kind(), "identifier" | "ternary_expression") {
         return false;
     }
-    proven_chain(file, declarator).is_some()
+    proven_chain(file, declarator).is_some() || {
+        let mut chain = Vec::new();
+        conditional_chain(file, declarator, &mut chain).is_some()
+            && validate_chain(file, &chain).is_some()
+    }
 }
 
 /// One function index, built only after a bounded walk already reached JSX.
 fn proven_chain<'a>(file: &File, declarator: Ast<'a>) -> Option<Ast<'a>> {
     let mut chain = Vec::new();
     let jsx = jsx_chain(file, declarator, &mut chain)?;
-    let function = enclosing_function(*chain.first()?)?;
-    let index = local_index(file, function);
-    for item in &chain {
-        let owner = enclosing_function(*item)?;
-        let item_name = file.text(field(*item, "name")?);
-        let holds = if owner.id() == function.id() {
-            proof_holds(file, &index, owner, *item, item_name)
-        } else {
-            let nested = local_index(file, owner);
-            proof_holds(file, &nested, owner, *item, item_name)
-        };
-        if !holds {
-            return None;
-        }
-    }
+    validate_chain(file, &chain)?;
     Some(jsx)
 }
 
@@ -89,6 +79,91 @@ fn jsx_chain<'a>(file: &File, declarator: Ast<'a>, chain: &mut Vec<Ast<'a>>) -> 
     }
     match visible_const(file, value, file.text(value)) {
         Some(next) => jsx_chain(file, next, chain),
+        None => {
+            chain.truncate(mark);
+            None
+        }
+    }
+}
+
+fn validate_chain<'a>(file: &File, chain: &[Ast<'a>]) -> Option<()> {
+    let function = enclosing_function(*chain.first()?)?;
+    let index = local_index(file, function);
+    for item in chain {
+        let owner = enclosing_function(*item)?;
+        let item_name = file.text(field(*item, "name")?);
+        let holds = if owner.id() == function.id() {
+            proof_holds(file, &index, owner, *item, item_name)
+        } else {
+            let nested = local_index(file, owner);
+            proof_holds(file, &nested, owner, *item, item_name)
+        };
+        if !holds {
+            return None;
+        }
+    }
+    Some(())
+}
+
+/// JSX selected by a local conditional const, when `reference` is an identifier.
+/// `None` arms represent source-proven nullish/no-render arms.
+pub(crate) fn proven_conditional_jsx_at_use<'a>(
+    file: &File,
+    reference: Ast<'a>,
+) -> Option<(Ast<'a>, Option<Ast<'a>>, Option<Ast<'a>>)> {
+    let reference = unwrap_expr(reference);
+    if reference.kind() != "identifier" {
+        return None;
+    }
+    let declarator = visible_const(file, reference, file.text(reference))?;
+    let mut chain = Vec::new();
+    let conditional = conditional_chain(file, declarator, &mut chain)?;
+    validate_chain(file, &chain)?;
+    Some(conditional)
+}
+
+fn conditional_chain<'a>(
+    file: &File,
+    declarator: Ast<'a>,
+    chain: &mut Vec<Ast<'a>>,
+) -> Option<(Ast<'a>, Option<Ast<'a>>, Option<Ast<'a>>)> {
+    if chain.len() >= MAX_DEPTH || chain.iter().any(|item| item.id() == declarator.id()) {
+        return None;
+    }
+    if !is_const_declarator(declarator) {
+        return None;
+    }
+    let name = field(declarator, "name")?;
+    if name.kind() != "identifier" {
+        return None;
+    }
+    let value = unwrap_expr(field(declarator, "value")?);
+    let mark = chain.len();
+    chain.push(declarator);
+    if value.kind() == "ternary_expression" {
+        let arm = |node: Option<Ast<'a>>| {
+            let node = unwrap_expr(node?);
+            if is_jsx(node) {
+                Some(Some(node))
+            } else if matches!(node.kind(), "null" | "undefined") {
+                Some(None)
+            } else {
+                None
+            }
+        };
+        let conditional = (
+            field(value, "condition")?,
+            arm(field(value, "consequence"))?,
+            arm(field(value, "alternative"))?,
+        );
+        return Some(conditional);
+    }
+    if value.kind() != "identifier" {
+        chain.truncate(mark);
+        return None;
+    }
+    match visible_const(file, value, file.text(value)) {
+        Some(next) => conditional_chain(file, next, chain),
         None => {
             chain.truncate(mark);
             None

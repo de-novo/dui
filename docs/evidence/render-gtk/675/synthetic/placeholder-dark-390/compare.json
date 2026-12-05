@@ -1,0 +1,116 @@
+{
+  "ok": true,
+  "threshold": 2.0,
+  "matched": 2,
+  "total": 2,
+  "webOnly": [],
+  "gtkOnly": [],
+  "worst": [
+    {
+      "id": "dui-expand/after",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.21875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/after",
+        "tag": "div",
+        "x": 0,
+        "y": 34.78125,
+        "width": 20,
+        "height": 10,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/after",
+        "x": 0.0,
+        "y": 35.0,
+        "width": 20.0,
+        "height": 10.0
+      }
+    },
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.21875
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 44.78125,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 260.0,
+        "height": 45.0
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "dui-expand/after",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.21875,
+        "width": 0.0,
+        "height": 0.0
+      },
+      "web": {
+        "id": "dui-expand/after",
+        "tag": "div",
+        "x": 0,
+        "y": 34.78125,
+        "width": 20,
+        "height": 10,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/after",
+        "x": 0.0,
+        "y": 35.0,
+        "width": 20.0,
+        "height": 10.0
+      }
+    },
+    {
+      "id": "dui-expand/root",
+      "ok": true,
+      "deltas": {
+        "x": 0.0,
+        "y": 0.0,
+        "width": 0.0,
+        "height": 0.21875
+      },
+      "web": {
+        "id": "dui-expand/root",
+        "tag": "main",
+        "x": 0,
+        "y": 0,
+        "width": 260,
+        "height": 44.78125,
+        "visible": true
+      },
+      "gtk": {
+        "id": "dui-expand/root",
+        "x": 0.0,
+        "y": 0.0,
+        "width": 260.0,
+        "height": 45.0
+      }
+    }
+  ]
+}

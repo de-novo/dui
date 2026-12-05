@@ -13,6 +13,7 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
+import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
 
 const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
@@ -303,6 +304,7 @@ function exportRunToArchive(
   fs.mkdirSync(dest, { recursive: true });
   const enriched = enrichGraph(runDir);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
+  fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(enriched)));
 
   const auditRes = spawnSync(binary, ["audit", runDir], {
     encoding: "utf8",
@@ -480,6 +482,41 @@ async function captureOssProject(
   }
 }
 
+/**
+ * The installed static demo serves its archive from `./archive` (the meta tag injected in
+ * `main`), so its first-visit facts are known only here, not in the source checkout:
+ * the viewer runs in static-archive mode and opens the first run's decoded overview.
+ * They are written as project-declared states of the installed copy's `dui.json`.
+ */
+function declareInstalledDemoState(demoDir: string, runs: Array<Record<string, unknown>>) {
+  const defaultRun = runs[0]?.key;
+  if (typeof defaultRun !== "string") return;
+  const manifestPath = path.join(demoDir, "dui.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  const states = ((manifest.sourceInputs ??= {}).states ??= {});
+  const slots = ((states.default ??= {}).slots ??= {});
+  slots["src/preview.tsx#Viewer.archive"] = { $file: `archive/${defaultRun}/overview.json` };
+  for (const slot of [
+    "src/preview.tsx#Viewer.staticDemo",
+    "src/preview.tsx#MapView.staticDemo",
+    "src/features/inspector/CommentPanel.tsx#CommentPanel.staticDemo",
+    "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail.staticDemo",
+    "src/features/diff/CaptureDiffView.tsx#CaptureDiffView.staticMode",
+  ]) {
+    slots[slot] = true;
+  }
+  // `main` passes `sourceModel` / `sourceInputs` only when the decoded overview names them.
+  // JSON has no `undefined`; in static-archive mode the viewer reads both props only by
+  // truthiness, so `null` states the same absence.
+  const overview = JSON.parse(
+    fs.readFileSync(path.join(demoDir, "archive", defaultRun, "overview.json"), "utf8"),
+  );
+  for (const prop of ["sourceModel", "sourceInputs"]) {
+    if (overview[prop] === undefined) slots[`src/preview.tsx#Viewer.${prop}`] = null;
+  }
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+}
+
 async function main() {
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
@@ -493,6 +530,7 @@ async function main() {
     env: { ...process.env, DUI_CANVAS_BASE: "./" },
   });
   fs.cpSync(path.join(root, "apps", "canvas", "dist"), demoDir, { recursive: true });
+  fs.copyFileSync(path.join(root, "apps", "canvas", "dui.json"), path.join(demoDir, "dui.json"));
 
   // Restore standard `/` canvas dist so local `cargo build` embeds normal `/` paths.
   execFileSync("npm", ["run", "build", "--prefix", path.join(root, "apps", "canvas")], {
@@ -785,6 +823,7 @@ async function main() {
     }
 
     fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
+    declareInstalledDemoState(demoDir, runs);
     console.log(
       JSON.stringify({
         status: "ok",

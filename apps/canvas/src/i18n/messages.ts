@@ -35,11 +35,15 @@ export type Messages = {
   homeLink: string;
   selectedScreenLabel: string;
   inspectScreen: string;
+  zoomIn: string;
+  zoomOut: string;
+  fitView: string;
   zoomOneToOne: string;
   mobileViewMode: string;
   openModel: string;
   approximateModel: string;
   unresolvedModelParts: (count: number) => string;
+  hideUnresolvedMarkers: string;
   invalidModel: string;
   noSavedMaps: string;
   archiveLoadFailed: string;
@@ -136,6 +140,19 @@ export type Messages = {
   noImage: string;
   imageUnavailable: string;
   stateUnavailable: string;
+  sourceStateLabel: string;
+  sourceStateSearchLabel: string;
+  sourceStateSearchPlaceholder: string;
+  sourceStateNoMatches: string;
+  sourceStateDeclaredGroup: string;
+  sourceStateCombinedGroup: string;
+  sourceStateDeclaredDefault: string;
+  sourceStateFirstVisit: string;
+  sourceStateDeclaredState: string;
+  sourceStateMockProvenance: string;
+  sourceStateMockNoProvenance: string;
+  sourceStateMeasuredProvenance: string;
+  sourceStateMeasuredNoProvenance: string;
   noCaptureAtWidth: string;
   verified: string;
   unverified: string;
@@ -249,11 +266,15 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "Back to dui.sh",
     selectedScreenLabel: "Selected",
     inspectScreen: "Inspect screen",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    fitView: "Fit view",
     zoomOneToOne: "Zoom to 1:1 actual capture size",
     mobileViewMode: "Mobile view mode",
     openModel: "Open source model",
     approximateModel: "Approximate model",
     unresolvedModelParts: (count) => `${count} unresolved model parts`,
+    hideUnresolvedMarkers: "Hide unresolved markers",
     invalidModel: "Could not read this schema-v1 model.",
     noSavedMaps: "No saved screen maps.",
     archiveLoadFailed: "Could not load the archive.",
@@ -359,6 +380,19 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "No image",
     imageUnavailable: "Image unavailable",
     stateUnavailable: "State unavailable",
+    sourceStateLabel: "State",
+    sourceStateSearchLabel: "Search states",
+    sourceStateSearchPlaceholder: "Search states or inputs…",
+    sourceStateNoMatches: "No states match.",
+    sourceStateDeclaredGroup: "Declared",
+    sourceStateCombinedGroup: "Combined mock inputs",
+    sourceStateDeclaredDefault: "Declared default · includes first-visit values",
+    sourceStateFirstVisit: "First-visit default",
+    sourceStateDeclaredState: "Declared state",
+    sourceStateMockProvenance: "Type-derived mock provenance",
+    sourceStateMockNoProvenance: "Mock state; no provenance was recorded.",
+    sourceStateMeasuredProvenance: "Runtime-measurement state provenance",
+    sourceStateMeasuredNoProvenance: "Measured state; no provenance was recorded.",
     noCaptureAtWidth: "No capture at this width",
     verified: "Verified",
     unverified: "Unverified",
@@ -486,11 +520,15 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "返回 dui.sh",
     selectedScreenLabel: "已选择",
     inspectScreen: "检查界面",
+    zoomIn: "放大",
+    zoomOut: "缩小",
+    fitView: "适应视图",
     zoomOneToOne: "缩放到 1:1 实际捕获尺寸",
     mobileViewMode: "移动端视图模式",
     openModel: "打开源模型",
     approximateModel: "近似模型",
     unresolvedModelParts: (count) => `${count} 处模型内容未解析`,
+    hideUnresolvedMarkers: "隐藏未解析标记",
     invalidModel: "无法读取此版本 1 模型。",
     noSavedMaps: "暂无已保存的界面地图。",
     archiveLoadFailed: "无法加载归档数据。",
@@ -589,6 +627,19 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "无图像",
     imageUnavailable: "图像不可用",
     stateUnavailable: "状态不可用",
+    sourceStateLabel: "状态",
+    sourceStateSearchLabel: "搜索状态",
+    sourceStateSearchPlaceholder: "搜索状态或输入…",
+    sourceStateNoMatches: "没有匹配的状态。",
+    sourceStateDeclaredGroup: "已声明",
+    sourceStateCombinedGroup: "组合模拟输入",
+    sourceStateDeclaredDefault: "声明的默认值 · 包含首次访问值",
+    sourceStateFirstVisit: "首次访问默认值",
+    sourceStateDeclaredState: "已声明状态",
+    sourceStateMockProvenance: "类型派生模拟值的来源",
+    sourceStateMeasuredProvenance: "运行时测量状态来源",
+    sourceStateMeasuredNoProvenance: "测量状态；未记录来源。",
+    sourceStateMockNoProvenance: "模拟状态；未记录来源。",
     noCaptureAtWidth: "此宽度暂无截图",
     verified: "已验证",
     unverified: "未验证",
@@ -709,11 +760,15 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     homeLink: "dui.sh로 돌아가기",
     selectedScreenLabel: "선택됨",
     inspectScreen: "화면 검사",
+    zoomIn: "확대",
+    zoomOut: "축소",
+    fitView: "화면에 맞추기",
     zoomOneToOne: "1:1 실제 캡처 크기로 확대",
     mobileViewMode: "모바일 보기 모드",
     openModel: "소스 모델 열기",
     approximateModel: "근사 모델",
     unresolvedModelParts: (count) => `해석되지 않은 모델 요소 ${count}개`,
+    hideUnresolvedMarkers: "미해결 표시 숨기기",
     invalidModel: "스키마 v1 모델을 읽을 수 없습니다.",
     noSavedMaps: "저장된 화면 지도가 없습니다.",
     archiveLoadFailed: "아카이브를 불러올 수 없습니다.",
@@ -815,6 +870,19 @@ export const MESSAGES: Record<UiLocale, Messages> = {
     noImage: "이미지 없음",
     imageUnavailable: "이미지 없음",
     stateUnavailable: "상태 없음",
+    sourceStateLabel: "상태",
+    sourceStateSearchLabel: "상태 검색",
+    sourceStateSearchPlaceholder: "상태 또는 입력 검색…",
+    sourceStateNoMatches: "일치하는 상태가 없습니다.",
+    sourceStateDeclaredGroup: "선언됨",
+    sourceStateCombinedGroup: "결합된 모의 입력",
+    sourceStateDeclaredDefault: "선언된 기본값 · 첫 방문 값 포함",
+    sourceStateFirstVisit: "첫 방문 기본값",
+    sourceStateDeclaredState: "선언된 상태",
+    sourceStateMockProvenance: "타입 유도 모의 값 출처",
+    sourceStateMeasuredProvenance: "런타임 측정 상태 출처",
+    sourceStateMeasuredNoProvenance: "측정 상태. 출처가 기록되지 않았습니다.",
+    sourceStateMockNoProvenance: "모의 상태이지만 출처가 기록되지 않았습니다.",
     noCaptureAtWidth: "이 폭의 캡처가 없습니다",
     verified: "검증됨",
     unverified: "미검증",

@@ -1,0 +1,575 @@
+[
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "boxShadow",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "keyword",
+   "value": "0px 0px #00000000, 0px 0px #00000000, 0px 0px #00000000, 0px 0px #00000000, 0px 8px 24px #0000003d"
+  },
+  "winningRule": "box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)",
+  "winningSelector": ".shadow-overlay",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 44614,
+   "start": 44613,
+   "end": 44746
+  },
+  "customPropertyChain": [
+   "--tw-inset-shadow → universal Tailwind reset 0 0 #0000 (registration/reset-indifferent initial)",
+   "--tw-inset-ring-shadow → universal Tailwind reset 0 0 #0000",
+   "--tw-ring-offset-shadow → universal Tailwind reset 0 0 #0000",
+   "--tw-ring-shadow → universal Tailwind reset 0 0 #0000",
+   "--tw-shadow → .shadow-overlay declaration var(--overlay-shadow)",
+   "--overlay-shadow → :root,.dark declaration 0 8px 24px oklch(0% 0 0/.24)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "background",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "background-color:var(--popover)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#151516"
+  },
+  "winningRule": "background-color:var(--popover)",
+  "winningSelector": ".bg-popover",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 31777,
+   "start": 31776,
+   "end": 31807
+  },
+  "customPropertyChain": [
+   "--popover → var(--card)",
+   "--card → oklch(19.5% .003 286)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "color",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "color:var(--foreground)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#eeeef0"
+  },
+  "winningRule": "color:var(--foreground)",
+  "winningSelector": ".text-foreground,.text-foreground\\/35",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 40730,
+   "start": 40729,
+   "end": 40752
+  },
+  "customPropertyChain": [
+   "--foreground → oklch(95% .003 286)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "borderColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-color:var(--border)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffff17"
+  },
+  "winningRule": "border-color:var(--border)",
+  "winningSelector": ".border-\\[var\\(--border\\)\\],.border-border",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 28961,
+   "start": 28960,
+   "end": 28986
+  },
+  "customPropertyChain": [
+   "--border → oklch(100% 0 0/.09)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "borderTopColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-color:var(--border)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffff17"
+  },
+  "winningRule": "border-color:var(--border)",
+  "winningSelector": ".border-\\[var\\(--border\\)\\],.border-border",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 28961,
+   "start": 28960,
+   "end": 28986
+  },
+  "customPropertyChain": [
+   "--border → oklch(100% 0 0/.09)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "src/routes/login-card.tsx#Mark@0.0",
+  "component": "src/routes/login-card.tsx#Mark",
+  "property": "width",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "width:var(--login-mark);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "length",
+   "value": 22,
+   "unit": "px"
+  },
+  "winningRule": "width:var(--login-mark);",
+  "winningSelector": ".size-\\(--login-mark\\)",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 12773,
+   "start": 12772,
+   "end": 12796
+  },
+  "customPropertyChain": [
+   "--login-mark → 22px"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "src/routes/login-card.tsx#Mark@0.0",
+  "component": "src/routes/login-card.tsx#Mark",
+  "property": "height",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "height:var(--login-mark)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "length",
+   "value": 22,
+   "unit": "px"
+  },
+  "winningRule": "height:var(--login-mark)",
+  "winningSelector": ".size-\\(--login-mark\\)",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 12797,
+   "start": 12796,
+   "end": 12820
+  },
+  "customPropertyChain": [
+   "--login-mark → 22px"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "borderBottomColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-color:var(--border)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffff17"
+  },
+  "winningRule": "border-color:var(--border)",
+  "winningSelector": ".border-\\[var\\(--border\\)\\],.border-border",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 28961,
+   "start": 28960,
+   "end": 28986
+  },
+  "customPropertyChain": [
+   "--border → oklch(100% 0 0/.09)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "borderLeftColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-color:var(--border)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffff17"
+  },
+  "winningRule": "border-color:var(--border)",
+  "winningSelector": ".border-\\[var\\(--border\\)\\],.border-border",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 28961,
+   "start": 28960,
+   "end": 28986
+  },
+  "customPropertyChain": [
+   "--border → oklch(100% 0 0/.09)"
+  ]
+ },
+ {
+  "project": "obora",
+  "node": "packages/ui/src/command.tsx#Command@0",
+  "component": "packages/ui/src/command.tsx#Command",
+  "property": "borderRightColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-color:var(--border)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffff17"
+  },
+  "winningRule": "border-color:var(--border)",
+  "winningSelector": ".border-\\[var\\(--border\\)\\],.border-border",
+  "source": {
+   "file": "apps/obora-web/dist/client/assets/index-caSR4lh2.css",
+   "line": 1,
+   "column": 28961,
+   "start": 28960,
+   "end": 28986
+  },
+  "customPropertyChain": [
+   "--border → oklch(100% 0 0/.09)"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView@0.0",
+  "component": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView",
+  "property": "boxShadow",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "box-shadow:inset 0 1px var(--glass-rim), var(--glass-shadow)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "keyword",
+   "value": "inset 0px 1px #ffffffeb, 0px 8px 28px #1818181a"
+  },
+  "winningRule": "box-shadow:inset 0 1px var(--glass-rim), var(--glass-shadow)",
+  "winningSelector": ".glass-panel",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 21977,
+   "start": 22042,
+   "end": 22102
+  },
+  "customPropertyChain": [
+   "--glass-rim → #ffffffeb",
+   "--glass-shadow → 0 8px 28px #1818181a"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView@0.0",
+  "component": "src/features/diff/CaptureDiffView.tsx#CaptureDiffView",
+  "property": "background",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "background:var(--glass);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#ffffffe0"
+  },
+  "winningRule": "background:var(--glass);",
+  "winningSelector": ".glass-panel",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 21778,
+   "start": 21843,
+   "end": 21867
+  },
+  "customPropertyChain": [
+   "--glass → #ffffffe0"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations@0.final",
+  "component": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations",
+  "property": "color",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "color:var(--muted-foreground)",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#565656"
+  },
+  "winningRule": "color:var(--muted-foreground)",
+  "winningSelector": ".readonly-disclosure",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 40135,
+   "start": 40200,
+   "end": 40229
+  },
+  "customPropertyChain": [
+   "--muted-foreground → #565656"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel@0.1.0.0.1",
+  "component": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel",
+  "property": "borderColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border:1px dashed var(--border);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#d4d4d4"
+  },
+  "winningRule": "border:1px dashed var(--border);",
+  "winningSelector": ".source-preview-schematic",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 69819,
+   "start": 69884,
+   "end": 69916
+  },
+  "customPropertyChain": [
+   "--border → #d4d4d4"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations@0.final.0",
+  "component": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations",
+  "property": "paddingTop",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "var(--space-1) 0",
+   "reason": "Unsupported CSS value"
+  },
+  "after": {
+   "kind": "length",
+   "value": 0.25,
+   "unit": "rem"
+  },
+  "winningRule": "padding:var(--space-1) 0",
+  "winningSelector": ".readonly-disclosure summary",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 40209,
+   "start": 40274,
+   "end": 40298
+  },
+  "customPropertyChain": [
+   "--space-1 → .25rem"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel@0",
+  "component": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel",
+  "property": "borderTopColor",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-top:1px solid var(--glass-line);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "color",
+   "value": "#19191924"
+  },
+  "winningRule": "border-top:1px solid var(--glass-line);",
+  "winningSelector": ".inspector-section",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 33360,
+   "start": 33425,
+   "end": 33464
+  },
+  "customPropertyChain": [
+   "--glass-line → #19191924"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations@0.final.0",
+  "component": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations",
+  "property": "paddingBottom",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "var(--space-1) 0",
+   "reason": "Unsupported CSS value"
+  },
+  "after": {
+   "kind": "length",
+   "value": 0.25,
+   "unit": "rem"
+  },
+  "winningRule": "padding:var(--space-1) 0",
+  "winningSelector": ".readonly-disclosure summary",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 40209,
+   "start": 40274,
+   "end": 40298
+  },
+  "customPropertyChain": [
+   "--space-1 → .25rem"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel@0",
+  "component": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel",
+  "property": "borderTopWidth",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border-top:1px solid var(--glass-line);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "length",
+   "value": 1,
+   "unit": "px"
+  },
+  "winningRule": "border-top:1px solid var(--glass-line);",
+  "winningSelector": ".inspector-section",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 33360,
+   "start": 33425,
+   "end": 33464
+  },
+  "customPropertyChain": [
+   "--glass-line → #19191924"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel@0.1.0.0.1",
+  "component": "src/components/SourcePreviewPanel.tsx#SourcePreviewPanel",
+  "property": "borderStyle",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "border:1px dashed var(--border);",
+   "reason": "Cannot determine style value from built CSS"
+  },
+  "after": {
+   "kind": "keyword",
+   "value": "dashed"
+  },
+  "winningRule": "border:1px dashed var(--border);",
+  "winningSelector": ".source-preview-schematic",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 69819,
+   "start": 69884,
+   "end": 69916
+  },
+  "customPropertyChain": [
+   "--border → #d4d4d4"
+  ]
+ },
+ {
+  "project": "demo",
+  "node": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations@0.final.0",
+  "component": "src/components/NativeSourceEvidence.tsx#DiscoveryLimitations",
+  "property": "paddingEnd",
+  "when": null,
+  "before": {
+   "kind": "unresolved",
+   "text": "var(--space-1) 0",
+   "reason": "Unsupported CSS value"
+  },
+  "after": {
+   "kind": "length",
+   "value": 0,
+   "unit": "px"
+  },
+  "winningRule": "padding:var(--space-1) 0",
+  "winningSelector": ".readonly-disclosure summary",
+  "source": {
+   "file": "dist/assets/index-DLoF4Alo.css",
+   "line": 2,
+   "column": 40209,
+   "start": 40274,
+   "end": 40298
+  },
+  "customPropertyChain": [
+   "--space-1 → .25rem"
+  ]
+ }
+]

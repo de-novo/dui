@@ -1,10 +1,18 @@
 # dui 소스 모델
 
+> ⚠️ 이 번역은 최신이 아닐 수 있다. [영어 원문](../en/source-model.md)을 기준으로 본다.
+
 [English](../en/source-model.md) | [简体中文](../zh-CN/source-model.md) | 한국어
 
-> 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.
+> 이 문서는 [영어 원문](../en/source-model.md)의 한국어 번역이 및 계층 배경 채움 `fillLayers`와 유계 순수 식 `function`/`call`/`builtin`과 정적 리소스 `staticAsset`, 파일 지원 상태, 렌더 범위 객체 리터럴이다. 내용이 다르면 영어가 기준이다. 또한 정적 HTML 문서 스크립트 실행과 boot-data 면제 분류는 동기화되지 않았다.
 
-> 참고: 이 문서에는 아직 영어판의 프로덕션 글꼴 리소스 추출, 원격 글꼴 실체화, 라이선스 증거 및 문서 루트 글꼴 클래스 추가 내용과 정적 HTML 어댑터·로컬 이미지 리소스 추가 내용이 반영되어 있지 않다.
+> 참고: 이 문서에는 아직 영어판의 `dui expand --execute`, 브라우저리스 실행 샌드박스 계약, 실행 출처 신뢰 라벨, `execution-failed` 폴백 표시가 반영되어 있지 않으며 영어판의 프로덕션 글꼴 리소스 추출, 원격 글꼴 실체화, 라이선스 증거 및 문서 루트 글꼴 클래스 추가 내용과 정적 HTML 어댑터·로컬 이미지 리소스 추가 내용이 반영되어 있지 않으며 규칙 기반 기본 런타임 입력 상태, built CSS 캐스케이드 후보 표와 선언별 후보 참조 및 인스턴스별 캐스케이드 결정, 문서 루트 글꼴 크기 증명, 확장된 `rootFontSize`, 확장된 `documentStyle.colorScheme`, `colorScheme` 스타일 속성 추가 내용도 반영되어 있지 않으며, 타입 유도 mock 입력 상태와 확장된 `mockValues` 증거, 확장된 요소 `classEvidence` 삼값 클래스 증거와 호출자 클래스 출처, 레지스트리 설치 패키지의 정적 데이터/버전화된 렌더링 위임 규칙, 버전화된 레지스트리 클래스 헬퍼 평가, 프로젝트 로컬 클래스 헬퍼 조합과 `extendTailwindMerge` 테마 추출, SVG/런타임 레이아웃 규칙도 반영되어 있지 않으며 뷰포트 미디어 쿼리/크기 호스트 읽기, 확장된 `viewportValues` 증거와 외부 저장소 첫 방문 스냅샷도 반영되어 있지 않으며 zustand 버전화 첫 방문 증명, 화면별 결정적 결합 mock 상태, declared > default > mock 우선순위, 요소 측정 런타임 값의 유한 영역 제어 상태, 첫 렌더 측정 기본값과 measured 출처 표시도 반영되어 있지 않으며 구조화된 null/undefined 비교와 모듈 수준 첫 방문 함수 평가, `justifyItems`, `justifySelf`, `alignSelf`, `alignContent` 속성과 스키마 확장 규칙 및 플랫폼별 대응표, 확장 placeholder의 선택적 `subject` 짧은 라벨과 색상 scheme 인식 그리기 정책도 반영되어 있지 않으며, 뷰포트 길이의 정확한 확장 뷰포트 평가와 선언별 `provenance: "viewport"` 증거도 반영되어 있지 않으며, built CSS `@property` 등록 표와 단순 `box-shadow` 목록 정규화 및 유계 로컬 mutation `program` 문 표현도 아직 반영되어 있지 않으며 유계 정규식 `regexTest`와 `appearance` 스타일 속성, Base UI Dialog의 버전화된 컴포넌트 상태 규칙, 첫 방문 캐스케이드 증명, 형제 결합자, autofocus 초점 증명, `font` 약칭 CSS-wide 키워드 분해와 상속 텍스트 값 해석, 다중 항목 배열 mock의 항목별 구분 값 규칙도 반영되어 있지 않으며, built CSS 의사 요소 주체 후보 제외와 버전화된 Chromium `@supports` 기준 평가와 폼 컨트롤 `appearance`의 플랫폼 매핑, 그리고 미해결 텍스트 표시 위치의 플랫폼 중립 규칙과 첫 방문 언어/외부 리소스 가용성 환경 사실도 반영되어 있지 않다; 또한 일회성 정적 JSON 읽기의 settled firstVisit 데이터, 정적 meta 증거, `number.toFixed`, 순수 함수 스칼라 invoke 결과는 아직 동기화되지 않았습니다. 또한 리소스 요소 load/error Promise 체인이 콜백 prop/ref를 거쳐 부모 setState에 이르는 유계 settled firstVisit 증명은 아직 동기화되지 않았습니다. 또한 설치된 패키지 JavaScript 모듈 해석, 선택적 재수출 추적, 범용 createElement/jsx 요소 구성과 패키지 컴포넌트의 유계 확장은 아직 동기화되지 않았습니다.
+
+> 또한 `--execute`의 4라운드 dui-layout 측정 브리지, 알 수 없는 측정 `NaN`/unresolved 증거와 실행 라운드 증거는 아직 동기화되지 않았습니다.
+
+> 또한 글꼴 상대 길이 단위 `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`와 `FontRelativeLength` 리더 기능은 아직 동기화되지 않았습니다.
+
+> 또한 built-CSS `transform-origin`을 `transformOriginX`/`transformOriginY`로 투영하는 인스턴스별 캐스케이드와 렌더러 의미는 아직 동기화되지 않았습니다.
 
 > 상태: 스키마 버전 1, 2026-11-27 결정 ([#353](https://github.com/de-novo/dui/issues/353)). [기본 파이프라인](roadmap.md#default-pipeline)의 1단계다. 관련 문서: [아키텍처](architecture.md) · [도메인 모델](domain-model.md) · [로드맵](roadmap.md).
 
@@ -23,7 +31,7 @@
 
 React 클래스 컴포넌트에서는 인스턴스 `render()` 메서드를 읽는다. `if` 블록에서 한 번 할당되어 반환된 JSX에 사용되는 조건부 자식을 보존한다. `componentDidMount()`에서 초기화된 리터럴 `Router({...})` 표는 그 경로가 클래스 화면에서 도달 가능한 리터럴 해시 링크에도 있을 때 해시 뷰를 식별할 수 있다. 위치는 경로 키와 링크를 가리키며, 조건부 링크는 모델에서도 조건부로 남는다. 클래스 필드 하나, 또는 생성자의 무조건 대입 하나가 닫힌 리터럴 레코드이면 그것이 초기 `state`다. `render`에서 `this.state`와 그 정적 필드를 읽으면 그 레코드를 로컬 슬롯으로 쓰고, 그 읽기에 적용된 `in`도 기록한다. 다른 초기값, 생성자의 조건부 쓰기, `this.state`의 필드나 인덱스 쓰기, 그 레코드를 만드는 객체·배열 별칭을 바꿀 수 있는 수정이나 호출, prop이나 폴백, 레코드 밖의 키는 미지로 남는다. 이후 `setState`와 오류 생명주기 갱신은 실행하지 않으며, 명시적 슬롯 덮어쓰기만 그 값을 선택한다.
 
-프로젝트 안의 단일 CSS 번들을 읽으려면 `--built-css FILE`을 지정한다. 정적 HTML 요소에서 플렉스 방향·줄바꿈·성장·정렬, 간격, 패딩과 마진, 크기와 상하한, 글자색과 배경색, 불투명도, 테두리 두께·색·반경, 글꼴 크기·줄 높이·자간을 추출한다. 지원하는 규칙은 레이어, 선택자 명시도, 선언 순서에 따라 적용하고 선택된 선언의 바이트 위치를 기록한다. 우선 적용될 수 있는 규칙의 조건이나 값을 해석할 수 없으면 미해결로 남긴다. 모델은 요소에 적용되는 선언을 기록하며, 상속값과 브라우저 기본 계산값은 이 추출 범위에서 제외한다.
+프로젝트 안에서 명시적으로 지정한 CSS 번들 하나를 읽으려면 `--built-css FILE`을 지정한다. 자동 추출은 `dist/`의 모든 `.css` 파일을 사용하고, `dist/`가 없으면 `build/`의 파일을 사용한다. 어댑터는 페이지가 적용하는 순서대로 결합한다. 먼저 빌드된 HTML에 링크된 스타일시트를 문서 순서대로 두고, 그 다음 JS chunk의 프리로드 또는 의존성 목록이 이름을 증명하는 CSS를 둔다. `.vite/manifest.json`이 있으면 그 증거도 사용한다. 파일 이름과 해시는 순서를 증명하지 않으며, 바이트가 같은 복사본은 빌드 출력이 이미 이름을 지정한 파일을 식별하는 데만 쓴다. 진단은 사용한 파일과 증명되지 않은 순서를 나열한다. 상대 순서가 증명되지 않은 파일은 같은 캐스케이드 소스 순서를 공유하므로, 다른 캐스케이드 순위가 같은 교차 파일 충돌은 승자를 지어내지 않고 미해결로 남는다. 정적 HTML 요소에서 플렉스 방향·줄바꿈·성장·정렬, 간격, 패딩과 마진, 크기와 상하한, 글자색과 배경색, 불투명도, 테두리 두께·색·반경, 글꼴 크기·줄 높이·자간을 추출한다. 지원하는 규칙은 레이어, 선택자 명시도, 선언 순서에 따라 적용하고 선택된 선언의 바이트 위치를 기록한다. 우선 적용될 수 있는 규칙의 조건이나 값을 해석할 수 없으면 미해결로 남긴다. 모델은 요소에 적용되는 선언을 기록하며, 상속값과 브라우저 기본 계산값은 이 추출 범위에서 제외한다.
 
 같은 스타일시트 읽기는 `root`와 `body` 타이포그래피 선언을 담은 선택적 최상위 `documentStyle` 컨텍스트를 추가할 수 있다. 문서에 고정된 선택자만 참여한다: `html`, `body`, `:root`, 지원하는 복합 선택자, 그리고 `html`의 직접 자식 또는 하위 요소다. `!important`, 레이어, 명시도, 소스 순서, 제공된 루트 속성이 최종 선언을 결정한다. 선택자, at-rule 또는 캐스케이드 결과를 증명할 수 없으면 추측하지 않고 선언을 명시적으로 `unresolved`로 남긴다. 문서 고정점이 없는 단독 클래스나 ID 선택자는 참여하지 않는다.
 
@@ -89,6 +97,7 @@ flowchart LR
 | `components` | `id`, `name`, `location`, `slots`, 루트 노드 하나 `root` |
 | `itemSchemas` | 컬렉션 아이템의 모양: `id`, `name`, `fields`(`name`, `type`, `optional`), `origin`, `location` |
 | `tokens` | 디자인 토큰: `id`, 쓰인 그대로의 `name`, `group`, `value`, 선택 `modes`, `syntax`, 그리고 `location` 또는 `package` |
+| `motion` | 선택 모션 항목 목록. 각 항목은 `id`, 대상 노드 `target`, 스타일 `property` 하나, `trigger`, 끝값 `from`과 `to`, `durationMs`, `easing`, 선택 `delayMs`·`iterations`·`reducedMotion`, `location`을 가진다 |
 | `edges` | 이동: `id`, 트리거 노드 `from`, `kind`, `to`, `origin`, `location` |
 | `diagnostics` | 어댑터가 보고할 그 밖의 내용: `code`, `message`, 선택 `location` |
 
@@ -187,13 +196,16 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 | 노드 `kind` | 필드 | 뜻 |
 | --- | --- | --- |
-| `element` | `tag`, `module`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
+| `element` | `tag`, `module`, 선택 `role`, `props`, `style`, `unresolvedStyle`, `children` | 플랫폼 요소, 또는 모델이 설명하지 않는 패키지(`module`)의 컴포넌트. 스타일이 된 속성은 `props`에 다시 쓰지 않는다 |
+| `layer` | `style`, `from`, `children` | 자식 하나를 감싸는 상자. 바깥 layer가 안쪽 layer보다 먼저 적용되어 padding 다음 background와 background 다음 padding 같은 modifier 순서를 보존한다 |
 | `instance` | `component`, `props`, `children` | 모델 컴포넌트의 사용. prop 이름은 대상의 `prop` 슬롯과 같다 |
 | `text` | `parts` | 리터럴과 바인딩 조각으로 된 텍스트 |
 | `branch` | `on`, `arms` | 값에 따라 달라지는 UI: `if`, `&&`, 삼항, `switch`. 각 arm에는 `when`과 `children`이 있다 |
 | `list` | `source`, `item`, `itemType`, `key`, `children` | 아이템마다 반복되는 UI. `children`은 아이템별 템플릿이다 |
 | `outlet` | `slot` | `node` 슬롯이 담은 UI 내용을 그린다 |
 | `placeholder` | `reason` | 어댑터가 매핑하지 못한 소스 |
+
+요소 `role`은 `tag`의 소스 철자와 무관한 플랫폼 중립 종류다: `container`, `text`, `image`, `button`, `textField`, `list`, `listItem`, `scroll`, `link`. 선택 필드이며 없으면 role이 선언되지 않았다는 뜻이다.
 
 모든 노드에는 `id`와 `location`이 있다. 분기 arm의 `when`은 `{"equals": <value>}`, `{"truthy": true|false}`, `"otherwise"` 중 하나다. `otherwise`는 마지막에 온다. 리뷰어가 `on`의 값이나 arm을 직접 고를 수 있으므로, `isOpen`이나 목록 개수를 바꾸면 코드를 실행하지 않고도 그림이 바뀐다.
 
@@ -223,17 +235,41 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 | | `textAlign` | `start`, `center`, `end`, `justify` |
 | Radius and border | `borderRadius`, `borderWidth` | length |
 
+추가 v1 스타일 어휘는 다음 속성을 더한다. 기존 어휘와 같이 모든 속성이 `unresolved`를 받고 `inherit`은 공통 keyword다. 속성이 없으면 "명시 없음"이며 새 기본값은 없다.
+
+| 속성 | 허용 값 | 뜻 |
+| --- | --- | --- |
+| `overflowY` | keyword: `auto`, `scroll`, `hidden`, `clip`, `visible` | 세로로 넘친 내용을 보이거나 자르거나 스크롤하는 방법 |
+| `writingDirection` | keyword: `ltr`, `rtl` | 이 요소와 자손이 시작·끝을 왼쪽에서 오른쪽 또는 오른쪽에서 왼쪽 글쓰기로 볼 방향. 없으면 부모를 따르고 루트에도 없으면 명시 없음 |
+| `boxSizing` | keyword: `content-box`, `border-box` | 너비·높이와 크기 한계를 내용 상자 또는 테두리 상자 기준으로 재는 방법 |
+| `aspectRatio` | 양수 또는 키워드 `auto` | 한 축이 자동 크기일 때 사용하는 기본 가로-세로 비율. `auto`는 대체 요소의 고유 비율을 따른다 |
+| `gridTemplateColumns`, `gridTemplateRows` | `tracks` | 열 또는 행 트랙의 순서 있는 목록 |
+| `gridColumnStart`, `gridRowStart` | 1 이상의 정수 number 또는 keyword `auto` | 자식이 놓이는 첫 그리드 줄 |
+| `gridColumnEnd`, `gridRowEnd` | 0이 아닌 정수 number 또는 keyword `auto` | 자식이 끝나는 그리드 줄. 음수는 명시적 그리드 끝 가장자리에서 거꾸로 센다 |
+| `gridColumnSpan`, `gridRowSpan` | 1 이상의 정수 number | 자식이 차지하는 그리드 트랙 수 |
+| `transform` | `transforms` | 순서 있는 페인트 시점 이동·크기·회전 연산. 레이아웃 상자는 움직이지 않는다 |
+| `transformOriginX`, `transformOriginY` | length 또는 clamp | transform의 기준점. 없으면 요소 가운데 |
+| `isolation` | keyword: `auto`, `isolate` | `isolate`이면 이 요소가 새 쌓임 그룹을 시작해 자손 `zIndex`가 그룹 밖과 섞이지 않는다 |
+| `fontOpticalSize` | length 또는 clamp, 또는 keyword `auto` | 글꼴 광학 크기 축. `auto`는 글자 크기를 따른다 |
+| `lineSpacing` | length 또는 clamp | `lineHeight`의 줄 상자 높이와 분리해 줄 사이에 더하는 추가 간격 |
+
+`direction`은 레이아웃 축(`row`, `column`, `overlay`)으로 남고 쓰기 방향을 담지 않는다. `fontFamily`는 소스의 대체 목록 텍스트를 유지한다. 앞의 글꼴부터 시도하고 일반 이름은 플랫폼 기본 글꼴을 쓰며 없는 글꼴은 스키마 타입 변경이 아니라 진단 증거다. `order`는 보이는 배치 순서만 바꾸고 읽기 순서는 바꾸지 않는다. `boxShadow`가 있으면 그것이 이기고, 다섯 개의 `shadow*` 속성은 `boxShadow`가 없을 때 한 겹의 그림자를 뜻한다.
+
 `Start`와 `end`는 글 쓰는 방향의 앞쪽과 뒤쪽이다.
 
 | 값 `kind` | 필드 |
 | --- | --- |
-| `length` | `value`와 `unit`: `px`, `rem`, `em`, `percent`, `pt`, `dp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
+| `length` | `value`와 `unit`: `px`, `rem`, `em`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax` |
 | `clamp` | 리터럴 길이 피연산자 `min`, `preferred`, `max` |
 | `color` | `value`: 소문자 sRGB `#rrggbb` 또는 `#rrggbbaa` |
 | `number` | `value` |
 | `keyword` | 속성 목록에 있는 `value` |
+| `tracks` | 비어 있지 않은 순서 있는 `tracks`. 각 트랙은 length, `{fr: number}`, keyword `auto`·`min-content`·`max-content`, 또는 트랙 두 개의 `{min, max}` 쌍이다 |
+| `transforms` | 비어 있지 않은 순서 있는 `operations`: `{translate: {x, y: length}}`, `{scale: {x, y: number}}`, `{rotate: {degrees: number}}` |
 | `token` | `token` ID, 해석했다면 최종 값 `resolved` |
 | `unresolved` | 소스 `text`와 `reason`, 그리고 선택적 타입화된 `refinement`. 모든 속성에 허용된다 |
+
+`sp`는 논리 픽셀 길이에 렌더 환경의 글자 배율을 곱한 길이다. 글자 배율은 fixture나 리뷰 환경이 주는 런타임 입력이며 없으면 1이다. 3차원 transform, 행렬, 더 풍부한 transform 문법은 `unresolved`로 남는다.
 
 뷰포트 길이와 경계가 있는 리터럴 `clamp()` 표현은 기존 `unresolved` 봉투 안에 타입화된 숫자 `refinement`와 함께 출력되므로, refinement를 모르는 v1 소비자도 기존 fallback을 유지한다. 임의 calc 표현, 경계가 없거나 리터럴이 아닌 clamp, 지원하지 않는 단위는 refinement 없이 미해결로 남는다.
 
@@ -257,20 +293,35 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 `kind`는 `link`(`<Link>`, `NavigationLink` 같은 선언적 링크), `navigate`(명령형 호출), `present`(현재 화면 위의 시트나 대화상자) 중 하나다. `to`는 `screen`, 모델의 어떤 화면에도 맞지 않는 `route` 경로, 또는 `opaque` 표현식이다. 엣지는 자신을 트리거하는 노드에서 시작한다. 엣지의 화면은 그 노드를 그리는 화면에서 정해지며, 컴포넌트 인스턴스를 거친 경우도 포함한다(`SourceModel::screen_edges`).
 
-## 9. 검증과 버전
+## 9. 모션
+
+`motion`은 선택 최상위 목록이며 다른 목록처럼 `id`로 정렬한다. 한 항목은 기존 대상 노드 하나의 스타일 속성 하나를 설명한다. `from`, `to`, 대체 `reducedMotion.value`는 그 속성이 받는 값이어야 한다. `durationMs`는 유한하고 음수가 아니며, `delayMs`는 유한하고, `iterations`이 있으면 유한한 양수다.
+
+| 필드 | 모양 |
+| --- | --- |
+| `trigger` | `{"kind":"state","condition":<condition>}`, `{"kind":"presence","phase":"enter"|"exit"}`, `{"kind":"gesture"}`, `{"kind":"scroll"}` |
+| `easing` | `{"kind":"linear"}`, `{"kind":"ease"}`, `{"kind":"ease-in"}`, `{"kind":"ease-out"}`, `{"kind":"ease-in-out"}`, `{"kind":"cubicBezier","points":[number,number,number,number]}` |
+| `reducedMotion` | `{"kind":"none"}` 또는 `{"kind":"replacement","value":<style value>}` |
+
+state 트리거는 스타일 선언과 같은 condition 모양을 쓴다. 제스처 속도, 스크롤 진행도, 애니메이션 시계는 소스 사실이 아니라 재생 입력이다. reduced-motion 대체는 선언 데이터이며 적용 여부는 런타임이 정한다.
+
+## 10. 검증과 버전
 
 JSON Schema는 모양, enum, 패턴, 필수 필드를 검사한다. Rust 리더(`SourceModel::from_json`)는 스키마로 표현할 수 없는 규칙도 검사한다:
 
 - 정렬되고 중복 없는 식별자, 컴포넌트 안에서 중복 없는 슬롯 이름;
 - 모든 위치와 import가 목록에 있는 파일을 가리킨다;
-- 모든 참조가 풀린다: 화면과 인스턴스의 컴포넌트, 인스턴스 prop, 같은 컴포넌트 안의 슬롯 읽기, 목록 안의 아이템 읽기, 아이템 스키마, 토큰, 엣지의 노드와 화면;
+- 모든 참조가 풀린다: 화면과 인스턴스의 컴포넌트, 인스턴스 prop, 같은 컴포넌트 안의 슬롯 읽기, 목록 안의 아이템 읽기, 아이템 스키마, 토큰, 엣지의 노드와 화면, 모션 대상;
+- `layer`는 자식 하나만 감싸고, 그리드 시작과 span은 1 이상의 정수이며, 모션 시간 값은 유한하고 범위 안에 있다;
 - 스타일 값이 속성에 맞고, 토큰 별칭이 순환하지 않고, `otherwise` arm이 마지막에 온다.
 
 `npm run check:source-model`은 참조 예제를 스키마로 검증하고, 잘못된 모양이 거부되는지 확인하고, 리더 테스트를 실행한다. 이 테스트는 참조 예제의 모든 위치가 fixture 소스를 가리키는지와 파일 다이제스트가 맞는지도 확인한다.
 
+리더 기능 협상은 `dui-core`에 명시되어 있다. `SourceModel::from_json`은 `ReaderCapabilities::current()`를 쓰는 `from_json_with_capabilities`와 같다. 리더는 `ReaderCapabilities`에 추가 기능을 선언한다. `ReaderCapabilities::base()`는 아무 추가 기능도 선언하지 않으며, 검증은 필드를 조용히 무시하지 않고 `unsupported additive feature` 오류를 보고한다. `SourceModel::required_features()`는 문서가 쓰는 추가 기능을 보고한다. 이것은 리더 협상일 뿐이다. 플랫폼 능력과 손실 데이터는 스키마 밖에 있고, v1 필드 경로를 가리키는 공유 rule-pack JSON 레코드에 둔다.
+
 버전 1은 추가로만 바뀐다. 이전 리더가 무시할 수 있는 새 선택 필드, 새 스타일 속성, 새 enum 값, 새 노드 종류는 버전 1에 남는다. 필드·enum 값·종류를 지우거나 이름을 바꾸거나, 선택 필드를 필수로 바꾸거나, 기존 값의 의미를 바꾸면 새 스키마 파일과 함께 `schemaVersion` 2가 되고, 그때부터 버전 1 파일과 리더는 바뀌지 않는다. `npm run check:source-model-additive`가 버전 1 스키마를 PR의 기준 브랜치와 비교해 삭제나 이름 변경이 있으면 실패한다. 리더는 모르는 버전을 거부한다.
 
-## 10. 모델 그리기
+## 11. 모델 그리기
 
 렌더러는 `dui-core`의 `SourceModel`을 읽는다. `dui-core`는 I/O가 없고 `wasm32-unknown-unknown`으로 빌드되므로 데스크톱 뷰어와 웹 캔버스가 리더 하나를 함께 쓴다. 모든 속성은 flexbox 엔진에 매핑된다. 참조 대상인 [GPUI](roadmap.md#default-pipeline)는 아래와 같이 매핑한다. 이렇게 그린 카드에는 근사 표시가 붙는다.
 

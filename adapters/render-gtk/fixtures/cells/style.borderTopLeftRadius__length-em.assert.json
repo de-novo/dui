@@ -1,0 +1,72 @@
+{
+  "cell": "style.borderTopLeftRadius=length:em",
+  "mapping": "GTK 4 native painting/layout: Gtk.CssProvider applies GTK CSS border width, color, style, and border-radius; Gtk.Widget size requests and Gtk.Box produce the frame. The adapter resolves source-model units to GTK logical pixels; GTK widget layout produces geometry.",
+  "assertions": {
+    "390x844": {
+      "width": 390,
+      "height": 844,
+      "samples": [
+        {
+          "x": 22,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 32,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 32,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    },
+    "1440x920": {
+      "width": 1440,
+      "height": 920,
+      "samples": [
+        {
+          "x": 22,
+          "y": 22,
+          "rgb": "#ffffff",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 32,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 22,
+          "y": 32,
+          "rgb": "#123456",
+          "tolerance": 2
+        },
+        {
+          "x": 32,
+          "y": 22,
+          "rgb": "#123456",
+          "tolerance": 2
+        }
+      ],
+      "inputs": {
+        "fontScale": 1.5
+      }
+    }
+  }
+}

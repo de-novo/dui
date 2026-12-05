@@ -1,10 +1,18 @@
 # dui 源码模型
 
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/source-model.md)为准。
+
 [English](../en/source-model.md) | 简体中文 | [한국어](../ko/source-model.md)
 
-> 本文是[英文原文](../en/source-model.md)的简体中文翻译。如有出入，以英文为准。
+> 本文是[英文原文](../en/source-model.md)的简体中文翻译；也未同步分层背景填充 `fillLayers` 和有界纯表达式 `function`/`call`/`builtin`，以及静态资源 `staticAsset`、文件后盾状态和渲染作用域对象字面量。如有出入，以英文为准，以及 `@de-novo/canvas` 2D 相机适配规则；也未同步一次性静态 JSON 读取的 settled firstVisit 数据、静态 meta 证据、`number.toFixed` 与纯函数标量 invoke 结果；也未同步资源元素 load/error Promise 链经回调 prop/ref 触发父级 setState 的受控 settled firstVisit 证明。 也未同步已安装包 JavaScript 模块解析、选择性再导出跟随、通用 createElement/jsx 元素构造与包组件有界展开。也未同步静态 HTML 文档脚本执行与免 boot-data 分类。
 
-> 注意：本文档尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据和文档根字体类的最新增补；静态 HTML 适配器与本地图片资源新增内容也尚未反映。
+> 注意：本文档尚未同步英文版关于 `dui expand --execute`、无浏览器执行沙箱契约、执行来源置信标签和 `execution-failed` 回退标记的最新增补；也尚未同步英文版关于生产字体资源提取、远程字体物化、许可证证据、文档根字体类、静态 HTML 适配器与本地图片资源的最新增补，也尚未同步 v1 追加的 15 个样式属性、`sp`、`tracks`、`transforms`、`layer`、元素 `role`、`motion` 与读取器能力协商，以及规则化默认运行时输入状态；也未同步内置 CSS 级联候选表与声明级候选引用与逐实例级联决策；也未同步文档根字体大小证明、展开后的 `rootFontSize`、展开后的 `documentStyle.colorScheme` 与 `colorScheme` 样式属性；也未同步类型派生 mock 输入状态与展开后的 `mockValues` 证据、展开后的元素 `classEvidence` 三态类证据与调用方类来源，以及注册表安装包的静态数据/版本化渲染委托规则、版本化注册表类辅助函数求值、项目本地类辅助函数组合与 `extendTailwindMerge` 主题提取以及 SVG/运行时布局规则；也未同步视口媒体查询/尺寸宿主读取、展开后的 `viewportValues` 证据与外部存储首访快照；也未同步 zustand 版本化首访证明、每屏幕确定性组合 mock 状态与 declared > default > mock 优先级；也未同步元素测量运行时值的有限域可控制状态、首渲染测量默认值与 measured 来源标记；也未同步结构化 null/undefined 比较与模块级首访函数求值；也未同步 `justifyItems`、`justifySelf`、`alignSelf`、`alignContent`、schema evolution 规则和跨平台映射；也未同步展开 placeholder 的可选 `subject` 短标签与方案感知占位符绘制策略；也未同步视口长度在展开视口中的精确求值与声明级 `provenance: "viewport"` 证据；也未同步内置 CSS `@property` 注册表与简单 `box-shadow` 列表规范化；也未同步有界局部 mutation `program` 语句表达式；也未同步有界正则 `regexTest` 与 `appearance` 样式属性；也未同步 Base UI Dialog 的版本化组件状态规则；也未同步首访级联证明、兄弟组合器、autofocus 焦点证明、`font` 简写 CSS-wide 关键字分解以及继承文本值解析；也未同步多项目数组 mock 中逐项区分值的规则；也未同步内置 CSS 伪元素主体候选排除与版本化 Chromium `@supports` 基线求值和表单控件 `appearance` 的平台映射，也未同步未解析文本承载位置的平台中立规则和首访语言/外部资源可用性环境事实。
+
+> 也未同步 `--execute` 的 4 轮 dui-layout 测量桥、未知测量 `NaN`/unresolved 证据与执行轮次证据。
+
+> 也未同步字体相对长度单位 `ch`、`ex`、`cap`、`ic`、`lh`、`rlh` 与 `FontRelativeLength` 读取器能力。
+
+> 本文也未同步 built-CSS `transform-origin` 到 `transformOriginX`/`transformOriginY` 的逐实例级联投影与渲染器语义。
 
 > 状态：schema 版本 1，2026-11-27 决定（[#353](https://github.com/de-novo/dui/issues/353)）。[默认流水线](roadmap.md#default-pipeline)的第 1 阶段。相关：[架构](architecture.md) · [领域模型](domain-model.md) · [路线图](roadmap.md)。
 
@@ -23,7 +31,7 @@
 
 对于 React 类组件，适配器读取实例 `render()` 方法。它会保留在 `if` 块中赋值一次并用于返回 JSX 的条件子元素。`componentDidMount()` 中已初始化的字面量 `Router({...})` 表，只有在其中的路径也出现在类屏幕可达的字面量哈希链接中时，才能识别哈希视图。位置指向路由键和链接，条件链接在模型中仍保持有条件。单个类字段，或构造函数中一次无条件赋值，若其值是闭合字面量记录，则为初始 `state`。`render` 中对 `this.state` 及其静态字段的读取使用该记录作为本地槽位，作用在这些读取上的 `in` 会被记录。另一个初始化器、构造函数中的条件写入、通过 `this.state` 的字段或下标写入、可能改变构造该记录所用对象或数组别名的修改或调用、prop 或回退值，以及记录之外的键，都保持未知。之后的 `setState` 和错误生命周期更新不会执行；显式槽位覆盖才会选中它们。
 
-使用 `--built-css FILE` 可读取项目内的单个 CSS 构建产物。适配器可为静态 HTML 元素解析弹性布局的方向、换行、扩展与对齐、间距、内外边距、尺寸及其上下限、前景色与背景色、不透明度、边框宽度、颜色与圆角、字号、行高和字间距。支持的规则按层、选择器优先级和声明顺序处理，并记录生效声明的字节位置。可能生效但条件或取值无法解析的规则保留为未解析值。模型记录元素上的声明，继承值和浏览器默认计算值不在此提取范围内。
+使用 `--built-css FILE` 可读取项目内一个显式指定的 CSS 构建产物。自动提取会使用 `dist/` 中的每个 `.css` 文件（没有 `dist/` 时使用 `build/`）。适配器按页面应用顺序合并它们：先按文档顺序取构建 HTML 中链接的样式表，再取 JS chunk 的预加载或依赖列表命名的 CSS；存在 `.vite/manifest.json` 时也使用其中的证据。文件名和哈希绝不能建立顺序；字节完全相同的副本只能用于识别构建输出已经命名的文件。诊断会列出所使用的文件以及任何无法证明的顺序。相对顺序无法证明的文件共享相同的层叠源码顺序，因此在其他层叠等级相同的情况下，跨文件冲突保持未解析，而不会凭空选出胜出者。适配器可为静态 HTML 元素解析弹性布局的方向、换行、扩展与对齐、间距、内外边距、尺寸及其上下限、前景色与背景色、不透明度、边框宽度、颜色与圆角、字号、行高和字间距。支持的规则按层、选择器优先级和声明顺序处理，并记录生效声明的字节位置。可能生效但条件或取值无法解析的规则保留为未解析值。模型记录元素上的声明，继承值和浏览器默认计算值不在此提取范围内。
 
 同一次样式表读取还可以添加可选的顶层 `documentStyle` 上下文，其中包含 `root` 和 `body` 的排版声明。只有锚定到文档的选择器参与：`html`、`body`、`:root`、它们受支持的复合选择器，以及 `html` 的直接子代或后代。`!important`、层、优先级、源码顺序和调用方提供的根属性共同决定生效声明。无法证明选择器、at-rule 或层叠结果时，声明会明确记为 `unresolved`，而不是猜测。没有文档锚点的裸类选择器或 ID 选择器不参与。
 

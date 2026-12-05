@@ -1,6 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Model, ModelRenderResult, SourceModelRenderer } from "./modelDocument";
 import type { SourceInputRenderContext } from "./sourceInputs";
+
+/** Hides review-only unresolved count chrome without changing the inert model drawing. */
+export const HideUnresolvedMarkersContext = createContext(false);
 
 const modelFontStyles = new Map<string, { style: HTMLStyleElement; count: number }>();
 
@@ -25,27 +28,6 @@ function acquireModelFonts(css: string) {
   };
 }
 
-function useViewerColorScheme(): "light" | "dark" {
-  const read = () =>
-    document.documentElement.dataset.theme === "dark" ? ("dark" as const) : ("light" as const);
-  const [scheme, setScheme] = useState(read);
-  useEffect(() => {
-    const update = () => setScheme(read());
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    media.addEventListener("change", update);
-    return () => {
-      observer.disconnect();
-      media.removeEventListener("change", update);
-    };
-  }, []);
-  return scheme;
-}
-
 /** Render one component through the injected model renderer, rebuilding only when its inputs change. */
 export function useApproximateModelRender(
   renderer: SourceModelRenderer | undefined,
@@ -56,14 +38,12 @@ export function useApproximateModelRender(
   assetUrl?: (asset: string) => string,
   input?: SourceInputRenderContext,
 ): ModelRenderResult | undefined {
-  const colorScheme = useViewerColorScheme();
   return useMemo(() => {
     if (!renderer || !model || !componentId) return undefined;
     try {
       return renderer.render(model, componentId, {
         width,
         height,
-        colorScheme,
         assetUrl,
         slotValues: input?.slotValues,
         expressionValues: input?.expressionValues,
@@ -71,7 +51,7 @@ export function useApproximateModelRender(
     } catch {
       return undefined;
     }
-  }, [renderer, model, componentId, width, height, colorScheme, assetUrl, input]);
+  }, [renderer, model, componentId, width, height, assetUrl, input]);
 }
 
 /** Mounts the renderer's inert markup in a shadow root. It cannot receive clicks or run code. */

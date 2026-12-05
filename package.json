@@ -21,11 +21,13 @@
     "check:transitions": "tsc --project scripts && cargo build --locked && node scripts/check-transitions.mts",
     "check:comments": "tsc --project scripts && cargo build --locked && node scripts/check-comments.mts",
     "check:audit": "tsc --project scripts && cargo build --locked && node scripts/check-audit.mts",
+    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/audit-chrome-oracle.test.mts",
     "check:design-audit": "tsc --project scripts && cargo build --locked && node scripts/check-design-audit.mts",
     "check:query-params": "tsc --project scripts && cargo build --locked && node scripts/check-query-params.mts",
     "check:p2-rules": "tsc --project scripts && cargo build --locked && node scripts/check-p2-rules.mts",
     "check:ui-sdk-primitives": "tsc --project scripts && cargo build --locked && node scripts/check-ui-sdk-primitives.mts",
     "check:real-api": "tsc --project scripts && cargo build --locked && node scripts/check-real-api.mts",
+    "check:map-mocks": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-map-mocks.mts",
     "check:branch-diff": "tsc --project scripts && cargo build --locked && node scripts/check-branch-diff.mts",
     "check:universal-web": "tsc --project scripts && cargo build --locked && node scripts/check-universal-web.mts",
     "check:tui": "tsc --project scripts && cargo build --locked && node scripts/check-tui.mts",
@@ -65,11 +67,14 @@
     "deps:check": "node scripts/dependency-catalog.mts",
     "deps:sync": "node scripts/dependency-catalog.mts --write",
     "check:hot-reload": "node scripts/check-hot-reload.mts",
-    "check:astro-hot-reload": "tsc --project scripts && cargo build --locked && node scripts/check-astro-hot-reload.mts"
+    "check:astro-hot-reload": "tsc --project scripts && cargo build --locked && node scripts/check-astro-hot-reload.mts",
+    "test:compare-geometry": "node --test scripts/compare-geometry.test.mts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
     "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "7.0.2"

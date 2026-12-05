@@ -1,0 +1,18 @@
+{
+  "name": "dui-declared-entry-fixture",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p ./js/ && browserify ./js/app.js -o ./js/bundle.js",
+    "start": "npm run build && node ./serve.js"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "browserify": "17.0.1",
+    "typescript": "7.0.2"
+  }
+}

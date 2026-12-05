@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 pub type Reply = Result<Value, (u8, Value)>;
@@ -45,12 +46,71 @@ pub struct RenderBackJob<'a> {
     pub png: &'a Path,
 }
 
+/// Input contract for one explicit browserless client-JavaScript execution. The artifact
+/// root is a read-only build-artifact view; all mutable worker files live outside it.
+#[derive(Clone, Debug)]
+pub struct BrowserlessExecutionJob {
+    pub artifact_root: PathBuf,
+    pub html: PathBuf,
+    pub module: Option<String>,
+    pub project_root: Option<PathBuf>,
+    pub base_url: String,
+    pub width: u32,
+    pub height: u32,
+    pub state: Value,
+    pub bootstrap_js: Option<PathBuf>,
+    pub measurement_feedback: Option<PathBuf>,
+    pub document_scripts: bool,
+    pub timeout: Duration,
+    pub memory_cap_bytes: u64,
+    pub output_size_cap_bytes: u64,
+}
+
+/// Raw execution evidence produced by the probe. Callers decide whether and how the
+/// untrusted tree enters their model; the probe itself never edits provenance status.
+#[derive(Clone, Debug)]
+pub struct BrowserlessExecutionOutput {
+    pub output: Value,
+    pub stderr: String,
+}
+
+impl Default for BrowserlessExecutionJob {
+    fn default() -> Self {
+        Self {
+            artifact_root: PathBuf::new(),
+            html: PathBuf::new(),
+            module: None,
+            project_root: None,
+            base_url: "https://dui.local/".into(),
+            width: 1440,
+            height: 920,
+            state: Value::Null,
+            bootstrap_js: None,
+            measurement_feedback: None,
+            document_scripts: false,
+            timeout: Duration::from_secs(10),
+            memory_cap_bytes: 512 * 1024 * 1024,
+            output_size_cap_bytes: 64 * 1024 * 1024,
+        }
+    }
+}
+
 pub trait Renderer {
     /// Whether `capture` is a lightweight planning visit that starts no browser, dev server,
     /// emulator, simulator, or other heavy renderer. Only such a renderer may be called when
     /// the manifest has `"capture": false` (AGENTS.md#never).
     fn plans_without_heavy_runtime(&self) -> bool {
         false
+    }
+
+    /// Execute a built client module graph without a browser. Renderers that cannot
+    /// probe runtime DOMs reject the job; the default keeps this capability explicit.
+    fn execute_browserless(
+        &mut self,
+        job: &BrowserlessExecutionJob,
+    ) -> Result<BrowserlessExecutionOutput, Box<dyn std::error::Error>> {
+        let _ = job;
+        Err("this renderer does not execute browserless client JavaScript".into())
     }
 
     fn capture(

@@ -1,6 +1,29 @@
 //! Preserve UI-producing functions in named JSX props and bounded descriptor records.
 use super::*;
 
+/// Only effective fields of the dictionaries referenced by this component are retained.
+pub(crate) struct ReferencedFactories<'tree> {
+    slots: BTreeMap<String, IndexedFactory<'tree>>,
+}
+
+type FactoryFields<'tree> = BTreeMap<String, Ast<'tree>>;
+
+struct IndexedFactory<'tree> {
+    key: m::Expr,
+    arms: BTreeMap<String, FactoryFields<'tree>>,
+}
+
+impl<'tree> ReferencedFactories<'tree> {
+    pub(crate) fn direct_calls(&self) -> impl Iterator<Item = Ast<'tree>> + '_ {
+        self.slots
+            .values()
+            .flat_map(|factory| factory.arms.values())
+            .flat_map(|fields| fields.values().copied())
+            .map(unwrap_expr)
+            .filter(|node| node.kind() == "call_expression")
+    }
+}
+
 impl Context<'_> {
     pub(super) fn callback_input(&mut self, expression: Ast<'_>, id: &str) -> Option<m::Expr> {
         let mut value = unwrap_expr(expression);
@@ -305,8 +328,14 @@ impl Context<'_> {
     /// key rejects that dictionary. A call with arguments, an async factory, a
     /// `let` dictionary, or a key that is not a slot or a string literal stays
     /// external.
-    pub(crate) fn factory_initials(&mut self, root: Ast<'_>) -> BTreeMap<String, m::Expr> {
-        let mut result = BTreeMap::new();
+    pub(crate) fn referenced_factories<'tree>(
+        file: &'tree File,
+        root: Ast<'tree>,
+        slots: &[m::Slot],
+    ) -> ReferencedFactories<'tree> {
+        let mut result = ReferencedFactories {
+            slots: BTreeMap::new(),
+        };
         let Some(body) = field(root, "body") else {
             return result;
         };
@@ -318,14 +347,12 @@ impl Context<'_> {
                 continue;
             }
             for var in children(stmt) {
-                let Some(name) = self.file.name(var, "name") else {
+                let Some(name) = file.name(var, "name") else {
                     continue;
                 };
-                let Some(slot_id) = self
-                    .slots
+                let Some(slot) = slots
                     .iter()
                     .find(|candidate| candidate.name == name && candidate.initial.is_none())
-                    .map(|candidate| candidate.id.clone())
                 else {
                     continue;
                 };
@@ -335,124 +362,106 @@ impl Context<'_> {
                 let Some((object, index)) = factory_call(value) else {
                     continue;
                 };
-                let dict_name = self.file.text(object);
-                if self
-                    .slots
-                    .iter()
-                    .any(|candidate| candidate.name == dict_name)
-                    || self.file.bindings.contains_key(dict_name)
-                    || enclosing_const(self.file, value, dict_name).is_some()
-                    || body_declares(self.file, root, dict_name)
+                let dict_name = file.text(object);
+                if slots.iter().any(|candidate| candidate.name == dict_name)
+                    || file.bindings.contains_key(dict_name)
+                    || enclosing_const(file, value, dict_name).is_some()
+                    || body_declares(file, root, dict_name)
                 {
                     continue;
                 }
-                let Some(dictionary) = module_const_object(self.file, dict_name) else {
+                let Some(dictionary) = module_const_object(file, dict_name) else {
                     continue;
                 };
-                let Some(key) = self.factory_key(index) else {
+                let Some(key) = factory_key(file, slots, index) else {
                     continue;
                 };
-                let Some(object) = self.indexed_factories(dictionary, &slot_id) else {
-                    continue;
-                };
-                result.insert(
-                    slot_id,
-                    m::Expr::Index {
-                        object: Box::new(object),
-                        key: Box::new(key),
-                    },
-                );
+                if let Some(arms) = factory_arms(file, dictionary, &key) {
+                    result
+                        .slots
+                        .insert(slot.id.clone(), IndexedFactory { key, arms });
+                }
             }
         }
         result
     }
 
-    /// A closed intrinsic element passed as a component prop is a zero-argument template.
-    /// Anything else stays on the ordinary expression path.
+    pub(crate) fn factory_initials(
+        &mut self,
+        factories: ReferencedFactories<'_>,
+    ) -> BTreeMap<String, m::Expr> {
+        let mut initials = BTreeMap::new();
+        for (slot, factory) in factories.slots {
+            let mut arms = BTreeMap::new();
+            for (arm, fields) in factory.arms {
+                let mut properties = BTreeMap::new();
+                for (name, value) in fields {
+                    let field = self.factory_field(value, format!("{slot}.{arm}.{name}"));
+                    properties.insert(name, field);
+                }
+                arms.insert(arm, m::Expr::Object { properties });
+            }
+            initials.insert(
+                slot,
+                m::Expr::Index {
+                    object: Box::new(m::Expr::Object { properties: arms }),
+                    key: Box::new(factory.key),
+                },
+            );
+        }
+        initials
+    }
+
+    /// A directly authored JSX prop is an element value with the caller's lexical scope.
+    /// Function-local immutable JSX constants resolve to the same value, including a
+    /// conditional const whose arms are JSX. Functions supplied in the same position still
+    /// follow the callback path.
     pub(crate) fn jsx_prop_template(&mut self, value: Ast<'_>, id: String) -> Option<m::Expr> {
         let value = unwrap_expr(value);
-        if !matches!(value.kind(), "jsx_element" | "jsx_self_closing_element")
-            || !self.jsx_closed(value)
-        {
+        if matches!(value.kind(), "jsx_element" | "jsx_self_closing_element") {
+            return self.node_value_expr(value, id);
+        }
+        if value.kind() != "identifier" {
             return None;
         }
+        if let Some((condition, consequent, alternate)) =
+            crate::jsx_locals::proven_conditional_jsx_at_use(self.file, value)
+        {
+            let condition = self.expr(condition);
+            let arm = |renderer: &mut Self, node, suffix: &str| match node {
+                Some(node) => renderer.node_value_expr(node, format!("{id}.{suffix}")),
+                None => Some(m::Expr::Literal {
+                    value: serde_json::Value::Null,
+                }),
+            };
+            return Some(m::Expr::Conditional {
+                condition: Box::new(condition),
+                consequent: Box::new(arm(self, consequent, "then")?),
+                alternate: Box::new(arm(self, alternate, "else")?),
+            });
+        }
+        if let Some(node) = crate::jsx_locals::proven_jsx_at_use(self.file, value) {
+            return self.node_value_expr(node, id);
+        }
+        None
+    }
+
+    fn node_value_expr(&mut self, value: Ast<'_>, id: String) -> Option<m::Expr> {
+        let edge_count = self.model.edges.len();
+        let screen_count = self.model.screens.len();
+        let diagnostic_count = self.model.diagnostics.len();
         let rendered = self.node(value, format!("{id}.0"));
+        // A prop value is not unconditional screen structure. Navigation discovered while
+        // lowering it is not a proven screen edge, and discarded placeholders must not leak one.
+        self.model.edges.truncate(edge_count);
+        self.model.screens.truncate(screen_count);
         if matches!(rendered, m::Node::Placeholder(_)) {
+            self.model.diagnostics.truncate(diagnostic_count);
             return None;
         }
         Some(m::Expr::NodeValue {
             node: Box::new(rendered),
         })
-    }
-
-    fn factory_key(&self, index: Ast<'_>) -> Option<m::Expr> {
-        let index = unwrap_expr(index);
-        if let Some(serde_json::Value::String(text)) = crate::literal(self.file, index) {
-            if text.is_empty() {
-                return None;
-            }
-            return Some(m::Expr::Literal { value: text.into() });
-        }
-        if matches!(index.kind(), "identifier" | "shorthand_property_identifier") {
-            let name = self.file.text(index);
-            let slot = self.slots.iter().find(|candidate| candidate.name == name)?;
-            return Some(m::Expr::Slot {
-                slot: slot.id.clone(),
-                path: vec![],
-            });
-        }
-        None
-    }
-
-    fn indexed_factories(&mut self, object: Ast<'_>, prefix: &str) -> Option<m::Expr> {
-        let mut properties = BTreeMap::new();
-        for child in children(object) {
-            if child.kind() != "pair" {
-                return None;
-            }
-            let key = object_key(self.file, field(child, "key")?)?;
-            let value = unwrap_expr(field(child, "value")?);
-            let Some(returned) = factory_return(value) else {
-                continue;
-            };
-            let Some(fields) = self.factory_fields(returned, &format!("{prefix}.{key}")) else {
-                continue;
-            };
-            properties.insert(key, m::Expr::Object { properties: fields });
-        }
-        (!properties.is_empty()).then_some(m::Expr::Object { properties })
-    }
-
-    fn factory_fields(
-        &mut self,
-        object: Ast<'_>,
-        prefix: &str,
-    ) -> Option<BTreeMap<String, m::Expr>> {
-        let mut properties = BTreeMap::new();
-        for child in children(object) {
-            match child.kind() {
-                "pair" => {
-                    let key = object_key(self.file, field(child, "key")?)?;
-                    let value = field(child, "value")?;
-                    properties.insert(
-                        key.clone(),
-                        self.factory_field(value, format!("{prefix}.{key}")),
-                    );
-                }
-                "shorthand_property_identifier" => {
-                    let key = self.file.text(child);
-                    properties.insert(
-                        key.to_owned(),
-                        m::Expr::Opaque {
-                            text: key.to_owned(),
-                            reads: vec![],
-                        },
-                    );
-                }
-                _ => return None,
-            }
-        }
-        Some(properties)
     }
 
     fn factory_field(&mut self, value: Ast<'_>, id: String) -> m::Expr {
@@ -472,7 +481,13 @@ impl Context<'_> {
                 };
             }
         }
-        // A catalog accessor stays opaque. The working binding is introduced downstream.
+        if let Some(catalog) = self.message_catalog
+            && let Some(message) = crate::message_namespace::resolve_message_parent(
+                catalog, self.files, self.file, value, self.slots,
+            )
+        {
+            return message;
+        }
         m::Expr::Opaque {
             text: self.file.text(value).into(),
             reads: vec![],
@@ -513,6 +528,73 @@ impl Context<'_> {
             _ => false,
         })
     }
+}
+
+fn factory_key(file: &File, slots: &[m::Slot], index: Ast<'_>) -> Option<m::Expr> {
+    let index = unwrap_expr(index);
+    if let Some(serde_json::Value::String(text)) = crate::literal(file, index) {
+        if text.is_empty() {
+            return None;
+        }
+        return Some(m::Expr::Literal { value: text.into() });
+    }
+    if matches!(index.kind(), "identifier" | "shorthand_property_identifier") {
+        let name = file.text(index);
+        let slot = slots.iter().find(|candidate| candidate.name == name)?;
+        return Some(m::Expr::Slot {
+            slot: slot.id.clone(),
+            path: vec![],
+        });
+    }
+    None
+}
+
+fn factory_arms<'tree>(
+    file: &File,
+    object: Ast<'tree>,
+    key: &m::Expr,
+) -> Option<BTreeMap<String, FactoryFields<'tree>>> {
+    let selected = if let m::Expr::Literal { value } = key {
+        value.as_str()
+    } else {
+        None
+    };
+    let mut arms = BTreeMap::new();
+    for child in children(object) {
+        if child.kind() != "pair" {
+            return None;
+        }
+        let name = object_key(file, field(child, "key")?)?;
+        if selected.is_some_and(|selected| selected != name) {
+            continue;
+        }
+        let value = unwrap_expr(field(child, "value")?);
+        if let Some(fields) =
+            factory_return(value).and_then(|returned| factory_fields(file, returned))
+        {
+            arms.insert(name, fields);
+        } else {
+            // An unsupported last write also supersedes the previous factory at this key.
+            arms.remove(&name);
+        }
+    }
+    (!arms.is_empty()).then_some(arms)
+}
+
+fn factory_fields<'tree>(file: &File, object: Ast<'tree>) -> Option<FactoryFields<'tree>> {
+    let mut fields = BTreeMap::new();
+    for child in children(object) {
+        let (name, value) = match child.kind() {
+            "pair" => (
+                object_key(file, field(child, "key")?)?,
+                field(child, "value")?,
+            ),
+            "shorthand_property_identifier" => (file.text(child).to_owned(), child),
+            _ => return None,
+        };
+        fields.insert(name, value);
+    }
+    Some(fields)
 }
 
 fn factory_call(value: Ast<'_>) -> Option<(Ast<'_>, Ast<'_>)> {

@@ -1,0 +1,2262 @@
+type Json = Record<string, any>;
+
+type RenderInput = {
+  component?: string;
+  slots?: Record<string, unknown>;
+  fontScale?: number;
+  presence?: "enter" | "exit" | "present";
+  colorScheme?: string;
+  unresolvedLabels?: boolean;
+  rootFontSize?: number;
+  assetBaseUrl?: string;
+};
+
+type StyleValues = Record<string, Json | undefined>;
+
+type UnresolvedIssue = {
+  property?: string;
+  text: string;
+  reason: string;
+};
+
+type ExpressionProblem = {
+  text: string;
+  reason: string;
+  subject: string;
+};
+
+type RenderedElement = {
+  element: HTMLElement;
+  node: Json;
+  parentValues: StyleValues;
+  scope: RenderScope;
+  label: HTMLElement;
+  imageFallbackWidth?: number;
+  imageFallbackHeight?: number;
+};
+
+type RenderScope = {
+  component: Json;
+  slots: Record<string, unknown>;
+  input: Required<RenderInput>;
+};
+
+type MotionRecord = {
+  motion: Json;
+  element: HTMLElement;
+  animation: Animation;
+  started: boolean;
+  scope: RenderScope;
+};
+
+const RENDERER_CSS = `
+.dui-overlay{display:grid}
+.dui-overlay>*{grid-area:1/1}
+.dui-placeholder{--dui-placeholder-badge-start:0px;--dui-placeholder-badge-end:0px;display:inline-block;min-width:20px;min-height:16px;max-width:100%;box-sizing:border-box;padding:1px 4px;border:1px dashed var(--dui-placeholder-border,#737373);border-radius:3px;background-color:var(--dui-placeholder-fill,#f5f5f5);background-image:repeating-linear-gradient(135deg,transparent 0,transparent 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 5px,var(--dui-placeholder-hatch,rgba(0,0,0,.045)) 6px);font:11px/1.4 ui-monospace,monospace;overflow:hidden;vertical-align:baseline;position:relative}
+.dui-placeholder-reason{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);visibility:hidden}
+.dui-placeholder-content{position:absolute;inset:1px calc(4px + var(--dui-placeholder-badge-end)) 1px calc(4px + var(--dui-placeholder-badge-start));display:flex;align-items:center;justify-content:flex-start;gap:3px;min-width:0;overflow:hidden;color:var(--dui-placeholder-ink,#404040);white-space:nowrap;pointer-events:none}
+.dui-placeholder-region .dui-placeholder-content{justify-content:center}
+.dui-placeholder-glyph{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:12px;height:12px;border:1px dashed currentColor;border-radius:999px;font-size:9px;line-height:1;opacity:.82}
+.dui-placeholder-subject{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[data-dui-node]:focus:not(.dui-unresolved){outline:none}
+.dui-unresolved{outline:1px dashed #d97706;outline-offset:1px}
+.dui-unresolved-layer{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;pointer-events:none;z-index:2147483647}
+.dui-unresolved-label{position:absolute;display:block;box-sizing:border-box;min-width:12px;padding:0 2px;border:1px dashed #d97706;border-radius:2px;color:#9a3412;background:#fff7ed;font:9px/1.3 ui-monospace,monospace;text-align:center;white-space:nowrap;pointer-events:none}
+.dui-unresolved-label[hidden]{display:none}
+`;
+
+function validLayerName(name: unknown): name is string {
+  return typeof name === "string" && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(name);
+}
+
+const MODEL_ROOT_ATTRIBUTE = "data-dui-document-root";
+
+function documentRootScopedSelector(selector: string): string {
+  let out = "";
+  let quote: string | undefined;
+  let escaped = false;
+  for (let index = 0; index < selector.length; index += 1) {
+    const char = selector[index];
+    if (escaped) {
+      out += char;
+      escaped = false;
+      continue;
+    }
+    if (char === "\\") {
+      out += char;
+      escaped = true;
+      continue;
+    }
+    if (quote) {
+      out += char;
+      if (char === quote) quote = undefined;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      out += char;
+      quote = char;
+      continue;
+    }
+    if (
+      char === ":" &&
+      selector.startsWith("root", index + 1) &&
+      !/[\w-]/.test(selector[index + 5] ?? "")
+    ) {
+      out += `[${MODEL_ROOT_ATTRIBUTE}]`;
+      index += 4;
+      continue;
+    }
+    out += char;
+  }
+  return out;
+}
+
+function builtCustomPropertyRuleCss(rule: Json): string {
+  const rawSelector = typeof rule.selector === "string" ? rule.selector.trim() : "";
+  const selector = documentRootScopedSelector(rawSelector);
+  if (!selector || /[{}<>]/.test(selector)) return "";
+  const declarations = (rule.declarations ?? [])
+    .filter((declaration: Json) => String(declaration.cssProperty ?? "").startsWith("--"))
+    .map((declaration: Json) => {
+      const text = typeof declaration.from?.text === "string" ? declaration.from.text.trim() : "";
+      if (!text || /[{}<>]/.test(text)) return "";
+      return text.endsWith(";") ? text : `${text};`;
+    })
+    .filter(Boolean)
+    .join("");
+  if (!declarations) return "";
+  let css = `${selector}{${declarations}}`;
+  if (validLayerName(rule.layer)) css = `@layer ${rule.layer}{${css}}`;
+  for (const condition of [...(rule.when ?? [])].reverse()) {
+    const query = typeof condition?.query === "string" ? condition.query.trim() : "";
+    if (!query || /[{}<>]/.test(query)) return "";
+    css = `@media ${query}{${css}}`;
+  }
+  return css;
+}
+
+function builtCustomPropertyNames(model: Json): Set<string> {
+  const names = new Set<string>();
+  for (const rule of model.builtCssCascade?.rules ?? []) {
+    for (const declaration of rule.declarations ?? []) {
+      const name = String(declaration.cssProperty ?? "");
+      if (name.startsWith("--")) names.add(name);
+    }
+  }
+  return names;
+}
+
+function ensureBuiltCustomPropertyCss(model: Json): void {
+  const cascade = model.builtCssCascade;
+  const style = document.createElement("style");
+  style.id = "dui-built-custom-properties";
+  const layers = (cascade?.layers ?? []).map((layer: Json) => layer.name).filter(validLayerName);
+  const layerOrder = layers.length ? `@layer ${layers.join(",")};\n` : "";
+  const rules = [...(cascade?.rules ?? [])]
+    .sort((a: Json, b: Json) => Number(a.sourceOrder ?? 0) - Number(b.sourceOrder ?? 0))
+    .map(builtCustomPropertyRuleCss)
+    .filter(Boolean)
+    .join("\n");
+  style.textContent = layerOrder + rules;
+  document.getElementById("dui-built-custom-properties")?.remove();
+  document.head.prepend(style);
+}
+
+function ensureRendererCss(): void {
+  if (document.getElementById("dui-render-web-css")) return;
+  const style = document.createElement("style");
+  style.id = "dui-render-web-css";
+  style.textContent = RENDERER_CSS;
+  document.head.append(style);
+}
+
+const INHERITED_PROPERTIES = new Set([
+  "borderCollapse",
+  "color",
+  "fontFamily",
+  "fontSize",
+  "fontStyle",
+  "fontWeight",
+  "letterSpacing",
+  "lineHeight",
+  "textAlign",
+  "textTransform",
+  "whiteSpace",
+  "writingDirection",
+]);
+
+const LENGTH_PROPERTIES = new Set([
+  "gridColumnMinimum",
+  "flexBasis",
+  "rowGap",
+  "columnGap",
+  "gap",
+  "paddingTop",
+  "paddingBottom",
+  "paddingStart",
+  "paddingEnd",
+  "marginTop",
+  "marginBottom",
+  "marginStart",
+  "marginEnd",
+  "width",
+  "height",
+  "minWidth",
+  "maxWidth",
+  "minHeight",
+  "maxHeight",
+  "fontSize",
+  "letterSpacing",
+  "borderRadius",
+  "borderWidth",
+  "transformOriginX",
+  "transformOriginY",
+  "lineSpacing",
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "dotRadius",
+  "tileWidth",
+  "tileHeight",
+  "shadowX",
+  "shadowY",
+  "shadowBlur",
+  "shadowSpread",
+  "borderTopLeftRadius",
+  "borderTopRightRadius",
+  "borderBottomRightRadius",
+  "borderBottomLeftRadius",
+  "borderTopWidth",
+  "borderRightWidth",
+  "borderBottomWidth",
+  "borderLeftWidth",
+  "outlineWidth",
+  "outlineOffset",
+  "backdropBlur",
+  "lineHeight",
+  "fontOpticalSize",
+]);
+
+function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
+  return {
+    component: input?.component ?? "",
+    slots: input?.slots ?? {},
+    fontScale: input?.fontScale ?? 1,
+    presence: input?.presence ?? "present",
+    colorScheme: input?.colorScheme ?? "",
+    unresolvedLabels: input?.unresolvedLabels !== false,
+    rootFontSize: input?.rootFontSize ?? 16,
+    assetBaseUrl: input?.assetBaseUrl ?? "",
+  };
+}
+
+function isObject(value: unknown): value is Json {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function lookupPath(value: unknown, path: string[] | undefined): unknown {
+  let current = value;
+  for (const segment of path ?? []) {
+    if (!isObject(current) && !Array.isArray(current)) return undefined;
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return current;
+}
+
+function deepEqual(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
+  const value = Number(length?.value ?? 0);
+  switch (length?.unit) {
+    case "px":
+    case "dp":
+      return value;
+    case "sp":
+      return value * input.fontScale;
+    case "rem":
+      return value * input.rootFontSize;
+    case "em":
+      return value * input.rootFontSize;
+    case "pt":
+      return (value * 96) / 72;
+    case "percent":
+      return (value / 100) * percentBase;
+    case "vw":
+    case "svw":
+    case "lvw":
+    case "dvw":
+      return (value / 100) * window.innerWidth;
+    case "vh":
+    case "svh":
+    case "lvh":
+    case "dvh":
+      return (value / 100) * window.innerHeight;
+    case "vmin":
+      return (value / 100) * Math.min(window.innerWidth, window.innerHeight);
+    case "vmax":
+      return (value / 100) * Math.max(window.innerWidth, window.innerHeight);
+    default:
+      return value;
+  }
+}
+
+function lengthCss(length: Json, input: Required<RenderInput>): string {
+  const value = Number(length?.value ?? 0);
+  switch (length?.unit) {
+    case "percent":
+      return `${value}%`;
+    case "dp":
+      return `${value}px`;
+    case "sp":
+      return `${value * input.fontScale}px`;
+    default:
+      return `${value}${String(length?.unit ?? "px")}`;
+  }
+}
+
+function clampCss(value: Json, input: Required<RenderInput>): string {
+  return `clamp(${lengthCss(value.min, input)}, ${lengthCss(value.preferred, input)}, ${lengthCss(value.max, input)})`;
+}
+
+function scalarCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "length") return lengthCss(value, input);
+  if (value.kind === "clamp") return clampCss(value, input);
+  if (value.kind === "number") return String(value.value);
+  if (value.kind === "color") return String(value.value);
+  if (value.kind === "keyword") return String(value.value);
+  if (value.kind === "cssText") return String(value.value);
+  return undefined;
+}
+
+function keywordCss(value: Json | undefined): string | undefined {
+  return value?.kind === "keyword" ? String(value.value) : undefined;
+}
+
+function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
+  if (!expr) return undefined;
+  switch (expr.kind) {
+    case "literal":
+      return expr.value;
+    case "undefined":
+      return undefined;
+    case "slot": {
+      const slot = scope.component.slots?.find((entry: Json) => entry.id === expr.slot);
+      const direct = scope.slots[expr.slot] ?? (slot?.name ? scope.slots[slot.name] : undefined);
+      const initial = direct !== undefined ? direct : evaluateExpr(slot?.initial, scope);
+      return lookupPath(initial, expr.path);
+    }
+    case "context": {
+      return lookupPath(scope.slots[expr.context], expr.path);
+    }
+    case "array":
+      return (expr.items ?? []).map((item: Json) => evaluateExpr(item, scope));
+    case "object": {
+      const out: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(expr.properties ?? {})) {
+        out[key] = evaluateExpr(value as Json, scope);
+      }
+      return out;
+    }
+    case "record": {
+      const base = expr.base ? evaluateExpr(expr.base, scope) : {};
+      const out: Record<string, unknown> = isObject(base) ? { ...base } : {};
+      for (const [key, value] of Object.entries(expr.fields ?? {})) {
+        out[key] = evaluateExpr(value as Json, scope);
+      }
+      return out;
+    }
+    case "index":
+    case "optionalIndex": {
+      const object = evaluateExpr(expr.object, scope) as Record<string, unknown> | undefined;
+      const key = evaluateExpr(expr.key, scope);
+      if ((object === null || object === undefined) && expr.kind === "optionalIndex")
+        return undefined;
+      return object?.[String(key)];
+    }
+    case "conditional":
+      return evaluateExpr(
+        evaluateExpr(expr.condition, scope) ? expr.consequent : expr.alternate,
+        scope,
+      );
+    case "unary": {
+      const value = evaluateExpr(expr.value, scope);
+      if (expr.operator === "!") return !value;
+      if (expr.operator === "-") return -Number(value);
+      if (expr.operator === "+") return +Number(value);
+      return undefined;
+    }
+    case "binary": {
+      const left = evaluateExpr(expr.left, scope) as any;
+      const right = evaluateExpr(expr.right, scope) as any;
+      switch (expr.operator) {
+        case "===":
+          return left === right;
+        case "!==":
+          return left !== right;
+        case "==":
+          return left == right;
+        case "!=":
+          return left != right;
+        case "<":
+          return left < right;
+        case "<=":
+          return left <= right;
+        case ">":
+          return left > right;
+        case ">=":
+          return left >= right;
+        case "+":
+          return left + right;
+        case "-":
+          return left - right;
+        case "*":
+          return left * right;
+        case "/":
+          return left / right;
+        case "%":
+          return left % right;
+        case "&&":
+          return left && right;
+        case "||":
+          return left || right;
+        default:
+          return undefined;
+      }
+    }
+    case "viewportMatches": {
+      const width = window.innerWidth;
+      const min = expr.minWidth ? lengthInPx(expr.minWidth, scope.input, width) : undefined;
+      const max = expr.maxWidth ? lengthInPx(expr.maxWidth, scope.input, width) : undefined;
+      return (min === undefined || width >= min) && (max === undefined || width <= max);
+    }
+    case "nodeValue":
+    case "template":
+      return undefined;
+    case "opaque":
+    default:
+      return undefined;
+  }
+}
+
+const RESOLVABLE_EXPRESSION_KINDS = new Set([
+  "literal",
+  "undefined",
+  "slot",
+  "context",
+  "array",
+  "object",
+  "record",
+  "index",
+  "optionalIndex",
+  "conditional",
+  "unary",
+  "binary",
+  "viewportMatches",
+]);
+
+function expressionProblem(expr: Json | undefined): ExpressionProblem | undefined {
+  if (!expr || RESOLVABLE_EXPRESSION_KINDS.has(String(expr.kind))) return undefined;
+  let subject = "expression";
+  switch (expr.kind) {
+    case "template":
+    case "renderFunction":
+      subject = "render";
+      break;
+    case "nodeValue":
+      subject = "element";
+      break;
+    case "function":
+    case "call":
+    case "program":
+      subject = "function";
+      break;
+    case "registryClass":
+    case "cva":
+    case "tailwindMerge":
+      subject = "class";
+      break;
+    case "staticAsset":
+      subject = "static asset";
+      break;
+    case "viewportMedia":
+    case "viewportWidth":
+    case "viewportHeight":
+      subject = "viewport";
+      break;
+    case "project":
+    case "selectRows":
+    case "entries":
+    case "mapPairs":
+    case "item":
+    case "binding":
+    case "builtin":
+      subject = "value";
+      break;
+  }
+  const text = typeof expr.text === "string" && expr.text ? expr.text : `${subject} expression`;
+  return {
+    text,
+    reason: `${text} - unproven: the expression cannot be proven from the extracted facts`,
+    subject,
+  };
+}
+
+function placeholderLabel(subject: string): string {
+  return `? ${subject}`;
+}
+
+function addPlaceholderDiagnostics(element: HTMLElement, reason: string): void {
+  for (const attribute of ["title", "aria-description"] as const) {
+    const existing = element.getAttribute(attribute);
+    if (!existing) element.setAttribute(attribute, reason);
+    else if (!existing.split("\n").includes(reason))
+      element.setAttribute(attribute, `${existing}\n${reason}`);
+  }
+}
+
+function textOnlyElement(element: HTMLElement): boolean {
+  return (
+    element instanceof HTMLOptionElement ||
+    (element.namespaceURI === "http://www.w3.org/2000/svg" &&
+      (element.localName === "text" || element.localName === "tspan"))
+  );
+}
+
+function interactionActive(kind: string, element: HTMLElement): boolean {
+  if (kind === "hover") return element.matches(":hover");
+  if (kind === "focus") return element.matches(":focus") || element.matches(":focus-within");
+  if (kind === "pressed") return element.matches(":active");
+  if (kind === "disabled") return element.matches(":disabled");
+  return false;
+}
+
+function conditionActive(
+  condition: Json | undefined,
+  element: HTMLElement,
+  scope: RenderScope,
+): boolean {
+  if (!condition) return true;
+  const width = window.innerWidth;
+  if (condition.minWidth && width < lengthInPx(condition.minWidth, scope.input, width))
+    return false;
+  if (condition.maxWidth && width > lengthInPx(condition.maxWidth, scope.input, width))
+    return false;
+  if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
+  if (condition.colorScheme) {
+    const forced = (scope.input as { colorScheme?: string }).colorScheme;
+    const dark = forced === "dark";
+    if ((condition.colorScheme === "dark") !== dark) return false;
+  }
+  if (condition.expr) {
+    const value = evaluateExpr(condition.expr, scope);
+    if ("equals" in condition && condition.equals !== undefined) {
+      if (!deepEqual(value, condition.equals)) return false;
+    } else if (!value) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function cssCustomPropertyText(text: unknown, customProperties: Set<string>): string | undefined {
+  if (typeof text !== "string" || !text.includes("var(") || text.length > 1000) return undefined;
+  if (/[:;{}<>]/.test(text)) return undefined;
+  const references = [...text.matchAll(/var\(\s*(--[-A-Za-z0-9_]+)/g)].map((match) => match[1]);
+  if (!references.length || references.some((name) => !customProperties.has(name)))
+    return undefined;
+  return text;
+}
+
+function splitCssComponents(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote = "";
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quote) {
+      if (character === "\\") index += 1;
+      else if (character === quote) quote = "";
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === "(" || character === "[") {
+      depth += 1;
+    } else if (character === ")" || character === "]") {
+      depth = Math.max(0, depth - 1);
+    } else if (/\s/.test(character) && depth === 0) {
+      if (index > start) parts.push(text.slice(start, index));
+      while (index + 1 < text.length && /\s/.test(text[index + 1])) index += 1;
+      start = index + 1;
+    }
+  }
+  if (text.length > start) parts.push(text.slice(start));
+  return parts;
+}
+
+function sourceCssPropertyName(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  return /^\s*(--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:/.exec(text)?.[1];
+}
+
+function sourceCssValueText(text: unknown): string | undefined {
+  if (typeof text !== "string") return undefined;
+  const match = /^\s*(?:--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:\s*([\s\S]*?)\s*;?\s*$/.exec(text);
+  const value = match?.[1];
+  return value && !value.includes(";") ? value : undefined;
+}
+
+function shorthandCssTextForProperty(property: string, text: string, sourceText: unknown): string {
+  const source = sourceCssPropertyName(sourceText);
+  const parts = splitCssComponents(text);
+  if (!source || parts.length < 2) return text;
+  const second = parts[1] ?? parts[0];
+  if (source === "margin-inline" || source === "padding-inline" || source === "inset-inline") {
+    if (property.endsWith("Start") || property === "left") return parts[0];
+    if (property.endsWith("End") || property === "right") return second;
+  }
+  if (source === "margin-block" || source === "padding-block" || source === "inset-block") {
+    if (property === "marginTop" || property === "paddingTop" || property === "top")
+      return parts[0];
+    if (property === "marginBottom" || property === "paddingBottom" || property === "bottom")
+      return second;
+  }
+  if (source === "overflow") {
+    if (property === "overflowX") return parts[0];
+    if (property === "overflowY") return second;
+  }
+  if (source === "gap" || source === "grid-gap") {
+    if (property === "rowGap") return parts[0];
+    if (property === "columnGap") return second;
+  }
+  return text;
+}
+
+function resolveStyleValue(
+  value: Json,
+  property: string,
+  parentValues: StyleValues,
+  tokens: Map<string, Json>,
+  depth = 0,
+  customProperties: Set<string> = new Set(),
+  sourceText?: unknown,
+): { value?: Json; unresolved?: Json } {
+  if (value.kind === "unresolved") {
+    let text = cssCustomPropertyText(value.text, customProperties);
+    if (!text && typeof value.text === "string" && !sourceCssPropertyName(value.text)) {
+      text = cssCustomPropertyText(sourceCssValueText(sourceText), customProperties);
+    }
+    if (text && LENGTH_PROPERTIES.has(property))
+      return {
+        value: { kind: "cssText", value: shorthandCssTextForProperty(property, text, sourceText) },
+        unresolved: value,
+      };
+    return { unresolved: value };
+  }
+  if (depth > 8)
+    return { unresolved: { kind: "unresolved", text: property, reason: "token recursion" } };
+  if (value.kind === "token") {
+    const resolved = value.resolved ?? tokens.get(value.token)?.value;
+    if (!resolved)
+      return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
+    return resolveStyleValue(
+      resolved,
+      property,
+      parentValues,
+      tokens,
+      depth + 1,
+      customProperties,
+      sourceText,
+    );
+  }
+  if (value.kind === "keyword" && value.value === "inherit") {
+    const inherited = parentValues[property];
+    if (inherited) return { value: inherited };
+    return {
+      value,
+      unresolved: {
+        ...value,
+        reason: "no proven inherited value; using the parent's used fallback",
+      },
+    };
+  }
+  return { value };
+}
+
+function computeStyleValues(
+  node: Json,
+  element: HTMLElement,
+  parentValues: StyleValues,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+  customProperties: Set<string>,
+): { values: StyleValues; unresolved: UnresolvedIssue[] } {
+  const values: StyleValues = {};
+  for (const property of INHERITED_PROPERTIES) {
+    if (parentValues[property]) values[property] = parentValues[property];
+  }
+  const unresolved: UnresolvedIssue[] = [];
+  for (const declaration of node.style ?? []) {
+    if (!conditionActive(declaration.when, element, scope)) continue;
+    const resolved = resolveStyleValue(
+      declaration.value,
+      declaration.property,
+      parentValues,
+      tokens,
+      0,
+      customProperties,
+      declaration.from?.text,
+    );
+    if (resolved.unresolved) {
+      unresolved.push({
+        property: String(declaration.property),
+        text: String(resolved.unresolved.text ?? declaration.property),
+        reason: String(resolved.unresolved.reason ?? "unresolved"),
+      });
+      if (!resolved.value && INHERITED_PROPERTIES.has(declaration.property))
+        delete values[declaration.property];
+    }
+    if (resolved.value) values[declaration.property] = resolved.value;
+  }
+  for (const entry of node.unresolvedStyle ?? []) {
+    unresolved.push({
+      text: String(entry.text ?? "unmapped style"),
+      reason: String(entry.reason ?? "unresolved style"),
+    });
+  }
+  return { values, unresolved };
+}
+
+function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
+  return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
+}
+
+function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
+  const axes = { x: false, y: false };
+  if (value?.kind !== "transforms") return axes;
+  for (const operation of value.operations ?? []) {
+    const translate = operation.translate;
+    if (!translate) continue;
+    axes.x ||= translate.x?.unit === "percent";
+    axes.y ||= translate.y?.unit === "percent";
+  }
+  return axes;
+}
+
+const HORIZONTAL_SIZE_UNCERTAINTIES = new Set([
+  "width",
+  "minWidth",
+  "maxWidth",
+  "left",
+  "right",
+  "insetInlineStart",
+  "insetInlineEnd",
+  "marginStart",
+  "marginEnd",
+  "marginLeft",
+  "marginRight",
+  "paddingStart",
+  "paddingEnd",
+  "paddingLeft",
+  "paddingRight",
+  "borderLeftWidth",
+  "borderRightWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+const VERTICAL_SIZE_UNCERTAINTIES = new Set([
+  "height",
+  "minHeight",
+  "maxHeight",
+  "top",
+  "bottom",
+  "insetBlockStart",
+  "insetBlockEnd",
+  "marginTop",
+  "marginBottom",
+  "paddingTop",
+  "paddingBottom",
+  "borderTopWidth",
+  "borderBottomWidth",
+  "flexBasis",
+  "boxSizing",
+]);
+
+// A percentage translate is paint evidence only after the element's used size is known.
+// When a sizing input stayed unresolved, applying the transform would turn that uncertainty
+// into a confident off-layout paint shift. Keep the box in flow and report the transform as
+// unresolved instead of guessing either the size or the translation.
+function containUncertainPercentTransform(
+  values: StyleValues,
+  unresolved: UnresolvedIssue[],
+): void {
+  const axes = transformPercentAxes(values.transform);
+  if (!axes.x && !axes.y) return;
+  const uncertain = new Set(unresolved.map((issue) => issue.property));
+  const horizontal =
+    axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  const vertical =
+    axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+  if (!horizontal && !vertical) return;
+  delete values.transform;
+  unresolved.push({
+    property: "transform",
+    text: "percentage transform",
+    reason: "percentage transform depends on an unresolved element size",
+  });
+}
+
+function updateUnresolvedLabel(
+  label: HTMLElement,
+  unresolved: UnresolvedIssue[],
+  enabled: boolean,
+): void {
+  if (!enabled || !unresolved.length) {
+    label.hidden = true;
+    label.textContent = "";
+    label.removeAttribute("title");
+    label.removeAttribute("data-dui-unresolved");
+    return;
+  }
+  label.hidden = false;
+  label.textContent = `!${unresolved.length}`;
+  label.dataset.duiUnresolved = unresolvedDataset(unresolved);
+  label.title = unresolved
+    .map((issue) => `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`)
+    .join("\n");
+}
+
+function clearPlaceholderBadgeReserves(root: ParentNode): void {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+    placeholder.style.setProperty("--dui-placeholder-badge-start", "0px");
+    placeholder.style.setProperty("--dui-placeholder-badge-end", "0px");
+  }
+}
+
+function overlaps(left: DOMRect, right: DOMRect): boolean {
+  return (
+    left.left < right.right &&
+    left.right > right.left &&
+    left.top < right.bottom &&
+    left.bottom > right.top
+  );
+}
+
+function reservePlaceholderTextFromBadges(rendered: RenderedElement[], root: ParentNode): void {
+  clearPlaceholderBadgeReserves(root);
+  const placeholders = [...root.querySelectorAll<HTMLElement>(".dui-placeholder")];
+  if (!placeholders.length) return;
+  for (const entry of rendered) {
+    if (entry.label.hidden) continue;
+    const badge = entry.label.getBoundingClientRect();
+    if (!badge.width || !badge.height) continue;
+    for (const placeholder of placeholders) {
+      const rect = placeholder.getBoundingClientRect();
+      if (!overlaps(badge, rect)) continue;
+      const side = badge.left + badge.width / 2 < rect.left + rect.width / 2 ? "start" : "end";
+      const property = `--dui-placeholder-badge-${side}`;
+      const current = Number.parseFloat(placeholder.style.getPropertyValue(property)) || 0;
+      placeholder.style.setProperty(property, `${Math.max(current, Math.ceil(badge.width) + 4)}px`);
+    }
+  }
+}
+
+function markRegionPlaceholders(root: ParentNode): void {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+    const rect = placeholder.getBoundingClientRect();
+    const parent = placeholder.parentElement?.getBoundingClientRect();
+    const fillsWidth = parent !== undefined && parent.width > 0 && rect.width >= parent.width - 2;
+    const region = rect.width >= 120 && rect.height >= 24 && (fillsWidth || rect.height >= 48);
+    placeholder.classList.toggle("dui-placeholder-region", region);
+  }
+}
+
+function positionUnresolvedLabels(
+  rendered: RenderedElement[],
+  layer: HTMLElement,
+  root: ParentNode,
+): void {
+  const layerRect = layer.getBoundingClientRect();
+  const viewportLeft = window.scrollX;
+  const viewportTop = window.scrollY;
+  const viewportRight = viewportLeft + window.innerWidth;
+  const viewportBottom = viewportTop + window.innerHeight;
+  const gap = 2;
+  for (const entry of rendered) {
+    const label = entry.label;
+    if (label.hidden) continue;
+    const target = entry.element.getBoundingClientRect();
+    const targetDocument = {
+      left: target.left + window.scrollX,
+      right: target.right + window.scrollX,
+      top: target.top + window.scrollY,
+      bottom: target.bottom + window.scrollY,
+    };
+    const badge = label.getBoundingClientRect();
+    const width = badge.width || 12;
+    const height = badge.height || 12;
+    const candidates = [
+      { x: targetDocument.right + gap, y: targetDocument.top },
+      { x: targetDocument.left, y: targetDocument.top - height - gap },
+      { x: targetDocument.left, y: targetDocument.bottom + gap },
+      { x: targetDocument.right - width - gap, y: targetDocument.top + gap },
+    ];
+    let position = candidates.find(
+      (candidate) =>
+        candidate.x >= viewportLeft &&
+        candidate.y >= viewportTop &&
+        candidate.x + width <= viewportRight &&
+        candidate.y + height <= viewportBottom,
+    );
+    if (!position) {
+      const fallback = candidates[candidates.length - 1];
+      position = {
+        x: Math.min(
+          Math.max(fallback.x, viewportLeft),
+          Math.max(viewportLeft, viewportRight - width),
+        ),
+        y: Math.min(
+          Math.max(fallback.y, viewportTop),
+          Math.max(viewportTop, viewportBottom - height),
+        ),
+      };
+    }
+    label.style.left = `${position.x - (layerRect.left + window.scrollX)}px`;
+    label.style.top = `${position.y - (layerRect.top + window.scrollY)}px`;
+  }
+  reservePlaceholderTextFromBadges(rendered, root);
+}
+
+function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  const keyword = keywordCss(value);
+  if (keyword === "auto") return "auto";
+  if (keyword === "fill") return "100%";
+  if (keyword === "fit") return "fit-content";
+  return scalarCss(value, input);
+}
+
+function flexBasisCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  const keyword = keywordCss(value);
+  if (keyword) return keyword;
+  return scalarCss(value, input);
+}
+
+function trackCss(track: Json | string, input: Required<RenderInput>): string {
+  if (typeof track === "string") return track;
+  if (track.fr !== undefined) return `${track.fr}fr`;
+  if (track.min !== undefined)
+    return `minmax(${trackCss(track.min, input)}, ${trackCss(track.max, input)})`;
+  return lengthCss(track, input);
+}
+
+function fillAxisCss(axis: Json | undefined, input: Required<RenderInput>): string {
+  const alignment = Number(axis?.alignment ?? 0) * 100;
+  const offset = axis?.offset ? lengthCss(axis.offset, input) : undefined;
+  if (!offset) return `${alignment}%`;
+  if (alignment === 0) return offset;
+  if (alignment === 100 && offset.startsWith("-")) return `calc(100% - ${offset.slice(1)})`;
+  return `calc(${alignment}% + ${offset})`;
+}
+
+function fillPositionCss(position: Json | undefined, input: Required<RenderInput>): string {
+  return `${fillAxisCss(position?.x, input)} ${fillAxisCss(position?.y, input)}`;
+}
+
+function fillStopCss(stop: Json, input: Required<RenderInput>): string {
+  const positions = [stop.start, stop.end]
+    .filter(Boolean)
+    .map((position) => lengthCss(position as Json, input));
+  return [String(stop.color), ...positions].join(" ");
+}
+
+function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undefined {
+  const stops = (paint.stops ?? []).map((stop: Json) => fillStopCss(stop, input)).join(", ");
+  switch (paint.kind) {
+    case "solid":
+      return `linear-gradient(${paint.color}, ${paint.color})`;
+    case "linearGradient":
+      return `${paint.repeating ? "repeating-linear-gradient" : "linear-gradient"}(${paint.angle}deg, ${stops})`;
+    case "radialGradient": {
+      const center = fillPositionCss(paint.center, input);
+      const shape = String(paint.shape ?? "ellipse");
+      const extent = String(paint.extent ?? "farthestCorner").replace(
+        /[A-Z]/g,
+        (c) => `-${c.toLowerCase()}`,
+      );
+      return `${paint.repeating ? "repeating-radial-gradient" : "radial-gradient"}(${shape} ${extent} at ${center}, ${stops})`;
+    }
+    case "conicGradient": {
+      const center = fillPositionCss(paint.center, input);
+      return `${paint.repeating ? "repeating-conic-gradient" : "conic-gradient"}(from ${paint.fromAngle ?? 0}deg at ${center}, ${stops})`;
+    }
+    case "image": {
+      const reference = paint.reference;
+      if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
+      // Project and archive references are intentionally not fetched from source paths here.
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+function fillRepeatCss(repeat: Json | undefined): string {
+  const mode = (value: string | undefined) =>
+    String(value ?? "repeat").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  if (!repeat) return "repeat";
+  return `${mode(repeat.x)} ${mode(repeat.y)}`;
+}
+
+function fillSizeCss(size: Json | undefined, input: Required<RenderInput>): string {
+  if (!size) return "auto";
+  switch (size.kind) {
+    case "cover":
+    case "contain":
+      return size.kind;
+    case "explicit": {
+      const width = size.width ? lengthCss(size.width, input) : "auto";
+      const height = size.height ? lengthCss(size.height, input) : "auto";
+      return `${width} ${height}`;
+    }
+    default:
+      return "auto";
+  }
+}
+
+function fillBoxCss(box: Json | string | undefined, fallback: string): string {
+  return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+}
+
+function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Required<RenderInput>) {
+  if (value?.kind !== "fillLayers") return;
+  // CSS uses front-most first; the neutral value is painter order (back to front).
+  const layers = [...(value.layers ?? [])].reverse();
+  const images: string[] = [];
+  const sizes: string[] = [];
+  const positions: string[] = [];
+  const repeats: string[] = [];
+  const origins: string[] = [];
+  const clips: string[] = [];
+  for (const layer of layers) {
+    const image = fillPaintCss(layer.paint, input);
+    if (!image) continue;
+    images.push(image);
+    sizes.push(fillSizeCss(layer.size, input));
+    positions.push(fillPositionCss(layer.position, input));
+    repeats.push(fillRepeatCss(layer.repeat));
+    origins.push(fillBoxCss(layer.origin, "padding-box"));
+    clips.push(fillBoxCss(layer.clip, "border-box"));
+  }
+  style.backgroundImage = images.length ? images.join(", ") : "none";
+  style.backgroundSize = sizes.join(", ") || "auto";
+  style.backgroundPosition = positions.join(", ") || "0% 0%";
+  style.backgroundRepeat = repeats.join(", ") || "repeat";
+  style.backgroundOrigin = origins.join(", ") || "padding-box";
+  style.backgroundClip = clips.join(", ") || "border-box";
+}
+
+function transformCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+  if (!value || value.kind !== "transforms") return undefined;
+  const operations = [...(value.operations ?? [])].reverse().map((operation: Json) => {
+    if (operation.translate) {
+      return `translate(${lengthCss(operation.translate.x, input)}, ${lengthCss(operation.translate.y, input)})`;
+    }
+    if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
+    if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
+    return "";
+  });
+  return operations.filter(Boolean).join(" ") || undefined;
+}
+
+function fontOpticalSizeNumber(
+  value: Json,
+  input: Required<RenderInput>,
+  element: HTMLElement,
+): number {
+  if (value.kind === "clamp") return lengthInPx(value.preferred, input, elementFontSize(element));
+  return lengthInPx(value, input, elementFontSize(element));
+}
+
+function elementFontSize(element: HTMLElement): number {
+  return Number.parseFloat(window.getComputedStyle(element).fontSize) || 16;
+}
+
+function applyResolvedStyle(
+  element: HTMLElement,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  roleDefault?: string,
+  unresolved: UnresolvedIssue[] = [],
+): void {
+  const style = element.style;
+  style.cssText = "";
+  if (roleDefault === "scroll") style.overflow = "auto";
+
+  const setLength = (cssProperty: string, property: string) => {
+    const css = scalarCss(values[property], input);
+    if (css !== undefined && LENGTH_PROPERTIES.has(property)) style.setProperty(cssProperty, css);
+  };
+  const setSize = (cssProperty: string, property: string) => {
+    const css = sizeCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  };
+  const setNumber = (cssProperty: string, property: string) => {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+  };
+  const setColor = (cssProperty: string, property: string) => {
+    const value = values[property];
+    if (value?.kind === "color") style.setProperty(cssProperty, value.value);
+    else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
+    else if (value?.kind === "keyword" && value.value === "inherit")
+      style.setProperty(cssProperty, "inherit");
+  };
+  const setKeyword = (cssProperty: string, property: string) => {
+    const keyword = keywordCss(values[property]);
+    if (keyword !== undefined) style.setProperty(cssProperty, keyword);
+  };
+
+  setKeyword("display", "display");
+  const direction = keywordCss(values.direction);
+  if (direction === "row" || direction === "column") {
+    if (!values.display) style.display = "flex";
+    style.flexDirection = direction;
+  } else if (direction === "overlay") {
+    style.display = "grid";
+    element.classList.add("dui-overlay");
+  } else {
+    element.classList.remove("dui-overlay");
+  }
+
+  if (values.gridColumnMinimum) {
+    const keyword = keywordCss(values.gridColumnMinimum);
+    const minimum = keyword === "single" ? "0px" : scalarCss(values.gridColumnMinimum, input);
+    if (minimum) {
+      const maximum = keyword === "single" ? "1fr" : "1fr";
+      style.gridTemplateColumns = `repeat(${keyword === "single" ? "1" : "auto-fit"}, minmax(${minimum}, ${maximum}))`;
+    }
+  }
+  setNumber("order", "order");
+  setKeyword("overflow-x", "overflowX");
+  setKeyword("overflow-y", "overflowY");
+
+  const align = keywordCss(values.alignItems);
+  if (align)
+    style.alignItems = align === "start" ? "flex-start" : align === "end" ? "flex-end" : align;
+  const justify = keywordCss(values.justifyContent);
+  if (justify) {
+    const css = justify
+      .replace(/^start$/, "flex-start")
+      .replace(/^end$/, "flex-end")
+      .replace(/([a-z])([A-Z])/g, "$1-$2")
+      .toLowerCase();
+    style.justifyContent = css;
+  }
+  const alignmentCss = (property: string, flexEdges: boolean): string | undefined => {
+    const keyword = keywordCss(values[property]);
+    if (!keyword) return undefined;
+    const edges = flexEdges
+      ? keyword.replace(/^start$/, "flex-start").replace(/^end$/, "flex-end")
+      : keyword;
+    return edges.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  };
+  for (const [cssProperty, property, flexEdges] of [
+    ["justify-items", "justifyItems", false],
+    ["justify-self", "justifySelf", false],
+    ["align-self", "alignSelf", true],
+    ["align-content", "alignContent", true],
+  ] as const) {
+    const css = alignmentCss(property, flexEdges);
+    if (css) style.setProperty(cssProperty, css);
+  }
+  setKeyword("flex-wrap", "wrap");
+  setNumber("flex-grow", "grow");
+  setNumber("flex-shrink", "shrink");
+  const basis = flexBasisCss(values.flexBasis, input);
+  if (basis) style.flexBasis = basis;
+
+  setLength("row-gap", "rowGap");
+  setLength("column-gap", "columnGap");
+  setLength("gap", "gap");
+  setLength("padding-top", "paddingTop");
+  setLength("padding-bottom", "paddingBottom");
+  setLength("padding-inline-start", "paddingStart");
+  setLength("padding-inline-end", "paddingEnd");
+  for (const [cssProperty, property] of [
+    ["margin-top", "marginTop"],
+    ["margin-bottom", "marginBottom"],
+    ["margin-inline-start", "marginStart"],
+    ["margin-inline-end", "marginEnd"],
+  ]) {
+    const keyword = keywordCss(values[property]);
+    const css = keyword ?? scalarCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  }
+
+  setSize("width", "width");
+  setSize("height", "height");
+  setSize("min-width", "minWidth");
+  setSize("max-width", "maxWidth");
+  setSize("min-height", "minHeight");
+  setSize("max-height", "maxHeight");
+
+  setColor("color", "color");
+  setColor("background-color", "background");
+  setColor("border-color", "borderColor");
+  setNumber("opacity", "opacity");
+
+  if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
+  setLength("font-size", "fontSize");
+  setNumber("font-weight", "fontWeight");
+  setKeyword("font-style", "fontStyle");
+  const lineHeight = values.lineHeight;
+  const lineSpacing = values.lineSpacing;
+  if (lineSpacing) {
+    const spacing = scalarCss(lineSpacing, input);
+    if (spacing) {
+      if (lineHeight?.kind === "number") {
+        style.lineHeight = `calc(${lineHeight.value}em + ${spacing})`;
+      } else {
+        const base = scalarCss(lineHeight, input) ?? "1em";
+        style.lineHeight = `calc(${base} + ${spacing})`;
+      }
+    }
+  } else if (lineHeight?.kind === "number") {
+    style.lineHeight = String(lineHeight.value);
+  } else {
+    setLength("line-height", "lineHeight");
+  }
+  setLength("letter-spacing", "letterSpacing");
+  setKeyword("text-align", "textAlign");
+  setKeyword("text-decoration-line", "textDecorationLine");
+  setKeyword("border-collapse", "borderCollapse");
+  setKeyword("vertical-align", "verticalAlign");
+  setKeyword("text-transform", "textTransform");
+  setKeyword("white-space", "whiteSpace");
+
+  const optical = values.fontOpticalSize;
+  if (optical) {
+    if (keywordCss(optical) === "auto") {
+      style.fontOpticalSizing = "auto";
+    } else if (optical.kind === "length" || optical.kind === "clamp") {
+      style.fontOpticalSizing = "none";
+      style.fontVariationSettings = `"opsz" ${fontOpticalSizeNumber(optical, input, element)}`;
+    }
+  }
+
+  const blur = scalarCss(values.backdropBlur, input);
+  if (blur) style.backdropFilter = `blur(${blur})`;
+  setKeyword("position", "position");
+  for (const [cssProperty, property] of [
+    ["top", "top"],
+    ["right", "right"],
+    ["bottom", "bottom"],
+    ["left", "left"],
+  ]) {
+    const keyword = keywordCss(values[property]);
+    const css = keyword ?? scalarCss(values[property], input);
+    if (css !== undefined) style.setProperty(cssProperty, css);
+  }
+  if (values.zIndex?.kind === "number") style.zIndex = String(values.zIndex.value);
+  else setKeyword("z-index", "zIndex");
+
+  const radius = scalarCss(values.borderRadius, input);
+  if (radius) style.borderRadius = radius;
+  setLength("border-top-left-radius", "borderTopLeftRadius");
+  setLength("border-top-right-radius", "borderTopRightRadius");
+  setLength("border-bottom-right-radius", "borderBottomRightRadius");
+  setLength("border-bottom-left-radius", "borderBottomLeftRadius");
+  const borderWidth = scalarCss(values.borderWidth, input);
+  if (borderWidth) style.borderWidth = borderWidth;
+  setLength("border-top-width", "borderTopWidth");
+  setLength("border-right-width", "borderRightWidth");
+  setLength("border-bottom-width", "borderBottomWidth");
+  setLength("border-left-width", "borderLeftWidth");
+  setKeyword("border-style", "borderStyle");
+  setKeyword("border-top-style", "borderTopStyle");
+  setKeyword("border-right-style", "borderRightStyle");
+  setKeyword("border-bottom-style", "borderBottomStyle");
+  setKeyword("border-left-style", "borderLeftStyle");
+  setColor("border-top-color", "borderTopColor");
+  setColor("border-right-color", "borderRightColor");
+  setColor("border-bottom-color", "borderBottomColor");
+  setColor("border-left-color", "borderLeftColor");
+
+  const outline = scalarCss(values.outline, input);
+  if (outline) style.setProperty("outline", outline);
+  setLength("outline-width", "outlineWidth");
+  setKeyword("outline-style", "outlineStyle");
+  setColor("outline-color", "outlineColor");
+  setKeyword("outline-color", "outlineColor");
+  setLength("outline-offset", "outlineOffset");
+
+  if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
+
+  const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
+  const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };
+  const tileWidth = values.tileWidth ?? { kind: "length", value: 8, unit: "px" };
+  const tileHeight = values.tileHeight ?? { kind: "length", value: 8, unit: "px" };
+  if (
+    !values.fillLayers &&
+    (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight)
+  ) {
+    const radiusCss = scalarCss(dotRadius, input) ?? "1px";
+    const colorCss = scalarCss(dotColor, input) ?? "#000000";
+    style.backgroundImage = `radial-gradient(circle at center, ${colorCss} 0, ${colorCss} ${radiusCss}, transparent ${radiusCss}, transparent 100%)`;
+    style.backgroundSize = `${scalarCss(tileWidth, input) ?? "8px"} ${scalarCss(tileHeight, input) ?? "8px"}`;
+  }
+
+  if (values.boxShadow?.kind === "keyword") {
+    style.boxShadow = String(values.boxShadow.value);
+  } else if (
+    values.shadowX ||
+    values.shadowY ||
+    values.shadowBlur ||
+    values.shadowSpread ||
+    values.shadowColor
+  ) {
+    const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
+    style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
+  }
+
+  setKeyword("direction", "writingDirection");
+  setKeyword("appearance", "appearance");
+  setKeyword("box-sizing", "boxSizing");
+  if (values.gridTemplateColumns?.kind === "tracks") {
+    style.gridTemplateColumns = values.gridTemplateColumns.tracks
+      .map((track: Json | string) => trackCss(track, input))
+      .join(" ");
+  }
+  if (values.gridTemplateRows?.kind === "tracks") {
+    style.gridTemplateRows = values.gridTemplateRows.tracks
+      .map((track: Json | string) => trackCss(track, input))
+      .join(" ");
+  }
+  for (const [cssProperty, property] of [
+    ["grid-column-start", "gridColumnStart"],
+    ["grid-row-start", "gridRowStart"],
+  ]) {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    else setKeyword(cssProperty, property);
+  }
+  for (const [cssProperty, property] of [
+    ["grid-column-end", "gridColumnEnd"],
+    ["grid-row-end", "gridRowEnd"],
+  ]) {
+    const value = values[property];
+    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    else setKeyword(cssProperty, property);
+  }
+  if (!values.gridColumnEnd && values.gridColumnSpan?.kind === "number")
+    style.gridColumnEnd = `span ${values.gridColumnSpan.value}`;
+  if (!values.gridRowEnd && values.gridRowSpan?.kind === "number")
+    style.gridRowEnd = `span ${values.gridRowSpan.value}`;
+
+  const transform = transformCss(values.transform, input);
+  const unknownOrigin = unresolved.some(
+    (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
+  );
+  const x = values.transformOriginX ? scalarCss(values.transformOriginX, input) : "center";
+  const y = values.transformOriginY ? scalarCss(values.transformOriginY, input) : "center";
+  // CSS's center initial is valid only when that axis is absent. An unresolved
+  // axis must not silently acquire it, because a center origin is a concrete guess.
+  // Nor may the transform itself paint around the host's center default.
+  const originIsKnown = !unknownOrigin && x !== undefined && y !== undefined;
+  if (transform && originIsKnown) style.transform = transform;
+  if ((values.transformOriginX || values.transformOriginY) && originIsKnown) {
+    style.transformOrigin = `${x} ${y}`;
+  }
+  setKeyword("isolation", "isolation");
+}
+
+function placeholder(reason: string, locationText: string, subject = "placeholder"): HTMLElement {
+  const element = document.createElement("div");
+  element.className = "dui-placeholder";
+  element.dataset.location = locationText;
+  element.title = reason;
+  element.setAttribute("role", "note");
+  element.setAttribute("aria-label", `Unknown placeholder: ${subject}`);
+  element.setAttribute("aria-description", reason);
+
+  const content = document.createElement("span");
+  content.className = "dui-placeholder-content";
+  content.setAttribute("aria-hidden", "true");
+  const glyph = document.createElement("span");
+  glyph.className = "dui-placeholder-glyph";
+  glyph.textContent = "?";
+  const label = document.createElement("span");
+  label.className = "dui-placeholder-subject";
+  label.textContent = subject;
+  content.append(glyph, label);
+  element.append(content);
+  return element;
+}
+
+const SVG_TAGS = new Set([
+  "svg",
+  "g",
+  "path",
+  "circle",
+  "ellipse",
+  "line",
+  "polygon",
+  "polyline",
+  "rect",
+  "defs",
+  "use",
+  "clipPath",
+  "mask",
+  "linearGradient",
+  "radialGradient",
+  "stop",
+  "pattern",
+  "text",
+  "tspan",
+]);
+
+const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
+  accentHeight: "accent-height",
+  alignmentBaseline: "alignment-baseline",
+  arabicForm: "arabic-form",
+  baselineShift: "baseline-shift",
+  capHeight: "cap-height",
+  clipPath: "clip-path",
+  clipRule: "clip-rule",
+  colorInterpolation: "color-interpolation",
+  colorInterpolationFilters: "color-interpolation-filters",
+  colorProfile: "color-profile",
+  colorRendering: "color-rendering",
+  dominantBaseline: "dominant-baseline",
+  enableBackground: "enable-background",
+  fillOpacity: "fill-opacity",
+  fillRule: "fill-rule",
+  floodColor: "flood-color",
+  floodOpacity: "flood-opacity",
+  fontFamily: "font-family",
+  fontSize: "font-size",
+  fontSizeAdjust: "font-size-adjust",
+  fontStretch: "font-stretch",
+  fontStyle: "font-style",
+  fontVariant: "font-variant",
+  fontWeight: "font-weight",
+  glyphName: "glyph-name",
+  glyphOrientationHorizontal: "glyph-orientation-horizontal",
+  glyphOrientationVertical: "glyph-orientation-vertical",
+  horizAdvX: "horiz-adv-x",
+  horizOriginX: "horiz-origin-x",
+  imageRendering: "image-rendering",
+  letterSpacing: "letter-spacing",
+  lightingColor: "lighting-color",
+  markerEnd: "marker-end",
+  markerMid: "marker-mid",
+  markerStart: "marker-start",
+  maskType: "mask-type",
+  overlinePosition: "overline-position",
+  overlineThickness: "overline-thickness",
+  paintOrder: "paint-order",
+  pointerEvents: "pointer-events",
+  renderingIntent: "rendering-intent",
+  shapeRendering: "shape-rendering",
+  stopColor: "stop-color",
+  stopOpacity: "stop-opacity",
+  strikethroughPosition: "strikethrough-position",
+  strikethroughThickness: "strikethrough-thickness",
+  strokeDasharray: "stroke-dasharray",
+  strokeDashoffset: "stroke-dashoffset",
+  strokeLinecap: "stroke-linecap",
+  strokeLinejoin: "stroke-linejoin",
+  strokeMiterlimit: "stroke-miterlimit",
+  strokeOpacity: "stroke-opacity",
+  strokeWidth: "stroke-width",
+  textAnchor: "text-anchor",
+  textDecoration: "text-decoration",
+  textRendering: "text-rendering",
+  transformOrigin: "transform-origin",
+  underlinePosition: "underline-position",
+  underlineThickness: "underline-thickness",
+  unicodeBidi: "unicode-bidi",
+  unicodeRange: "unicode-range",
+  unitsPerEm: "units-per-em",
+  vAlphabetic: "v-alphabetic",
+  vHanging: "v-hanging",
+  vIdeographic: "v-ideographic",
+  vMathematical: "v-mathematical",
+  vectorEffect: "vector-effect",
+  vertAdvY: "vert-adv-y",
+  vertOriginX: "vert-origin-x",
+  vertOriginY: "vert-origin-y",
+  wordSpacing: "word-spacing",
+  writingMode: "writing-mode",
+  xHeight: "x-height",
+};
+
+function createElementForTag(tag: string): HTMLElement {
+  if (SVG_TAGS.has(tag)) {
+    return document.createElementNS("http://www.w3.org/2000/svg", tag) as unknown as HTMLElement;
+  }
+  return document.createElement(tag);
+}
+
+function domAttributeName(element: HTMLElement, name: string): string {
+  if (name === "className") return "class";
+  if (name === "htmlFor") return "for";
+  if (element instanceof SVGElement) return SVG_ATTRIBUTE_NAMES[name] ?? name;
+  return name;
+}
+
+function roleTag(node: Json): string {
+  const role = node.role;
+  if (role === "container") return "div";
+  if (role === "text") return "span";
+  if (role === "image") return "img";
+  if (role === "button") return "button";
+  if (role === "textField") return "input";
+  if (role === "list") return "ul";
+  if (role === "listItem") return "li";
+  if (role === "scroll") return "div";
+  if (role === "link") return "a";
+  const tag = String(node.tag ?? "div");
+  return /^[A-Za-z][A-Za-z0-9._-]*$/.test(tag) ? tag : "div";
+}
+
+function propExpressionProblems(node: Json): UnresolvedIssue[] {
+  const issues: UnresolvedIssue[] = [];
+  for (const [name, expression] of Object.entries(node.props ?? {})) {
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight" ||
+      name === "style"
+    )
+      continue;
+    const problem = expressionProblem(expression as Json);
+    if (problem) {
+      issues.push({ property: name, text: problem.text, reason: problem.reason });
+    }
+  }
+  return issues;
+}
+
+function elementUnresolvedIssues(node: Json, styleIssues: UnresolvedIssue[]): UnresolvedIssue[] {
+  return [...styleIssues, ...propExpressionProblems(node)];
+}
+
+const REACT_UNITLESS_STYLE_PROPERTIES = new Set([
+  "animationIterationCount",
+  "aspectRatio",
+  "borderImageOutset",
+  "borderImageSlice",
+  "borderImageWidth",
+  "boxFlex",
+  "boxFlexGroup",
+  "boxOrdinalGroup",
+  "columnCount",
+  "columns",
+  "flex",
+  "flexGrow",
+  "flexPositive",
+  "flexShrink",
+  "flexNegative",
+  "flexOrder",
+  "fontWeight",
+  "gridArea",
+  "gridColumn",
+  "gridColumnEnd",
+  "gridColumnSpan",
+  "gridColumnStart",
+  "gridRow",
+  "gridRowEnd",
+  "gridRowSpan",
+  "gridRowStart",
+  "lineClamp",
+  "lineHeight",
+  "opacity",
+  "order",
+  "orphans",
+  "scale",
+  "tabSize",
+  "widows",
+  "zIndex",
+  "zoom",
+  "fillOpacity",
+  "floodOpacity",
+  "stopOpacity",
+  "strokeDasharray",
+  "strokeDashoffset",
+  "strokeMiterlimit",
+  "strokeOpacity",
+  "strokeWidth",
+]);
+
+function reactStylePropertyName(name: string): string {
+  if (name.startsWith("--")) return name;
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
+  const expression = node.props?.style as Json | undefined;
+  if (!expression || expressionProblem(expression)) return;
+  const value = evaluateExpr(expression, scope);
+  if (!isObject(value) || Array.isArray(value)) return;
+  for (const [name, entry] of Object.entries(value)) {
+    if (entry === undefined || entry === null) continue;
+    let css: string | undefined;
+    if (typeof entry === "number" && Number.isFinite(entry)) {
+      css = REACT_UNITLESS_STYLE_PROPERTIES.has(name) ? String(entry) : `${entry}px`;
+    } else if (typeof entry === "string") {
+      css = entry;
+    }
+    if (css !== undefined) element.style.setProperty(reactStylePropertyName(name), css);
+  }
+}
+
+function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
+  for (const [name, expression] of Object.entries(node.props ?? {})) {
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight" ||
+      ((name === "src" || name === "srcset") && (node.tag === "img" || node.role === "image"))
+    )
+      continue;
+    if (expressionProblem(expression as Json)) continue;
+    const value = evaluateExpr(expression as Json, scope);
+    if (value === undefined || value === null) continue;
+    const attributeName = domAttributeName(element, name);
+    if (attributeName.toLowerCase() === "autofocus") continue;
+    if (typeof value === "boolean") {
+      if (value) element.setAttribute(attributeName, "");
+      if (name === "disabled" && "disabled" in element)
+        (element as HTMLButtonElement).disabled = value;
+    } else if (typeof value === "string" || typeof value === "number") {
+      element.setAttribute(attributeName, String(value));
+      if (name === "value" && "value" in element)
+        (element as HTMLInputElement).value = String(value);
+    }
+  }
+  if (element instanceof HTMLImageElement) {
+    const asset = evaluateExpr(node.props?.assetSrc as Json, scope);
+    if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
+      element.src = new URL(asset, scope.input.assetBaseUrl).href;
+    }
+    const intrinsicWidth = evaluateExpr(node.props?.intrinsicWidth as Json, scope);
+    const intrinsicHeight = evaluateExpr(node.props?.intrinsicHeight as Json, scope);
+    if (
+      typeof intrinsicWidth === "number" &&
+      typeof intrinsicHeight === "number" &&
+      intrinsicWidth > 0 &&
+      intrinsicHeight > 0
+    ) {
+      if (!element.getAttribute("width")) element.width = intrinsicWidth;
+      if (!element.getAttribute("height")) element.height = intrinsicHeight;
+    }
+    if (!element.getAttribute("alt")) element.alt = "";
+  }
+  if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
+}
+
+function positiveLengthValue(value: unknown): number | undefined {
+  const number =
+    typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(number) && number > 0 ? number : undefined;
+}
+
+function imageFallbackDimensions(
+  node: Json,
+  scope: RenderScope,
+): { width: number; height: number } | undefined {
+  const intrinsicWidth = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicWidth as Json, scope),
+  );
+  const intrinsicHeight = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicHeight as Json, scope),
+  );
+  const attributeWidth = positiveLengthValue(evaluateExpr(node.props?.width as Json, scope));
+  const attributeHeight = positiveLengthValue(evaluateExpr(node.props?.height as Json, scope));
+  if (attributeWidth && attributeHeight) return { width: attributeWidth, height: attributeHeight };
+  if (!intrinsicWidth || !intrinsicHeight) return undefined;
+  if (attributeWidth)
+    return { width: attributeWidth, height: (attributeWidth * intrinsicHeight) / intrinsicWidth };
+  if (attributeHeight)
+    return { width: (attributeHeight * intrinsicWidth) / intrinsicHeight, height: attributeHeight };
+  return { width: intrinsicWidth, height: intrinsicHeight };
+}
+
+function applyImageFallbackDimensions(entry: RenderedElement): void {
+  if (
+    !entry.element.classList.contains("dui-placeholder") ||
+    entry.imageFallbackWidth === undefined ||
+    entry.imageFallbackHeight === undefined ||
+    entry.element.style.width ||
+    entry.element.style.height
+  )
+    return;
+  entry.element.style.width = `${entry.imageFallbackWidth}px`;
+  entry.element.style.height = `${entry.imageFallbackHeight}px`;
+}
+
+function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTMLElement): void {
+  for (const className of image.classList) replacement.classList.add(className);
+  if (image.dataset.duiNode) replacement.dataset.duiNode = image.dataset.duiNode;
+  if (image.dataset.duiUnresolved) replacement.dataset.duiUnresolved = image.dataset.duiUnresolved;
+}
+
+function applyUnresolvedPropDiagnostics(element: HTMLElement, node: Json): void {
+  for (const issue of propExpressionProblems(node))
+    addPlaceholderDiagnostics(element, issue.reason);
+}
+
+function applyUnresolvedSelectValue(element: HTMLElement, node: Json): void {
+  if (!(element instanceof HTMLSelectElement)) return;
+  const problem = expressionProblem(node.props?.value as Json | undefined);
+  if (!problem) return;
+  const option = document.createElement("option");
+  option.value = "";
+  option.textContent = placeholderLabel(problem.subject);
+  option.title = problem.reason;
+  option.setAttribute("aria-description", problem.reason);
+  option.disabled = true;
+  option.defaultSelected = true;
+  option.selected = true;
+  element.prepend(option);
+}
+
+function easingCss(easing: Json): string {
+  if (easing.kind === "cubicBezier") return `cubic-bezier(${easing.points.join(",")})`;
+  return String(easing.kind);
+}
+
+function motionCssValue(
+  property: string,
+  value: Json,
+  input: Required<RenderInput>,
+): [string, string] | undefined {
+  if (property === "transform") {
+    const css = transformCss(value, input);
+    return css ? ["transform", css] : undefined;
+  }
+  if (["background", "borderColor", "color", "dotColor", "shadowColor"].includes(property)) {
+    const css = scalarCss(value, input);
+    const cssProperty = property === "background" ? "backgroundColor" : property;
+    return css ? [cssProperty, css] : undefined;
+  }
+  if (["opacity", "grow", "shrink", "order", "fontWeight", "zIndex"].includes(property)) {
+    const cssProperty =
+      property === "grow"
+        ? "flexGrow"
+        : property === "shrink"
+          ? "flexShrink"
+          : property === "zIndex"
+            ? "zIndex"
+            : property;
+    const css = scalarCss(value, input);
+    return css ? [cssProperty, css] : undefined;
+  }
+  if (LENGTH_PROPERTIES.has(property)) {
+    const css = scalarCss(value, input);
+    if (!css) return undefined;
+    const camel = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    return [camel.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), css];
+  }
+  const keyword = scalarCss(value, input);
+  return keyword ? [property, keyword] : undefined;
+}
+
+function createMotion(
+  motion: Json,
+  element: HTMLElement,
+  scope: RenderScope,
+  update: () => void,
+): MotionRecord | undefined {
+  const from = motionCssValue(motion.property, motion.from, scope.input);
+  const to = motionCssValue(motion.property, motion.to, scope.input);
+  if (!from || !to) return undefined;
+  const animation = element.animate([{ [from[0]]: from[1] }, { [to[0]]: to[1] }], {
+    duration: Number(motion.durationMs ?? 0),
+    delay: Number(motion.delayMs ?? 0),
+    easing: easingCss(motion.easing),
+    iterations: Number(motion.iterations ?? 1),
+    fill: "both",
+  });
+  animation.pause();
+  const record: MotionRecord = { motion, element, animation, started: false, scope };
+  const start = () => {
+    if (!record.started) {
+      record.started = true;
+      animation.play();
+    }
+  };
+  const trigger = motion.trigger;
+  if (trigger.kind === "gesture") {
+    element.addEventListener("pointerdown", start);
+    element.addEventListener("mousedown", start);
+  } else if (trigger.kind === "scroll") {
+    const onScroll = (event: Event) => {
+      if (
+        event.target === element ||
+        event.target === document ||
+        element.contains(event.target as Node)
+      )
+        start();
+    };
+    document.addEventListener("scroll", onScroll, true);
+    element.addEventListener("scroll", start);
+  } else if (trigger.kind === "presence") {
+    if (
+      trigger.phase === "enter" ||
+      (trigger.phase === "exit" && scope.input.presence === "exit")
+    ) {
+      queueMicrotask(start);
+    }
+  } else if (trigger.kind === "state") {
+    const check = () => {
+      if (conditionActive(trigger.condition, element, scope)) start();
+    };
+    const originalUpdate = update;
+    void originalUpdate;
+    queueMicrotask(check);
+    recordStartedStateUpdater(record, check);
+  }
+  return record;
+}
+
+const stateMotionUpdaters = new WeakMap<MotionRecord, () => void>();
+function recordStartedStateUpdater(record: MotionRecord, update: () => void): void {
+  stateMotionUpdaters.set(record, update);
+}
+
+function transparentColor(css: string | undefined): boolean {
+  if (!css) return true;
+  const compact = css.trim().toLowerCase().replaceAll(" ", "");
+  if (compact === "transparent") return true;
+  if (/^#[0-9a-f]{4}$/.test(compact)) return compact.endsWith("0");
+  if (/^#[0-9a-f]{8}$/.test(compact)) return compact.endsWith("00");
+  return /^rgba\(0,0,0,0(?:\.0+)?\)$/.test(compact);
+}
+
+function documentBackground(
+  declarations: Json[] | undefined,
+  element: HTMLElement,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+): string | undefined {
+  let background: Json | undefined;
+  for (const declaration of declarations ?? []) {
+    if (declaration.property !== "background") continue;
+    if (!conditionActive(declaration.when, element, scope)) continue;
+    const resolved = resolveStyleValue(declaration.value, "background", {}, tokens);
+    if (resolved.value?.kind === "color") background = resolved.value;
+  }
+  return background ? String(background.value) : undefined;
+}
+
+function propagateCanvasBackground(
+  model: Json,
+  rootElement: Element | null,
+  scope: RenderScope,
+  tokens: Map<string, Json>,
+): void {
+  const htmlStyle = model.documentStyle?.root?.style as Json[] | undefined;
+  const bodyStyle = model.documentStyle?.body?.style as Json[] | undefined;
+  const htmlBackground = documentBackground(htmlStyle, document.documentElement, scope, tokens);
+  const bodyBackground = documentBackground(bodyStyle, document.body, scope, tokens);
+  const componentBackground =
+    rootElement instanceof HTMLElement ? getComputedStyle(rootElement).backgroundColor : undefined;
+  const htmlCanvas = transparentColor(htmlBackground) ? undefined : htmlBackground;
+  const bodyCanvas = transparentColor(bodyBackground) ? undefined : bodyBackground;
+  const componentCanvas = transparentColor(componentBackground) ? undefined : componentBackground;
+  if (htmlCanvas) {
+    document.documentElement.style.backgroundColor = htmlCanvas;
+    document.body.style.backgroundColor = "";
+    return;
+  }
+  document.documentElement.style.backgroundColor = "transparent";
+  document.body.style.backgroundColor = bodyCanvas ?? componentCanvas ?? "";
+}
+
+function expandedRootFontSize(model: Json): number | undefined {
+  const length = model.documentStyle?.rootFontSize;
+  if (length?.unit !== "px") return undefined;
+  const value = Number(length.value);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function expandedColorScheme(model: Json): "light" | "dark" | undefined {
+  const scheme = model.documentStyle?.colorScheme;
+  return scheme === "light" || scheme === "dark" ? scheme : undefined;
+}
+
+function setDocumentFallbackMarker(
+  property: string,
+  message: string,
+  active: boolean,
+  showMarker: boolean,
+): void {
+  const root = document.documentElement;
+  const parts = (root.dataset.duiUnresolved ?? "")
+    .split(" | ")
+    .filter((part) => part && !part.startsWith(`${property}:`));
+  if (active) parts.push(message);
+  if (parts.length) root.dataset.duiUnresolved = parts.join(" | ");
+  else delete root.dataset.duiUnresolved;
+  root.classList.toggle("dui-unresolved", showMarker && parts.length > 0);
+}
+
+function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): void {
+  const explicit = input.colorScheme === "light" || input.colorScheme === "dark";
+  const proven = expandedColorScheme(model);
+  input.colorScheme = explicit ? input.colorScheme : (proven ?? "light");
+  const dark = input.colorScheme === "dark";
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--dui-placeholder-ink", dark ? "#d4d4d4" : "#525252");
+  rootStyle.setProperty("--dui-placeholder-border", dark ? "#707070" : "#737373");
+  rootStyle.setProperty("--dui-placeholder-fill", dark ? "#242424" : "#f5f5f5");
+  rootStyle.setProperty(
+    "--dui-placeholder-hatch",
+    dark ? "rgba(255,255,255,.055)" : "rgba(0,0,0,.045)",
+  );
+  setDocumentFallbackMarker(
+    "colorScheme",
+    "colorScheme: document color scheme is unproven; using the visible light fallback",
+    !explicit && proven === undefined,
+    input.unresolvedLabels,
+  );
+}
+
+function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): void {
+  const proven = expandedRootFontSize(model);
+  input.rootFontSize = proven ?? 16;
+  document.documentElement.style.fontSize = `${input.rootFontSize}px`;
+  setDocumentFallbackMarker(
+    "rootFontSize",
+    "rootFontSize: document root font size is unproven; using the visible 16px fallback",
+    proven === undefined,
+    input.unresolvedLabels,
+  );
+}
+
+function htmlStyleForInheritance(model: Json): Json[] {
+  return (model.documentStyle?.root?.style as Json[] | undefined) ?? [];
+}
+
+function bodyStyleForInheritance(model: Json): Json[] {
+  return (model.documentStyle?.body?.style as Json[] | undefined) ?? [];
+}
+
+function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
+  ensureRendererCss();
+  ensureBuiltCustomPropertyCss(model);
+  const input = normalizeInput(rawInput);
+  applyDocumentRootFontSize(model, input);
+  applyDocumentColorScheme(model, input);
+  const component = input.component
+    ? model.components?.find((entry: Json) => entry.id === input.component)
+    : model.components?.[0];
+  mount.textContent = "";
+  if (!component) {
+    mount.append(placeholder("missing component", "", "component"));
+    return;
+  }
+  const tokens = new Map<string, Json>(
+    (model.tokens ?? []).map((token: Json) => [token.id, token]),
+  );
+  const customProperties = builtCustomPropertyNames(model);
+  const slots: Record<string, unknown> = { ...input.slots };
+  for (const slot of component.slots ?? []) {
+    if (!(slot.id in slots))
+      slots[slot.id] = evaluateExpr(slot.initial, { component, slots, input });
+    if (!(slot.name in slots)) slots[slot.name] = slots[slot.id];
+  }
+  const scope: RenderScope = { component, slots, input };
+  const rendered: RenderedElement[] = [];
+  const targets = new Map<string, HTMLElement>();
+  const motions: MotionRecord[] = [];
+  let pendingImageLoads = 0;
+  let resolveImagesSettled: () => void = () => undefined;
+  const imagesSettled = new Promise<void>((resolve) => {
+    resolveImagesSettled = resolve;
+  });
+  const imageSettled = () => {
+    pendingImageLoads -= 1;
+    if (pendingImageLoads === 0) resolveImagesSettled();
+  };
+  const labelLayer = document.createElement("div");
+  labelLayer.className = "dui-unresolved-layer";
+  let rootElement: Element | null = null;
+
+  const reapply = () => {
+    for (const entry of rendered) {
+      const computed = computeStyleValues(
+        entry.node,
+        entry.element,
+        entry.parentValues,
+        entry.scope,
+        tokens,
+        customProperties,
+      );
+      containUncertainPercentTransform(computed.values, computed.unresolved);
+      const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
+      entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+      entry.element.classList.toggle(
+        "dui-unresolved",
+        input.unresolvedLabels && unresolved.length > 0,
+      );
+      updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
+      applyResolvedStyle(
+        entry.element,
+        computed.values,
+        input,
+        entry.node.role,
+        computed.unresolved,
+      );
+      applyInlineStyleProp(entry.element, entry.node, entry.scope);
+      applyImageFallbackDimensions(entry);
+    }
+    markRegionPlaceholders(mount);
+    positionUnresolvedLabels(rendered, labelLayer, mount);
+    propagateCanvasBackground(model, rootElement, scope, tokens);
+    for (const record of motions) {
+      const updater = stateMotionUpdaters.get(record);
+      updater?.();
+    }
+  };
+
+  const replaceImageWithPlaceholder = (image: HTMLImageElement, node: Json): void => {
+    if (!image.parentNode) return;
+    const replacement = placeholder(
+      "image asset failed to load",
+      String(node.location?.file ?? ""),
+      "image",
+    );
+    copyImageLayoutToPlaceholder(image, replacement);
+    image.parentNode.replaceChild(replacement, image);
+    const entry = rendered.find((candidate) => candidate.element === image);
+    if (entry) entry.element = replacement;
+    if (node.id) targets.set(node.id, replacement);
+    reapply();
+  };
+
+  const watchImageAsset = (image: HTMLImageElement, node: Json): void => {
+    const lazyIntersection = evaluateExpr(
+      node.props?.["data-dui-lazy-intersection"] as Json,
+      scope,
+    );
+    const counted =
+      image.getAttribute("loading")?.toLowerCase() !== "lazy" ||
+      lazyIntersection === "intersecting";
+    if (counted) pendingImageLoads += 1;
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      if (counted) imageSettled();
+    };
+    const failed = () => {
+      if (settled) return;
+      replaceImageWithPlaceholder(image, node);
+      settle();
+    };
+    image.addEventListener("error", failed, { once: true });
+    image.addEventListener("load", settle, { once: true });
+    window.addEventListener(
+      "load",
+      () => {
+        if (settled || !image.complete) return;
+        if (image.naturalWidth > 0) settle();
+        else failed();
+      },
+      { once: true },
+    );
+    queueMicrotask(() => {
+      if (settled || !image.complete) return;
+      if (image.naturalWidth > 0) settle();
+      else failed();
+    });
+  };
+
+  const renderNode = (node: Json, parentValues: StyleValues, textOnlyHost?: HTMLElement): Node => {
+    if (node.kind === "text") {
+      const fragment = document.createDocumentFragment();
+      let text = "";
+      const flushText = () => {
+        if (!text) return;
+        fragment.append(document.createTextNode(text));
+        text = "";
+      };
+      for (const part of node.parts ?? []) {
+        const problem = expressionProblem(part as Json);
+        if (problem) {
+          flushText();
+          if (textOnlyHost) {
+            addPlaceholderDiagnostics(textOnlyHost, problem.reason);
+            fragment.append(document.createTextNode(placeholderLabel(problem.subject)));
+          } else {
+            fragment.append(
+              placeholder(problem.reason, String(node.location?.file ?? ""), problem.subject),
+            );
+          }
+          continue;
+        }
+        const value = evaluateExpr(part as Json, scope);
+        if (value === undefined || value === null) continue;
+        text += typeof value === "string" ? value : JSON.stringify(value);
+      }
+      flushText();
+      return fragment;
+    }
+    if (node.kind === "placeholder") {
+      const subject =
+        typeof node.subject === "string" && node.subject ? node.subject : "placeholder";
+      const reason = String(node.reason ?? "placeholder");
+      if (textOnlyHost) {
+        addPlaceholderDiagnostics(textOnlyHost, reason);
+        return document.createTextNode(placeholderLabel(subject));
+      }
+      return placeholder(reason, String(node.location?.file ?? ""), subject);
+    }
+    if (node.kind === "fragment") {
+      const fragment = document.createDocumentFragment();
+      for (const child of node.children ?? [])
+        fragment.append(renderNode(child, parentValues, textOnlyHost));
+      return fragment;
+    }
+    const imageNode = node.tag === "img" || node.role === "image";
+    const imageAsset = imageNode ? evaluateExpr(node.props?.assetSrc as Json, scope) : undefined;
+    const missingImageBytes =
+      imageNode &&
+      !(
+        typeof imageAsset === "string" &&
+        imageAsset.length > 0 &&
+        scope.input.assetBaseUrl.length > 0
+      );
+    const element = missingImageBytes
+      ? placeholder("image bytes were not materialized", String(node.location?.file ?? ""), "image")
+      : createElementForTag(node.kind === "layer" ? "div" : roleTag(node));
+    element.dataset.duiNode = node.id;
+    if (node.id) targets.set(node.id, element);
+    applyProps(element, node, scope);
+    if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
+    applyUnresolvedPropDiagnostics(element, node);
+    applyUnresolvedSelectValue(element, node);
+
+    const computed = computeStyleValues(
+      node,
+      element,
+      parentValues,
+      scope,
+      tokens,
+      customProperties,
+    );
+    containUncertainPercentTransform(computed.values, computed.unresolved);
+    const unresolved = elementUnresolvedIssues(node, computed.unresolved);
+    const childValues = computed.values;
+    const label = document.createElement("small");
+    label.className = "dui-unresolved-label";
+    label.hidden = true;
+    const imageFallback = imageNode ? imageFallbackDimensions(node, scope) : undefined;
+    const renderedEntry: RenderedElement = { element, node, parentValues, scope, label };
+    if (imageFallback) {
+      renderedEntry.imageFallbackWidth = imageFallback.width;
+      renderedEntry.imageFallbackHeight = imageFallback.height;
+    }
+    rendered.push(renderedEntry);
+    applyResolvedStyle(element, computed.values, input, node.role, computed.unresolved);
+    applyInlineStyleProp(element, node, scope);
+    applyImageFallbackDimensions(renderedEntry);
+    element.dataset.duiUnresolved = unresolvedDataset(unresolved);
+    element.classList.toggle("dui-unresolved", input.unresolvedLabels && unresolved.length > 0);
+    const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
+    for (const child of node.children ?? [])
+      element.append(renderNode(child, childValues, childTextOnlyHost));
+    if (element instanceof HTMLSelectElement) {
+      const value = evaluateExpr(node.props?.value as Json, scope);
+      if (typeof value === "string" || typeof value === "number") element.value = String(value);
+    }
+    updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
+    labelLayer.append(label);
+    return element;
+  };
+
+  const documentValues: StyleValues = {};
+  const tokensForDocument = tokens;
+  for (const declarations of [htmlStyleForInheritance(model), bodyStyleForInheritance(model)]) {
+    for (const declaration of declarations) {
+      if (declaration.property !== "color") continue;
+      if (!conditionActive(declaration.when, document.body, scope)) continue;
+      const resolved = resolveStyleValue(declaration.value, "color", {}, tokensForDocument);
+      if (resolved.value) documentValues.color = resolved.value;
+    }
+  }
+  const renderedRoot = renderNode(component.root, documentValues);
+  const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
+  documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
+  mount.append(renderedRoot, labelLayer);
+  rootElement = mount.firstElementChild;
+  reapply();
+  for (const motion of model.motion ?? []) {
+    const element = targets.get(motion.target);
+    if (!element) continue;
+    const record = createMotion(motion, element, scope, reapply);
+    if (record) motions.push(record);
+  }
+
+  const events = [
+    "mouseover",
+    "mouseout",
+    "mousedown",
+    "mouseup",
+    "focusin",
+    "focusout",
+    "scroll",
+    "resize",
+  ];
+  for (const name of events) window.addEventListener(name, reapply, true);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reapply);
+  (window as any).__duiRenderWeb = {
+    reapply,
+    setMotionTime(id: string, time: number) {
+      const record = motions.find((entry) => entry.motion.id === id);
+      if (!record || !record.started) return false;
+      record.animation.pause();
+      record.animation.currentTime = time;
+      return true;
+    },
+    motionStarted(id: string) {
+      return motions.find((entry) => entry.motion.id === id)?.started === true;
+    },
+  };
+  if (pendingImageLoads === 0) resolveImagesSettled();
+  (window as any).__duiRenderSettled = imagesSettled;
+  (window as any).__duiRenderReady = true;
+}
+
+function installDocument(name: string, model: Json, input?: RenderInput): void {
+  const mount = document.getElementById(name);
+  if (!mount) throw new Error(`missing #${name}`);
+  renderModel(model, mount, input);
+}
+
+function embeddedJson(id: string): unknown {
+  const element = document.getElementById(id);
+  if (!element) return undefined;
+  return JSON.parse(element.textContent ?? "null");
+}
+
+function renderEmbedded(): void {
+  const model = embeddedJson("dui-model") as Json;
+  const input = (embeddedJson("dui-input") ?? {}) as RenderInput;
+  installDocument("dui-target", model, input);
+}
+
+if (typeof window !== "undefined") {
+  (window as any).DuiRenderWeb = { renderModel, installDocument, renderEmbedded };
+  if (document.getElementById("dui-model")) renderEmbedded();
+}

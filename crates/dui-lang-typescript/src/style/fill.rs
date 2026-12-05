@@ -1,0 +1,782 @@
+//! CSS background-fill parsing into the platform-neutral layered-fill value.
+//! This parser is deliberately bounded: unsupported grammar stays unresolved upstream
+//! rather than dropping a layer or guessing interpolation behavior.
+use super::{V, color, length};
+use dui_core::source_model as m;
+
+fn fill_length(raw: &str) -> Option<m::Length> {
+    match length(raw)? {
+        V::Length { value, unit } => Some(m::Length { value, unit }),
+        _ => None,
+    }
+}
+
+const NONE: m::FillPosition = m::FillPosition {
+    x: m::FillAxisPosition {
+        alignment: 0.0,
+        offset: None,
+    },
+    y: m::FillAxisPosition {
+        alignment: 0.0,
+        offset: None,
+    },
+};
+
+pub(super) fn default_position() -> m::FillPosition {
+    NONE.clone()
+}
+fn center_position() -> m::FillPosition {
+    m::FillPosition {
+        x: m::FillAxisPosition {
+            alignment: 0.5,
+            offset: None,
+        },
+        y: m::FillAxisPosition {
+            alignment: 0.5,
+            offset: None,
+        },
+    }
+}
+pub(super) fn default_repeat() -> m::FillRepeat {
+    m::FillRepeat {
+        x: m::FillRepeatMode::Repeat,
+        y: m::FillRepeatMode::Repeat,
+    }
+}
+
+pub(super) fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
+    let mut layers = Vec::new();
+    for part in split_top(raw, ',')? {
+        let part = part.trim();
+        if part.eq_ignore_ascii_case("none") {
+            continue;
+        }
+        let paint = parse_paint(part)?;
+        layers.push(m::FillLayer {
+            paint,
+            size: Some(m::FillSize::Auto),
+            position: Some(default_position()),
+            repeat: Some(default_repeat()),
+            clip: Some(m::FillBox::BorderBox),
+            origin: Some(m::FillBox::PaddingBox),
+        });
+    }
+    // CSS writes the front-most layer first. The neutral value uses painter order.
+    layers.reverse();
+    Some(layers)
+}
+
+fn parse_paint(raw: &str) -> Option<m::FillPaint> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return None;
+    }
+    if let Some(url) = lower.strip_prefix("url(").and_then(|s| s.strip_suffix(')')) {
+        let url = url.trim().trim_matches(['"', '\'']);
+        if url.is_empty() || url.starts_with("data:") {
+            return None;
+        }
+        let reference = if url.starts_with("https://") || url.starts_with("http://") {
+            m::FillImageReference::External { url: url.into() }
+        } else {
+            let path = url.split(['?', '#']).next()?.trim_start_matches("./");
+            if path.is_empty() || path.starts_with('/') || path.split('/').any(|p| p == "..") {
+                return None;
+            }
+            m::FillImageReference::Project { path: path.into() }
+        };
+        return Some(m::FillPaint::Image { reference });
+    }
+    for (prefix, repeating) in [
+        ("repeating-linear-gradient(", true),
+        ("linear-gradient(", false),
+        ("repeating-radial-gradient(", true),
+        ("radial-gradient(", false),
+        ("repeating-conic-gradient(", true),
+        ("conic-gradient(", false),
+    ] {
+        if let Some(inner) = lower
+            .strip_prefix(prefix)
+            .and_then(|_| raw.strip_suffix(')'))
+        {
+            let inner = &inner[prefix.len()..];
+            return parse_gradient(prefix, inner, repeating);
+        }
+    }
+    None
+}
+
+fn parse_gradient(prefix: &str, inner: &str, repeating: bool) -> Option<m::FillPaint> {
+    let parts = split_top(inner, ',')?;
+    if parts.len() < 2 {
+        return None;
+    }
+    if prefix.contains("linear") {
+        let mut first = parts[0].trim();
+        let mut angle = 180.0; // CSS initial: to bottom.
+        let stops_start = if parse_stop(first).is_some() {
+            0
+        } else if let Some(a) = first
+            .strip_suffix("deg")
+            .and_then(|v| v.trim().parse::<f64>().ok())
+        {
+            angle = a;
+            1
+        } else if first.starts_with("to ") {
+            first = &first[3..];
+            let mut x: f64 = 0.0;
+            let mut y: f64 = 0.0;
+            for word in first.split_ascii_whitespace() {
+                match word {
+                    "top" => y -= 1.0,
+                    "bottom" => y += 1.0,
+                    "left" => x -= 1.0,
+                    "right" => x += 1.0,
+                    _ => return None,
+                }
+            }
+            angle = if x == 0.0 && y == 0.0 {
+                return None;
+            } else {
+                y.atan2(x).to_degrees() + 90.0
+            };
+            1
+        } else {
+            0
+        };
+        if stops_start == 1 && parts.len() < 3 {
+            return None;
+        }
+        let stops = parse_stops(&parts[stops_start..])?;
+        return Some(m::FillPaint::LinearGradient {
+            angle,
+            stops,
+            repeating,
+        });
+    }
+    if prefix.contains("radial") {
+        let mut shape = m::FillRadialShape::Ellipse;
+        let mut extent = m::FillRadialExtent::FarthestCorner;
+        let mut center = center_position();
+        let mut stop_index = 0;
+        let first = parts[0].trim();
+        if parse_stop(first).is_none() {
+            let words = words(first);
+            let mut at = None;
+            let mut i = 0;
+            let mut consumed = false;
+            while i < words.len() {
+                match words[i].as_str() {
+                    "circle" => {
+                        shape = m::FillRadialShape::Circle;
+                        consumed = true;
+                    }
+                    "ellipse" => {
+                        shape = m::FillRadialShape::Ellipse;
+                        consumed = true;
+                    }
+                    "closest-side" => {
+                        extent = m::FillRadialExtent::ClosestSide;
+                        consumed = true;
+                    }
+                    "farthest-side" => {
+                        extent = m::FillRadialExtent::FarthestSide;
+                        consumed = true;
+                    }
+                    "closest-corner" => {
+                        extent = m::FillRadialExtent::ClosestCorner;
+                        consumed = true;
+                    }
+                    "farthest-corner" => {
+                        extent = m::FillRadialExtent::FarthestCorner;
+                        consumed = true;
+                    }
+                    "at" => {
+                        at = Some(i + 1);
+                        consumed = true;
+                        break;
+                    }
+                    _ => break,
+                }
+                i += 1;
+            }
+            if let Some(start) = at {
+                center = parse_position(&words[start..].join(" "))?;
+                consumed = true;
+            }
+            if !consumed {
+                return None;
+            }
+            stop_index = 1;
+        }
+        if parts.len() < stop_index + 2 {
+            return None;
+        }
+        let stops = parse_stops(&parts[stop_index..])?;
+        return Some(m::FillPaint::RadialGradient {
+            shape,
+            extent,
+            center,
+            stops,
+            repeating,
+        });
+    }
+    if prefix.contains("conic") {
+        let mut from_angle = 0.0;
+        let mut center = center_position();
+        let mut stop_index = 0;
+        let first = parts[0].trim();
+        if parse_stop(first).is_none() {
+            let words = words(first);
+            let mut i = 0;
+            if words.first().is_some_and(|w| w == "from") {
+                from_angle = words.get(1)?.strip_suffix("deg")?.parse().ok()?;
+                i = 2;
+            }
+            if words.get(i).is_some_and(|w| w == "at") {
+                center = parse_position(&words[i + 1..].join(" "))?;
+            } else if i == 0 {
+                return None;
+            }
+            stop_index = 1;
+        }
+        if parts.len() < stop_index + 2 {
+            return None;
+        }
+        let stops = parse_stops(&parts[stop_index..])?;
+        return Some(m::FillPaint::ConicGradient {
+            from_angle,
+            center,
+            stops,
+            repeating,
+        });
+    }
+    None
+}
+
+fn parse_stops(parts: &[&str]) -> Option<Vec<m::FillColorStop>> {
+    let mut stops = Vec::new();
+    for part in parts {
+        stops.push(parse_stop(part.trim())?);
+    }
+    (stops.len() >= 2).then_some(stops)
+}
+
+// Parse `<color> [position] [position]`. Double positions become a start/end range.
+fn parse_stop(raw: &str) -> Option<m::FillColorStop> {
+    let ws = words(raw);
+    if ws.is_empty() {
+        return None;
+    }
+    let color_end = color_token_len(raw)?;
+    let color = parse_color(&raw[..color_end])?;
+    let rest = raw[color_end..].trim();
+    let positions = if rest.is_empty() {
+        vec![]
+    } else {
+        rest.split_ascii_whitespace()
+            .map(fill_length)
+            .collect::<Option<Vec<_>>>()?
+    };
+    if positions.len() > 2 {
+        return None;
+    }
+    Some(m::FillColorStop {
+        color,
+        start: positions.first().cloned(),
+        end: positions.get(1).cloned(),
+    })
+}
+
+fn color_token_len(raw: &str) -> Option<usize> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.starts_with("transparent") {
+        return Some("transparent".len());
+    }
+    if lower.starts_with('#') {
+        return Some(raw.find(char::is_whitespace).unwrap_or(raw.len()));
+    }
+    for prefix in ["rgb(", "rgba(", "oklch(", "color-mix("] {
+        if lower.starts_with(prefix) {
+            let mut depth = 0;
+            for (i, ch) in raw.char_indices() {
+                match ch {
+                    '(' => depth += 1,
+                    ')' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return Some(i + 1);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            return None;
+        }
+    }
+    None
+}
+
+fn parse_color(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("transparent") {
+        return Some("#00000000".into());
+    }
+    if let super::V::Color { value } = color(raw)? {
+        return Some(value);
+    }
+    let lower = raw.to_ascii_lowercase();
+    let inner = lower
+        .strip_prefix("rgb(")
+        .or_else(|| lower.strip_prefix("rgba("))?
+        .strip_suffix(')')?;
+    parse_rgb(inner)
+}
+
+fn parse_rgb(inner: &str) -> Option<String> {
+    let (parts, alpha) = if inner.contains('/') {
+        let (color, alpha) = inner.split_once('/')?;
+        (
+            words(color),
+            alpha.trim().parse::<f64>().ok().or_else(|| {
+                alpha
+                    .strip_suffix('%')?
+                    .parse::<f64>()
+                    .ok()
+                    .map(|v| v / 100.0)
+            })?,
+        )
+    } else if inner.contains(',') {
+        let p: Vec<_> = inner.split(',').map(str::trim).collect();
+        if p.len() == 3 {
+            (p.iter().map(|s| s.to_string()).collect(), 1.0)
+        } else if p.len() == 4 {
+            (
+                p[..3].iter().map(|s| s.to_string()).collect(),
+                p[3].parse().ok()?,
+            )
+        } else {
+            return None;
+        }
+    } else {
+        (words(inner), 1.0)
+    };
+    if parts.len() != 3 || !(0.0..=1.0).contains(&alpha) {
+        return None;
+    }
+    let mut hex = String::from('#');
+    for part in parts {
+        let n = if let Some(percent) = part.strip_suffix('%') {
+            percent.parse::<f64>().ok()? * 255.0 / 100.0
+        } else {
+            part.parse::<f64>().ok()?
+        };
+        if !(0.0..=255.0).contains(&n) {
+            return None;
+        }
+        hex.push_str(&format!("{:02x}", n.round() as u8));
+    }
+    if alpha < 1.0 {
+        hex.push_str(&format!("{:02x}", (alpha * 255.0).round() as u8));
+    }
+    Some(hex)
+}
+
+pub(super) fn parse_size(raw: &str) -> Option<m::FillSize> {
+    let ws = words(raw);
+    match ws.as_slice() {
+        [one] if one == "auto" => Some(m::FillSize::Auto),
+        [one] if one == "cover" => Some(m::FillSize::Cover),
+        [one] if one == "contain" => Some(m::FillSize::Contain),
+        [w] => Some(m::FillSize::Explicit {
+            width: if w == "auto" {
+                None
+            } else {
+                Some(fill_length(w)?)
+            },
+            height: None,
+        }),
+        [w, h] => Some(m::FillSize::Explicit {
+            width: if w == "auto" {
+                None
+            } else {
+                Some(fill_length(w)?)
+            },
+            height: if h == "auto" {
+                None
+            } else {
+                Some(fill_length(h)?)
+            },
+        }),
+        _ => None,
+    }
+}
+
+pub(super) fn parse_repeat(raw: &str) -> Option<m::FillRepeat> {
+    fn mode(raw: &str) -> Option<m::FillRepeatMode> {
+        Some(match raw {
+            "repeat" => m::FillRepeatMode::Repeat,
+            "no-repeat" => m::FillRepeatMode::NoRepeat,
+            "space" => m::FillRepeatMode::Space,
+            "round" => m::FillRepeatMode::Round,
+            _ => return None,
+        })
+    }
+    let ws = words(raw);
+    match ws.as_slice() {
+        [one] if one == "repeat-x" => Some(m::FillRepeat {
+            x: m::FillRepeatMode::Repeat,
+            y: m::FillRepeatMode::NoRepeat,
+        }),
+        [one] if one == "repeat-y" => Some(m::FillRepeat {
+            x: m::FillRepeatMode::NoRepeat,
+            y: m::FillRepeatMode::Repeat,
+        }),
+        [one] => {
+            let v = mode(one)?;
+            Some(m::FillRepeat { x: v, y: v })
+        }
+        [x, y] => Some(m::FillRepeat {
+            x: mode(x)?,
+            y: mode(y)?,
+        }),
+        _ => None,
+    }
+}
+
+pub(super) fn parse_box(raw: &str) -> Option<m::FillBox> {
+    Some(match raw {
+        "border-box" => m::FillBox::BorderBox,
+        "padding-box" => m::FillBox::PaddingBox,
+        "content-box" => m::FillBox::ContentBox,
+        _ => return None,
+    })
+}
+
+pub(super) fn parse_position(raw: &str) -> Option<m::FillPosition> {
+    let ws = words(raw);
+    let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
+        let alignment = match word {
+            "left" if horizontal => 0.0,
+            "top" if !horizontal => 0.0,
+            "right" if horizontal => 1.0,
+            "bottom" if !horizontal => 1.0,
+            "center" => 0.5,
+            _ => {
+                if let Some(percent) = word.strip_suffix('%') {
+                    percent.parse::<f64>().ok()? / 100.0
+                } else if fill_length(word).is_some() {
+                    0.0
+                } else {
+                    return None;
+                }
+            }
+        };
+        let offset = if fill_length(word).is_some() && !word.ends_with('%') {
+            fill_length(word)
+        } else {
+            None
+        };
+        Some(m::FillAxisPosition { alignment, offset })
+    };
+    match ws.as_slice() {
+        [one] => {
+            let x = axis(one, true)?;
+            Some(m::FillPosition {
+                x,
+                y: m::FillAxisPosition {
+                    alignment: 0.5,
+                    offset: None,
+                },
+            })
+        }
+        [x, y] => Some(m::FillPosition {
+            x: axis(x, true)?,
+            y: axis(y, false)?,
+        }),
+        // Edge-offset forms such as `right 10px bottom` are normalized into alignment+offset.
+        [a, b, c, d] => {
+            let edge = |edge: &str, offset: &str, horizontal: bool| {
+                let positive = if horizontal {
+                    edge == "right"
+                } else {
+                    edge == "bottom"
+                };
+                let mut v = fill_length(offset)?;
+                if positive {
+                    v.value = -v.value;
+                }
+                Some(m::FillAxisPosition {
+                    alignment: if positive { 1.0 } else { 0.0 },
+                    offset: Some(v),
+                })
+            };
+            Some(m::FillPosition {
+                x: edge(a, b, true)?,
+                y: edge(c, d, false)?,
+            })
+        }
+        _ => None,
+    }
+}
+
+// Parse the bounded `background` shorthand subset. Geometry fields not written in the
+// shorthand are CSS initial values. `none` layers are omitted because they paint nothing.
+pub(super) fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
+    let mut layers = Vec::new();
+    for layer in split_top(raw, ',')? {
+        let tokens = words(layer);
+        let mut paint = None;
+        let mut color_seen = None;
+        let mut repeat = default_repeat();
+        let mut origin = m::FillBox::PaddingBox;
+        let mut clip = m::FillBox::BorderBox;
+        let mut position = default_position();
+        let mut size = m::FillSize::Auto;
+        let mut position_words = Vec::new();
+        let mut after_slash = false;
+        let mut size_words = Vec::new();
+        let mut boxes = Vec::new();
+        for token in &tokens {
+            if token == "/" {
+                after_slash = true;
+                continue;
+            }
+            if paint.is_none() && token != "none" && parse_paint(&token).is_some() {
+                paint = Some(parse_paint(&token)?);
+                continue;
+            }
+            if color_seen.is_none() && parse_color(&token).is_some() {
+                color_seen = parse_color(&token);
+                continue;
+            }
+            if let Some(value) = parse_repeat(&token) {
+                repeat = value;
+                continue;
+            }
+            if let Some(value) = parse_box(&token) {
+                boxes.push(value);
+                continue;
+            }
+            if after_slash {
+                size_words.push(token.clone())
+            } else {
+                position_words.push(token.clone())
+            }
+        }
+        if !size_words.is_empty() {
+            size = parse_size(&size_words.join(" "))?;
+        }
+        if !position_words.is_empty() {
+            position = parse_position(&position_words.join(" "))?;
+        }
+        match boxes.as_slice() {
+            [one] => {
+                origin = *one;
+                clip = *one;
+            }
+            [o, c] => {
+                origin = *o;
+                clip = *c;
+            }
+            [] => {}
+            _ => return None,
+        }
+        let paint = match paint {
+            Some(paint) => paint,
+            None if tokens.iter().any(|token| token == "none") => continue,
+            None => continue,
+        };
+        layers.push(m::FillLayer {
+            paint,
+            size: Some(size),
+            position: Some(position),
+            repeat: Some(repeat),
+            clip: Some(clip),
+            origin: Some(origin),
+        });
+    }
+    layers.reverse();
+    Some(layers)
+}
+
+pub(super) fn words(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut current = String::new();
+    let mut depth = 0usize;
+    for ch in raw.chars() {
+        match ch {
+            '(' => {
+                depth += 1;
+                current.push(ch)
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                current.push(ch)
+            }
+            '/' if depth == 0 && raw.contains(" / ") => {
+                if !current.trim().is_empty() {
+                    out.push(current.trim().into());
+                    current.clear();
+                }
+                out.push("/".into());
+            }
+            c if c.is_whitespace() && depth == 0 => {
+                if !current.trim().is_empty() {
+                    out.push(current.trim().into());
+                    current.clear();
+                }
+            }
+            _ => current.push(ch),
+        }
+    }
+    if !current.trim().is_empty() {
+        out.push(current.trim().into());
+    }
+    out
+}
+
+pub(super) fn split_top(raw: &str, delimiter: char) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    let mut depth = 0usize;
+    let mut start = 0usize;
+    for (i, ch) in raw.char_indices() {
+        match ch {
+            '(' | '[' => depth += 1,
+            ')' | ']' => depth = depth.checked_sub(1)?,
+            c if c == delimiter && depth == 0 => {
+                parts.push(&raw[start..i]);
+                start = i + c.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    (depth == 0).then(|| {
+        parts.push(&raw[start..]);
+        parts
+    })
+}
+
+// Combine the layer-aligned longhands found in one declaration block. CSS repeats a
+// shorter geometry list across the image list. The input uses unit separators because
+// it is an internal extraction representation, not source syntax.
+pub(super) fn parse_context(raw: &str) -> Option<Vec<m::FillLayer>> {
+    let mut fields = std::collections::BTreeMap::new();
+    for field in raw.split('\x1e') {
+        let (name, value) = field.split_once('\x1f')?;
+        fields.insert(name, value);
+    }
+    let mut layers = parse_layers(fields.get("image")?)?;
+    if layers.is_empty() {
+        return Some(layers);
+    }
+    let layer_count = layers.len();
+    if let Some(value) = fields.get("size") {
+        let values = split_top(value, ',')?
+            .iter()
+            .map(|part| parse_size(part.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        if !values.is_empty() {
+            for (i, layer) in layers.iter_mut().enumerate() {
+                let css_index = layer_count - 1 - i;
+                layer.size = Some(values[css_index % values.len()].clone());
+            }
+        }
+    }
+    if let Some(value) = fields.get("position") {
+        let values = split_top(value, ',')?
+            .iter()
+            .map(|part| parse_position(part.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        if !values.is_empty() {
+            for (i, layer) in layers.iter_mut().enumerate() {
+                let css_index = layer_count - 1 - i;
+                layer.position = Some(values[css_index % values.len()].clone());
+            }
+        }
+    }
+    if let Some(value) = fields.get("repeat") {
+        let values = split_top(value, ',')?
+            .iter()
+            .map(|part| parse_repeat(part.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        if !values.is_empty() {
+            for (i, layer) in layers.iter_mut().enumerate() {
+                let css_index = layer_count - 1 - i;
+                layer.repeat = Some(values[css_index % values.len()].clone());
+            }
+        }
+    }
+    if let Some(value) = fields.get("origin") {
+        let values = split_top(value, ',')?
+            .iter()
+            .map(|part| parse_box(part.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        if !values.is_empty() {
+            for (i, layer) in layers.iter_mut().enumerate() {
+                let css_index = layer_count - 1 - i;
+                layer.origin = Some(values[css_index % values.len()]);
+            }
+        }
+    }
+    if let Some(value) = fields.get("clip") {
+        let values = split_top(value, ',')?
+            .iter()
+            .map(|part| parse_box(part.trim()))
+            .collect::<Option<Vec<_>>>()?;
+        if !values.is_empty() {
+            for (i, layer) in layers.iter_mut().enumerate() {
+                let css_index = layer_count - 1 - i;
+                layer.clip = Some(values[css_index % values.len()]);
+            }
+        }
+    }
+    Some(layers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_dotted_radial_tile() {
+        let layers = parse_context(
+            "image\x1fradial-gradient(#cecece 0.8px, transparent 0.8px)\x1esize\x1f20px 20px",
+        )
+        .expect("fill layers");
+        assert_eq!(layers.len(), 1);
+        let m::FillPaint::RadialGradient { stops, .. } = &layers[0].paint else {
+            panic!("expected radial gradient: {:?}", layers[0].paint);
+        };
+        assert_eq!(stops[0].color, "#cecece");
+        assert_eq!(stops[1].color, "#00000000");
+        assert_eq!(stops[0].start.as_ref().map(|l| l.value), Some(0.8));
+        assert!(matches!(
+            layers[0].size,
+            Some(m::FillSize::Explicit {
+                width: Some(_),
+                height: Some(_)
+            })
+        ));
+    }
+
+    #[test]
+    fn parses_multiple_layers_and_shorthand_reset() {
+        let layers = parse_layers(
+            "linear-gradient(to bottom, #000, transparent), radial-gradient(#fff, #000)",
+        )
+        .expect("multiple layers");
+        assert_eq!(layers.len(), 2);
+        assert!(matches!(
+            layers[1].paint,
+            m::FillPaint::LinearGradient { .. }
+        ));
+        assert!(parse_shorthand("#fff").expect("shorthand").is_empty());
+        assert_eq!(
+            parse_shorthand("linear-gradient(#fff, #000) 0% 0% / 10px 10px no-repeat")
+                .expect("gradient shorthand")
+                .len(),
+            1
+        );
+    }
+}

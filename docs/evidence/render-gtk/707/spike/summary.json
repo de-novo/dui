@@ -1,0 +1,92 @@
+[
+  {
+    "pair": "index-390",
+    "compared": 187,
+    "beforeWithin2": 34.2,
+    "afterWithin2": 34.2,
+    "beforeWithin4": 34.2,
+    "afterWithin4": 34.2,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "index-1440",
+    "compared": 187,
+    "beforeWithin2": 55.1,
+    "afterWithin2": 94.7,
+    "beforeWithin4": 89.3,
+    "afterWithin4": 95.2,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "examples-390",
+    "compared": 62,
+    "beforeWithin2": 25.8,
+    "afterWithin2": 25.8,
+    "beforeWithin4": 62.9,
+    "afterWithin4": 64.5,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "examples-1440",
+    "compared": 62,
+    "beforeWithin2": 61.3,
+    "afterWithin2": 62.9,
+    "beforeWithin4": 64.5,
+    "afterWithin4": 85.5,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "architecture-390",
+    "compared": 118,
+    "beforeWithin2": 19.5,
+    "afterWithin2": 19.5,
+    "beforeWithin4": 19.5,
+    "afterWithin4": 19.5,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "architecture-1440",
+    "compared": 118,
+    "beforeWithin2": 71.2,
+    "afterWithin2": 71.2,
+    "beforeWithin4": 72.0,
+    "afterWithin4": 72.0,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "cli-390",
+    "compared": 110,
+    "beforeWithin2": 23.6,
+    "afterWithin2": 23.6,
+    "beforeWithin4": 23.6,
+    "afterWithin4": 23.6,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "cli-1440",
+    "compared": 110,
+    "beforeWithin2": 23.6,
+    "afterWithin2": 23.6,
+    "beforeWithin4": 24.5,
+    "afterWithin4": 24.5,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "obora-390",
+    "compared": 25,
+    "beforeWithin2": 100,
+    "afterWithin2": 100,
+    "beforeWithin4": 100,
+    "afterWithin4": 100,
+    "rendererMissing": 0
+  },
+  {
+    "pair": "obora-1440",
+    "compared": 25,
+    "beforeWithin2": 100,
+    "afterWithin2": 100,
+    "beforeWithin4": 100,
+    "afterWithin4": 100,
+    "rendererMissing": 0
+  }
+]
