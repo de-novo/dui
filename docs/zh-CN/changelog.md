@@ -7,6 +7,22 @@
 
 ## [Unreleased] — v0.2.0
 
+### 重点
+
+- **默认启用无浏览器执行。** `dui map`/`dui open` 先立即显示静态源码模型结果，再在隔离的 Node + jsdom 运行时（无网络、512 MB 上限、从不启动 Chromium 或模拟器）中执行应用构建后的客户端 JS，并换入执行结果；失败时保留带标记的静态结果。`--no-execute` 只使用静态路径。([#795](https://github.com/de-novo/dui/issues/795), [#807](https://github.com/de-novo/dui/pull/807), [#817](https://github.com/de-novo/dui/pull/817), [#822](https://github.com/de-novo/dui/pull/822))
+- **`dui expand --execute`**：布局桥接、延迟加载图片、静态 HTML 文档以及按构建精确匹配的结果缓存（/demo 首次 44.8 秒 → 4.5 秒）。([#769](https://github.com/de-novo/dui/pull/769), [#783](https://github.com/de-novo/dui/pull/783), [#786](https://github.com/de-novo/dui/pull/786))
+- **默认语言跟随操作系统**（`--language` > 状态 > 操作系统 > 未知），并记录来源。([#798](https://github.com/de-novo/dui/pull/798))
+- **编译器语义叠加层**：项目自带的 TypeScript 7 编译器在 `TypeOracle` 之后细化 slot 类型和条目结构，失败时回退到语法分析。([#810](https://github.com/de-novo/dui/pull/810))
+- **对照 Chrome 的渲染精度**：构建 CSS 层叠、字体相对单位、transform、平铺背景和布局修复使被测的 Obora、/demo 和 dui 站点页面 4px 内达到 100%（执行后的 /demo 桌面 97.1%），错误值为 0；在演示的 6 个开源项目上，所有被测页面的错误值也降为 0，无法证明的值保持未知。([#788](https://github.com/de-novo/dui/pull/788), [#792](https://github.com/de-novo/dui/pull/792), [#799](https://github.com/de-novo/dui/pull/799), [#809](https://github.com/de-novo/dui/pull/809), [#819](https://github.com/de-novo/dui/pull/819), [#823](https://github.com/de-novo/dui/pull/823))
+- **从源码模型推导屏幕断言**，无需按应用配置即可验证捕获的屏幕。([#814](https://github.com/de-novo/dui/pull/814))
+- **查看器**：模型卡片绘制 transform 和执行结果中的图片；不再向用户显示覆盖率百分比或目标（代理仍可通过 `dui audit`/MCP 获取）；地图画布显示键盘焦点环；连线从模型绘制卡片内的链接元素出发，而不仅限于捕获卡片。([#815](https://github.com/de-novo/dui/pull/815), [#820](https://github.com/de-novo/dui/pull/820), [#801](https://github.com/de-novo/dui/pull/801), [#825](https://github.com/de-novo/dui/pull/825))
+- **公开演示在 PR 上验证**：Pages 构建和 `verify:pages-demo` 在 PR 上运行且不部署，演示部署已恢复。([#801](https://github.com/de-novo/dui/pull/801))
+
+### 已知问题
+
+- 两个 Next.js App Router 页面（next-shadcn-admin `/`、shadcn-store `/landing`）暂时无法展开：map 步骤写入的连线引用了内层组件的 slot 和 list —— [#828](https://github.com/de-novo/dui/issues/828)。
+- 演示的 6 个开源项目 4px 内的位置一致率仍然较低；Next.js App Router 项目因客户端构建中没有 HTML 入口而回退到静态结果。
+
 ### Added
 
 - 使用 `dui model PROJECT ENTRY.tsx` 直接从 TSX 提取源码模型。 ([#355](https://github.com/de-novo/dui/issues/355))

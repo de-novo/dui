@@ -7,6 +7,22 @@
 
 ## [Unreleased] — v0.2.0
 
+### 주요 변경
+
+- **브라우저 없는 실행이 기본값이 됐다.** `dui map`/`dui open`은 정적 소스 모델 결과를 먼저 보여 주고, 앱의 빌드된 클라이언트 JS를 격리된 Node + jsdom 런타임(네트워크 없음, 512 MB 상한, Chromium·에뮬레이터 없음)에서 실행해 실행 결과로 바꿔 끼운다. 실패하면 표시가 붙은 정적 결과를 유지한다. `--no-execute`로 정적 경로만 쓸 수 있다. ([#795](https://github.com/de-novo/dui/issues/795), [#807](https://github.com/de-novo/dui/pull/807), [#817](https://github.com/de-novo/dui/pull/817), [#822](https://github.com/de-novo/dui/pull/822))
+- **`dui expand --execute`**: 레이아웃 브리지, 지연 이미지, 정적 HTML 문서, 빌드 단위 결과 캐시(/demo 처음 실행 44.8초 → 4.5초). ([#769](https://github.com/de-novo/dui/pull/769), [#783](https://github.com/de-novo/dui/pull/783), [#786](https://github.com/de-novo/dui/pull/786))
+- **기본 언어는 운영체제 설정을 따른다** (`--language` > 상태 > OS > 알 수 없음), 출처와 함께 기록한다. ([#798](https://github.com/de-novo/dui/pull/798))
+- **컴파일러 시맨틱 오버레이**: 프로젝트의 TypeScript 7 컴파일러가 `TypeOracle` 뒤에서 slot 타입과 항목 스키마를 보강하고, 실패하면 구문 분석으로 돌아간다. ([#810](https://github.com/de-novo/dui/pull/810))
+- **Chrome 대비 렌더링 정확도**: 빌드 CSS 캐스케이드, 글꼴 기준 단위, transform, 반복 배경, 레이아웃 수정으로 측정 대상인 Obora · /demo · dui 사이트 화면이 4px 안 100%(실행 /demo 데스크톱 97.1%), 틀린 값 0이 됐다. 데모 오픈소스 6개 프로젝트에서도 측정한 모든 화면의 틀린 값이 0이 됐고, 증명할 수 없는 값은 알 수 없음으로 남는다. ([#788](https://github.com/de-novo/dui/pull/788), [#792](https://github.com/de-novo/dui/pull/792), [#799](https://github.com/de-novo/dui/pull/799), [#809](https://github.com/de-novo/dui/pull/809), [#819](https://github.com/de-novo/dui/pull/819), [#823](https://github.com/de-novo/dui/pull/823))
+- **소스 모델에서 화면 확인 기준을 자동으로 만든다.** 앱별 설정 없이 캡처된 화면을 검증한다. ([#814](https://github.com/de-novo/dui/pull/814))
+- **뷰어**: 모델 카드가 transform과 실행 결과 이미지를 그린다. 사람에게 커버리지 비율과 목표치를 보여 주지 않는다(에이전트는 `dui audit`/MCP로 받는다). 지도 캔버스에 키보드 포커스 테두리를 보여 준다. 캡처 카드뿐 아니라 모델로 그린 카드에서도 연결선이 카드 안 링크 요소에서 시작한다. ([#815](https://github.com/de-novo/dui/pull/815), [#820](https://github.com/de-novo/dui/pull/820), [#801](https://github.com/de-novo/dui/pull/801), [#825](https://github.com/de-novo/dui/pull/825))
+- **공개 데모 검증을 PR에서도 실행한다.** Pages 빌드와 `verify:pages-demo`가 배포 없이 PR에서 돌고, 데모 배포가 복구됐다. ([#801](https://github.com/de-novo/dui/pull/801))
+
+### 알려진 문제
+
+- Next.js App Router 화면 두 개(next-shadcn-admin `/`, shadcn-store `/landing`)는 아직 펼칠 수 없다. map 단계가 안쪽 컴포넌트의 slot·list를 가리키는 연결을 기록하기 때문이다 — [#828](https://github.com/de-novo/dui/issues/828).
+- 데모 오픈소스 6개 프로젝트의 4px 안 위치 일치는 아직 낮다. Next.js App Router 프로젝트는 클라이언트 빌드에 HTML 시작점이 없어 정적 결과로 대신한다.
+
 ### Added
 
 - `dui model PROJECT ENTRY.tsx`로 TSX에서 소스 모델을 추출한다. ([#355](https://github.com/de-novo/dui/issues/355))
