@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { sourceModelApiUrl } from "../../data/archiveUrls";
-import { decodeModel, type Model } from "./modelDocument";
+import { decodeTrustedModel, type Model } from "./modelDocument";
 
 /** Whether this viewer may schedule browserless execution. Static Pages archives cannot. */
 export const ExecutionEnabledContext = createContext(true);
@@ -122,7 +122,7 @@ export function useExecutedExpansion({
         };
         if (raw.model) {
           try {
-            next.model = decodeModel(raw.model);
+            next.model = decodeTrustedModel(raw.model);
           } catch {
             next.model = undefined;
             if (terminal) {

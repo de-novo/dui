@@ -46,7 +46,11 @@ import {
   formatShowcaseRunLabel,
 } from "./model/runLabels";
 import { parseSelection, resolveCell, withSearchChanges } from "./model/selection";
-import { createDomModelRenderer, decodeModel, type Model } from "./features/model/modelDocument";
+import {
+  createDomModelRenderer,
+  decodeTrustedModel,
+  type Model,
+} from "./features/model/modelDocument";
 import { HideUnresolvedMarkersContext } from "./features/model/ApproximateModelFrame";
 import {
   decodeSourceInputs,
@@ -970,7 +974,7 @@ if (new URLSearchParams(location.search).get("view") === "model") {
     const archive = run ? decodeOverview(await json(archiveUrl("graph.json", run))) : undefined;
     const sourceModel =
       run && archive?.sourceModel
-        ? decodeModel(await json(archiveUrl(archive.sourceModel, run)))
+        ? decodeTrustedModel(await json(archiveUrl(archive.sourceModel, run)))
         : undefined;
     const sourceInputs =
       run && archive?.sourceInputs

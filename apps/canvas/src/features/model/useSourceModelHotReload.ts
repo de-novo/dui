@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { sourceModelApiUrl } from "../../data/archiveUrls";
 import type { ScreenMap } from "../../data/overview";
-import { decodeModel, type Model } from "./modelDocument";
+import { decodeTrustedModel, type Model } from "./modelDocument";
 import {
   applyModelPatch,
   applySourceGraphPatch,
@@ -62,7 +62,7 @@ export function useSourceModelHotReload(
             typeof raw.statusRevision === "number" ? raw.statusRevision : 0;
           let changed = false;
           if (raw.kind === "snapshot" && raw.model) {
-            const nextModel = decodeModel(raw.model);
+            const nextModel = decodeTrustedModel(raw.model);
             if (raw.patch && raw.graphPatch) {
               model = applyModelPatch(model, raw.patch as SourceModelPatch);
               archive = applySourceGraphPatch(
