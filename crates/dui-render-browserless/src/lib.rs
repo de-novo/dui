@@ -106,6 +106,14 @@ fn old_space_mebibytes(memory_cap_bytes: u64) -> u64 {
     (mib.saturating_mul(3) / 4).clamp(64, 384)
 }
 
+fn posix_locale(language: &str) -> String {
+    let mut locale = language.replace('-', "_");
+    if !locale.contains('.') {
+        locale.push_str(".UTF-8");
+    }
+    locale
+}
+
 fn terminated_reason(
     started: Instant,
     timeout: Duration,
@@ -198,6 +206,16 @@ impl Renderer for BrowserlessRenderer {
             .env_clear()
             .env("TZ", "UTC")
             .env("HOME", directory.path());
+        if let Some(language) = job
+            .state
+            .get("environment")
+            .and_then(Value::as_object)
+            .and_then(|environment| environment.get("language"))
+            .and_then(Value::as_str)
+        {
+            let locale = posix_locale(language);
+            command.env("LC_ALL", &locale).env("LANG", locale);
+        }
         let mut child = command.spawn()?;
         let started = Instant::now();
         let mut killed_reason = None;
@@ -264,5 +282,11 @@ mod tests {
     fn old_space_leaves_headroom_inside_the_rss_cap() {
         assert_eq!(old_space_mebibytes(512 * 1024 * 1024), 384);
         assert_eq!(old_space_mebibytes(64 * 1024 * 1024), 64);
+    }
+
+    #[test]
+    fn posix_locale_preserves_the_selected_bcp47_tag() {
+        assert_eq!(posix_locale("ko-KR"), "ko_KR.UTF-8");
+        assert_eq!(posix_locale("zh-Hant-TW"), "zh_Hant_TW.UTF-8");
     }
 }

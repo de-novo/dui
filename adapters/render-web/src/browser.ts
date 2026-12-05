@@ -2002,7 +2002,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   };
 
   const watchImageAsset = (image: HTMLImageElement, node: Json): void => {
-    const counted = image.getAttribute("loading")?.toLowerCase() !== "lazy";
+    const lazyIntersection = evaluateExpr(
+      node.props?.["data-dui-lazy-intersection"] as Json,
+      scope,
+    );
+    const counted =
+      image.getAttribute("loading")?.toLowerCase() !== "lazy" ||
+      lazyIntersection === "intersecting";
     if (counted) pendingImageLoads += 1;
     let settled = false;
     const settle = () => {
