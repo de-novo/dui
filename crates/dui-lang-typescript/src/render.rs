@@ -5091,7 +5091,21 @@ impl Context<'_> {
         if !el.children.is_empty() {
             return el.children.clone();
         }
-        match el.props.get("children") {
+        let mut children = None;
+        for source in &el.prop_sources {
+            let fields = match source {
+                m::Expr::Object { properties } => Some(properties),
+                m::Expr::Record { fields, .. } => Some(fields),
+                _ => None,
+            };
+            if let Some(value) = fields.and_then(|fields| fields.get("children")) {
+                children = Some(value);
+            }
+        }
+        if let Some(value) = el.props.get("children") {
+            children = Some(value);
+        }
+        match children {
             None | Some(m::Expr::Undefined) => vec![],
             Some(m::Expr::Slot { slot, path }) if path.is_empty() => {
                 vec![m::Node::Outlet(m::Outlet {
