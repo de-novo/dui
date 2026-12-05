@@ -38,6 +38,132 @@ fn write_fixture(root: &Path, script: &str) {
     .expect("inputs");
 }
 
+fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
+    let project = root.join("static-project");
+    fs::create_dir_all(&project).expect("static project");
+    fs::write(project.join("site.js"), script).expect("document script");
+    fs::write(
+        project.join("index.html"),
+        format!(
+            r#"<!doctype html><html lang="en"><head><title>Static fixture</title></head><body><main><a href="./examples.html">Examples</a><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
+        ),
+    )
+    .expect("static document");
+    fs::write(
+        project.join("examples.html"),
+        format!(
+            r#"<!doctype html><html lang="en"><head><title>Examples fixture</title></head><body><main><h1>Example page</h1><button id="tab" aria-selected="false" style="margin-top: 10px">Static</button></main>{script_tag}</body></html>"#
+        ),
+    )
+    .expect("examples document");
+    let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("html model");
+    let model_dir = root.join("static-model");
+    fs::create_dir_all(&model_dir).expect("static model dir");
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("static source model");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("static snapshot");
+    fs::write(
+        root.join("static-inputs.json"),
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {"slots": {}, "expressions": {}}}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("static inputs");
+}
+
+fn run_static_expand_component(
+    root: &Path,
+    component: &str,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("static-model/source-model.json"))
+        .arg("--component")
+        .arg(component)
+        .arg("--inputs")
+        .arg(root.join("static-inputs.json"))
+        .arg("--width")
+        .arg("390")
+        .arg("--height")
+        .arg("844")
+        .arg("--out")
+        .arg(out)
+        .args(extra);
+    let output = command.output().expect("dui expand runs");
+    (
+        serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+            serde_json::json!({
+                "status":"not-json",
+                "stderr":String::from_utf8_lossy(&output.stderr)
+            })
+        }),
+        String::from_utf8_lossy(&output.stderr).to_string(),
+    )
+}
+
+fn run_static_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+    run_static_expand_component(root, "index.html#document", out, extra)
+}
+
+fn expanded_text(node: &Value) -> String {
+    if node.get("kind").and_then(Value::as_str) == Some("text") {
+        return node
+            .get("parts")
+            .and_then(Value::as_array)
+            .map(|parts| {
+                parts
+                    .iter()
+                    .filter_map(|part| part.get("value").and_then(Value::as_str))
+                    .collect::<String>()
+            })
+            .unwrap_or_default();
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .map(|children| children.iter().map(expanded_text).collect::<String>())
+        .unwrap_or_default()
+}
+
+fn expanded_element_text<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+    let element_id = node
+        .get("props")
+        .and_then(|props| props.get("id"))
+        .and_then(|expression| expression.get("value"))
+        .and_then(Value::as_str);
+    if element_id == Some(id) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| expanded_element_text(child, id))
+}
+
+fn expanded_text_by_id(expanded: &str, component: &str, id: &str) -> Option<String> {
+    let model: Value = serde_json::from_str(expanded).ok()?;
+    let root = model
+        .get("components")?
+        .as_array()?
+        .iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(component))?
+        .get("root")?;
+    expanded_element_text(root, id).map(expanded_text)
+}
+
 fn base64_png() -> Vec<u8> {
     // 1x1 transparent PNG. The bytes are test fixture data, not executable code.
     const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89\0\0\0\rIDATx\x9cc\xf8\xcfP\x0f\0\x03\x87\x01\x80Z4}k\0\0\0\0IEND\xaeB`\x82";
@@ -224,6 +350,205 @@ fn server_rendered_shell_without_boot_data_fails_closed() {
         response["execution"]["reason"]
             .as_str()
             .is_some_and(|reason| reason.contains("serialized boot-data contract")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn static_document_executes_same_origin_classic_scripts_without_boot_data() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        r#"const tab = document.querySelector('#tab');
+tab.setAttribute('aria-selected', 'true');
+tab.textContent = 'Executed static document';"#,
+        r#"<script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-executed.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(expanded.contains("Executed static document"), "{expanded}");
+    assert!(expanded.contains("margin-top: 10px"), "{expanded}");
+    assert!(expanded.contains("static-html-document"), "{expanded}");
+    assert!(expanded.contains("data-dui-provenance"), "{expanded}");
+
+    let examples_out = directory.path().join("examples-executed.json");
+    let (examples_response, examples_stderr) = run_static_expand_component(
+        directory.path(),
+        "examples.html#document",
+        &examples_out,
+        &["--execute"],
+    );
+    assert_eq!(examples_response["status"], "ok", "{examples_stderr}");
+    let examples_expanded = fs::read_to_string(&examples_out).expect("examples output");
+    assert!(
+        examples_expanded.contains("Example page"),
+        "{examples_expanded}"
+    );
+    assert!(
+        examples_expanded.contains("static-html-document"),
+        "{examples_expanded}"
+    );
+}
+
+#[test]
+fn static_shaped_document_with_a_hydration_entry_still_requires_boot_data() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// this file is the classic script payload, not the module entry",
+        r#"<script type="module" src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-shaped-hydration.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("serialized boot-data contract")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn static_document_scripts_that_add_elements_fail_closed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "const added = document.createElement('section'); added.textContent = 'runtime addition'; document.body.appendChild(added);",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-addition.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("only mutate the shipped markup")),
+        "{}",
+        response["execution"]["reason"]
+    );
+}
+
+#[test]
+fn static_document_executes_inline_scripts_with_javascript_mime_types() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// the external file is unused by this inline-script fixture",
+        r#"<script type="application/javascript">document.querySelector('#tab').textContent = 'Inline MIME script executed';</script>"#,
+    );
+    let out = directory.path().join("static-inline-mime.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("Inline MIME script executed"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_executes_inline_scripts_without_a_javascript_file() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// removed before execution",
+        r#"<script>document.querySelector('#tab').textContent = 'Inline-only static document';</script>"#,
+    );
+    fs::remove_file(directory.path().join("static-project/site.js")).expect("remove unused script");
+    let out = directory.path().join("static-inline-only.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("Inline-only static document"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_nomodule_classic_scripts_do_not_execute() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "// modern engines do not execute nomodule scripts",
+        r#"<script nomodule>document.querySelector('#tab').textContent = 'Executed nomodule script';</script><script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-nomodule.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert_eq!(
+        expanded_text_by_id(&expanded, "index.html#document", "tab").as_deref(),
+        Some("Static"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_changed_inline_style_does_not_copy_stale_evidence() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "document.querySelector('#tab').style.marginTop = '25px';",
+        r#"<script src="./site.js"></script>"#,
+    );
+    let out = directory.path().join("static-changed-inline-style.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        !expanded.contains("margin-top: 10px"),
+        "stale source inline evidence must not survive the runtime change: {expanded}"
+    );
+}
+
+#[test]
+fn static_document_classic_scripts_share_global_lexical_bindings() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "let sharedStaticValue = 'shared across classic scripts';",
+        r#"<script src="./site.js"></script><script>document.querySelector('#tab').textContent = sharedStaticValue;</script>"#,
+    );
+    let out = directory.path().join("static-shared-lexical.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "executed");
+    let expanded = fs::read_to_string(&out).expect("expanded output");
+    assert!(
+        expanded.contains("shared across classic scripts"),
+        "{expanded}"
+    );
+}
+
+#[test]
+fn static_document_deferred_classic_scripts_fail_closed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_static_fixture(
+        directory.path(),
+        "document.querySelector('#tab').textContent = 'deferred script executed';",
+        r#"<script src="./site.js" defer></script>"#,
+    );
+    let out = directory.path().join("static-deferred.json");
+    let (response, stderr) = run_static_expand(directory.path(), &out, &["--execute"]);
+    assert_eq!(response["status"], "ok", "{stderr}");
+    assert_eq!(response["execution"]["status"], "execution-failed");
+    assert!(
+        response["execution"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("no proven execution order")),
         "{}",
         response["execution"]["reason"]
     );

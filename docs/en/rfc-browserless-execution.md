@@ -232,6 +232,9 @@ The maintainer decided on 2026-12-05, answering §10:
 | Memory ceiling | **512 MB per execution.** Exceeding the cap or the timeout marks that state as execution-failed with the reason, and the static result is used as the labelled fallback. |
 | Next work | **Execution hardening first:** a layout bridge that answers measurement APIs from dui-layout, image-asset wiring for executed DOM, and the cascade gaps the exact tree exposed (Obora). Switch the default only after the coordinator gates pass. Static syntax-rule work stops except for regressions. |
 
+
+Static schema HTML documents are not hydrating clients. A `<page>.html#document` artifact with no module/client-entry evidence executes its own bounded same-origin classic document scripts and therefore does not require serialized boot data; unproven scripts still fail closed.
+
 Questions 1, 4, 5 and 6 follow the §11 recommendation until measured otherwise:
 - execution is an adapter behind the existing ports (no fourth port);
 - synthetic internal-state mocks stay as labelled static fallbacks;
