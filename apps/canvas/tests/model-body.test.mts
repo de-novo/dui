@@ -219,7 +219,7 @@ function withMockDom<T>(fn: () => T): T {
 function modelWithRoot(root: ModelNode, documentStyle?: Model["documentStyle"]): Model {
   return {
     schemaVersion: 1,
-    ...(documentStyle ? { documentStyle } : {}),
+    documentStyle: { colorScheme: "light", ...(documentStyle ?? {}) },
     components: [{ id: "src/Page.tsx#Page", name: "Page", root }],
   };
 }
@@ -541,10 +541,16 @@ test("unknown and unsafe elements keep documented placeholder fallback without l
     assert.doesNotMatch(res.html, new RegExp(secret));
   }
   assert.doesNotMatch(res.markup, /<x-widget|<iframe|<CustomCard|<script/i);
-  assert.match(res.markup, /<small class="dui-placeholder">\[x-widget\]<\/small>/);
-  assert.match(res.markup, /<small class="dui-placeholder">\[iframe\]<\/small>/);
-  assert.match(res.markup, /<small class="dui-placeholder">\[CustomCard\]<\/small>/);
-  assert.match(res.markup, /<small class="dui-placeholder">\["script"\]<\/small>/);
+  for (const subject of ["x-widget", "iframe", "CustomCard"]) {
+    assert.match(
+      res.markup,
+      new RegExp(`<span aria-hidden="true" class="dui-placeholder-reason">\\[${subject}\\]</span>`),
+    );
+  }
+  assert.match(
+    res.markup,
+    /<span aria-hidden="true" class="dui-placeholder-reason">\["script"\]<\/span>/,
+  );
   assert.match(
     res.markup,
     /<span data-model-node="Neg@0\.4" data-model-module="external\/layout body">ModuleBody<\/span>/,
@@ -601,10 +607,10 @@ test("modeled body container preserves #421 root font sizing and rem isolation a
   const res = withMockDom(() =>
     drawModel(model, "src/Page.tsx#Page", { width: 390, initialFontSize: 16 }),
   );
-  assert.match(res.html, /html\{font-family:system-ui,sans-serif;font-size:10px\}/);
+  assert.match(res.html, /html\{font-family:system-ui,sans-serif;font-size:10px;/);
   assert.match(res.html, /body\{margin:0;color:#f4f4f6\}/);
   assert.match(res.html, /data-model-node="Font@0\.0" style="width:8rem"/);
-  assert.match(res.markup, /:host\{font-family:system-ui,sans-serif;font-size:10px\}/);
+  assert.match(res.markup, /:host\{font-family:system-ui,sans-serif;font-size:10px;/);
   assert.match(res.markup, /\.dui-document-body\{color:#f4f4f6\}/);
   assert.match(res.markup, /data-model-node="Font@0\.0" style="width:80px"/);
 });
