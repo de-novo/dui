@@ -2,7 +2,7 @@
 //! these jobs before painting: requests are queued here, at most two sandboxed Node/jsdom
 //! executions run at once, and a hot-reload generation change kills and forgets stale work.
 
-use crate::{browserless_expand, os_language, source_inputs};
+use crate::{browserless_expand, expand_image_assets, os_language, source_inputs};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -53,6 +53,7 @@ struct JobEntry {
 #[derive(Clone)]
 pub(crate) struct ExecutionWork {
     pub archive_root: PathBuf,
+    pub asset_root: PathBuf,
     pub model: Arc<SourceModel>,
     pub revision: u64,
     pub component: String,
@@ -382,6 +383,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
     } else {
         browserless_expand::label_success(&mut expanded_model, preparation.evidence.as_ref());
     }
+    let materialized = expand_image_assets::materialize_expanded_model_into(
+        &mut expanded_model,
+        &model_path,
+        &work.asset_root,
+    );
     let language = expand_options.values.environment.language.clone();
     let language_source = expand_options.values.environment.language_source;
     json!({
@@ -394,6 +400,11 @@ fn execute_work(work: &ExecutionWork, cancel: &Arc<AtomicBool>) -> Value {
             "language":language,
             "languageSource":language_source,
             "evidence":preparation.evidence,
+            "materializedImages":{
+                "linked":materialized.linked,
+                "copied":materialized.copied,
+                "bytes":materialized.bytes,
+            },
         },
         "model":expanded_model,
     })
@@ -422,6 +433,7 @@ mod tests {
     fn work(revision: u64, component: &str) -> ExecutionWork {
         ExecutionWork {
             archive_root: PathBuf::new(),
+            asset_root: PathBuf::new(),
             model: Arc::new(test_model()),
             revision,
             component: component.to_owned(),
