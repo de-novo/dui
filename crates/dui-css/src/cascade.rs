@@ -1033,7 +1033,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
         || raw.contains("min(")
         || raw.contains("max(")
     {
-        if raw.starts_with("calc(")
+        if (raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max("))
             && let Some(value) =
                 crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
         {
@@ -2577,7 +2577,7 @@ mod tests {
         );
         assert!(matches!(
             value(&flex, "flex-basis"),
-            m::StyleValue::Keyword { .. } | m::StyleValue::Unresolved { .. }
+            m::StyleValue::Length { value, unit: m::LengthUnit::Ch } if value == 6.0
         ));
 
         let text = expand_declaration(

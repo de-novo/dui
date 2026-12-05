@@ -10,4 +10,6 @@ mod style;
 pub use engine::{
     BoxNode, BoxTree, LayoutError, LayoutInput, LayoutMeasurer, TextLineFragment, layout_model,
 };
-pub use measure::{DeterministicTextMeasurer, TextFont, TextMeasure, TextMeasurer, TextStyle};
+pub use measure::{
+    DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
+};

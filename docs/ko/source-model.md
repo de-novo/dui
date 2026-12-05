@@ -10,6 +10,8 @@
 
 > 또한 `--execute`의 4라운드 dui-layout 측정 브리지, 알 수 없는 측정 `NaN`/unresolved 증거와 실행 라운드 증거는 아직 동기화되지 않았습니다.
 
+> 또한 글꼴 상대 길이 단위 `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`와 `FontRelativeLength` 리더 기능은 아직 동기화되지 않았습니다.
+
 > 또한 built-CSS `transform-origin`을 `transformOriginX`/`transformOriginY`로 투영하는 인스턴스별 캐스케이드와 렌더러 의미는 아직 동기화되지 않았습니다.
 
 > 상태: 스키마 버전 1, 2026-11-27 결정 ([#353](https://github.com/de-novo/dui/issues/353)). [기본 파이프라인](roadmap.md#default-pipeline)의 1단계다. 관련 문서: [아키텍처](architecture.md) · [도메인 모델](domain-model.md) · [로드맵](roadmap.md).

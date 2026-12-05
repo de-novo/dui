@@ -327,7 +327,13 @@ pub fn numeric_length(s: &str) -> Option<m::Length> {
         ("vw", m::LengthUnit::Vw),
         ("vh", m::LengthUnit::Vh),
         ("rem", m::LengthUnit::Rem),
+        ("rlh", m::LengthUnit::Rlh),
         ("em", m::LengthUnit::Em),
+        ("cap", m::LengthUnit::Cap),
+        ("ch", m::LengthUnit::Ch),
+        ("ex", m::LengthUnit::Ex),
+        ("ic", m::LengthUnit::Ic),
+        ("lh", m::LengthUnit::Lh),
         ("px", m::LengthUnit::Px),
         ("%", m::LengthUnit::Percent),
     ] {

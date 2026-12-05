@@ -2337,6 +2337,17 @@ impl FeatureScan {
         if length.unit == super::LengthUnit::Sp {
             self.mark(ReaderFeature::SpLength, pointer);
         }
+        if matches!(
+            length.unit,
+            super::LengthUnit::Ch
+                | super::LengthUnit::Ex
+                | super::LengthUnit::Cap
+                | super::LengthUnit::Ic
+                | super::LengthUnit::Lh
+                | super::LengthUnit::Rlh
+        ) {
+            self.mark(ReaderFeature::FontRelativeLength, pointer);
+        }
     }
 
     fn model(&mut self, model: &SourceModel) {
@@ -2410,10 +2421,14 @@ impl FeatureScan {
 
     fn style_value(&mut self, pointer: &str, value: &StyleValue) {
         match value {
-            StyleValue::Length { unit, .. } => {
-                if *unit == super::LengthUnit::Sp {
-                    self.mark(ReaderFeature::SpLength, pointer);
-                }
+            StyleValue::Length { value, unit } => {
+                self.length(
+                    pointer,
+                    &super::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                );
             }
             StyleValue::Clamp {
                 min,

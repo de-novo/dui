@@ -553,6 +553,12 @@ pub fn canonical_length(length: m::Length) -> String {
         m::LengthUnit::Px => "px",
         m::LengthUnit::Rem => "rem",
         m::LengthUnit::Em => "em",
+        m::LengthUnit::Ch => "ch",
+        m::LengthUnit::Ex => "ex",
+        m::LengthUnit::Cap => "cap",
+        m::LengthUnit::Ic => "ic",
+        m::LengthUnit::Lh => "lh",
+        m::LengthUnit::Rlh => "rlh",
         m::LengthUnit::Pt => "pt",
         m::LengthUnit::Dp => "px",
         m::LengthUnit::Vw => "vw",
@@ -795,8 +801,10 @@ pub enum CalcValue {
 pub enum CalcToken {
     Operand(String),
     Operator(char),
+    Function(String),
     Open,
     Close,
+    Comma,
 }
 
 pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
@@ -819,13 +827,18 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
             i += 1;
             continue;
         }
+        if c == ',' {
+            tokens.push(CalcToken::Comma);
+            i += 1;
+            continue;
+        }
         if matches!(c, '+' | '-' | '*' | '/') {
             let unary_sign = matches!(c, '+' | '-')
                 && i + 1 < bytes.len()
                 && matches!(bytes[i + 1] as char, '0'..='9' | '.')
                 && matches!(
                     tokens.last(),
-                    None | Some(CalcToken::Operator(_) | CalcToken::Open)
+                    None | Some(CalcToken::Operator(_) | CalcToken::Open | CalcToken::Comma)
                 );
             if !unary_sign {
                 tokens.push(CalcToken::Operator(c));
@@ -838,7 +851,8 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
             while i < bytes.len() && (bytes[i] as char).is_ascii_alphabetic() {
                 i += 1;
             }
-            if &inner[start..i] != "calc" {
+            let function = inner[start..i].to_ascii_lowercase();
+            if !matches!(function.as_str(), "calc" | "min" | "max" | "clamp") {
                 return None;
             }
             while i < bytes.len() && (bytes[i] as char).is_whitespace() {
@@ -847,6 +861,7 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
             if bytes.get(i).copied() != Some(b'(') {
                 return None;
             }
+            tokens.push(CalcToken::Function(function));
             tokens.push(CalcToken::Open);
             i += 1;
             continue;
@@ -878,6 +893,86 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
 pub struct CalcParser<'a> {
     tokens: &'a [CalcToken],
     index: usize,
+}
+
+fn calc_function_value(function: &str, args: Vec<CalcValue>) -> Option<CalcValue> {
+    if function == "calc" {
+        return args.into_iter().next();
+    }
+    if function == "clamp" {
+        return calc_clamp_value(args);
+    }
+    if args.is_empty() {
+        return None;
+    }
+    let mut iter = args.into_iter();
+    let first = iter.next()?;
+    match first {
+        CalcValue::Number(mut result) => {
+            for value in iter {
+                let CalcValue::Number(value) = value else {
+                    return None;
+                };
+                result = match function {
+                    "min" => result.min(value),
+                    "max" => result.max(value),
+                    _ => return None,
+                };
+            }
+            result.is_finite().then_some(CalcValue::Number(result))
+        }
+        CalcValue::Length(mut result) => {
+            for value in iter {
+                let CalcValue::Length(mut value) = value else {
+                    return None;
+                };
+                if !convert_length_unit(&mut result, &mut value) {
+                    return None;
+                }
+                result.value = match function {
+                    "min" => result.value.min(value.value),
+                    "max" => result.value.max(value.value),
+                    _ => return None,
+                };
+            }
+            result
+                .value
+                .is_finite()
+                .then_some(CalcValue::Length(result))
+        }
+    }
+}
+
+fn calc_clamp_value(mut args: Vec<CalcValue>) -> Option<CalcValue> {
+    if args.len() != 3 {
+        return None;
+    }
+    let max = args.pop()?;
+    let preferred = args.pop()?;
+    let min = args.pop()?;
+    match (min, preferred, max) {
+        (
+            CalcValue::Length(mut min),
+            CalcValue::Length(mut preferred),
+            CalcValue::Length(mut max),
+        ) => {
+            if !convert_length_unit(&mut preferred, &mut min)
+                || !convert_length_unit(&mut preferred, &mut max)
+            {
+                return None;
+            }
+            preferred.value = preferred.value.clamp(min.value, max.value);
+            preferred
+                .value
+                .is_finite()
+                .then_some(CalcValue::Length(preferred))
+        }
+        (CalcValue::Number(min), CalcValue::Number(preferred), CalcValue::Number(max)) => {
+            let value = preferred.clamp(min, max);
+            value.is_finite().then_some(CalcValue::Number(value))
+        }
+        _ => None,
+    }
 }
 
 impl CalcParser<'_> {
@@ -916,6 +1011,39 @@ impl CalcParser<'_> {
 
     fn factor(&mut self) -> Option<CalcValue> {
         match self.peek()? {
+            CalcToken::Function(function) => {
+                let function = function.clone();
+                self.index += 1;
+                if self.peek() != Some(&CalcToken::Open) {
+                    return None;
+                }
+                self.index += 1;
+                if function == "calc" {
+                    let value = self.expression()?;
+                    if self.peek() != Some(&CalcToken::Close) {
+                        return None;
+                    }
+                    self.index += 1;
+                    return Some(value);
+                }
+                let mut args = Vec::new();
+                loop {
+                    args.push(self.expression()?);
+                    if self.peek() == Some(&CalcToken::Comma) {
+                        self.index += 1;
+                        continue;
+                    }
+                    if self.peek() == Some(&CalcToken::Close) {
+                        self.index += 1;
+                        break;
+                    }
+                    return None;
+                }
+                if function == "clamp" {
+                    return calc_clamp_value(args);
+                }
+                calc_function_value(&function, args)
+            }
             CalcToken::Operand(raw) => {
                 let raw = raw.clone();
                 self.index += 1;
@@ -936,7 +1064,7 @@ impl CalcParser<'_> {
                 self.index += 1;
                 Some(value)
             }
-            CalcToken::Operator(_) | CalcToken::Close => None,
+            CalcToken::Operator(_) | CalcToken::Close | CalcToken::Comma => None,
         }
     }
 }
@@ -1016,8 +1144,11 @@ pub fn calc_value<'a>(
     vars: &BTreeMap<&'a str, Option<&'a str>>,
 ) -> Option<CalcValue> {
     let raw = resolved_value_text(raw.trim(), vars);
-    if let Some(inner) = raw.strip_prefix("calc(").and_then(|v| v.strip_suffix(')')) {
-        let tokens = calc_tokens(inner.trim())?;
+    if ["calc(", "min(", "max(", "clamp("]
+        .iter()
+        .any(|prefix| raw.starts_with(prefix))
+    {
+        let tokens = calc_tokens(raw)?;
         let mut parser = CalcParser {
             tokens: &tokens,
             index: 0,
@@ -1057,7 +1188,7 @@ pub fn model_length<'a>(
     vars: &BTreeMap<&'a str, Option<&'a str>>,
 ) -> Option<V> {
     let raw = resolved_value_text(raw.trim(), vars);
-    if raw.starts_with("calc(") {
+    if raw.starts_with("calc(") || raw.starts_with("min(") || raw.starts_with("max(") {
         if property == P::LineHeight
             && let Some(value) = numeric_calc(raw).filter(|v| *v >= 0.)
         {
@@ -1077,4 +1208,44 @@ pub fn model_length<'a>(
         return Some(V::Number { value });
     }
     crate::value::length(raw)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn length_unit(raw: &str) -> Option<(f64, m::LengthUnit)> {
+        match calc_value(raw, &BTreeMap::new())? {
+            CalcValue::Length(length) => Some((length.value, length.unit)),
+            CalcValue::Number(_) => None,
+        }
+    }
+
+    #[test]
+    fn calc_parses_font_relative_units() {
+        assert_eq!(
+            length_unit("calc(2ch + 3ch)"),
+            Some((5.0, m::LengthUnit::Ch))
+        );
+        assert_eq!(length_unit("calc(2ex * 3)"), Some((6.0, m::LengthUnit::Ex)));
+        assert_eq!(
+            length_unit("min(4cap, 2cap)"),
+            Some((2.0, m::LengthUnit::Cap))
+        );
+        assert_eq!(length_unit("max(4ic, 2ic)"), Some((4.0, m::LengthUnit::Ic)));
+        assert_eq!(
+            length_unit("clamp(1lh, 2lh, 3lh)"),
+            Some((2.0, m::LengthUnit::Lh))
+        );
+        assert_eq!(
+            length_unit("calc(1rlh + 1rlh)"),
+            Some((2.0, m::LengthUnit::Rlh))
+        );
+    }
+
+    #[test]
+    fn calc_keeps_incommensurate_font_units_unresolved() {
+        assert!(calc_value("calc(1ch + 1ex)", &BTreeMap::new()).is_none());
+        assert!(calc_value("min(1ch, 1px)", &BTreeMap::new()).is_none());
+    }
 }
