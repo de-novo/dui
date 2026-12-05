@@ -938,7 +938,7 @@ mod tests {
     }
 
     #[test]
-    fn falls_back_to_browserless_html_links_for_malformed_html_and_renderer_url() {
+    fn recovers_malformed_static_html_and_uses_browserless_links_for_renderer_url() {
         use std::io::{BufRead, BufReader, Write};
         use std::net::TcpListener;
 
@@ -977,9 +977,18 @@ mod tests {
             .run(&project, &spec, &fallback_out, false)
             .expect("malformed static HTML should still map via HtmlLinks");
         assert_eq!(report["surface"], SURFACE_ELECTRON_DESKTOP);
-        assert!(report["sourceModelError"].is_string());
+        assert!(report["sourceModelError"].is_null());
         assert_eq!(report["discoveredRoutes"], json!(["/preferences.html"]));
-        assert_eq!(report["screenDiscovery"]["kind"], "html-links");
+        assert_eq!(report["screenDiscovery"]["kind"], "html-source");
+        assert!(
+            report["screenDiscovery"]["diagnostics"]
+                .as_array()
+                .is_some_and(|diagnostics| diagnostics
+                    .iter()
+                    .any(|diagnostic| diagnostic["code"] == "html-parse-recovered")),
+            "{}",
+            report["screenDiscovery"]["diagnostics"]
+        );
         let graph: Value = serde_json::from_slice(
             &fs::read(fallback_out.join("graph.json")).expect("read fallback graph"),
         )
