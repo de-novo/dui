@@ -62,8 +62,13 @@ type LengthUnit =
   | "dvw"
   | "dvh"
   | "vmin"
-  | "vmax";
+  | "vmax"
+  | "sp";
 type ModelLength = { value: number; unit: LengthUnit };
+type TransformOperation =
+  | { translate: { x: ModelLength; y: ModelLength } }
+  | { scale: { x: number; y: number } }
+  | { rotate: { degrees: number } };
 type FillAxisPosition = { alignment: number; offset?: ModelLength };
 type FillPosition = { x: FillAxisPosition; y: FillAxisPosition };
 type FillColorStop = { color: string; start?: ModelLength; end?: ModelLength };
@@ -103,6 +108,7 @@ type Value =
   | { kind: "color"; value: string }
   | { kind: "keyword"; value: string }
   | { kind: "fillLayers"; layers: FillLayer[] }
+  | { kind: "transforms"; operations: TransformOperation[] }
   | { kind: "token"; token: string; resolved?: Value }
   | { kind: "unresolved"; text: string; reason: string; refinement?: Value };
 type Condition = {
@@ -464,8 +470,9 @@ function viewportPx(length: ModelLength, width: number, height?: number): number
 }
 
 function cssLength(length: ModelLength, env: LengthEnvironment): string | undefined {
+  if (length.unit === "sp") return String(length.value) + "px";
   if (!env.isolated) {
-    const units: Record<LengthUnit, string> = {
+    const units: Record<Exclude<LengthUnit, "sp">, string> = {
       px: "px",
       rem: "rem",
       em: "em",
@@ -519,6 +526,26 @@ function cssValue(v: Value, env: LengthEnvironment): string | undefined {
     };
     return keywords[v.value] ?? v.value;
   }
+}
+
+function transformCss(
+  value: Extract<Value, { kind: "transforms" }>,
+  env: LengthEnvironment,
+): string | undefined {
+  const parts: string[] = [];
+  for (const operation of [...value.operations].reverse()) {
+    if ("translate" in operation) {
+      const x = cssLength(operation.translate.x, env);
+      const y = cssLength(operation.translate.y, env);
+      if (x === undefined || y === undefined) return undefined;
+      parts.push(`translate(${x}, ${y})`);
+    } else if ("scale" in operation) {
+      parts.push(`scale(${operation.scale.x}, ${operation.scale.y})`);
+    } else if ("rotate" in operation) {
+      parts.push(`rotate(${operation.rotate.degrees}deg)`);
+    }
+  }
+  return parts.length ? parts.join(" ") : undefined;
 }
 
 function fillAxisCss(axis: FillAxisPosition | undefined, env: LengthEnvironment): string {
@@ -1604,11 +1631,30 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
       const composite = new Map<string, string>();
       let fillLayers: Extract<Value, { kind: "fillLayers" }> | undefined;
       let hasFillLayers = false;
+      let transformText: string | undefined;
+      let transformSource: string | undefined;
+      let transformOriginX: string | null | undefined;
+      let transformOriginY: string | null | undefined;
       for (const d of declarations) {
         const applies = conditionStatus(d.when, scope);
         if (applies === "no") continue;
         if (applies === "unknown") {
+          if (d.property === "transformOriginX") transformOriginX = null;
+          if (d.property === "transformOriginY") transformOriginY = null;
           note(n, d.from.text);
+          continue;
+        }
+        if (d.property === "transform") {
+          const value = typedValue(d.value);
+          transformText = value.kind === "transforms" ? transformCss(value, env) : undefined;
+          transformSource = d.from.text;
+          continue;
+        }
+        if (d.property === "transformOriginX" || d.property === "transformOriginY") {
+          const value = cssValue(d.value, env);
+          if (d.property === "transformOriginX") transformOriginX = value ?? null;
+          else transformOriginY = value ?? null;
+          if (value === undefined) note(n, d.from.text);
           continue;
         }
         if (d.property === "fillLayers") {
@@ -1675,6 +1721,14 @@ function renderDom(model: Model, componentId: string, context: ModelRenderContex
         )
           el.style.display = "flex";
         el.style.setProperty(key, value);
+      }
+      if (transformSource) {
+        if (transformText && transformOriginX !== null && transformOriginY !== null) {
+          el.style.transformOrigin = `${transformOriginX ?? "center"} ${transformOriginY ?? "center"}`;
+          el.style.transform = transformText;
+        } else {
+          note(n, transformSource);
+        }
       }
       if (declared.has("borderWidth") && ![...declared].some((p) => p.endsWith("Style")))
         el.style.borderStyle = "solid";
