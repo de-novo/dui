@@ -95,9 +95,36 @@
       "items": {
         "$ref": "#/$defs/mockValue"
       }
+    },
+    "environment": {
+      "$ref": "#/$defs/expansionEnvironment"
     }
   },
   "$defs": {
+    "expansionEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "languageSource"
+      ],
+      "properties": {
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "languageSource": {
+          "enum": [
+            "cli",
+            "state",
+            "os",
+            "unknown"
+          ]
+        }
+      }
+    },
     "text": {
       "type": "string",
       "minLength": 1

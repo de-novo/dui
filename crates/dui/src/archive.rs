@@ -530,6 +530,14 @@ pub(crate) fn import_run(
                 .unwrap_or(env!("CARGO_PKG_VERSION"))
                 .to_owned(),
             versions,
+            language: report["language"].as_str().map(str::to_owned),
+            language_source: serde_json::from_value(
+                report
+                    .get("languageSource")
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!("unknown")),
+            )
+            .ok(),
         },
         source_files,
     );

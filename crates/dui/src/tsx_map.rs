@@ -1980,6 +1980,9 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
         "sourceFiles":model.files.iter().map(|f| &f.path).collect::<Vec<_>>(),"cells":[],
         "coverage":crate::coverage::base(&[])});
+    let (language, language_source) = crate::os_language::report_language();
+    report["language"] = json!(language);
+    report["languageSource"] = json!(language_source);
     if source_inputs.is_some() {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);

@@ -310,6 +310,8 @@ flowchart BT
 
 Arrows point from the user to the provider. Adapters have no arrows between them. Only `dui-cli` knows concrete adapters.
 
+Maintainer decision (2026-12-05): dui follows the computer language, like a browser. Expansion language precedence is explicit CLI `--language`, authoritative input-state `environment.language` (including explicit `null`), the operating system's preferred UI language, then unknown. Reading the OS is imperative-shell behavior in the CLI and is injectable in tests; the functional core receives only the resolved language and records provenance (`cli`, `state`, `os`, or `unknown`) without I/O or guessing.
+
 Maintainer decision (2026-12-03): `dui-css` is a core-level shared library, not an adapter. The TypeScript and static HTML web adapters must use one CSS parser and cascade-evidence implementation because otherwise every CSS improvement diverges between web inputs. JSX/TSX or HTML source evidence and file reading remain in the language adapters; evaluation of the versioned cascade evidence remains in `dui-expand`.
 
 Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral layout library. It is pure, depends only on `dui-core` in the workspace, and converts the expanded model plus viewport into a node-id-keyed box tree. Renderers paint those boxes and pass in platform text measurement through a narrow trait; this is not a new port. The phase-1 engine evaluation and rollout are in [layout](layout.md).

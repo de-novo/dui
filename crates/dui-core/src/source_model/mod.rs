@@ -68,6 +68,10 @@ pub struct SourceModel {
     /// it exists only in expanded artifacts so renderers can label viewport-proven values.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub viewport_values: Vec<MockValue>,
+    /// Expansion environment facts resolved by the CLI shell and passed through the pure core.
+    /// Source extraction leaves this absent; expansion writes it even when the language is unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<ExpansionEnvironment>,
 }
 
 /// One JSON input value whose provenance is a type-derived mock.
@@ -80,6 +84,27 @@ pub struct MockValue {
     pub expression: Option<String>,
     pub value: Value,
     pub provenance: String,
+}
+
+/// Where the expansion language came from. The CLI shell is the only component allowed to
+/// read the OS preference; the pure core receives the result as input.
+#[derive(Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LanguageSource {
+    Cli,
+    State,
+    Os,
+    #[default]
+    Unknown,
+}
+
+/// Environment facts recorded in an expanded artifact.
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExpansionEnvironment {
+    /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
+    pub language: Option<String>,
+    pub language_source: LanguageSource,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1813,6 +1838,7 @@ pub enum ReaderFeature {
     PlaceholderSubject,
     ElementPropSources,
     LocalProgram,
+    ExpansionEnvironment,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -1865,6 +1891,7 @@ impl ReaderCapabilities {
             ReaderFeature::PlaceholderSubject,
             ReaderFeature::ElementPropSources,
             ReaderFeature::LocalProgram,
+            ReaderFeature::ExpansionEnvironment,
         ] {
             capabilities.features.insert(feature);
         }

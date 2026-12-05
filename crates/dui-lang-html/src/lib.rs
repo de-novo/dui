@@ -1406,6 +1406,7 @@ pub fn extract_with_assets_in_root(
         built_css_cascade: shared_cascade.map(|shared| shared.table),
         mock_values: Vec::new(),
         viewport_values: Vec::new(),
+        environment: None,
     };
     if let Err(errors) = m::validate(&model) {
         return Err(errors
