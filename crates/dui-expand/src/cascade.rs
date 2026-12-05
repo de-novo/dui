@@ -8080,6 +8080,46 @@ fn decide_with_merged_table(
     report
 }
 
+fn axis_gap_longhand(text: &str) -> Option<sm::StyleProperty> {
+    let (property, _) = text.split_once(':')?;
+    match property.trim().to_ascii_lowercase().as_str() {
+        "row-gap" | "grid-row-gap" => Some(sm::StyleProperty::RowGap),
+        "column-gap" | "grid-column-gap" => Some(sm::StyleProperty::ColumnGap),
+        _ => None,
+    }
+}
+
+fn canonicalize_axis_gap_declarations(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node {
+        let mut index = 0;
+        while index < element.style.len() {
+            let axis = if element.style[index].property == sm::StyleProperty::Gap
+                && element.style[index].from.syntax == sm::StyleSyntax::Stylesheet
+            {
+                axis_gap_longhand(&element.style[index].from.text)
+            } else {
+                None
+            };
+            if let Some(axis) = axis {
+                if element
+                    .style
+                    .iter()
+                    .enumerate()
+                    .any(|(other, declaration)| other != index && declaration.property == axis)
+                {
+                    element.style.remove(index);
+                    continue;
+                }
+                element.style[index].property = axis;
+            }
+            index += 1;
+        }
+    }
+    for child in node.children_mut() {
+        canonicalize_axis_gap_declarations(child);
+    }
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
@@ -8116,6 +8156,7 @@ pub(crate) fn decide_built_css_cascade(
                 .cloned(),
         );
     }
+    canonicalize_axis_gap_declarations(root);
     let report = decide_with_merged_table(
         root,
         source_model,

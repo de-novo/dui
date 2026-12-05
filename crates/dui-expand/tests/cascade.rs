@@ -3549,3 +3549,39 @@ fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
         "a dynamic class that cannot be proven closed must not preserve a guessed concrete cascade value: {target:#?}"
     );
 }
+
+#[test]
+fn legacy_axis_gap_scalar_is_canonicalized_to_the_axis_longhand() {
+    let shared_location = json!({"file":"src/test.tsx","line":2,"column":1,"start":2,"end":3});
+    let row_gap = json!({
+        "kind":"length","value":8,"unit":"px"
+    });
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            json!({"property":"gap","value":row_gap,"from":{"syntax":"stylesheet","text":"row-gap:8px","location":shared_location}}),
+            json!({"property":"rowGap","value":row_gap,"from":{"syntax":"stylesheet","text":"row-gap:8px","location":shared_location}}),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let width = width_rule("r1", json!({"compounds":[class(&["card"])]}), 1, 42.0);
+    let expanded = expand(&model(root, vec![width], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        !target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::Gap),
+        "row-gap must not claim the uniform gap scalar: {target:#?}"
+    );
+    assert!(
+        target
+            .style
+            .iter()
+            .any(|declaration| declaration.property == sm::StyleProperty::RowGap),
+        "the axis longhand remains represented: {target:#?}"
+    );
+}
